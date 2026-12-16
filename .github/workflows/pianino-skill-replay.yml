@@ -1,0 +1,24 @@
+name: Pianino 3187 offline skill and panel replay
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-skill-replay.yml'
+      - '.github/scripts/skill_replay.py'
+      - 'rust/progress/Studio-3187-20261216-skills.json'
+      - 'rust/progress/Studio-3187-20261216-F-timings.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            rust/progress
+      - run: python3 -B .github/scripts/skill_replay.py

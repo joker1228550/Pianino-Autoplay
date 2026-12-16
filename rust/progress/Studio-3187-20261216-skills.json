@@ -1,0 +1,4713 @@
+{
+  "run": 49699191896,
+  "program": "966b42d4c89b6097db454088ac15731823385d61",
+  "zip_sha256": "e3638fd416125cf97df1366ed29e0fd2374f3dbfbc6ef094b8c81754bc3ce7b7",
+  "old_control_run": 49696391431,
+  "reference_source": "PerformanceSkillRecord3187.Build / PerformancePlanner3187.Plan / PerformanceChartIdentity3187.Create",
+  "physical_device_verified": false,
+  "full_T11_accepted": false,
+  "full_T13_accepted": false,
+  "release_accepted": false,
+  "profiles": {
+    "precise": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T01:00:00.1234567Z",
+      "NotesPerSecond": 4,
+      "RepeatGapMs": 350,
+      "MaxTravel": 1,
+      "ChordKeys": 1,
+      "TimingOffsetMs": -12.3456789,
+      "TimingSpreadMs": 14,
+      "Correct": 37,
+      "Total": 45,
+      "Wrong": 2,
+      "VerifiedChords": []
+    },
+    "chord": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T01:00:00.1234567Z",
+      "NotesPerSecond": 8,
+      "RepeatGapMs": 120,
+      "MaxTravel": 12,
+      "ChordKeys": 2,
+      "TimingOffsetMs": 38.625,
+      "TimingSpreadMs": 14,
+      "Correct": 37,
+      "Total": 45,
+      "Wrong": 2,
+      "VerifiedChords": [
+        "0:56,84",
+        "0:57,89",
+        "1:84,89"
+      ]
+    },
+    "wide": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T01:00:00.1234567Z",
+      "NotesPerSecond": 12,
+      "RepeatGapMs": 70,
+      "MaxTravel": 60,
+      "ChordKeys": 5,
+      "TimingOffsetMs": 0,
+      "TimingSpreadMs": 14,
+      "Correct": 37,
+      "Total": 45,
+      "Wrong": 2,
+      "VerifiedChords": [
+        "0:49,56,57,84,89",
+        "0:65,83",
+        "1:84,89"
+      ]
+    },
+    "bounded": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T01:00:00.1234567Z",
+      "NotesPerSecond": 6,
+      "RepeatGapMs": 130,
+      "MaxTravel": 12,
+      "ChordKeys": 4,
+      "TimingOffsetMs": 90,
+      "TimingSpreadMs": 14,
+      "Correct": 37,
+      "Total": 45,
+      "Wrong": 2,
+      "VerifiedChords": [
+        "0:56,57,84,89"
+      ]
+    },
+    "stable": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T01:02:03.0000000Z",
+      "NotesPerSecond": 8,
+      "RepeatGapMs": 125,
+      "MaxTravel": 8,
+      "ChordKeys": 3,
+      "TimingOffsetMs": 20.125,
+      "TimingSpreadMs": 0,
+      "Correct": 72,
+      "Total": 72,
+      "Wrong": 0,
+      "VerifiedChords": [
+        "0:69,84",
+        "0:69,84,85",
+        "0:73,80,89",
+        "0:82,85"
+      ]
+    },
+    "rolled": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T01:02:03.0000000Z",
+      "NotesPerSecond": 6,
+      "RepeatGapMs": 166.66666666666606,
+      "MaxTravel": 8,
+      "ChordKeys": 1,
+      "TimingOffsetMs": 15.25,
+      "TimingSpreadMs": 0,
+      "Correct": 48,
+      "Total": 72,
+      "Wrong": 0,
+      "VerifiedChords": []
+    },
+    "noisy": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T01:02:03.0000000Z",
+      "NotesPerSecond": 2,
+      "RepeatGapMs": 125,
+      "MaxTravel": 8,
+      "ChordKeys": 3,
+      "TimingOffsetMs": -16.75,
+      "TimingSpreadMs": 0,
+      "Correct": 72,
+      "Total": 72,
+      "Wrong": 64,
+      "VerifiedChords": [
+        "0:69,84",
+        "0:69,84,85",
+        "0:73,80,89",
+        "0:82,85"
+      ]
+    }
+  },
+  "index": [
+    "precise",
+    "chord",
+    "wide",
+    "bounded",
+    "stable",
+    "rolled",
+    "noisy"
+  ],
+  "trials": [
+    {
+      "count": 1,
+      "name": "chords-100.mid",
+      "speed": 100,
+      "index": 0,
+      "key": "a7bee94bb33ede987ab8a2a8976574e1a479d546beee6773d4935c179382837d",
+      "voices": "PUUPU",
+      "offset_us": -12346,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "count": 2,
+      "name": "duet-97.mid",
+      "speed": 85,
+      "index": 1,
+      "key": "362efb320815b536eaecb8bad17cd57457426635dd4b4c26277ece8821dc8835",
+      "voices": "UPPU",
+      "offset_us": 38625,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "count": 3,
+      "name": "timed.autoplay",
+      "speed": 70,
+      "index": 2,
+      "key": "cad7f21e0e938b9e51f5b504fc0d4afa344c932dd0802e392d1c8cad92d298bc",
+      "voices": "UUPU",
+      "offset_us": 0,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "count": 4,
+      "name": "repeated.mid",
+      "speed": 100,
+      "index": 3,
+      "key": "e983c6dc875042db7df81a23b2700ae91081c235493f8c94ccd28c08f1db323f",
+      "voices": "UUPU",
+      "offset_us": 90000,
+      "points": 300,
+      "misses": 0
+    },
+    {
+      "count": 5,
+      "name": "repeated.mid",
+      "speed": 100,
+      "index": 3,
+      "key": "e983c6dc875042db7df81a23b2700ae91081c235493f8c94ccd28c08f1db323f",
+      "voices": "UUPU",
+      "offset_us": 90000,
+      "points": 0,
+      "misses": 3
+    }
+  ],
+  "refusals": 15,
+  "exercise_runs": [
+    [
+      "stable",
+      "70cbf996a475d620e8167182e8f219882db80488f9a74ac2e34ad03b3a80c10e",
+      "PUUPU"
+    ],
+    [
+      "rolled",
+      "6c96ea3834ab3810d00421bcdd40b9d99199ce0b378721029b6aab9dd56e7d1d",
+      "PUUPU"
+    ],
+    [
+      "noisy",
+      "35fc58c0d1d1dd9458af37f100f0f02175915fab00d70b542fdf39aa961866d9",
+      "PUUPU"
+    ]
+  ],
+  "base_cases": 160,
+  "base_app_runs": 32,
+  "measured_cases": 1120,
+  "excluded": 215,
+  "legend": "file/speed/level/profileIndex -> [FixedLocal.v1 SHA-256 or EXCLUDED, U = user, P = program]",
+  "cases": {
+    "timed.autoplay/100/0/0": [
+      "2b5b9a8e69897ab905e41bcfde2c3aecc5e25d962b03ec47dfd544725f93e0cb",
+      "UPPP"
+    ],
+    "timed.autoplay/100/0/1": [
+      "49837c6363bc57f495ac0e1a8a73ea67401343d1731882f62d2236569b10f521",
+      "UUPP"
+    ],
+    "timed.autoplay/100/0/2": [
+      "881721a90a0a58760aac7ec5adbad2f158772de3a048d435fc97c131863b1f0b",
+      "UUPU"
+    ],
+    "timed.autoplay/100/0/3": [
+      "2b5c714851d588686688036cee1bc632a9a85929a3812d56679bbdbeb4c66f13",
+      "UPPP"
+    ],
+    "timed.autoplay/100/0/4": [
+      "4e03d651e625885fc62ff2c41b14301f506025b7e8e19ed24a9b73a48d6d09f3",
+      "UUPP"
+    ],
+    "timed.autoplay/100/0/5": [
+      "f5e2365be33242ab6ccac4b81dbbb72828d41d2e425c071b39018c390d66039f",
+      "UPPP"
+    ],
+    "timed.autoplay/100/0/6": [
+      "c4daa57e1628e3111a9b8537f35965dd76fec61a988a5b9af85e331b101d355f",
+      "UPPP"
+    ],
+    "timed.autoplay/100/1/0": [
+      "5e1f387e50b25c9e72d2daf31dfc843cd16d9251addb0300f5f9dcf5b1947ffa",
+      "UUPP"
+    ],
+    "timed.autoplay/100/1/1": [
+      "3033d23ee83084713c9e66fc9de6f21a5b9db33231277f4373e4e71a0497f6a7",
+      "UUPU"
+    ],
+    "timed.autoplay/100/1/2": [
+      "e77db437a5ec819b962a9f2f7f6f41a147da12e0b2dbf97840a31fe435aa8946",
+      "UUPU"
+    ],
+    "timed.autoplay/100/1/3": [
+      "424c714097611fa2086b6f44699fcaa409eb1ec42b98458bbd22427a692de013",
+      "UUPU"
+    ],
+    "timed.autoplay/100/1/4": [
+      "32c8f4fa05c88a777538d1faf563eb500b38431b2a9c99bfb29c09b7b711037a",
+      "UUPP"
+    ],
+    "timed.autoplay/100/1/5": [
+      "472902ac2def2a61166b2189598e8eae04e65dd4a73026dda4bd42a1eca686b1",
+      "UUPP"
+    ],
+    "timed.autoplay/100/1/6": [
+      "d5fbf3686099743daab3663357dd20f551c156e025d0f72f4cea172b5e7f0d92",
+      "UPPP"
+    ],
+    "timed.autoplay/100/2/0": [
+      "05c2a591d11bb693a88ba98d9dbda58fb73c61362ea412495eb64813e7e1e856",
+      "UUPP"
+    ],
+    "timed.autoplay/100/2/1": [
+      "28281400de04339a49d3f38e869baecf48c4ed47c33616616a0d36eb04bbdebc",
+      "UUPU"
+    ],
+    "timed.autoplay/100/2/2": [
+      "51b003edd1975b235975665456f12da1b9dffc560bfe6d88de1d4f720f4f4444",
+      "UUPU"
+    ],
+    "timed.autoplay/100/2/3": [
+      "d6cb86bbe4e14590cdc8aaf8a1f524ffef3be29a2d1c845c51bb95bfc69b7ecf",
+      "UUPU"
+    ],
+    "timed.autoplay/100/2/4": [
+      "688b2bcd99cf325737693462e4356e04d8e9d14d51de0dd877d3cd8909defc1e",
+      "UUPP"
+    ],
+    "timed.autoplay/100/2/5": [
+      "4e72ac4c9c77cefb4c4103ff36d54f27021bbf16e878125696d6ee8c7c81799d",
+      "UUPP"
+    ],
+    "timed.autoplay/100/2/6": [
+      "5952e00b9b9ca551dc29be5827be4f2fe6023c97ea5d1b6c0338bbfe41fa9a4d",
+      "UPPP"
+    ],
+    "timed.autoplay/100/3/0": [
+      "d5744c9730019faea1a2551660aed02de6bb682abaf7b18621cd1de3102a297f",
+      "UUPP"
+    ],
+    "timed.autoplay/100/3/1": [
+      "48360c181425e32a74d101e336ac3bb4322cff1b08a4c4953aa289b601d5f1b8",
+      "UUPU"
+    ],
+    "timed.autoplay/100/3/2": [
+      "913d9d43d1b73c8ece6393d228ca22d400158fe0b954bf15c48d946946ad7b7d",
+      "UUPU"
+    ],
+    "timed.autoplay/100/3/3": [
+      "26b7929d453cbfb51482bada2883b60eb3eb0b8fdcc37e5d5901cea5ac05c3e0",
+      "UUPU"
+    ],
+    "timed.autoplay/100/3/4": [
+      "3926183d8b4e7611ee9ad06cb46562a1d9256b5b112bd60efc5bddb400253e69",
+      "UUPP"
+    ],
+    "timed.autoplay/100/3/5": [
+      "602aa65b8163b2e3979b07d73dcfb6f63b5d286e9c5b0904e2e996f4d7fc5a36",
+      "UUPP"
+    ],
+    "timed.autoplay/100/3/6": [
+      "4f834470f0167e762156a89f12d1861726ba4d080bf5f819c20fa1b025b8175a",
+      "UPPP"
+    ],
+    "timed.autoplay/100/4/0": [
+      "76b50fbf705cafdf92101d7803b0f93f7b12a0426a2f2cbb269aa1578629e2bb",
+      "UUPP"
+    ],
+    "timed.autoplay/100/4/1": [
+      "a4dbe0bc1f1d27e2e707c98e942ec89c9656eb0acc7f1adc455c04c32ea890a5",
+      "UUPU"
+    ],
+    "timed.autoplay/100/4/2": [
+      "487ecbbe597f947ee792616b76560b2e7ba8e96cd8b2bc1c41ea8eb1a7ed27c3",
+      "UUPU"
+    ],
+    "timed.autoplay/100/4/3": [
+      "ae81f0758cd7718ca1427a794761bba79d8102a82ea5aac1c2b45ffdc868435c",
+      "UUPU"
+    ],
+    "timed.autoplay/100/4/4": [
+      "3ee8a50f7727a2c4326a69bbc144ce889f06deedf224b50aa7ae6635fbd5658f",
+      "UUPP"
+    ],
+    "timed.autoplay/100/4/5": [
+      "8738bdd4ad033bbab3276f53dcb1de08987dd56040e81385783579e199520250",
+      "UUPP"
+    ],
+    "timed.autoplay/100/4/6": [
+      "e4bbb2dca36c77842533271b5e8fc34884594cfae71561a8bd8863213345f0f5",
+      "UUPP"
+    ],
+    "timed.autoplay/85/0/0": [
+      "974090199f88146d6f5e20500b1759a436cc3577be06c244f41bad56d5661d43",
+      "UPPP"
+    ],
+    "timed.autoplay/85/0/1": [
+      "fe33c51a497d521a5af18eb4698f668125537c6fbe817a1e92af2fa7af43e12c",
+      "UUPP"
+    ],
+    "timed.autoplay/85/0/2": [
+      "9008999dd3f1dca0a30fb26077ffc2b6812f67e64ecd6487b67b208688b21aaa",
+      "UUPU"
+    ],
+    "timed.autoplay/85/0/3": [
+      "e2417a64cd912b053d8c53e5070c6435f06526d7601acc3e74f834b510975b61",
+      "UPPP"
+    ],
+    "timed.autoplay/85/0/4": [
+      "f602d4641759287a1810f04e810d85941ece291ec62fb460abd6de345b7b6471",
+      "UUPP"
+    ],
+    "timed.autoplay/85/0/5": [
+      "1230fb247a386a0ce16e22b37c8d32f56737428c6b1c25a34fcbb797b95da0d3",
+      "UPPP"
+    ],
+    "timed.autoplay/85/0/6": [
+      "cf9ddebd20a8ad2b345f3bc3b5df32a7fda3c1623c255c8014c8b1b12c8c224d",
+      "UPPP"
+    ],
+    "timed.autoplay/85/1/0": [
+      "952fe6c08db300bd2cfaf17da7c29108451adba01573e2849c17e9bd55a8a99f",
+      "UUPP"
+    ],
+    "timed.autoplay/85/1/1": [
+      "45cc778c488575df5e8b3395761c883b084a0242199b9a40ebe8065aaa9c5f79",
+      "UUPU"
+    ],
+    "timed.autoplay/85/1/2": [
+      "723f4b23910e86ad945850d402563141b15aaf465879aaec952a8479e32e194c",
+      "UUPU"
+    ],
+    "timed.autoplay/85/1/3": [
+      "da1bd17e4c6feb4a2692b8e28fafa526b892cc1e027a9710ca466c86ae626b62",
+      "UUPU"
+    ],
+    "timed.autoplay/85/1/4": [
+      "8544f4b3072aee7c46e1f90c30ae17b093a3e76986fe08b45d1715665dfa858a",
+      "UUPP"
+    ],
+    "timed.autoplay/85/1/5": [
+      "480cc07d6730b1139af45039bdbf8a5d624726db407920e752185ffb40f01912",
+      "UUPP"
+    ],
+    "timed.autoplay/85/1/6": [
+      "4d3e17da1e61a6c6189b8648b070e7692a5c819fba2e6d0679e85e42d831c4a2",
+      "UPPP"
+    ],
+    "timed.autoplay/85/2/0": [
+      "4714a6860adc461d266a022db44debf1f5d3dfda8785706febd3b118728c83f3",
+      "UUPP"
+    ],
+    "timed.autoplay/85/2/1": [
+      "a75688c2f28a8fcf575a772ed07b1adf3e250ca3c925963d21ac6bda6a8a939c",
+      "UUPU"
+    ],
+    "timed.autoplay/85/2/2": [
+      "74c3cfef57b08c19d593c834ef17c5520cbf060f4481432be43d3b627e06c4cc",
+      "UUPU"
+    ],
+    "timed.autoplay/85/2/3": [
+      "fb511afd32a1315999cd10f8837cf5f5a053b287924c5ba4d7fd60f76ded8c38",
+      "UUPU"
+    ],
+    "timed.autoplay/85/2/4": [
+      "628df66c34dbf8b4eafdbd58b451034949b19d2b61ecc0875163d6ffbe7c1412",
+      "UUPP"
+    ],
+    "timed.autoplay/85/2/5": [
+      "4356512d9a89e3ca993b3eafe1cbb208717753a417f0087f2b18ca6597595474",
+      "UUPP"
+    ],
+    "timed.autoplay/85/2/6": [
+      "1c28835c8937445318193f191cbd57c0b61886cc6e7852a73688e5674ba6b40b",
+      "UPPP"
+    ],
+    "timed.autoplay/85/3/0": [
+      "8abef4c2cc8e7121c6797aba30ecbd903f93a79145c1ad80f47881a18a67fe9e",
+      "UUPP"
+    ],
+    "timed.autoplay/85/3/1": [
+      "b88524c1e1ef8f101c68f07bb8f446129efd2f1cedd56c196c259c057cabae83",
+      "UUPU"
+    ],
+    "timed.autoplay/85/3/2": [
+      "d27e82922bba7320340a52ded171926339ed444650ca39d2365960eaaf741a89",
+      "UUPU"
+    ],
+    "timed.autoplay/85/3/3": [
+      "fb5a7abda992da8db242edd936927b281a3d86a3119dca3f7fada9308a087316",
+      "UUPU"
+    ],
+    "timed.autoplay/85/3/4": [
+      "3a617ab7e8adb938eb6be609eae1e804418c2f51ef39a5fb9c52b4bd85b030df",
+      "UUPP"
+    ],
+    "timed.autoplay/85/3/5": [
+      "a05f5ef97dd65d6f77290de5057d247c7fba7ff6a66deb9e19876bf2c024ad4a",
+      "UUPP"
+    ],
+    "timed.autoplay/85/3/6": [
+      "30f33041dc111049a324ecd9270c11b98f21651b52fe54fbdda178c91f1cc98b",
+      "UPPP"
+    ],
+    "timed.autoplay/85/4/0": [
+      "cc34ffec384b23adfed06eac2d6b93be6925166ff9806cbf104a0ebe4a0cf994",
+      "UUPP"
+    ],
+    "timed.autoplay/85/4/1": [
+      "c4010713def4cddef54b65e77a902973ba357fc1cae44345d8eb064d1285ce06",
+      "UUPU"
+    ],
+    "timed.autoplay/85/4/2": [
+      "afb1daaa05a58048887a79fcd30c9d1f04b0072657012e3d49b309303cf6aa38",
+      "UUPU"
+    ],
+    "timed.autoplay/85/4/3": [
+      "85b3b8f09550d0622eb1219e323e357f843f6ab5bc18b30890be0cc0e3256f2b",
+      "UUPU"
+    ],
+    "timed.autoplay/85/4/4": [
+      "5d15d4e6845c9461aafbec7b1fcee741a353725992966d62ea1a0f382ad3cf23",
+      "UUPP"
+    ],
+    "timed.autoplay/85/4/5": [
+      "a2b725a96c868f22a4f71a54140db2fe0d8c65ae01ac9f9b84325def941c0674",
+      "UUPP"
+    ],
+    "timed.autoplay/85/4/6": [
+      "d7d473c864325ddc582341a53a2c3feeceaf6fe9c9706275c083f78673d4d7fe",
+      "UUPP"
+    ],
+    "timed.autoplay/70/0/0": [
+      "0b03e2294fe8b6578c9010b8f47b8cd42bd1c07ec7ee3c9809f97eec81a06f57",
+      "UPPP"
+    ],
+    "timed.autoplay/70/0/1": [
+      "a66f6a2778052f16b42f36151ae9bf84f389e1b327cd1b39eacc93c54b896210",
+      "UUPU"
+    ],
+    "timed.autoplay/70/0/2": [
+      "e04fde71ce4ebd8baf1e6b1cf75df5dc44e15e38d02cc360fadf0c787e0e4194",
+      "UUPU"
+    ],
+    "timed.autoplay/70/0/3": [
+      "d2339f5f1cf2eb133e5663e29ee8255d17250552d7371105863bfc57095d302b",
+      "UPPU"
+    ],
+    "timed.autoplay/70/0/4": [
+      "b6aaecf9ef1760648b244648ab519b62d9549b2d312feaa294fefa787d718840",
+      "UUPP"
+    ],
+    "timed.autoplay/70/0/5": [
+      "ade0980964a2f39d7d5a02b0e77bfd3930244342bf1185831ccaafaec97773fd",
+      "UPPP"
+    ],
+    "timed.autoplay/70/0/6": [
+      "6ea93727b7012d0c25ab2bfed87a468cbd7f16e2ca150ac476ce81050495e841",
+      "UPPP"
+    ],
+    "timed.autoplay/70/1/0": [
+      "8dfa3f89e37ca7d71a5e05f58650f5aaba5762b551fbbada22b48835ebd3359b",
+      "UUPP"
+    ],
+    "timed.autoplay/70/1/1": [
+      "3a9f5981a22701c63df09028bc3f4332daea31603d8554a602b569c19fb14a90",
+      "UUPU"
+    ],
+    "timed.autoplay/70/1/2": [
+      "cad7f21e0e938b9e51f5b504fc0d4afa344c932dd0802e392d1c8cad92d298bc",
+      "UUPU"
+    ],
+    "timed.autoplay/70/1/3": [
+      "047b51e2aba85ac3e49be1089239eace47fc1f94da396a47a90a77cc8d4bcf08",
+      "UUPU"
+    ],
+    "timed.autoplay/70/1/4": [
+      "ebcdff85f049989f4090f6e998fce87868935ba9375760ff5a61c69d8f70d7fe",
+      "UUPP"
+    ],
+    "timed.autoplay/70/1/5": [
+      "fa735ae71dc771bd34ad8542614d3978aa25518ce5a40f5c3e772f15c7716693",
+      "UUPP"
+    ],
+    "timed.autoplay/70/1/6": [
+      "d64f289a43a681a75dd68fbe2a2ff6ad5a2f1e2763f3ffacd8b79bd52f2e5cbb",
+      "UPPP"
+    ],
+    "timed.autoplay/70/2/0": [
+      "798660c5a3748c58e5f2f627dd4ead3c5f5b88da47ab92da179dd13d052e0412",
+      "UUPP"
+    ],
+    "timed.autoplay/70/2/1": [
+      "035bb3fda35e17a123d99f7fb7462092e3308cfafdf4a3e08c34c92d2c3b12c9",
+      "UUPU"
+    ],
+    "timed.autoplay/70/2/2": [
+      "1ad61e2e1047c39bc33f648e563b2e2551f5b9e09582f76eb3de4284b2bd2344",
+      "UUPU"
+    ],
+    "timed.autoplay/70/2/3": [
+      "5ce99db9e4740935f305c9249ecbe838c3ff178c8eba4e4be8519cf483480378",
+      "UUPU"
+    ],
+    "timed.autoplay/70/2/4": [
+      "e955baa3ed5d9541dc75952d197444e05600e988dd77b24e3b6ede142fb4404c",
+      "UUPP"
+    ],
+    "timed.autoplay/70/2/5": [
+      "31a6b247975a874da716831ea95939f733420d268362565942a7172aef2c14d3",
+      "UUPP"
+    ],
+    "timed.autoplay/70/2/6": [
+      "c99026d93f659cda7c17d58a2e0b87f4dc375b82f1ba016a06f8b5f8fc8992d0",
+      "UPPP"
+    ],
+    "timed.autoplay/70/3/0": [
+      "6bb9ab498e9e80f6b97e266925fdc8e25ff6f0f02de454f053209768b7df1fe5",
+      "UUPP"
+    ],
+    "timed.autoplay/70/3/1": [
+      "dcc8d30ec5c4fb8d6e6a4694214bdc514befeab2c1049feae9dec57a3589b323",
+      "UUPU"
+    ],
+    "timed.autoplay/70/3/2": [
+      "b48e2933f95eacee181913cdd27ed846ed1830630eaba6e52fab96e62ed6616f",
+      "UUPU"
+    ],
+    "timed.autoplay/70/3/3": [
+      "0942ef332270c9400bdf83b8655e01e8843d791181918eef71dd86d43dafe983",
+      "UUPU"
+    ],
+    "timed.autoplay/70/3/4": [
+      "bbe5fd5bb4e4f5dbf0aea833964c8cb33afcb52b3638132088f09e53ad21e5a3",
+      "UUPP"
+    ],
+    "timed.autoplay/70/3/5": [
+      "fb62462cc00b64fd1c1257453e39ab593a83833b2891185d4e0d9a30aa65edd5",
+      "UUPP"
+    ],
+    "timed.autoplay/70/3/6": [
+      "dde1977b965ea39a890c4f528f908af23e8daa3449ff9c797fe475b62d2b8bba",
+      "UPPP"
+    ],
+    "timed.autoplay/70/4/0": [
+      "bbcc9bbabb16776891a2602491b072663d02db86254153ee7857136be5273e57",
+      "UUPP"
+    ],
+    "timed.autoplay/70/4/1": [
+      "dd3c777a48f3ba6a564607b4f749193b825355067190e751b8d8f4b6c653df1d",
+      "UUPU"
+    ],
+    "timed.autoplay/70/4/2": [
+      "458bbad50c7ccb03cf749b665379f68b25b0346ffad167bd694f24ce13f72977",
+      "UUPU"
+    ],
+    "timed.autoplay/70/4/3": [
+      "a85ecfd53d51e4793bc16d5e337e3a822b0fbc2e3c961c0ac66b93381d99e386",
+      "UUPU"
+    ],
+    "timed.autoplay/70/4/4": [
+      "28604a07d795885a92650ac927fe63f85953bd8efeb427afb0dcc376aa0d92aa",
+      "UUPP"
+    ],
+    "timed.autoplay/70/4/5": [
+      "d43d1d121aad5d000ce3ed2352a328787c5038caca71a468f4f175bbf90335ea",
+      "UUPP"
+    ],
+    "timed.autoplay/70/4/6": [
+      "2c5b415bf8b28849449ff5c21266570335154b698853b810d3436401a4a9ecb5",
+      "UUPP"
+    ],
+    "timed.autoplay/50/0/0": [
+      "49ff088b0c3e62d7c205096f71030560b7941129271d04dda5ebdac5b7758713",
+      "UPPP"
+    ],
+    "timed.autoplay/50/0/1": [
+      "49c87938741d6d82ea7671a5615128a49a2e5ea5123d420dc259761f478d5160",
+      "UUPU"
+    ],
+    "timed.autoplay/50/0/2": [
+      "bb89f0b15c105168919c15a75ea2886910dde24e1d5f5aa51eca871e9ac81210",
+      "UUPU"
+    ],
+    "timed.autoplay/50/0/3": [
+      "eb33188937f2e3d8d2b6bc8dc2aa0912f8cc7c3660b4f9a1660fe6cb480b5e64",
+      "UPPU"
+    ],
+    "timed.autoplay/50/0/4": [
+      "4490dc8c7c5e4ab2fc5f60204f13e37c5653d5fac7a2e898034a42ec8b37ce4c",
+      "UUPP"
+    ],
+    "timed.autoplay/50/0/5": [
+      "506d41a25db87ed4eeeb5e7ad6123e4ac5a5ff6ed8a2fdeeb0a32421296a6240",
+      "UPPP"
+    ],
+    "timed.autoplay/50/0/6": [
+      "5d23681eed566847390bc879779ca235e8f8facb6fdbbb4c815f90273ffb7ad7",
+      "UPPP"
+    ],
+    "timed.autoplay/50/1/0": [
+      "262736413c447a46c3b4fbecfe4533209b01a64084252ec31397fed5e9f07daf",
+      "UUPP"
+    ],
+    "timed.autoplay/50/1/1": [
+      "301e00e9169406743a884037be617b8b966ce7a3510d018bc9e288bea3b2f7d7",
+      "UUPU"
+    ],
+    "timed.autoplay/50/1/2": [
+      "fef7456d32a19031915249c0b12ec0aa50c766fb6367d6206c6c5c0c809420ac",
+      "UUPU"
+    ],
+    "timed.autoplay/50/1/3": [
+      "3301b93be9e500c7d5f573078db80aa14316e4680d6ecbf2c22716efbe72cf60",
+      "UUPU"
+    ],
+    "timed.autoplay/50/1/4": [
+      "cda7282418d05ae8396d74171e55b64fa67aa47e1a64aa3fe210c35699989851",
+      "UUPP"
+    ],
+    "timed.autoplay/50/1/5": [
+      "185ddb6115ce6dacf68e45c3a08a5acc9d34c62cd03e82490c45a0d98ac6c0a5",
+      "UUPP"
+    ],
+    "timed.autoplay/50/1/6": [
+      "42dfcf7cebecc40f80d73da8da7385de56cbdbc19ca7d2c32a86c75202b31f58",
+      "UPPP"
+    ],
+    "timed.autoplay/50/2/0": [
+      "d7b3505e27e8e21f33e255f5b2b2a6c90e753ddda6729ca32d911d52fa4c82c3",
+      "UUPP"
+    ],
+    "timed.autoplay/50/2/1": [
+      "008bdd9f626c0206e30fe0f4f4336bf540c8194144191e0f681641a5d7d24987",
+      "UUPU"
+    ],
+    "timed.autoplay/50/2/2": [
+      "eb9a8928dd3d169d4abf3798dd70a863ed73157404367de9805014b522c759a7",
+      "UUPU"
+    ],
+    "timed.autoplay/50/2/3": [
+      "38e95592ad4f49baf4689f7df46b196cf4622dda4627ceb205fefee8c9465c87",
+      "UUPU"
+    ],
+    "timed.autoplay/50/2/4": [
+      "6a888ad8ab9a91df8725f7cfbea828162828c8e735c4b5069ad181647a35d9b1",
+      "UUPP"
+    ],
+    "timed.autoplay/50/2/5": [
+      "04aab2b666d76120b99ac287be67b53b15e160cf001defbc08b74f22e5218a9e",
+      "UUPP"
+    ],
+    "timed.autoplay/50/2/6": [
+      "ebbf62ff780121f92776ca3d01c7ab69c46324a780f04ba48677235175194a14",
+      "UPPP"
+    ],
+    "timed.autoplay/50/3/0": [
+      "45ca160a1970ab11402fb41dddaf8fabe6e4a27e39dd2d6aacc0cc3cb9cf64ee",
+      "UUPP"
+    ],
+    "timed.autoplay/50/3/1": [
+      "f26284f5129cc01f92fa950014a71b7bdcd6e78333a973fb5439c58cd5b6e705",
+      "UUPU"
+    ],
+    "timed.autoplay/50/3/2": [
+      "1e627733021319081e76a2ff6c81a052f1c1534fc7d4af44d3b54ab6d9ee6096",
+      "UUPU"
+    ],
+    "timed.autoplay/50/3/3": [
+      "6015a3dbe9e9fe2354fe8252438669ab905c705b918dccacb57ed6bb077d0721",
+      "UUPU"
+    ],
+    "timed.autoplay/50/3/4": [
+      "bc512fcac29fe75e3412185f21bae4535d31268dd772de40511b9472f4be61d4",
+      "UUPP"
+    ],
+    "timed.autoplay/50/3/5": [
+      "7d5a4288fc8de4e8419e4041b88ecbae2c9ef904e7fe058e0608c49eede82263",
+      "UUPP"
+    ],
+    "timed.autoplay/50/3/6": [
+      "229394bc300cb249ca8e37a8f5333af36fd69d3eef14504d3c0056d2f393d3b8",
+      "UPPP"
+    ],
+    "timed.autoplay/50/4/0": [
+      "c691948f4f3bf3bf628522018a05dce8e7d8c64e472c4a92b88a569647188f11",
+      "UUPP"
+    ],
+    "timed.autoplay/50/4/1": [
+      "fab86443619bb9c25f0212c8ca98017101694db1ae8cf234376d26751ec3de42",
+      "UUPU"
+    ],
+    "timed.autoplay/50/4/2": [
+      "9b13639ae5a5c9cd25236043a730de9cdec65a776531eca16e73221eca4fc668",
+      "UUPU"
+    ],
+    "timed.autoplay/50/4/3": [
+      "614d5352fcca9e7643586b4be3b73edbe03cb1a6b9151961f5793549affa5a66",
+      "UUPU"
+    ],
+    "timed.autoplay/50/4/4": [
+      "338c4ae3e8fc3f9c0650fd76619e7467a894baab71eac20e8eace36115e36b52",
+      "UUPP"
+    ],
+    "timed.autoplay/50/4/5": [
+      "6694fd1329eb5a40ceb8a62d8d246f0e618a1ac579688d62e48b09bbf668b6c6",
+      "UUPP"
+    ],
+    "timed.autoplay/50/4/6": [
+      "c29e4a364a3ce32b4ec65e91b4a4c89ff825be58f0393ef7395f71a9d329f0ed",
+      "UUPP"
+    ],
+    "t05-dusk.autoplay/100/0/0": [
+      "592414a1eed1e16cd141df0747ef40e86436015c007b319e2bf319e11d7c37b2",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/0/1": [
+      "09b8dc0b81f46713c59961eabfdcf3c6cf55820e374bcc40d05e621d39ccdce7",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/0/2": [
+      "a03216978999adfc6fb556ffef25b347a0fbff80f07e69bca6414727c37e3e17",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/0/3": [
+      "232115217ba5d5d3891483b27c335919251bea083129c4c1911e4d9d050d44eb",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/0/4": [
+      "093b1e8ce9f8a895867ce1c9955e41e10aa0cc6d02d40976ee7ca18a0e38b310",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/0/5": [
+      "2ac09ecd4c1cb0c46d7ce55e1c2545632c4aac4a53058bfe7fe1c38d321fb64d",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/0/6": [
+      "8babe65561d7211fb920ce9fd120bc1a5c3fafca63c95c67dac29b254c1e89a8",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/1/0": [
+      "81f7e92ab202c355e4e29dbc379997e4a82f9c4aed4db151f71a0be7b70594c1",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/1/1": [
+      "ef7bf77a70e3be2c389b2b22ce83b29e8711fdca027d64abbe3cbcf65e2adfb5",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/1/2": [
+      "a7d6662d37dbf797dbf20622ecedfd5a24a490b31c9d1bf5b5e3d4bb4f92fea5",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/1/3": [
+      "b642d69010a3d7e9050295e7352a0c529676c5a77068e6695859efb8c48ea947",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/1/4": [
+      "016ca705a10fdd97d2ffdd242a7fc7102752b4d9da2d6474598f9daa12390830",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/1/5": [
+      "94e8bcd662141445aee1e3c08e95e0c713b123e4f5918193daaa87093ba2797b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/1/6": [
+      "f31e5e1129cbe37626fb95636aff9de93f255ae2c5c0e1d23079b2078cc68d2b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/2/0": [
+      "cbecd11f332127cf23daec6363efe3ca956cbd903ade27fa504fdddb08923e2f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/2/1": [
+      "07f9b26545fa921bd11f70682716aafddc4fb23f0098c206a2f819c92932602f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/2/2": [
+      "1b48b0355bbe7dba401e2593474bbbcae82b822bcc53f07ac5024982ff9aa022",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/2/3": [
+      "cb090542e21a34adc0515199878077172efb472a368a86494eef1c93157b3a00",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/2/4": [
+      "6e3195246d11eafcb49a422ad1057d7d57268e449302402792252e1a28de88f9",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/2/5": [
+      "6a6dbc86489baae10fd59c30be50940cb4fc8e3970ddd3b68d8bc6b456fe9689",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/2/6": [
+      "e9e768a3e1216fab2c850725e0f8f9314e2f3e8aa613e2ebf36f1c17d54a5b3e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/3/0": [
+      "1f33262a43ef2e2b0b1b8d4172a20defd6b3ed548cddd17800d39a6a998807f9",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/3/1": [
+      "c8d695dee119c1af386a9b0b12a30b083608ffde3c7dd17e65490f3469945c2b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/3/2": [
+      "3d0361bcc7f06074f4e8cd30caa88b686f965fd889fbdd685b2885262388f1bb",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/3/3": [
+      "0486f0d27249c08158ba229b32129844b03cbc8d36c6efb5d864e8766258743d",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/3/4": [
+      "ab5025876750fa2d4dc00af2eefe1a961708a8f0a0aeb7ab09b1ad68897e377e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/3/5": [
+      "9a8b3f40c83013e06856253385acfd859ba3596f88acd4683614861aca51463b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/3/6": [
+      "053daa8c383791521439a33caafc89c9b81352fd774ed9761a6639db5db9ec9d",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/4/0": [
+      "b7863e31f7a7d11e8fc064d14f01f20d8e6df71be6eeb69ac7f569c497c732b2",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/4/1": [
+      "05e3ae51c23d98ed2276ee0e516b2c0078347023abd4ce7d9f8b7a71fc86c0bd",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/4/2": [
+      "3a8839a7affcbaa72c66987ef0f63156b3c9a9d9640f080e7507ec75cddcd935",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/4/3": [
+      "25a837ce9d19f970f18402ee3118dec7690df4bb95bd322756b4901ab5700295",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/4/4": [
+      "3cc7474660eeaeddca697ae302cad291903c12785c7e9c514eb9186c51e1c7bf",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/4/5": [
+      "4ab33ab5979319654ad6980507a37964e29f80e6b4b223b2dc28c03e2c41e605",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/100/4/6": [
+      "3094728cbfd142d77184ffe8aad92f2c6ca825a64822aff6e3e70a9b540c35cb",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/0/0": [
+      "174a44955260acee38ddd3c04d7ae5561a9f6ea6154fd37950514e37cf8491bf",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/0/1": [
+      "b8d6bac310c332cbf703211ca0522e9b97db0a97e40a0f912f29324d1502a9c0",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/0/2": [
+      "28402ce113cfbe44797cfdfe3aa2badff82b5b801fda5691a57b9dc9344a2a52",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/0/3": [
+      "fe7db9ccc26b19a5545da7af8910617ee70cbb33ffefd73d1e6b2d5973be0d86",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/0/4": [
+      "b4b19e8ecadeedbc5af5c1083bfcd415a73e5b61f73b260eb9f90ba495759d99",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/0/5": [
+      "0442c2f409ecbacaedf281b290b8e7ad0096c7239f268cb504267852961fc935",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/0/6": [
+      "289ab1e785162201273a57b6e02f7f6789d0d34eb23fd0c138186e46e12e589f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/1/0": [
+      "b4d2670c2e7bf2097cf2a160362dd7337a6915c30d28b92389063367f2f7d09c",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/1/1": [
+      "a2e5efe94edcd89c6d7a83699afd854047eac84b6c1e9f6ec13ce7e4979514e1",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/1/2": [
+      "b27a9dd106397618a708a7f8f5ca9fdbc12e1baf3023d8a9ac61a5ef5ec8dfec",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/1/3": [
+      "17ce7d780be13a3bcf0a7818dc1674cb8ae2de03d4643707597d14400d38f46f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/1/4": [
+      "89f854505d208bd2a36867cee3c793e68efba0398b1382e9b40b8981d46eab39",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/1/5": [
+      "d830ca22bf15b06ab547892e2a8e51a4f70b6b6737fd298566bf25ba259ff474",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/1/6": [
+      "4e49b0a9d7db6aaeb3cc4bede647f4ff78d190aa27dc004cf00ce17873d0834e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/2/0": [
+      "f304779e6a2700f5c1f5a741b36b5708cc1d4d8cbb00f7154409b7e38c9eacce",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/2/1": [
+      "78fd5b3bd0fc2e2213c4e245979619f2f27cfec9cd967370e02fd12b6ed8de7b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/2/2": [
+      "af58d561814c4ce6095e596c7423a581a1152fa2fd420da104ead9decdd812a5",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/2/3": [
+      "f7019c60d565d87b8d6fd133ba9ec218d52130d261bdaa6d43e124951965378a",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/2/4": [
+      "5e2dd95d9641c00dc51b80ec320b61ae4587eac0f22d0356b8bd9c48fc4d8c5d",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/2/5": [
+      "60ac8b9a19dc97f370801f0fd09b66f2114fecf15a8dd6fad959b71529ff1cd0",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/2/6": [
+      "cb2f443d54aa3071989fa01a3603642113ca2cd634ea2b97f1afb2c18eb78178",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/3/0": [
+      "05437a780ad9db06d525878d68c33b11e6d4d160c7d66de6819cd333f33b91d9",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/3/1": [
+      "8c361c609e3aff9488e3e1402d934fa2238f0fbb0bb6d3bf0fa925559e1fcfd7",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/3/2": [
+      "038c360edd7f5cd0266f85a4e87719ba8b542d0ab07f70a71f79bf6ea103268e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/3/3": [
+      "59406999bc7cedc47868eaf8917fd1847d9e9c393db960bd8fd0ad4a4c40b9ef",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/3/4": [
+      "8c244de6498bfb3d4972d3d81ae669bfb5c36720f8384ee79cc4467240fc8845",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/3/5": [
+      "5471c173b4cea9fe2cc105cd30ac07906969b577d534c4cdba236752ebb19ed2",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/3/6": [
+      "c036c915bde577cc0bb851fba1f52101d79aef64c9cac4c227296d8266d00191",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/4/0": [
+      "ff8f165137af911f36eb32f0141b7be976a7e1c64fa077d8a913519302fbd894",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/4/1": [
+      "27b8ad93589de5649f6f851829443f3817135b2909052349330c28a853bb7a7d",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/4/2": [
+      "0dba978534595559c4664f4248d06342f156f2d69e5fe5683c1e84ed24db5aa8",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/4/3": [
+      "56e39f1a2180e9e486b7a61fbb124640364051911ed89fcb12889669f1a5e11a",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/4/4": [
+      "5378a0e7a1c3170377e0911455c871e5861dffa738f57e808d74303f0854ad10",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/4/5": [
+      "04bd21b55f3f8c7ae861e3e9ca0f7b7024b020f1f77681382a2667124e6bd549",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/85/4/6": [
+      "9ffe9ec561d87c6b6f5356459c899f8f5679924079cea98ac4b02eb9c8b29ff8",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/0/0": [
+      "e89b687d74f281da76cd4420fcccb7a5096261134fce059be750e3aef7f51b9d",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/0/1": [
+      "d197902b79359c6ce5a86f3cf283ed007950cac1c475b20ec94a9e4e776d2abc",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/0/2": [
+      "409758aaee732e9c36ea87d33558982696629a424f09c2a9e74ee8e99178feb0",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/0/3": [
+      "a9ec812d85d958c504870965dd5b6a3e9783b0674f984a238426dbcc623547a0",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/0/4": [
+      "acb9be9884738daa6196a33159fa8157dc311b72cabdddd61fe3677017746d52",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/0/5": [
+      "a84d448e66998c0d1edd78386fc12f7af8a5c729052ff5af842f832a7ec64c52",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/0/6": [
+      "d0e329c3f5d88e23836262c10ea04c5649816799b6c3a8f8b18680ecb4cb699f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/1/0": [
+      "a7237fcc0c7f3bab39c9e8f77625ebe15d3b1aed9861a9ed2788bdb7a55d02b9",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/1/1": [
+      "e9378cf3858095775540ffc31c7230a2b38f57a8b39e8fcdf2969c3a0b999b9e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/1/2": [
+      "e08022e25f2a7fb6fed9dde09b9edc781aa993344945e64983939dd2fc268579",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/1/3": [
+      "0b36af59e4bd4be6e8c696f6f3af6dc93e579f35edf94271acd618e5c4dd4b0a",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/1/4": [
+      "bd69e3e2d074a1013506cbe4e6990c82a0800a9f9c29aa5051ceae73e357f2d7",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/1/5": [
+      "3f2ccc64a716d7288aab32dc95c17b48cf2310848a4671bcbf7e797d17db554e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/1/6": [
+      "36b59cb86b9116dd7157f9da9687d42e196f285bdc5f27b8715d3aa2fc46d73e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/2/0": [
+      "0487b7b3a3e8f6763c644bf6e3c9c885c298607fd3e075f49905afe28b988f2b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/2/1": [
+      "d63734d8258e31a222b868bb1e6e5df0dc86d7d060b1bceec3fad5353bc7617e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/2/2": [
+      "f286ace0448c8515ee595aa6352fe897cb5a09e81b6bd6fc6568cdcfaebf6cf9",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/2/3": [
+      "74016284c0368d5f5cdd9155cb06ec2a30262603c18a36d8762c38ebdcb4604e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/2/4": [
+      "b2f4f0c684cd9a2b8e8199d686b6a700aeb178d2a413b8be7b2918e0a8fa8565",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/2/5": [
+      "a3ae71f3fc40466ac9963b02db11c39b054a7d120e89294b8025111bdae6bf9d",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/2/6": [
+      "c85659b2169ee59333e2836ad600f7184d21afbbc97f113ce0674482e39c8e08",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/3/0": [
+      "fe2d99f86eee618fd0879f5c9415fcee647cdb7f697a1f5eecd91bf94825a3b7",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/3/1": [
+      "e3b24d0e2bf626e88f14dae01913f79b86504763789b14c0932d0121d64bdb75",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/3/2": [
+      "29b8f3d20a53b34de233319bcbbea8d33a8aea7e1f7969d4942f11347b526ffc",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/3/3": [
+      "b77ade9faeff4b5170cc576f2074b75a26ac9b81698953fff1c49e01f3154e2a",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/3/4": [
+      "91c05704ae48a5c8391d8bdbc678021c77d16506ae42da52842ca10fe9f0d7a6",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/3/5": [
+      "334ec9d91c4a26c11b13a7d0c1c61af3da55968d5ab0dbb48606aefce501a922",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/3/6": [
+      "7910bf0a01f15049aa89851f1d49b4e0bfb37ce159b5fff6c9c52ad9f0fb06e2",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/4/0": [
+      "3e2b83758ca7ef1b7c489af0c0975b4eb12ad2bf45b0689cc3eec45505441492",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/4/1": [
+      "d12b935f4a6038f8a62dcb9348a98edf6932918daf484f269319d9bba01d445b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/4/2": [
+      "5759ad93e582c768cc5261d614a22ffef907f9780dce77e0bdbae827cd49a24b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/4/3": [
+      "8d5ba71e9a9524d1b01ff6c267c329d46c7fa971db85b288376c1c53b4152192",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/4/4": [
+      "604b61c29be3d9fa29359c57c5061158bea6d066dab8207316c42f31eb6d3339",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/4/5": [
+      "87274afbc2fbb5b8e883a52dcf224b66762fd8978527466e89f0ede2954c6bd8",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/70/4/6": [
+      "217a752bf285ac1046b6e7ab8689f4b2cd147bb7a17bc2921fbc65dae88077f7",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/0/0": [
+      "9cfa6a6e4de089400eb4e8ed2edbc47d878bb541fa81a8f0c6e0ad9d1125a174",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/0/1": [
+      "67820603dc504e8ec40830a4e7929969888ad1ed58388a922f451ed41a9aea55",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/0/2": [
+      "0267326661ab6f3ed4df78e4a152e721574853686dc28ddcda532c4a556359d2",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/0/3": [
+      "ff4a32b7ce84cc6d8fab7ecf41111d6984f9434a25cb7908bc328afbd1dc24ad",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/0/4": [
+      "9bfbd17efa398ffeeb827d5063cc1ddc23fb3b2656d0e291083f216516e6847f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/0/5": [
+      "9b1e5050bdfe26f5773c32b3316bb52ee9fdd5237b11d65a29ff727f328f8a7e",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/0/6": [
+      "fb3ef1cacb2f7d8dcda3bc230fa1f1d56150a39e5960551b116cfdb9dee1d938",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/1/0": [
+      "500ba5a2a00cb6081f7180aa9e55bdf99044739840d0fef75b06de47aaf34c89",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/1/1": [
+      "c325b5b44aac30532f07537ac94aad96b6a9ccf054474fcbe0b4e60e8bd3e8fd",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/1/2": [
+      "262c3f1bb2ca4c6d9bd10c3c5a860fa4a748757d9bc37e93d868e03c9fa4c144",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/1/3": [
+      "4acf7909e239d27b429fc3def58275b369325c2673a57bd13ae28012657dbdba",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/1/4": [
+      "1bf12497c9fa6edf405d130126919a39f80ca58d19e340c0094a8e90d7b95bca",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/1/5": [
+      "d8a1a24f702cbbebda19a40f8828ed4781a7e1e3db550f604d2b699222df4ad7",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/1/6": [
+      "9716388dffab6d0a6a551d3950d32bc4d1913357a3c91d5ffe4c7c5e7d9dd301",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/2/0": [
+      "90dc1d7c03d2dbf3f2d58e44937440bf9a643f4b456fb9b598b6b25d3e6a3e07",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/2/1": [
+      "f39ff91ffdbad66e5a8c927d380f271e64c964974c1347ae08f9000b619c3e30",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/2/2": [
+      "6bf1fa5e435e0589e6c69e199e9609fcaf80d238986fbf92c393539b31965f7a",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/2/3": [
+      "b99cc8fa659899e8519533693507d7c60d69e70ac0c31f4fe16722bf44fca76b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/2/4": [
+      "6161a6621399214be49fbad7d860daee970a2dd0a7ce2625392ea67ea7b362d3",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/2/5": [
+      "df94629e276db7a4520de1bfdd787b88dbfcf332ff51d90d24870ba9cd89d4bc",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/2/6": [
+      "cf3ecfda8dab2f79ca825d82707d77c348e17268eed2e4d2a6986a917bef3b1f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/3/0": [
+      "642f7f116122286b9563378b49e9f4989f6234d79afa305d4ba14fcb82ad62be",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/3/1": [
+      "1b083c5c5ca28a62a51874038b690feddc8294189f4f29b8f57a6e42458f1429",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/3/2": [
+      "e1ff5560faae6556bb70dd292031f351e73a382114ecd303b17a03bed56ad144",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/3/3": [
+      "102dd9770eeda68140b74da1f1c6ea46a106e595b34827bb0bb487740914d82b",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/3/4": [
+      "01568685d8f344ae88e39d96a708d5fcaf9d5fea74082aeb0e5553b96fbcfc6a",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/3/5": [
+      "77f7304a0b75aa367a3f901c0292eedce82056bee2488f9a378c4539dfeeb202",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/3/6": [
+      "66e4e4745204d115b8d4221d424935961fcd2108d910db50a8c505731c4007c9",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/4/0": [
+      "f4a824405d9bb34399ff9e2f04c1977f6758e991aca380feb59f861430dbdc02",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/4/1": [
+      "0862baffacd109a9966a6e56e41aa817df0c21de89b56a17fbfbc8c88506683c",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/4/2": [
+      "842c2b826735973b36647d21c3e38ce2f411b636534b5009ceee95808f3f7c19",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/4/3": [
+      "ce67b9d5862fc5020bf92d887c16ecd4fc55693c40df2c0ca113621499a3c979",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/4/4": [
+      "a32318343a5ce5f6a28b6c24a47e353e685b94f8094def64c8c98c0ce763f081",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/4/5": [
+      "4e5a730ca43d92a9ef997702255b48a2da9ae570bc1e3b2d1a44767c281f44a6",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "t05-dusk.autoplay/50/4/6": [
+      "01d2c3b6e5cd990cdc8609c7cbaeeabd1ef2df6a902870402d6888a95c941e8f",
+      "PPPPPPPPPPPPPPPPPPUPPPPP"
+    ],
+    "chords-100.mid/100/0/0": [
+      "f2a44f0bbbac481f92aa427aa6854cea7ea8db005785bcfe1d1bceec51723bce",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/0/1": [
+      "7a1cf1ca3376e1704cc7d22572195185d60d31b65b847625930826e9bd318490",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/0/2": [
+      "c9764e6ac05266863ca4a3321085566eeb744eb044c91339ea2834b3fb349150",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/0/3": [
+      "6e6bc13370dc5507e070b4f45f345a401e634ac16b5b719733b48362a8e10d25",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/0/4": [
+      "d78e8907dbb6b48e3b9ab7ea179a07df32b82e94dc908f97d2d81dcfefd79d2a",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/0/5": [
+      "f919a1ee4c2e403c691c1a8e37c7be5e565c13b9f614e0b2154d5a910c03b329",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/0/6": [
+      "c6277d5519d5198cc84193fbd700fc83f30170846af4149d52a22371de004f6d",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/1/0": [
+      "a7bee94bb33ede987ab8a2a8976574e1a479d546beee6773d4935c179382837d",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/1/1": [
+      "c4b5facbbe2b52a6f3c510bcea94443d4f57074fc7189292c9be74d13e30b273",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/1/4": [
+      "70cbf996a475d620e8167182e8f219882db80488f9a74ac2e34ad03b3a80c10e",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/1/5": [
+      "6c96ea3834ab3810d00421bcdd40b9d99199ce0b378721029b6aab9dd56e7d1d",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/1/6": [
+      "35fc58c0d1d1dd9458af37f100f0f02175915fab00d70b542fdf39aa961866d9",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/2/0": [
+      "91cd79c438f027cde92394508aa27029970e73663139da2969b7578a5c5f4b40",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/2/1": [
+      "8bcd1813a004f145ce813de008cce540c0bab8ada4d0517487415738316ba823",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/2/4": [
+      "3885b92d05293b026b371850313e0fd6e93f68f0cb6e9c35283e1dde8dc6a02f",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/2/5": [
+      "8654461c95b39d9a54031b7ef0f1e41d37c2009926c77d3b1d8cf0d1ea9c8f64",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/2/6": [
+      "c67c2ccdab7dee4153c172aa972b8c5846298b95eb27c32dace8d57e87d46d60",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/3/0": [
+      "3890f6fb10a4d6276d65230da87dbeb7a3b2662ba51d1fe59c50e5afed9708d2",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/3/1": [
+      "03fdadc77b7ce767a930b9ded0bc5ee2536acafa751253c2aa82d60bcc20481b",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/3/4": [
+      "f0f51bee846867f8aa018250bf5b98c94e4808f9f1552d172843769e3c73546e",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/3/5": [
+      "e9b0d7b58aa7a87a4149e5c52a0ffd806af09e1bc1fbbb98ea5c90e28e395191",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/3/6": [
+      "92abad5e5ca418fd4486a6c9d40030a008e332505c751502c235ccf5937d5509",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/4/0": [
+      "b519367971107ef7b20c921371bf578076284fcb1b368aa7241c3260fda93e1e",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/100/4/4": [
+      "9cc793bb25d650e20c2fa4719dd39a993673c33679e65708b3488662d30124b6",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/4/5": [
+      "d48c2781b78bb9f63422dd458c3aa7de2f71a085826ebbf3e7aa6293c87b690d",
+      "PUUPU"
+    ],
+    "chords-100.mid/100/4/6": [
+      "d4eb85f61254896b132928646234f7bff92c183399dee9f3675c726bd80fc74e",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/0/0": [
+      "607e177215d282fd5e75085112423a46e024fa0ae0206e65ba8f49e9c11b6d7e",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/0/1": [
+      "9bd4983c56666b2cb40cbea0d383f479e031dc2564b804f8b91968749ce203f2",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/0/2": [
+      "9afb148b6d847405f818b85f5759765908988208014db63eddcc0690ada84dd1",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/0/3": [
+      "ba29476904c49301a166e24887165d3e23208c79fcddb8d7b26938975fb0bffa",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/0/4": [
+      "fcc7486818b8e96e23dcf32a7eb535d781aaa31d31f789324766b43e19232d2a",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/0/5": [
+      "73bd989b2613eee09dfc0842ff25a4ee4104d014ca6d25dbaec47d41060cdf89",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/0/6": [
+      "036c8b5f9baca799cf4aa8c4aa01607ba35a2b6f915defb7f68e9270ed5ab255",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/1/0": [
+      "155154682d2a1dc000fb381f786b707cb13e3c392bf5b8d191822934138030d9",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/1/1": [
+      "51d97d68d383de793b7afa68709b4bccb2194e831033a8263f5034935310365d",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/1/4": [
+      "134baace81b3f384ed90f6fe112a6ab6eb673def92d92e75f1f517c3a675e646",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/1/5": [
+      "7b960f217a5150732b1bab3bf0f73969f2c52f0fd507813cd59ab7f55fa4e413",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/1/6": [
+      "c576f01dc9771feeb39d1e845924b272957f6de30b19308a2d0e58beecc04614",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/2/0": [
+      "569a211d282c67e9132aafa15ea4484bde115196a9b8af69fac419529349c781",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/2/1": [
+      "3fef5ed11a8e8abbe29fc6ac67d76a57961b05397ae5888412109c34068b7d63",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/2/4": [
+      "f217d06f0c64e3416ca3ebbac1396625c529699264256dd925e9215d4fd55b67",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/2/5": [
+      "33ff0b4e5c102f45a61391bb308602632cd7b8fb69fd58da0540f295194ce0bf",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/2/6": [
+      "3e879e554f3801f5b82d0621a7c3b6d7b51cc7fc12be2281254ea3fc3e22ab35",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/3/0": [
+      "f584cf734bfcd28f23cce97d29e19c830c74cb72847a04dc5a3e1f53ae6d8a41",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/3/1": [
+      "013571682cadcef783f3ff51bba723fe45403f9c6ec5b3514645d90d6b833297",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/3/4": [
+      "bc7e9aed38f0e653a6e98f1b9d25329f947ae147cf80ebf97979e759b7ee104b",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/3/5": [
+      "e98e97e040ac8afaa3dbdd78730b0355e5900bcfff38dbb332d10a65ae076c0c",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/3/6": [
+      "500d44e47d00fdeb0937bb79a7d59d0f1c53cdd658335e50198a609e5a561db4",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/4/0": [
+      "a529aa7431def89bf59b201e58b2d70c7a09fe8b4be77e0e5f46d5fd239f97b7",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/85/4/4": [
+      "28af746d6a83655bcbe20c2b650d48283971c5fe6d72a0ad4b454b252a182fa3",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/4/5": [
+      "dffa47e8f88504513c43fec2d6315610ae028dd1f54d576e1f80d747793160ea",
+      "PUUPU"
+    ],
+    "chords-100.mid/85/4/6": [
+      "bb2bce6425e2b2ee57024cd2c25757ba3952aa01c2fc74f79d6e9876a98cfff8",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/0/0": [
+      "dcd53e8a5f73ba6c4b736d12ce58ff590db9222d2b6332f8953a498eae071641",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/0/1": [
+      "207dfef95f857d4e76c0a2d7069b97432d46e938154c603683b2c27238e4c7d8",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/0/2": [
+      "0e3c78acd627be998d9d6bb38bcb88e25a4308281aa3908b955eecd020735977",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/0/3": [
+      "cc2a7fd9281c0d8fc97f62f01e46314fb363cd41a53d07cbd4aec4bea14fbf3e",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/0/4": [
+      "4083825a65752f7cfac19dcd0ae4559ccbcc87299c5469f4dabdd9b0c60253b5",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/0/5": [
+      "e23e9b34634d0bd2dc89e609efe204ef22860820835ac932226067ae5e611fff",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/0/6": [
+      "f5aeceaac3aad6c29c012120a360e6ccbe3867ef0cd728512fffd1647e125bfb",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/1/0": [
+      "00366557bd8d07f4591434f0c9b6d1b59ce61d187e3086c98f52b6d4eb8b2589",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/1/1": [
+      "a1760fcf9702cd1d57a7d44b57362a5b6dc84e7e4d91293ae3ac9ef44f479efc",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/1/4": [
+      "e81fd5ccaed15a9bfc39a9123437feeffcfb536bd262e16d005a59081518d23c",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/1/5": [
+      "6df196e8ba05627cfde5958f70ec952968b2a75d53962d9a215b95b0baae1ff6",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/1/6": [
+      "33b187d7ca5051302e77d974741c8b7dea8941d533c927ee6e4f59f0794ea1f1",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/2/0": [
+      "fd5201e9c31f29cca0809a1da24626e95010094cc109cbf99875f0ba52c20a2f",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/2/1": [
+      "0309c268930edb21739c5de70d44bc02ebc4ec4d77fc2f07de94ec6eddcf507c",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/2/4": [
+      "d618cba3e46daa10876bdbfbb28e94e3939665e1bb4ea586b4c1dd30a604b5aa",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/2/5": [
+      "b937a3ae093ac711f97041af1c588a40e2e078c3accb1149007f7bcda36a31c0",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/2/6": [
+      "cc1849581dab56383172e088d5344814987af31ef12332e99b82a77c1c323989",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/3/0": [
+      "a57049847c1f5b6df85efd29ea8c445e284ed4adff25837a6ef825a3bbed967f",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/3/1": [
+      "9bbe47be4b4d01a5095802ac9c38336132df28ec8eb46e16e7c23e3f8bbeba2a",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/3/4": [
+      "5520f5fa5d0cbaf4ac5ae842cfa455fab7eb423d7edf776b99713238ee1ca798",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/3/5": [
+      "d543bc0306bd699c594f83567ac94d49141d52ebef9c6b127b8f907c43229799",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/3/6": [
+      "593534fe29df5417b42a13d8b5d4e518564adf3d479f80b7fc2c51d1d1d1fed5",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/4/0": [
+      "2b10c9deb75803ae73f1c4087486707b47033b9872924d9b089bacea0e90264f",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/70/4/4": [
+      "0708d715ebac62547a0cc5dbaffa4e50c6ab09cffdfdb3bd32be34387dd28737",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/4/5": [
+      "e5a68892381054982eda2b99ab9569ad74e61954842b576dd211b2adfa0a6067",
+      "PUUPU"
+    ],
+    "chords-100.mid/70/4/6": [
+      "aa48551404f06e81b140701f66291c44af03e382b6330abcccdc03921c12f12c",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/0/0": [
+      "e1820cc031a9325c7d1551b51c4539b723444f01d7e3066f73b0edcacc00774c",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/0/1": [
+      "761e55a4134501e8bdb6601659be0f65c3a34f3c32ce69b8922af0cf670d7505",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/0/2": [
+      "5127ee83e195e396515965f0feeb2885d28a168ca93267b8d49fb0793da301cf",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/0/3": [
+      "30ccccaa0c4b3b11b19efe18b70f7b98d8cca93f3d2843adff9e0957b38ac162",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/0/4": [
+      "c8d45fcb03c4923ada3a99a7aad27b4d9f191c9d096aefd1cc8f64461b00abda",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/0/5": [
+      "aa26ad17563e376a024f9794b687ea3268640cbbdfe9156a1e0159f38662670c",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/0/6": [
+      "04ea0ec1830f3f4509091fcc49df40e866972a3f7119fafbf206f77bf8886226",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/1/0": [
+      "d1dbcd47a86c3f5111fdb5f9d4d6eb545a6e931e74143595c36d0e5d02f2ae42",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/1/1": [
+      "3f85337df559665754dea43547904c954834c46228bbe1ee45fc4132d47baaa3",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/1/4": [
+      "a083999182f893d7002a9ef7e15afd9ce7133e08cb07ce44cf7e9d278ef5b1f4",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/1/5": [
+      "26dac37946685b168381b9fd2a95a899613274a4a76a282b8e61ff4fb731bf59",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/1/6": [
+      "c7898d3b698bbebe08486f8a172fb80a46086aff50a0ee0bb8a2434401b86a9c",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/2/0": [
+      "fae45111bd7d4fc98660998a79d845835cce05416d02fc14593f719b7317e276",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/2/1": [
+      "00c97463bd8bb9b0a5cb6f013edd57fe0af314827bf7a96b4480cf39d5c73611",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/2/4": [
+      "dba56260420915f13284bfc0cd6fd401f84175862dd467fcd76567a12a8a2fc2",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/2/5": [
+      "41c16125dd8b34da368daa45b3cce68fad30420d4519e113dd3791aab4a1b38b",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/2/6": [
+      "fdd33551692c3bf92e1ef8310e197544b4d335ead111cd2612664e83cb5054e3",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/3/0": [
+      "12808d8f6703b5e6c4f6e38b397995b32307e02b23d1d5b7efaede6c012bd744",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/3/1": [
+      "4e57217a465c2abcb90efa449362aef51a0cdefa45f0f06fb6a66709bdd6156c",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/3/4": [
+      "588ac788617d8d5b2a170bbaff6d7c69cde3d88f2e2fde17f63077c3ed510107",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/3/5": [
+      "ba8568df22738d233f14cf52988c4fa1e8c721de9186144d3d7d13070f127587",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/3/6": [
+      "26ec8689217cb629fbe55676f95b6611e4e1bbf9415be9a8124f92dd59e5bad0",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/4/0": [
+      "90e89b4111b5d61d3ff158f50fd0d5a0a4aae828967e1ad78cfc622b1ed27e86",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-100.mid/50/4/4": [
+      "32224c6d678e8d5084dcf2f58252f89d11474ab65580270e1306d3139cd15828",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/4/5": [
+      "c5eb438747abf5e5efab01b8914df92e2d734c71e662adefa2e822452f14eb62",
+      "PUUPU"
+    ],
+    "chords-100.mid/50/4/6": [
+      "42ec9931de7bf191eca21e7707cf92bf66fcc5fb1a8cb137b47117afccae7d1f",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/0/0": [
+      "4d021afecbb17e03f53b23963d6fdce9522b7ff08829193fd3aaa7cc41c79b23",
+      "PUPPU"
+    ],
+    "chords-96.mid/100/0/1": [
+      "ca963c5e9073cb5ebbbd7cc5a71d22f109e36c0fe4c3192117eee1ca85ab351b",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/0/2": [
+      "feecc524a6e60bf4dbe73aa4aaf4c8ce25f2bdf5c588dd75e7b0758767874952",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/0/3": [
+      "16c9edfbe31208df707d97842eb5b8f56e3143f768c35e56119804c8e5271722",
+      "PUPPU"
+    ],
+    "chords-96.mid/100/0/4": [
+      "6afcd8ce5b29a9ec77c7a2723328fd2d8842203aed7f52c200a61e049448f876",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/0/5": [
+      "b7accf8075e2d5802de8636542e0c563421e65014f0f378160a7fb48f3917d29",
+      "PUPPU"
+    ],
+    "chords-96.mid/100/0/6": [
+      "750469cdcd01212ea2eb08beda0ba5f31471fb406cdbaa66cf681f8076b5aeb8",
+      "PUPPU"
+    ],
+    "chords-96.mid/100/1/0": [
+      "dd520ea6eed4038ff945ac55afd7131c853cb28af89881707a250b7e92909568",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/1/1": [
+      "d8b99abab861e4acd3f3c3ee3d462f75a78534174fdb25ecd6f334895e81d037",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/1/4": [
+      "ef8a7a84436bb4300f701e5a5c681bb970b2d784b93bb84d26362fba55c83850",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/1/5": [
+      "0231df5a1bdee7cf6690d378e98f48e995087b9e5c18f63e040c943342d7c7c4",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/1/6": [
+      "c0f4758d09ed041873477f0b6bf544793bad4a9741bffe4e79100a4055dd5ec4",
+      "PUPPU"
+    ],
+    "chords-96.mid/100/2/0": [
+      "c798aa3c9b7f7101d31b59d0b589e4ae428e1574bf139ab651ba5d0b4f604b44",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/2/1": [
+      "3d4c5b236c130d07d30175035aafa198fe5a3fa9371eb1a6bbaa6872f1fc3b1c",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/2/4": [
+      "1db44fef452bf17b4e23986a94dd637bac8a3419fbde8f2b433b031bbc7169a1",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/2/5": [
+      "83abb0ecf76ab0798d5233b158a3bce6c46bd1de60d1a29feb751842ae1f0d86",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/2/6": [
+      "38460d5a31ef37bc4ad8a563929a2b58fe744c9f2fba1d87de703c5fec297a06",
+      "PUPPU"
+    ],
+    "chords-96.mid/100/3/0": [
+      "bce9b2cc65e73808cb1af18e70b5e49ec18b9d1915127bb8db56ced7351acfc3",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/3/1": [
+      "ad780632fbddf258f6f5e0ed35a6a9a14ce6e2c9294bb5aba3b43c157633e113",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/3/4": [
+      "de02af1fe1c93337663993af6309330fa78b150aad1012802e4ccfaa1dd76713",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/3/5": [
+      "5c3788eef45775e2c199427e7552b057324cd2eff41a5f7c75919abf75f0856c",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/3/6": [
+      "b52964def806cbb4ab2ea80219b088bd3ccc1940db2d63413ce4cba82d0d90ea",
+      "PUPPU"
+    ],
+    "chords-96.mid/100/4/0": [
+      "7b122f781fed4dfc4b6641b40ab760d09fdb1a63a28cdb4976760ab080cf668e",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/100/4/4": [
+      "212763c07c289897b14ecfb1a404bb57499ece2cfe77db40a8395d73e49344d6",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/4/5": [
+      "c1e9d981900a5b6ed471f48d11cc5efd8ec6cfb6d384e55a53590b35bb929d08",
+      "PUUPU"
+    ],
+    "chords-96.mid/100/4/6": [
+      "bc9a655cea4b7d5194e90bf0e2192ea9153c4616f42102aed44bc20263dda20b",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/0/0": [
+      "c774add8d100fa13ecf2dc2fb85a80c50d3d138546f28386883b7921df31350a",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/0/1": [
+      "cf41c9caf6aa2069cd96442ff13c5cba2bb571bb6073094429d98b1fc13fa010",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/0/2": [
+      "79bbbc1f5cc5d0febe0b0d8cbfd7fe02d53595e3eb87239fc3f2587cb93ca298",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/0/3": [
+      "6df2b2f2047c3486487899b4eb483c8bc7a06345e6194eb234855a32add783b6",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/0/4": [
+      "2331dcfe31cd7a3c76bc80e7ea11f53875237e060f9cc9bb7460d079150005cb",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/0/5": [
+      "06a8c1de8262cbb1ee9b36c20cdae3ae3790ea6e1133601f0e457df09cda0c1a",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/0/6": [
+      "32b754cec773e4afcbbbce3ff78fe08b48c52e6441e304a84a8044467ba85251",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/1/0": [
+      "6b35b73794f2853880f05b781e40f6c6c73f1b75fdf37aef25e59fae2f9f638d",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/1/1": [
+      "a72a43f760bf3089b448cd4902fd1f32c69fab2d15aeff8a474a32fa3e3b9f72",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/1/4": [
+      "fbd0f4528bbbfc413878d20f379149dca9314f4dfceeeb1762b3f046a92e479b",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/1/5": [
+      "484ec30d244b0cf4f976a34b7be165b8e107eb99f70d8556ac2ddf227a570da1",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/1/6": [
+      "82930834a41a8481e544c4a9fece8173c06fb5a218c8cb437c860d6251c4cd7e",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/2/0": [
+      "99419070d8dab02ac216df391e091ba5657dada754389fe35fd64bdcbd93b2c3",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/2/1": [
+      "1363a49a1aa21c1e8f9f8b63450cd581447a54b51f594f75d03ed0cb89151cbd",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/2/4": [
+      "a0b05c0063691ee2d97d978e2e5f9cfc2ea1b6b90adbb1f35e274e7e8aa41c7e",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/2/5": [
+      "e760ee951bdd0cc20344e20e0ca078ced93623eb866d7338db4cf239c7190e27",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/2/6": [
+      "d493f86b312bdc732047af3f1da39174b7b3dbc125878de4812ed2dc11e9e266",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/3/0": [
+      "d850d7764afe0ead4305ff5b99439b5f4832000e5c0b945f6443f33ba31a56e0",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/3/1": [
+      "7c82ebba92426f2e8c1301f35d25dc23410bfe84085c4d1f193463c2d8a61bdd",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/3/4": [
+      "e3169eb7a34f06b03813f3719f27738521d8412a85047b5f4915ac8beb14c23f",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/3/5": [
+      "80b8737cb60159ce572b1471d3f522e001d47193259e47f06acebffa4934c760",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/3/6": [
+      "02a2376512d615014a070b85121303a0e9c6558c13769638d54bc6c31281d0f7",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/4/0": [
+      "d7dd7868066f117aa2a607beeca899cf2ec0dadeac23112d598968eb3ee38338",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/85/4/4": [
+      "f73a0aa5efdd9b3ecd1727045dd8295d5a686461568e8b26ea48c2a0f917bcf8",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/4/5": [
+      "4b77d87b9fd2118c65189b83c6159641c00a33a0a23956e7a97d19092e98cd15",
+      "PUUPU"
+    ],
+    "chords-96.mid/85/4/6": [
+      "bd893958c3e9f49aafa4dddc2d1e82f9e01994b2db6ee7674a6d507bf8074217",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/0/0": [
+      "819879f8dca6d8cc9a5d022a7e742b587775d734b62429c9829ab73814f7348f",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/0/1": [
+      "5661ee520cd06a1b3f92f45caaba8997b61647072e3b72629d4a325962c53bc5",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/0/2": [
+      "836e9c2b80ae8e63f0ecbc42d4875a0f6629e82f0d7659c5c205afbc821b98ad",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/0/3": [
+      "b7a8576ec7f993801b514c082ab2332b7deca6169416be9a07a813a28c3feee2",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/0/4": [
+      "0c67f59b0b9d4e5b2f2362dccd926db5b9c0d1e83017068f0769c9336f266dfd",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/0/5": [
+      "2cbd34b17d0f8d63df6f7d6b5bafd5c0f0cd1093189e907e25a4f0d256c1b5ed",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/0/6": [
+      "e7f1765683d336c8439f186892f65eda9e4c5b67f0fd25b768bae78733a63a79",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/1/0": [
+      "a376d98d2f0f739155f29bd9f68f4e6d19cd63c3f3798d391f1d183af56c2186",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/1/1": [
+      "fa296b342ab41b1eee401b68981b9dd3b081752d008cd7d6543a396d411d8874",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/1/4": [
+      "904da960a58163cc5dd1162288d643d0b05f0f06682f7162ee45ae53461907c9",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/1/5": [
+      "232d32423441e74aaf326abacfc50a4252eb55c3387789a535cb24625567aaeb",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/1/6": [
+      "8117685fb22616388aa1d2a40e5fd00b773b030d04a261c13e4bf26025697674",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/2/0": [
+      "aebc11cb80a0fca02147781af3e8e1e3504f9b2a0562a7fd0c146bb5df6103c5",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/2/1": [
+      "c3273ce6dae56be754dbe1753e1598d72e20bac2eb4074e7837a4ef45d49874e",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/2/4": [
+      "40cfc34ab99a4f7b0888508250ce93f2fb0e0c8c2fedc273bdcd5c6445500261",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/2/5": [
+      "eb2b2676bb750c3f69658d1372d48b8f442b533a2620d0b323daee9629b1c3e0",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/2/6": [
+      "232603be88853e94d4af46459e6cad03dc1d9ffafcef5f4c3c304f031b722e77",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/3/0": [
+      "abf6f4dea78f7200abdcb64860588c889f62069273337305dd53a8bf2b4d9f37",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/3/1": [
+      "4f897159bc8fa3443def220cb3048b667eee4195d39e32285809b899cf2786af",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/3/4": [
+      "15d6a168779c5a1d742546ac7390b948fecebc77ec1d56615e037cf10709fa00",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/3/5": [
+      "b71baa7a9fb0b929d3fb33f7ed648570c6dc61c1ee4a6e1b8a25028a7d89c098",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/3/6": [
+      "02425ee541efa745045fb5f6d8c7ce22cd935d98c37c6e23f14b0e9be98ef729",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/4/0": [
+      "149a84c749284479ffecbc9be5ba1c7ccef917e0e4aa8b70d4d78f1ae9e02392",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/70/4/4": [
+      "976829c3867888fcc5857a34048c14aee2fdaffef3242afc0f033d90b76ea5bf",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/4/5": [
+      "a9f66c18324794422f8b7c70bfea0577da582cb160078a4fad0f5bd291530cc9",
+      "PUUPU"
+    ],
+    "chords-96.mid/70/4/6": [
+      "46ea39108635ea218b57c0749fb18ecd9ee8c1e3258f64273ec03858ad999683",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/0/0": [
+      "5199e0c13eb75c805f9c9d8c43a75ab0c254df1fe14f6890bc5feb614cd60ee1",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/0/1": [
+      "1dfb68bf1b7ad9496bb974d8a49307da7a4225cf0fbd267899dcbc3d7c1332ea",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/0/2": [
+      "e9c0a6a6fb523c6fbc7a3fd9cf37ccf382022178539276752ffcf07d64d336d1",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/0/3": [
+      "a65ba42a7eb8d16aba30f5118b3ce0ce7586bc569e0e41a709b3fa7c15215aab",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/0/4": [
+      "9ac497e9e6102d739f238cd2784a86a04de2d8c1d0512c9d839b9c72bce14bc4",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/0/5": [
+      "ab358a44afae325744613b9252803be5f09428c9e3819ad633d06c007c55df92",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/0/6": [
+      "151ae3fc60a400fcb0b70a9e1090fd5c714945caa2a7de6855c84d4f337a95f8",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/1/0": [
+      "19106e34b36383b4644ff7f169622cb6ded0dd4732947fffe56de11a9b8224e4",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/1/1": [
+      "4089bf3479f363a8d10fa2189798d6c74de688626621b67501b988e72661833e",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/1/4": [
+      "4912c6d8ad7c2a59fb70e79a1f92e5c30ad2a2a1f85c1328d2003b944af92c10",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/1/5": [
+      "adc9b88133213000703c46dc612a83af4981d489d5cab1b031c601687f94f86f",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/1/6": [
+      "fa69813a7617aec2f627c444d9cd1d4ad239ab19294c98d50366e19ca4893e93",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/2/0": [
+      "9f87e5b7a96fe2326f05ce8fec9726d26c9b2aca9e6314593b3939300124c0f4",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/2/1": [
+      "80c99b857d488377bcabdf893b8504203c0b27eae7711a1e922bca04dc1c01d3",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/2/4": [
+      "2416af07eb971c0f20e05188eae84a4c86dbafad87cbb2a9176cbb428300cb8b",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/2/5": [
+      "04147db33395dc94ac62a819d902904bab41dcedffc725cc4b57f9a4cdcef178",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/2/6": [
+      "8a377fc47c33e6d3c2399f9f3021411b1e5a113167f07086756c674a335616b7",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/3/0": [
+      "a7065774b3a9827307c23b5243480643467d55bdde11e1f144cdee9cf9878942",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/3/1": [
+      "694d82926edcf10e26dd8e513e58ed5bbc8fab915715844f0498b91af2bd78cc",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/3/4": [
+      "bc813a09774a502499889db621a1ec3ac5a9473a6715bb88bedecee67b853177",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/3/5": [
+      "9ce6cbb8d6ac6741642d19f5742c6cbf902d8ce9884ba66f92f23fe32b3cc0ab",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/3/6": [
+      "27518469664ff549034d71716b62bc4352a980eb73fb4d60bdf5bd8ab44a265d",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/4/0": [
+      "7f39f58f42dde9f8233d859c172f439fd7171141f83167c4a5c1b3b792b9a812",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-96.mid/50/4/4": [
+      "4f5d2ca515d010ac55fe01c889219094e1b7b577935a2bbe3b63deebe3d303a6",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/4/5": [
+      "d27892e0c5a4e7db5d4aeef1084088702e0ec91584088fab39b0100514e802ff",
+      "PUUPU"
+    ],
+    "chords-96.mid/50/4/6": [
+      "df255456d5bf3890e60c8add9b302c71ae8388b9ad79235c1605c8d30f7c9795",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/0/0": [
+      "3aab1e9bb3f7141374ada0f5596363b46380210f3cf8d142fac6837ff3f32dff",
+      "PUPPU"
+    ],
+    "chords-64.mid/100/0/1": [
+      "9437d822cacc497d7074faece59c6665e58f43e81fe37480fb6d270fa8561b3a",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/0/2": [
+      "7a9f0e7fb935ac5dae7448836a37e56b1472edeae1dc772a068cea8528dcfbf5",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/0/3": [
+      "57229b8a6db391c46343ab73c15717a3da3d8f54f54d84672e44cab122447318",
+      "PUPPU"
+    ],
+    "chords-64.mid/100/0/4": [
+      "fbc6b616ced293b4e73ab9ef8ac3b8c03497941b09e3d2a86671b20a217675dc",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/0/5": [
+      "3edaaa7661e0a86155101f53ef0db14d4ca3d3a95c9565bce78b75154a37cf0a",
+      "PUPPU"
+    ],
+    "chords-64.mid/100/0/6": [
+      "48419226289e980616ca64c6fa42895f3b3cb8da33b23283fa891c5233b08650",
+      "PUPPU"
+    ],
+    "chords-64.mid/100/1/0": [
+      "e99d3214d0fc37fe0bfd3f7fc6816f830306ee3a1bdcf54809f6ee50af39061b",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/1/1": [
+      "76fbe2413201e8f0be77694dc87359918a9cb03608f2fb741fb486e46ab51c34",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/1/4": [
+      "8c115181f20f761aae9e9f88cbeb38bb1ed370447d05b0fed6a2216b6a8c0b1b",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/1/5": [
+      "32dce831612e79459305e754cd4d61b35fb2c872fda3b5ffa38820bb98c9b108",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/1/6": [
+      "6578c35895252993d97e781ed4976c8c204c547baea7819858da30334ef0f2c1",
+      "PUPPU"
+    ],
+    "chords-64.mid/100/2/0": [
+      "231bf9a6a2d8e74abfbd973c2faeb12a59f003dfbe051c3e858ae4651cc61d77",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/2/1": [
+      "687834f7696a15ef32229922bca369261eb6b5d935120e18659bfc01c14b0f2c",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/2/4": [
+      "d637305b14d82d4245205d7b013268d1a4cd552dd81278141b3b450d20a1e7cc",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/2/5": [
+      "ca68bba694e30a46ff4c50b6b2e68670450aeab3b55cd2662f0842504de8044f",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/2/6": [
+      "ddc5767e6cadda14eb523730405611602a0a1034adafbe755cffbdad79f9478f",
+      "PUPPU"
+    ],
+    "chords-64.mid/100/3/0": [
+      "6b0c6691fbcf228b0e670e564da613ab0b44cef7c44f2ac0e821a2b98ea9b0e0",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/3/1": [
+      "33b5ccfbc87788b1ed18ac4910fba285d5e66ef5850e4c8ebcd09106b681605b",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/3/4": [
+      "c6eed4e116de6276beb35c0f0c913784fa8d4f40c625872b7751ac1c4e67b5e2",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/3/5": [
+      "898ca254326010fb89579cb1c828d40b8fba2eb2185b6bae19c3ae4bf32e2d1d",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/3/6": [
+      "16fa2e45291217ba09b5a56b265be5620dd6f26fde9f0bd7e494e9ca0b068489",
+      "PUPPU"
+    ],
+    "chords-64.mid/100/4/0": [
+      "186f35aa7af328d22216953b2584b61fca45a05465b2d7af076665fef61435fe",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/100/4/4": [
+      "45b5e2c68206d79b87c5efaf52a39582096416b5d75574f4043527738d5c3ea5",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/4/5": [
+      "251709ee2f1283dab33986d5eec4404b4ce35d155f7300775bd89bfdb7060f6f",
+      "PUUPU"
+    ],
+    "chords-64.mid/100/4/6": [
+      "68c17a61fe1997bd1fdcf312e2fde4a3b1dca292444fc1655aa71efd8a8dbe0f",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/0/0": [
+      "49eec82f76012a66b6269365d9bec4ec7c2bd32064a3f07b253b4f8a28b085e0",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/0/1": [
+      "45959b213d8723ce60bcb50a3eb42241e96923050c5e865598e050e26c9da880",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/0/2": [
+      "6ef3e105d176000ec7d8e270d8323864481850b2401614c186766e875ccb18a3",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/0/3": [
+      "e7bbfc1d2ee038a484e89cc5def44a1cd0f82483668564001c74a412758cea54",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/0/4": [
+      "c36f7076ef58205ce444b4c16637f705e2dffaf005f93cfd49a9a6af2b89ab65",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/0/5": [
+      "1664dce23010656a10453e24702f78c0312f080f1666befddc481f50b6283dea",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/0/6": [
+      "583a0813be03a9ac7e5197e3343465b2f321aeb6795a270cb05eba8a3e8ad641",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/1/0": [
+      "219776a1dcb30ecb2c4872ba537dedb0eb5034ffac41317d02e93c16b44d66b2",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/1/1": [
+      "8283265c987b652ce7fdd7ebd7b61ef392bda16c530738c16a8959cfac827903",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/1/4": [
+      "f0c5d1c2930d281049d684851dc66e801c0fe36eafa262c13ac8b01e2c23963c",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/1/5": [
+      "64b9c1e114c34e0837368e01d85d7c046f4867b3d13b045a3a175c86cb6df2c7",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/1/6": [
+      "50253c5ec6c45ca7106c29b4697f55b214127684294ed23ae7964e83a8584215",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/2/0": [
+      "370e6bdedce796f11e915903735678937fc7f699ddf5805d45adc4c2f4fdfba0",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/2/1": [
+      "2222d66492767355df54ab064b8895462b919e496f0d2315e0ad63ea06e7efda",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/2/4": [
+      "15bb574963f83e62fd56ad29e9fb95b1c35d477edfcafbbf2c248033728fbfbe",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/2/5": [
+      "dabed72f02018658650dce8b7d760d9ffd928ddf22534413dc63169415914662",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/2/6": [
+      "60673b1ced25c27b04def9259d148172d90ed3162e99f725f7e869dda2ca744a",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/3/0": [
+      "16ef10e29a1c9e5987ff75ff8aa7ddcbafde0fc688d2db7b8f17abb575dd0843",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/3/1": [
+      "d4f6bee8db0606c050d614b0ba7428610ac73f2b9782c1aadb3893eb8449db1e",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/3/4": [
+      "f7223cc6539694fd58d6b0214c1d2b84b8c982289bae714d84fca08b58450f18",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/3/5": [
+      "908f4e6c9ec2d172ed0972443f698a39af3d657c6f40d24d86c96235fedac962",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/3/6": [
+      "789a89b018a073938259884ad80eb055e5655f00a22af854e88ce9431531bc54",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/4/0": [
+      "284c8ab832ed9bd43fbdf7a75367d8d373b0e7c00107a900aea1af2dd2c335a8",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/85/4/4": [
+      "292bb7a41b23a02db6bf1799c20ddf7fc143e86b982a96afac30676ed5571d99",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/4/5": [
+      "7e73c08ee11233b7057fbcf04be46b547b50c9838808050b7e5b65250eec3e79",
+      "PUUPU"
+    ],
+    "chords-64.mid/85/4/6": [
+      "664cf2df06565e1f27f26934c7b66e52e2b323f21b515891eb411336480fecfb",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/0/0": [
+      "58dd5cb0f60a064b5bd418df7f8f197ba1b9b7f00f0d34946963cf2cbbbc9eb2",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/0/1": [
+      "d578a0153ee283f0792e827b6ecb3c240f502b76ee2e41ad19ecaac001470b77",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/0/2": [
+      "c9c839bf83468c2bc9d446ff324d01d7d6c2d9137c16c86bd7164471221cde9e",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/0/3": [
+      "b6da5f24c02796a0d36ac4aea1319d3678c747707f89939ffa533df5df980a15",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/0/4": [
+      "a98e42aea8db5e7962f0d2dbeb82c1cead5256f696af446559a5838cd037d5ab",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/0/5": [
+      "60fe6597bfce7a25b6c877ba533da6badd256e4f0a3b5c8eb263dec979287565",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/0/6": [
+      "20b335b1f568edc73a28c8b3d3a83eba15b884a064c7a3f69b2f3b2023db88b5",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/1/0": [
+      "125e0155464be147bbfb9733a9a241fa27cad4ee772f3af8b19f969dd9fb457a",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/1/1": [
+      "b29b1fab1fe6a973c6bc338e1a45a886baa5005455c8888c8182392fb8431ba5",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/1/4": [
+      "373d6b5c622b1442a0777d9092a509de16db5dc84bab189134e41c544bf80d01",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/1/5": [
+      "cbc62343b068712e74e618a30c3f2252ab7023df5473d1ab34fa4c304c6d174b",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/1/6": [
+      "f767bd916bd03646a9442703e78b7a7567ff5ec7a23c61fb8177e28c7f7fe969",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/2/0": [
+      "ac4d1279e5d028593a64a09256ee37c505a766301da99b4a68f2da9294ef2cf1",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/2/1": [
+      "fbe0a1e5c9a2bb384e675cf9ec09f656044cc95d79ca5fe2efd4050a864bc94a",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/2/4": [
+      "6829224bb62af1bc1242f1ef8236529401bfc607e0d5c7ae2826136b7a625506",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/2/5": [
+      "1b4ac199ce531565cd95ee022002979bda331bb933ec1ad4d8d1c1dd05ae3762",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/2/6": [
+      "66db7818aca1563e9527eddd803d71484b2791d1c6e9fa72e8e14bd9321db3e5",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/3/0": [
+      "2ecdd3ef7828de3fe5fad329052b8ff291014b48593b776dfa86fe1fda07ad59",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/3/1": [
+      "62f743c193e2a2d7a8cdc9b1ab81f3d1ee6f9de3d2300625e00f35aff2c819b3",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/3/4": [
+      "18b5e199a3263833bd51e3798656d4e4d6945edef534d911c8d83bc17dc9f923",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/3/5": [
+      "22e8bd0fb47c846c42d8a2764bbd831983cd13980585ba2c95e98ddf4a069b96",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/3/6": [
+      "ad1b5e05d849244b480375be00d7382e5ea65a4cd0d17c1bb1da8cc5ab702f09",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/4/0": [
+      "938ea4bf1184d1beee7daf7168a4b6a37e15d02e85336555c55fdd93db674a25",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/70/4/4": [
+      "2beccc580daa05cfa2e366a9fbc370b8642b83d2f57cb72054b0f272c871ebf7",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/4/5": [
+      "c8a70e0891860656701b25ff8d792adeed88e3244dd17b49a385370696bbf35c",
+      "PUUPU"
+    ],
+    "chords-64.mid/70/4/6": [
+      "46af25a73bb863b5e2b8fdfe7840479f442cc0d3e36662d3ed7551db5293b773",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/0/0": [
+      "90bd569fe7a498052b03680b3d7cc4268b51f499df7013fedc73e3b03ec7c317",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/0/1": [
+      "58f15fa1fc293028f9d1bfb96f7c108acc4c3547201a7d331c63dc18e37fd3d4",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/0/2": [
+      "bf33b83b27af8db27c97c809fbec74696ad309ca2185998d9306cbb9f3140623",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/0/3": [
+      "2566e4aaef84ce240096ce47b5441618dbc2a4dad606f5eadd1b8be99025946a",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/0/4": [
+      "86c69e3fc69bf2c3129a85c7201cf9ddd09c79196c4e5349a297decacd5bff01",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/0/5": [
+      "d776f1f310ff77005424cc4c6530001f63acb8b5000e078e91145a5547a6cb43",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/0/6": [
+      "f16fbb9062af20ed6e91aa1ce3d898369be437b36c8ac2a84cf0fc171f073353",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/1/0": [
+      "e4ca6bf343645fd103b70df720ecb634a79650dd2d97fbac4422a79b43ba1d7b",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/1/1": [
+      "b6535b04a95a3bb5e456125c16ae8a00b4c5b447042cc1d0551d9d76f2b50205",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/1/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/1/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/1/4": [
+      "ffe817a537c61afb7f834bb7187e04c32d52f1bc12a673a1538492fa580067d8",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/1/5": [
+      "63033240b361e2e780f7f2a4528d645c29acab2fa0c1ee5aeee774677e95ae59",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/1/6": [
+      "f67671be103a612c8eb2508e41155953b74df1c80a8a29748af07ffcb71c8eba",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/2/0": [
+      "f9f206c2e103d8bfdb9806e90a1d1c78d99d514d149b44fc63c77b6a66438828",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/2/1": [
+      "489cd03ce44b932426f201601c9a4a4395235a157f4c5a04618031525c29990d",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/2/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/2/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/2/4": [
+      "27ef07f0ed184f3bf28ddb8bb44b6e8f34189d8bd77e52f9ede427a8d2fe6ae8",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/2/5": [
+      "fe83efabec91812e707a6576aee544a157f464d00507e8060512115e970eccff",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/2/6": [
+      "55a018bf81577a59239a5b38ed7ce545e361c15d02b0d162749c8ad5608188e5",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/3/0": [
+      "8bf132ba9decbaf0da30ee1c0f390aad308e16ea7ed9c682ae9b35daccd9c4f4",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/3/1": [
+      "50e2df07991cf21f8f231088cacff66dabfd3849289087aa51d6c3f012c7263e",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/3/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/3/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/3/4": [
+      "960c899d861554f7e0a0bcc4d998b4ee8a4b5e3a7a3558b876150fcf067031ee",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/3/5": [
+      "8be4e3d8ae93d08b187184910917f5779b8d46d666c1c93c6067ac4b1146aca5",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/3/6": [
+      "7e5da7bb858743afde310e1660f34a508cef98ce16b9f097614b06e1ee2b5212",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/4/0": [
+      "ad3d9006f7553defb7f61a16560fd63180fe5bc5d83fa2932d62fe121d0a4f58",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/4/1": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/4/2": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/4/3": [
+      "EXCLUDED",
+      "UUUUU"
+    ],
+    "chords-64.mid/50/4/4": [
+      "4e28f5c41d9086d3d2c4845f0ec9385fc1d5b7e968a4b0b76760f3a44d71c336",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/4/5": [
+      "a9fd27ffe7f59d499141f021be016675e0d14585c3be709317d0d28b34d2f936",
+      "PUUPU"
+    ],
+    "chords-64.mid/50/4/6": [
+      "73e84f5569e4d7fe413354972311f5c42de6869f73dd70813b4eebf5e4dbb108",
+      "PUUPU"
+    ],
+    "repeated.mid/100/0/0": [
+      "0ee751d449c5cfbdf4ecdf626824184a5c1b26716d40b4d97f9bce4674756056",
+      "PUPP"
+    ],
+    "repeated.mid/100/0/1": [
+      "a26f36f0021a64b473562f6be17e27ba01779926e94a42aacd1eda904f1d749c",
+      "PUPU"
+    ],
+    "repeated.mid/100/0/2": [
+      "d884769d124f7db55c49e9b1466a9520b41c2a924d0a3074ffaed6406ad12965",
+      "PUPU"
+    ],
+    "repeated.mid/100/0/3": [
+      "79530ccf9c07ebcce7b366c00c4e9e91aef8f10858be6e8ef93ffc8959f88c19",
+      "PUPP"
+    ],
+    "repeated.mid/100/0/4": [
+      "c49bab4105d0d4309f9a575f22b925965f77589bcb96f05d65198adc1f1bd456",
+      "PUPU"
+    ],
+    "repeated.mid/100/0/5": [
+      "54405a8f22098b2193e67fe9756cad391f377074de1d010d29aa82d9ede090db",
+      "PUPP"
+    ],
+    "repeated.mid/100/0/6": [
+      "fba5cd35f2308c1702ff92a89da5689ffb4dce058c49f7516fdc44a0a07a4a38",
+      "PUPP"
+    ],
+    "repeated.mid/100/1/0": [
+      "0aacc12f7a3ccf87de8e2de22f958dd7354d87d6fd18a8598e8c189b3de14ef2",
+      "PUPU"
+    ],
+    "repeated.mid/100/1/1": [
+      "99996d942d96c3c232abe85ddcd696cf1bd55a3d219802d1096febe1eabebce7",
+      "PUPU"
+    ],
+    "repeated.mid/100/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/1/3": [
+      "e983c6dc875042db7df81a23b2700ae91081c235493f8c94ccd28c08f1db323f",
+      "UUPU"
+    ],
+    "repeated.mid/100/1/4": [
+      "f70ab4fdc311b3b1496f1ce3dff95974a1f49591f6c5c34e9b3a5eb232eb4176",
+      "PUPU"
+    ],
+    "repeated.mid/100/1/5": [
+      "3128f7b784e3a519bf6c08117f12ea6bc8873a897209b4122398af6cdb75b1d9",
+      "PUPU"
+    ],
+    "repeated.mid/100/1/6": [
+      "55c5b3fc40105fbb4e0305c2bcb1dd3ff8d0053c3331c9f53daa1129210772d6",
+      "PUPP"
+    ],
+    "repeated.mid/100/2/0": [
+      "dcf100d0b3c06c93254bdec4b3a867f4d6582101f726d30725d29d846f5e377b",
+      "PUPU"
+    ],
+    "repeated.mid/100/2/1": [
+      "52648f68aa07f7f1fd054958768bf108d8b502f238c14e35d22ea8c4878463c1",
+      "PUPU"
+    ],
+    "repeated.mid/100/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/2/4": [
+      "c0296ddb115945de37e2fbb9bfa6434a551b18d58ab01e05df3a78f373f71f52",
+      "PUPU"
+    ],
+    "repeated.mid/100/2/5": [
+      "bc9c80bcf41cc92836346584a010605b1981e02625c116519a8f88893263933e",
+      "PUPU"
+    ],
+    "repeated.mid/100/2/6": [
+      "a3564f0fe397c9fbc46f1af1a0dba13943207acae3a9338018d4895700e78b1a",
+      "PUPP"
+    ],
+    "repeated.mid/100/3/0": [
+      "f6a512dd2693cb7921564cdc529975a81c8a158798dda19e540d886ed992617b",
+      "PUPU"
+    ],
+    "repeated.mid/100/3/1": [
+      "fb20be6185d71005f51c0fd0bedee0923a47bccaa3d1315302d88a3efed59b84",
+      "PUPU"
+    ],
+    "repeated.mid/100/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/3/4": [
+      "0294d8d2d0ff7ba5832ba73ac7b04f36ba4fa8f91205ae9b3ed041c6f6dce173",
+      "PUPU"
+    ],
+    "repeated.mid/100/3/5": [
+      "903c0b7fdc30464079762fce38f6b33e63e0f90baf87101e0f0817ec4ba7ae30",
+      "PUPU"
+    ],
+    "repeated.mid/100/3/6": [
+      "f1a8aabae90d1c46174ade380b23daaae172af7a3caa5e9e9033db0016ac7e0b",
+      "PUPP"
+    ],
+    "repeated.mid/100/4/0": [
+      "cf770a0c8c1aa8bfc3cc2d7d2ce30240e961a3a2d4220f1907a9f0f257d0e75d",
+      "PUPU"
+    ],
+    "repeated.mid/100/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/100/4/4": [
+      "a6a70776bbe55f3e56e44b9bb8558b5d1168a341e2d3cce3168a917118129033",
+      "PUPU"
+    ],
+    "repeated.mid/100/4/5": [
+      "ee21c223fe09e5f3d1d5ef4971ccec6aa063657cc0f50302edd5fa11b0ad1cf9",
+      "PUPU"
+    ],
+    "repeated.mid/100/4/6": [
+      "f822a7e6b686b5a0eeea9cb38f579e5563eb66b1cd361e5cc2dd827de8d1c4d1",
+      "PUPU"
+    ],
+    "repeated.mid/85/0/0": [
+      "01d00998ca39077e7973704ce1cebadafbddb7c4a493307898e3d044cc70930f",
+      "PUPU"
+    ],
+    "repeated.mid/85/0/1": [
+      "3bb627350a63a4f47a323b8e889cfab6193a6a5f532f22f4c412f111a2df9da4",
+      "PUPU"
+    ],
+    "repeated.mid/85/0/2": [
+      "9aec2fd8e153498f0710662b84f71c424a12cf4de4ba66c91af2be3fa506e08d",
+      "PUPU"
+    ],
+    "repeated.mid/85/0/3": [
+      "f4f588a65d3684a9bbc25aaaf318bdcff983f8cbfdd8c94971dfe6ca3ec9a3ac",
+      "PUPU"
+    ],
+    "repeated.mid/85/0/4": [
+      "f6603002177a7c83963ac62d904dd393bda5cb9bdebb480875ba4778bb1d7716",
+      "PUPU"
+    ],
+    "repeated.mid/85/0/5": [
+      "1288d7823cfb76ff0056c01c42bcc8710391a2001fb89f8dd647bf9c5184aa77",
+      "PUPU"
+    ],
+    "repeated.mid/85/0/6": [
+      "cd70088a4c3c595c2a148719fba9362f5002539398c5437df495f373261275c3",
+      "PUPU"
+    ],
+    "repeated.mid/85/1/0": [
+      "3e1919a7562f1795fdecbeeccff36c57615a301567e0b8141713eb9584344621",
+      "PUPU"
+    ],
+    "repeated.mid/85/1/1": [
+      "6c555d417e2d806dd58470eba531c0dbaed988ffc0e70e07957150ff81906973",
+      "PUPU"
+    ],
+    "repeated.mid/85/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/1/4": [
+      "f90208dd0b050e832ff2de84b3985d50596da1f182501eb03744751452d8bc70",
+      "PUPU"
+    ],
+    "repeated.mid/85/1/5": [
+      "4a4b3b9693d67ffab5adbffea8f7c9ab3403f532224cd40e73efcece9732002a",
+      "PUPU"
+    ],
+    "repeated.mid/85/1/6": [
+      "9faee7e5f30a45a050853385670a0895aec8a91a97cc9c31ed3bb4744d835d56",
+      "PUPU"
+    ],
+    "repeated.mid/85/2/0": [
+      "0cb31261c07f7aab88cb91bccf6cde4b8e3b458e2a3778828fb502c0ad334616",
+      "PUPU"
+    ],
+    "repeated.mid/85/2/1": [
+      "b627a236d5ba8dcfd0d453fbf7b4826abc4eb33486a260e6723450ef785e1995",
+      "PUPU"
+    ],
+    "repeated.mid/85/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/2/4": [
+      "f33c76461639c263caad7c9ef60b43260268d5ad14f21ecbcce54c996a1fd581",
+      "PUPU"
+    ],
+    "repeated.mid/85/2/5": [
+      "818c0b73742ea967b7c6d8307ef83f252bffce7782c6036a4db5504dd6498bfa",
+      "PUPU"
+    ],
+    "repeated.mid/85/2/6": [
+      "15fe1ae980f16e3b21efc85923c98543226a9779ca3742a6353f45483409fc7e",
+      "PUPU"
+    ],
+    "repeated.mid/85/3/0": [
+      "efa7d935812c9e2e54704cbd93eb9821f5f16ef6ba2a5375696f459d751836f1",
+      "PUPU"
+    ],
+    "repeated.mid/85/3/1": [
+      "ecbf56825fb79bda1cf33c2a71663cc1460fabd6d301e791ba76fb279482b028",
+      "PUPU"
+    ],
+    "repeated.mid/85/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/3/4": [
+      "9f0cb7020fe4bf77eb12f04772cc827cef45b21e5243bccc939868245fe8c503",
+      "PUPU"
+    ],
+    "repeated.mid/85/3/5": [
+      "151ca96c76028ce566dd7a6d787f8846a6c5725621d2ba179ab21b80e449270c",
+      "PUPU"
+    ],
+    "repeated.mid/85/3/6": [
+      "dbde187ef4bfd56f3fabf747f9f872afd0f1d0e0c34afa631ddecb7e8d59fa84",
+      "PUPU"
+    ],
+    "repeated.mid/85/4/0": [
+      "95aa22ebec01e8861fc1b6dc8eb02d618ccad46f10cf547b0242cd8241d8eb15",
+      "PUPU"
+    ],
+    "repeated.mid/85/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/85/4/4": [
+      "3dc8a1c84fea3ced16a88daa6624f1b83863fca0bb2c5cca3a7a9b74ee0e1aec",
+      "PUPU"
+    ],
+    "repeated.mid/85/4/5": [
+      "3b3c451c5390035e9e9b2f0bfcd02fba6de10c8aa724a0389cda6dab71f3b499",
+      "PUPU"
+    ],
+    "repeated.mid/85/4/6": [
+      "a003f8f97a5fe8054a26a82f2471cd2a5435f3b6a996c9da0d382dc0f7cbbe54",
+      "PUPU"
+    ],
+    "repeated.mid/70/0/0": [
+      "2c04eca2389302dcbb56e62fd6c4c1e7926d327c0914f0da817e3ce34bf02583",
+      "PUPU"
+    ],
+    "repeated.mid/70/0/1": [
+      "a86deab32e0aac655d49b3c9447b753c654dcbdbd4fb61000ee7df8ca87ae703",
+      "PUPU"
+    ],
+    "repeated.mid/70/0/2": [
+      "a693fe7cb071c6e0363cb3150baa5588baed6f3ba8d2f2b968feb46173dffb58",
+      "PUPU"
+    ],
+    "repeated.mid/70/0/3": [
+      "731ee2ad05091f55cdccb4490b37b5adc6dd284651ce58fa9c8dc0fb895e40ee",
+      "PUPU"
+    ],
+    "repeated.mid/70/0/4": [
+      "62b2d2c753b98b0165427b4db51668443d5d46c3a9a9386f6c08939de6e21623",
+      "PUPU"
+    ],
+    "repeated.mid/70/0/5": [
+      "2eb2bb19767417fc92a2272ce9a8d898fc7a1d252cd4ac13d5019fa5c6259e94",
+      "PUPU"
+    ],
+    "repeated.mid/70/0/6": [
+      "8a7b7da844d4f19ee5989475c904688c1dee3c3d31518d2a94e69aa7829988d8",
+      "PUPU"
+    ],
+    "repeated.mid/70/1/0": [
+      "8541e93a76537bdc893d356cfe2cefedc673cf2722f508795f7c62fd37094f60",
+      "PUPU"
+    ],
+    "repeated.mid/70/1/1": [
+      "73de8c85c9285fa6b2804a009edcee4213361dfd940de57559c72e336f472f7b",
+      "PUPU"
+    ],
+    "repeated.mid/70/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/1/4": [
+      "dfdfa874da484b1eeb78deea2abdc04fa4969a3a189a636175e1e2c5bb31f3aa",
+      "PUPU"
+    ],
+    "repeated.mid/70/1/5": [
+      "7d9624cf4884ce65d24789d4e3d772f59cb696953f0f41ede9428bbeaa4bb48e",
+      "PUPU"
+    ],
+    "repeated.mid/70/1/6": [
+      "bc0957b147bdf3988f6c31a0e970df3a1177571cfd595b8857f2a0ac53a16dca",
+      "PUPU"
+    ],
+    "repeated.mid/70/2/0": [
+      "27f07e52e98b1d9cbc3360ac6711514e77c53e75e83d28887beb4f9398a09e1f",
+      "PUPU"
+    ],
+    "repeated.mid/70/2/1": [
+      "7893accbbac7fed3a88310df1e825302a76658c925e283daad77b3a72fc7808f",
+      "PUPU"
+    ],
+    "repeated.mid/70/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/2/4": [
+      "63e95e677531e9584ae5798f87a57f38d2890a230f46edf6eabdd02ac206ffcd",
+      "PUPU"
+    ],
+    "repeated.mid/70/2/5": [
+      "3f3efdfd5865c0fe9d74d8701b7d3645f9f91c7a5a1aca3fe2014ad5183430b0",
+      "PUPU"
+    ],
+    "repeated.mid/70/2/6": [
+      "cb553b553b9739df0c7e2e9757b4e9239e90843af6278071e6b3c7e9130a89fa",
+      "PUPU"
+    ],
+    "repeated.mid/70/3/0": [
+      "0c7295933aac1da43a4a8dffe23d7a566bccfccdc1a65c6fd2e9ebcb3538b393",
+      "PUPU"
+    ],
+    "repeated.mid/70/3/1": [
+      "c12b3079d46f482355ad24b46bb6a661063cc3ed6ac8298267b7104d794655fc",
+      "PUPU"
+    ],
+    "repeated.mid/70/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/3/4": [
+      "10998b2060dc86e073a006e5131fa2635ee1dcd4ec0b584aba7ea7c80ccfa1df",
+      "PUPU"
+    ],
+    "repeated.mid/70/3/5": [
+      "adc2deb72d2754c4e54c564840214f20f8e9f83d4ebdd17e1e5c14a403b51973",
+      "PUPU"
+    ],
+    "repeated.mid/70/3/6": [
+      "6492855a80717d50b648fafed187aeb61b038efa109374dbf545ac1f039878cb",
+      "PUPU"
+    ],
+    "repeated.mid/70/4/0": [
+      "1d980d94a65121a0fcff2223bee4c90d5526a923c1b0087bb6a82f9e37ed1a7e",
+      "PUPU"
+    ],
+    "repeated.mid/70/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/70/4/4": [
+      "4cc945a7ac5b395b3b63f08dcaec2db09b9ac86864f576359658e9e69366aceb",
+      "PUPU"
+    ],
+    "repeated.mid/70/4/5": [
+      "36ab7e8342f4dd0ce8e93db9032717ca4f7249256efd21986eb930b2cdf3d7ec",
+      "PUPU"
+    ],
+    "repeated.mid/70/4/6": [
+      "372831ded557a3f702a39725108133641ccc29c78e25cde17dbb459f024796c0",
+      "PUPU"
+    ],
+    "repeated.mid/50/0/0": [
+      "da725ad0b3f24c0212d7b9cb0edb1e1e65dc871ba73aaa98c4f4693d339054f9",
+      "PUPU"
+    ],
+    "repeated.mid/50/0/1": [
+      "7846f83d7ef89a02b1fe09ae86e1811a905fd2420295226bf6bbbdf45c1a0fa6",
+      "PUPU"
+    ],
+    "repeated.mid/50/0/2": [
+      "0633e09312a84b2305b94e8c1eb6f011ce6a6a60191157cd3265901a60be8693",
+      "PUPU"
+    ],
+    "repeated.mid/50/0/3": [
+      "16407ed2f58689009fa1f9da4fe99a4e4d1d81348d26d42a41ac82a271ffe840",
+      "PUPU"
+    ],
+    "repeated.mid/50/0/4": [
+      "4672aa7edec0f348c54335d700066d6af4cd516c43343997d89c2d928ac1d114",
+      "PUPU"
+    ],
+    "repeated.mid/50/0/5": [
+      "f0c735c42e88cfa77ae701cccb5658dca0403bae013ff7b97521413c200eb300",
+      "PUPU"
+    ],
+    "repeated.mid/50/0/6": [
+      "972580ebadbb35826d0df76a899c9ff1fdab2f3b812772b4a6066d9e2da92185",
+      "PUPU"
+    ],
+    "repeated.mid/50/1/0": [
+      "efc59da981fe2969fc21e61e015df0770befe5ae4ef56ad21c43b3f02f81c954",
+      "PUPU"
+    ],
+    "repeated.mid/50/1/1": [
+      "ed97fb31cb1688e3fb1be5349282eaaf803d793f7562f54138271b500fb2cd53",
+      "PUPU"
+    ],
+    "repeated.mid/50/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/1/4": [
+      "6b85caa44643539a8ad11a7beda7fd2ff74c6dd1c41df3e7ba7f512f2feb4f57",
+      "PUPU"
+    ],
+    "repeated.mid/50/1/5": [
+      "2a9ac6dd5cbfde830c5800ac1edccdb84da15ee21e629dbec9d626ee4bc71658",
+      "PUPU"
+    ],
+    "repeated.mid/50/1/6": [
+      "214c88429482034c2c477414a7ce2080350e310d9ee3c06b1260826790882caa",
+      "PUPU"
+    ],
+    "repeated.mid/50/2/0": [
+      "dea0d0f0429ac0324c89b8e01c9b4a7cd9a501eee18204bfbc6a496898a01dda",
+      "PUPU"
+    ],
+    "repeated.mid/50/2/1": [
+      "7b85846812492ef66c9e79892d281e50392f97ba1107df18eb828164b4676704",
+      "PUPU"
+    ],
+    "repeated.mid/50/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/2/4": [
+      "379fe55b3b4e29b1aec25026e1881150a65d364c52dde1622fce7a2cf4b9c370",
+      "PUPU"
+    ],
+    "repeated.mid/50/2/5": [
+      "93a9d2a6a4c56e20ecfaa98ec08e1f51a895c5a2f9498c5da25bf8a168ec83e6",
+      "PUPU"
+    ],
+    "repeated.mid/50/2/6": [
+      "ec0a3c9cb5d9040cf9aa56c3cf783b46574feda347e978c53f11098a721bd510",
+      "PUPU"
+    ],
+    "repeated.mid/50/3/0": [
+      "eb04c1757f712c918a25f74397555c2e68c94bfd551728772eb3c626ff623202",
+      "PUPU"
+    ],
+    "repeated.mid/50/3/1": [
+      "46082ba2adfb876339fc05858cd83d78a8264be3ec64198a31964f3984225ff6",
+      "PUPU"
+    ],
+    "repeated.mid/50/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/3/4": [
+      "16d85a90b87ecb8588e32d1ad105a9afd190e1d98f6b60de4b39ba94b2d57e2b",
+      "PUPU"
+    ],
+    "repeated.mid/50/3/5": [
+      "9ef1cd0e17f4e94f53e7a2b3a3143a619ff3110b4d7587abe0283087e973d90b",
+      "PUPU"
+    ],
+    "repeated.mid/50/3/6": [
+      "0a0a098dd22f0485e0229834797503802260536782818ae7e5efa5a7af2d0285",
+      "PUPU"
+    ],
+    "repeated.mid/50/4/0": [
+      "a954a415608f2476ea9c3695f20ab08587d5b4a82b786729ed24053d2052122c",
+      "PUPU"
+    ],
+    "repeated.mid/50/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "repeated.mid/50/4/4": [
+      "e7995b781969ce93a0050ffd6cddea563c12511e5e1c08c9958bbad5dca91818",
+      "PUPU"
+    ],
+    "repeated.mid/50/4/5": [
+      "3550deb12199cd18419b8f24b40e15f6b517f7983c391c636c66f17f28b17958",
+      "PUPU"
+    ],
+    "repeated.mid/50/4/6": [
+      "375ef2b66298753796d377a90917ebcb949799baaef56e454ec395bfa4ffcfed",
+      "PUPU"
+    ],
+    "duet-120.mid/100/0/0": [
+      "2133b0a8d23037c62b5006f41e27d3468580dde48ac29cf429ad13706984b489",
+      "UPUP"
+    ],
+    "duet-120.mid/100/0/1": [
+      "9da7272ab7c6e03e0c560ed9a08245a2f19dce03ce807bc113e9d02997e92660",
+      "UPPU"
+    ],
+    "duet-120.mid/100/0/2": [
+      "7ebe7d4b44354caae45191c423b51db653ce1a104cf64970bd0f9f44f0515cf9",
+      "UPPU"
+    ],
+    "duet-120.mid/100/0/3": [
+      "1ebb0173281253f883944f3d42576373e9c274a8c8be9e4211993bc575aea04f",
+      "UPPU"
+    ],
+    "duet-120.mid/100/0/4": [
+      "4ed3a6631b25813034ed0c006dd9c26f1bd8cffdb36ff6faa2be61f543ef1549",
+      "UPPU"
+    ],
+    "duet-120.mid/100/0/5": [
+      "7be74f698bda1fd1de6a64ed435f983824ddff47f08aa36c566b74e7ba4a1804",
+      "UPPU"
+    ],
+    "duet-120.mid/100/0/6": [
+      "4e937445252e4cd867279f2e216b4fd50f40fead75e33e430ef52e72e1cfca1f",
+      "UPPU"
+    ],
+    "duet-120.mid/100/1/0": [
+      "91a52abb5e3d97c103eaeb600ce8a4d2990aff0fb5b9c8090f01f8c0ca18717a",
+      "UPUP"
+    ],
+    "duet-120.mid/100/1/1": [
+      "70efdd9419d5591c7d499614714456481fc4bcd66accabb3f091dd7ee51c5110",
+      "UPPU"
+    ],
+    "duet-120.mid/100/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/1/4": [
+      "73cf2c3510b3a9f4dd4810c8cc0964573aaf89d24a0922d83d4c8de998a901c3",
+      "UPPU"
+    ],
+    "duet-120.mid/100/1/5": [
+      "724ad4bf262869fe8fa01551acc33a3f6936ac306ea4e2bd42180c41a5e62715",
+      "UPPU"
+    ],
+    "duet-120.mid/100/1/6": [
+      "2b58f5600ddab623613b90311f07903a3255dc5add563b99875387327e88226b",
+      "UPPU"
+    ],
+    "duet-120.mid/100/2/0": [
+      "289880963656292e4c65ed0bc8818503e3d823c0f948324c49635419b8ed0717",
+      "UPUP"
+    ],
+    "duet-120.mid/100/2/1": [
+      "e9b177f28ff13a00582db0ce78be84761ec750ac05f3ccfea4cf6f7a9c7552cd",
+      "UPPU"
+    ],
+    "duet-120.mid/100/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/2/4": [
+      "9c103f1a46b29ce03f0949679c695885fc7e97f569e72d73a52cb30e90944688",
+      "UPPU"
+    ],
+    "duet-120.mid/100/2/5": [
+      "0d2e032a1cc5ff7973834fae6f87418a4eecdda1aa5af59b65cc7e0418f2a85e",
+      "UPPU"
+    ],
+    "duet-120.mid/100/2/6": [
+      "2ed539dfd5efb970e51aacd43e5f530f17c242a111ee13d17a838e326d4cccf9",
+      "UPPU"
+    ],
+    "duet-120.mid/100/3/0": [
+      "239cb2fd06b0266353c4c993c8a813a407b21420d955d4e0732fc5881061e74c",
+      "UPUP"
+    ],
+    "duet-120.mid/100/3/1": [
+      "df833b743a9a74196ebf19c07c9988d1f39ff372a905a82a204234c3b3cccae4",
+      "UPPU"
+    ],
+    "duet-120.mid/100/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/3/4": [
+      "75a924fe5dd5833dc40f62a51f22d3b55deb36952cb4ecbb73377ff6fd7207c1",
+      "UPPU"
+    ],
+    "duet-120.mid/100/3/5": [
+      "5376de38f536875ad66cb245259b31ff68aa1fc8a04daa27e2e0291f549fbb12",
+      "UPPU"
+    ],
+    "duet-120.mid/100/3/6": [
+      "8f73e8e24447bf33f925d5e2d52685446a438da9814cb0e58eb668e9ee7e15fd",
+      "UPPU"
+    ],
+    "duet-120.mid/100/4/0": [
+      "dcde37b3e9773467c7fb4c00399bca4f424c0a73d5b6330bd523ea65f0fde398",
+      "UPUP"
+    ],
+    "duet-120.mid/100/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/100/4/4": [
+      "ce60846935de77aef812fc0d1180461ac320d4851ed4ea1ba2f076a23be1deab",
+      "UPPU"
+    ],
+    "duet-120.mid/100/4/5": [
+      "4d61ff0e1d6ce4b4f0380ab60e4bd5c74f229f5f1dfa408e4f92530f2498a6b9",
+      "UPPU"
+    ],
+    "duet-120.mid/100/4/6": [
+      "d7d552bf9516e23de24dc51153890686d26317b3076945ce640b592637b85712",
+      "UPPU"
+    ],
+    "duet-120.mid/85/0/0": [
+      "9b2d71455dfff6d31fba1bdd8ee039386fa21ef726c553bfc20a3ec5c2fe1d95",
+      "UPUP"
+    ],
+    "duet-120.mid/85/0/1": [
+      "fadb6d56f3a18d23a1cb1b8a0173e2826d358ee65a8dfce607e27379b5575859",
+      "UPPU"
+    ],
+    "duet-120.mid/85/0/2": [
+      "b831a77e6673a53df19016cbf6bd6b146ac286b8ed61107c76d2c4a070a80887",
+      "UPPU"
+    ],
+    "duet-120.mid/85/0/3": [
+      "4ca4a50a587e1b1da980f57125aa0e7da112e7e96e215a7f7eeca82c15f5101c",
+      "UPPU"
+    ],
+    "duet-120.mid/85/0/4": [
+      "d59ec8ff64c06aa063c335e149af0434ffe288c43fb088ebdf61d014e2eb772e",
+      "UPPU"
+    ],
+    "duet-120.mid/85/0/5": [
+      "e293273deb6f9c9a25df9a80e1ffb29b8923f4971e85e0233351bbba03e5203c",
+      "UPPU"
+    ],
+    "duet-120.mid/85/0/6": [
+      "e2ff7461ba62cae8343153ed63aa3f699c548e5c0b83b6d8d62b88f13d184788",
+      "UPPU"
+    ],
+    "duet-120.mid/85/1/0": [
+      "dc255e24e3734552432e03bc7389b11df7d7dd4d4bb7061c25fb8c832d799deb",
+      "UPUP"
+    ],
+    "duet-120.mid/85/1/1": [
+      "fecff9c1e89e911fe327a41c3388711c69ad6e7d47ad49601be0ed62ac94c505",
+      "UPPU"
+    ],
+    "duet-120.mid/85/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/1/4": [
+      "f059aea25b0d24ebfdcba7f140b18d8be376203cfff300545671633259aad75b",
+      "UPPU"
+    ],
+    "duet-120.mid/85/1/5": [
+      "bcda7d35eedd6eadc59258f29f0f0605028d725526835742304511beb0f956b9",
+      "UPPU"
+    ],
+    "duet-120.mid/85/1/6": [
+      "31206ac3088d2c194fc217cdb3bcece83b87ee11738723bd1d5400c2629d506d",
+      "UPPU"
+    ],
+    "duet-120.mid/85/2/0": [
+      "6bc451ba44315f1d3e2998e2334726512df65a425ca1355ad9f6b3d62777d40a",
+      "UPUP"
+    ],
+    "duet-120.mid/85/2/1": [
+      "46da27f1701de641d93378c494a35baf6de3cf02e082f3ee4d46c3220c351cc1",
+      "UPPU"
+    ],
+    "duet-120.mid/85/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/2/4": [
+      "79ac6f1218e4ff55a52e12083a854a237b6a6d3f8e073127eb3c8ad6d1f4553c",
+      "UPPU"
+    ],
+    "duet-120.mid/85/2/5": [
+      "5612f1a083b7ae5bc98b54e6a2724dd1d9829dcaef6e936a86efed1b07e8b5e7",
+      "UPPU"
+    ],
+    "duet-120.mid/85/2/6": [
+      "613dc6ebd4fc51f757438f4861ca8ba705912593dd8927425516c4ac3ecb8b3d",
+      "UPPU"
+    ],
+    "duet-120.mid/85/3/0": [
+      "2868564269321c639a2aa699f9729d3c51697ac92cb6b2a72139751ce814f8ea",
+      "UPUP"
+    ],
+    "duet-120.mid/85/3/1": [
+      "54803b87c71588cfa32b895a334587fb50ab8e147fd8b850f68b36ec73931282",
+      "UPPU"
+    ],
+    "duet-120.mid/85/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/3/4": [
+      "3b26d503d0f9b4e519043311f4ff31b42db86fec2daf203ba822e5050011bf6c",
+      "UPPU"
+    ],
+    "duet-120.mid/85/3/5": [
+      "885a4fa2b37bbc0bd602a193ca3c4cf1e73b0e262c174ba6ccf72d8b88b190fe",
+      "UPPU"
+    ],
+    "duet-120.mid/85/3/6": [
+      "cd09738f06b2fe8d72ac38a0db13bd7786f50aeef77367f0f04e46a9ae26fce0",
+      "UPPU"
+    ],
+    "duet-120.mid/85/4/0": [
+      "0f7aba40647037f1a8766584665f05b4ff0a4a81f2a9adfebb0029d72b3a151f",
+      "UPUP"
+    ],
+    "duet-120.mid/85/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/85/4/4": [
+      "aa3b204023997f71366c70efedad7687382027fd70d1c80532000332b0d51cfa",
+      "UPPU"
+    ],
+    "duet-120.mid/85/4/5": [
+      "532c59d6b93b08786a8391a989a78d0e7e678b51f2bee6d23032c3fc54e04f07",
+      "UPPU"
+    ],
+    "duet-120.mid/85/4/6": [
+      "29184405810026387df3368a66c0a5507e001953b65748f5ead0d58a7adc7689",
+      "UPPU"
+    ],
+    "duet-120.mid/70/0/0": [
+      "0e3fb21227df5b77e490084fb69cf2fcb631cb076addb80bece6776c483546fc",
+      "UPUP"
+    ],
+    "duet-120.mid/70/0/1": [
+      "581f30a4db5acf25a0ae9e9195d35b1f02c6033337858cb5320ec80c3d40fbd1",
+      "UPPU"
+    ],
+    "duet-120.mid/70/0/2": [
+      "1cc6250e97132399df1de1976521974915f95404503fe98dc579177b148f9d0b",
+      "UPPU"
+    ],
+    "duet-120.mid/70/0/3": [
+      "befd7e26d2e418a3cc94c9fb44ee3024a8d94e7567928ad8477fd5cacfcd8abf",
+      "UPPU"
+    ],
+    "duet-120.mid/70/0/4": [
+      "b87808bd499ac28ea75c22b491a3473b889b1ff3f535fa913a03dfbc687f9a71",
+      "UPPU"
+    ],
+    "duet-120.mid/70/0/5": [
+      "5517b3b9271c5c11558bb04e0d78e4463e64380b39cc4d922ead88157c738074",
+      "UPPU"
+    ],
+    "duet-120.mid/70/0/6": [
+      "4a6e878d002cf6d7753b98d90adbeeaf9a960240dc93032c0b8095966b78578b",
+      "UPPU"
+    ],
+    "duet-120.mid/70/1/0": [
+      "2598a42723f37b7c40ee924054dd61b04575ad068e3c993a17d842ba42427fc1",
+      "UPUP"
+    ],
+    "duet-120.mid/70/1/1": [
+      "f0f29f8e2fbd4f40a5b596a80ea553f53e22e717554d3143fc205a3f173def6e",
+      "UPPU"
+    ],
+    "duet-120.mid/70/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/1/4": [
+      "43ea837cc5a6eed760af52b6b861cf102cbd20501e9c7faa78d9a2ce4e6a62aa",
+      "UPPU"
+    ],
+    "duet-120.mid/70/1/5": [
+      "26603db2f05294abc80e4c16d4d05b0ff6cc0343adeb21c10344a9183ff43b6f",
+      "UPPU"
+    ],
+    "duet-120.mid/70/1/6": [
+      "6b9d4bc9f1cf6a80f235f97ce78499976732b670e38ded74492af6da2fe4682e",
+      "UPPU"
+    ],
+    "duet-120.mid/70/2/0": [
+      "e3bfc9cc63a2c1ba5c53d606741ba5b069e368ae2577a58ec8cb18c515cf6746",
+      "UPUP"
+    ],
+    "duet-120.mid/70/2/1": [
+      "620b24c26832c7eb7a45113f9111b9790d084ce451b5acbb64128efc9ae3d99f",
+      "UPPU"
+    ],
+    "duet-120.mid/70/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/2/4": [
+      "9f2cc796bc7ac71559604ce647df1cbbd46f74235253bee16f81eef65ea0b281",
+      "UPPU"
+    ],
+    "duet-120.mid/70/2/5": [
+      "3f4ae0b7208c8fe0a9f44b15e0b30726cd2097fb300ade02264c9c8522ee1da5",
+      "UPPU"
+    ],
+    "duet-120.mid/70/2/6": [
+      "f7f36f196ce558085d256387f3797b3f01ae443541460a80db99f1732dffc8f4",
+      "UPPU"
+    ],
+    "duet-120.mid/70/3/0": [
+      "e8400bac19a7933b4e88cff3b63773a2b227c493c187a30d0c7822835a842e61",
+      "UPUP"
+    ],
+    "duet-120.mid/70/3/1": [
+      "9955944108dba2025b2f85930172c67b5e548b1b98db7deeaf467a780cbb371d",
+      "UPPU"
+    ],
+    "duet-120.mid/70/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/3/4": [
+      "007384785dc8bdaa424d4538e80063a7aa5ebe790d6babe68fa0227d1e3b5e03",
+      "UPPU"
+    ],
+    "duet-120.mid/70/3/5": [
+      "b47af820cc19a3235567ac2884b811dfde860a810a17003ffa9637dd4c2acffb",
+      "UPPU"
+    ],
+    "duet-120.mid/70/3/6": [
+      "936f990d6adf1195ec3e62085d3c827ad8903404d377bce724c0c70fd2c6eb27",
+      "UPPU"
+    ],
+    "duet-120.mid/70/4/0": [
+      "e6498bb658579281d6d0ddfef4eefcd68be2cd63282650a5b625188c8975daef",
+      "UPUP"
+    ],
+    "duet-120.mid/70/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/70/4/4": [
+      "cfcfbcb9125160c3f3669c2710ddd0cff0a97de66f6d0d9de4881f9797dbb9e3",
+      "UPPU"
+    ],
+    "duet-120.mid/70/4/5": [
+      "73c64a185df23afb932cd1c117a3a2e1e096ae5be62fe34a79bd0d1f87879009",
+      "UPPU"
+    ],
+    "duet-120.mid/70/4/6": [
+      "8705ec9f6e8a10461f0b6149dc2db288918d300301139987629762951b186489",
+      "UPPU"
+    ],
+    "duet-120.mid/50/0/0": [
+      "22ea852c82b0670c6e3013b41bd20d1b500b8d024069a1237dedd86f236a016d",
+      "UPUP"
+    ],
+    "duet-120.mid/50/0/1": [
+      "583cb9ea062445a0e0d1c2aa53f1879ffa2352a41bda34d697bbe7c19fba4a9a",
+      "UPPU"
+    ],
+    "duet-120.mid/50/0/2": [
+      "e4455f3d9ffd027db527b3d58ee27a11792a6715ba3d972239bef8040ba34b19",
+      "UPPU"
+    ],
+    "duet-120.mid/50/0/3": [
+      "96b65c27dff51a90f78d169738c282fc47e6c709134df55973e697b1ca3d941d",
+      "UPPU"
+    ],
+    "duet-120.mid/50/0/4": [
+      "34e471b4fad61ae3e07e66ffb796c7ef68abac0c6242dba7aa7be1b594a52111",
+      "UPPU"
+    ],
+    "duet-120.mid/50/0/5": [
+      "9b40b4e3139dfafaca2a8bb8fc2f223f41ba2e48d9961a218039132ba1b5a023",
+      "UPPU"
+    ],
+    "duet-120.mid/50/0/6": [
+      "e202bf9d28cde1e041bc677b6826ef61820b8218bcad2e648cd09d659643b0f4",
+      "UPPU"
+    ],
+    "duet-120.mid/50/1/0": [
+      "cb56f756b799b742b1919e2c4191fdbc897692cffb4701c8f9a8025109977842",
+      "UPUP"
+    ],
+    "duet-120.mid/50/1/1": [
+      "6047f95163a7991018066e6ca5baea3f7a9af0be23cd3087e9996f47a21a1540",
+      "UPPU"
+    ],
+    "duet-120.mid/50/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/1/4": [
+      "2bad2f66c961bfcb204ee6378895bc03bd0759cb13b048cdc87d7d74bd4ea0e1",
+      "UPPU"
+    ],
+    "duet-120.mid/50/1/5": [
+      "ce43b3dc91fe94cea07cdff52df377d37ea3e16d5e6767c4c8668c67ba720da6",
+      "UPPU"
+    ],
+    "duet-120.mid/50/1/6": [
+      "d5b541c10bf362b8bf23868701e882956a486516d644964ba8d0b3d7f04bbd42",
+      "UPPU"
+    ],
+    "duet-120.mid/50/2/0": [
+      "401616e152991f8cb2d0bc6aa7cca7f78503ba77047a19c88e5b105ce8ee4b26",
+      "UPUP"
+    ],
+    "duet-120.mid/50/2/1": [
+      "1830c6fc8630b96df4f357d480cdac17ab056b92c7d27cc560a5c5c1f2275d50",
+      "UPPU"
+    ],
+    "duet-120.mid/50/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/2/4": [
+      "4a26fa1df2096dbc4fd1f632e54069bb4cc44aeaa35cf59dfbbfe81452d6ad08",
+      "UPPU"
+    ],
+    "duet-120.mid/50/2/5": [
+      "299df93bf47c3d5d508e05b57fea5347f365a142e36deedd75e83025ec907ad6",
+      "UPPU"
+    ],
+    "duet-120.mid/50/2/6": [
+      "d7c4555a7c2ecab65e7158618b31263d6cf7191e4eb501233e9b8d9762b79072",
+      "UPPU"
+    ],
+    "duet-120.mid/50/3/0": [
+      "0701d94456a7ee73d24134fe20e5ab3b50daaa786619985e447d4f24996499f3",
+      "UPUP"
+    ],
+    "duet-120.mid/50/3/1": [
+      "737eda4dc943b6d0b6cfe375c2f3d476de9d321ef2992375c674b6eaecbf812b",
+      "UPPU"
+    ],
+    "duet-120.mid/50/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/3/4": [
+      "f86fa5cbc30fd02dfccf589df5271ea5349292c89bf2aba613a523082fc3f5c2",
+      "UPPU"
+    ],
+    "duet-120.mid/50/3/5": [
+      "1dcf21a089884e77883938edd328eedb8705e9836be362bbbe86ed5d257ece97",
+      "UPPU"
+    ],
+    "duet-120.mid/50/3/6": [
+      "ed7079a6bad185acd41c06ee1b04a42a18e3fa7d6e63d53f614baa3dd2c4999a",
+      "UPPU"
+    ],
+    "duet-120.mid/50/4/0": [
+      "0fdbcdba3197caa5c13396af7a4fb6a9f1e4540858f47a06d7131d7bbc7a0448",
+      "UPUP"
+    ],
+    "duet-120.mid/50/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-120.mid/50/4/4": [
+      "1dd22ccaf0d8bfd96ad9783f1193238e5717f0ea152cd6165e6625b88abbb5eb",
+      "UPPU"
+    ],
+    "duet-120.mid/50/4/5": [
+      "51e5e8f5dc0ed43ffe8ef94cafd8060b4a81f0ff7a5b10e8246ec268ca2c4135",
+      "UPPU"
+    ],
+    "duet-120.mid/50/4/6": [
+      "0a7d8de13b5a10a05638a557f72049c21ef86c51f5fa4f063d18f78afe22a25e",
+      "UPPU"
+    ],
+    "duet-97.mid/100/0/0": [
+      "e8fae58ab2cb1bc7384ee5b1252914e565f1cc73475cac1f5976719902aeb017",
+      "UPUP"
+    ],
+    "duet-97.mid/100/0/1": [
+      "2a9515c3f0be3a2a023d9e7ebc5a818139df032227c5184fce6dd82e0d4b3269",
+      "UPPU"
+    ],
+    "duet-97.mid/100/0/2": [
+      "6e1354c45295e25e38dc1af3147b192f3e51c9087c60abe708b5b5f18b366d36",
+      "UPPU"
+    ],
+    "duet-97.mid/100/0/3": [
+      "4f7b95a0c037dab1579e9731ba281123ac56bc75ca1b0af98e210fb8f1c66807",
+      "UPPU"
+    ],
+    "duet-97.mid/100/0/4": [
+      "2f95bfee3f4dbd1fdecbbf7651cc1d33421113a66e36b1ab3bf95c699bbf060b",
+      "UPPU"
+    ],
+    "duet-97.mid/100/0/5": [
+      "20d70b782934b75fdb1bbdb8ed57bed3ccfddd0facd1d8267fa36711ee78450d",
+      "UPPU"
+    ],
+    "duet-97.mid/100/0/6": [
+      "66db5818bda817f865c7abcd238ed4a49c3260b405a6b3408cce09a35753bd8b",
+      "UPPU"
+    ],
+    "duet-97.mid/100/1/0": [
+      "59f0554235e733cac84b223a7aef0fff66e8fd9ba38cac47bd6f1db978cf52b2",
+      "UPUP"
+    ],
+    "duet-97.mid/100/1/1": [
+      "6a90406efe82d4b0009c2103ca5cb62a525d9196b167a9fe8a56e0d1bd4ed511",
+      "UPPU"
+    ],
+    "duet-97.mid/100/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/1/4": [
+      "e45505c120046b480657d84f11949114a4871aa577620cd5a9bc3e82417158e3",
+      "UPPU"
+    ],
+    "duet-97.mid/100/1/5": [
+      "9488a50476d6579a862cf37bad6480da7b74443677deffde128aa2294b950a40",
+      "UPPU"
+    ],
+    "duet-97.mid/100/1/6": [
+      "75fab9700e53dba5f65cf884e1571e77b3032a18bc969bdf554458cc0016347a",
+      "UPPU"
+    ],
+    "duet-97.mid/100/2/0": [
+      "eafe9a66e646b2d557a6a43e9728ca14f8634cfd8f9dfa751ff39095045733d8",
+      "UPUP"
+    ],
+    "duet-97.mid/100/2/1": [
+      "a5581c5d4bc9dac749b797d6dfddb170ee493bedaf711524a0d792efc80dfc38",
+      "UPPU"
+    ],
+    "duet-97.mid/100/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/2/4": [
+      "c0cee8f69669f7cafb6f6f59fa370233c406215c981daeb646c33555fb6aa273",
+      "UPPU"
+    ],
+    "duet-97.mid/100/2/5": [
+      "4520abc5b70ceb77037e29902e16e6fe3f10a0f8d6067d665a0468737f84156e",
+      "UPPU"
+    ],
+    "duet-97.mid/100/2/6": [
+      "bc1211d291d456b1e559c8d67e985ef69d79bb7bcec734f5128cb2b33c76c4b2",
+      "UPPU"
+    ],
+    "duet-97.mid/100/3/0": [
+      "6284cdb291b21cd27d1c3b028421ac6ac377aad3f5dc9ba1a33dacb09f711022",
+      "UPUP"
+    ],
+    "duet-97.mid/100/3/1": [
+      "4443cb3a4e8900106a6b366bdd25ba4cb650d2d8736e4a8776126c3480792f84",
+      "UPPU"
+    ],
+    "duet-97.mid/100/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/3/4": [
+      "96b4006a8d376086dc08f39d055d70087db975b312f389861468d04ca7164aa5",
+      "UPPU"
+    ],
+    "duet-97.mid/100/3/5": [
+      "25db2fcf6661b46b2bb786f4e17913bdb6b809fe164ea44029373ffdd48cc26b",
+      "UPPU"
+    ],
+    "duet-97.mid/100/3/6": [
+      "b43ab4d58211c80f2c62891fd3735f06b3375750819b0797d646cdbd8933761e",
+      "UPPU"
+    ],
+    "duet-97.mid/100/4/0": [
+      "44d9d4fb6f24bc7d6e1d6eeb1fa2bbd681171d804b6379596d05dcaafa2315b0",
+      "UPUP"
+    ],
+    "duet-97.mid/100/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/100/4/4": [
+      "f76e0f42ff19730cd8c0ded2ee1f1685a1fd51d11ccf7fc2909495ac38620304",
+      "UPPU"
+    ],
+    "duet-97.mid/100/4/5": [
+      "24d3f9541c25adb758dea8f0c29b2a1ddf899323c091abf54cac2351825e987b",
+      "UPPU"
+    ],
+    "duet-97.mid/100/4/6": [
+      "25584a0b45d071fc960a30817fd24a418f73a9c13f3bd9abf79623f1c15c9e57",
+      "UPPU"
+    ],
+    "duet-97.mid/85/0/0": [
+      "528a9059a8cf93181ecde02ada90effb84018ba97d49124d343c6aa65df4948e",
+      "UPUP"
+    ],
+    "duet-97.mid/85/0/1": [
+      "8ed57941f9ed1d6c9e7e6b3f90e94ad4e200c2d832360f2125a2b49c38de4e6c",
+      "UPPU"
+    ],
+    "duet-97.mid/85/0/2": [
+      "33f622b3249733a7067ce96274b3c430ef1448229871801005e1cb4f3b05bd85",
+      "UPPU"
+    ],
+    "duet-97.mid/85/0/3": [
+      "f2ec311125421bd1adb8a38b4fba92f03ab1b56193e4b92a20a3c50cb08d101f",
+      "UPPU"
+    ],
+    "duet-97.mid/85/0/4": [
+      "b5ee548609336354c385d38aa743169cf48b933cb0e19d8810b938097ed60bcc",
+      "UPPU"
+    ],
+    "duet-97.mid/85/0/5": [
+      "c0d25f3a47f069c701c0ccb2949b8b2d28e3d692785450163621f9bbdd5ad864",
+      "UPPU"
+    ],
+    "duet-97.mid/85/0/6": [
+      "2c0ca468c89fac45c06fce9001a29c93f394dca766b7de36fe080845d84c2c0c",
+      "UPPU"
+    ],
+    "duet-97.mid/85/1/0": [
+      "2a9b52a4c56468ffc028da5d8b044f0f2804b69c23d2f56856be9d7b325d6432",
+      "UPUP"
+    ],
+    "duet-97.mid/85/1/1": [
+      "362efb320815b536eaecb8bad17cd57457426635dd4b4c26277ece8821dc8835",
+      "UPPU"
+    ],
+    "duet-97.mid/85/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/1/4": [
+      "4ab15028065e5526e5ebac17fbe969ff3c6d187689e7260e7ae6173ac6d09fa4",
+      "UPPU"
+    ],
+    "duet-97.mid/85/1/5": [
+      "e4869fd5146f0b22e05e29098fec0d6ed03cec81264aaa6a72e95fcc9ed6318f",
+      "UPPU"
+    ],
+    "duet-97.mid/85/1/6": [
+      "b375369c41daed5b15388b341597812b5f085009191e64e0c784394193cbec68",
+      "UPPU"
+    ],
+    "duet-97.mid/85/2/0": [
+      "46ebb512a0b91e78b8f85a65324d842fc1fbea2cca0ba96db0f53f78302d9564",
+      "UPUP"
+    ],
+    "duet-97.mid/85/2/1": [
+      "b8fec02e7a6e98b1f6466f82f1501c7cb2ef189a3ef1aed393ba24fa08b1327e",
+      "UPPU"
+    ],
+    "duet-97.mid/85/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/2/4": [
+      "4f0865936d84dbd91dc242f883211b4ceee4baecbd24b8149c09eebc334365f7",
+      "UPPU"
+    ],
+    "duet-97.mid/85/2/5": [
+      "b4bcf3707024d4a35c648866c5708a49489be239aeed07dbc61ec2a2c376c0f7",
+      "UPPU"
+    ],
+    "duet-97.mid/85/2/6": [
+      "501c762e1b4775ba883143980007a7caae6785a1fd2cc9cc780f8caf819d37e9",
+      "UPPU"
+    ],
+    "duet-97.mid/85/3/0": [
+      "af044a02c1c56b164f91982c4fb79323d023c5631c8d502dc519e3b86ba690fd",
+      "UPUP"
+    ],
+    "duet-97.mid/85/3/1": [
+      "079e235a15e1e5dd77dc831503a3211b898b56c4c8c5bc37d9857d3cb358c2c5",
+      "UPPU"
+    ],
+    "duet-97.mid/85/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/3/4": [
+      "31e3c44c693f768ca9557aca85d11add3bfb6a7c167e0d2a14603e650796df7f",
+      "UPPU"
+    ],
+    "duet-97.mid/85/3/5": [
+      "c566f708ed251efefa012b61120b7ccd6f71853d0f72dbeb0a485655e6f1be8f",
+      "UPPU"
+    ],
+    "duet-97.mid/85/3/6": [
+      "5c4770ff839c1fb7b99e292fd4edd8e8f6187944ce8beb9a632bb5f26568b2d5",
+      "UPPU"
+    ],
+    "duet-97.mid/85/4/0": [
+      "a5d3cc7755559c0833730ad88e2aa120f5092978a53bb22eb3a7eaffc2024a42",
+      "UPUP"
+    ],
+    "duet-97.mid/85/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/85/4/4": [
+      "19f75354f04af000ccd9eccb69e613ab87cd7b93ea1e076c9c927ab3d2403492",
+      "UPPU"
+    ],
+    "duet-97.mid/85/4/5": [
+      "ed0dd46c4a4dade16a346fc2961fd5de82851625e461e4851e9f350ab22f9e23",
+      "UPPU"
+    ],
+    "duet-97.mid/85/4/6": [
+      "ad797ebf2cc3a370c54b3a889a3bb8134eaa9db67d2e5834d7c412227d213466",
+      "UPPU"
+    ],
+    "duet-97.mid/70/0/0": [
+      "6c71dbcab8b0f8356a58b818e72b7c0e077af1c518c1c496afef8ca023b4c543",
+      "UPUP"
+    ],
+    "duet-97.mid/70/0/1": [
+      "63ef237aeb041eb03446f23791dadf0a1cbc2e6dacc8dd5fd4ad945a8d0c1687",
+      "UPPU"
+    ],
+    "duet-97.mid/70/0/2": [
+      "621ca2b49fc7a2c796aae0031de8c88e896e03449d968ed76a8242bcd2514a81",
+      "UPPU"
+    ],
+    "duet-97.mid/70/0/3": [
+      "03fd5c61af3deb568337afa3893bf3b24dcb39a1724562a755aef95309d571e7",
+      "UPPU"
+    ],
+    "duet-97.mid/70/0/4": [
+      "2bce5e5c183c0caac8a108498a4ca486360461141c16db549341b03715820a67",
+      "UPPU"
+    ],
+    "duet-97.mid/70/0/5": [
+      "72895b5bd43bf505a683afb69d02027179b3fa97d2a5cdbe72b78b28157d7251",
+      "UPPU"
+    ],
+    "duet-97.mid/70/0/6": [
+      "4e177c5297fef365d2e7047086d6fbecc0a72aaae161ceadf0e515eeb4825eae",
+      "UPPU"
+    ],
+    "duet-97.mid/70/1/0": [
+      "f850118b585f7051cf9b7730cd2e698c858b35bc579b32356edf55512597c23c",
+      "UPUP"
+    ],
+    "duet-97.mid/70/1/1": [
+      "6bf9323bef02898c097c0ce9e85ff7efbed6fafc90e91ae0fe143380dbe7f639",
+      "UPPU"
+    ],
+    "duet-97.mid/70/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/1/4": [
+      "bbfc688296b6056ec98a1cae0827ebce821b1ba8ffef083f8c6995a64255460e",
+      "UPPU"
+    ],
+    "duet-97.mid/70/1/5": [
+      "bcd14f9371a410d691910e0f7c20f9192057618e1b03e65fdb549dbf2cb26841",
+      "UPPU"
+    ],
+    "duet-97.mid/70/1/6": [
+      "5ad3fa72c9bf64587b36a06d739ad9cac1e36037190b59bf252dd65a0d6b99d2",
+      "UPPU"
+    ],
+    "duet-97.mid/70/2/0": [
+      "59f243ce16ed8667b8b7fcc6bf146913fd3c183a9146810fce6d499f47e6958f",
+      "UPUP"
+    ],
+    "duet-97.mid/70/2/1": [
+      "df734c66b4069304d212d10b88311013204b9f8a20129801c8abe946fa5bc823",
+      "UPPU"
+    ],
+    "duet-97.mid/70/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/2/4": [
+      "2dfe0df3bfe64d8e2ca250358ceec08fa10655c18087a22082e32afcf1db5b0d",
+      "UPPU"
+    ],
+    "duet-97.mid/70/2/5": [
+      "a7d0c0b18c861357a8f8e8d9bd179448cae05e52ec22f0dd694cb12771e6922c",
+      "UPPU"
+    ],
+    "duet-97.mid/70/2/6": [
+      "ac564fc8a62b84ae790cf8aba3ac993a02ae5264ae220cf08024ab7e2795fdd1",
+      "UPPU"
+    ],
+    "duet-97.mid/70/3/0": [
+      "b25db1bc2a3e47faa889e820813da14d6796f78b8eb7ecfca15d1721e5d42ce3",
+      "UPUP"
+    ],
+    "duet-97.mid/70/3/1": [
+      "e1b9b3b9328a0baf47c2fb715da89c67c5fd08628e141841078c6ad19b813b5b",
+      "UPPU"
+    ],
+    "duet-97.mid/70/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/3/4": [
+      "b1463b71ec17b7870d5d296b0745223a145742733656aa7ae85d2152b4a005df",
+      "UPPU"
+    ],
+    "duet-97.mid/70/3/5": [
+      "f01e1b78290b419b6422ba7effecd48deb6b9f763354cf2aaa7289c222920018",
+      "UPPU"
+    ],
+    "duet-97.mid/70/3/6": [
+      "f8674aaa5963d55eb98f228ed4c3d225e157336d5ea6f75e882a80d0af8acda6",
+      "UPPU"
+    ],
+    "duet-97.mid/70/4/0": [
+      "c600fa50744715ab2d7c5174e2201212c6fd960bd32ad6cf73c49450984625ad",
+      "UPUP"
+    ],
+    "duet-97.mid/70/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/70/4/4": [
+      "050c0ee665578c319b0aec64779a12788588e3bc18d58b35e87b7db4bb981fc8",
+      "UPPU"
+    ],
+    "duet-97.mid/70/4/5": [
+      "aa500d0b04c97b88bf35fb4126d2baa4760a6fd8c38e4f36a38ada1f0f8a9e65",
+      "UPPU"
+    ],
+    "duet-97.mid/70/4/6": [
+      "46a183fd982ed6ea6a35f73c8a47c72f755e774e43dd5b50419cb1694740eb2e",
+      "UPPU"
+    ],
+    "duet-97.mid/50/0/0": [
+      "2fbca500b2831a5542f43441e82e567c2662abc3bdc3d74c58fa8bff749b7c60",
+      "UPUP"
+    ],
+    "duet-97.mid/50/0/1": [
+      "a638884febf4c45940eb6edd13cf2bf0805f6e0b3c70723d4f6cc7d5c0bb6409",
+      "UPPU"
+    ],
+    "duet-97.mid/50/0/2": [
+      "d77d61df4e1719348e0c3bfa81d5ceda7e71e455ed21e143a8e2dfa986fb7feb",
+      "UPPU"
+    ],
+    "duet-97.mid/50/0/3": [
+      "a4c466c1ed50849b3c2762f2f808f1c57a6eedd84a88eb4c76138fe462a64f27",
+      "UPPU"
+    ],
+    "duet-97.mid/50/0/4": [
+      "a774034ddea198d58472489025bc31324797afc91bd6a86ff24c992b2db09524",
+      "UPPU"
+    ],
+    "duet-97.mid/50/0/5": [
+      "ce92d825cf25cc42fcc826c4cc532bc39710619a53447da83cfcb02dd6c11472",
+      "UPPU"
+    ],
+    "duet-97.mid/50/0/6": [
+      "e8b0059e69c7d988895f201800893de5c360355b210bc6f0b441caea8a6abff3",
+      "UPPU"
+    ],
+    "duet-97.mid/50/1/0": [
+      "ec4264389a0abc791e92fdfaf8cdd025913672b3d239d8f98026ea594cd99b53",
+      "UPUP"
+    ],
+    "duet-97.mid/50/1/1": [
+      "c4d78ff44c4936762e9b8f4449f3a1f39076bd27e601efca40b3642a272467ec",
+      "UPPU"
+    ],
+    "duet-97.mid/50/1/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/1/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/1/4": [
+      "c789bc45e520cced73646c32fbf502d63d942bd7193aee8c640a69c372655680",
+      "UPPU"
+    ],
+    "duet-97.mid/50/1/5": [
+      "ef6ee482cee99f3d6a38272245d618cefd4376b60a7b09f4ab66fbc002411bd8",
+      "UPPU"
+    ],
+    "duet-97.mid/50/1/6": [
+      "03c8e4eec2b62d1b012ce4597d120acf9a5517e186ca624e225448d976d27224",
+      "UPPU"
+    ],
+    "duet-97.mid/50/2/0": [
+      "33d41ee117321d513593e43ad5a2228c115230e27dd16d0926058cbc80a26dc1",
+      "UPUP"
+    ],
+    "duet-97.mid/50/2/1": [
+      "a9dd7008253b9247ee82cb4e1789e874c33433989e6ac668121057c807b9d3d7",
+      "UPPU"
+    ],
+    "duet-97.mid/50/2/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/2/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/2/4": [
+      "75135da82f9746d7b3398c7ec29c78a9ad3cb2fcb8ace79313de7c8072639cc5",
+      "UPPU"
+    ],
+    "duet-97.mid/50/2/5": [
+      "72cf9fe517b335a33f6fac60f4e2cfadeb42b3ad0fe68c65ceb0f7d39fd0f8ea",
+      "UPPU"
+    ],
+    "duet-97.mid/50/2/6": [
+      "0e5d0ce6013a5d069a1173f9a9c2b50149a1c90b95f950e85067c84959a6a759",
+      "UPPU"
+    ],
+    "duet-97.mid/50/3/0": [
+      "3bd3b09ddabace6eea3f9f0b81b6c52a71d58088f73d7791b94ecf2eae113d1a",
+      "UPUP"
+    ],
+    "duet-97.mid/50/3/1": [
+      "0020a8ac43d387aa50c63e20597a8b1d575084de65f323edef0abc52ba580b90",
+      "UPPU"
+    ],
+    "duet-97.mid/50/3/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/3/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/3/4": [
+      "d776769679f2824549ecc14d78633100ecf4d924503a752032f56cc870edcbad",
+      "UPPU"
+    ],
+    "duet-97.mid/50/3/5": [
+      "0609a4afe296f8848a4d861dbc5fb34a995e9f859f772d61bb7d65dd7c0ce63a",
+      "UPPU"
+    ],
+    "duet-97.mid/50/3/6": [
+      "b8b52c744127e77de2f9605a39fc937f65fa4b94019a700dbbe0775a2f13c022",
+      "UPPU"
+    ],
+    "duet-97.mid/50/4/0": [
+      "2873d213d70ad4bd786774d5796d5658f140fab77a887d964f8051c1055a173a",
+      "UPUP"
+    ],
+    "duet-97.mid/50/4/1": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/4/2": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/4/3": [
+      "EXCLUDED",
+      "UUUU"
+    ],
+    "duet-97.mid/50/4/4": [
+      "29e453e98c6d9e0f45ec0f3849c63f9d74b5e40d15a38a0fc96b3de8f4844ca9",
+      "UPPU"
+    ],
+    "duet-97.mid/50/4/5": [
+      "10def04732e20a0cb4e8ce3a18baff694d6c2dff38eb46a2c46ef79fae727f1f",
+      "UPPU"
+    ],
+    "duet-97.mid/50/4/6": [
+      "5ae7e383a01b1537c663a7da4de8b488077ffa8d0c54f5257fb3cd304e65f849",
+      "UPPU"
+    ]
+  },
+  "csv_rows": 9,
+  "focus_stop_preserved": true,
+  "prior_run": 49698863034,
+  "replay_source": "c012e485c4ea9629380da6681fa076db5a434bf5"
+}
