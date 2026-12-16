@@ -29,15 +29,15 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49736554092
-          name: windows-piano-proof-49736554092-1
+          run-id: 49739667964
+          name: windows-piano-proof-49739667964-1
           path: ${{ runner.temp }}/slots/candidate
       - name: Reuse the previous tested ZIP on the same VM
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49702320956
-          name: windows-piano-proof-49702320956-1
+          run-id: 49736554092
+          name: windows-piano-proof-49736554092-1
           path: ${{ runner.temp }}/slots/previous
       - name: Capture the hosted Windows measurement environment
         shell: pwsh
@@ -72,5 +72,5 @@ jobs:
           $json = $run | ConvertTo-Json -Compress -Depth 5
           Set-Content -LiteralPath (Join-Path $folder.FullName 'environment.json') -Value $json -Encoding utf8
           Write-Host "TIMING_ENV $json"
-      - name: Compare both intervals with the same packaged application and profile
-        run: python -B .github/scripts/confirmation_timing.py "$env:RUNNER_TEMP/slots/candidate" adc9d3b82299c57bd9614cf7a0edaf2027302abef492353d5c1d1098e510c667 fa162c19f910eafe43b27b85359934630da6f36c "$env:RUNNER_TEMP/slots/previous" c50c3de4c71539b6e2c90963080785da7765088947af87ac8bf76b56a16ecf3a 975de2d299f4d5c14f44a66f18b13995c8b44950
+      - name: Compare history notifications, timer-only fallback and previous ZIP with cloned profiles
+        run: python -B .github/scripts/confirmation_timing.py "$env:RUNNER_TEMP/slots/candidate" 3e236598d5e25bd64905c8ffe6cfba80ea66b33050d1a641db716b0c29ca7ca8 dd0df5669e8d311122fee3d10b12f2aa64180fff "$env:RUNNER_TEMP/slots/previous" adc9d3b82299c57bd9614cf7a0edaf2027302abef492353d5c1d1098e510c667 fa162c19f910eafe43b27b85359934630da6f36c

@@ -1,4 +1,5 @@
-"""Paired observation of the same cancel dialog with two polling intervals."""
+"""Compare both archives and a timer-only control in mirrored order."""
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -12,13 +13,13 @@ import portable_practice as practice
 from portable_practice import check, pressure
 
 
-def compare(app, label, count, enter, leave, *, previous=False):
+def compare(app, label, count, enter, leave, *, prefix="", reverse=False):
     if label != "cancel_clear_500":
-        return pressure(app, ("previous_" if previous else "")+label, count, enter, leave)
+        return pressure(app, prefix+label, count, enter, leave)
     original = app.wait
     # Reuse the original action, window metrics and synchronous final paint.
     # Only vary observer sleep. Do not patch the application or its clock.
-    for block, interval in enumerate([50,1,1,50]):
+    for block, interval in enumerate([1,50] if reverse else [50,1]):
         observations = []
         stages = []
 
@@ -45,14 +46,13 @@ def compare(app, label, count, enter, leave, *, previous=False):
 
         app.wait = observed
         try:
-            name = ("previous_" if previous else "")+f"confirm_{block}_{interval}"
-            pressure(app, name, count, enter, leave if previous else after_paint)
+            name = prefix+f"confirm_{block}_{interval}"
+            pressure(app, name, count, enter, after_paint)
         finally:
             app.wait = original
         check(len(observations)==count+20, "missing warmup or measurement")
-        if not previous:
-            check(len(stages)==count+20, "incomplete stage sequence")
-            print("CONFIRM_STAGES",name,json.dumps(stages[20:]),flush=True)
+        check(len(stages)==count+20, "incomplete stage sequence")
+        print("CONFIRM_STAGES",name,json.dumps(stages[20:]),flush=True)
         print("CONFIRM_WAIT",name,json.dumps(observations[20:]),flush=True)
 
 
@@ -65,21 +65,28 @@ if __name__=="__main__":
         run_clear = practice.clear_history
 
         def both(exe, full, series, exported):
-            from functools import partial
-            copy = root/"previous-profile"
-            shutil.copytree(full,copy)
-            sources = {f:f.read_bytes() for f in full.rglob("*") if f.is_file()}
-            check(all((copy/f.relative_to(full)).read_bytes()==b for f,b in sources.items()),
-                  "different paired input")
-            practice.pressure = partial(compare,previous=True)
-            try:
-                run_clear(root/"previous/Pianino_Studio.exe",copy,
-                          copy/series.relative_to(full),copy/exported.relative_to(full))
-            finally:
-                practice.pressure = compare
-            check(all(f.read_bytes()==b for f,b in sources.items()), "baseline changed candidate")
-            print("SAME_INPUT_PASS",sys.argv[5],flush=True)
-            run_clear(exe,full,series,exported)
+            sources = {f.relative_to(full):f.read_bytes() for f in full.rglob("*") if f.is_file()}
+            flag = "PIANINO_TEST_HISTORY_POLL_ONLY"
+            check(flag not in os.environ, "unexpected inherited setting")
+            order = ("base","timer","wake","wake","timer","base")
+            for index, mode in enumerate(order):
+                profile = root/f"profile-{index}"
+                shutil.copytree(full,profile)
+                check({f.relative_to(profile):f.read_bytes() for f in profile.rglob("*")
+                       if f.is_file()}==sources, "different paired input")
+                binary = root/"previous/Pianino_Studio.exe" if mode=="base" else exe
+                practice.pressure = partial(compare,prefix=f"{mode}_{index}_",reverse=index>=3)
+                if mode=="timer":
+                    os.environ[flag] = "1"
+                try:
+                    run_clear(binary,profile,profile/series.relative_to(full),
+                              profile/exported.relative_to(full))
+                finally:
+                    os.environ.pop(flag,None)
+                    practice.pressure = compare
+                check(all((full/f).read_bytes()==b for f,b in sources.items()), "original changed")
+                print("SAME_INPUT_PASS",index,mode,sys.argv[5] if mode=="base" else sys.argv[2],
+                      flush=True)
 
         practice.clear_history = both
         practice.pressure = compare
