@@ -30,7 +30,7 @@ def setup(root,ref,worker):
     staged=library/"Staged"
     receipt=plan.revision_receipt(corpus.run_cli([*args,"--stage",staged,fingerprint],0),staged)
     before=plan.snapshot(staged)
-    wav=ref/"dusk.wav"
+    wav=REPO/"rust/progress/M1-pitch/dusk.wav"
     model=ref/"CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx"
     expected=(REPO/"rust/fixtures/p06-transcribed.mid").read_bytes()
     sha=rec.digest(wav.read_bytes())
