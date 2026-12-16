@@ -1,4 +1,4 @@
-name: Pianino MusicNet 2382 Grouper demix softplus and log energy
+name: Pianino MusicNet 2382 Grouper demix, NoteBlock and output heads
 
 on:
   push:

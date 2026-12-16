@@ -8,7 +8,83 @@ import grouper_ratio as ratio
 from grouper_common import ROOT, read, require, OS, COUNTS
 
 MODES = ("native","shares","energy")
-TAGS = [f"{m}_{k}" for m in MODES for k in ("demix","projection")]
+DEMIX_TAGS = [f"{m}_{k}" for m in MODES for k in ("demix","projection")]
+
+NOTE_TAGS = ["base_block", "position_block", "exp_block", "both_block",
+             "last_block", "hidden_out", "class_native", "class_wide", "embedding_out"]
+TAGS = DEMIX_TAGS + NOTE_TAGS
+
+
+def probe_attention(folder, module, model):
+    # Run the same NoteBlock four times from the same normalized input.
+    # Only the last arm continues to the remaining layers and heads.
+    seq = folder/module/"sequence.rs"
+    require(not seq.samefile(ROOT/module/seq.name), "Scratch sequence only")
+    src = seq.read_text("utf-8")
+    head, sep, rest = src.partition("impl NoteBlock {")
+    require(sep and rest.count("*s = (*s - max).exp();") >= 2, "Changed NoteBlock")
+    marker = "fn rope_position(row: &mut [f32], pos: f32) {"
+    require(head.count(marker)==1,"Unexpected RoPE")
+    head = head.replace(marker, """
+thread_local! { pub(super) static ARM: std::cell::Cell<u8> = const { std::cell::Cell::new(3) }; }
+""" + marker)
+    pair = """let freq = 1. / 10_000f32.powf(i as f32 / half as f32);
+        let (s, c) = (pos * freq).sin_cos();"""
+    require(head.count(pair)==1, "Unexpected positional frequencies")
+    head = head.replace(pair, """let (s,c) = if ARM.get() & 1 == 0 {
+            let freq = 1. / 10_000f32.powf(i as f32 / half as f32);
+            (pos * freq).sin_cos()
+        } else {
+            let freq = 1. / (10_000f64.powf(f64::from(i as f32 / half as f32)) as f32);
+            let (s,c) = f64::from(pos * freq).sin_cos();
+            (s as f32,c as f32)
+        };""")
+    # Only the scalar and panel NoteBlock loops. Leave other sequence models alone.
+    rest = rest.replace("*s = (*s - max).exp();", """let arg = *s - max;
+                    *s = if ARM.get() & 2 == 0 { arg.exp() }
+                         else { f64::from(arg).exp() as f32 };""", 2)
+    seq.write_bytes((head+sep+rest).encode())
+    src = model.read_text("utf-8")
+    for old,new in [
+        ("        for block in &self.blocks {", """
+        let mark_rows = |tag: &str, values: &[f32]| {
+            if n == 260 {
+                for (i,v) in values.chunks_exact(d).enumerate() { vector(tag,i,v); }
+            }
+        };
+        if n == 260 {
+            for (arm,tag) in ["base_block","position_block","exp_block"].iter().enumerate() {
+                let mut trial = tokens.clone();
+                super::sequence::ARM.set(arm as u8);
+                self.blocks[0].apply(&mut trial,&positions,stop)?;
+                mark_rows(tag,&trial);
+            }
+            super::sequence::ARM.set(3);
+        }
+        for (layer,block) in self.blocks.iter().enumerate() {"""),
+        ("            block.apply(&mut tokens, &positions, stop)?;", """
+            block.apply(&mut tokens, &positions, stop)?;
+            if layer == 0 { mark_rows("both_block",&tokens); }
+            if layer+1 == self.blocks.len() { mark_rows("last_block",&tokens); }"""),
+        ("fn softmax(row: &mut [f32])", "fn softmax(row: &mut [f32], wide: bool)"),
+        ("*x = (*x - max).exp();", """let arg = *x - max;
+        *x = if wide { f64::from(arg).exp() as f32 } else { arg.exp() };"""),
+        ("            softmax(&mut probabilities)?;", """
+            if n == 260 {
+                let mut native = probabilities;
+                softmax(&mut native,false)?;
+                vector("class_native",out.len(),&native);
+                vector("hidden_out",out.len(),&normal);
+            }
+            softmax(&mut probabilities,true)?;
+            if n == 260 { vector("class_wide",out.len(),&probabilities); }"""),
+        ("            unit(&mut embedding)?;", """
+            unit(&mut embedding)?;
+            if n == 260 { vector("embedding_out",out.len(),&embedding); }"""),
+    ]:
+        require(src.count(old)==1, "Unexpected head: "+old)
+        src = src.replace(old,new)
+    model.write_bytes(src.encode())
 
 
 def instrument(folder):
@@ -54,6 +130,7 @@ def instrument(folder):
 """
     require(src.count(start)==1, "Reader caller changed")
     model.write_bytes(src.replace(start, controls+start+"            3,\n").encode())
+    probe_attention(folder,module,model)
 
 
 def measure(*args):
@@ -87,6 +164,8 @@ def compare(left,right,control):
           full_T18_accepted=False,release_accepted=False),separators=(",",":")),flush=True)
     require(not branches["native_demix"] and all(branches[k] for k in prior["branches"]),
             "Model inputs still differ")
+    require(all(branches[tag] for tag in ("both_block","last_block","hidden_out",
+            "class_wide","embedding_out")), "NoteNet head divergence")
     require(a["historical_exact"] and b["historical_exact"] and equal["quality"] and equal["midi"],
             "Historical reproduction changed")
 
