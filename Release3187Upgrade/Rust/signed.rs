@@ -151,7 +151,7 @@ fn bounded(path: &str, limit: u64) -> Option<Vec<u8>> {
     (data.len() as u64 == meta.len()).then_some(data)
 }
 
-fn inspect(args: &[String]) -> Option<String> {
+fn inspect(args: &[String]) -> Option<(String, String)> {
     let [trusted, key_file, manifest, signature, zip, floor] = args else {
         return None;
     };
@@ -164,7 +164,7 @@ fn inspect(args: &[String]) -> Option<String> {
     // Read fields only after verifying the exact bytes, including the final LF.
     let fields: Vec<_> = std::str::from_utf8(&raw).ok()?.split('\n').collect();
     let [
-        "PNUP2",
+        "PNUP3",
         "PianinoStudio.Rust",
         "windows-x86_64",
         "internal-test",
@@ -176,6 +176,7 @@ fn inspect(args: &[String]) -> Option<String> {
         build,
         length,
         expected,
+        inventory,
         "",
     ] = fields.as_slice()
     else {
@@ -188,6 +189,10 @@ fn inspect(args: &[String]) -> Option<String> {
         || number.to_string() != *sequence
         || size.to_string() != *length
         || !(1..=512 << 20).contains(&size)
+        || inventory.len() != 64
+        || !inventory
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
         || build.len() != 40
         || !build
             .bytes()
@@ -199,7 +204,8 @@ fn inspect(args: &[String]) -> Option<String> {
     if bytes.len() as u64 != size || hex(&bytes)? != *expected {
         return None;
     }
-    Some(format!("VERIFIED {number} {build} {expected}"))
+    let receipt = format!("VERIFIED {number} {build} {expected}");
+    Some((receipt, inventory.to_string()))
 }
 
 // Keep the package and the six staged payloads read-only during the caller's
@@ -231,17 +237,46 @@ fn hold(args: &[String], folder: &str) -> Option<()> {
         pin(zip.parent()?, true)?,
         pin(zip, false)?,
     ];
-    for name in [
-        "Pianino_Studio.exe",
-        "pianino-profile.exe",
-        "bank.bin",
-        "README_RU.txt",
-        "build.json",
-        "SHA256SUMS.txt",
-    ] {
-        locks.push(pin(&root.join(name), false)?);
+    let (receipt, inventory) = inspect(args)?;
+    let payloads = [
+        ("Pianino_Studio.exe", 64 << 20),
+        ("pianino-profile.exe", 64 << 20),
+        ("bank.bin", 128 << 20),
+        ("README_RU.txt", 65536),
+        ("build.json", 8192),
+        ("SHA256SUMS.txt", 2048),
+    ];
+    let mut seen = 0;
+    for entry in std::fs::read_dir(root).ok()? {
+        let name = entry.ok()?.file_name();
+        if !payloads.iter().any(|(n, _)| name == *n) {
+            return None;
+        }
+        seen += 1;
     }
-    let receipt = inspect(args)?;
+    if seen != payloads.len() {
+        return None;
+    }
+    // Hash bytes from the exact handles held through process creation.
+    // The ZIP identity alone cannot authenticate an extracted directory.
+    let mut ledger = String::from("PNFILES1\n");
+    for (name, limit) in payloads {
+        let mut file = pin(&root.join(name), false)?;
+        let len = file.metadata().ok()?.len();
+        if !(1..=limit).contains(&len) {
+            return None;
+        }
+        let mut data = Vec::new();
+        (&mut file).take(len + 1).read_to_end(&mut data).ok()?;
+        if data.len() as u64 != len {
+            return None;
+        }
+        ledger.push_str(&format!("{}  {name}\n", hex(&data)?));
+        locks.push(file);
+    }
+    if hex(ledger.as_bytes())? != inventory {
+        return None;
+    }
     let mut output = std::io::stdout().lock();
     writeln!(output, "{receipt}").ok()?;
     output.flush().ok()?;
@@ -262,7 +297,7 @@ fn main() {
         return;
     }
     match inspect(&args) {
-        Some(receipt) => println!("{receipt}"),
+        Some((receipt, _)) => println!("{receipt}"),
         None => std::process::exit(3),
     }
 }

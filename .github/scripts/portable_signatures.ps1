@@ -43,8 +43,10 @@ try {
         $package = $archives[$seq-1]
         $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
         $length = (Get-Item -LiteralPath $package).Length
-        $lines = @('PNUP2','PianinoStudio.Rust','windows-x86_64','internal-test','portable','3.18.7',
-                   'RSA3072-SHA256-PKCS1',$anchor,$seq,$commit,$length,$hash,'')
+        $inventory = python -B -c 'from Release3187.portable_check import inventory,Path; import sys; print(inventory(Path(sys.argv[1]), *sys.argv[2:]))' $package $hash $commit
+        if ($LASTEXITCODE -ne 0 -or $inventory -cnotmatch '^[a-f0-9]{64}$') { throw 'Cannot bind inventory' }
+        $lines = @('PNUP3','PianinoStudio.Rust','windows-x86_64','internal-test','portable','3.18.7',
+                   'RSA3072-SHA256-PKCS1',$anchor,$seq,$commit,$length,$hash,$inventory,'')
         $body = $lines -join [char]10
         Set-InternalEnvelope $body
         Test-InternalEnvelope $package ($seq-1) $true
@@ -63,7 +65,7 @@ try {
         [IO.File]::WriteAllBytes($public,$other)
         Test-InternalEnvelope $package 0 $false
         [IO.File]::WriteAllBytes($public,$parameters.Modulus)
-        foreach ($wrong in @($body.Replace('PNUP2','PNUP1'), $body.Replace('internal-test','official'),
+        foreach ($wrong in @($body.Replace('PNUP3','PNUP2'), $body.Replace($inventory,'UNBOUND'), $body.Replace('internal-test','official'),
                $body.Replace('windows-x86_64','windows-arm64'), $body.Replace('portable','update'),
                $body.Replace('PianinoStudio.Rust','PianinoStudio'), $body.Replace('SHA256','SHA1'),
                $body.Replace($anchor,('0'*64)), $body.Replace($hash,('0'*64)),
@@ -77,7 +79,7 @@ try {
         # digest travels through the runner, outside the untrusted slots.
         [IO.File]::Copy($manifest, (Join-Path $dir "payload-$seq"))
         [IO.File]::Copy($signature, (Join-Path $dir "signature-$seq"))
-        Write-Host "INTERNAL_SIGNATURE_PASS sequence=$seq digest=$hash refusals=14 ephemeral-key"
+        Write-Host "INTERNAL_SIGNATURE_PASS sequence=$seq digest=$hash refusals=15 ephemeral-key"
     }
     if ($env:GITHUB_ENV) {
         Add-Content -LiteralPath $env:GITHUB_ENV -Value "PN_INTERNAL_ANCHOR=$anchor" -Encoding ascii

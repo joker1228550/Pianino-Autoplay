@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import os
 from pathlib import Path
+import tempfile
 import secrets
 import subprocess
 import sys
@@ -68,6 +69,40 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
         for other in {1, 2, 3} - {seq}:
             check(envelope(seq, path, other) is None, "accepted swapped signature")
             check(envelope(other, path, other) is None, "accepted other package")
+
+    # Test the native guard independently of the Python launcher's own check.
+    # Stage a disposable clone only. Never edit either installed directory.
+    with tempfile.TemporaryDirectory(dir=root) as test_folder:
+        folder = Path(test_folder)
+        path = root / "candidate" / PACKAGE
+        files = verify(path.read_bytes(), b_sha, b_source)
+        args = [signed / "signed.exe", "--hold", folder, anchor, signed / "public.bin",
+                signed / "payload-3", signed / "signature-3", path, "2"]
+
+        def native(valid=False):
+            result = subprocess.run(args, input=bytes([1]), capture_output=True, timeout=15)
+            if valid:
+                check(result.returncode==0 and result.stdout.decode("ascii").strip()
+                      == f"VERIFIED 3 {b_source} {b_sha}", "valid staged directory rejected")
+            else:
+                check(result.returncode==3 and not result.stdout, "unverified stage accepted")
+
+        for name, data in files.items():
+            (folder/name).write_bytes(data)
+        native(True)
+        for name, data in files.items():
+            (folder/name).write_bytes(bytes([data[0]^1])+data[1:])
+            native()
+            (folder/name).write_bytes(data)
+        extra = folder/"untracked.txt"
+        extra.write_bytes(b"outside the allowlist")
+        native()
+        extra.unlink()
+        (folder/"build.json").unlink()
+        native()
+        (folder/"build.json").write_bytes(files["build.json"])
+        native(True)
+        print("STAGED_FILES_PASS 6 altered, 1 unexpected, 1 missing; two valid controls")
 
     @contextmanager
     def program(slot):

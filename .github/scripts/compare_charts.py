@@ -1,5 +1,5 @@
 """Compare original 3.18.7 and the real Windows program on immutable shared files."""
-import json
+import time
 import os
 from pathlib import Path
 import subprocess
@@ -43,7 +43,59 @@ def midi(ppq, gap):
             + len(track).to_bytes(4,"big") + track)
 
 
-def exercise(work, legacy):
+def play_shifted(app):
+    """Hit T, Shift+T, T on the actual 100 PPQ chart. Release Shift first."""
+    app.wait(lambda: app.phase() == "Playing", "input clock")
+    for ms, black in [(500, False), (1650, True), (2725, False)]:
+        deadline = time.monotonic() + 5
+        while app.metric(0) < (ms - 4) * 441 // 10:
+            check(time.monotonic() < deadline, "stalled position")
+            time.sleep(.002)
+        shift, base = (42 << 16) | 1, (20 << 16) | 1
+        if black:
+            app.message(app.hwnd, 0x100, 16, shift)
+        app.message(app.hwnd, 0x100, 84, base)
+        if black:
+            app.message(app.hwnd, 0x101, 16, shift | 0xc0000000)
+        app.message(app.hwnd, 0x101, 84, base | 0xc0000000)
+
+
+def verify(exe, profile, path, expected):
+    profile.mkdir()
+    main = profile / "takes/Records/neon-performance-results3187.json"
+    previous = None
+    for i, speed in enumerate((100,85,70,50),1):
+        key, count, users = expected[path.name, speed]
+        play = speed == 100 and path.name == "chords-100.mid"
+        with Attempt(exe, profile, path, speed) as app:
+            app.wait(app.locate, "start "+path.name)
+            app.message(app.hwnd, 7)
+            check(app.metric(29)==1 and app.metric(5)==speed, "wrong mode or speed")
+            print("CHART_OPEN", path.name, speed, app.metric(8), users, flush=True)
+            check(app.metric(8)==users, "different owner counts")
+            app.tap(0x71)
+            if play:
+                play_shifted(app)
+            app.wait(lambda: app.phase()=="Finished", "complete "+path.name, seconds=40)
+            app.wait(lambda: main.exists() and main.read_bytes()!=previous, "fixed snapshot")
+        if previous is not None:
+            check(main.with_suffix(".json.bak").read_bytes()==previous, "previous snapshot")
+        previous, data = read(main)
+        row = data["Recent"][0]
+        print("CHART_ROW", path.name, speed, row["Chart"], row["UserNotes"],
+              row["ProgramNotes"], row["Score"], row["Miss"], flush=True)
+        check(row["Chart"]==key and row["UserNotes"]==users and row["ProgramNotes"]==count-users
+              and row["ExpectedAttacks"]==users and row["Level"]==1, "chart mismatch")
+        check(len(data["Records"])==len(data["Recent"])==i and row in data["Records"],
+              "lost speed or record")
+        if play:
+            check(users==3 and row["Wrong"]==row["Miss"]==0 and row["Score"]>0,
+                  "Shift press, early modifier release or duplicate scoring")
+        else:
+            check(row["Miss"]==users and row["Score"]==0, "unplayed attack miscounted")
+
+
+def exercise(work, legacy, package, sha, source):
     paths = [Path("rust/progress/M1-legacy31/fixtures/timed.autoplay").resolve(),
              Path("rust/fixtures/t05-dusk.autoplay").resolve()]
     for ppq, gap in [(100, 190), (96, 143), (64, 95)]:
@@ -68,9 +120,14 @@ def exercise(work, legacy):
             check(0 < int(users) < int(count), "two owners required")
             expected[name, int(speed)] = (identity, int(count), int(users))
     check(len(expected) == 4 * len(paths), "incomplete matrix")
+    folder = work / "Portable"
+    stage(package, folder, sha, source)
+    for path in paths:
+        verify(folder/"Pianino_Studio.exe", work/path.stem, path, expected)
+    print("CHART_MATRIX_PASS", len(paths), len(expected), "two formats, fixed owners, live Shift")
     check(all(digest(p.read_bytes()) == original[p] for p in paths), "source changed")
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        exercise(Path(tmp), Path(sys.argv[1]).resolve())
+        exercise(Path(tmp), Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), *sys.argv[3:])

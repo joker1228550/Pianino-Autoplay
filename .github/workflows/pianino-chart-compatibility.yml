@@ -26,6 +26,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Reuse tested candidate without another compilation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49691045774
+          name: windows-piano-proof-49691045774-1
+          path: ${{ runner.temp }}/slots/candidate
       - name: Restore and authenticate the legacy tree
         shell: pwsh
         run: |
@@ -53,5 +60,5 @@ jobs:
             if ($LASTEXITCODE) { throw 'Cannot compile reference' }
           } finally { Pop-Location }
           $exe = Join-Path $app 'bin/Release/net48/Tower Unite Instrument Autoplayer.exe'
-          python -B .github/scripts/compare_charts.py $exe
-          if ($LASTEXITCODE) { throw 'Reference failed' }
+          python -B .github/scripts/compare_charts.py $exe "$env:RUNNER_TEMP/slots/candidate" 9e232ca01be7b45f669cbcd68a9d81b542495ec475784bcbed4bfbb40941e516 9fb3f3c7f69ced371b386d17d594b6ea96cdac30
+          if ($LASTEXITCODE) { throw 'Legacy and Rust comparison failed' }

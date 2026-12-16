@@ -96,13 +96,13 @@ def improve(exe, local):
 
 
 def virtual_reference(exe, ranked, work):
-    # Generated with the original 3.18.7 keyboard, tempo and identity
-    # implementations on prepared notes in Windows run 49685675114.
+    # Windows run 49690678127: same MIDI through MidiImporter,
+    # PerformanceSongAnalysis, tempo, conservative planner and identity.
     charts = [
         "044816693c225e62f2797a1c8f6475f69f87463645d067c5c00f04a20521d52b",
         "74074a98453cc4e2765f44088a86c2c927f4cd96abc43719bef67216bba98158",
         "2ca057d10f74df2db64291566455d4048140dbe138b83b93ce29ad7d8298ccda",
-        "cf18c2aa7e8d38dfa2d9241defc72fe39dc50420de88366abf16228673c505c1",
+        "3351b725d722466a9855687b8772e9ae44b0de2b908b245b579d8afec7701f21",
     ]
     folder = ranked / "virtual/Records"
     current, backup = [decode((folder / path).read_bytes()) for path in (MAIN, BACKUP)]
@@ -115,6 +115,33 @@ def virtual_reference(exe, ranked, work):
     check(answers == "1111" and decode((dest / MAIN).read_bytes()) == current and
           decode((dest / BACKUP).read_bytes()) == backup, "Virtual .NET replay mismatch")
     print("PORTABLE_VIRTUAL_NET_PASS", answers, "four legacy keys, two generations")
+    # Seed an isolated profile with the old two-attack result. Identical
+    # song titles must not join different owners or rewrite the past.
+    from portable_ranked import Virtual
+    older = "cf18c2aa7e8d38dfa2d9241defc72fe39dc50420de88366abf16228673c505c1"
+    old = dict(entry(21), Chart=older, Song=current["Recent"][-1]["Song"],
+               Score=200, Perfect=2, BestCombo=2, ExpectedAttacks=2, UserNotes=2, ProgramNotes=2)
+    local = work / "Разные партии"
+    profile = local / "virtual/Records"
+    profile.mkdir(parents=True)
+    (local/"Повтор.mid").write_bytes((ranked/"Повтор.mid").read_bytes())
+    seed = encoded([old], [old])
+    (profile/MAIN).write_bytes(seed)
+    with Virtual(ranked/"Pianino_Studio.exe", local, 100) as app:
+        app.wait(app.locate, "old chart profile")
+        app.message(app.hwnd, 7)
+        app.tap(0x71)
+        app.wait(lambda: app.phase()=="Finished", "new conservative take")
+        app.wait(lambda: (profile/MAIN).read_bytes()!=seed, "separate chart")
+    saved = decode((profile/MAIN).read_bytes())
+    new, previous = saved["Recent"]
+    check(previous == old and new["Chart"]==charts[-1] and new["Song"]==old["Song"]
+          and new["UserNotes"]==1 and old in saved["Records"] and new in saved["Records"]
+          and len(saved["Records"])==2 and (profile/BACKUP).read_bytes()==seed,
+          "older chart was rewritten or joined")
+    events.write_text("[]", encoding="ascii")
+    subprocess.run([exe, profile, events, "2"], check=True, timeout=30)
+    print("PORTABLE_SEPARATE_KEYS_PASS same title, different voices, old winner preserved")
 
 
 def test(root, work):

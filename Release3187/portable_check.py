@@ -52,6 +52,14 @@ def verify(raw, sha, source):
     return files
 
 
+def inventory(path, sha, source):
+    """Canonical staged-file digest for the internal PNUP3 envelope."""
+    need(0 < path.stat().st_size <= 256 << 20, "oversized package")
+    files = verify(path.read_bytes(), sha, source)
+    body = "PNFILES1\n" + "".join(f"{digest(files[name])}  {name}\n" for name in LIMITS)
+    return digest(body.encode("ascii"))
+
+
 def refuse(raw, sha, source):
     try:
         verify(raw, sha, source)
