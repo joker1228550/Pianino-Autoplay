@@ -72,6 +72,43 @@ Add-Type -TypeDefinition $src -ReferencedAssemblies System.Core,System.Web.Exten
     return (folder / MAIN).read_bytes(), (folder / BACKUP).read_bytes()
 
 
+def skills(binary, root):
+    profile = "neon-performance3187.json"
+    receipt = Path(__file__).resolve().parents[1]/"progress/Studio-3187-20261216-skills.json"
+    versions = json.loads(receipt.read_bytes())["profiles"]
+    origin = root/"skills"
+    origin.mkdir()
+    other = origin/MAIN
+    other.write_bytes(b"must not be imported")
+    raw = origin/profile
+    def copy(target, ok):
+        snapshot = {p.name:p.read_bytes() for p in origin.iterdir() if p.is_file()}
+        proc = subprocess.run([binary,"--import-skill",origin,target],capture_output=True,timeout=10)
+        assert proc.returncode in (0,2,3) and (proc.returncode==0)==ok, (target,proc.stdout,proc.stderr)
+        assert snapshot=={p.name:p.read_bytes() for p in origin.iterdir() if p.is_file()}
+    copy(root/"empty-skill",False)
+    for name, data in versions.items():
+        target = root/("skill-"+name)
+        content = json.dumps(data).encode()
+        if name=="stable":
+            content = (b"\xef\xbb\xbf"+content).ljust(128*1024,b" ")
+        raw.write_bytes(content)
+        copy(target,True)
+        copy(target,False)
+        assert list(target.iterdir())==[target/profile] and (target/profile).read_bytes()==content
+    copy(origin/"nested",False)
+    for i, data in enumerate([b"{}", b"\xff", raw.read_bytes().ljust(131073,b" "),
+            json.dumps(dict(versions["stable"],Layout="studio")).encode(),
+            json.dumps(dict(versions["stable"],Correct=11)).encode(),
+            json.dumps(dict(versions["stable"],VerifiedChords=["0:69,69"])).encode()]):
+        raw.write_bytes(data)
+        target = root/("denied-"+str(i))
+        copy(target,False)
+        assert not target.exists()
+    assert not list(root.glob(".pianino-skill-*"))
+    print("SKILL_IMPORT_PASS 7 originals, exact BOM and size boundary, 15 refusals")
+
+
 def run(binary, root):
     def check(name, main=None, backup=None, expected=None):
         origin = root / name
@@ -102,6 +139,7 @@ def run(binary, root):
         assert {p.name: p.read_bytes() for p in target.iterdir()} == wanted
         invoke(origin / "nested", False)
 
+    skills(binary,root)
     prev = encoded([entry(1)], [entry(1)])
     newer = dict(entry(1), Id=entry(2)["Id"], Score=50)
     now = b"\xef\xbb\xbf" + encoded([newer, entry(1)], [entry(1)])

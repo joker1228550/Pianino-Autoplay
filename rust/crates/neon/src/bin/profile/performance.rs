@@ -117,6 +117,56 @@ pub(super) fn import(args: &[OsString]) -> Result<(), &'static str> {
     Ok(())
 }
 
+// Skill profiles are independent of both history generations. The imported
+// file remains inactive until a user explicitly selects it for Virtual Piano.
+pub(super) fn import_skill(args: &[OsString]) -> Result<(), &'static str> {
+    use pianino_assist::fixed::Skill;
+
+    const NAME: &str = "neon-performance3187.json";
+    const FAILED: &str = "Не удалось сохранить копию профиля навыков.";
+    let [from, to] = args else {
+        return Err("--import-skill <папка профиля> <новая папка>");
+    };
+    let source = checked_path(Path::new(from))?;
+    let target = checked_path(Path::new(to))?;
+    let parent = target.parent().ok_or(TARGET)?;
+    let origin = Directory::acquire(&source)?;
+    let root = Directory::acquire(parent)?;
+    let src = fs::canonicalize(&source).map_err(|_| FAILED)?;
+    let dst = fs::canonicalize(parent).map_err(|_| TARGET)?;
+    if state(&target) != State::Missing || dst.starts_with(src) {
+        return Err(TARGET);
+    }
+    let input = probe(source.join(NAME), "skill");
+    let bytes = verify::read_stable_limited(&input, Skill::LIMIT as u64)?;
+    Skill::decode(&bytes)?;
+    let stage = parent.join(format!(".pianino-skill-{}", std::process::id()));
+    if stage == target {
+        return Err(TARGET);
+    }
+    origin.check()?;
+    root.check()?;
+    fs::create_dir(&stage).map_err(|_| FAILED)?;
+    let output = Directory::acquire(&stage)?;
+    let mut files = Files::default();
+    crate::bundle::create(&stage.join(NAME), &bytes).map_err(|_| FAILED)?;
+    files.record(NAME, &bytes)?;
+    files.confirm(&output, false, false)?;
+    origin.check()?;
+    root.check()?;
+    if verify::read_stable_limited(&input, Skill::LIMIT as u64)? != bytes {
+        return Err("Исходный профиль изменился во время копирования.");
+    }
+    output.check()?;
+    drop(output);
+    if state(&target) != State::Missing {
+        return Err(TARGET);
+    }
+    fs::rename(stage, target).map_err(|_| FAILED)?;
+    println!("Профиль навыков проверен и скопирован без активации.");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

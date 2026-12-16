@@ -12,6 +12,7 @@ const BLOCKED: &str = "Проверка не пройдена. Проверьт�
 #[derive(Default)]
 pub(crate) struct Panel {
     pub tab: usize,
+    pub skill: bool,
     pub focus: usize,
     pub from: Option<PathBuf>,
     pub profile: Option<PathBuf>,
@@ -50,7 +51,7 @@ impl Panel {
 
     pub fn visible(&self, key: usize) -> bool {
         if key == 11 {
-            return self.tab == 0 && !self.ready();
+            return self.tab != 1 && !self.ready();
         }
         self.tab == 0 || !matches!(key, 4 | 6..=8)
     }
@@ -141,6 +142,8 @@ impl Panel {
         } else {
             let (command, folder) = if self.tab == 1 {
                 ("--import-stock", "Pianino128")
+            } else if self.skill {
+                ("--import-skill", "PianinoSkills")
             } else {
                 ("--import-performance", "PianinoResults")
             };
@@ -293,6 +296,8 @@ impl Panel {
         if self.tab != 0 {
             self.detail = if self.tab == 1 {
                 "Откройте партию .autoplay из новой папки Pianino128.".into()
+            } else if self.skill {
+                "В PianinoSkills сохранён профиль для фиксированной партии Virtual Piano.".into()
             } else if text.contains("Восстановлено из проверенного резерва .bak.")
             {
                 "PianinoResults · Восстановлено из проверенного резерва .bak.".into()
@@ -397,6 +402,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         0..=2 if p.tab != key => {
             p.reset();
             p.tab = key;
+            p.skill = false;
             p.from = None;
             p.profile = None;
             p.recover = [false; 3];
@@ -420,6 +426,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             if let Err(reason) = p.start(hwnd) {
                 p.error(reason);
             }
+        }
+        11 if p.tab == 2 => {
+            p.reset();
+            p.skill = !p.skill;
+            p.focus = 3;
         }
         11 => {
             if let Err(reason) = p.launch_copy(hwnd, app.ci) {

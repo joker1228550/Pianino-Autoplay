@@ -597,6 +597,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     if let Some(result) = loopback::command(args) {
         return Some(result);
     }
+    if args.first()?.to_str()? == "--import-skill" {
+        return Some(performance::import_skill(&args[1..]).map_err(String::from));
+    }
     if args.first()?.to_str()? == "--import-performance" {
         return Some(performance::import(&args[1..]).map_err(String::from));
     }
