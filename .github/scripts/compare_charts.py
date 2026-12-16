@@ -46,10 +46,18 @@ def midi(ppq, gap):
 def exercise(work, legacy):
     paths = [Path("rust/progress/M1-legacy31/fixtures/timed.autoplay").resolve(),
              Path("rust/fixtures/t05-dusk.autoplay").resolve()]
-    for ppq, gap in [(100, 190), (96, 143)]:
+    for ppq, gap in [(100, 190), (96, 143), (64, 95)]:
         path = work / f"chords-{ppq}.mid"
         path.write_bytes(midi(ppq, gap))
         paths.append(path)
+    repeated = work / "repeated.mid"
+    track = bytes([0,255,88,4,4,2,24,8])
+    for delta in (bytes([100]), bytes([129,52])):
+        track += delta + bytes([144,48,70,0,144,60,85,20,128,48,0,0,128,60,0])
+    track += bytes([80,255,47,0])
+    repeated.write_bytes(bytes.fromhex("4d546864000000060000000100644d54726b")
+                         + len(track).to_bytes(4, "big") + track)
+    paths.append(repeated)
     original = {p: digest(p.read_bytes()) for p in paths}
     rows = subprocess.check_output([legacy, *paths], timeout=45, cwd=work).decode("ascii")
     print(rows, flush=True)
