@@ -9,6 +9,7 @@ import tempfile
 from grouper_common import (FIXED, HOST, NEW, OS, PRIOR_CORPUS, TRUTH, decode_tick,
     digest, environment, key, probe, read, require, source_corpus, verify_models)
 from dettato_tick_risk_original import PREVIOUS_2628
+import dettato_routes
 from dettato_frontend_inference_study import quality_nonregression
 
 CASES = (PREVIOUS_2628, NEW[1])
@@ -24,7 +25,7 @@ def measure(host, work, prior, output):
     weights = verify_models(models)
     report = dict(host=HOST, commit=os.environ["GITHUB_SHA"], binary=digest(host),
                   corpus=PRIOR_CORPUS, full_T18_accepted=False, release_accepted=False,
-                  production_engine_changed=False, thresholds_changed=False, cases={})
+                  production_engine_changed=False, thresholds_changed=False, cases={}, observations={})
     for name in CASES:
         case, ref = cases[name], old[name]
         sha,rate,frames,historical = FIXED[name]
@@ -48,6 +49,13 @@ def measure(host, work, prior, output):
                        quality=key(row["quality"]),routes=key(routes),tick=key(risk),
                        previous_strict=ref["previous_strict_quality_nonregression"],
                        versus_prior_replay=quality_nonregression(baseline["quality"],row["quality"]))
+        # Retain only existing group digests and counters, never note events or vectors.
+        inputs = [{k:t[k] for k in ("phase","segment","count","lineage",
+                                    "onsets","offsets","confidence")}
+                  for t in row["trace"][2::3]]
+        for route, frame in zip(routes,inputs,strict=True):
+            dettato_routes.validate(route, frame["count"])
+        report["observations"][name] = dict(inputs=inputs, routes=routes)
         report["cases"][name] = summary
         print("CORPUS_CASE",name,json.dumps(summary),flush=True)
     output.write_text(json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
@@ -61,6 +69,27 @@ def compare(left,right):
                 data["full_T18_accepted"] is data["release_accepted"] is
                 data["production_engine_changed"] is data["thresholds_changed"] is False,
                 "Unexpected provenance")
+    # Evaluate both excerpts before applying either acceptance gate.
+    # Compare to the already reviewed run, so a new compiler or changed
+    # numerical branch cannot silently replace the original observation.
+    baseline = read(Path(__file__).resolve().parents[2] /
+                    "rust/progress/Studio-3187-20261216-corpus.json")
+    require(baseline["run"]==49683184381 and baseline["full_T18_accepted"] is False,
+            "Wrong baseline")
+    for side,data in zip(OS,pair,strict=True):
+        require(data["cases"]==baseline[side], "Changed scratch replay: "+side)
+    for name in CASES:
+        x,y = [v["observations"][name] for v in pair]
+        for v,details in zip(pair,(x,y),strict=True):
+            require(key(details["routes"])==v["cases"][name]["routes"]
+                    and len(details["routes"])==2, "Wrong route digest or segment count")
+        segments = []
+        for a,b,first,second in zip(x["routes"],y["routes"],x["inputs"],y["inputs"],strict=True):
+            delta = dettato_routes.compare(a,b,first,second)
+            delta["identical_group_tables"] = a["groups"] == b["groups"]
+            delta["identical_render_counts"] = all(a[k]==b[k] for k in ("rendered","duplicates","gm42"))
+            segments.append({k:v for k,v in delta.items() if not k.startswith("groups_")})
+        print("SCRATCH_ROUTE", name, json.dumps(segments,separators=(",",":")),flush=True)
     for name in CASES:
         a,b = [v["cases"][name] for v in pair]
         equal = {k:a[k]==b[k] for k in ("source","notes","midi","quality","routes","tick")}
