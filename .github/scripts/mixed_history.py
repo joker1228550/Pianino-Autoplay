@@ -129,7 +129,7 @@ def trial(root,folder,label,work,loaded):
                 task.result()
     work[2]()
     check(len(paints)==70 and sum(t=="Stopped" for _,_,t in ui)==1 and
-          sum(t=="Finished" for _,_,t in ui)==4,"missing UI path")
+          sum(t=="Finished" for _,_,t in ui)==8, f"missing UI path {ui}, paints={len(paints)}")
     for start,stop,kind in ui:
         duration=sum(max(0,min(x[1],y[1],stop)-max(x[0],y[0],start))
                      for x in jobs["pitch"] for y in jobs["index"] if overlap(x,y))
