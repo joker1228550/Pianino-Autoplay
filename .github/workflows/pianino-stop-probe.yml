@@ -1,0 +1,40 @@
+name: Pianino software Stop comparison
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-stop-probe.yml'
+      - '.github/scripts/stop_probe.rs'
+      - '.github/scripts/stop_probe.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: d515793dec507c78ac0029fb93f406bd2525f505
+          path: before
+          sparse-checkout: rust
+      - name: Compare a forced cross-thread Stop at four points per buffer
+        run: python -B .github/scripts/stop_probe.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stop-${{ matrix.os }}-${{ github.run_id }}
+          path: stop-*.csv
+          retention-days: 14
+          if-no-files-found: error
