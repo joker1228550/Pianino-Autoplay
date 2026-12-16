@@ -63,6 +63,8 @@ def replay(tmp):
         require(tag not in values and len(bytes.fromhex(value[1]))==32,"bad fingerprint")
         values[tag]=value
     for line in proc.stdout.decode().splitlines():
+        if line.startswith("EMPTY_FILTERS "):
+            print(line,flush=True)
         if line.startswith("BAND_STEPS "):
             _,size,pairs=line.split(" ",2)
             require(steps is None and int(size)==2550*425, "band count")

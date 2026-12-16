@@ -66,14 +66,27 @@
             if mode == "long" {
                 assert_eq!(stock.len(),bands.len());
                 let mut deltas = Vec::new();
+                let mut negative_zeros = 0usize;
                 for (index,(&before,&common)) in stock.iter().zip(&bands).enumerate() {
-                    assert!(before.is_finite() && !before.is_sign_negative());
-                    assert!(common.is_finite() && !common.is_sign_negative());
+                    assert!(before.is_finite() && before >= 0.);
+                    assert!(common.is_finite() && common >= 0.);
+                    if before.is_sign_negative() || common.is_sign_negative() {
+                        // Empty filter sums may produce -0. Require identical
+                        // encodings rather than folding a change into zero.
+                        assert_eq!(before.to_bits(), (-0.0f32).to_bits());
+                        assert_eq!(common.to_bits(), before.to_bits());
+                        assert!(plan.long.bands.filters[index % 425].is_empty());
+                        negative_zeros += 1;
+                        continue;
+                    }
                     let steps = i64::from(before.to_bits())-i64::from(common.to_bits());
                     if steps != 0 {
                         deltas.push((index,steps));
                     }
                 }
+                let empty = plan.long.bands.filters.iter().filter(|v| v.is_empty()).count();
+                assert_eq!(negative_zeros,empty*samples.len()/HOP);
+                println!("EMPTY_FILTERS {empty} {negative_zeros}");
                 assert!(deltas.len()<=4096);
                 println!("BAND_STEPS {} {:?}",stock.len(),deltas);
             }
