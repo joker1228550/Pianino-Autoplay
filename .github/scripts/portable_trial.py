@@ -325,14 +325,14 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
             view.wait(view.locate,"before PID journal")
             check(view.metric(315)==1 and not list(interrupted.glob("*.trial")),"pending start")
             pending=interrupted/"launch.pending"
-            original=pending.read_bytes()
-            check(original.startswith(("PNLAUNCH1 "+b_sha+" ").encode("ascii")),"unbound launch")
+            saved_intent=pending.read_bytes()
+            check(saved_intent.startswith(("PNLAUNCH1 "+b_sha+" ").encode("ascii")),"unbound launch")
             manager.kill()
             manager.wait(timeout=5)
             denied(supervise(interrupted))
             denied(supervise(interrupted,"manual-retry"))
             route("select",a_sha,folder=interrupted,reject=True)
-            check(pending.read_bytes()==original,"restart overwrote launch intent")
+            check(pending.read_bytes()==saved_intent,"restart overwrote launch intent")
         finally:
             if view.hwnd:
                 post(view.hwnd,0x0010,0,0)
@@ -444,6 +444,8 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
 
         pressure(previous, "rollback_library", 50, enter_library, leave_library)
     check(index.read_bytes() == raw and prefs.read_bytes() == bindings, "trial mutated data")
+    check(digest(original)=="d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "reported shortcut digest changed")
     print("CHAIN_PASS three authenticated ZIPs, A -> M -> B -> M, unchanged index and shortcuts")
     print("SLOT_PASS authenticated A, pending, acknowledged B, relocation, rollback A, live index")
     print("PORTABLE_TRIAL_PASS two forced exits, wrong PID/package, torn log, fallback,",
