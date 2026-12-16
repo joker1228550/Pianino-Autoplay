@@ -24,9 +24,22 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: |
-            .github/scripts
-            Release3187/Overlay
-            rust
       - name: Verify BinaryWriter payloads and replay identical sessions through .NET and Rust
         run: python -B .github/scripts/fixed_records.py
+
+      - name: Recover the pinned keyboard, timing and voice identity source
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned source recovery failed' }
+          python -B rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
+          if ($LASTEXITCODE -ne 0) { throw 'Source mismatch' }
+          $source = Get-ChildItem "$root/CandidateA" -Filter *.cs -File -Recurse
+          foreach ($file in $source) {
+            $code = [IO.File]::ReadAllText($file.FullName)
+            if ($code -match 'class (PianoKeyboardLayout|PlaybackTimeline|PlaybackVoice)\b') {
+              Write-Host "CHART_SOURCE $($file.Name)"
+              $code -split "\r?\n" | Where-Object { $_ -match 'WhiteKeys|LowestMidiNote|GetMidiNote|HasBlackKeyAfter|\bId\b|voiceId|new PlaybackVoice|\.Voices.Add|long id|int id|nextId|\.OrderBy\(' } | Select-Object -First 60
+            }
+          }
