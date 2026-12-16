@@ -15,6 +15,101 @@ from dettato_frontend_inference_study import quality_nonregression
 CASES = (PREVIOUS_2628, NEW[1])
 
 
+def instrument(folder):
+    """Observe only the isolated replay. Reuse its exact little-endian hash writer."""
+    from grouper_common import ROOT
+    module = Path("crates/recognition/src/dettato/grouper_model.rs")
+    path = folder/module
+    require(not path.samefile(ROOT/module), "Scratch sources only")
+    src = path.read_text("utf-8")
+    require("fn vector(tag:" in src and "fn mark(tag:" in src, "Missing research probes")
+    for boundary, extra in [
+        ("let mut tokens = vec![0.; n * d];", """
+        vector("flow_pcm",0,&window.audio);
+        mark("flow_notes",0,window.notes.iter().flatten().flat_map(|v| v.to_le_bytes()));
+        for (i,row) in window.taps.iter().enumerate() {
+            mark("flow_taps",i,row.iter().flatten().flat_map(|v| v.to_le_bytes()));
+        }
+        let mut flow_row = 0usize;"""),
+        ("scalars[10] = note[2] / 64. - 1.;",
+         'vector("flow_scalars",flow_row,&scalars);flow_row+=1;'),
+        ("let features = self.front.compute_grouper(&window.audio, stop)?;", """
+        vector("flow_pitch_features",0,&tokens);
+        vector("flow_power",0,features.extended_power());
+        vector("flow_pcen",0,features.log_power());"""),
+        ("let token = &mut tokens[i * d..(i + 1) * d];", """
+                vector("flow_demix",i,demix);
+                vector("flow_profile",i,profile);"""),
+        ("self.demix.add(demix, token, &mut scratch, stop)?;",
+         'vector("flow_after_demix",i,token);'),
+        ("self.lane.add(&features, &window.notes, &mut tokens, stop)?;",
+         'vector("flow_after_lane",0,&tokens);'),
+        ("self.add_taps(window, &mut tokens, stop)?;",
+         'vector("flow_after_taps",0,&tokens);'),
+        ("block.apply(&mut tokens, &positions, stop)?;",
+         'vector(&format!("flow_block_{layer:02}"),0,&tokens);'),
+        ("self.inst.apply(&normal, &mut probabilities, stop)?;",
+         'vector("flow_logits",out.len(),&probabilities);'),
+        ("softmax(&mut probabilities,true)?;", 'vector("flow_class",out.len(),&probabilities);'),
+        ("unit(&mut embedding)?;", 'vector("flow_emb",out.len(),&embedding);'),
+    ]:
+        require(src.count(boundary)==1, "Changed boundary: "+boundary)
+        src = src.replace(boundary,boundary+"\n        "+extra)
+    for before, extra in [
+        ("self.lane.add(&features, &window.notes, &mut tokens, stop)?;",
+         'vector("flow_after_profile",0,&tokens);'),
+        ("let mark_rows = |tag:", 'vector("flow_norm",0,&tokens);vector("flow_pos",0,&positions);'),
+    ]:
+        require(src.count(before)==1, "Missing boundary: "+before)
+        src = src.replace(before,extra+"\n        "+before)
+    path.write_bytes(src.encode())
+
+
+STAGES = ("pcm notes taps scalars pitch_features power pcen demix after_demix profile "
+          "after_profile after_lane after_taps norm pos").split()
+HEADS = ["logits","class","emb"]
+
+
+def fingerprints(path):
+    require(0 < path.stat().st_size < 64<<20, "Bad observation log")
+    windows = []
+    for line in path.read_text("ascii").splitlines():
+        if not line.startswith("flow_"):
+            continue
+        tag, index, size, sha = line[5:].split()
+        if tag == "pcm":
+            windows.append({})
+        values = windows[-1].setdefault(tag, [])
+        require(int(index)==len(values) and int(size)>0 and len(bytes.fromhex(sha))==32,
+                "Interrupted stage or invalid digest")
+        values.append([int(size),sha])
+    require(windows, "No Grouper windows")
+    for window in windows:
+        blocks = sorted(k for k in window if k.startswith("block_"))
+        require(blocks and blocks==[f"block_{i:02}" for i in range(len(blocks))]
+                and set(window)==set(STAGES+blocks+HEADS), "Incomplete flow")
+        n = len(window["taps"])
+        require(n and all(len(window[k])==n for k in
+                ("scalars","demix","after_demix","profile")), "Wrong input count")
+        require(0 < len(window["class"]) <= n and
+                all(len(window[k])==len(window["class"]) for k in HEADS), "Wrong output count")
+        for tag, values in window.items():
+            window[tag] = [len(values),key(values)]
+    return windows
+
+
+def differences(x,y):
+    result = []
+    for i,(left,right) in enumerate(zip(x,y,strict=True)):
+        require(left.keys()==right.keys(), "Mismatched stages")
+        blocks = sorted(k for k in left if k.startswith("block_"))
+        order = STAGES+blocks+HEADS
+        changed = [k for k in order if left[k]!=right[k]]
+        result.append(dict(index=i, notes=left["class"][0], changed=changed,
+                           linux=key(left), windows=key(right)))
+    return result
+
+
 def measure(host, work, prior, output):
     require(digest(work/"evidence/corpus.json") == PRIOR_CORPUS, "Changed truth")
     control = prior/HOST/"tick-risk.json"
@@ -36,6 +131,8 @@ def measure(host, work, prior, output):
         with tempfile.TemporaryDirectory(dir=work.parent) as tmp:
             p = subprocess.run([host,"--historical-log-route",models,wav],capture_output=True,
                                timeout=1200,env=environment(),cwd=tmp)
+            if p.returncode == 0:
+                flow = fingerprints(Path(tmp)/'inputs.tsv')
         require(p.returncode==0 and len(p.stdout)<=34<<20 and len(p.stderr)<=8<<20 and
                 digest(wav)==sha and digest(host)==report["binary"] and
                 verify_models(models)==weights, "Incomplete or modified replay")
@@ -55,7 +152,7 @@ def measure(host, work, prior, output):
                   for t in row["trace"][2::3]]
         for route, frame in zip(routes,inputs,strict=True):
             dettato_routes.validate(route, frame["count"])
-        report["observations"][name] = dict(inputs=inputs, routes=routes)
+        report["observations"][name] = dict(inputs=inputs, routes=routes, flow=flow)
         report["cases"][name] = summary
         print("CORPUS_CASE",name,json.dumps(summary),flush=True)
     output.write_text(json.dumps(report,indent=2,allow_nan=False),encoding="utf-8")
@@ -83,6 +180,10 @@ def compare(left,right):
         for v,details in zip(pair,(x,y),strict=True):
             require(key(details["routes"])==v["cases"][name]["routes"]
                     and len(details["routes"])==2, "Wrong route digest or segment count")
+        delta_flow = differences(x["flow"],y["flow"])
+        require(len(delta_flow)==sum(len(t["windows"]) for t in x["routes"]),
+                "Different number of inference windows")
+        print("FLOW_RESULT", name, json.dumps(delta_flow,separators=(",",":")),flush=True)
         segments = []
         for a,b,first,second in zip(x["routes"],y["routes"],x["inputs"],y["inputs"],strict=True):
             delta = dettato_routes.compare(a,b,first,second)
@@ -104,4 +205,4 @@ def compare(left,right):
 
 if __name__ == "__main__":
     mode,*args = sys.argv[1:]
-    {"measure":measure,"compare":compare}[mode](*(Path(p).resolve() for p in args))
+    {"instrument":instrument,"measure":measure,"compare":compare}[mode](*(Path(p).resolve() for p in args))

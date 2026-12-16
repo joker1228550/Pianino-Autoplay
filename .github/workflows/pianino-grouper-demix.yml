@@ -50,6 +50,9 @@ jobs:
           python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_linkage_*.py'
           cp -R rust "$RUNNER_TEMP/observed/"
           python -B .github/scripts/grouper_demix.py instrument "$RUNNER_TEMP/observed/rust"
+          if [[ "$STUDY" == corpus ]]; then
+            python -B .github/scripts/grouper_corpus.py instrument "$RUNNER_TEMP/observed/rust"
+          fi
           cd "$RUNNER_TEMP/observed/rust"
           cargo build --frozen --release -p pianino-recognition --features frontend-research --bin pianino-frontend-research
       - name: Reuse exact original MusicNet source WAV and annotation proof
