@@ -51,20 +51,27 @@ jobs:
           run-id: 49634141767
           name: windows-piano-proof-49634141767-1
           path: ${{ runner.temp }}/slots/previous
-      - name: Reuse tested candidate without another compilation
+      - name: Load intermediate build for two sequential upgrades
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
           run-id: 49681962558
           name: windows-piano-proof-49681962558-1
+          path: ${{ runner.temp }}/slots/middle
+      - name: Reuse tested candidate without another compilation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49685330697
+          name: windows-piano-proof-49685330697-1
           path: ${{ runner.temp }}/slots/candidate
-      - name: Verify both detached internal test signatures and reject tampering
+      - name: Verify three detached internal test signatures and reject tampering
         shell: pwsh
-        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa aa434e9cd81001e209de191dcf66fea9bfb1fe2b
+        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa aa434e9cd81001e209de191dcf66fea9bfb1fe2b c155bf2b89768dff02cb55029e57e56f3ae29177
       - name: Verify both exact package digests and refusal cases
         shell: pwsh
         run: |
-          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 38afc1ad3a17745a980e7c5d6a7d93c84ab57a95affc388b4fcceb646f8d39db aa434e9cd81001e209de191dcf66fea9bfb1fe2b
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa e9a184c8f7ec6927679061cf42f8e18acf99cc279203719179a69426d9aefff5 c155bf2b89768dff02cb55029e57e56f3ae29177
       - name: Restore three damaged indexes with the packaged worker and refuse stale plans
         shell: pwsh
         run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
@@ -78,7 +85,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Trial tests failed' }
           rustc --edition=2024 -Dwarnings $src -o "$env:RUNNER_TEMP/trial.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial probe' }
-          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 38afc1ad3a17745a980e7c5d6a7d93c84ab57a95affc388b4fcceb646f8d39db aa434e9cd81001e209de191dcf66fea9bfb1fe2b
+          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa e9a184c8f7ec6927679061cf42f8e18acf99cc279203719179a69426d9aefff5 c155bf2b89768dff02cb55029e57e56f3ae29177 38afc1ad3a17745a980e7c5d6a7d93c84ab57a95affc388b4fcceb646f8d39db aa434e9cd81001e209de191dcf66fea9bfb1fe2b
           if ($LASTEXITCODE -ne 0) { throw 'Early-exit and fallback check failed' }
           rustfmt --edition 2024 --check $src
       - name: Verify insufficient disk space and cache cleanup on a temporary 128 MiB virtual volume
@@ -125,7 +132,7 @@ jobs:
           $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
           Copy-Item -LiteralPath $src -Destination $out.FullName
           $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
-          if ($hash -ne '38afc1ad3a17745a980e7c5d6a7d93c84ab57a95affc388b4fcceb646f8d39db') { throw 'Package changed' }
+          if ($hash -ne 'e9a184c8f7ec6927679061cf42f8e18acf99cc279203719179a69426d9aefff5') { throw 'Package changed' }
           Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -151,4 +158,4 @@ jobs:
           name: Pianino-3.18.7-internal-portable-${{ github.run_id }}
           path: downloaded
       - name: Inspect the downloaded ZIP and detached checksum without running either binary
-        run: python -B .github/scripts/portable_delivery.py downloaded 38afc1ad3a17745a980e7c5d6a7d93c84ab57a95affc388b4fcceb646f8d39db aa434e9cd81001e209de191dcf66fea9bfb1fe2b --test
+        run: python -B .github/scripts/portable_delivery.py downloaded e9a184c8f7ec6927679061cf42f8e18acf99cc279203719179a69426d9aefff5 c155bf2b89768dff02cb55029e57e56f3ae29177 --test

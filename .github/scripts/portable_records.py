@@ -95,6 +95,28 @@ def improve(exe, local):
         print("PORTABLE_BEST_PASS", index, points, "two attacks on the real clock")
 
 
+def virtual_reference(exe, ranked, work):
+    # Generated with the original 3.18.7 keyboard, tempo and identity
+    # implementations on prepared notes in Windows run 49685675114.
+    charts = [
+        "044816693c225e62f2797a1c8f6475f69f87463645d067c5c00f04a20521d52b",
+        "74074a98453cc4e2765f44088a86c2c927f4cd96abc43719bef67216bba98158",
+        "2ca057d10f74df2db64291566455d4048140dbe138b83b93ce29ad7d8298ccda",
+        "cf18c2aa7e8d38dfa2d9241defc72fe39dc50420de88366abf16228673c505c1",
+    ]
+    folder = ranked / "virtual/Records"
+    current, backup = [decode((folder / path).read_bytes()) for path in (MAIN, BACKUP)]
+    check([v["Chart"] for v in current["Recent"]] == charts and
+          [v["Chart"] for v in backup["Recent"]] == charts[1:], "legacy Virtual keys")
+    events = work / "virtual.json"
+    events.write_text(json.dumps(current["Recent"][::-1], ensure_ascii=False), encoding="utf-8")
+    dest = work / "Virtual replay"
+    answers = subprocess.check_output([exe, dest, events, "4"], timeout=30).decode("ascii")
+    check(answers == "1111" and decode((dest / MAIN).read_bytes()) == current and
+          decode((dest / BACKUP).read_bytes()) == backup, "Virtual .NET replay mismatch")
+    print("PORTABLE_VIRTUAL_NET_PASS", answers, "four legacy keys, two generations")
+
+
 def test(root, work):
     importer = root / "Студия B/pianino-profile.exe"
     exe = build(work)
@@ -134,10 +156,12 @@ def test(root, work):
         check([(dest / p.name).read_bytes() for p in files] == expected, "migrated bytes differ")
         feed.write_text("[]", encoding="ascii")
         subprocess.run([exe, dest, feed, "500"], check=True, timeout=30)
-    from portable_ranked import verify
+    from portable_ranked import verify, virtual_keys
     packed = root / "candidate/Pianino_Studio_3.18.7_Rust_Portable.zip"
     ranked = work / "Исполнение"
     verify(packed, ranked)
+    virtual_keys(ranked / "Pianino_Studio.exe", ranked)
+    virtual_reference(exe, ranked, work)
     improve(ranked / "Pianino_Studio.exe", ranked)
     results = ranked / "series/Records"
     primary = (results / MAIN).read_bytes()

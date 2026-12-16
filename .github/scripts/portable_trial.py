@@ -1,4 +1,4 @@
-"""Two unacknowledged exits and a fallback with the real unsigned A/B ZIPs.
+"""Unacknowledged exits and consecutive upgrades with three unsigned Windows ZIPs.
 
 A separate private pipe captures the real application acknowledgement on
 a valid index. The detached signatures are ephemeral CI controls only.
@@ -12,10 +12,10 @@ import subprocess
 import sys
 import time
 
-from portable_practice import C, W, Studio, check, get_client, get_dpi
+from portable_practice import C, W, Studio, check, get_client, get_dpi, pressure
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Release3187"))
-from portable_check import PACKAGE, digest, verify
+from portable_check import PACKAGE, digest, stage, verify
 
 
 class TrialWindow(Studio):
@@ -39,7 +39,11 @@ class TrialWindow(Studio):
         self.message(self.hwnd, 0x202, 0, point)
 
 
-def exercise(root, probe, a_sha, a_source, b_sha, b_source):
+def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source):
+    builds = {"A": (1, "previous", a_sha, a_source), "M": (2, "middle", mid_sha, mid_source),
+              "B": (3, "candidate", b_sha, b_source)}
+    check(len({a_sha, mid_sha, b_sha}) == 3, "repeated build")
+    stage(root / "middle", root / "Студия M", mid_sha, mid_source)
     journal = root / "Журнал"
     journal.mkdir()
     profile = root / "Профиль"
@@ -58,16 +62,16 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
         check(out.returncode == 0, "verifier error")
         return out.stdout.decode("ascii").strip()
 
-    for seq, name in enumerate(("previous","candidate"), 1):
+    for seq, name, sha, source in builds.values():
         path = root / name / PACKAGE
-        check(envelope(seq, path, 3-seq) is None, "accepted swapped signature")
-        check(envelope(3-seq, path, 3-seq) is None, "accepted other package")
+        check(envelope(seq, path, seq) == f"VERIFIED {seq} {source} {sha}", "unsigned slot")
+        for other in {1, 2, 3} - {seq}:
+            check(envelope(seq, path, other) is None, "accepted swapped signature")
+            check(envelope(other, path, other) is None, "accepted other package")
 
     @contextmanager
     def program(slot):
-        name, sha, source = {"A": ("previous", a_sha, a_source),
-                             "B": ("candidate", b_sha, b_source)}[slot]
-        seq = 1 if slot == "A" else 2
+        seq, name, sha, source = builds[slot]
         package = root / name / PACKAGE
         folder = root / ("Студия " + slot)
         args = [signed / "signed.exe", "--hold", folder, anchor, signed / "public.bin",
@@ -225,30 +229,38 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
             check(app.process.stdout.read() == b"", "Damaged state was acknowledged")
         finally:
             item.write_bytes(saved)
-    nonce = secrets.token_hex(16)
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        with TrialWindow(program("B"), work, b_sha + ":" + nonce) as app:
-            pid = app.process.pid
-            check(route("start", pid, nonce, folder=fresh) == "Waiting", "fresh trial")
-            app.wait(app.locate, "healthy trial")
-            receive = pool.submit(app.process.stdout.readline, 161)
-            check(app.metric(315) == 1 and not receive.done(), "premature receipt")
-            app.library()
-            app.wait(lambda: app.metric(190) == 1 and app.metric(191) == 1, "live index")
-            frame = receive.result(timeout=5).decode("ascii")
-            check(frame == f"PNREADY1 {b_sha} {pid} {nonce} profile index library-open\n",
-                  "bad child acknowledgement")
-            for wrong in ("", frame[:-1], frame + frame, frame.replace(nonce, "0"*32),
-                          frame.replace(b_sha, a_sha), frame.replace(f" {pid} ", f" {pid+1} ")):
-                route("ready", pid, nonce, folder=fresh, frame=wrong, reject=True)
-            check(app.process.poll() is None and route(folder=fresh) == "Waiting", "lost attempt")
-            check(route("ready", pid, nonce, folder=fresh, frame=frame) == "Accepted", "no receipt")
-            route("ready", pid, nonce, folder=fresh, frame=frame, reject=True)
-            app.tap(27)
-            app.wait(lambda: app.metric(190) == 0, "close library")
-            app.library()
-            app.wait(lambda: app.metric(190) == 1, "repeat action")
-        check(app.process.stdout.read() == b"", "duplicate response")
+    def confirm(slot, directory):
+        package = builds[slot][2]
+
+        def action(*args, **kwargs):
+            return route(*args, package=package, folder=directory, **kwargs)
+
+        nonce = secrets.token_hex(16)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with TrialWindow(program(slot), work, package + ":" + nonce) as app:
+                pid = app.process.pid
+                check(action("start", pid, nonce) == "Waiting", "fresh trial")
+                app.wait(app.locate, "healthy trial")
+                receive = pool.submit(app.process.stdout.readline, 161)
+                check(app.metric(315) == 1 and not receive.done(), "premature receipt")
+                app.library()
+                app.wait(lambda: app.metric(190) == 1 and app.metric(191) == 1, "live index")
+                frame = receive.result(timeout=5).decode("ascii")
+                check(frame == f"PNREADY1 {package} {pid} {nonce} profile index library-open\n",
+                      "bad child acknowledgement")
+                for wrong in ("", frame[:-1], frame + frame, frame.replace(nonce, "0"*32),
+                              frame.replace(package, a_sha), frame.replace(f" {pid} ", f" {pid+1} ")):
+                    action("ready", pid, nonce, frame=wrong, reject=True)
+                check(app.process.poll() is None and action() == "Waiting", "lost attempt")
+                check(action("ready", pid, nonce, frame=frame) == "Accepted", "no receipt")
+                action("ready", pid, nonce, frame=frame, reject=True)
+                app.tap(27)
+                app.wait(lambda: app.metric(190) == 0, "close library")
+                app.library()
+                app.wait(lambda: app.metric(190) == 1, "repeat action")
+            check(app.process.stdout.read() == b"", "duplicate response")
+
+    confirm("B", fresh)
     check(route("recover", folder=fresh) == "Accepted" and route() == "Previous", "crossed journals")
     print("SIGNED_LAUNCH_PASS checked each ZIP and folder, rejected swapped proofs and packages")
     check(route("select", a_sha, folder=fresh) == "B", "confirmed slot not published")
@@ -261,7 +273,39 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
         restored.library()
         restored.wait(lambda: restored.metric(191) == 1, "old build opening the migrated index")
     check(route("select", a_sha, folder=moved) == "A", "reselected the rolled-back candidate")
+    # Physical directories A, M, B. Selector labels A/B are relative to
+    # the current pair. After advance() the previous slot means M.
+    chain = root / "Два обновления"
+    chain.mkdir()
+    check(route("select", a_sha, package=mid_sha, folder=chain) == "A", "first base")
+    route("advance", a_sha, mid_sha, folder=chain, reject=True)
+    confirm("M", chain)
+    check(route("select", a_sha, package=mid_sha, folder=chain) == "B", "middle unpublished")
+    for _ in range(2):
+        check(route("advance", a_sha, mid_sha, folder=chain) == "A", "second base")
+    route("select", a_sha, package=mid_sha, folder=chain, reject=True)
+    check(route("select", mid_sha, folder=chain) == "A", "premature second upgrade")
+    confirm("B", chain)
+    check(route("select", mid_sha, folder=chain) == "B", "second upgrade unpublished")
+    check(route("rollback", mid_sha, folder=chain) == "A", "second rollback failed")
+    route("advance", a_sha, mid_sha, folder=chain, reject=True)
+    fallback_slot = {"A": "M", "B": "B"}[route("select", mid_sha, folder=chain)]
+    check(fallback_slot == "M", "rolled back past acknowledged program")
+    with TrialWindow(program(fallback_slot), work) as previous:
+        previous.wait(previous.locate, "middle build after rollback")
+        def enter_library():
+            previous.library()
+            previous.wait(lambda: previous.metric(190) == 1 and previous.metric(191) == 1,
+                          "restored live index")
+
+        def leave_library():
+            previous.tap(27)
+            previous.wait(lambda: previous.metric(190) == 0 and previous.metric(315) == 1,
+                          "restored home")
+
+        pressure(previous, "rollback_library", 50, enter_library, leave_library)
     check(index.read_bytes() == raw and prefs.read_bytes() == bindings, "trial mutated data")
+    print("CHAIN_PASS three authenticated ZIPs, A -> M -> B -> M, unchanged index and shortcuts")
     print("SLOT_PASS authenticated A, pending, acknowledged B, relocation, rollback A, live index")
     print("PORTABLE_TRIAL_PASS two forced exits, wrong PID/package, torn log, fallback,",
           "live one-shot acknowledgement and damaged-state refusal", digest(original), "unsigned")

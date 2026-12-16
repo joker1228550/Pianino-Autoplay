@@ -302,6 +302,36 @@ def clear_history(exe, root, series, exported):
         app.tap(13)
         app.wait(lambda: app.metric(28) == 1, "request clear")
 
+    # Compare a fresh open before playing against a full practice series.
+    # Cancel a pending clear via the default button in the second series.
+    with Studio(exe, root, 100) as app:
+        app.wait(app.locate, "practice with 500 entries")
+        app.message(app.hwnd, 7)
+
+        def open_panel():
+            app.tap(0x42)
+            check(app.metric(12) == 2 and app.metric(28) == 0, "practice panel did not open")
+
+        def close_panel():
+            app.tap(27)
+            check(app.metric(12) == 0 and app.metric(28) == 0, "practice panel did not close")
+
+        def request_clear():
+            open_panel()
+            app.tap(9)
+            app.tap(9)
+            app.tap(13)
+            check(app.metric(28) == 1, "clear confirmation did not open")
+
+        def cancel_clear():
+            app.tap(13)
+            check(app.metric(12) == 2 and app.metric(28) == 0, "unexpected default clear")
+            close_panel()
+
+        pressure(app, "practice_500", 50, open_panel, close_panel)
+        pressure(app, "cancel_clear_500", 50, request_clear, cancel_clear)
+    check(primary.read_bytes() == current and backup.read_bytes() == prior and
+          all(p.read_bytes() == data for p, data in kept.items()), "practice cycles altered files")
     with Studio(exe, root, 100) as app:
         choose(app)
         app.tap(13)  # Default is Cancel.

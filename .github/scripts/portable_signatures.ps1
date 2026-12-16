@@ -1,6 +1,6 @@
 # Ephemeral internal test authority. No persisted private key, no certificate,
-# no change to installed application channels or to the two input archives.
-param([string]$Root,[string]$Previous,[string]$Candidate)
+# no change to installed application channels or to the three input archives.
+param([string]$Root,[string]$Previous,[string]$Middle,[string]$Candidate)
 $ErrorActionPreference = 'Stop'
 $dir = [IO.Directory]::CreateDirectory((Join-Path $Root 'SignedTest')).FullName
 $verify = Join-Path $dir 'signed.exe'
@@ -35,11 +35,11 @@ try {
     if ([Convert]::ToHexString($parameters.Exponent) -cne '010001') { throw 'Unexpected exponent' }
     [IO.File]::WriteAllBytes($public, $parameters.Modulus)
     $anchor = (Get-FileHash -LiteralPath $public -Algorithm SHA256).Hash.ToLowerInvariant()
-    $archives = @('previous','candidate') | ForEach-Object {
+    $archives = @('previous','middle','candidate') | ForEach-Object {
         Join-Path $Root "$_/Pianino_Studio_3.18.7_Rust_Portable.zip"
     }
-    foreach ($seq in 1..2) {
-        $commit = @($Previous,$Candidate)[$seq-1]
+    foreach ($seq in 1..3) {
+        $commit = @($Previous,$Middle,$Candidate)[$seq-1]
         $package = $archives[$seq-1]
         $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
         $length = (Get-Item -LiteralPath $package).Length
@@ -49,7 +49,7 @@ try {
         Set-InternalEnvelope $body
         Test-InternalEnvelope $package ($seq-1) $true
         Test-InternalEnvelope $package $seq $false
-        Test-InternalEnvelope ($archives[2-$seq]) 0 $false
+        Test-InternalEnvelope ($archives[($seq % 3)]) 0 $false
         [IO.File]::AppendAllText($manifest,' ')
         Test-InternalEnvelope $package 0 $false
         Set-InternalEnvelope $body
@@ -74,7 +74,7 @@ try {
         Set-InternalEnvelope $body
         Test-InternalEnvelope $package ($seq-1) $true
         # Pass the public envelopes to the separate launch step. The key
-        # digest travels through the runner, outside both untrusted slots.
+        # digest travels through the runner, outside the untrusted slots.
         [IO.File]::Copy($manifest, (Join-Path $dir "payload-$seq"))
         [IO.File]::Copy($signature, (Join-Path $dir "signature-$seq"))
         Write-Host "INTERNAL_SIGNATURE_PASS sequence=$seq digest=$hash refusals=14 ephemeral-key"
