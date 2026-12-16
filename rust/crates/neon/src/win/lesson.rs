@@ -53,6 +53,8 @@ fn command(app: &mut App, k: usize) {
         // SAFETY: read Shift only on the window's owning thread.
         let back = unsafe { GetKeyState(16) } < 0;
         let next = match (current, back) {
+            (13, _) if t.session.fixed_song() => 0x700,
+            (0x700, _) if t.session.fixed_song() => 13,
             (27, _) => 0x702,
             (0x702, _) => 27,
             (13, true) | (0x700, false) => 0x701,
@@ -73,7 +75,7 @@ fn command(app: &mut App, k: usize) {
         }
         return;
     }
-    if k == 0x701 && !app.state.busy() {
+    if k == 0x701 && !t.session.fixed_song() && !app.state.busy() {
         if let Some(d) = &mut t.desk {
             d.error = None;
         }

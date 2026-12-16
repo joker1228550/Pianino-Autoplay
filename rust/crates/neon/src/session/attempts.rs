@@ -218,10 +218,14 @@ fn export(dir: &Path) -> Result<(), &'static str> {
         Ok(Some(rows)) => rows,
         _ => load(&dir.join("practice.bak"))?.ok_or("Нет истории")?,
     };
-    let path = dir.join(format!("practice-{}.csv", clock()));
+    publish_csv(dir, "practice", &csv(&rows))
+}
+
+fn publish_csv(dir: &Path, prefix: &str, text: &str) -> Result<(), &'static str> {
+    let path = dir.join(format!("{prefix}-{}.csv", clock()));
     let stage = path.with_extension("csv.writing");
     let mut file = File::create_new(&stage).map_err(|_| CSV)?;
-    let written = write(&mut file, csv(&rows).as_bytes());
+    let written = write(&mut file, text.as_bytes());
     drop(file);
     let result = written.and_then(|_| fs::hard_link(&stage, path).map_err(|_| CSV));
     let _ = fs::remove_file(stage);
@@ -308,6 +312,7 @@ pub(crate) enum Update {
     Saved,
     Ranked(bool),
     Exported,
+    RankedCsv,
     Confirm(Preview),
     Cleared,
 }
@@ -316,6 +321,7 @@ enum Job {
     Fixed(ResultRow, u128),
     Append(Row, Vec<u8>),
     Export,
+    ExportRanked,
     Preview,
     Clear(Preview),
 }
@@ -346,6 +352,7 @@ impl Journal {
                         }
                         Job::Fixed(result, now) => records::save(&dir, result, now),
                         Job::Export => export(&dir).map(|()| Update::Exported),
+                        Job::ExportRanked => records::export(&dir).map(|()| Update::RankedCsv),
                         Job::Preview => preview(&dir).map(Update::Confirm),
                         Job::Clear(token) => clear(&dir, token).map(|()| Update::Cleared),
                     };
@@ -384,6 +391,10 @@ impl Journal {
 
     pub fn export(&mut self) -> Result<(), &'static str> {
         self.queue(Job::Export)
+    }
+
+    pub fn export_ranked(&mut self) -> Result<(), &'static str> {
+        self.queue(Job::ExportRanked)
     }
 
     pub fn request_clear(&mut self, token: Option<Preview>) -> Result<(), &'static str> {

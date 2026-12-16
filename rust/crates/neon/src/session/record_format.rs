@@ -12,6 +12,8 @@ pub(crate) struct Entry {
     pub id: String,
     pub chart: String,
     pub raw: String,
+    pub song: String,
+    pub completed: String,
     pub score: Score,
     pub level: i32,
     pub user: usize,
@@ -80,6 +82,8 @@ pub(crate) fn entry(raw: &str) -> Result<Entry, &'static str> {
     let (mut level, mut wrong) = (0, 0);
     let mut id = String::new();
     let mut chart = String::new();
+    let mut title = String::new();
+    let mut completed = String::new();
     let (mut user, mut program, mut attacks) = (0, 0, 0);
     let (mut perfect, mut great, mut good, mut miss) = (0, 0, 0, 0);
     let (mut score, mut combo) = (0, 0);
@@ -92,8 +96,14 @@ pub(crate) fn entry(raw: &str) -> Result<Entry, &'static str> {
                 if song.trim().is_empty() || song.encode_utf16().count() > 1024 {
                     return Err(INVALID);
                 }
+                title = song.into_owned();
             }
-            "CompletedUtc" if utc(&r.string()?) => {}
+            "CompletedUtc" => {
+                completed = r.string()?.into_owned();
+                if !utc(&completed) {
+                    return Err(INVALID);
+                }
+            }
             "Level" => level = counter(r)?,
             "Score" => score = r.number()?.parse::<u64>().map_err(|_| INVALID)?,
             "BestCombo" => combo = counter(r)?,
@@ -132,6 +142,8 @@ pub(crate) fn entry(raw: &str) -> Result<Entry, &'static str> {
         id,
         chart,
         raw: raw.to_owned(),
+        song: title,
+        completed,
         level: level as i32,
         user: user as usize,
         program: program as usize,

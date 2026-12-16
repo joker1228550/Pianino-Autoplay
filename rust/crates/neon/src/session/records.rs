@@ -220,26 +220,77 @@ pub(super) fn save(dir: &Path, result: ResultRow, now: u128) -> Result<Update, &
     }
     #[cfg(windows)]
     let _lease = super::lease_path(&root.join(format!("{MAIN}.lock")))?;
-    let main = read(&root.join(MAIN));
-    let valid = match &main {
-        Ok(Some(bytes)) => format::decode(bytes).ok().map(|data| (data, Some(bytes))),
-        Err(reason) if *reason == IO => return Err(IO),
-        _ => None,
-    };
-    let (history, previous) = match valid {
-        Some(pair) => pair,
-        None => match read(&root.join(BACKUP))? {
-            Some(bytes) => (format::decode(&bytes)?, None),
-            None if matches!(main, Ok(None)) => (History::default(), None),
-            None => return Err(BAD),
-        },
-    };
+    let (history, previous) = load(&root)?;
     let (next, improved) = update(history, result, now)?;
     if let Some(bytes) = previous {
-        replace(&root, BACKUP, bytes)?;
+        replace(&root, BACKUP, &bytes)?;
     }
     replace(&root, MAIN, &next)?;
     Ok(Update::Ranked(improved))
+}
+
+fn load(root: &Path) -> Result<(History, Option<Vec<u8>>), &'static str> {
+    let main = read(&root.join(MAIN));
+    let valid = match &main {
+        Ok(Some(bytes)) => format::decode(bytes).ok(),
+        Err(reason) if *reason == IO => return Err(IO),
+        _ => None,
+    };
+    let history = match valid {
+        Some(history) => return Ok((history, main?)),
+        None => match read(&root.join(BACKUP))? {
+            Some(bytes) => format::decode(&bytes)?,
+            None if matches!(main, Ok(None)) => History::default(),
+            None => return Err(BAD),
+        },
+    };
+    Ok((history, None))
+}
+
+pub(super) fn export(dir: &Path) -> Result<(), &'static str> {
+    let root = dir.join("Records");
+    if !fs::symlink_metadata(&root).is_ok_and(|m| m.is_dir()) {
+        return Err("Нет рекордов");
+    }
+    #[cfg(windows)]
+    let _lease = super::lease_path(&root.join(format!("{MAIN}.lock")))?;
+    let (history, _) = load(&root)?;
+    if history.recent.is_empty() && history.records.is_empty() {
+        return Err("Нет рекордов");
+    }
+    let mut csv = String::from(concat!(
+        "\u{feff}Раздел;ID;Композиция;Дата UTC;Партия SHA256;Уровень;Очки;",
+        "Лучшая серия;Идеально;Отлично;Хорошо;Пропуски;Лишние;Ноты игрока;",
+        "Ноты программы;Ожидаемые атаки;Точность %;Ранг\r\n"
+    ));
+    for (section, entries) in [("Последние", history.recent), ("Рекорды", history.records)] {
+        for e in entries {
+            let r = e.score.results;
+            let rank = r.rank().ok_or(INVALID)?;
+            let accuracy = r.accuracy().ok_or(INVALID)? * 100.0;
+            write!(
+                csv,
+                "{section};id-{};{};{};{};{};{};{};{};{};{};{};{};{};{};{};{accuracy:.2};{rank:?}\r\n",
+                e.id,
+                super::quote(&e.song),
+                e.completed,
+                e.chart,
+                e.level,
+                e.score.points,
+                e.score.best_combo,
+                r.perfect,
+                r.great,
+                r.good,
+                r.miss,
+                r.wrong,
+                e.user,
+                e.program,
+                r.expected(),
+            )
+            .unwrap();
+        }
+    }
+    super::publish_csv(&root, "records", &csv)
 }
 
 #[cfg(test)]
@@ -309,6 +360,46 @@ mod tests {
         let best = history.records.iter().find(|e| e.score.points > 0).unwrap();
         assert_eq!(best.id, history.recent[3].id);
         assert!(update(history, result(1.0, true), 4).is_err());
+    }
+
+    #[test]
+    fn ranked_csv_recovers_one_revision_and_keeps_best_outside_recent() {
+        let dir = std::env::temp_dir().join(format!("pianino-csv-{}", clock()));
+        let root = dir.join("Records");
+        let mut best = result(0.0, true);
+        best.song = "=1;\"Тест\"".into();
+        save(&dir, best, 1).unwrap();
+        let bytes = fs::read(root.join(MAIN)).unwrap();
+        let mut history = format::decode(&bytes).unwrap();
+        let seed = &history.recent[0].raw;
+        let first = format!("{:032x}", 1);
+        history.recent = (2..=501)
+            .map(|id| format::entry(&seed.replace(&first, &format!("{id:032x}"))).unwrap())
+            .collect();
+        let mut last = result(0.0, false);
+        last.song = "Последний".into();
+        let (full, improved) = update(history, last, 502).unwrap();
+        assert!(!improved);
+        fs::write(root.join(BACKUP), &full).unwrap();
+        fs::write(root.join(MAIN), b"bad").unwrap();
+        export(&dir).unwrap();
+        let csv = fs::read_dir(&root)
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|x| x == "csv"))
+            .unwrap();
+        let text = fs::read_to_string(csv).unwrap();
+        assert!(text.starts_with("\u{feff}Раздел;ID;"));
+        assert_eq!(text.matches("Последние;").count(), 500);
+        assert_eq!(text.matches("Рекорды;").count(), 1);
+        assert!(text.contains(&format!("Рекорды;id-{:032x};\"'=1;\"\"Тест\"\"\"", 1)));
+        assert!(!text.contains(&format!("id-{:032x};", 501)));
+        assert_eq!(fs::read(root.join(MAIN)).unwrap(), b"bad");
+        assert_eq!(fs::read(root.join(BACKUP)).unwrap(), full);
+        fs::write(root.join(BACKUP), b"bad").unwrap();
+        assert!(export(&dir).is_err());
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

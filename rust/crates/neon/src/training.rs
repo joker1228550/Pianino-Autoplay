@@ -521,7 +521,11 @@ impl Training {
 
     pub fn export_history(&mut self) {
         self.history_status = Some(match &mut self.journal {
-            Some(log) => match log.export() {
+            Some(log) => match if self.session.fixed_song() {
+                log.export_ranked()
+            } else {
+                log.export()
+            } {
                 Ok(()) => "Сохраняем CSV…",
                 Err(e) => e,
             },
@@ -542,6 +546,7 @@ impl Training {
                     "Результат сохранён"
                 });
             }
+            Some(Ok(Update::RankedCsv)) => self.history_status = Some("CSV в Practice/Records"),
             Some(Ok(Update::Exported)) => self.history_status = Some("CSV в папке Practice"),
             Some(Ok(Update::Confirm(token))) if self.clear_requested => {
                 self.clear_requested = false;

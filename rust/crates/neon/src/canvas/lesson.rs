@@ -48,9 +48,9 @@ fn control_half(id: usize) -> i32 {
     if matches!(id, 13 | 27) { 21 } else { 17 }
 }
 impl Layout {
-    fn controls(&self, d: &Desk, confirm: bool) -> Vec<Control> {
+    fn controls(&self, d: &Desk, t: &Training) -> Vec<Control> {
         let (w, h) = (self.w, self.h);
-        if confirm {
+        if t.clear_token.is_some() {
             return vec![
                 Control(27, 36, h - 49, 148, "Отмена   Esc".into()),
                 Control(0x702, w - 216, h - 49, 180, "Удалить историю".into()),
@@ -58,8 +58,6 @@ impl Layout {
         }
         let review = d.page == Page::Review;
         let mut v = vec![
-            Control(0x700, 194, h - 49, 82, "CSV".into()),
-            Control(0x701, 286, h - 49, 110, "Очистить…".into()),
             Control(
                 27,
                 36,
@@ -85,6 +83,12 @@ impl Layout {
                 .into(),
             ),
         ];
+        if t.session.fixed_song() {
+            v.push(Control(0x700, 194, h - 49, 202, "Результаты в CSV".into()));
+        } else {
+            v.push(Control(0x700, 194, h - 49, 82, "CSV".into()));
+            v.push(Control(0x701, 286, h - 49, 110, "Очистить…".into()));
+        }
         let y = box_y(h);
         if review {
             if !d.problems.is_empty() {
@@ -139,7 +143,7 @@ impl Layout {
                 && (y - if h < 680 { 106 } else { 117 }).abs() <= 18)
                 .then_some(0x42);
         };
-        for Control(id, l, cy, ww, _) in self.controls(d, t.clear_token.is_some()) {
+        for Control(id, l, cy, ww, _) in self.controls(d, t) {
             if (l..l + ww).contains(&x) && (cy - y).abs() <= control_half(id) {
                 return Some(id);
             }
@@ -324,7 +328,7 @@ impl Canvas<'_> {
             },
             1,
         );
-        for Control(k, x, cy, width, line) in self.layout.controls(d, confirm) {
+        for Control(k, x, cy, width, line) in self.layout.controls(d, t) {
             let hovered = app.hover == Some(k + 4) || t.history_focus == Some(k);
             let active = (k == 0x30 && d.selected == d.problems.len())
                 || (k == 0x54 && d.target.is_some())
