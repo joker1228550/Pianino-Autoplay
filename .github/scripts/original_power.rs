@@ -50,6 +50,7 @@
         let cfg = Config::default();
         assert_eq!(cfg.n_fft,2048);
         assert_eq!(cfg.extra_nffts,[512]);
+        let mut stock = Vec::<f32>::new();
         for (mode,long,short) in [("stock",false,false),("long",true,false),
                                    ("short",false,true),("both",true,true)] {
             let mut plan=Plan::new(&cfg).unwrap();
@@ -57,6 +58,25 @@
             if short { plan.short[0].fft=Fft::new_with::<Roots>(512).unwrap(); }
             let bands = spectrum(&plan.long,&samples,stop,&format!("{mode}_2048"));
             let small = spectrum(&plan.short[0],&samples,stop,&format!("{mode}_512"));
+            // For finite nonnegative f32 powers the bit pattern is monotonic.
+            // Store indexed signed distances only, never the power or PCM.
+            if mode == "stock" {
+                stock.clone_from(&bands);
+            }
+            if mode == "long" {
+                assert_eq!(stock.len(),bands.len());
+                let mut deltas = Vec::new();
+                for (index,(&before,&common)) in stock.iter().zip(&bands).enumerate() {
+                    assert!(before.is_finite() && !before.is_sign_negative());
+                    assert!(common.is_finite() && !common.is_sign_negative());
+                    let steps = i64::from(before.to_bits())-i64::from(common.to_bits());
+                    if steps != 0 {
+                        deltas.push((index,steps));
+                    }
+                }
+                assert!(deltas.len()<=4096);
+                println!("BAND_STEPS {} {:?}",stock.len(),deltas);
+            }
             let a = plan.compute_validated(&samples,stop).unwrap();
             let b = plan.compute_validated_with::<portable::AllPortable>(&samples,stop).unwrap();
             assert_eq!(&bands[..],a.extended_power());

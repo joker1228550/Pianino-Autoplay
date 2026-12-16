@@ -58,10 +58,15 @@ def replay(tmp):
     proc=subprocess.run(command,cwd=work,env=dict(os.environ,ORIGINAL_WAV=str(wav)),stdout=subprocess.PIPE,
                         check=True,timeout=540)
     values={}
+    steps=None
     def add(tag,value):
         require(tag not in values and len(bytes.fromhex(value[1]))==32,"bad fingerprint")
         values[tag]=value
     for line in proc.stdout.decode().splitlines():
+        if line.startswith("BAND_STEPS "):
+            _,size,pairs=line.split(" ",2)
+            require(steps is None and int(size)==2550*425, "band count")
+            steps=json.loads(pairs.replace("(","[").replace(")","]"))
         if line.startswith("READBACK "):
             _,tag,n,h=line.split()
             add(tag,[int(n),h])
@@ -73,6 +78,9 @@ def replay(tmp):
     for k,v in [("pcm","pcm"),("power","stock_2048_bands"),("pcen","stock_portable")]:
         print("ORIGINAL_MATCH",k,values[v],key([values[v]]),flow[k],flush=True)
         require(flow[k]==[1,key([values[v]])], "mismatch "+k)
+    require(steps and all(0<=i<2550*425 and d and abs(d)<2**31 for i,d in steps)
+            and [i for i,d in steps]==sorted({i for i,d in steps}), "invalid distances")
+    print("ORIGINAL_STEPS",HOST,json.dumps(steps,separators=(",",":")),flush=True)
     print("ORIGINAL_POWER",HOST,json.dumps(values,separators=(",",":")),flush=True)
 
 
