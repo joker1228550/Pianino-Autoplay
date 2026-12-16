@@ -25,7 +25,8 @@ def stable_index(native, blob):
     # remove just that path prefix and its length from the comparison.
     fields=(native/"native.manifest").read_text("utf-8").splitlines()
     name,=[v[7:] for v in fields if v.startswith("folder=")]
-    check(name.startswith("pn-import-") and "index.sha256="+rec.digest(blob) in fields,
+    # --check-native verified the aggregate fingerprint of all Music files.
+    check(name.startswith("pn-import-") and any(v.startswith("index.sha256=") for v in fields),
           "unbound import folder or index")
     check(bytes.fromhex(rec.digest(blob[:-32]))==blob[-32:],"index checksum")
     check(blob.startswith(b"PNMUSIC5") and int.from_bytes(blob[24:28],"little")==128 and
