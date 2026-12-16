@@ -20,56 +20,40 @@ class Window(Attempt):
     def capture(self, path):
         import base64
         import hashlib
-        import struct
+        import os
         from collections import Counter
-        from recognition_window import (create_dc,create_dib,select_object,high_contrast,
-                                        png_bytes,delete_object,delete_dc)
-        # No desktop screenshot, no synthetic drawing of the application.
-        geo = self.geometry()
-        width, height = geo["client"]
-        dc = create_dc(None)
-        check(dc, "Cannot allocate capture DC")
-        bits = C.c_void_p()
-        header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32,
-                             0, width * height * 4, 0, 0, 0, 0))
-        bitmap = None
-        old = None
-        try:
-            bitmap = create_dib(dc, header, 0, C.byref(bits), None, 0)
-            check(bitmap and bits.value, "Cannot allocate capture DIB")
-            old = select_object(dc, bitmap)
-            check(old, "Cannot select capture DIB")
-            high = high_contrast()
-            flags = 4
-            self.message(self.hwnd,0x318,dc,flags)
-            raw = C.string_at(bits,width*height*4)
-            rgb = bytearray(width*height*3)
-            rgb[0::3],rgb[1::3],rgb[2::3] = raw[2::4],raw[1::4],raw[0::4]
-            colors = Counter(zip(rgb[0::3],rgb[1::3],rgb[2::3]))
-            print("PALETTE",path.name,width,height,len(colors),colors.most_common(10),flush=True)
-            # Small view of the isolated test client only, for manual visual QA.
-            small = b"".join(rgb[(y*width+x)*3:(y*width+x)*3+3]
-                             for y in range(0,height,2) for x in range(0,width,2))
-            data = png_bytes((width+1)//2,(height+1)//2,small)
-            print("FRAME_VIEW",path.name,base64.b64encode(data).decode(),flush=True)
-            check(width>=640 and height>=400 and len(colors)>=16 and
-                  sum(n for (r,g,b),n in colors.items() if g>180 and b>150 and r<135)>40 and
-                  sum(n for (r,g,b),n in colors.items() if min(r,g,b)>185)>100 and
-                  sum(n for (r,g,b),n in colors.items() if max(r,g,b)<80)>width*height//2,
-                  "missing cyan controls, text or dark canvas")
-            data = png_bytes(width, height, rgb)
-            with path.open("xb") as file:
-                file.write(data)
-            return {"file": path.name, "sha256": hashlib.sha256(data).hexdigest(),
-                    "width": width, "height": height, "colors": len(colors),
-                    "theme": "system-high-contrast" if high else "neon",
-                    "capture_flags": flags}
-        finally:
-            if old:
-                select_object(dc, old)
-            if bitmap:
-                delete_object(bitmap)
-            delete_dc(dc)
+        from recognition_window import high_contrast, png_bytes
+        width,height = self.geometry()["client"]
+        target = Path(os.environ["PIANINO_DIRECT_CLIENT_FRAME"])
+        source = Path(os.environ["PIANINO_CLIENT_FRAME"])
+        check(self.message(self.hwnd,0x815a)==1, "owned client did not draw")
+        raw, src = target.read_bytes(),source.read_bytes()
+        check(len(raw)==len(src)==width*height*4 and
+              all(raw[k::4]==src[k::4] for k in range(3)), "RGB mismatch")
+        target.unlink()
+        source.unlink()
+        high = high_contrast()
+        rgb = bytearray(width*height*3)
+        rgb[0::3],rgb[1::3],rgb[2::3] = raw[2::4],raw[1::4],raw[0::4]
+        colors = Counter(zip(rgb[0::3],rgb[1::3],rgb[2::3]))
+        print("PALETTE",path.name,width,height,len(colors),colors.most_common(10),flush=True)
+        # Small view of the isolated test client only, for manual visual QA.
+        small = b"".join(rgb[(y*width+x)*3:(y*width+x)*3+3]
+                         for y in range(0,height,2) for x in range(0,width,2))
+        data = png_bytes((width+1)//2,(height+1)//2,small)
+        print("FRAME_VIEW",path.name,base64.b64encode(data).decode(),flush=True)
+        check(width>=640 and height>=400 and len(colors)>=16 and
+              sum(n for (r,g,b),n in colors.items() if g>180 and b>150 and r<135)>40 and
+              sum(n for (r,g,b),n in colors.items() if min(r,g,b)>185)>100 and
+              sum(n for (r,g,b),n in colors.items() if max(r,g,b)<80)>width*height//2,
+              "missing cyan controls, text or dark canvas")
+        data = png_bytes(width, height, rgb)
+        with path.open("xb") as file:
+            file.write(data)
+        return {"file": path.name, "sha256": hashlib.sha256(data).hexdigest(),
+                "width": width, "height": height, "colors": len(colors),
+                "theme": "system-high-contrast" if high else "neon",
+                "owned_rgb_match": True}
 
     def primary(self):
         w,h = self.geometry()["client"]
@@ -128,6 +112,9 @@ class Window(Attempt):
 
 
 def exercise(work, output, package, sha, source, debug=None):
+    import os
+    os.environ.update(PIANINO_DIRECT_CLIENT_FRAME=str(work/"direct.bgra"),
+                      PIANINO_CLIENT_FRAME=str(work/"client.bgra"))
     base = work/"staged"
     stage(package,base,sha,source)
     exe = base/"Pianino_Studio.exe"
