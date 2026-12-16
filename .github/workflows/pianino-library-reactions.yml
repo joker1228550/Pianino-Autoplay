@@ -1,0 +1,78 @@
+name: Windows library command timing and index load
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/scripts/library_reactions.py'
+      - '.github/workflows/pianino-library-reactions.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exercise:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse the exact tested Portable ZIP
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49739667964
+          name: windows-piano-proof-49739667964-1
+          path: ${{ runner.temp }}/slots/candidate
+      - name: Restore the pinned 3.18.7 source without starting legacy binaries
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw "Legacy source recovery failed" }
+          python rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
+          if ($LASTEXITCODE -ne 0) { throw "Source map mismatch" }
+      - name: Capture the hosted Windows measurement environment
+        shell: pwsh
+        run: |
+          $folder = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/measurements"
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cpu = Get-CimInstance Win32_Processor | Select-Object Name,NumberOfLogicalProcessors
+          $graphics = Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentRefreshRate,CurrentHorizontalResolution,CurrentVerticalResolution
+          $power = powercfg /getactivescheme
+          $run = [ordered]@{
+            run = $env:GITHUB_RUN_ID
+            workflow_commit = $env:GITHUB_SHA
+            version = '3.18.7'
+            candidate_sha256 = (Get-FileHash -LiteralPath "$env:RUNNER_TEMP/slots/candidate/Pianino_Studio_3.18.7_Rust_Portable.zip").Hash.ToLowerInvariant()
+            system = $os.Caption
+            build = $os.BuildNumber
+            ram_bytes = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+            cpu = @($cpu)
+            display = @($graphics)
+            power = $power
+            runner_image = $env:ImageVersion
+            process_count = @(Get-Process).Count
+            background_at_start = @(Get-Process | Select-Object -ExpandProperty ProcessName -Unique | Sort-Object)
+            playback = 'test clock only'
+            physical_device = $null
+            device_period = $null
+            hardware_format = $null
+            physical_playback_verified = $false
+            full_T24_accepted = $false
+            full_T34_accepted = $false
+          }
+          $json = $run | ConvertTo-Json -Compress -Depth 5
+          Set-Content -LiteralPath (Join-Path $folder.FullName 'environment.json') -Value $json -Encoding utf8
+          Write-Host "TIMING_ENV $json"
+      - name: Compare 1,000 library actions in each mode
+        run: python -B .github/scripts/library_reactions.py "$env:RUNNER_TEMP/slots/candidate" "$env:RUNNER_TEMP/reference3187"
