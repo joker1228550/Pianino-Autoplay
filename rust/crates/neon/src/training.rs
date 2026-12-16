@@ -392,13 +392,16 @@ impl Training {
             let pitch = note.pitch;
             let key = layout[usize::from(pitch)];
             let human = s.assigned()[i];
-            if human && key.is_none() {
+            if key.is_none() && (human || self.layout == keys::Mapping::Virtual) {
                 return Err("Нет клавиши для партии");
             }
             let (key, modifier, key_position) = key.unwrap_or((0, 0, -1));
             let (start_ms, duration_ms) = if self.layout == keys::Mapping::Virtual {
                 // Use the prepared note's time before audio-frame quantization.
-                let duration = note.end_us.checked_sub(note.start_us).ok_or("Ошибка ноты")?;
+                let duration = note
+                    .end_us
+                    .checked_sub(note.start_us)
+                    .ok_or("Ошибка ноты")?;
                 (
                     note.start_us as f64 / 1000.0 * multiplier,
                     duration as f64 / 1000.0 * multiplier,
