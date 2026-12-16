@@ -284,15 +284,20 @@ impl<R: Source, S: Sink> Engine<R, S> {
 
     /// Bound the live queue to the smaller of the endpoint and 2048 frames.
     /// Successful rendering and pumping use only the preallocated scratch array.
-    fn feed(&mut self) -> Result<(), String> {
+    fn feed(&mut self, allowed: &impl Fn() -> bool) -> Result<(), String> {
         let mut room = self.capacity.min(MAX_WRITE) - self.status.queued;
-        while room != 0 && self.submitted < self.status.duration {
+        while room != 0 && self.submitted < self.status.duration && allowed() {
             let remaining = self.status.duration - self.submitted;
             let count = (room.min(CHUNK) as u64).min(remaining) as usize;
             if self.source.fill(&mut self.samples[..count]) != count {
                 return Err("source stopped before the declared end".into());
             }
             self.scale(count);
+            // Rendering can overlap Stop. Never submit the newly rendered
+            // chunk once the UI has invalidated this generation.
+            if !allowed() {
+                break;
+            }
             self.sink.submit(&self.samples[..count])?;
             self.status.queued += count;
             self.submitted += count as u64;
@@ -331,7 +336,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
         }
         if let Err(e) = self
             .check_frozen()
-            .and_then(|()| self.feed())
+            .and_then(|()| self.feed(&allowed))
             .and_then(|()| self.check_frozen())
             .and_then(|()| self.check_clock(true))
         {
@@ -387,12 +392,25 @@ impl<R: Source, S: Sink> Engine<R, S> {
     /// True only for the tick that completes a successful drain. Errors and
     /// user cancellations never advance a playlist.
     pub fn pump(&mut self) -> Result<bool, String> {
-        if self.status.state != State::Playing {
+        self.pump_if(|| true)
+    }
+
+    /// The caller owns one output per run and resets it on cancellation.
+    /// A stale worker cannot report a natural end or queue a new chunk.
+    pub fn pump_guarded(&mut self, gate: &StartGate, id: u64) -> Result<bool, String> {
+        self.pump_if(|| gate.is_current(id))
+    }
+
+    fn pump_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
+        if self.status.state != State::Playing || !allowed() {
             return Ok(false);
         }
-        if let Err(e) = self.refresh().and_then(|()| self.feed()) {
+        if let Err(e) = self.refresh().and_then(|()| self.feed(&allowed)) {
             self.clean_failure();
             return Err(e);
+        }
+        if !allowed() {
+            return Ok(false);
         }
         if self.submitted == self.status.duration && self.status.queued == 0 {
             if let Err(e) = self.sink.reset() {

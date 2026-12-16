@@ -39,6 +39,7 @@ struct Pipe {
     played: Vec<i16>,
     running: bool,
     starts: usize,
+    submits: usize,
     invalid_padding: bool,
     lose_submit: bool,
     fail_on: &'static str,
@@ -99,6 +100,7 @@ impl Sink for Fake {
         let mut p = self.0.borrow_mut();
         assert!(pcm.len() + p.queue.len() <= p.slots);
         assert!(!pcm.is_empty());
+        p.submits += 1;
         if !p.lose_submit {
             p.queue.extend(pcm);
         }
@@ -546,4 +548,74 @@ fn changed_clock_during_pause_requires_explicit_reopen() {
     assert_eq!(player.status().state, State::Failed);
     assert_eq!(device.0.borrow().starts, 1);
     assert!(device.0.borrow().queue.is_empty());
+}
+
+type Interrupt = Rc<RefCell<Option<Rc<StartGate>>>>;
+
+struct Interruptible {
+    samples: Ramp,
+    interrupt: Interrupt,
+}
+
+impl Source for Interruptible {
+    fn duration(&self) -> u64 {
+        self.samples.duration()
+    }
+
+    fn begin(&mut self) {}
+
+    fn rewind(&mut self) {
+        self.samples.rewind();
+    }
+
+    fn fill(&mut self, dst: &mut [i16]) -> usize {
+        let n = self.samples.fill(dst);
+        if let Some(gate) = self.interrupt.borrow_mut().take() {
+            gate.cancel();
+        }
+        n
+    }
+}
+
+#[test]
+fn cancelled_render_never_submits_and_inflight_submit_cannot_queue_more() {
+    let gate = Rc::new(StartGate::default());
+    let interrupt = Rc::new(RefCell::new(None));
+    let source = Interruptible {
+        samples: Ramp {
+            cursor: 0,
+            length: 8192,
+        },
+        interrupt: interrupt.clone(),
+    };
+    let sink = Fake::new(2048);
+    let mut out = Engine::new(source, sink.clone()).unwrap();
+    for cycle in 0..1000 {
+        let id = gate.request();
+        let initial = cycle % 4 < 2;
+        let at_submit = cycle % 2 == 1;
+        if !initial {
+            assert!(out.play_guarded(&gate, id).unwrap());
+            sink.consume(2048);
+        }
+        let before = sink.0.borrow().submits;
+        if at_submit {
+            sink.0.borrow_mut().cancel = Some(gate.clone());
+        } else {
+            *interrupt.borrow_mut() = Some(gate.clone());
+        }
+        if initial {
+            assert!(!out.play_guarded(&gate, id).unwrap());
+        } else {
+            assert!(!out.pump_guarded(&gate, id).unwrap());
+            out.stop().unwrap();
+        }
+        assert!(!gate.is_current(id));
+        assert!(!out.pump_guarded(&gate, id).unwrap());
+        assert_eq!(out.status().state, State::Stopped);
+        let device = sink.0.borrow();
+        assert_eq!(device.submits - before, usize::from(at_submit));
+        assert!(device.queue.is_empty() && !device.running);
+    }
+    assert_eq!(sink.0.borrow().starts, 500);
 }

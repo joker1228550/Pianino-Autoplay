@@ -721,7 +721,10 @@ fn drive<S: Sink>(
         if !gate.is_current(run.id) {
             break;
         }
-        let done = out.pump()?;
+        let done = out.pump_guarded(gate, run.id)?;
+        if !gate.is_current(run.id) {
+            break;
+        }
         let s = out.status();
         let phase = match s.state {
             State::Playing => Phase::Playing,
