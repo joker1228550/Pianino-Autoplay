@@ -1,0 +1,36 @@
+name: Pianino 3187 paired dialog observation
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/scripts/confirmation_timing.py'
+      - '.github/workflows/pianino-confirmation-timing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exercise:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse the exact tested Portable ZIP
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49702320956
+          name: windows-piano-proof-49702320956-1
+          path: ${{ runner.temp }}/slots/candidate
+      - name: Compare both intervals with the same packaged application and profile
+        run: python -B .github/scripts/confirmation_timing.py "$env:RUNNER_TEMP/slots/candidate" c50c3de4c71539b6e2c90963080785da7765088947af87ac8bf76b56a16ecf3a 975de2d299f4d5c14f44a66f18b13995c8b44950
