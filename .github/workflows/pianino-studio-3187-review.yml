@@ -21,6 +21,8 @@ on:
       - 'rust/progress/Studio-3187-20261216-routes.json'
       - 'rust/progress/Studio-3187-20261216-flow.json'
       - 'rust/progress/Studio-3187-20261216-columns.json'
+      - 'rust/progress/Studio-3187-20261216-duration.json'
+      - 'rust/progress/Studio-3187-20261216-power.json'
   workflow_dispatch:
 
 permissions:
@@ -242,4 +244,16 @@ jobs:
           run-id: 49701569492
           name: demix-windows-2022-1
           path: receipts/windows/columns
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49735785476
+          name: demix-ubuntu-24.04-1
+          path: receipts/linux/duration
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49735785476
+          name: demix-windows-2022-1
+          path: receipts/windows/duration
       - run: python -B .github/scripts/studio_3187_review.py receipts

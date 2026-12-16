@@ -1,0 +1,214 @@
+{
+  "run": 49735785476,
+  "commit": "fb9e4ca7561693872937e6da0696dde1c4d8c255",
+  "production_engine_changed": false,
+  "thresholds_changed": false,
+  "full_T18_accepted": false,
+  "release_accepted": false,
+  "cross_os": {
+    "musicnet-2628-10718-1249246": [
+      {
+        "index": 0,
+        "notes": 345,
+        "changed": [
+          "power"
+        ],
+        "linux": "f5bd4beeb5aab848dc8ed632ac24a560538064b2b8796505f5b87f5806b9aaa0",
+        "windows": "b4fb5fd1ad600eb7d4fe29638f3ef8eadacaa0e105536225bfaf02aa903c87b5"
+      },
+      {
+        "index": 1,
+        "notes": 290,
+        "changed": [
+          "scalars"
+        ],
+        "linux": "5e228fd1bd08c75b53deac802107a0397123493b0544465268fa9fe53a6fc65e",
+        "windows": "b02d257de617a0e0965304afee9be70695ba453f348e7db1f169971798087476"
+      }
+    ],
+    "musicnet-2416-10206-1242078": [
+      {
+        "index": 0,
+        "notes": 214,
+        "changed": [],
+        "linux": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001",
+        "windows": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001"
+      },
+      {
+        "index": 1,
+        "notes": 177,
+        "changed": [
+          "scalars"
+        ],
+        "linux": "e9476765fd24c473571d077a608e98022d50016d8037671f154ee551bd23c974",
+        "windows": "55e7fe5822f9c4fddbda9184531ae0da225d60746fbdc5f2c95e0162e6e6af65"
+      }
+    ]
+  },
+  "windows": {
+    "musicnet-2628-10718-1249246": {
+      "flow": [
+        {
+          "index": 0,
+          "notes": 345,
+          "changed": [],
+          "linux": "b4fb5fd1ad600eb7d4fe29638f3ef8eadacaa0e105536225bfaf02aa903c87b5",
+          "windows": "b4fb5fd1ad600eb7d4fe29638f3ef8eadacaa0e105536225bfaf02aa903c87b5"
+        },
+        {
+          "index": 1,
+          "notes": 290,
+          "changed": [],
+          "linux": "b02d257de617a0e0965304afee9be70695ba453f348e7db1f169971798087476",
+          "windows": "b02d257de617a0e0965304afee9be70695ba453f348e7db1f169971798087476"
+        }
+      ],
+      "changed": [],
+      "result": {
+        "source": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+        "notes": 407,
+        "midi": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+        "historical_exact": false,
+        "same_score": false,
+        "quality": "9dfeba994c07d1413db26ffdfd6f2349b8453ca1b6b8b4288165a73690369142",
+        "routes": "44fb05b18ab4c7eb4cc4d98b83f8478987a9c2f6823b3413ec21e2e2107b7323",
+        "tick": "339e4afe51b2b8b541162dd053f58570c3081ad0f6dc294db5b59dd1a4cfe5de",
+        "previous_strict": false,
+        "versus_prior_replay": true
+      }
+    },
+    "musicnet-2416-10206-1242078": {
+      "flow": [
+        {
+          "index": 0,
+          "notes": 214,
+          "changed": [],
+          "linux": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001",
+          "windows": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001"
+        },
+        {
+          "index": 1,
+          "notes": 177,
+          "changed": [],
+          "linux": "55e7fe5822f9c4fddbda9184531ae0da225d60746fbdc5f2c95e0162e6e6af65",
+          "windows": "55e7fe5822f9c4fddbda9184531ae0da225d60746fbdc5f2c95e0162e6e6af65"
+        }
+      ],
+      "changed": [],
+      "result": {
+        "source": "ce74cea8c56d1b38ed7b30572a376e2867e0984c4bce8dd344d46cec3a2a3e37",
+        "notes": 284,
+        "midi": "c4333fe959fd478f753e6692c4e0202b1fa74f4a955d6f84fbb7813e3c426b33",
+        "historical_exact": true,
+        "same_score": true,
+        "quality": "089a66753d9282bc74ce919d525a8643368824ebd92280a5edb41ae332f9b8e6",
+        "routes": "3e488993aef95b425022a8f34bf4aa69a18590de21024e54005576510599fb57",
+        "tick": "ecb34b950fac34bc2187a209b929eb215285cfe1d8159f0b80a5df395d385bcf",
+        "previous_strict": true,
+        "versus_prior_replay": true
+      }
+    }
+  },
+  "linux": {
+    "musicnet-2628-10718-1249246": {
+      "flow": [
+        {
+          "index": 0,
+          "notes": 345,
+          "changed": [],
+          "linux": "f5bd4beeb5aab848dc8ed632ac24a560538064b2b8796505f5b87f5806b9aaa0",
+          "windows": "f5bd4beeb5aab848dc8ed632ac24a560538064b2b8796505f5b87f5806b9aaa0"
+        },
+        {
+          "index": 1,
+          "notes": 290,
+          "changed": [
+            "pitch_features",
+            "after_demix",
+            "after_profile",
+            "after_lane",
+            "after_taps",
+            "norm",
+            "block_00",
+            "block_01",
+            "block_02",
+            "block_03",
+            "block_04",
+            "block_05",
+            "block_06",
+            "logits",
+            "class",
+            "emb"
+          ],
+          "linux": "dfca0551f29b4c3d694c0627f5e17cae71b3dcfec169dd65943bfa6c25f799c8",
+          "windows": "5e228fd1bd08c75b53deac802107a0397123493b0544465268fa9fe53a6fc65e"
+        }
+      ],
+      "changed": [
+        "routes"
+      ],
+      "result": {
+        "source": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+        "notes": 407,
+        "midi": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+        "historical_exact": false,
+        "same_score": false,
+        "quality": "9dfeba994c07d1413db26ffdfd6f2349b8453ca1b6b8b4288165a73690369142",
+        "routes": "44fb05b18ab4c7eb4cc4d98b83f8478987a9c2f6823b3413ec21e2e2107b7323",
+        "tick": "339e4afe51b2b8b541162dd053f58570c3081ad0f6dc294db5b59dd1a4cfe5de",
+        "previous_strict": true,
+        "versus_prior_replay": true
+      }
+    },
+    "musicnet-2416-10206-1242078": {
+      "flow": [
+        {
+          "index": 0,
+          "notes": 214,
+          "changed": [],
+          "linux": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001",
+          "windows": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001"
+        },
+        {
+          "index": 1,
+          "notes": 177,
+          "changed": [
+            "pitch_features",
+            "after_demix",
+            "after_profile",
+            "after_lane",
+            "after_taps",
+            "norm",
+            "block_00",
+            "block_01",
+            "block_02",
+            "block_03",
+            "block_04",
+            "block_05",
+            "block_06",
+            "logits",
+            "class",
+            "emb"
+          ],
+          "linux": "43c27824107d7d76f7a112e2203362671918b091ddd14dbf857ba18c95e1a855",
+          "windows": "e9476765fd24c473571d077a608e98022d50016d8037671f154ee551bd23c974"
+        }
+      ],
+      "changed": [
+        "routes"
+      ],
+      "result": {
+        "source": "ce74cea8c56d1b38ed7b30572a376e2867e0984c4bce8dd344d46cec3a2a3e37",
+        "notes": 284,
+        "midi": "c4333fe959fd478f753e6692c4e0202b1fa74f4a955d6f84fbb7813e3c426b33",
+        "historical_exact": true,
+        "same_score": true,
+        "quality": "089a66753d9282bc74ce919d525a8643368824ebd92280a5edb41ae332f9b8e6",
+        "routes": "3e488993aef95b425022a8f34bf4aa69a18590de21024e54005576510599fb57",
+        "tick": "ecb34b950fac34bc2187a209b929eb215285cfe1d8159f0b80a5df395d385bcf",
+        "previous_strict": true,
+        "versus_prior_replay": true
+      }
+    }
+  }
+}

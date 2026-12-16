@@ -685,6 +685,89 @@ def verify_columns(data, flow, root=None):
                             for s,v in (("linux",a),("windows",b))), "Wrong isolated features")
 
 
+def verify_duration(report, corpus, root=None):
+    """Recompute the isolated inference change without accepting a failed historical check."""
+    def fingerprint(obj):
+        return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+    def compare(a,b):
+        ignore = [f"column_{i:02}" for i in range(13)]+["alt_features","alt_scalars"]
+        rows = []
+        for i,(x,y) in enumerate(zip(a,b,strict=True)):
+            tags = "pcm notes taps scalars pitch_features power pcen demix after_demix profile after_profile after_lane after_taps norm pos".split()
+            tags += sorted(k for k in x if k.startswith("block_"))
+            tags += ["logits","class","emb"]
+            require(set(tags+ignore)==set(x)==set(y) and all(x[k][0]==y[k][0] for k in tags),
+                    "Missing duration observation")
+            rows.append(dict(index=i, notes=x["class"][0], changed=[k for k in tags if x[k]!=y[k]],
+                             linux=fingerprint({k:x[k] for k in tags}),
+                             windows=fingerprint({k:y[k] for k in tags})))
+        return rows
+
+    require(report["run"]==49735785476 and report["commit"]=="fb9e4ca7561693872937e6da0696dde1c4d8c255" and
+            report["full_T18_accepted"] is report["release_accepted"] is
+            report["production_engine_changed"] is report["thresholds_changed"] is False,
+            "Invalid scope or run")
+    require(fingerprint(report)=="6b17c16034124d3e1ec78785dc89bfe83684ac66fbc365ae021924af88d64e0a","Wrong duration experiment")
+    for name in corpus["linux"]:
+        for side in OS:
+            old = corpus[side][name]
+            observed = report[side][name]
+            require(sorted(observed["changed"])==sorted(k for k in old if old[k]!=observed["result"][k])
+                    and observed["result"]["source"]==old["source"], "Different decisions")
+            for row in observed["flow"]:
+                require(bool(row["changed"])==(row["linux"]!=row["windows"]),"Unexpected flow digest")
+    if root is None:
+        return
+    raw = {}
+    for side in OS:
+        before = read(root/side/"columns/demix.json")
+        run = read(root/side/"duration/demix.json")
+        require(run["commit"]==report["commit"] and run["duration_experiment"]=="ln-f64-then-f32"
+                and all(run[k]==before[k] for k in ("host","corpus","full_T18_accepted","release_accepted",
+                             "production_engine_changed","thresholds_changed")), "Unverified experiment")
+        raw[side] = run["observations"]
+        for name, case in raw[side].items():
+            old = before["observations"][name]
+            observed = report[side][name]
+            require(case["inputs"]==old["inputs"] and run["cases"][name]==observed["result"]
+                    and fingerprint(case["routes"])==observed["result"]["routes"], "New input or route")
+            require(compare(old["flow"],case["flow"])==observed["flow"], "Layer replay failed")
+            for a,b in zip(old["flow"],case["flow"],strict=True):
+                require(all(a[k]==b[k] for k in ["pcm","notes","taps","scalars","demix","profile",
+                        "power","pcen","alt_features","alt_scalars"]+[f"column_{i:02}" for i in range(13)])
+                        and b["pitch_features"]==a["alt_features"],"Alternative not applied")
+    for name,expected in report["cross_os"].items():
+        require(compare(raw["linux"][name]["flow"],raw["windows"][name]["flow"])==expected,
+                "Incorrect cross-host result")
+
+
+def verify_power(data):
+    """Recheck controlled effects, hashes and absence of physical acceptance."""
+    keys = {f"{i}_{m}" for i in range(5) for m in ("native","common")}
+    require(data["run"]==49737721071 and data["repeat"]==49738002857 and
+            data["commit"]=="596d597439e987cbe9750835ad722082d27a3a28" and data["repeat_commit"]=="d6077d309f0393187c63d5abbb20ba822aa816b5"
+            and data["production_engine_changed"] is data["full_T18_accepted"] is
+            data["physical_audio"] is False, "Unverified power series")
+    require(set(data["linux"])==set(data["windows"])==set(data["changed"])==keys,
+            "Incomplete controls")
+    fields = data["fields"]
+    require(len(fields)==len(set(fields))==14, "Wrong checkpoint count")
+    for key in sorted(keys):
+        a,b=(data[side][key] for side in OS)
+        require(len(a)==len(b)==len(fields) and all(len(bytes.fromhex(x))==32 for x in a+b),
+                "Bad spectral digest")
+        require([k for k,x,y in zip(fields,a,b) if x!=y]==data["changed"][key],
+                "Inconsistent cross-platform result")
+        if key.endswith("common"):
+            for side,control in zip(OS,(a,b)):
+                native = data[side][key.replace("common","native")]
+                require(all(native[i]==control[i] for i in [0,2,3,8]),
+                        "Different inputs, window, filters or short spectra")
+    encoded = json.dumps(data, sort_keys=True, separators=(",",":")).encode()
+    require(hashlib.sha256(encoded).hexdigest()=="3bc1c684f77a8bf9bf820067d25229c3592da8690e4faa72c9aa5e615eb00c2f","Unexpected observation")
+
+
 def reject_changes(validator, source, changes):
     validator(source)
     for path, value in changes:
@@ -752,6 +835,24 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         verify_columns(columns, flow, Path(sys.argv[1]))
     print("COLUMN_REVIEW_PASS 9 negative controls, both complete hosts")
+    duration = read(REPORT.with_name("Studio-3187-20261216-duration.json"))
+    reject_changes(lambda data:verify_duration(data,corpus), duration, [
+        ("run",0), ("commit","0"*40), ("full_T18_accepted",True), ("release_accepted",True),
+        ("production_engine_changed",True), ("thresholds_changed",True), ("cross_os",{}),
+        ("linux.musicnet-2628-10718-1249246.flow",[]),
+        ("windows.musicnet-2416-10206-1242078.result.notes",0),
+        ("windows.musicnet-2628-10718-1249246.result.historical_exact",True),
+    ])
+    if len(sys.argv)>1:
+        verify_duration(duration,corpus,Path(sys.argv[1]))
+    print("DURATION_REVIEW_PASS 10 negative controls, two hosts and two original recordings")
+    power = read(REPORT.with_name("Studio-3187-20261216-power.json"))
+    reject_changes(verify_power, power, [
+        ("run",0), ("repeat",0), ("physical_audio",True), ("full_T18_accepted",True),
+        ("production_engine_changed",True), ("linux",{}), ("windows",{}),
+        ("changed.0_native",[]), ("fields",[]),
+    ])
+    print("POWER_REVIEW_PASS 9 negative controls, 5 signals, 14 checkpoints")
     common = read(COMMON)
     reject_changes(verify, report, [
         ("inputs.identical_window_pcm",True), ("exchange.windows.trace_equal",True),
