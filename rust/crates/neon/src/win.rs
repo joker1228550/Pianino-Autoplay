@@ -99,6 +99,7 @@ struct Paint {
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
+    fn GetCurrentThreadId() -> u32;
     fn GetModuleHandleW(name: *const u16) -> Handle;
 }
 #[link(name = "user32")]
@@ -123,6 +124,7 @@ unsafe extern "system" {
     ) -> Handle;
     fn IsWindowVisible(hwnd: Handle) -> i32;
     fn ShowWindow(hwnd: Handle, cmd: i32) -> i32;
+    fn PostThreadMessageW(thread: u32, msg: u32, wp: usize, lp: isize) -> i32;
     fn GetMessageW(msg: *mut Msg, hwnd: Handle, min: u32, max: u32) -> i32;
     fn TranslateMessage(msg: *const Msg) -> i32;
     fn DispatchMessageW(msg: *const Msg) -> isize;
@@ -631,6 +633,34 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
     app.layer = layer;
 }
 
+const HISTORY_READY: u32 = 0x815c;
+
+pub(crate) fn history_waker(ci: bool) -> impl Fn() + Send + 'static {
+    // SAFETY: capture the ID on the thread that owns the message loop.
+    let owner = unsafe { GetCurrentThreadId() };
+    let muted = ci && std::env::var_os("PIANINO_TEST_HISTORY_POLL_ONLY").is_some();
+    move || {
+        if !muted {
+            // SAFETY: no HWND or borrowed data crosses threads. Queue failure
+            // or a modal loop consuming the hint leaves timer 1 as fallback.
+            unsafe {
+                PostThreadMessageW(owner, HISTORY_READY, 0, 0);
+            }
+        }
+    }
+}
+
+fn poll_history(hwnd: Handle, app: &mut App) -> bool {
+    app.practice.as_mut().is_some_and(|t| {
+        let before = t.history_status;
+        let pending = t.poll_history();
+        if t.history_status != before {
+            invalidate(hwnd);
+        }
+        pending
+    })
+}
+
 fn refresh(hwnd: Handle, app: &mut App) {
     refresh_view(hwnd, app, false);
 }
@@ -681,14 +711,7 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
             return;
         }
     }
-    let history_pending = app.practice.as_mut().is_some_and(|t| {
-        let before = t.history_status;
-        let pending = t.poll_history();
-        if t.history_status != before {
-            invalidate(hwnd);
-        }
-        pending
-    });
+    let history_pending = poll_history(hwnd, app);
     let changed =
         input_changed || seconds != app.countdown || state != app.state || frame != app.frame;
     app.countdown = seconds;
@@ -1671,6 +1694,15 @@ pub fn launch() -> Result<(), String> {
                 -1 => {
                     finish_diagnostics(hwnd, crate::diagnostics::Kind::LoopFailed);
                     return Err("Ошибка обработки сообщений".into());
+                }
+                _ if m.hwnd == 0 && m.msg == HISTORY_READY => {
+                    // Drain only the in-process result channel. Never
+                    // treat the thread message itself as consent to clear.
+                    APP.with(|slot| {
+                        if let Some(app) = slot.borrow_mut().as_mut() {
+                            poll_history(hwnd, app);
+                        }
+                    });
                 }
                 _ => {
                     TranslateMessage(&m);

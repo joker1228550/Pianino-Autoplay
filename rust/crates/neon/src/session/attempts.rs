@@ -357,7 +357,7 @@ pub(crate) struct Journal {
 }
 
 impl Journal {
-    pub fn open(dir: PathBuf) -> Option<Self> {
+    pub fn open(dir: PathBuf, notify: impl Fn() + Send + 'static) -> Option<Self> {
         if !dir.is_absolute() {
             return None;
         }
@@ -381,7 +381,15 @@ impl Journal {
                         }
                         Job::Clear(token) => clear(&dir, token).map(|()| Update::Cleared),
                     };
-                    let _ = done.send(result);
+                    // The wake is only a hint. Publish the reply first, even on
+                    // validation errors. The owner still checks the request ID.
+                    let preview_ready = matches!(result, Ok(Update::Confirm(..)));
+                    if done.send(result).is_err() {
+                        break;
+                    }
+                    if preview_ready {
+                        notify();
+                    }
                 }
             })
             .ok()?;
@@ -552,6 +560,27 @@ mod tests {
     }
 
     #[test]
+    fn preview_is_readable_when_notified_even_after_a_validation_error() {
+        let dir = std::env::temp_dir().join(format!("preview-wake-{}", clock()));
+        let (wake, signal) = mpsc::channel();
+        let mut journal = Journal::open(dir.clone(), move || wake.send(()).unwrap()).unwrap();
+        let timeout = std::time::Duration::from_secs(5);
+        journal.request_clear(None).unwrap();
+        signal.recv_timeout(timeout).unwrap();
+        let (pending, reply) = journal.poll();
+        assert!(!pending && matches!(reply, Some(Ok(Update::Confirm(1, Err(_), _)))));
+        save(&dir, fixture(1)).unwrap();
+        journal.request_clear(None).unwrap();
+        signal.recv_timeout(timeout).unwrap();
+        let (pending, reply) = journal.poll();
+        assert!(!pending && matches!(reply, Some(Ok(Update::Confirm(2, Ok(_), _)))));
+        assert!(matches!(journal.poll(), (false, None)));
+        journal.close();
+        assert!(signal.try_recv().is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn superseded_preview_does_not_approve_or_reject_the_next_request() {
         let (tx, jobs) = mpsc::sync_channel(2);
         let (done, rx) = mpsc::channel();
@@ -636,7 +665,7 @@ mod tests {
     #[test]
     fn queue_writes_before_export_and_drains_on_shutdown() {
         let dir = std::env::temp_dir().join(format!("history-{}", clock()));
-        let mut journal = Journal::open(dir.clone()).unwrap();
+        let mut journal = Journal::open(dir.clone(), || {}).unwrap();
         let fields = vec!["Пьеса".into(); HEADER.split(';').count() - 3];
         journal.append(fields, vec![1, 2]).unwrap();
         journal.export().unwrap();

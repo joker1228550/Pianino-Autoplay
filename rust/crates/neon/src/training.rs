@@ -395,7 +395,8 @@ impl Training {
         } else {
             crate::shortcuts::location().map(|p| p.with_file_name("Practice"))
         };
-        self.journal = dir.and_then(crate::session::attempts::Journal::open);
+        let notify = crate::win::history_waker(ci);
+        self.journal = dir.and_then(|path| crate::session::attempts::Journal::open(path, notify));
         if self.journal.is_some() {
             self.title = title.to_owned();
             self.source = pianino_midi::project_file::sha256(bytes);
