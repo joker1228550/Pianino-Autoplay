@@ -35,6 +35,27 @@ impl Mapping {
         }
         keys
     }
+    // FixedLocal.v1 uses the upper-case base character and the white-key
+    // ordinal. A Windows scan code belongs to the input path only.
+    pub fn record_keys(self) -> [Option<(i32, i32, i32)>; 128] {
+        let mut records = [None; 128];
+        let mut position = -1;
+        let mut base = 0;
+        for (pitch, key) in self.preparation().into_iter().enumerate() {
+            let Some(key) = key else { continue };
+            if self == Self::Studio {
+                records[pitch] = Some((i32::from(key.code), 0, pitch as i32 - 48));
+            } else {
+                if !key.shift {
+                    position += 1;
+                    base = i32::from(VIRTUAL[pitch - 36].to_ascii_uppercase());
+                }
+                records[pitch] = Some((base, i32::from(key.shift), position));
+            }
+        }
+        records
+    }
+
     pub fn label(self, pitch: u8) -> Option<&'static str> {
         let (low, legends): (u8, &[u8]) = match self {
             Self::Studio => (LOW, LABEL),
@@ -124,6 +145,24 @@ pub fn horizon(frame: u64, duration: u64, queued_through: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn record_keys_follow_white_positions_and_share_the_black_key_base() {
+        let keys = Mapping::Virtual.record_keys();
+        let mut pitch = 36;
+        for (position, &key) in b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM".iter().enumerate() {
+            let white = (i32::from(key), 0, position as i32);
+            assert_eq!(keys[pitch], Some(white));
+            pitch += 1;
+            if pitch <= 96 && matches!(pitch % 12, 1 | 3 | 6 | 8 | 10) {
+                assert_eq!(keys[pitch], Some((white.0, 1, white.2)));
+                pitch += 1;
+            }
+        }
+        assert_eq!(pitch, 97);
+        assert_eq!(keys.iter().flatten().count(), 61);
+        assert_eq!(Mapping::Studio.record_keys()[60], Some((16, 0, 12)));
+    }
+
     #[test]
     fn virtual_piano_uses_36_white_and_25_shifted_keys() {
         let m = Mapping::Virtual;

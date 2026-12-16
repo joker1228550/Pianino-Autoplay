@@ -384,28 +384,37 @@ impl Training {
 
     fn ranked(&self) -> Result<crate::session::attempts::ResultRow, &'static str> {
         let s = &self.session;
-        let layout = self.layout.preparation();
-        let low = match self.layout {
-            keys::Mapping::Studio => 48,
-            keys::Mapping::Virtual => 36,
-        };
+        let layout = self.layout.record_keys();
+        let multiplier = 100.0 / f64::from(s.speed());
         let mut notes = Vec::with_capacity(self.original.len());
         for (i, &(start, end)) in self.original.iter().enumerate() {
-            let pitch = self.song.notes[i].pitch;
+            let note = &self.song.notes[i];
+            let pitch = note.pitch;
             let key = layout[usize::from(pitch)];
             let human = s.assigned()[i];
             if human && key.is_none() {
                 return Err("Нет клавиши для партии");
             }
-            let start_ms = s.chart_ms(start);
+            let (key, modifier, key_position) = key.unwrap_or((0, 0, -1));
+            let (start_ms, duration_ms) = if self.layout == keys::Mapping::Virtual {
+                // Use the prepared note's time before audio-frame quantization.
+                let duration = note.end_us.checked_sub(note.start_us).ok_or("Ошибка ноты")?;
+                (
+                    note.start_us as f64 / 1000.0 * multiplier,
+                    duration as f64 / 1000.0 * multiplier,
+                )
+            } else {
+                let at = s.chart_ms(start);
+                (at, s.chart_ms(end) - at)
+            };
             notes.push(pianino_assist::fixed::Assignment {
-                id: i as i64,
+                id: i as i64 + i64::from(self.layout == keys::Mapping::Virtual),
                 pitch: i32::from(pitch),
-                key: key.map_or(0, |k| i32::from(k.code)),
-                modifier: if key.is_some_and(|k| k.shift) { 16 } else { 0 },
-                key_position: key.map_or(-1, |_| i32::from(pitch) - low),
+                key,
+                modifier,
+                key_position,
                 start_ms,
-                duration_ms: s.chart_ms(end) - start_ms,
+                duration_ms,
                 owner: i32::from(!human),
                 auto_supported: true,
             });

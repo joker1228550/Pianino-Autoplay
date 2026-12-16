@@ -35,6 +35,43 @@ def read(path):
     return raw, json.loads(envelope["Snapshot"])
 
 
+class Virtual(Studio):
+    def __init__(self, exe, local, speed):
+        import os
+        import subprocess
+        self.hwnd = None
+        self.process = subprocess.Popen(
+            [exe, "--ci", "--extended-keys", "--layout", "virtual", "--part", "easy",
+             "--speed", str(speed), "--fixed", local / "Повтор.mid"], cwd=exe.parent,
+            env=dict(os.environ, LOCALAPPDATA=str(local), PIANINO_PRACTICE_DIR=str(local/"virtual")))
+
+
+def virtual_keys(exe, local):
+    # Independently serialize the four prepared notes. They are not recovered
+    # by parsing the app's record. PPQ=100, tempo=500000, 20 ticks per hold.
+    import struct
+    main = local/"virtual/Records/neon-performance-results3187.json"
+    for count,speed in enumerate((100,85,70,50),1):
+        with Virtual(exe, local, speed) as app:
+            app.wait(app.locate, "Virtual Piano")
+            app.message(app.hwnd, 7)
+            check(app.metric(29)==1 and app.metric(8)==2, "virtual assignment")
+            app.tap(0x71)
+            app.wait(lambda: app.phase()=="Finished", "virtual completion")
+        _, history = read(main)
+        scale = 100.0/speed
+        domain = b"PianinoStudio.NeonAssist.FixedLocal.v1"
+        data = bytes([len(domain)]) + domain + struct.pack("<idi",1,0.0,4)
+        for i in range(4):
+            pitch, key, pos, owner = (60,"T",14,0) if i%2 else (48,"8",7,1)
+            start = 500 if i < 2 else 1500
+            data += struct.pack("<qiiiiddi?",i+1,pitch,ord(key),0,pos,start*scale,100*scale,owner,True)
+        expected = hashlib.sha256(data).hexdigest()
+        record = history["Recent"][0]
+        print("VIRTUAL_KEY",speed,expected,record["Chart"],flush=True)
+        check(record["Chart"]==expected and len(history["Records"])==count, "virtual identity")
+
+
 def verify(package, local):
     local.mkdir()
     with ZipFile(package) as archive:
@@ -99,4 +136,6 @@ def verify(package, local):
 
 
 if __name__ == "__main__":
-    verify(*(Path(p).resolve() for p in sys.argv[1:]))
+    package, local = (Path(p).resolve() for p in sys.argv[1:])
+    verify(package, local)
+    virtual_keys(local/"Pianino_Studio.exe", local)
