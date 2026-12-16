@@ -62,6 +62,7 @@ pub(crate) fn voices(
 mod tests {
     use super::*;
     use pianino_assist::fixed::{conservative, identity};
+    use pianino_preview::practice::Session;
 
     // Full unmodified .NET loader and planner output from run 49690206622.
     fn compare(data: &[u8], expected: [&str; 4]) {
@@ -70,7 +71,23 @@ mod tests {
         for (speed, hash) in [100, 85, 70, 50].into_iter().zip(expected) {
             let mut notes = voices(project.song(), clock.as_deref()).unwrap();
             conservative(&mut notes, 1, speed).unwrap();
-            assert_eq!(identity(&notes, 1, 0.0).unwrap().hash, hash, "speed={speed}");
+            let mut run = Session::new(project.song(), "easy", speed).unwrap();
+            run.restart_virtual(speed, &notes).unwrap();
+            let mask: Vec<_> = notes.iter().map(|n| n.owner == 0).collect();
+            assert_eq!(run.assigned(), mask);
+            assert_eq!(run.total(), mask.iter().filter(|&&v| v).count());
+            assert!(run.fixed_song());
+            assert!(run.restart_virtual(speed, &notes[1..]).is_err());
+            assert_eq!(run.assigned(), mask);
+            run.advance(0, 0).unwrap();
+            run.advance(2_000_000, 2_000_000).unwrap();
+            run.finish().unwrap();
+            assert_eq!(run.score().results.miss as usize, run.total());
+            assert_eq!(
+                identity(&notes, 1, 0.0).unwrap().hash,
+                hash,
+                "speed={speed}"
+            );
         }
         assert_eq!(project.bytes(), data);
     }
@@ -101,9 +118,9 @@ mod tests {
     fn fractional_tick_chords() {
         let data = [
             77, 84, 104, 100, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 77, 84, 114, 107, 0, 0, 0, 46, 96,
-            144, 48, 70, 0, 144, 60, 82, 19, 128, 48, 0, 19, 128, 60, 0, 129, 15, 144, 61, 90,
-            24, 128, 61, 0, 129, 15, 144, 48, 68, 0, 144, 60, 92, 19, 128, 48, 0, 0, 128, 60, 0,
-            24, 255, 47, 0,
+            144, 48, 70, 0, 144, 60, 82, 19, 128, 48, 0, 19, 128, 60, 0, 129, 15, 144, 61, 90, 24,
+            128, 61, 0, 129, 15, 144, 48, 68, 0, 144, 60, 92, 19, 128, 48, 0, 0, 128, 60, 0, 24,
+            255, 47, 0,
         ];
         compare(
             &data,

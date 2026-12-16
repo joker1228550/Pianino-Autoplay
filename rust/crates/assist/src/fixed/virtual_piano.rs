@@ -33,8 +33,7 @@ pub fn conservative(notes: &mut [Assignment], level: i32, speed: u8) -> Result<(
         return Err(Error::InvalidNote);
     }
     if notes.windows(2).any(|w| {
-        w[0].start_ms > w[1].start_ms
-            || (w[0].start_ms == w[1].start_ms && w[0].id >= w[1].id)
+        w[0].start_ms > w[1].start_ms || (w[0].start_ms == w[1].start_ms && w[0].id >= w[1].id)
     }) {
         return Err(Error::InvalidOrder);
     }
@@ -110,4 +109,59 @@ pub fn conservative(notes: &mut [Assignment], level: i32, speed: u8) -> Result<(
         first = end;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn note(id: i64, start_ms: f64) -> Assignment {
+        Assignment {
+            id,
+            pitch: 60,
+            start_ms,
+            duration_ms: 100.0,
+            key: 84,
+            key_position: 14,
+            modifier: 0,
+            owner: 1,
+            auto_supported: true,
+        }
+    }
+
+    #[test]
+    fn rolling_window_and_repeat_are_inclusive_at_the_boundary() {
+        for (level, edge) in [(1, 1012.0), (4, 200.0)] {
+            for (delta, expected) in [(-0.001, 1), (0.0, 0), (0.001, 0)] {
+                let mut notes = [note(1, 0.0), note(2, edge + delta)];
+                conservative(&mut notes, level, 100).unwrap();
+                assert_eq!((notes[0].owner, notes[1].owner), (0, expected));
+            }
+        }
+    }
+
+    #[test]
+    fn conflict_excludes_both_attacks_and_preserves_an_unrelated_key() {
+        for shift in [false, true] {
+            let mut notes = [note(1, 0.0), note(2, 99.9), note(3, 1100.0)];
+            if shift {
+                notes[1].pitch = 63;
+                notes[1].key = 89;
+                notes[1].modifier = 1;
+                notes[1].key_position = 15;
+            }
+            conservative(&mut notes, 4, 100).unwrap();
+            assert_eq!(notes.map(|n| n.owner), [1, 1, 0]);
+        }
+    }
+
+    #[test]
+    fn invalid_plan_leaves_input_unchanged() {
+        let mut notes = [note(1, 1000.0), note(2, 0.0)];
+        let original = notes;
+        assert_eq!(conservative(&mut notes, 0, 85), Err(Error::InvalidOrder));
+        assert_eq!(conservative(&mut notes, 5, 85), Err(Error::InvalidLevel));
+        assert_eq!(conservative(&mut notes, 2, 0), Err(Error::InvalidTime));
+        assert_eq!(notes, original);
+    }
 }
