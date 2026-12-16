@@ -24,7 +24,7 @@ pub(crate) struct ResultRow {
     pub score: Score,
 }
 
-fn timestamp(ns: u128) -> Result<String, &'static str> {
+pub(super) fn timestamp(ns: u128) -> Result<String, &'static str> {
     let seconds = ns / 1_000_000_000;
     let mut days = seconds / 86400;
     let mut year = 1970u32;

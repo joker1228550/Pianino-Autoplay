@@ -36,7 +36,12 @@ struct Row {
     fields: Vec<String>,
 }
 
-fn clock() -> u128 {
+#[cfg(windows)]
+pub(crate) fn skill_date(now:u128) -> Result<String,&'static str> {
+    records::timestamp(now)
+}
+
+pub(crate) fn clock() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

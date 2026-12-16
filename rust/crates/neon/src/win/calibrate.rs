@@ -1,5 +1,6 @@
 //! The UI records a response to a submitted frame or a started render stream.
 //! Neither timestamp is a physical photon or loudspeaker measurement.
+pub(crate) mod exercise;
 use super::*;
 use crate::calibration::{Config, MIN_TRIALS, Method, Profile, has_profiles};
 use pianino_output::{Sink, wasapi::Wasapi};
@@ -193,10 +194,12 @@ pub enum Step {
     Sound,
     Review,
     Error,
+    Skill,
 }
 #[derive(Default)]
 pub struct Panel {
     pub step: Step,
+    pub exercise: exercise::Page,
     pub saved: Option<Profile>,
     pub draft: Option<Profile>,
     pub message: String,
@@ -294,6 +297,7 @@ impl Panel {
         Ok(())
     }
     fn fail(&mut self, msg: String) {
+        self.exercise=exercise::Page::Ready;
         self.step = Step::Error;
         self.message = msg;
         self.next = None;
@@ -308,7 +312,7 @@ fn schedule(hwnd: Handle, p: &mut Panel) {
     // SAFETY: dedicated timer on this window's UI thread. No timer on the
     // review page, after cancel, or on the idle studio after initialization.
     unsafe {
-        if p.next.is_some() || p.worker.is_some() {
+        if p.next.is_some() || p.worker.is_some() || matches!(p.exercise,exercise::Page::Playing(..)) {
             if SetTimer(hwnd, TIMER, 15, 0) == 0 {
                 p.fail("Не удалось запустить таймер".to_owned());
             }
@@ -448,6 +452,14 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
         close(hwnd, app);
         return;
     }
+    if app.calibration.step==Step::Skill {
+        exercise::command(hwnd,app,key);
+        return;
+    }
+    if key==9 && matches!(app.calibration.step,Step::Screen|Step::Error) {
+        exercise::open(hwnd,app);
+        return;
+    }
     let now = Instant::now();
     let p = &mut app.calibration;
     if p.checking {
@@ -579,6 +591,10 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     Ok(redraw)
 }
 pub(super) fn timer(hwnd: Handle, app: &mut App) {
+    if app.calibration.step==Step::Skill {
+        exercise::update(hwnd,app);
+        return;
+    }
     match poll(hwnd, app) {
         Err(msg) if app.calibration.active() => app.calibration.fail(msg),
         Err(_) => app.calibration.worker = None,

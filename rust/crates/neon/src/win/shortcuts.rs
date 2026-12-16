@@ -351,6 +351,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     let shift = app.shifts != 0 || down(16);
     let ctrl = down(17);
     let view = scope(app);
+    if view==sc::CAL && !ctrl && calibrate::exercise::edge(app,lp,shift,true) {
+        return Some(0);
+    }
     let live =
         view == sc::STUDIO && app.state.busy() && (app.practice.is_some() || app.manual.is_some());
     if live && !ctrl && app.manual.is_some() && app.keyboard.pitch(lp, shift).is_some() {
@@ -388,7 +391,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         && app.keyboard == keys::Mapping::Virtual
         && matches!(resolved, Some(sc::START | sc::PAUSE | sc::STOP))
         && !ctrl;
-    if shift && !chord && !matches!(wp, 9 | 0xbb) {
+    if shift && !chord && !matches!(wp, 9 | 0xbb) && !(view==sc::CAL && wp==27) {
         return Some(0);
     }
     let command = if let Some(c) = resolved {

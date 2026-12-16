@@ -60,6 +60,8 @@ mod session;
 #[cfg(any(windows, test))]
 mod shortcut_bindings;
 #[cfg(any(windows, test))]
+mod skill_test;
+#[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod shortcuts;
 #[cfg(any(windows, test))]

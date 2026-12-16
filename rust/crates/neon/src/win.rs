@@ -906,6 +906,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if msg == 0x8152 && app.ci {
         match wp {
             0 => return Some(app.player.read().1 as isize),
+            400..=404=>return Some(calibrate::exercise::metric(app,wp)),
             286 => return Some(app.music_link.map_or(0, |s| s.0 as isize)),
             315 => return Some(isize::from(app.book.is_home())),
             316 => return Some(app.duration as isize),
@@ -1285,6 +1286,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             return None;
         }
         0x101 | 0x105 => {
+            if calibrate::exercise::edge(app,lp,false,false) {return Some(0);}
             if wp == 16 {
                 app.shifts &= !shift_mask(lp);
             }
