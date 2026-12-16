@@ -338,7 +338,10 @@ impl Training {
                 )
             }
             Phase::Finished if s.fixed_song() => {
-                format!("Фикс. · {level} · {speed}%   /   {hits} из {total}   /   {} очк.", score.points)
+                format!(
+                    "Фикс. · {level} · {speed}%   /   {hits} из {total}   /   {} очк.",
+                    score.points
+                )
             }
             Phase::Finished => {
                 if self.hints {
@@ -419,9 +422,9 @@ impl Training {
     fn record_attempt(&mut self, complete: bool) {
         if self.session.fixed_song() {
             if complete {
-                let result = self.ranked().and_then(|row| {
-                    self.journal.as_mut().ok_or("Нет папки истории")?.fixed(row)
-                });
+                let result = self
+                    .ranked()
+                    .and_then(|row| self.journal.as_mut().ok_or("Нет папки истории")?.fixed(row));
                 self.history_status = Some(result.err().unwrap_or("Сохраняем результат…"));
             }
             return;

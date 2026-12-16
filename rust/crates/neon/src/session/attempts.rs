@@ -11,7 +11,7 @@ use std::{
 };
 
 #[path = "record_format.rs"]
-mod format;
+pub(crate) mod format;
 #[path = "records.rs"]
 mod records;
 pub(crate) use records::ResultRow;

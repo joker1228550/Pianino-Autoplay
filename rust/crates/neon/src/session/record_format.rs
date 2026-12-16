@@ -4,11 +4,11 @@ use pianino_assist::{Results, Score};
 use pianino_midi::legacy::JsonReader;
 use std::collections::HashSet;
 
-pub(super) const LIMIT: u64 = 8 << 20;
+pub(crate) const LIMIT: u64 = 8 << 20;
 const INVALID: &str = "Недопустимая запись истории исполнения.";
 
 #[derive(Clone)]
-pub(super) struct Entry {
+pub(crate) struct Entry {
     pub id: String,
     pub chart: String,
     pub raw: String,
@@ -19,7 +19,7 @@ pub(super) struct Entry {
 }
 
 #[derive(Default)]
-pub(super) struct History {
+pub(crate) struct History {
     pub recent: Vec<Entry>,
     pub records: Vec<Entry>,
 }
@@ -75,7 +75,7 @@ fn counter(r: &mut JsonReader<'_>) -> Result<u64, &'static str> {
     u64::try_from(value).map_err(|_| INVALID)
 }
 
-pub(super) fn entry(raw: &str) -> Result<Entry, &'static str> {
+pub(crate) fn entry(raw: &str) -> Result<Entry, &'static str> {
     let mut r = JsonReader::new(raw);
     let (mut level, mut wrong) = (0, 0);
     let mut id = String::new();
@@ -150,7 +150,7 @@ pub(super) fn entry(raw: &str) -> Result<Entry, &'static str> {
     })
 }
 
-pub(super) fn snapshot(s: &str) -> Result<History, &'static str> {
+pub(crate) fn snapshot(s: &str) -> Result<History, &'static str> {
     let mut r = JsonReader::new(s);
     let mut history = History::default();
     r.object(&["Recent", "Records"], |r, key| {
@@ -177,7 +177,7 @@ pub(super) fn snapshot(s: &str) -> Result<History, &'static str> {
     Ok(history)
 }
 
-pub(super) fn decode(bytes: &[u8]) -> Result<History, &'static str> {
+pub(crate) fn decode(bytes: &[u8]) -> Result<History, &'static str> {
     if bytes.len() as u64 > LIMIT {
         return Err(INVALID);
     }

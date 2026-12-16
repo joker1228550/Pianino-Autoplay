@@ -159,10 +159,14 @@ fn update(
     }
     let prior = history.records.iter_mut().find(|e| e.chart == chart.hash);
     let improved = if let Some(old) = prior {
-        if (old.level, old.user, old.program) != (chart.level, chart.user_notes, chart.program_notes) {
+        if (old.level, old.user, old.program)
+            != (chart.level, chart.user_notes, chart.program_notes)
+        {
             return Err(INVALID);
         }
-        let better = current.improves(&eligible(old.score)?).map_err(|_| INVALID)?;
+        let better = current
+            .improves(&eligible(old.score)?)
+            .map_err(|_| INVALID)?;
         if better {
             *old = new.clone();
         }
@@ -174,7 +178,9 @@ fn update(
         history.records.push(new.clone());
         true
     };
-    history.records.sort_unstable_by(|a, b| a.chart.cmp(&b.chart));
+    history
+        .records
+        .sort_unstable_by(|a, b| a.chart.cmp(&b.chart));
     history.recent.insert(0, new);
     history.recent.truncate(500);
     Ok((encode(&history)?, improved))

@@ -6,6 +6,9 @@ use super::{
     destination::{Directory, Files},
     hex, probe, sha256, state, verify,
 };
+#[cfg(test)]
+use crate::session::attempts::format::snapshot;
+use crate::session::attempts::format::{self, LIMIT};
 use std::{ffi::OsString, fs, path::Path};
 
 const MAIN: &str = "neon-performance-results3187.json";
@@ -13,13 +16,6 @@ const BACKUP: &str = "neon-performance-results3187.json.bak";
 const SOURCE: &str = "Нет исправной истории исполнения. Источник сохранён.";
 const TARGET: &str = "Укажите новую папку вне исходного каталога.";
 const WRITE: &str = "Не удалось записать проверенную историю исполнения.";
-
-#[allow(dead_code)]
-#[path = "../../session/record_format.rs"]
-mod format;
-#[cfg(test)]
-use format::snapshot;
-use format::LIMIT;
 
 fn validate(bytes: &[u8]) -> Result<(usize, usize), &'static str> {
     let data = format::decode(bytes)?;
