@@ -321,7 +321,9 @@ def clear_history(exe, root, series, exported):
             app.tap(9)
             app.tap(9)
             app.tap(13)
-            check(app.metric(28) == 1, "clear confirmation did not open")
+            # The disk worker validates both generations before the UI
+            # receives Confirm. Include that time in the opening sample.
+            app.wait(lambda: app.metric(28) == 1, "clear confirmation did not open")
 
         def cancel_clear():
             app.tap(13)
