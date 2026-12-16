@@ -14,6 +14,10 @@ ZIP_G = "c50c3de4c71539b6e2c90963080785da7765088947af87ac8bf76b56a16ecf3a"
 RUNS_G = {"build":49702320956,"windows":49704309290,"charts":49704026372,"portable":49704026409}
 
 
+ZIP_H = "adc9d3b82299c57bd9614cf7a0edaf2027302abef492353d5c1d1098e510c667"
+MEASURE_RUNS = {"selection":49738295421,"history":49738295485,"portable":49738295477}
+
+
 def check(ok, why):
     if not ok:
         raise ValueError(why)
@@ -106,13 +110,13 @@ def timings(data, expected_zip=ZIP):
     print("TIMING_REVIEW_PASS 2500")
 
 
-def exercise_key(offset):
+def exercise_key(offset, gap=190):
     # Rebuild the five MIDI events from PPQ=100, 500000 us/quarter, gap=190.
     domain = b"PianinoStudio.NeonAssist.FixedLocal.v1"
     data = bytes([len(domain)]) + domain + struct.pack("<idi", 1, offset, 5)
     for i,(pitch,start,length,owner) in enumerate([
-            (48,100,20,1), (60,100,40,0), (61,330,25,0),
-            (48,545,20,1), (60,545,20,0)],1):
+            (48,100,20,1), (60,100,40,0), (61,140+gap,25,0),
+            (48,165+2*gap,20,1), (60,165+2*gap,20,0)],1):
         key, pos = (56,7) if pitch==48 else (84,14)
         data += struct.pack("<qiiiiddi?",i,pitch,key,int(pitch==61),pos,
                             start*5,length*5,owner,True)
@@ -177,6 +181,90 @@ def paired(data):
     print("PAIRED_REVIEW_PASS 200")
 
 
+def stats(raw):
+    n=len(raw)
+    values=sorted(raw)
+    def at(percent):
+        return values[(n*percent+99)//100-1]
+    fence=at(75)+1.5*(at(75)-at(25))
+    return dict(median=sum(values[n//2-1:n//2+1])/2e6,p95=at(95)/1e6,p99=at(99)/1e6,
+                maximum=values[-1]/1e6,upper_fence=fence/1e6,
+                outliers=[i for i,t in enumerate(raw,1) if t>fence])
+
+
+def verify_h(data):
+    check(data["program"]=="fa162c19f910eafe43b27b85359934630da6f36c" and data["zip_sha256"]==ZIP_H
+          and data["release_accepted"] is data["physical_input"] is data["full_T18_accepted"]
+          is data["full_T34_accepted"] is False, "wrong H scope")
+    selected = data["choice"]
+    ref = load("skills")["profiles"]["stable"]
+    offset = ref["TimingOffsetMs"]
+    check(selected["mode"]=="zip" and selected["physical_input"] is False and
+          selected["keys"]==[exercise_key(offset,191),exercise_key(offset)] and
+          selected["sha256"]==hashlib.sha256(b"\xef\xbb\xbf"+json.dumps(ref).encode()).hexdigest(),
+          "edited score identity or import")
+    doc=data["attempt"]["profile"]
+    check(doc.keys()==ref.keys() and all(doc[k]==ref[k] for k in ref if k not in
+          ("TimingOffsetMs","TimingSpreadMs","TestedUtc","RepeatGapMs")) and
+          -250<=doc["TimingOffsetMs"]<=250 and 0<=doc["TimingSpreadMs"]<=100 and
+          70<=doc["RepeatGapMs"]<=350, "different exercise")
+    check(data["attempt"]["mode"]=="zip" and data["attempt"]["physical_keyboard_verified"] is False
+          and data["attempt"]["saved_attempts"]==3 and data["attempt"]["records"]==1
+          and data["attempt"]["chart"]==exercise_key(data["attempt"]["profile"]["TimingOffsetMs"]),
+          "different saved exercise")
+    check(set(data["frames"])=={"active.png","baseline.png","imported.png","instructions.png",
+          "failed.png","review.png","retry.png","notes.png"}, "incomplete frame set")
+    check(len({v["sha256"] for v in data["frames"].values()})==8, "duplicated capture")
+    for name,frame in data["frames"].items():
+        dims=(864,515) if name in ("baseline.png","active.png","retry.png") else (1144,691)
+        check(frame["file"]==name and frame["owned_rgb_match"] is True and
+              (frame["width"],frame["height"])==dims and len(bytes.fromhex(frame["sha256"]))==32,
+              "frame mismatch")
+    check(data["equivalent_cases"]==1120 and data["excluded"]==215 and
+          data["comparison"]==ZIP_G and data["measure_runs"]==MEASURE_RUNS, "missing baseline")
+    for group in ("selection","history","portable"):
+        series = data[group]
+        env = series["environment"]
+        check(env["candidate_sha256"]==ZIP_H and int(env["run"])==MEASURE_RUNS[group]
+              and env["physical_playback_verified"] is env["full_T24_accepted"] is
+              env["full_T34_accepted"] is False, "different host or candidate")
+        if group=="portable":
+            timings(series, ZIP_H)
+            continue
+        counts = {"skill_file":50,"skill_ready":50,"skill_reset":50}
+        if group=="history":
+            counts={prefix+f"confirm_{i}_{ms}":50 for prefix in ("","previous_")
+                    for i,ms in enumerate((50,1,1,50))}
+        for p in series["panels"]:
+            mode = p["mode"]
+            check(mode in counts and counts.pop(mode)==p["cycles"]==50 and p["warmup"]==20
+                  and p["dpi"]==96 and len(p["samples"])==6, "incomplete cycles")
+            for i,limit in enumerate((8,4,4)):
+                seq = [snapshot[i] for snapshot in p["samples"]]
+                check(seq[-1]<=seq[0]+limit and not all(a<b for a,b in zip(seq,seq[1:])),
+                      "growing resources")
+            check(p["samples"][-1][3]*10<=p["samples"][0][3]*11,"growing memory")
+            for side in ("open","close"):
+                raw=p[side+"_ns"]
+                check(len(raw)==50 and all(type(v) is int and v>0 for v in raw) and
+                      stats(raw)==p["latency_ms"][side],"bad distribution")
+            if group=="selection":
+                continue
+            check(len(p["wait"])==50 and all(n>=1 and 0<t<=total for (n,t),total in
+                  zip(p["wait"],p["open_ns"])), "observer interval")
+            if mode.startswith("previous_"):
+                check("stages_ns" not in p, "invented prior instrumentation")
+                continue
+            points=p["stages_ns"]
+            check(len(points)==50 and all(0<a<=b<=c<=total+50000 for (a,b,c),total
+                  in zip(points,p["open_ns"])), "non-monotonic clock")
+            check(p["internal_ms"]==dict(worker=stats([a for a,b,c in points]),
+                  dispatch=stats([b-a for a,b,c in points]),draw=stats([c-b for a,b,c in points]),
+                  submitted=stats([c for a,b,c in points])),"incorrect internal stages")
+        check(not counts,"missing measurement")
+    print("PROFILE_AND_HISTORY_PASS 2 edited chart keys, 150 choice and 400 paired cycles")
+
+
 if __name__=="__main__":
     matrix, panels = load("skills"), load("F-timings")
     skills(matrix)
@@ -186,7 +274,22 @@ if __name__=="__main__":
     candidate_timings(measured)
     observer = load("G-observer")
     paired(observer)
+    current = load("H")
+    verify_h(current)
     tests = [
+        (verify_h, current, ["program"],"0"*40),
+        (verify_h, current, ["comparison"],ZIP_H),
+        (verify_h, current, ["choice","keys",0],current["choice"]["keys"][1]),
+        (verify_h, current, ["choice","sha256"],"0"*64),
+        (verify_h, current, ["attempt","saved_attempts"],2),
+        (verify_h, current, ["attempt","profile","TimingOffsetMs"],-205),
+        (verify_h, current, ["frames","active.png","owned_rgb_match"],False),
+        (verify_h, current, ["full_T34_accepted"],True),
+        (verify_h, current, ["selection","panels",0,"open_ns",0],-1),
+        (verify_h, current, ["history","panels",4,"stages_ns",0,0],0),
+        (verify_h, current, ["history","panels",7,"internal_ms","draw","p95"],0),
+        (verify_h, current, ["history","panels",0,"wait",0,1],-1),
+        (verify_h, current, ["portable","environment","full_T24_accepted"],True),
         (paired, observer, ["blocks",2,"interval_ms"], 50),
         (paired, observer, ["blocks",3,"timing_ms","other","p95"], 0),
         (paired, observer, ["blocks",0,"checks_and_wait_ns",3,1], -1),

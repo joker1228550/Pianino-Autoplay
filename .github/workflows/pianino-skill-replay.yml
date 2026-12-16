@@ -10,6 +10,7 @@ on:
       - 'rust/progress/Studio-3187-20261216-G-timings.json'
       - 'rust/progress/Studio-3187-20261216-G-skills.json'
       - 'rust/progress/Studio-3187-20261216-G-observer.json'
+      - 'rust/progress/Studio-3187-20261216-H.json'
   workflow_dispatch:
 permissions:
   contents: read
