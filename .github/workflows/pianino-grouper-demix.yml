@@ -12,7 +12,7 @@ on:
       study:
         description: Replay 2382 or the two independent controls
         type: choice
-        options: [heads, corpus]
+        options: [heads, corpus, duration]
         default: heads
 
 permissions:
@@ -20,7 +20,7 @@ permissions:
   actions: read
 
 env:
-  STUDY: ${{ inputs.study || 'corpus' }}
+  STUDY: ${{ inputs.study || 'duration' }}
 
 jobs:
   trace:
@@ -50,7 +50,7 @@ jobs:
           python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_linkage_*.py'
           cp -R rust "$RUNNER_TEMP/observed/"
           python -B .github/scripts/grouper_demix.py instrument "$RUNNER_TEMP/observed/rust"
-          if [[ "$STUDY" == corpus ]]; then
+          if [[ "$STUDY" != heads ]]; then
             python -B .github/scripts/grouper_corpus.py instrument "$RUNNER_TEMP/observed/rust"
           fi
           cd "$RUNNER_TEMP/observed/rust"
@@ -96,7 +96,7 @@ jobs:
           py="$RUNNER_TEMP/tick-venv/bin/python"
           if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
           script=grouper_demix
-          if [[ "$STUDY" == corpus ]]; then script=grouper_corpus; fi
+          if [[ "$STUDY" != heads ]]; then script=grouper_corpus; fi
           "$py" -B ".github/scripts/$script.py" measure "$host" "$RUNNER_TEMP/musicnet-eval" "$RUNNER_TEMP/prior" "$RUNNER_TEMP/tick/demix.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -133,7 +133,21 @@ jobs:
           run-id: 49675978356
           name: ratio-windows-2022-1
           path: receipts/windows
-      - if: env.STUDY == 'corpus'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: env.STUDY == 'duration'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49701569492
+          name: demix-ubuntu-24.04-1
+          path: original/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: env.STUDY == 'duration'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49701569492
+          name: demix-windows-2022-1
+          path: original/windows
+      - if: env.STUDY != 'heads'
         run: python -B .github/scripts/grouper_corpus.py compare data/demix-ubuntu-24.04-*/demix.json data/demix-windows-2022-*/demix.json
       - if: env.STUDY == 'heads'
         run: python -B .github/scripts/grouper_demix.py compare data/demix-ubuntu-24.04-*/demix.json data/demix-windows-2022-*/demix.json receipts

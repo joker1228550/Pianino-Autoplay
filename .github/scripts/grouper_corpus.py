@@ -12,6 +12,7 @@ from dettato_tick_risk_original import PREVIOUS_2628
 import dettato_routes
 from dettato_frontend_inference_study import quality_nonregression
 
+DURATION = os.environ.get('STUDY') == 'duration'
 CASES = (PREVIOUS_2628, NEW[1])
 
 
@@ -83,6 +84,10 @@ def instrument(folder):
     ]:
         require(src.count(before)==1, "Missing boundary: "+before)
         src = src.replace(before,extra+"\n        "+before)
+    if DURATION:
+        before = 'vector("flow_alt_scalars",flow_row,&alternate);'
+        require(src.count(before)==1, "Alternative logarithm missing")
+        src = src.replace(before,before+"\n            scalars[0] = alternate[0];")
     path.write_bytes(src.encode())
 
 
@@ -148,6 +153,8 @@ def measure(host, work, prior, output):
     report = dict(host=HOST, commit=os.environ["GITHUB_SHA"], binary=digest(host),
                   corpus=PRIOR_CORPUS, full_T18_accepted=False, release_accepted=False,
                   production_engine_changed=False, thresholds_changed=False, cases={}, observations={})
+    if DURATION:
+        report["duration_experiment"] = "ln-f64-then-f32"
     for name in CASES:
         case, ref = cases[name], old[name]
         sha,rate,frames,historical = FIXED[name]
@@ -201,7 +208,24 @@ def compare(left,right):
     require(baseline["run"]==49683184381 and baseline["full_T18_accepted"] is False,
             "Wrong baseline")
     for side,data in zip(OS,pair,strict=True):
-        require(data["cases"]==baseline[side], "Changed scratch replay: "+side)
+        if DURATION:
+            original = read(Path("original")/side/"demix.json")
+            require(original["commit"]=="6e293471a4dd77b6a5be1b42ba93128163234218"
+                    and original["host"]==side and original["cases"]==baseline[side]
+                    and data["duration_experiment"]=="ln-f64-then-f32", "Wrong original")
+            for name in CASES:
+                old,new = (r["observations"][name] for r in (original,data))
+                require(old["inputs"]==new["inputs"],"Upstream notes changed")
+                for a,b in zip(old["flow"],new["flow"],strict=True):
+                    require(all(a[k]==b[k] for k in COLUMNS+["pcm","notes","taps",
+                            "scalars","power","pcen","demix","profile"])
+                            and b["pitch_features"]==a["alt_features"], "Changed inputs")
+                result = dict(flow=differences(old["flow"],new["flow"]),
+                              changed=[k for k in baseline[side][name]
+                                       if data["cases"][name][k]!=baseline[side][name][k]])
+                print("DURATION_RESULT",side,name,json.dumps(result,separators=(",",":")),flush=True)
+        else:
+            require(data["cases"]==baseline[side], "Changed scratch replay: "+side)
     pinned = read(Path(__file__).resolve().parents[2]/"rust/progress/Studio-3187-20261216-flow.json")
     require(pinned["run"]==49697363856 and pinned["full_T18_accepted"] is False,
             "Missing original flow")
@@ -213,7 +237,8 @@ def compare(left,right):
         delta_flow = differences(x["flow"],y["flow"])
         require(len(delta_flow)==sum(len(t["windows"]) for t in x["routes"]),
                 "Different number of inference windows")
-        require(delta_flow==pinned["cases"][name], "Extra computation changed actual inference")
+        if not DURATION:
+            require(delta_flow==pinned["cases"][name], "Extra computation changed actual inference")
         cols = []
         for a,b in zip(x["flow"],y["flow"],strict=True):
             left,right = ({k:window[k] for k in COLUMNS} for window in (a,b))
@@ -233,6 +258,9 @@ def compare(left,right):
         a,b = [v["cases"][name] for v in pair]
         equal = {k:a[k]==b[k] for k in ("source","notes","midi","quality","routes","tick")}
         print("CORPUS_CROSS_OS",name,json.dumps(equal),flush=True)
+    for name in CASES:
+        a,b = [v["cases"][name] for v in pair]
+        equal = {k:a[k]==b[k] for k in ("source","notes","midi","quality","routes","tick")}
         require(a["source"]==FIXED[name][0] and a["midi"]==FIXED[name][3] and
                 all(equal[k] for k in ("source","notes","midi","quality","tick")) and
                 all(r["historical_exact"] and r["same_score"] and r["versus_prior_replay"]
