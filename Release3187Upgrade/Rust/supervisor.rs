@@ -40,7 +40,17 @@ fn report(line: &str) -> Option<()> {
 }
 
 fn run(args: &[String]) -> Option<()> {
-    let [mode, journal, profile, folder, public, manifest, signature, archive] = args else {
+    let [
+        mode,
+        journal,
+        profile,
+        folder,
+        public,
+        manifest,
+        signature,
+        archive,
+    ] = args
+    else {
         return None;
     };
     let root = Path::new(journal);
