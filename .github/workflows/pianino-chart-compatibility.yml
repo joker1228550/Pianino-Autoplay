@@ -1,0 +1,55 @@
+name: Pianino fixed chart compatibility with restored 3.18.7
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-chart-compatibility.yml'
+      - '.github/scripts/ChartComparison.cs'
+      - '.github/scripts/compare_charts.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  charts:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore and authenticate the legacy tree
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'charts'
+          python Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE) { throw 'Cannot restore source' }
+          python -B rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
+          if ($LASTEXITCODE) { throw 'Wrong source' }
+          $app = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          Get-ChildItem -LiteralPath "$app/Core" -File -Filter '*.cs' | Select-String -Pattern 'static .*(ConvertMidiFile|FromMidi|ImportMidi|ReadMidiFile|LoadMidi)|class MidiImportResult' | ForEach-Object { Write-Host $_.Filename $_.Line.Trim() }
+          Get-ChildItem -LiteralPath "$app/GUI" -File -Filter '*.cs' | Select-String -Pattern 'MidiImporter\.|ConvertMidiFile\(' | Select-Object -First 8 | ForEach-Object { Write-Host $_.Filename $_.Line.Trim() }
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '11.0.100'
+      - name: Run original document preparation, playback timeline and fixed assignment
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP 'charts/CandidateA/Tower Unite Instrument Autoplayer'
+          Copy-Item -LiteralPath .github/scripts/ChartComparison.cs -Destination $app
+          Push-Location -LiteralPath $app
+          try {
+            dotnet build 'Tower Unite Instrument Autoplayer.csproj' -c Release -p:StartupObject=Tower_Unite_Instrument_Autoplayer.Core.ChartComparison -p:OutputType=Exe -v:q
+            if ($LASTEXITCODE) { throw 'Cannot compile reference' }
+          } finally { Pop-Location }
+          $exe = Join-Path $app 'bin/Release/net48/Tower Unite Instrument Autoplayer.exe'
+          & $exe rust/progress/M1-legacy31/fixtures/timed.autoplay rust/fixtures/t05-dusk.autoplay
+          if ($LASTEXITCODE) { throw 'Reference failed' }
