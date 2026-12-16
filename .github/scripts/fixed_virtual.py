@@ -69,7 +69,13 @@ source = [
     }}
     """
 ]
-compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+# The restored layout uses nameof. Select Visual Studio's Roslyn compiler
+# for the same .NET Framework target instead of rewriting the legacy source.
+vswhere = Path(os.environ["ProgramFiles(x86)"])/"Microsoft Visual Studio/Installer/vswhere.exe"
+install = subprocess.check_output([vswhere, "-latest", "-products", "*", "-requires",
+    "Microsoft.Component.MSBuild", "-property", "installationPath", "-utf8"]).decode("utf-8-sig").strip()
+compiler = Path(install)/"MSBuild/Current/Bin/Roslyn/csc.exe"
+check(bool(install) and compiler.is_file(), "Roslyn required")
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
     path = work/"Virtual.cs"
