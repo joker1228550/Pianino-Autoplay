@@ -12,6 +12,8 @@ permissions:
   actions: read
 jobs:
   exercise:
+    outputs:
+      checksums: ${{ steps.hashes.outputs.checksums }}
     runs-on: windows-2022
     timeout-minutes: 15
     env:
@@ -39,6 +41,13 @@ jobs:
       - name: Test focus, confirmation, restart and incompatible keyboard
         shell: pwsh
         run: python -B .github/scripts/skill_window.py "$env:RUNNER_TEMP/slots/candidate" c50c3de4c71539b6e2c90963080785da7765088947af87ac8bf76b56a16ecf3a 975de2d299f4d5c14f44a66f18b13995c8b44950
+      - name: Record the original five PNG checksums
+        id: hashes
+        shell: bash
+        run: |
+          cd skill-frames
+          sha256sum -b failed.png instructions.png notes.png retry.png review.png > hashes.txt
+          echo "checksums=$(base64 -w 0 hashes.txt)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -46,19 +55,20 @@ jobs:
           path: skill-frames/*.png
           retention-days: 7
 
-      - name: Download the five uploaded window frames again
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+  delivery:
+    needs: exercise
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: skill-frames-${{ github.run_id }}
           path: restored-frames
-      - name: Confirm that the original and delivered PNG files are identical
-        shell: pwsh
+      - name: Compare every downloaded PNG with its Windows original
+        working-directory: restored-frames
+        env:
+          CHECKSUMS: ${{ needs.exercise.outputs.checksums }}
         run: |
-          $names = @('failed.png','instructions.png','notes.png','retry.png','review.png')
-          if (@(Get-ChildItem -File -LiteralPath restored-frames).Count -ne $names.Count) { throw 'Unexpected file count' }
-          foreach ($name in $names) {
-            $original = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path skill-frames $name)).Hash
-            $delivered = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path restored-frames $name)).Hash
-            if ($original -ne $delivered) { throw "Different window frame $name" }
-          }
-          Write-Output 'FRAME_DELIVERY_PASS 5'
+          test "$(find . -type f | wc -l)" -eq 5
+          printf '%s' "$CHECKSUMS" | base64 -d | sha256sum --check --strict -
+          echo 'FRAME_DELIVERY_PASS 5'
