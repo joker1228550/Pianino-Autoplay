@@ -7,7 +7,7 @@ import tempfile
 import time
 
 from compare_charts import Attempt, check, midi, stage
-from portable_practice import C, W, get_client, get_dpi
+from portable_practice import C, W, api, get_client, get_dpi
 from portable_ranked import read
 
 
@@ -165,8 +165,23 @@ def exercise(work, output, package, sha, source, debug=None):
         app.complete(output)
         print("SKILL_FRAME",json.dumps(app.capture(output/"review.png")),flush=True)
         check(app.metric(404)==20125 and not skills.exists() and not history.exists(),"auto-apply")
+        # Only the isolated temporary test profile is used. Exercise a failed
+        # write followed by a retry from the same card in the smallest window.
+        resize = api("SetWindowPos", W.BOOL, W.HWND, W.HWND, C.c_int, C.c_int,
+                     C.c_int, C.c_int, W.UINT)
+        check(resize(app.hwnd,None,0,0,880,554,0x16),"compact window")
+        app.wait(lambda:app.geometry()["client"][0]<900,"compact client")
+        skills.parent.mkdir(exist_ok=True)
+        with skills.open("xb") as marker:
+            marker.write(b"keep")
+        app.tap(13)
+        check(app.metric(400)==3 and app.metric(404)==20125 and skills.read_bytes()==b"keep"
+              and old.read_bytes()==before and not history.exists(),"failed write changed state")
+        print("SKILL_FRAME",json.dumps(app.capture(output/"retry.png")),flush=True)
+        skills.unlink()
         app.primary()
         app.wait(lambda:app.metric(50)==0,"explicit confirmation")
+        print("SKILL_SAVE_RETRY_PASS original preserved, same result saved")
         saved, = skills.glob("*/neon-performance3187.json")
         content = saved.read_bytes()
         doc = json.loads(content)
