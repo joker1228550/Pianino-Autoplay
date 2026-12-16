@@ -30,10 +30,31 @@ def instrument(folder):
         for (i,row) in window.taps.iter().enumerate() {
             mark("flow_taps",i,row.iter().flatten().flat_map(|v| v.to_le_bytes()));
         }
-        let mut flow_row = 0usize;"""),
+        let mut flow_row = 0usize;
+        let mut evidence_cols = vec![Vec::<f32>::with_capacity(n); 13];
+        let mut shadow = Vec::with_capacity(n*d);
+        let mut shadow_scratch = Vec::new();"""),
         ("scalars[10] = note[2] / 64. - 1.;",
-         'vector("flow_scalars",flow_row,&scalars);flow_row+=1;'),
+         """
+            vector("flow_scalars",flow_row,&scalars);
+            for (column, &sample) in evidence_cols.iter_mut().zip(&scalars) {
+                column.push(sample);
+            }
+            let arg = (note[1]-note[0]).max(0.01);
+            evidence_cols[11].push(arg);
+            let mut alternate = scalars;
+            alternate[0] = f64::from(arg).ln() as f32;
+            evidence_cols[12].push(alternate[0]);
+            let mut local = token.to_vec();
+            self.feat.add(&alternate,&mut local,&mut shadow_scratch,stop)?;
+            shadow.extend_from_slice(&local);
+            vector("flow_alt_scalars",flow_row,&alternate);
+            flow_row+=1;"""),
         ("let features = self.front.compute_grouper(&window.audio, stop)?;", """
+        for (i, col) in evidence_cols.iter().enumerate() {
+            vector(&format!("flow_column_{i:02}"),0,col);
+        }
+        vector("flow_alt_features",0,&shadow);
         vector("flow_pitch_features",0,&tokens);
         vector("flow_power",0,features.extended_power());
         vector("flow_pcen",0,features.log_power());"""),
@@ -68,6 +89,7 @@ def instrument(folder):
 STAGES = ("pcm notes taps scalars pitch_features power pcen demix after_demix profile "
           "after_profile after_lane after_taps norm pos").split()
 HEADS = ["logits","class","emb"]
+COLUMNS = [f"column_{i:02}" for i in range(13)]+["alt_scalars","alt_features"]
 
 
 def fingerprints(path):
@@ -87,12 +109,15 @@ def fingerprints(path):
     for window in windows:
         blocks = sorted(k for k in window if k.startswith("block_"))
         require(blocks and blocks==[f"block_{i:02}" for i in range(len(blocks))]
-                and set(window)==set(STAGES+blocks+HEADS), "Incomplete flow")
+                and set(window)==set(STAGES+blocks+HEADS+COLUMNS), "Incomplete flow")
         n = len(window["taps"])
         require(n and all(len(window[k])==n for k in
-                ("scalars","demix","after_demix","profile")), "Wrong input count")
+                ("scalars","demix","after_demix","profile","alt_scalars")), "Wrong input count")
         require(0 < len(window["class"]) <= n and
                 all(len(window[k])==len(window["class"]) for k in HEADS), "Wrong output count")
+        require(all(len(window[k])==1 and window[k][0][0]==4*n for k in COLUMNS[:13])
+                and window["alt_features"][0][0]==window["pitch_features"][0][0],
+                "Incomplete isolated scalar calculation")
         for tag, values in window.items():
             window[tag] = [len(values),key(values)]
     return windows
@@ -102,6 +127,8 @@ def differences(x,y):
     result = []
     for i,(left,right) in enumerate(zip(x,y,strict=True)):
         require(left.keys()==right.keys(), "Mismatched stages")
+        left = {k:v for k,v in left.items() if k not in COLUMNS}
+        right = {k:v for k,v in right.items() if k not in COLUMNS}
         blocks = sorted(k for k in left if k.startswith("block_"))
         order = STAGES+blocks+HEADS
         changed = [k for k in order if left[k]!=right[k]]
@@ -175,6 +202,9 @@ def compare(left,right):
             "Wrong baseline")
     for side,data in zip(OS,pair,strict=True):
         require(data["cases"]==baseline[side], "Changed scratch replay: "+side)
+    pinned = read(Path(__file__).resolve().parents[2]/"rust/progress/Studio-3187-20261216-flow.json")
+    require(pinned["run"]==49697363856 and pinned["full_T18_accepted"] is False,
+            "Missing original flow")
     for name in CASES:
         x,y = [v["observations"][name] for v in pair]
         for v,details in zip(pair,(x,y),strict=True):
@@ -183,6 +213,14 @@ def compare(left,right):
         delta_flow = differences(x["flow"],y["flow"])
         require(len(delta_flow)==sum(len(t["windows"]) for t in x["routes"]),
                 "Different number of inference windows")
+        require(delta_flow==pinned["cases"][name], "Extra computation changed actual inference")
+        cols = []
+        for a,b in zip(x["flow"],y["flow"],strict=True):
+            left,right = ({k:window[k] for k in COLUMNS} for window in (a,b))
+            cols.append(dict(changed=[k for k in COLUMNS if left[k]!=right[k]],
+                             linux=key(left),windows=key(right),
+                             native_equals_alt=[w["alt_features"]==w["pitch_features"] for w in (a,b)]))
+        print("COLUMN_RESULT",name,json.dumps(cols,separators=(",",":")),flush=True)
         print("FLOW_RESULT", name, json.dumps(delta_flow,separators=(",",":")),flush=True)
         segments = []
         for a,b,first,second in zip(x["routes"],y["routes"],x["inputs"],y["inputs"],strict=True):
