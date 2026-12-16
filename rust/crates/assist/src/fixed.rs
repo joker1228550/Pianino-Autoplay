@@ -4,8 +4,38 @@ use crate::{Error, Score};
 use pianino_midi::project_file::sha256;
 use std::collections::HashSet;
 
+mod skill;
 mod virtual_piano;
-pub use virtual_piano::conservative;
+pub use skill::Skill;
+pub use virtual_piano::{conservative, with_skill};
+
+/// Round-trip UTC stamp shared by 3.18.7 skill and performance records.
+pub fn valid_utc(s: &str) -> bool {
+    let pattern = b"0000-00-00T00:00:00.0000000Z";
+    if s.len() != pattern.len() {
+        return false;
+    }
+    for (b, &token) in s.bytes().zip(pattern) {
+        if b != token && (token != b'0' || !b.is_ascii_digit()) {
+            return false;
+        }
+    }
+    let number = |part: &str| part.parse::<u32>().unwrap_or_default();
+    let year = number(&s[..4]);
+    let leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
+    let days = match number(&s[5..7]) {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        _ => return false,
+    };
+    year != 0
+        && (1..=days).contains(&number(&s[8..10]))
+        && number(&s[11..13]) < 24
+        && number(&s[14..16]) < 60
+        && number(&s[17..19]) < 60
+}
 
 const DOMAIN: &[u8] = b"PianinoStudio.NeonAssist.FixedLocal.v1";
 const _: () = assert!(DOMAIN.len() < 128);

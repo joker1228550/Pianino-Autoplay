@@ -321,6 +321,24 @@ fn open() -> Result<App, String> {
         100
     };
     let fixed = part.is_some() && args.next_if(|a| a == "--fixed").is_some();
+    let skill = if args.next_if(|a| a == "--skill-profile").is_some() {
+        use pianino_assist::fixed::Skill;
+        if !fixed || keyboard != keys::Mapping::Virtual {
+            return Err("Профиль 3.18.7 доступен только в фиксированном режиме Virtual Piano".into());
+        }
+        let path = args.next().ok_or("Укажите файл профиля навыков")?;
+        let file = File::open(path).map_err(|_| "Не удалось открыть профиль навыков")?;
+        if !file.metadata().is_ok_and(|m| m.is_file() && m.len() <= Skill::LIMIT as u64) {
+            return Err("Нужен файл профиля навыков до 128 КиБ".into());
+        }
+        let mut bytes = Vec::new();
+        file.take(Skill::LIMIT as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| "Не удалось прочитать профиль навыков")?;
+        Some(Skill::decode(&bytes)?)
+    } else {
+        None
+    };
     let quiet = part.is_some() && args.peek().is_some_and(|a| a == "--quiet");
     if quiet {
         args.next();
@@ -365,6 +383,7 @@ fn open() -> Result<App, String> {
         .transpose()?;
     if let Some(t) = &mut practice {
         t.sheet_clock = crate::virtual_score::sheet_clock(&book.project);
+        t.skill = skill;
         if fixed {
             t.fixed(keyboard, speed)?;
         }

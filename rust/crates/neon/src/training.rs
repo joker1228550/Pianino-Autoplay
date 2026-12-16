@@ -16,6 +16,7 @@ use pianino_preview::{
 pub struct Training {
     pub session: Session,
     pub layout: keys::Mapping,
+    pub skill: Option<pianino_assist::fixed::Skill>,
     pub sheet_clock: Option<Vec<(f64, f64)>>,
     pub held: Held,
     pub focused: bool,
@@ -57,6 +58,7 @@ impl Training {
         Ok(Self {
             session,
             layout: keys::Mapping::Studio,
+            skill: None,
             sheet_clock: None,
             held: Held::default(),
             focused: false,
@@ -215,7 +217,14 @@ impl Training {
             Phase::Playing if !player.accepts_input() => return Ok(()),
             Phase::Playing | Phase::Finished => {
                 if self.session.applied_offset_us().is_none() {
-                    self.session.stage_timing(self.timing.0, self.timing.1)?;
+                    if self.session.fixed_song()
+                        && self.layout == keys::Mapping::Virtual
+                        && let Some(skill) = &self.skill
+                    {
+                        self.session.stage_skill(skill.offset_ms())?;
+                    } else {
+                        self.session.stage_timing(self.timing.0, self.timing.1)?;
+                    }
                 }
                 self.session.set_paused(false);
                 self.through = self.through.max(keys::horizon(
@@ -363,7 +372,11 @@ impl Training {
                 } else {
                     ""
                 };
-                let mode = if s.fixed_song() { "Фикс. · " } else { "" };
+                let mode = match (s.fixed_song(), self.layout, self.skill.is_some()) {
+                    (true, keys::Mapping::Virtual, true) => "Фикс. · профиль 3.18.7 · ",
+                    (true, _, _) => "Фикс. · ",
+                    _ => "",
+                };
                 format!("{mode}{level}   /   {speed}%   /   Первая клавиша  {cue}{extra}")
             }
         }
@@ -387,8 +400,14 @@ impl Training {
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
         if layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
-            pianino_assist::fixed::conservative(&mut notes, self.session.ceiling() as i32, speed)
-                .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
+            let base = pianino_assist::fixed::Skill::default();
+            pianino_assist::fixed::with_skill(
+                &mut notes,
+                self.session.ceiling() as i32,
+                speed,
+                self.skill.as_ref().unwrap_or(&base),
+            )
+            .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
             self.session.restart_virtual(speed, &notes)?;
         } else {
             self.session.restart_fixed(speed)?;
@@ -442,7 +461,7 @@ impl Training {
         Ok(crate::session::attempts::ResultRow {
             notes,
             level: s.ceiling() as i32,
-            offset: s.applied_offset_us().ok_or("Нет времени исполнения")? as f64 / 1000.0,
+            offset: s.applied_offset_ms().ok_or("Нет времени исполнения")?,
             song: self.title.clone(),
             score: s.score(),
         })

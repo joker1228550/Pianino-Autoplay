@@ -73,14 +73,14 @@ impl Section {
 // indices in the same immutable original map, irrespective of playback speed.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Timing {
-    offset_us: i64,
+    offset_bits: u64,
     identity: u64,
 }
 impl Timing {
     // The score clock alone is corrected. Keep transport, scheduling,
     // event provenance and audio on their physical played-frame clock.
     fn score_ms(self, frame: u64) -> f64 {
-        millis(frame) - self.offset_us as f64 / 1_000.0
+        millis(frame) - f64::from_bits(self.offset_bits)
     }
 }
 
@@ -302,15 +302,33 @@ impl Session {
             return Err("Поправка выходит за пределы 250 мс");
         }
         self.pending = Timing {
-            offset_us,
+            offset_bits: (offset_us as f64 / 1000.0).to_bits(),
             identity,
+        };
+        Ok(())
+    }
+
+    /// Original skill files use fractional milliseconds. Do not quantize
+    /// before either scoring or constructing the fixed-local identity.
+    pub fn stage_skill(&mut self, offset_ms: f64) -> Result<(), &'static str> {
+        if !self.fixed_song() || !self.take.virtual_keys || !(-250.0..=250.0).contains(&offset_ms) {
+            return Err(INVALID);
+        }
+        self.pending = Timing {
+            offset_bits: offset_ms.to_bits(),
+            identity: 0,
         };
         Ok(())
     }
 
     /// None until the first observed playback frame.
     pub fn applied_offset_us(&self) -> Option<i64> {
-        self.take.timing.map(|t| t.offset_us)
+        self.applied_offset_ms()
+            .map(|ms| (ms * 1000.0).round() as i64)
+    }
+
+    pub fn applied_offset_ms(&self) -> Option<f64> {
+        self.take.timing.map(|t| f64::from_bits(t.offset_bits))
     }
 
     pub fn set_hints(&mut self, hints: bool) {

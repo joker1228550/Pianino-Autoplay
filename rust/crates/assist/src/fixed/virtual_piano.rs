@@ -1,11 +1,19 @@
-//! Original Virtual Piano fixed allocation with the uncalibrated 3.18.7
-//! profile. The adaptive planner and physical keyboard output are separate.
-use super::Assignment;
+//! Original Virtual Piano allocation for fixed local records.
+use super::{Assignment, Skill};
 use crate::Error;
 
-/// Input is ordered by prepared onset and ID, before tempo scaling.
-/// Apply the selected speed once and assign one owner per original voice.
+/// Preserve the original uncalibrated entry point.
 pub fn conservative(notes: &mut [Assignment], level: i32, speed: u8) -> Result<(), Error> {
+    with_skill(notes, level, speed, &Skill::default())
+}
+
+/// Ordered prepared voices, before scaling. No profile change during a take.
+pub fn with_skill(
+    notes: &mut [Assignment],
+    level: i32,
+    speed: u8,
+    skill: &Skill,
+) -> Result<(), Error> {
     let fraction: f64 = match level {
         0 => 0.30,
         1 => 0.50,
@@ -38,8 +46,9 @@ pub fn conservative(notes: &mut [Assignment], level: i32, speed: u8) -> Result<(
         return Err(Error::InvalidOrder);
     }
 
-    let cap = (3.0 * fraction).floor().max(1.0) as usize;
-    let repeat = 200.0 / fraction.max(0.5);
+    let cap = (skill.rate * fraction).floor().max(1.0) as usize;
+    let chord_cap = (f64::from(skill.chord) * fraction).floor().max(1.0) as usize;
+    let repeat = skill.gap / fraction.max(0.5);
     let mut weights = Vec::with_capacity(notes.len());
     let mut conflict = vec![false; notes.len()];
     let mut released = [0.0_f64; 128];
@@ -71,7 +80,8 @@ pub fn conservative(notes: &mut [Assignment], level: i32, speed: u8) -> Result<(
     let mut recent = std::collections::VecDeque::with_capacity(cap);
     let mut last = [f64::NEG_INFINITY; 128];
     let mut position: Option<i32> = None;
-    let mut held_until = 0.0;
+    let mut held: Vec<usize> = Vec::with_capacity(chord_cap);
+    let mut order: Vec<usize> = Vec::new();
     let mut first = 0;
     while first < notes.len() {
         let at = notes[first].start_ms;
@@ -82,28 +92,52 @@ pub fn conservative(notes: &mut [Assignment], level: i32, speed: u8) -> Result<(
         while recent.front().is_some_and(|&t| t <= at - 1012.0) {
             recent.pop_front();
         }
-        // The profile allows at most one held key. A linear maximum is
-        // equivalent to sorting the candidates and taking the first valid one.
-        if recent.len() < cap && held_until <= at {
-            let distance = |i: usize| position.map_or(0, |p| (p - notes[i].key_position).abs());
-            let best = (first..end)
-                .filter(|&i| {
-                    let n = &notes[i];
-                    !conflict[i] && distance(i) <= 8 && n.start_ms - last[n.key as usize] >= repeat
-                })
-                .min_by(|&a, &b| {
-                    weights[b]
-                        .total_cmp(&weights[a])
-                        .then_with(|| distance(a).cmp(&distance(b)))
-                        .then_with(|| notes[a].id.cmp(&notes[b].id))
-                });
-            if let Some(i) = best {
-                let n = &mut notes[i];
-                n.owner = 0;
+        held.retain(|&i| notes[i].start_ms + notes[i].duration_ms.max(1.0) > at);
+        // .NET evaluates all sort keys before accepting a member of the group.
+        // Only the first accepted key must be within travel of the prior group.
+        if recent.len() < cap && held.len() < chord_cap {
+            let previous = position;
+            let distance = |n: &Assignment| previous.map_or(0, |p| (p - n.key_position).abs());
+            let priority = |&a: &usize, &b: &usize| {
+                weights[b]
+                    .total_cmp(&weights[a])
+                    .then_with(|| distance(&notes[a]).cmp(&distance(&notes[b])))
+                    .then_with(|| notes[a].id.cmp(&notes[b].id))
+            };
+            order.clear();
+            let candidates = (first..end).filter(|&i| {
+                let n = &notes[i];
+                !conflict[i] && n.start_ms - last[n.key as usize] >= repeat
+            });
+            if chord_cap == 1 {
+                // Keep the common baseline case linear even for very dense files.
+                order.extend(
+                    candidates
+                        .filter(|&i| distance(&notes[i]) <= skill.travel)
+                        .min_by(priority),
+                );
+            } else {
+                order.extend(candidates);
+                order.sort_unstable_by(priority);
+            }
+            let mut accepted = false;
+            for &i in &order {
+                let n = &notes[i];
+                if (!accepted && distance(n) > skill.travel)
+                    || n.start_ms - last[n.key as usize] < repeat
+                    || !skill.covers(n, notes, &held)
+                {
+                    continue;
+                }
                 last[n.key as usize] = n.start_ms;
                 position = Some(n.key_position);
-                held_until = n.start_ms + n.duration_ms.max(1.0);
+                notes[i].owner = 0;
+                held.push(i);
                 recent.push_back(at);
+                accepted = true;
+                if recent.len() >= cap || held.len() >= chord_cap {
+                    break;
+                }
             }
         }
         first = end;

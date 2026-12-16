@@ -1,0 +1,252 @@
+//! Read only the local 3.18.7 Virtual Piano skill record.
+//! Nothing here can grant a combination that was not tested together.
+use super::{Assignment, valid_utc};
+use pianino_midi::legacy::JsonReader;
+
+const BAD: &str = "Повреждён профиль навыков 3.18.7";
+const LAYOUT: &str = "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm";
+const FIELDS: &[&str] = &[
+    "Schema",
+    "Layout",
+    "TestedUtc",
+    "NotesPerSecond",
+    "RepeatGapMs",
+    "MaxTravel",
+    "ChordKeys",
+    "TimingOffsetMs",
+    "TimingSpreadMs",
+    "Correct",
+    "Total",
+    "Wrong",
+    "VerifiedChords",
+];
+
+#[derive(Debug)]
+pub struct Skill {
+    pub(super) rate: f64,
+    pub(super) gap: f64,
+    pub(super) travel: i32,
+    pub(super) chord: u32,
+    offset: f64,
+    verified: Vec<(i32, u128)>,
+}
+
+impl Default for Skill {
+    fn default() -> Self {
+        Self {
+            rate: 3.0,
+            gap: 200.0,
+            travel: 8,
+            chord: 1,
+            offset: 0.0,
+            verified: Vec::new(),
+        }
+    }
+}
+
+fn signature(s: &str) -> Result<(i32, u128), &'static str> {
+    let (mode, keys) = s.split_once(':').ok_or(BAD)?;
+    if s.len() > 64 || !matches!(mode, "0" | "1") {
+        return Err(BAD);
+    }
+    let mut mask = 0u128;
+    let mut last = 0;
+    for token in keys.split(',') {
+        let key = token.parse::<u8>().map_err(|_| BAD)?;
+        if !(key.is_ascii_digit() || key.is_ascii_uppercase())
+            || key <= last
+            || token.len() != 2
+        {
+            return Err(BAD);
+        }
+        last = key;
+        mask |= 1u128 << key;
+    }
+    if !(2..=5).contains(&mask.count_ones()) {
+        return Err(BAD);
+    }
+    Ok((i32::from(mode == "1"), mask))
+}
+
+fn count(r: &mut JsonReader<'_>) -> Result<u32, &'static str> {
+    r.number()?.parse().map_err(|_| BAD)
+}
+
+impl Skill {
+    pub const LIMIT: usize = 128 * 1024;
+
+    pub fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
+        if bytes.len() > Self::LIMIT {
+            return Err(BAD);
+        }
+        let text = std::str::from_utf8(bytes).map_err(|_| BAD)?;
+        let mut r = JsonReader::new(text.strip_prefix('\u{feff}').unwrap_or(text));
+        let mut profile = Self::default();
+        let (mut correct, mut total) = (0, 0);
+        r.object(FIELDS, |r, field| {
+            match field {
+                "Schema" if count(r)? == 1 => {}
+                "Layout" => {
+                    if r.string()? != LAYOUT {
+                        return Err("Профиль навыков от другой раскладки");
+                    }
+                }
+                "TestedUtc" if valid_utc(&r.string()?) => {}
+                "NotesPerSecond" => profile.rate = r.real()?,
+                "RepeatGapMs" => profile.gap = r.real()?,
+                "MaxTravel" => profile.travel = r.number()?.parse().map_err(|_| BAD)?,
+                "ChordKeys" => profile.chord = count(r)?,
+                "TimingOffsetMs" => profile.offset = r.real()?,
+                "TimingSpreadMs" if (0.0..=100.0).contains(&r.real()?) => {}
+                "Correct" => correct = count(r)?,
+                "Total" => total = count(r)?,
+                "Wrong" if count(r)? <= 10000 => {}
+                "VerifiedChords" => r.array(|r| {
+                    if profile.verified.len() == 256 {
+                        return Err(BAD);
+                    }
+                    profile.verified.push(signature(&r.string()?)?);
+                    Ok(())
+                })?,
+                _ => return Err(BAD),
+            }
+            Ok(())
+        })?;
+        r.finish()?;
+        let largest = profile
+            .verified
+            .iter()
+            .map(|(_, k)| k.count_ones())
+            .max()
+            .unwrap_or(1);
+        if !(1.0..=12.0).contains(&profile.rate)
+            || !(70.0..=1000.0).contains(&profile.gap)
+            || !(1..=60).contains(&profile.travel)
+            || !(-250.0..=250.0).contains(&profile.offset)
+            || !(12..=total).contains(&correct)
+            || total > 256
+            || profile.chord != largest
+        {
+            return Err(BAD);
+        }
+        Ok(profile)
+    }
+
+    pub fn offset_ms(&self) -> f64 {
+        self.offset
+    }
+
+    pub(super) fn covers(&self, n: &Assignment, notes: &[Assignment], held: &[usize]) -> bool {
+        if held.is_empty() {
+            return true;
+        }
+        let mut mask = 1u128 << n.key;
+        for &i in held {
+            let other = &notes[i];
+            let bit = 1u128 << other.key;
+            if other.modifier != n.modifier || mask & bit != 0 {
+                return false;
+            }
+            mask |= bit;
+        }
+        self.verified
+            .iter()
+            .any(|&(mode, keys)| mode == n.modifier && keys & mask == mask)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixed::with_skill;
+
+    const EXAMPLE: &str = r#"{
+        "Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+        "TestedUtc":"2026-12-16T01:00:00.1234567Z","NotesPerSecond":8,
+        "RepeatGapMs":120,"MaxTravel":1,"ChordKeys":3,
+        "TimingOffsetMs":-12.3456789,"TimingSpreadMs":14,"Correct":37,
+        "Total":45,"Wrong":2,"VerifiedChords":["0:56,84,89","0:57,84"]
+    }"#;
+
+    #[test]
+    fn reject_bad_identity_limits_and_ambiguous_documents() {
+        let skill = Skill::decode(EXAMPLE.as_bytes()).unwrap();
+        assert_eq!(skill.offset_ms(), -12.3456789);
+        for (before, after) in [
+            ("piano61-v1", "studio"),
+            ("2026-12-16", "2026-02-29"),
+            ("01:00:00", "24:00:00"),
+            ("\"Schema\":1", "\"Schema\":2"),
+            ("\"Correct\":37", "\"Correct\":11"),
+            ("\"Correct\":37", "\"Correct\":46"),
+            ("\"Total\":45", "\"Total\":257"),
+            ("\"Wrong\":2", "\"Wrong\":-1"),
+            ("\"Wrong\":2", "\"Wrong\":2,\"Wrong\":2"),
+            ("\"ChordKeys\":3", "\"ChordKeys\":2"),
+            ("-12.3456789", "250.0001"),
+            ("\"MaxTravel\":1", "\"MaxTravel\":0"),
+            ("\"TimingSpreadMs\":14", "\"TimingSpreadMs\":101"),
+            ("\"NotesPerSecond\":8", "\"NotesPerSecond\":13"),
+            ("\"RepeatGapMs\":120", "\"RepeatGapMs\":69"),
+            ("0:56,84,89", "0:56,84,84"),
+            ("0:56,84,89", "0:84,56,89"),
+            ("0:56,84,89", "0:56,60,89"),
+            ("0:56,84,89", "0:56,084,89"),
+            ("0:56,84,89", "2:56,84,89"),
+        ] {
+            let bad = EXAMPLE.replace(before, after);
+            assert_ne!(bad, EXAMPLE);
+            assert!(Skill::decode(bad.as_bytes()).is_err(), "{before}");
+        }
+        let full = format!("{EXAMPLE:width$}", width = Skill::LIMIT);
+        assert!(Skill::decode(full.as_bytes()).is_ok());
+        assert!(Skill::decode(format!("{full} ").as_bytes()).is_err());
+        let excess = EXAMPLE.replace("0:57,84", &vec!["0:57,84"; 256].join("\",\""));
+        assert!(Skill::decode(excess.as_bytes()).is_err());
+    }
+
+    fn note(id: i64, pitch: i32, key: i32, key_position: i32, start_ms: f64) -> Assignment {
+        Assignment {
+            id,
+            pitch,
+            key,
+            key_position,
+            start_ms,
+            duration_ms: 100.0,
+            owner: 1,
+            auto_supported: true,
+            modifier: 0,
+        }
+    }
+
+    #[test]
+    fn require_a_single_tested_superset_and_enforce_modifier() {
+        let skill = Skill::decode(EXAMPLE.as_bytes()).unwrap();
+        let pair = [note(1, 48, 56, 7, 0.0), note(2, 60, 84, 14, 0.0)];
+        let mut notes = pair;
+        with_skill(&mut notes, 4, 100, &skill).unwrap();
+        assert_eq!(notes.map(|n| n.owner), [0, 0]);
+        let mut black = pair;
+        for n in &mut black {
+            n.modifier = 1;
+            n.pitch += 1;
+        }
+        with_skill(&mut black, 4, 100, &skill).unwrap();
+        assert_eq!(black.map(|n| n.owner), [1, 0]);
+        let mut mixed = [pair[0], pair[1], note(3, 50, 57, 8, 0.0)];
+        with_skill(&mut mixed, 4, 100, &skill).unwrap();
+        assert_eq!(mixed.map(|n| n.owner), [1, 0, 0]);
+    }
+
+    #[test]
+    fn travel_does_not_reconsider_an_earlier_rejected_candidate() {
+        let skill = Skill::decode(EXAMPLE.as_bytes()).unwrap();
+        let mut notes = [
+            note(1, 48, 56, 7, 0.0),
+            note(2, 48, 56, 7, 1100.0),
+            note(3, 60, 84, 14, 1100.0),
+        ];
+        with_skill(&mut notes, 4, 100, &skill).unwrap();
+        assert_eq!(notes.map(|n| n.owner), [0, 0, 1]);
+    }
+}

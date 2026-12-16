@@ -72,7 +72,11 @@ mod tests {
             let mut notes = voices(project.song(), clock.as_deref()).unwrap();
             conservative(&mut notes, 1, speed).unwrap();
             let mut run = Session::new(project.song(), "easy", speed).unwrap();
+            assert!(run.stage_skill(5.0).is_err());
             run.restart_virtual(speed, &notes).unwrap();
+            run.stage_timing(40_000, 1).unwrap();
+            run.stage_skill(-12.3456789).unwrap();
+            assert!(run.stage_skill(f64::NAN).is_err());
             let mask: Vec<_> = notes.iter().map(|n| n.owner == 0).collect();
             assert_eq!(run.assigned(), mask);
             assert_eq!(run.total(), mask.iter().filter(|&&v| v).count());
@@ -80,6 +84,9 @@ mod tests {
             assert!(run.restart_virtual(speed, &notes[1..]).is_err());
             assert_eq!(run.assigned(), mask);
             run.advance(0, 0).unwrap();
+            run.stage_timing(99_000, 2).unwrap();
+            assert_eq!(run.applied_offset_ms(), Some(-12.3456789));
+            assert_eq!(run.applied_offset_us(), Some(-12346));
             run.advance(2_000_000, 2_000_000).unwrap();
             run.finish().unwrap();
             assert_eq!(run.score().results.miss as usize, run.total());
