@@ -1,0 +1,72 @@
+name: Pianino Neon saved and transferred profile choice
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/scripts/select_skill_window.py'
+      - '.github/workflows/pianino-profile-choice.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exercise:
+    outputs:
+      checksums: ${{ steps.hashes.outputs.checksums }}
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse the exact tested Portable ZIP
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49702320956
+          name: windows-piano-proof-49702320956-1
+          path: ${{ runner.temp }}/slots/candidate
+      - name: Build the chooser in the current source tree
+        working-directory: rust
+        run: cargo build --frozen -p pianino-neon --bin pianino-neon --bin pianino-profile
+      - name: Verify native open, cancel, profile recovery and edited songs
+        run: python -B .github/scripts/select_skill_window.py "$env:RUNNER_TEMP/slots/candidate" c50c3de4c71539b6e2c90963080785da7765088947af87ac8bf76b56a16ecf3a 975de2d299f4d5c14f44a66f18b13995c8b44950 rust/target/debug
+      - name: Record the original three PNG checksums
+        id: hashes
+        shell: bash
+        run: |
+          cd selection-frames
+          sha256sum -b active.png baseline.png imported.png > hashes.txt
+          echo "checksums=$(base64 -w 0 hashes.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: selection-frames-${{ github.run_id }}
+          path: selection-frames/*.png
+          retention-days: 7
+
+  delivery:
+    needs: exercise
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: selection-frames-${{ github.run_id }}
+          path: restored-frames
+      - name: Compare every downloaded PNG with its Windows original
+        working-directory: restored-frames
+        env:
+          CHECKSUMS: ${{ needs.exercise.outputs.checksums }}
+        run: |
+          test "$(find . -type f | wc -l)" -eq 3
+          printf '%s' "$CHECKSUMS" | base64 -d | sha256sum --check --strict -
+          echo 'FRAME_DELIVERY_PASS 3'
