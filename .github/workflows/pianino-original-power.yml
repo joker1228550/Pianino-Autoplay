@@ -1,0 +1,52 @@
+name: Grouper first original window and FFT controls on two systems
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-original-power.yml'
+      - '.github/scripts/original_power.py'
+      - '.github/scripts/original_power.rs'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - name: Recover the previously verified window hashes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49735785476
+          name: demix-${{ matrix.os }}-1
+          path: ${{ runner.temp }}/prior-power
+      - name: Reproduce pinned excerpts without weights and check against the stored first window
+        run: |
+          python -m venv "$RUNNER_TEMP/tick-venv"
+          py="$RUNNER_TEMP/tick-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          "$py" -B .github/scripts/original_power.py
