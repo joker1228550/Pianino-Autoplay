@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/pianino-chart-compatibility.yml'
       - '.github/scripts/ChartComparison.cs'
+      - '.github/scripts/ChartProbe.rs'
       - '.github/scripts/compare_charts.py'
   workflow_dispatch:
 permissions:
@@ -45,6 +46,16 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '11.0.100'
+      - name: Compile the unchanged Rust modules for all five levels
+        shell: pwsh
+        run: |
+          $examples = New-Item -ItemType Directory -Force -Path rust/crates/neon/examples
+          Copy-Item -LiteralPath .github/scripts/ChartProbe.rs -Destination (Join-Path $examples.FullName 'chart_probe.rs')
+          Push-Location rust
+          try {
+            cargo build --frozen -p pianino-neon --example chart_probe
+            if ($LASTEXITCODE) { throw 'Cannot build isolated Rust probe' }
+          } finally { Pop-Location }
       - name: Run original document preparation, playback timeline and fixed assignment
         shell: pwsh
         run: |
@@ -60,5 +71,5 @@ jobs:
             if ($LASTEXITCODE) { throw 'Cannot compile reference' }
           } finally { Pop-Location }
           $exe = Join-Path $app 'bin/Release/net48/Tower Unite Instrument Autoplayer.exe'
-          python -B .github/scripts/compare_charts.py $exe "$env:RUNNER_TEMP/slots/candidate" 9e232ca01be7b45f669cbcd68a9d81b542495ec475784bcbed4bfbb40941e516 9fb3f3c7f69ced371b386d17d594b6ea96cdac30
+          python -B .github/scripts/compare_charts.py $exe rust/target/debug/examples/chart_probe.exe "$env:RUNNER_TEMP/slots/candidate" 9e232ca01be7b45f669cbcd68a9d81b542495ec475784bcbed4bfbb40941e516 9fb3f3c7f69ced371b386d17d594b6ea96cdac30
           if ($LASTEXITCODE) { throw 'Legacy and Rust comparison failed' }

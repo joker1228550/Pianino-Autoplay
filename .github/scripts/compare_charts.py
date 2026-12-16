@@ -95,7 +95,7 @@ def verify(exe, profile, path, expected):
             check(row["Miss"]==users and row["Score"]==0, "unplayed attack miscounted")
 
 
-def exercise(work, legacy, package, sha, source):
+def exercise(work, legacy, probe, package, sha, source):
     paths = [Path("rust/progress/M1-legacy31/fixtures/timed.autoplay").resolve(),
              Path("rust/fixtures/t05-dusk.autoplay").resolve()]
     for ppq, gap in [(100, 190), (96, 143), (64, 95)]:
@@ -120,6 +120,13 @@ def exercise(work, legacy, package, sha, source):
             check(0 < int(users) < int(count), "two owners required")
             expected[name, int(speed)] = (identity, int(count), int(users))
     check(len(expected) == 4 * len(paths), "incomplete matrix")
+    levels = [line for line in rows.splitlines() if line.startswith("LEVEL ")]
+    actual = subprocess.check_output([probe, *paths], timeout=45, cwd=work).decode("ascii").splitlines()
+    check(len(levels)==120 and len({tuple(v.split()[1:4]) for v in levels})==120,
+          "reference combinations incomplete")
+    for reference, rust in zip(levels, actual, strict=True):
+        check(reference == rust, f"different chart {reference} vs {rust}")
+    print("LEVEL_MATRIX_PASS", len(actual), "full planners on five levels and four speeds", flush=True)
     folder = work / "Portable"
     stage(package, folder, sha, source)
     for path in paths:
@@ -130,4 +137,4 @@ def exercise(work, legacy, package, sha, source):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        exercise(Path(tmp), Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), *sys.argv[3:])
+        exercise(Path(tmp), *(Path(x).resolve() for x in sys.argv[1:4]), *sys.argv[4:])

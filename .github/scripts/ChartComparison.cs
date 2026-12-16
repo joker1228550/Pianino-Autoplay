@@ -33,6 +33,15 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 foreach (var speed in new[] {100,85,70,50})
                 {
                     var notes = PerformanceTrainingTempo3187.Scale(analysis.Notes, speed, token);
+                    for (int level=0; level<5; level++)
+                    {
+                        var plan = PerformancePlanner3187.Plan(notes, profile, (PerformanceLevel3187)level, token);
+                        int played = plan.Count(a=>a.Owner==NoteOwner3187.User);
+                        string key = played==0 || played==plan.Length ? "EXCLUDED"
+                            : PerformanceChartIdentity3187.Create(plan,level,0).Hash;
+                        Console.WriteLine("LEVEL {0} {1} {2} {3} {4} {5}", Path.GetFileName(path),
+                            speed, level, key, played, plan.Length-played);
+                    }
                     var chart = PerformancePlanner3187.Plan(notes, profile, PerformanceLevel3187.Easy, token);
                     var hash = PerformanceChartIdentity3187.Create(chart,1,0).Hash;
                     Console.WriteLine("REF_CHART {0} {1} {2} {3} {4}", Path.GetFileName(path), speed,
