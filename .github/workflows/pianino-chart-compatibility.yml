@@ -35,8 +35,8 @@ jobs:
           python -B rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
           if ($LASTEXITCODE) { throw 'Wrong source' }
           $app = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
-          Get-ChildItem -LiteralPath "$app/Core" -File -Filter '*.cs' | Select-String -Pattern 'static .*(ConvertMidiFile|FromMidi|ImportMidi|ReadMidiFile|LoadMidi)|class MidiImportResult' | ForEach-Object { Write-Host $_.Filename $_.Line.Trim() }
-          Get-ChildItem -LiteralPath "$app/GUI" -File -Filter '*.cs' | Select-String -Pattern 'MidiImporter\.|ConvertMidiFile\(' | Select-Object -First 8 | ForEach-Object { Write-Host $_.Filename $_.Line.Trim() }
+          Select-String -LiteralPath "$app/Core/MidiImporter.cs" -Pattern 'class MidiImportResult|static MidiImportResult ConvertMidiFile' -Context 0,26 | ForEach-Object { Write-Host $_.ToString() }
+          Select-String -LiteralPath "$app/GUI/GraphicalUserInterface.cs" -Pattern 'MidiImporter\.ConvertMidiFile' -Context 0,32 | ForEach-Object { Write-Host $_.ToString() }
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '11.0.100'
@@ -47,7 +47,11 @@ jobs:
           Copy-Item -LiteralPath .github/scripts/ChartComparison.cs -Destination $app
           Push-Location -LiteralPath $app
           try {
-            dotnet build 'Tower Unite Instrument Autoplayer.csproj' -c Release -p:StartupObject=Tower_Unite_Instrument_Autoplayer.Core.ChartComparison -p:OutputType=Exe -v:q
+            $project = 'Tower Unite Instrument Autoplayer.csproj'
+            $source = Get-Content -LiteralPath $project -Raw
+            if (!$source.Contains('<OutputType>WinExe</OutputType>')) { throw 'Wrong application project' }
+            $source.Replace('<OutputType>WinExe</OutputType>', '<OutputType>Exe</OutputType><StartupObject>Tower_Unite_Instrument_Autoplayer.Core.ChartComparison</StartupObject>') | Set-Content -LiteralPath $project -Encoding utf8
+            dotnet build $project -c Release -v:q
             if ($LASTEXITCODE) { throw 'Cannot compile reference' }
           } finally { Pop-Location }
           $exe = Join-Path $app 'bin/Release/net48/Tower Unite Instrument Autoplayer.exe'
