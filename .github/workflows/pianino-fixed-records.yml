@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/pianino-fixed-records.yml'
       - '.github/scripts/fixed_records.py'
+      - '.github/scripts/fixed_virtual.py'
       - '.github/scripts/FixedRecords.cs'
       - '.github/scripts/FixedSessions.cs'
       - '.github/scripts/fixed_sessions.py'
@@ -43,11 +44,4 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Pinned source recovery failed' }
           python -B rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
           if ($LASTEXITCODE -ne 0) { throw 'Source mismatch' }
-          $source = Get-ChildItem "$root/CandidateA" -Filter *.cs -File -Recurse
-          foreach ($file in $source) {
-            $code = [IO.File]::ReadAllText($file.FullName)
-            if ($code -match 'class (PianoKeyboardLayout|PlaybackTimeline|PlaybackVoice)\b') {
-              Write-Host "CHART_SOURCE $($file.Name)"
-              $code -split "\r?\n" | Where-Object { $_ -match 'WhiteKeys|LowestMidiNote|GetMidiNote|HasBlackKeyAfter|\bId\b|voiceId|new PlaybackVoice|\.Voices.Add|long id|int id|nextId|\.OrderBy\(' } | Select-Object -First 60
-            }
-          }
+          python -B .github/scripts/fixed_virtual.py "$root/CandidateA"
