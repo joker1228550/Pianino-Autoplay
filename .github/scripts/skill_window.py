@@ -213,10 +213,27 @@ def exercise(work, output, package, sha, source, debug=None):
         app.wait(lambda:app.phase()=="Finished" and len(read(history)[1]["Recent"])==2,"replay")
     last = read(history)[1]
     check(last["Recent"][0]["Chart"]==first["Chart"] and len(last["Records"])==1,"different key")
+    # The same saved exercise is available through the UI without CLI preload.
+    os.environ["PIANINO_SKILL_INPUT"]=str(saved)
+    with Window(exe,profile,song,100) as app:
+        app.wait(app.locate,"restart without arguments")
+        app.message(app.hwnd,7)
+        check(app.metric(404)==-1,"silently activated")
+        app.open_test()
+        app.tap(0x25)
+        check(app.metric(400)==5 and app.metric(404)==-1,"activated before consent")
+        app.primary()
+        check(app.metric(400)==0 and app.metric(404)==offset,"selected different offset")
+        app.tap(0x71)
+        app.wait(lambda:app.phase()=="Finished" and len(read(history)[1]["Recent"])==3,"third attempt")
+    last = read(history)[1]
+    check({row["Chart"] for row in last["Recent"]}=={first["Chart"]} and
+          len(last["Records"])==1,"selection changed ranking")
+    print("SAVED_SELECTION_PASS same chart, three attempts and one best")
     check(song.read_bytes()==notes and saved.read_bytes()==content and old.read_bytes()==before,
           "input changed")
     print("NEON_SKILL_PASS",json.dumps(dict(mode="debug" if debug else "zip",profile=doc,
-          chart=first["Chart"],saved_attempts=2,records=1,physical_keyboard_verified=False)),flush=True)
+          chart=first["Chart"],saved_attempts=3,records=1,physical_keyboard_verified=False)),flush=True)
 
 
 if __name__=="__main__":

@@ -63,6 +63,22 @@ def finish(app,history,count):
     return read(history)[1]
 
 
+def panels(app, work):
+    from portable_practice import pressure
+    os.environ["PN_TIMING_DIR"]=str(work)
+    for key, page, label in [(None,1,"skill_ready"),(0x25,5,"skill_file"),(0x27,6,"skill_reset")]:
+        def enter():
+            app.open_test()
+            if key:
+                app.tap(key)
+            check_state(app,page,20125)
+        def cancel():
+            app.tap(27)
+            check_state(app,0,20125)
+        pressure(app,label,50,enter,cancel)
+    os.environ.pop("PN_TIMING_DIR")
+
+
 def exercise(work, package, sha, source, debug=None):
     folder = work/"staged"
     stage(package,folder,sha,source)
@@ -122,6 +138,9 @@ def exercise(work, package, sha, source, debug=None):
         check(resize(app.hwnd,None,0,0,880,554,0x16),"resize")
         app.open_test()
         print("SELECT_FRAME",json.dumps(app.capture(frames/"active.png")),flush=True)
+        app.tap(27)
+        panels(app,work)
+        app.open_test()
         button(app,290)
         check_state(app,5,20125)
         app.tap(27)
