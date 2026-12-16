@@ -8,13 +8,26 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
 {
     internal static class ChartComparison
     {
+        static SongDocument Load(string path)
+        {
+            if (Path.GetExtension(path) != ".mid") return SongDocumentCodec.Load(path);
+            var midi = MidiImporter.ConvertMidiFile(path, new System.Collections.Generic.List<int> {0});
+            return new SongDocument {
+                Notes = midi.ConvertedNotation, NormalDelayMs = midi.SuggestedNormalDelayMs,
+                TimingReferenceNormalMs = midi.SuggestedNormalDelayMs,
+                FastDelayMs = midi.SuggestedFastDelayMs, TimedNotes = midi.TimedNotes,
+                DurationMs = midi.DurationMs, MidiEvents = midi.MidiEvents,
+                MusicWorkspace = midi.MusicWorkspace, KeyboardOctaveOffset = midi.KeyboardOctaveOffset
+            };
+        }
+
         static void Main(string[] args)
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             foreach (var path in args)
             {
                 var token = CancellationToken.None;
-                var song = SongDocumentCodec.Load(path);
+                var song = Load(path);
                 var analysis = PerformanceSongAnalysis3187.Build(song, 1, token);
                 var profile = PerformanceProfile3187.Conservative();
                 foreach (var speed in new[] {100,85,70,50})

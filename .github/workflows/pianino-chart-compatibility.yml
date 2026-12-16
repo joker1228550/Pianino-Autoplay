@@ -35,8 +35,6 @@ jobs:
           python -B rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
           if ($LASTEXITCODE) { throw 'Wrong source' }
           $app = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
-          Select-String -LiteralPath "$app/Core/MidiImporter.cs" -Pattern 'class MidiImportResult|static MidiImportResult ConvertMidiFile' -Context 0,26 | ForEach-Object { Write-Host $_.ToString() }
-          Select-String -LiteralPath "$app/GUI/GraphicalUserInterface.cs" -Pattern 'MidiImporter\.ConvertMidiFile' -Context 0,32 | ForEach-Object { Write-Host $_.ToString() }
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '11.0.100'
@@ -55,5 +53,5 @@ jobs:
             if ($LASTEXITCODE) { throw 'Cannot compile reference' }
           } finally { Pop-Location }
           $exe = Join-Path $app 'bin/Release/net48/Tower Unite Instrument Autoplayer.exe'
-          & $exe rust/progress/M1-legacy31/fixtures/timed.autoplay rust/fixtures/t05-dusk.autoplay
+          python -B .github/scripts/compare_charts.py $exe
           if ($LASTEXITCODE) { throw 'Reference failed' }
