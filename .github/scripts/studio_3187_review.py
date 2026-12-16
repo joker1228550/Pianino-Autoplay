@@ -502,6 +502,36 @@ def verify_corpus(c, root=None):
             "Changed scratch-host measurements")
 
 
+def route_evidence(corpus, root):
+    """Identify reusable route archives by their complete canonical digest."""
+    from dettato_routes import review
+    receipts, ticks, result = [], [], {}
+    for side in OS:
+        folder = root/side/"prior"
+        for name in ("routes.json", "tick-risk.json"):
+            require(digest(folder/name) == probe.CONTROL["sha256"][side+"/"+name],
+                    "Unexpected original route archive")
+        receipts.append(read(folder/"routes.json"))
+        ticks.append(read(folder/"tick-risk.json"))
+    prior = review(*receipts, *ticks)
+    for case in prior["cases"]:
+        name = case["case"]
+        if name not in corpus["linux"]:
+            continue
+        same = {}
+        for side, source in zip(OS, receipts, strict=True):
+            encoded = json.dumps(source["cases"][name], sort_keys=True,
+                                 separators=(",",":"), allow_nan=False).encode()
+            key = hashlib.sha256(encoded).hexdigest()
+            same[side] = [host for host in OS if corpus[host][name]["routes"] == key]
+        controls = [{k:v for k,v in segment.items() if not k.startswith("groups_")}
+                    for segment in case["segments"]]
+        result[name] = dict(prior_matches_scratch=same, original_comparison=controls)
+        print("PRIOR_ROUTE",name,json.dumps(result[name], separators=(",",":")))
+    require(set(result) == set(corpus["linux"]), "Missing original routes")
+    return result
+
+
 def reject_changes(validator, source, changes):
     validator(source)
     for path, value in changes:
@@ -534,6 +564,7 @@ if __name__ == "__main__":
     ])
     if len(sys.argv) > 1:
         verify_corpus(corpus, Path(sys.argv[1]))
+        route_evidence(corpus, Path(sys.argv[1]))
     print("CORPUS_REVIEW_PASS 12 negative controls, historical mismatch preserved")
     common = read(COMMON)
     reject_changes(verify, report, [
