@@ -43,6 +43,33 @@ def midi(ppq, gap):
             + len(track).to_bytes(4,"big") + track)
 
 
+def two_tracks(ppq, next_tempo):
+    """SMF 1. A held bass crosses the tempo change on track 0, melody on channel 2."""
+    def track(events):
+        data = bytearray()
+        previous = 0
+        for tick, event in events:
+            delta = tick - previous
+            check(0 <= delta < 16384, "delta")
+            if delta >= 128:
+                data.append(128 | (delta >> 7))
+            data.append(delta & 127)
+            data.extend(event)
+            previous = tick
+        return b"MTrk" + len(data).to_bytes(4, "big") + data
+
+    p = ppq
+    tempo = [255, 81, 3]
+    bass = [(0, tempo + list((500000).to_bytes(3, "big"))),
+            (p, [144, 48, 76]), (p+p//3, tempo + list(next_tempo.to_bytes(3, "big"))),
+            (p+p//2, [128, 48, 0]), (4*p, [144, 50, 74]), (4*p+p//5, [128, 50, 0]),
+            (5*p, [255, 47, 0])]
+    lead = [(p, [145, 60, 92]), (p+p//4, [129, 60, 0]),
+            (4*p, [145, 62, 83]), (4*p+p//3, [129, 62, 0]), (5*p, [255, 47, 0])]
+    return (bytes.fromhex("4d5468640000000600010002") + p.to_bytes(2, "big")
+            + track(bass) + track(lead))
+
+
 def play_shifted(app):
     """Hit T, Shift+T, T on the actual 100 PPQ chart. Release Shift first."""
     app.wait(lambda: app.phase() == "Playing", "input clock")
@@ -110,6 +137,10 @@ def exercise(work, legacy, probe, package, sha, source):
     repeated.write_bytes(bytes.fromhex("4d546864000000060000000100644d54726b")
                          + len(track).to_bytes(4, "big") + track)
     paths.append(repeated)
+    for ppq, tempo in [(120, 600000), (97, 428571)]:
+        duet = work / f"duet-{ppq}.mid"
+        duet.write_bytes(two_tracks(ppq, tempo))
+        paths.append(duet)
     original = {p: digest(p.read_bytes()) for p in paths}
     rows = subprocess.check_output([legacy, *paths], timeout=45, cwd=work).decode("ascii")
     print(rows, flush=True)
@@ -122,16 +153,18 @@ def exercise(work, legacy, probe, package, sha, source):
     check(len(expected) == 4 * len(paths), "incomplete matrix")
     levels = [line for line in rows.splitlines() if line.startswith("LEVEL ")]
     actual = subprocess.check_output([probe, *paths], timeout=45, cwd=work).decode("ascii").splitlines()
-    check(len(levels)==120 and len({tuple(v.split()[1:4]) for v in levels})==120,
+    check(len(levels)==160 and len({tuple(v.split()[1:4]) for v in levels})==160,
           "reference combinations incomplete")
-    for reference, rust in zip(levels, actual, strict=True):
-        check(reference == rust, f"different chart {reference} vs {rust}")
+    differences = [(a,b) for a,b in zip(levels, actual, strict=True) if a != b]
+    for a,b in differences[:8]:
+        print("CHART_DIFF", a, b, flush=True)
+    check(not differences, f"disagreements: {len(differences)}")
     print("LEVEL_MATRIX_PASS", len(actual), "full planners on five levels and four speeds", flush=True)
     folder = work / "Portable"
     stage(package, folder, sha, source)
     for path in paths:
         verify(folder/"Pianino_Studio.exe", work/path.stem, path, expected)
-    print("CHART_MATRIX_PASS", len(paths), len(expected), "two formats, fixed owners, live Shift")
+    print("CHART_MATRIX_PASS", len(paths), len(expected), "legacy sheets and MIDI formats 0 and 1, live Shift")
     check(all(digest(p.read_bytes()) == original[p] for p in paths), "source changed")
 
 

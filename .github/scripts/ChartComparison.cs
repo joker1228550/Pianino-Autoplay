@@ -11,7 +11,9 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         static SongDocument Load(string path)
         {
             if (Path.GetExtension(path) != ".mid") return SongDocumentCodec.Load(path);
-            var midi = MidiImporter.ConvertMidiFile(path, new System.Collections.Generic.List<int> {0});
+            var tracks = new System.Collections.Generic.List<int> {0};
+            if (Path.GetFileName(path).StartsWith("duet-", StringComparison.Ordinal)) tracks.Add(1);
+            var midi = MidiImporter.ConvertMidiFile(path, tracks);
             return new SongDocument {
                 Notes = midi.ConvertedNotation, NormalDelayMs = midi.SuggestedNormalDelayMs,
                 TimingReferenceNormalMs = midi.SuggestedNormalDelayMs,
