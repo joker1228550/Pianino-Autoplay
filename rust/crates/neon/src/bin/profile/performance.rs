@@ -4,7 +4,7 @@
 use super::{
     State, checked_path,
     destination::{Directory, Files},
-    hex, probe, sha256, state, verify,
+    probe, state, verify,
 };
 #[cfg(test)]
 use crate::session::attempts::format::snapshot;
@@ -159,7 +159,7 @@ mod tests {
     );
 
     fn envelope(s: &str) -> String {
-        let digest = hex(&sha256(s.as_bytes()));
+        let digest = super::super::hex(&super::super::sha256(s.as_bytes()));
         let quoted = s.replace('\\', "\\\\").replace('"', "\\\"");
         format!(r#"{{"Version":1,"Snapshot":"{quoted}","Sha256":"{digest}"}}"#)
     }

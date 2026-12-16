@@ -5,6 +5,7 @@ on:
     branches: [implementation/neon-studio-20261207]
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
+      - ".github/scripts/portable_ranked.py"
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
       - "rust/baseline/tools/library_*.ps1"
@@ -156,6 +157,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Portable package verification failed" }
           python -B rust/baseline/tools/portable_stock.py "$root/playlist.zip" "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/profile-corpus.json" $env:GITHUB_SHA "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Offline stock import failed" }
+      - name: Exercise the fixed and adaptive modes in the exact extracted ZIP
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B .github/scripts/portable_ranked.py "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/ranked"
       - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

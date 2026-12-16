@@ -709,6 +709,7 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
 
 enum Setup {
     Play,
+    SwitchMode,
     Speed(u8),
     Accept,
 }
@@ -719,6 +720,8 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
         return true;
     };
     let result = match setup {
+        Setup::SwitchMode if t.session.fixed_song() => t.session.restart(t.session.speed()),
+        Setup::SwitchMode => t.session.restart_fixed(t.session.speed()),
         Setup::Play if t.session.fixed_song() => {
             t.layout = app.keyboard;
             t.session.restart_fixed(t.session.speed())
@@ -1176,6 +1179,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     isize::from(d.right.get(lp as usize).copied().unwrap_or(false))
                 }),
                 28 => isize::from(t.clear_token.is_some()),
+                29 => isize::from(t.session.fixed_song()),
                 // Report the accepted frame separately from the probe's wake-up frame.
                 27 => t
                     .session

@@ -89,6 +89,18 @@ impl Layout {
             v.push(Control(0x700, 194, h - 49, 82, "CSV".into()));
             v.push(Control(0x701, 286, h - 49, 110, "Очистить…".into()));
         }
+        v.push(Control(
+            0x703,
+            w - 314,
+            (64 + box_y(h)) / 2 - 11,
+            278,
+            if t.session.fixed_song() {
+                "Вся пьеса · К адаптации"
+            } else {
+                "Вся пьеса · На рекорд"
+            }
+            .into(),
+        ));
         let y = box_y(h);
         if review {
             if !d.problems.is_empty() {
@@ -217,7 +229,11 @@ impl Canvas<'_> {
         let review = d.page == Page::Review;
         let r = d.range();
         let title = if review {
-            "Разбор исполнения".into()
+            if t.session.fixed_song() {
+                "Разбор · На рекорд".into()
+            } else {
+                "Разбор исполнения".into()
+            }
         } else {
             d.caption()
         };
@@ -229,14 +245,16 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        self.label(
-            (w - 330, (64 + top) / 2 - 11, 294),
-            &app.title,
-            16,
-            700,
-            MUTED,
-            2,
-        );
+        if t.clear_token.is_some() {
+            self.label(
+                (w - 330, (64 + top) / 2 - 11, 294),
+                &app.title,
+                16,
+                700,
+                MUTED,
+                2,
+            );
+        }
         let y = (64 + top) / 2 + 18;
         if review {
             let results = t.session.score().results;

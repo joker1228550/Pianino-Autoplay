@@ -31,7 +31,7 @@ pub(super) fn start(app: &mut App) -> bool {
         }
     }
 }
-fn command(app: &mut App, k: usize) {
+fn command(hwnd: Handle, app: &mut App, k: usize) {
     let Some(t) = app.practice.as_mut() else {
         return;
     };
@@ -53,11 +53,12 @@ fn command(app: &mut App, k: usize) {
         // SAFETY: read Shift only on the window's owning thread.
         let back = unsafe { GetKeyState(16) } < 0;
         let next = match (current, back) {
-            (13, _) if t.session.fixed_song() => 0x700,
-            (0x700, _) if t.session.fixed_song() => 13,
+            (0x703, true) if t.session.fixed_song() => 0x700,
+            (0x700, false) if t.session.fixed_song() => 0x703,
             (27, _) => 0x702,
             (0x702, _) => 27,
-            (13, true) | (0x700, false) => 0x701,
+            (13, true) | (0x701, false) => 0x703,
+            (0x703, true) | (0x700, false) => 0x701,
             (13, false) | (0x701, true) => 0x700,
             _ => 13,
         };
@@ -83,6 +84,13 @@ fn command(app: &mut App, k: usize) {
         return;
     }
     t.cancel_clear();
+    if k == 0x703 && !app.state.busy() && app.pending.is_none() {
+        t.history_status = None;
+        if !running(app) {
+            prepare(hwnd, app, Setup::SwitchMode);
+        }
+        return;
+    }
     if k == 0x700 && !app.state.busy() {
         t.export_history();
         return;
@@ -155,7 +163,7 @@ pub(super) fn click(hwnd: Handle, app: &mut App, k: usize) {
 }
 
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
-    command(app, k);
+    command(hwnd, app, k);
     app.hover = None;
     app.focus = None;
     refresh(hwnd, app);

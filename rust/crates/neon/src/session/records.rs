@@ -263,7 +263,8 @@ pub(super) fn export(dir: &Path) -> Result<(), &'static str> {
         "Лучшая серия;Идеально;Отлично;Хорошо;Пропуски;Лишние;Ноты игрока;",
         "Ноты программы;Ожидаемые атаки;Точность %;Ранг\r\n"
     ));
-    for (section, entries) in [("Последние", history.recent), ("Рекорды", history.records)] {
+    for (section, entries) in [("Последние", history.recent), ("Рекорды", history.records)]
+    {
         for e in entries {
             let r = e.score.results;
             let rank = r.rank().ok_or(INVALID)?;
