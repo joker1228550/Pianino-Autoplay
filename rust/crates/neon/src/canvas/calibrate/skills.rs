@@ -25,6 +25,7 @@ impl Canvas<'_> {
         self.label((36, 108, w - 340), "Тест навыков", 24, 500, WHITE, 0);
         self.label((w - 302, 108, 266), "VIRTUAL PIANO", 14, 700, CYAN, 2);
         self.panel(36, TOP, w - 72, h - 152 - TOP, CYAN);
+        let active = app.practice.as_ref().and_then(|t| t.skill.as_ref());
         let mut action = None;
         let hint;
         match &p.exercise {
@@ -54,9 +55,50 @@ impl Canvas<'_> {
                     MUTED,
                     0,
                 );
-                hint = "Четыре серии с ускорением и восемь аккордов. Потеря фокуса отменит тест."
-                    .to_owned();
+                hint = if !p.message.is_empty() {
+                    p.message.clone()
+                } else if let Some(skill) = active {
+                    format!("Активный профиль    {:+.2} мс", skill.offset_ms()).replace('.', ",")
+                } else {
+                    "Базовые настройки. Можно открыть сохранённый профиль или пройти тест.".to_owned()
+                };
+                self.cta(208, h - 78, 170, 44, false);
+                self.label((208, h - 56, 170), "←  Открыть…", 15, 700, WHITE, 1);
+                if active.is_some() {
+                    self.cta(392, h - 78, 170, 44, false);
+                    self.label((392, h - 56, 170), "Базовые  →", 15, 700, WHITE, 1);
+                }
                 action = Some("Начать   Enter");
+            }
+            Page::Choice(next) => {
+                let old = active.map_or(0., |s| s.offset_ms());
+                let (title, detail, offset) = if let Some(next) = next {
+                    let (rate, keys, chords) = next.skill.limits();
+                    (
+                        "Подключить профиль?",
+                        format!("Нот/с   {rate}      Клавиш вместе   {keys}      Аккордов   {chords}"),
+                        next.skill.offset_ms(),
+                    )
+                } else {
+                    (
+                        "Вернуться к базовым настройкам?",
+                        "Копии профилей и история останутся на диске.".to_owned(),
+                        0.,
+                    )
+                };
+                self.label((66, mid - 62, width), "ПРОФИЛЬ НАВЫКОВ", 14, 700, CYAN, 0);
+                self.label((66, mid - 21, width), title, 22, 600, WHITE, 0);
+                self.label((66, mid + 19, width), &detail, 16, 600, WHITE, 0);
+                self.label(
+                    (66, mid + 56, width),
+                    &format!("Поправка   {old:+.2} → {offset:+.2} мс").replace('.', ","),
+                    16,
+                    600,
+                    MUTED,
+                    0,
+                );
+                hint = "Только для фиксированной партии Virtual Piano в этом сеансе.".to_owned();
+                action = Some("Применить   Enter");
             }
             Page::Playing(run, start) => {
                 let time = start.elapsed().as_secs_f64() * 1000.;

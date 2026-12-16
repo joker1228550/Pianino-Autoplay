@@ -391,6 +391,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         && app.keyboard == keys::Mapping::Virtual
         && matches!(resolved, Some(sc::START | sc::PAUSE | sc::STOP))
         && !ctrl;
+    if repeat && view == sc::CAL && matches!(wp, 0x25 | 0x27) {
+        return Some(0);
+    }
     let navigation = matches!(wp, 9 | 0xbb) || (view == sc::CAL && wp == 27);
     if shift && !chord && !navigation {
         return Some(0);

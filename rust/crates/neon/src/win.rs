@@ -322,25 +322,13 @@ fn open() -> Result<App, String> {
     };
     let fixed = part.is_some() && args.next_if(|a| a == "--fixed").is_some();
     let skill = if args.next_if(|a| a == "--skill-profile").is_some() {
-        use pianino_assist::fixed::Skill;
         if !fixed || keyboard != keys::Mapping::Virtual {
             return Err(
                 "Профиль 3.18.7 доступен только в фиксированном режиме Virtual Piano".into(),
             );
         }
         let path = args.next().ok_or("Укажите файл профиля навыков")?;
-        let file = File::open(path).map_err(|_| "Не удалось открыть профиль навыков")?;
-        if !file
-            .metadata()
-            .is_ok_and(|m| m.is_file() && m.len() <= Skill::LIMIT as u64)
-        {
-            return Err("Нужен файл профиля навыков до 128 КиБ".into());
-        }
-        let mut bytes = Vec::new();
-        file.take(Skill::LIMIT as u64 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| "Не удалось прочитать профиль навыков")?;
-        Some(Skill::decode(&bytes)?)
+        Some(calibrate::exercise::load_skill(Path::new(&path))?.0)
     } else {
         None
     };
@@ -906,7 +894,8 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if msg == 0x8152 && app.ci {
         match wp {
             0 => return Some(app.player.read().1 as isize),
-            400..=404 => return Some(calibrate::exercise::metric(app, wp)),
+            410..=412 => return Some(app.practice.as_ref()?.clear_times[wp - 410] as isize),
+            400..=405 => return Some(calibrate::exercise::metric(app, wp)),
             286 => return Some(app.music_link.map_or(0, |s| s.0 as isize)),
             315 => return Some(isize::from(app.book.is_home())),
             316 => return Some(app.duration as isize),
@@ -1244,6 +1233,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 EndPaint(hwnd, &paint);
             }
             if app.ci {
+                if let Some(t) = &mut app.practice {
+                    t.confirm_painted();
+                }
                 if let Some(start) = app.text_input_start.take() {
                     app.text_paint_ns = start.elapsed().as_nanos().min(i32::MAX as u128) as isize;
                 }

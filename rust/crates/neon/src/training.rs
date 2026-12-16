@@ -12,6 +12,7 @@ use pianino_preview::{
     practice::{Grade, Session},
     scaled_frame,
 };
+use std::time::Instant;
 
 pub struct Training {
     pub session: Session,
@@ -41,7 +42,9 @@ pub struct Training {
     pub history_status: Option<&'static str>,
     pub clear_token: Option<Preview>,
     pub history_focus: Option<usize>,
-    clear_requested: bool,
+    clear_requested: Option<Instant>,
+    pub clear_times: [u64; 3],
+    clear_paint: Option<Instant>,
 }
 
 impl Training {
@@ -82,7 +85,9 @@ impl Training {
             history_status: None,
             clear_token: None,
             history_focus: None,
-            clear_requested: false,
+            clear_requested: None,
+            clear_times: [0; 3],
+            clear_paint: None,
         })
     }
     pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
@@ -543,15 +548,25 @@ impl Training {
     }
 
     pub fn cancel_clear(&mut self) {
-        self.clear_requested = false;
+        self.clear_requested = None;
         self.clear_token = None;
+        self.clear_paint = None;
+    }
+
+    pub fn confirm_painted(&mut self) {
+        if let Some(start) = self.clear_paint.take() {
+            self.clear_times[2] = start.elapsed().as_nanos() as u64;
+        }
     }
 
     pub fn clear_history(&mut self) {
-        if self.clear_requested {
+        if self.clear_requested.is_some() {
             return;
         }
         let token = self.clear_token.take();
+        self.clear_paint = None;
+        self.clear_times = [0; 3];
+        let start = Instant::now();
         let result = self
             .journal
             .as_mut()
@@ -559,7 +574,7 @@ impl Training {
             .and_then(|log| log.request_clear(token));
         self.history_status = Some(match result {
             Ok(()) if token.is_none() => {
-                self.clear_requested = true;
+                self.clear_requested = Some(start);
                 "Проверяем историю…"
             }
             Ok(()) => "Очищаем историю…",
@@ -596,8 +611,20 @@ impl Training {
             }
             Some(Ok(Update::RankedCsv)) => self.history_status = Some("CSV в Practice/Records"),
             Some(Ok(Update::Exported)) => self.history_status = Some("CSV в папке Practice"),
-            Some(Ok(Update::Confirm(token))) if self.clear_requested => {
-                self.clear_requested = false;
+            Some(Ok(Update::Confirm(_, result, ready))) => {
+                let Some(start) = self.clear_requested.take() else {
+                    return pending;
+                };
+                let token = match result {
+                    Ok(token) => token,
+                    Err(reason) => {
+                        self.history_status = Some(reason);
+                        return pending;
+                    }
+                };
+                self.clear_times[0] = ready.duration_since(start).as_nanos() as u64;
+                self.clear_times[1] = start.elapsed().as_nanos() as u64;
+                self.clear_paint = Some(start);
                 self.clear_token = Some(token);
                 self.history_focus = Some(27);
                 self.history_status = Some("Удалить историю всех занятий и её резерв?");

@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, SyncSender},
     thread::{self, JoinHandle},
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
 #[path = "record_format.rs"]
@@ -101,7 +101,16 @@ fn decode(bytes: &[u8]) -> Option<Vec<Row>> {
     Some(rows)
 }
 
+struct Snapshot {
+    rows: Vec<Row>,
+    digest: [u8; 32],
+}
+
 fn load(path: &Path) -> Result<Option<Vec<Row>>, &'static str> {
+    Ok(snapshot(path)?.map(|s| s.rows))
+}
+
+fn snapshot(path: &Path) -> Result<Option<Snapshot>, &'static str> {
     match fs::symlink_metadata(path) {
         Ok(m) if m.is_file() && m.len() <= MAX as u64 => (),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -111,7 +120,14 @@ fn load(path: &Path) -> Result<Option<Vec<Row>>, &'static str> {
     File::open(path)
         .and_then(|f| f.take(MAX as u64 + 1).read_to_end(&mut bytes))
         .map_err(|_| IO)?;
-    decode(&bytes).map(Some).ok_or(BAD)
+    // decode validates the checksum and all row boundaries. Keep the
+    // verified payload digest from these exact bytes for the confirmation.
+    let rows = decode(&bytes).ok_or(BAD)?;
+    let (_, digest) = bytes.split_last_chunk::<32>().ok_or(BAD)?;
+    Ok(Some(Snapshot {
+        rows,
+        digest: *digest,
+    }))
 }
 
 fn insert(rows: &mut Vec<Row>, row: Row) -> Result<bool, &'static str> {
@@ -260,11 +276,11 @@ fn preview(dir: &Path) -> Result<Preview, &'static str> {
     }
     let mut any = false;
     let mut read = |name: &str| -> Result<_, &'static str> {
-        let Some(rows) = load(&dir.join(name))? else {
+        let Some(data) = snapshot(&dir.join(name))? else {
             return Ok(None);
         };
-        any |= !rows.is_empty();
-        Ok(Some(sha256(&encode(&rows)?)))
+        any |= !data.rows.is_empty();
+        Ok(Some(data.digest))
     };
     let current = read("practice.pnh")?;
     let backup = read("practice.bak")?;
@@ -318,7 +334,7 @@ pub(crate) enum Update {
     Ranked(bool),
     Exported,
     RankedCsv,
-    Confirm(Preview),
+    Confirm(u64, Result<Preview, &'static str>, Instant),
     Cleared,
 }
 
@@ -327,7 +343,7 @@ enum Job {
     Append(Row, Vec<u8>),
     Export,
     ExportRanked,
-    Preview,
+    Preview(u64),
     Clear(Preview),
 }
 
@@ -337,6 +353,7 @@ pub(crate) struct Journal {
     worker: JoinHandle<()>,
     pending: usize,
     last_id: u128,
+    preview_id: u64,
 }
 
 impl Journal {
@@ -358,7 +375,10 @@ impl Journal {
                         Job::Fixed(result, now) => records::save(&dir, result, now),
                         Job::Export => export(&dir).map(|()| Update::Exported),
                         Job::ExportRanked => records::export(&dir).map(|()| Update::RankedCsv),
-                        Job::Preview => preview(&dir).map(Update::Confirm),
+                        Job::Preview(id) => {
+                            let data = preview(&dir);
+                            Ok(Update::Confirm(id, data, Instant::now()))
+                        }
                         Job::Clear(token) => clear(&dir, token).map(|()| Update::Cleared),
                     };
                     let _ = done.send(result);
@@ -371,6 +391,7 @@ impl Journal {
             worker,
             pending: 0,
             last_id: 0,
+            preview_id: 0,
         })
     }
 
@@ -403,7 +424,10 @@ impl Journal {
     }
 
     pub fn request_clear(&mut self, token: Option<Preview>) -> Result<(), &'static str> {
-        self.queue(token.map_or(Job::Preview, Job::Clear))
+        let id = self.preview_id.wrapping_add(1);
+        self.queue(token.map_or(Job::Preview(id), Job::Clear))?;
+        self.preview_id = id;
+        Ok(())
     }
 
     pub fn poll(&mut self) -> (bool, Option<Result<Update, &'static str>>) {
@@ -412,6 +436,9 @@ impl Journal {
             match self.rx.try_recv() {
                 Ok(result) => {
                     self.pending -= 1;
+                    if matches!(&result, Ok(Update::Confirm(id, ..)) if *id != self.preview_id) {
+                        continue;
+                    }
                     if result != Ok(Update::Saved) {
                         status = Some(result);
                     }
@@ -525,12 +552,46 @@ mod tests {
     }
 
     #[test]
+    fn superseded_preview_does_not_approve_or_reject_the_next_request() {
+        let (tx, jobs) = mpsc::sync_channel(2);
+        let (done, rx) = mpsc::channel();
+        let mut journal = Journal {
+            tx,
+            rx,
+            worker: thread::spawn(|| {}),
+            pending: 0,
+            last_id: 0,
+            preview_id: 0,
+        };
+        journal.request_clear(None).unwrap();
+        journal.request_clear(None).unwrap();
+        let Job::Preview(first) = jobs.recv().unwrap() else {
+            panic!();
+        };
+        let Job::Preview(second) = jobs.recv().unwrap() else {
+            panic!();
+        };
+        assert_ne!(first, second);
+        done.send(Ok(Update::Confirm(first, Err(BAD), Instant::now())))
+            .unwrap();
+        let (pending, reply) = journal.poll();
+        assert!(pending && reply.is_none());
+        done.send(Ok(Update::Confirm(second, Err(IO), Instant::now())))
+            .unwrap();
+        let (pending, reply) = journal.poll();
+        assert!(!pending && matches!(reply, Some(Ok(Update::Confirm(_, Err(IO), _)))));
+        journal.close();
+    }
+
+    #[test]
     fn clear_is_bound_to_both_snapshots_and_never_erases_a_newer_attempt() {
         let dir = std::env::temp_dir().join(format!("clear-{}", clock()));
         let main = dir.join("practice.pnh");
         let backup = dir.join("practice.bak");
         save(&dir, fixture(1)).unwrap();
         let stale = preview(&dir).unwrap();
+        let payload = fs::read(&main).unwrap();
+        assert_eq!(stale.current, Some(sha256(&payload[..payload.len() - 32])));
         save(&dir, fixture(2)).unwrap();
         assert!(clear(&dir, stale).is_err());
         let token = preview(&dir).unwrap();

@@ -2,11 +2,68 @@
 use super::*;
 use crate::keys::Mapping;
 use crate::skill_test::{ResultCard, Run};
+use pianino_assist::fixed::Skill;
+
+pub struct Selection {
+    pub skill: Skill,
+    path: PathBuf,
+    bytes: Vec<u8>,
+    devices: String,
+}
+
+pub fn load_skill(path: &Path) -> Result<(Skill, Vec<u8>), String> {
+    let bytes = read_file(path, Skill::LIMIT)?;
+    Ok((Skill::decode(&bytes)?, bytes))
+}
+
+fn choose(hwnd: Handle, app: &App) -> Result<Option<Selection>, String> {
+    let devices = keyboards();
+    let Some(path) = document::pick_skill(hwnd, app.ci)? else {
+        return Ok(None);
+    };
+    let (skill, bytes) = load_skill(&path)?;
+    Ok(Some(Selection {
+        skill,
+        path,
+        bytes,
+        devices,
+    }))
+}
+
+fn activate(app: &mut App) -> Result<(), &'static str> {
+    if !available(app) || !app.focused {
+        return Err("Вернитесь к раскладке Virtual Piano.");
+    }
+    let Page::Choice(next) = &app.calibration.exercise else {
+        return Err("Сначала выберите профиль.");
+    };
+    let profile = if let Some(next) = next {
+        if next.devices != keyboards() {
+            return Err("Состав клавиатур изменился. Выберите профиль снова.");
+        }
+        let (skill, bytes) = load_skill(&next.path).map_err(|_| "Профиль больше недоступен.")?;
+        if bytes != next.bytes {
+            return Err("Файл изменился. Откройте его заново и проверьте значения.");
+        }
+        Some(skill)
+    } else {
+        None
+    };
+    let t = app.practice.as_mut().ok_or("Нет партии.")?;
+    t.skill = profile;
+    t.notice = Some(if t.skill.is_some() {
+        "Профиль выбран для следующей фиксированной партии Virtual Piano."
+    } else {
+        "Возвращены базовые настройки. Файлы профилей сохранены."
+    });
+    Ok(())
+}
 
 #[derive(Default)]
 pub enum Page {
     #[default]
     Ready,
+    Choice(Option<Box<Selection>>),
     Playing(Box<Run>, Instant),
     Review(ResultCard),
     Rejected(&'static str),
@@ -30,6 +87,9 @@ pub fn metric(app: &App, index: usize) -> isize {
     }
     match (&p.exercise, index) {
         (Page::Ready, 400) => 1,
+        (Page::Choice(Some(_)), 400) => 5,
+        (Page::Choice(None), 400) => 6,
+        (_, 405) => isize::from(!p.message.is_empty()),
         (Page::Playing(..), 400) => 2,
         (Page::Review(_), 400) => 3,
         (Page::Rejected(_), 400) => 4,
@@ -115,7 +175,32 @@ fn save(app: &mut App) -> Result<(), &'static str> {
 
 pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
     match (&app.calibration.exercise, key) {
+        (Page::Ready, 0x25) if app.focused => {
+            app.calibration.message.clear();
+            match choose(hwnd, app) {
+                Ok(Some(next)) => {
+                    app.calibration.exercise = Page::Choice(Some(Box::new(next)));
+                }
+                Ok(None) => {}
+                Err(e) => app.calibration.message = e,
+            }
+        }
+        (Page::Ready, 0x27) if app.practice.as_ref().is_some_and(|t| t.skill.is_some()) => {
+            app.calibration.message.clear();
+            app.calibration.exercise = Page::Choice(None);
+        }
+        (Page::Choice(_), 13) => match activate(app) {
+            Ok(()) => {
+                close(hwnd, app);
+                return;
+            }
+            Err(e) => {
+                app.calibration.exercise = Page::Ready;
+                app.calibration.message = e.to_string();
+            }
+        },
         (Page::Ready, 13) if app.focused => {
+            app.calibration.message.clear();
             app.shifts = 0;
             app.calibration.exercise = Page::Playing(Box::new(Run::new()), Instant::now());
         }

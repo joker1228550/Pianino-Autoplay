@@ -58,6 +58,7 @@ pub(super) fn enable(hwnd: Handle) {
 
 #[derive(Clone, Copy)]
 enum Dialog {
+    Skill,
     Cover,
     ImportZip,
     ExportZip,
@@ -65,6 +66,17 @@ enum Dialog {
     Open,
     Create,
     SaveAs,
+}
+
+pub(super) fn pick_skill(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci && std::env::var_os("PIANINO_SKILL_NATIVE").is_none() {
+        return Ok(std::env::var_os("PIANINO_SKILL_INPUT").map(PathBuf::from));
+    }
+    let folder = sc::location()
+        .map(|p| p.with_file_name("Practice").join("Skills"))
+        .filter(|p| p.is_dir())
+        .and_then(|p| p.to_str().map(wide));
+    pick_at(hwnd, Dialog::Skill, folder.as_deref())
 }
 
 pub(super) fn pick_cover(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
@@ -111,6 +123,10 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
 }
 fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option<PathBuf>, String> {
     let (filter, title) = match mode {
+        Dialog::Skill => (
+            wide("Профиль навыков Virtual Piano\0*.json\0"),
+            wide("Выберите профиль навыков"),
+        ),
         Dialog::Cover => (
             wide("Обложки\0*.png;*.jpg;*.jpeg;*.bmp;*.gif\0"),
             wide("Выберите обложку"),
@@ -163,7 +179,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
     // reserved on publish, so never promise an overwrite in the dialog.
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;
     let ok = match mode {
-        Dialog::Open | Dialog::ImportZip | Dialog::Cover => {
+        Dialog::Skill | Dialog::Open | Dialog::ImportZip | Dialog::Cover => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }
@@ -180,7 +196,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         if unsafe { CommDlgExtendedError() } == 0 {
             return Ok(None);
         }
-        return Err("Не удалось открыть окно выбора партии".into());
+        return Err("Не удалось открыть окно выбора файла".into());
     }
     let len = buf
         .iter()

@@ -129,6 +129,10 @@ impl Skill {
         Ok(profile)
     }
 
+    pub fn limits(&self) -> (f64, u32, usize) {
+        (self.rate, self.chord, self.verified.len())
+    }
+
     pub fn offset_ms(&self) -> f64 {
         self.offset
     }
