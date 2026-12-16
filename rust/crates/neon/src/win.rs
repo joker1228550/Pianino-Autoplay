@@ -324,11 +324,16 @@ fn open() -> Result<App, String> {
     let skill = if args.next_if(|a| a == "--skill-profile").is_some() {
         use pianino_assist::fixed::Skill;
         if !fixed || keyboard != keys::Mapping::Virtual {
-            return Err("Профиль 3.18.7 доступен только в фиксированном режиме Virtual Piano".into());
+            return Err(
+                "Профиль 3.18.7 доступен только в фиксированном режиме Virtual Piano".into(),
+            );
         }
         let path = args.next().ok_or("Укажите файл профиля навыков")?;
         let file = File::open(path).map_err(|_| "Не удалось открыть профиль навыков")?;
-        if !file.metadata().is_ok_and(|m| m.is_file() && m.len() <= Skill::LIMIT as u64) {
+        if !file
+            .metadata()
+            .is_ok_and(|m| m.is_file() && m.len() <= Skill::LIMIT as u64)
+        {
             return Err("Нужен файл профиля навыков до 128 КиБ".into());
         }
         let mut bytes = Vec::new();

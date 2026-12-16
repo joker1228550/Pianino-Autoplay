@@ -53,10 +53,7 @@ fn signature(s: &str) -> Result<(i32, u128), &'static str> {
     let mut last = 0;
     for token in keys.split(',') {
         let key = token.parse::<u8>().map_err(|_| BAD)?;
-        if !(key.is_ascii_digit() || key.is_ascii_uppercase())
-            || key <= last
-            || token.len() != 2
-        {
+        if !(key.is_ascii_digit() || key.is_ascii_uppercase()) || key <= last || token.len() != 2 {
             return Err(BAD);
         }
         last = key;
@@ -198,9 +195,11 @@ mod tests {
             assert_ne!(bad, EXAMPLE);
             assert!(Skill::decode(bad.as_bytes()).is_err(), "{before}");
         }
-        let full = format!("{EXAMPLE:width$}", width = Skill::LIMIT);
-        assert!(Skill::decode(full.as_bytes()).is_ok());
-        assert!(Skill::decode(format!("{full} ").as_bytes()).is_err());
+        let mut full = EXAMPLE.as_bytes().to_vec();
+        full.resize(Skill::LIMIT, b' ');
+        assert!(Skill::decode(&full).is_ok());
+        full.push(b' ');
+        assert!(Skill::decode(&full).is_err());
         let excess = EXAMPLE.replace("0:57,84", &vec!["0:57,84"; 256].join("\",\""));
         assert!(Skill::decode(excess.as_bytes()).is_err());
     }
