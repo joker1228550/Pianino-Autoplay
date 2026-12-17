@@ -2,7 +2,7 @@
 //! per-composition audio bindings. Opening a profile never starts playback.
 
 use super::{
-    audio::Route,
+    audio::{MonitorRoute, Route},
     launch::{Config, TRANSPORT_CHOICES, TransportKeys},
     voice_key::{INTERACTION_CHOICES, PhysicalKey, VoiceKey, interaction_allowed},
 };
@@ -236,7 +236,7 @@ impl Profile {
         self.commands.validate(self.config, occupied)?;
         match (&self.vocal, &self.monitor) {
             (None, None) => Ok(()),
-            (None, Some(_)) => Err("Сначала выберите виртуальный аудиовыход."),
+            (None, Some(monitor)) => MonitorRoute::new(Some(monitor), None).map(|_| ()),
             (Some(vocal), monitor) => Route::new(vocal.clone(), monitor.clone()).map(|_| ()),
         }
     }
@@ -249,6 +249,11 @@ impl Profile {
                 .ok_or("Выберите виртуальный аудиовыход.")?,
             self.monitor.clone(),
         )
+    }
+
+    /// Local audition has no game-input or primary-route prerequisite.
+    pub fn monitor_route(&self) -> Result<MonitorRoute, &'static str> {
+        MonitorRoute::new(self.monitor.as_deref(), self.vocal.as_deref())
     }
 
     /// Keep existing command assignments unless they conflict. Do not
@@ -661,12 +666,43 @@ mod tests {
     }
 
     #[test]
+    fn local_monitor_persists_without_cable_and_never_enables_game_route() {
+        let fixture = TestDir::new("monitor-only");
+        let store = Store::new(&fixture.0);
+        let mut profile = Profile {
+            monitor: Some("local".into()),
+            ..Profile::default()
+        };
+        store.save(&profile, None).unwrap();
+        assert_eq!(store.load().unwrap(), Some(profile.clone()));
+        assert!(profile.route().is_err());
+        assert_eq!(profile.monitor_route().unwrap().endpoint(), "local");
+        let before = profile.clone();
+        assert!(profile.set_vocal(Some("local".into())).is_err());
+        assert_eq!(profile, before);
+        assert!(!profile.set_vocal(Some("cable".into())).unwrap());
+        assert_eq!(profile.route().unwrap().vocal(), "cable");
+        assert_eq!(profile.monitor_route().unwrap().endpoint(), "local");
+        profile.correction_ms = 42;
+        assert!(profile.set_vocal(None).unwrap());
+        assert_eq!(profile.correction_ms, 0);
+        assert!(profile.route().is_err());
+        assert_eq!(profile.monitor_route().unwrap().endpoint(), "local");
+        for invalid in ["", " ", "bad\0id"] {
+            assert!(MonitorRoute::new(Some(invalid), None).is_err());
+        }
+        assert!(MonitorRoute::new(None, Some("cable")).is_err());
+    }
+
+    #[test]
     fn route_and_delay_validation_fail_closed() {
         let mut profile = Profile {
             monitor: Some("local".into()),
             ..Profile::default()
         };
-        assert!(profile.validate(&[]).is_err());
+        assert!(profile.validate(&[]).is_ok());
+        assert!(profile.route().is_err());
+        assert_eq!(profile.monitor_route().unwrap().endpoint(), "local");
         profile.vocal = Some("local".into());
         assert!(profile.validate(&[]).is_err());
         profile.vocal = Some("cable".into());

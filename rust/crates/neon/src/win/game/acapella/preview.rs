@@ -1,7 +1,7 @@
 //! One local audition worker. No HWND capture, keyboard input or cable
 //! output; the decoder and WASAPI COM objects never leave this thread.
 use pianino_neon::acapella::{
-    audio::{Route, analysis::PreparedVocal, audition::Audition, test_signal},
+    audio::{MonitorRoute, Route, analysis::PreparedVocal, audition::Audition, test_signal},
     binding::Binding,
     recovery::Lease,
 };
@@ -169,13 +169,10 @@ pub(super) struct Job {
 impl Job {
     pub(super) fn start(
         binding: Binding,
-        route: Route,
+        route: MonitorRoute,
         root: PathBuf,
         initial: Option<(u64, u64)>,
     ) -> Result<Self, String> {
-        if route.monitor().is_none() {
-            return Err("Выберите отдельный монитор для предпрослушивания.".into());
-        }
         let cue = initial.map_or(0, |(frame, _)| frame);
         Self::spawn(false, root, initial, move |control| {
             run(binding, &route, cue, control)
@@ -308,7 +305,7 @@ impl Drop for Job {
     }
 }
 
-fn run(binding: Binding, route: &Route, cue: u64, c: &Control) -> Result<(), String> {
+fn run(binding: Binding, route: &MonitorRoute, cue: u64, c: &Control) -> Result<(), String> {
     let volume = binding.settings.volume;
     let reader = match PreparedVocal::open(binding, &c.stop) {
         Ok(reader) => reader,
@@ -318,7 +315,7 @@ fn run(binding: Binding, route: &Route, cue: u64, c: &Control) -> Result<(), Str
     if c.stop.load(Ordering::Acquire) {
         return Ok(());
     }
-    let mut output = Audition::new(
+    let mut output = Audition::new_monitor(
         reader,
         route,
         volume,

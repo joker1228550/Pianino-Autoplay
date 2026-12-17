@@ -122,6 +122,33 @@ fn valid_id(id: &str) -> bool {
     !id.trim().is_empty() && !id.contains('\0') && id.encode_utf16().take(4096).count() < 4096
 }
 
+/// Local audition carries only its explicitly selected output identity.
+/// A missing game cable is allowed; a configured cable can never also be
+/// the monitor. No default route or endpoint name-based inference.
+#[derive(Debug, PartialEq, Eq)]
+pub struct MonitorRoute {
+    endpoint: String,
+}
+
+impl MonitorRoute {
+    pub fn new(monitor: Option<&str>, vocal: Option<&str>) -> Result<Self, &'static str> {
+        let endpoint = monitor.ok_or("Выберите отдельный монитор для прослушивания.")?;
+        if !valid_id(endpoint) {
+            return Err("Выберите доступный локальный монитор.");
+        }
+        if vocal == Some(endpoint) {
+            return Err("Монитор и виртуальный аудиовыход должны различаться.");
+        }
+        Ok(Self {
+            endpoint: endpoint.to_owned(),
+        })
+    }
+
+    pub fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+}
+
 impl Route {
     /// Never fall back to the default audio device. The user must explicitly
     /// choose and test the virtual cable; an endpoint name is not proof.

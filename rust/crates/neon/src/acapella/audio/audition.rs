@@ -1,7 +1,7 @@
 //! Local-only vocal audition. The output factory receives the explicit
 //! monitor ID, never the cable or a default endpoint. No input backend.
 
-use super::{Route, VocalRead};
+use super::{MonitorRoute, Route, VocalRead};
 use pianino_output::{Engine, Sink, Source, StartGate, State, Status};
 use std::{
     cell::RefCell,
@@ -101,11 +101,19 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         cancel: Arc<AtomicBool>,
         open: F,
     ) -> Result<Self, String> {
-        let endpoint = route
-            .monitor()
-            .ok_or("Выберите отдельный монитор для прослушивания.")?;
+        let monitor = MonitorRoute::new(route.monitor(), Some(route.vocal()))?;
+        Self::new_monitor(reader, &monitor, volume, cancel, open)
+    }
+
+    pub fn new_monitor(
+        reader: R,
+        route: &MonitorRoute,
+        volume: u8,
+        cancel: Arc<AtomicBool>,
+        open: F,
+    ) -> Result<Self, String> {
         let total = reader.frames();
-        if total == 0 || volume > 100 || endpoint == route.vocal() {
+        if total == 0 || volume > 100 {
             return Err("Некорректные параметры предпрослушивания.".into());
         }
         let gate = StartGate::new();
@@ -113,7 +121,7 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         Ok(Self {
             reader: Rc::new(RefCell::new(reader)),
             engine: None,
-            endpoint: endpoint.to_owned(),
+            endpoint: route.endpoint().to_owned(),
             open,
             gate,
             generation,
@@ -332,6 +340,36 @@ mod tests {
             panic!("unexpected device open")
         });
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn local_monitor_only_isolated_from_missing_cable_and_default_endpoint() {
+        let route = MonitorRoute::new(Some("explicit headphones"), None).unwrap();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let sink = TestSink::default();
+        let mut p = Audition::new_monitor(Reader, &route, 100, cancel, |id| {
+            assert_eq!(id, "explicit headphones");
+            Ok(sink.clone())
+        })
+        .unwrap();
+        p.play().unwrap();
+        assert!(sink.0.borrow().running);
+        assert_eq!(sink.0.borrow().submitted[0], 1);
+        p.stop().unwrap();
+        assert_eq!(sink.0.borrow().queued, 0);
+        let route = MonitorRoute::new(Some("disconnected"), None).unwrap();
+        let mut p = Audition::<Reader, TestSink, _>::new_monitor(
+            Reader,
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |id| {
+                assert_eq!(id, "disconnected");
+                Err("device unavailable".into())
+            },
+        )
+        .unwrap();
+        assert_eq!(p.play().unwrap_err(), "device unavailable");
     }
 
     #[test]

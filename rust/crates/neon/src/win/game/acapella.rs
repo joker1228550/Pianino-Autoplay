@@ -1018,7 +1018,7 @@ impl Panel {
                 }
                 self.require_recovered()?;
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
-                let route = self.profile.route()?;
+                let route = self.profile.monitor_route()?;
                 let initial = self
                     .preview_position()
                     .map(|(at, duration)| (if at == duration { 0 } else { at }, duration));
@@ -1027,7 +1027,7 @@ impl Panel {
                 self.preview_cue = initial.map_or(0, |(at, _)| at);
                 self.preview_status = None;
                 self.preview = Some(job);
-                self.notice("Локальное прослушивание · только выбранный монитор.", false);
+                self.notice("Локальное прослушивание · без игрового ввода и кабеля.", false);
             }
             ATTACH => {
                 let Some(path) = document::pick_vocal(hwnd, ci)? else {
