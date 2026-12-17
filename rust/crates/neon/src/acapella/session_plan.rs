@@ -427,6 +427,329 @@ mod tests {
         }
     }
 
+    // The following fixtures compose the real Plan, prefetch, output
+    // Engine, scheduler and ledger. Only device consumption, clock and
+    // target delivery are simulated; no Windows input or audio is opened.
+    struct MatrixReader(u64);
+
+    impl VocalRead for MatrixReader {
+        fn frames(&self) -> u64 {
+            self.0
+        }
+
+        fn read_at(&mut self, _: u64, dst: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+            dst.fill(123);
+            Ok(dst.len())
+        }
+    }
+
+    #[derive(Default)]
+    struct MatrixDevice {
+        queued: usize,
+        running: bool,
+        accepted: Vec<i16>,
+    }
+
+    #[derive(Clone, Default)]
+    struct MatrixSink(Rc<RefCell<MatrixDevice>>);
+
+    impl MatrixSink {
+        fn drain(&self) {
+            let mut device = self.0.borrow_mut();
+            if device.running {
+                device.queued = device.queued.saturating_sub(220);
+            }
+        }
+    }
+
+    impl Sink for MatrixSink {
+        fn capacity(&self) -> usize {
+            256
+        }
+
+        fn padding(&self) -> Result<usize, String> {
+            Ok(self.0.borrow().queued)
+        }
+
+        fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
+            let mut device = self.0.borrow_mut();
+            assert!(device.queued + pcm.len() <= self.capacity());
+            device.queued += pcm.len();
+            device.accepted.extend(pcm);
+            Ok(())
+        }
+
+        fn start(&mut self) -> Result<(), String> {
+            self.0.borrow_mut().running = true;
+            Ok(())
+        }
+
+        fn pause(&mut self) -> Result<(), String> {
+            self.0.borrow_mut().running = false;
+            Ok(())
+        }
+
+        fn reset(&mut self) -> Result<(), String> {
+            let mut device = self.0.borrow_mut();
+            device.running = false;
+            device.queued = 0;
+            Ok(())
+        }
+    }
+
+    #[derive(Clone)]
+    struct MatrixTarget {
+        focused: Rc<Cell<bool>>,
+        events: Backend,
+    }
+
+    impl InputBackend for MatrixTarget {
+        fn target_current(&self) -> bool {
+            self.focused.get()
+        }
+
+        fn already_down(&self, _: PhysicalKey) -> Result<bool, String> {
+            Ok(false)
+        }
+
+        fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+            assert!(edge == Edge::Up || self.focused.get());
+            self.events.send(key, edge)
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct MatrixTime(Rc<Cell<u64>>);
+
+    impl Clock for MatrixTime {
+        fn now_ms(&self) -> u64 {
+            self.0.get()
+        }
+    }
+
+    type MatrixPerformance = Performance<
+        MatrixTarget,
+        VocalOutput<super::super::audio::prefetch::PrefetchedVocal, MatrixSink>,
+        MatrixTime,
+    >;
+
+    struct Matrix {
+        performance: MatrixPerformance,
+        gate: Arc<StartGate>,
+        session: u64,
+        clock: MatrixTime,
+        target: MatrixTarget,
+        cable: MatrixSink,
+        monitor: MatrixSink,
+        timeline: Timeline,
+    }
+
+    impl Matrix {
+        fn new(mode: Mode, offset_ms: i64, frames: u64) -> Self {
+            let mut fixture = Fixture::new();
+            fixture.profile.mode = mode;
+            fixture.binding.settings.offset_ms = offset_ms;
+            let plan = Plan::prepare(
+                fixture.binding.song(),
+                &fixture.binding,
+                &fixture.profile,
+                &fixture.review,
+                Mapping::Virtual,
+                frames,
+                &[],
+            )
+            .unwrap();
+            let timeline = plan.timeline();
+            let gate = Arc::new(StartGate::new());
+            let session = gate.request();
+            let cancel = Arc::new(AtomicBool::new(false));
+            let reader = super::super::audio::prefetch::PrefetchedVocal::prepare(
+                move |_| Ok(MatrixReader(frames)),
+                &cancel,
+            )
+            .unwrap();
+            let cable = MatrixSink::default();
+            let monitor = MatrixSink::default();
+            let armed = plan
+                .arm(reader, Arc::clone(&gate), session, cancel, |id| match id {
+                    "cable" => Ok(cable.clone()),
+                    "monitor" => Ok(monitor.clone()),
+                    _ => panic!("unexpected endpoint"),
+                })
+                .unwrap();
+            let clock = MatrixTime::default();
+            let target = MatrixTarget {
+                focused: Rc::new(Cell::new(true)),
+                events: Backend::default(),
+            };
+            let performance = armed.bind(target.clone(), clock.clone()).unwrap();
+            Self {
+                performance,
+                gate,
+                session,
+                clock,
+                target,
+                cable,
+                monitor,
+                timeline,
+            }
+        }
+
+        fn poll_at(&mut self, ms: u64) {
+            self.clock.0.set(ms);
+            self.performance.poll().unwrap();
+        }
+
+        fn start(&mut self) {
+            self.performance.start(true).unwrap();
+            self.poll_at(999);
+            assert_eq!(self.performance.stage(), Stage::VoiceDelay);
+            assert_eq!(
+                *self.target.events.0.borrow(),
+                [(PhysicalKey(0x38), Edge::Down)]
+            );
+            assert!(self.cable.0.borrow().accepted.is_empty());
+            self.poll_at(1000);
+            assert_eq!(self.performance.stage(), Stage::Interacting);
+            self.poll_at(1030);
+            assert_eq!(self.performance.stage(), Stage::SeatingDelay);
+            self.poll_at(1279);
+            assert!(self.cable.0.borrow().accepted.is_empty());
+            self.poll_at(1280);
+            assert_eq!(self.performance.stage(), Stage::Playing);
+            self.poll_at(1280);
+        }
+
+        fn step(&mut self) {
+            self.cable.drain();
+            self.monitor.drain();
+            self.poll_at(self.clock.now_ms() + 5);
+        }
+
+        fn assert_clean(&self) {
+            assert!(self.performance.cleanup_confirmed());
+            assert!(!self.performance.voice_held());
+            assert_eq!(self.cable.0.borrow().queued, 0);
+            assert_eq!(self.monitor.0.borrow().queued, 0);
+            assert!(!self.cable.0.borrow().running);
+            assert!(!self.monitor.0.borrow().running);
+            let mut held = Vec::new();
+            for &(key, edge) in self.target.events.0.borrow().iter() {
+                match edge {
+                    Edge::Down => {
+                        assert!(!held.contains(&key));
+                        held.push(key);
+                    }
+                    Edge::Up => {
+                        let index = held.iter().position(|&k| k == key).unwrap();
+                        held.swap_remove(index);
+                    }
+                }
+            }
+            assert!(held.is_empty());
+        }
+    }
+
+    #[test]
+    fn integrated_modes_render_both_tails_and_complete_without_stuck_keys() {
+        for mode in [Mode::Automatic, Mode::Continuous, Mode::Chords] {
+            for (offset, frames) in [(100, 8000), (-100, 30_000)] {
+                // Each fixture fits the bounded decoder prefill. Playback
+                // progression is deterministic, not a throughput benchmark.
+                let mut m = Matrix::new(mode, offset, frames);
+                m.start();
+                for _ in 0..500 {
+                    if m.performance.cleanup_confirmed() {
+                        break;
+                    }
+                    if m.performance.waiting_for_chord() {
+                        let notes: Vec<_> = m.performance.manual_chord().collect();
+                        assert!(!notes.is_empty());
+                        for (pitch, _) in notes {
+                            m.performance
+                                .manual_note(m.session, pitch, true, false)
+                                .unwrap();
+                            m.performance
+                                .manual_note(m.session, pitch, false, false)
+                                .unwrap();
+                        }
+                    }
+                    m.step();
+                }
+                assert_eq!(m.performance.stage(), Stage::Completed, "{mode:?}");
+                assert_eq!(m.performance.frame(), m.timeline.duration());
+                assert!(m.performance.midi_done());
+                m.assert_clean();
+                let cable = m.cable.0.borrow();
+                let monitor = m.monitor.0.borrow();
+                assert_eq!(cable.accepted, monitor.accepted);
+                assert_eq!(cable.accepted.len() as u64, m.timeline.duration());
+                for (frame, &pcm) in cable.accepted.iter().enumerate() {
+                    assert_eq!(
+                        pcm,
+                        if m.timeline.vocal_position(frame as u64).is_some() {
+                            123
+                        } else {
+                            0
+                        }
+                    );
+                }
+                if mode != Mode::Automatic {
+                    assert_eq!(
+                        *m.target.events.0.borrow(),
+                        [
+                            (PhysicalKey(0x38), Edge::Down),
+                            (PhysicalKey(0x12), Edge::Down),
+                            (PhysicalKey(0x12), Edge::Up),
+                            (PhysicalKey(0x38), Edge::Up),
+                        ]
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn integrated_modes_pause_cancel_and_focus_loss_never_submit_after_cleanup() {
+        for mode in [Mode::Automatic, Mode::Continuous, Mode::Chords] {
+            // Test cancellation before E, during E, and at a paused
+            // transport with both devices prepared.
+            for phase in 0..3 {
+                let mut m = Matrix::new(mode, 0, 8000);
+                match phase {
+                    0 => {
+                        m.performance.start(true).unwrap();
+                        m.poll_at(999);
+                    }
+                    1 => {
+                        m.performance.start(true).unwrap();
+                        m.poll_at(1000);
+                    }
+                    _ => {
+                        m.start();
+                        m.performance.toggle_pause(m.session).unwrap();
+                        assert_eq!(m.performance.stage(), Stage::Paused);
+                        assert!(m.performance.voice_held());
+                    }
+                }
+                if phase == 1 {
+                    m.target.focused.set(false);
+                } else {
+                    m.gate.cancel();
+                }
+                assert!(m.performance.poll().is_err());
+                m.assert_clean();
+                let submitted = m.cable.0.borrow().accepted.len();
+                let edges = m.target.events.0.borrow().len();
+                m.poll_at(10_000);
+                m.performance.stop(m.session).unwrap();
+                assert_eq!(m.cable.0.borrow().accepted.len(), submitted);
+                assert_eq!(m.target.events.0.borrow().len(), edges);
+                assert!(m.performance.start(true).is_err());
+            }
+        }
+    }
+
     #[test]
     fn stale_identity_disabled_track_changed_tempo_and_shortcut_conflict_are_rejected() {
         let mut fixture = Fixture::new();
