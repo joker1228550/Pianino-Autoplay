@@ -12,6 +12,8 @@ import struct
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from p09_receipt import verify_native_receipt
+
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
 
@@ -27,6 +29,12 @@ bank.bin должен лежать рядом с программой. Внеш�
 Лицензия: https://creativecommons.org/publicdomain/zero/1.0/
 Шрифты не входят в архив; используются доступные шрифты Windows.
 Физический вывод звука и приём игры ещё требуют отдельной проверки.
+P09: выберите MIDI в «Моя музыка», откройте Majestic и «Акапелла».
+Включите привязку, выберите дорожку и отдельный виртуальный аудиовыход,
+проверьте голосовую клавишу и настройки игры вручную, сохраните профиль.
+Локальное прослушивание направляется только на выбранный монитор.
+Реальный игровой ввод, передача через виртуальный микрофон, задержки
+и Windows 10/11 ещё требуют T43. Финальный выпуск не принят и не разрешён.
 """
 
 
@@ -96,6 +104,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     bank = bank_path.read_bytes()
     proof = json.loads(receipt.read_text(encoding="utf-8-sig"))
     validate(exe, bank, proof, commit)
+    p09 = verify_native_receipt(proof, receipt.parent)
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -108,6 +117,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "window_receipt_sha256": digest(receipt.read_bytes()),
             "exe_sha256": digest(exe),
             "bank_sha256": BANK,
+            "p09": p09,
+            "release_accepted": False,
         }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
     }
     if (worker_path is None) != (worker_receipt is None):

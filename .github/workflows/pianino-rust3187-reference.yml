@@ -8,6 +8,8 @@ on:
       - ".github/scripts/portable_ranked.py"
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
+      - "rust/baseline/tools/p09_window.ps1"
+      - "rust/baseline/tools/p09_receipt.py"
       - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/library_scale_fixture.py"
       - "rust/baseline/tools/package_portable.py"
