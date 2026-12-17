@@ -66,7 +66,10 @@ impl Progress {
             .status
             .map(|s| (s.position, s.duration))
             .or(self.initial)?;
-        Some((self.pending.or(self.in_flight).unwrap_or(at).min(duration), duration))
+        Some((
+            self.pending.or(self.in_flight).unwrap_or(at).min(duration),
+            duration,
+        ))
     }
 
     fn seek_by(&mut self, delta: i64) {

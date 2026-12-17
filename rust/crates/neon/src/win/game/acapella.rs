@@ -888,12 +888,8 @@ impl Panel {
                 let initial = self
                     .preview_position()
                     .map(|(at, duration)| (if at == duration { 0 } else { at }, duration));
-                let job = preview::Job::start(
-                    binding,
-                    route,
-                    self.diagnostic_root.clone(),
-                    initial,
-                )?;
+                let job =
+                    preview::Job::start(binding, route, self.diagnostic_root.clone(), initial)?;
                 self.preview_cue = initial.map_or(0, |(at, _)| at);
                 self.preview_status = None;
                 self.preview = Some(job);
