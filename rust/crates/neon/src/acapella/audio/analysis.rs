@@ -388,12 +388,7 @@ mod tests {
                 MAX_PERFORMANCE_FRAMES + 1
             }
 
-            fn read_at(
-                &mut self,
-                _: u64,
-                _: &mut [i16],
-                _: &AtomicBool,
-            ) -> Result<usize, String> {
+            fn read_at(&mut self, _: u64, _: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
                 panic!("oversized known-length source must not be read");
             }
         }
