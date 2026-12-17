@@ -138,7 +138,10 @@ mod format_matrix {
     fn probe(path: &Path, label: &str, expected: u64, tolerance: u64) {
         let stop = AtomicBool::new(false);
         let binding = Binding::attach(
-            SongIdentity { id: 1, digest: [2; 32] },
+            SongIdentity {
+                id: 1,
+                digest: [2; 32],
+            },
             path.to_path_buf(),
             Settings::default(),
             &stop,
@@ -186,8 +189,26 @@ mod format_matrix {
     fn native_flac_and_ogg_vorbis_matrix() {
         let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/p09"));
         for (name, digest, expected, tolerance) in [
-            ("synthetic.flac", [0x64, 0x9d, 0xfe, 0x67, 0x05, 0x54, 0x1e, 0x18, 0x46, 0x16, 0x3f, 0x1b, 0xfa, 0xf8, 0xaf, 0x6a, 0x93, 0x69, 0x35, 0xa9, 0x90, 0x5d, 0x48, 0xe4, 0xe0, 0x43, 0xac, 0x0c, 0xf4, 0x53, 0x10, 0x61], 1764, 0),
-            ("synthetic.ogg", [0xef, 0xcf, 0x0e, 0x54, 0x4a, 0xd0, 0xe4, 0x25, 0x62, 0xa1, 0x17, 0x9b, 0x15, 0x3c, 0x76, 0x87, 0x3e, 0x0f, 0xd9, 0xc4, 0xb6, 0xd6, 0xa1, 0x9b, 0x91, 0x00, 0x71, 0xe4, 0x9c, 0xf6, 0xb9, 0xf8], 3528, 1024),
+            (
+                "synthetic.flac",
+                [
+                    0x64, 0x9d, 0xfe, 0x67, 0x05, 0x54, 0x1e, 0x18, 0x46, 0x16, 0x3f, 0x1b, 0xfa,
+                    0xf8, 0xaf, 0x6a, 0x93, 0x69, 0x35, 0xa9, 0x90, 0x5d, 0x48, 0xe4, 0xe0, 0x43,
+                    0xac, 0x0c, 0xf4, 0x53, 0x10, 0x61,
+                ],
+                1764,
+                0,
+            ),
+            (
+                "synthetic.ogg",
+                [
+                    0xef, 0xcf, 0x0e, 0x54, 0x4a, 0xd0, 0xe4, 0x25, 0x62, 0xa1, 0x17, 0x9b, 0x15,
+                    0x3c, 0x76, 0x87, 0x3e, 0x0f, 0xd9, 0xc4, 0xb6, 0xd6, 0xa1, 0x9b, 0x91, 0x00,
+                    0x71, 0xe4, 0x9c, 0xf6, 0xb9, 0xf8,
+                ],
+                3528,
+                1024,
+            ),
         ] {
             let path = root.join(name);
             assert_eq!(sha256(&fs::read(&path).unwrap()), digest);
@@ -205,7 +226,10 @@ mod format_matrix {
 
     #[test]
     fn native_wav_rate_and_channel_matrix() {
-        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let root = std::env::temp_dir().join(format!("p09-rates-{}-{stamp}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let root = FixtureDir(root);
