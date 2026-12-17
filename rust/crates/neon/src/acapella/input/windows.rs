@@ -5,7 +5,7 @@
 //! after focus loss. Real server compatibility is not proven by ABI tests.
 
 use super::{Edge, InputBackend, PhysicalKey, slot};
-use std::{ffi::c_void, ptr::NonNull};
+use std::{ffi::c_void, ptr::NonNull, rc::Rc};
 
 type Handle = *mut c_void;
 
@@ -45,6 +45,9 @@ struct Input {
 #[link(name = "user32")]
 unsafe extern "system" {
     fn GetForegroundWindow() -> Handle;
+    fn EnumWindows(callback: extern "system" fn(Handle, isize) -> i32, data: isize) -> i32;
+    fn IsWindowVisible(window: Handle) -> i32;
+    fn GetWindowTextW(window: Handle, text: *mut u16, capacity: i32) -> i32;
     fn GetWindowThreadProcessId(window: Handle, process: *mut u32) -> u32;
     fn GetKeyboardLayout(thread: u32) -> Handle;
     fn MapVirtualKeyExW(code: u32, kind: u32, layout: Handle) -> u32;
@@ -55,6 +58,7 @@ unsafe extern "system" {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn OpenProcess(access: u32, inherit: i32, process: u32) -> Handle;
+    fn GetCurrentProcessId() -> u32;
     fn WaitForSingleObject(handle: Handle, timeout: u32) -> u32;
     fn CloseHandle(handle: Handle) -> i32;
 }
@@ -75,33 +79,121 @@ fn identity(window: Handle) -> Option<(u32, u32)> {
     (thread != 0 && pid != 0).then_some((thread, pid))
 }
 
+/// The picker only returns titled, visible game-like windows. A title is
+/// a hint, not authentication of a server or permission to automate it.
+/// Keep the exact HWND/TID/PID selected by the user; never choose a target
+/// by process name at Start or activate a different window.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Selection {
+    hwnd: isize,
+    thread: u32,
+    pid: u32,
+    title: String,
+}
+
+impl Selection {
+    pub fn label(&self) -> String {
+        format!("{} · PID {}", self.title, self.pid)
+    }
+
+    pub fn same_window(&self, other: &Self) -> bool {
+        (self.hwnd, self.thread, self.pid) == (other.hwnd, other.thread, other.pid)
+    }
+}
+
+fn game_title(title: &str) -> bool {
+    let title = title.to_lowercase();
+    ["majestic", "grand theft auto", "gta v", "alt:v", "altv"]
+        .iter()
+        .any(|part| title.contains(part))
+}
+
+pub fn selectable_windows() -> Result<Vec<Selection>, String> {
+    extern "system" fn visit(hwnd: Handle, data: isize) -> i32 {
+        // SAFETY: EnumWindows is synchronous; data points at the unique
+        // Vec on the enumerating thread, never at game process memory.
+        let rows = unsafe { &mut *(data as *mut Vec<Selection>) };
+        if rows.len() >= 64 {
+            return 0;
+        }
+        let Some((thread, pid)) = identity(hwnd) else {
+            return 1;
+        };
+        // SAFETY: bounded local text buffer for an external top-level
+        // window caption. Do not read messages or text from its controls.
+        if unsafe { IsWindowVisible(hwnd) == 0 || GetCurrentProcessId() == pid } {
+            return 1;
+        }
+        let mut text = [0u16; 256];
+        let n = unsafe { GetWindowTextW(hwnd, text.as_mut_ptr(), text.len() as i32) };
+        if n <= 0 || n as usize >= text.len() - 1 {
+            return 1;
+        }
+        let title = String::from_utf16_lossy(&text[..n as usize]);
+        if game_title(&title) {
+            rows.push(Selection { hwnd: hwnd as isize, thread, pid, title });
+        }
+        1
+    }
+    let mut rows = Vec::with_capacity(16);
+    // SAFETY: callback and local pointer remain valid for the call.
+    let ok = unsafe { EnumWindows(visit, (&mut rows as *mut Vec<Selection>) as isize) };
+    if ok == 0 && rows.len() != 64 {
+        return Err("Не удалось перечислить игровые окна.".into());
+    }
+    rows.sort_by(|a, b| a.title.cmp(&b.title).then(a.pid.cmp(&b.pid)).then(a.hwnd.cmp(&b.hwnd)));
+    Ok(rows)
+}
+
+#[derive(Clone)]
 pub struct WindowInput {
     window: NonNull<c_void>,
-    process: Process,
+    process: Rc<Process>,
     pid: u32,
     thread: u32,
 }
 
 impl WindowInput {
-    /// Call on the input owner thread with the HWND explicitly selected by
-    /// the user. The original process handle detects exit and PID reuse.
-    /// Never activate or change the target window in this adapter.
+    /// Retain the selected process on the worker before lengthy audio
+    /// preparation. Foreground is required later, not during arming.
+    pub fn selected(selection: &Selection) -> Result<Self, String> {
+        let window = NonNull::new(selection.hwnd as Handle).ok_or("Выберите игровое окно.")?;
+        if identity(window.as_ptr()) != Some((selection.thread, selection.pid)) {
+            return Err("Выбранное окно изменилось. Выберите его снова.".into());
+        }
+        let result = Self::retain(window, selection.thread, selection.pid)?;
+        if !result.target_exists() {
+            return Err("Выбранный процесс завершён.".into());
+        }
+        Ok(result)
+    }
+
+    fn retain(window: NonNull<c_void>, thread: u32, pid: u32) -> Result<Self, String> {
+        // SAFETY: SYNCHRONIZE only; no game memory or privileged access.
+        let process = unsafe { OpenProcess(0x0010_0000, 0, pid) };
+        let process = Rc::new(Process(
+            NonNull::new(process).ok_or("Не удалось проверить процесс игры.")?,
+        ));
+        Ok(Self { window, process, pid, thread })
+    }
+
     pub fn capture(hwnd: isize) -> Result<Self, String> {
         let window = NonNull::new(hwnd as Handle).ok_or("Выберите игровое окно.")?;
         let (thread, pid) = identity(window.as_ptr()).ok_or("Игровое окно недоступно.")?;
-        // SAFETY: SYNCHRONIZE only; no game memory or privileged access.
-        let process = unsafe { OpenProcess(0x0010_0000, 0, pid) };
-        let process = Process(NonNull::new(process).ok_or("Не удалось проверить процесс игры.")?);
-        let result = Self {
-            window,
-            process,
-            pid,
-            thread,
-        };
+        let result = Self::retain(window, thread, pid)?;
         if !result.target_current() {
             return Err("Выбранное окно должно находиться на переднем плане.".into());
         }
         Ok(result)
+    }
+
+    pub fn target_exists(&self) -> bool {
+        // SAFETY: non-blocking wait on the retained process; never replace
+        // a dead target with a newly discovered HWND.
+        unsafe {
+            WaitForSingleObject(self.process.0.as_ptr(), 0) == 258
+                && identity(self.window.as_ptr()) == Some((self.thread, self.pid))
+        }
     }
 }
 
@@ -136,11 +228,7 @@ impl InputBackend for WindowInput {
     fn target_current(&self) -> bool {
         // SAFETY: no blocking wait or window activation. The retained
         // process handle cannot silently become a different process.
-        unsafe {
-            WaitForSingleObject(self.process.0.as_ptr(), 0) == 258
-                && GetForegroundWindow() == self.window.as_ptr()
-                && identity(self.window.as_ptr()) == Some((self.thread, self.pid))
-        }
+        self.target_exists() && unsafe { GetForegroundWindow() == self.window.as_ptr() }
     }
 
     fn already_down(&self, key: PhysicalKey) -> Result<bool, String> {
@@ -177,6 +265,15 @@ impl InputBackend for WindowInput {
 mod tests {
     use super::*;
     use std::mem::{offset_of, size_of};
+
+    #[test]
+    fn picker_title_is_only_a_game_hint() {
+        assert!(game_title("Majestic RP"));
+        assert!(game_title("Grand Theft Auto V"));
+        assert!(game_title("alt:V Multiplayer"));
+        assert!(!game_title("Untitled - Notepad"));
+        assert!(!game_title(""));
+    }
 
     #[test]
     fn sdk_input_layout_and_scan_flags() {

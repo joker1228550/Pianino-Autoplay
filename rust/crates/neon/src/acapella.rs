@@ -5,6 +5,7 @@ pub mod audio;
 pub mod binding;
 pub mod input;
 pub mod launch;
+pub mod live_input;
 pub mod manual_sync;
 pub mod performance;
 pub mod profile;
