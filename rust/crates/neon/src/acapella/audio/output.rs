@@ -183,7 +183,8 @@ impl<S: Sink> Sink for RoutedSink<S> {
         // If either write fails, Engine resets BOTH endpoints. Never retry
         // a partially accepted block or redirect it to another device.
         self.submitted = next;
-        self.peak.set(pcm.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0));
+        self.peak
+            .set(pcm.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0));
         Ok(())
     }
 
@@ -741,13 +742,18 @@ mod tests {
             }
         }
         assert_eq!(output.status().state, State::Finished);
-        assert_eq!(sink.0.borrow().accepted.len() as u64, test_signal::TEST_FRAMES);
+        assert_eq!(
+            sink.0.borrow().accepted.len() as u64,
+            test_signal::TEST_FRAMES
+        );
         assert_eq!(output.signal_peak(), 0);
         output.stop().unwrap();
-        assert!(test_signal::prepare::<TestSink>(&route, cancel, |_| {
-            panic!("cancelled signal must not open an endpoint")
-        })
-        .is_err());
+        assert!(
+            test_signal::prepare::<TestSink>(&route, cancel, |_| {
+                panic!("cancelled signal must not open an endpoint")
+            })
+            .is_err()
+        );
     }
 
     #[test]

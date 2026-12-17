@@ -485,7 +485,10 @@ impl Panel {
                 let result = job.finish();
                 if !cleaned {
                     self.uncertain_cleanup = true;
-                    self.notice("Очистка аудиовыхода не подтверждена. Перезапустите приложение.", true);
+                    self.notice(
+                        "Очистка аудиовыхода не подтверждена. Перезапустите приложение.",
+                        true,
+                    );
                 } else {
                     match result {
                         Ok(()) => self.notice(
@@ -653,12 +656,20 @@ impl Panel {
                 );
                 // SAFETY: both strings live through the call. Default No.
                 let approved = unsafe {
-                    MessageBoxW(hwnd, wide(&prompt).as_ptr(), wide("P09 · Тест выхода").as_ptr(), 0x124)
+                    MessageBoxW(
+                        hwnd,
+                        wide(&prompt).as_ptr(),
+                        wide("P09 · Тест выхода").as_ptr(),
+                        0x124,
+                    )
                 } == 6;
                 if approved {
                     self.preview = Some(preview::Job::start_test(route)?);
                     self.preview_status = None;
-                    self.notice("Тест основного выхода · без голосовой клавиши. Esc — стоп.", false);
+                    self.notice(
+                        "Тест основного выхода · без голосовой клавиши. Esc — стоп.",
+                        false,
+                    );
                 }
             }
             PREVIEW => {
