@@ -12,6 +12,8 @@ pub mod manual_sync;
 pub mod performance;
 pub mod profile;
 pub mod receipt;
+#[cfg(windows)]
+pub mod recovery;
 pub mod scheduler;
 pub mod session_plan;
 pub mod voice_key;

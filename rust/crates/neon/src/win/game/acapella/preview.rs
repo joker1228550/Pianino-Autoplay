@@ -3,9 +3,11 @@
 use pianino_neon::acapella::{
     audio::{Route, analysis::PreparedVocal, audition::Audition, test_signal},
     binding::Binding,
+    recovery::Lease,
 };
 use pianino_output::{State, Status, wasapi::Wasapi};
 use std::{
+    path::PathBuf,
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Arc, Mutex,
@@ -72,19 +74,20 @@ pub(super) struct Job {
 }
 
 impl Job {
-    pub(super) fn start(binding: Binding, route: Route) -> Result<Self, String> {
+    pub(super) fn start(binding: Binding, route: Route, root: PathBuf) -> Result<Self, String> {
         if route.monitor().is_none() {
             return Err("Выберите отдельный монитор для предпрослушивания.".into());
         }
-        Self::spawn(false, move |control| run(binding, &route, control))
+        Self::spawn(false, root, move |control| run(binding, &route, control))
     }
 
-    pub(super) fn start_test(route: Route) -> Result<Self, String> {
-        Self::spawn(true, move |control| run_test(&route, control))
+    pub(super) fn start_test(route: Route, root: PathBuf) -> Result<Self, String> {
+        Self::spawn(true, root, move |control| run_test(&route, control))
     }
 
     fn spawn(
         test_signal: bool,
+        root: PathBuf,
         run: impl FnOnce(&Control) -> Result<(), String> + Send + 'static,
     ) -> Result<Self, String> {
         let control = Arc::new(Control {
@@ -97,7 +100,12 @@ impl Job {
         let worker = Arc::clone(&control);
         let thread = thread::Builder::new()
             .name("p09-local-preview".into())
-            .spawn(move || guarded(|| run(&worker)))
+            .spawn(move || {
+                let mut lease = Lease::begin(&root)?;
+                let result = guarded(|| run(&worker));
+                let marker = lease.finish(worker.cleanup_confirmed.load(Ordering::Acquire));
+                result.and_then(|()| marker.map_err(str::to_owned))
+            })
             .map_err(|_| "Не удалось создать поток предпрослушивания.")?;
         Ok(Self {
             control,

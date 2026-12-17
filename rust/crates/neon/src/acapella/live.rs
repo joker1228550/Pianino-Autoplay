@@ -13,6 +13,7 @@ use super::{
     performance::{Monotonic, StartTiming},
     profile::{Mode, Profile},
     receipt::{EndReason, Receipt},
+    recovery::Lease,
     scheduler::TimingStats,
     session_plan::arm_windows,
 };
@@ -205,6 +206,15 @@ impl Job {
             .spawn(move || {
                 let reason = Cell::new(EndReason::PreparationFailure);
                 let root = request.diagnostic_root.clone();
+                // Acquire on the worker, before opening any endpoint.
+                let mut lease = match Lease::begin(&root) {
+                    Ok(lease) => lease,
+                    Err(error) => {
+                        let result = Err(error.into());
+                        owner.complete_if_open(&result);
+                        return result;
+                    }
+                };
                 let mode = request.profile.mode;
                 let monitor = request.profile.monitor.is_some();
                 let offset_ms = request.binding.settings.offset_ms;
@@ -233,8 +243,12 @@ impl Job {
                     timing: snapshot.timing,
                 };
                 snapshot.receipt_saved = Some(receipt.save(&root).is_ok());
+                let marker = lease.finish(snapshot.cleanup_confirmed);
+                if snapshot.cleanup_confirmed && marker.is_err() {
+                    snapshot.error = Some("Очистка подтверждена, но маркер P09 не обновлён.".into());
+                }
                 owner.publish(snapshot);
-                result
+                result.and_then(|()| marker.map_err(str::to_owned))
             })
             .map_err(|_| "Не удалось создать рабочий поток выступления.")?;
         Ok(Self {

@@ -8,6 +8,7 @@ use pianino_neon::acapella::{
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
     profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
+    recovery::{self, RecoveryState},
     voice_key::PhysicalKey,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -152,6 +153,7 @@ pub struct Panel {
     mapping: keys::Mapping,
     live_job: Option<live::Job>,
     uncertain_cleanup: bool,
+    pub recovery_state: RecoveryState,
 }
 
 impl Panel {
@@ -172,13 +174,17 @@ impl Panel {
         let bindings = Bindings::new(&root);
         let saved_profile = profiles.load()?;
         let saved_binding = bindings.load(song)?;
+        let recovery_state = recovery::status(&root);
         Ok(Self {
             title,
             profile: saved_profile.clone().unwrap_or_default(),
             binding: saved_binding.clone(),
             report: None,
-            status: "Выберите дорожку, сохраните настройки и откройте «Выступление».".into(),
-            error: false,
+            status: recovery_state
+                .message()
+                .unwrap_or("Выберите дорожку, сохраните настройки и откройте «Выступление».")
+                .into(),
+            error: recovery_state != RecoveryState::Ready,
             focus: ATTACH,
             offset_step: OffsetStep::default(),
             correction_step: OffsetStep::Fine,
@@ -199,6 +205,7 @@ impl Panel {
             mapping,
             live_job: None,
             uncertain_cleanup: false,
+            recovery_state,
         })
     }
 
@@ -234,6 +241,11 @@ impl Panel {
             141 => self.live_active() as isize,
             142 => self.error as isize,
             143 => self.profile.config.interaction.0 as isize,
+            144 => match self.recovery_state {
+                RecoveryState::Ready => 0,
+                RecoveryState::Interrupted => 1,
+                RecoveryState::Unavailable => 2,
+            },
             _ => -1,
         }
     }
@@ -315,6 +327,37 @@ impl Panel {
             false,
         );
         Ok(())
+    }
+
+    fn require_recovered(&mut self) -> Result<(), String> {
+        self.recovery_state = recovery::status(&self.diagnostic_root);
+        self.recovery_state.message().map_or(Ok(()), |s| Err(s.into()))
+    }
+
+    fn recover_or_arm(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        self.recovery_state = recovery::status(&self.diagnostic_root);
+        if self.recovery_state == RecoveryState::Interrupted {
+            if ci || self.uncertain_cleanup {
+                return Err("Подтверждение восстановления заблокировано в этом сеансе.".into());
+            }
+            // No automatic key-up: an old OS key state may belong to a
+            // physically held user key. The user verifies it manually.
+            let prompt = wide("Предыдущий сеанс P09 завершился без подтверждения очистки. Закройте игру и другие экземпляры Pianino Studio, проверьте отпускание клавиш и отсутствие звука на виртуальном выходе. Подтвердить ручную проверку? Это не запускает выступление и не отправляет клавиши.");
+            let title = wide("P09 · Восстановление");
+            // SAFETY: both strings live through the call. Default No.
+            let approved = unsafe {
+                MessageBoxW(hwnd, prompt.as_ptr(), title.as_ptr(), 0x124)
+            } == 6;
+            if approved {
+                recovery::acknowledge(&self.diagnostic_root, true)?;
+                self.recovery_state = recovery::status(&self.diagnostic_root);
+                self.target = None;
+                self.notice("Ручная проверка подтверждена. Выберите игровое окно заново.", false);
+            }
+            return Ok(());
+        }
+        self.require_recovered()?;
+        self.arm(hwnd, ci)
     }
 
     fn arm(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
@@ -436,6 +479,7 @@ impl Panel {
                 let snapshot = job.snapshot();
                 self.live_status = Some(snapshot.clone());
                 let result = job.finish();
+                self.recovery_state = recovery::status(&self.diagnostic_root);
                 if !snapshot.cleanup_confirmed {
                     self.uncertain_cleanup = true;
                     self.notice("Очистка не подтверждена. Новое выступление заблокировано. Проверьте клавиши и перезапустите приложение.", true);
@@ -493,6 +537,7 @@ impl Panel {
                 let cleaned = job.cleanup_confirmed();
                 let complete = status.is_some_and(|s| s.state == pianino_output::State::Finished);
                 let result = job.finish();
+                self.recovery_state = recovery::status(&self.diagnostic_root);
                 if !cleaned {
                     self.uncertain_cleanup = true;
                     self.notice(
@@ -673,7 +718,11 @@ impl Panel {
             SHOW_LIVE => {
                 self.page = Page::Live;
                 self.focus = TARGET;
-                self.notice("Выберите окно, затем подготовьте выступление.", false);
+                self.recovery_state = recovery::status(&self.diagnostic_root);
+                self.notice(
+                    self.recovery_state.message().unwrap_or("Выберите окно, затем подготовьте выступление."),
+                    self.recovery_state != RecoveryState::Ready,
+                );
             }
             CABLE_TEST => {
                 if ci {
@@ -682,6 +731,7 @@ impl Panel {
                 if self.busy() || self.uncertain_cleanup {
                     return Err("Сначала завершите текущую работу или очистку.".into());
                 }
+                self.require_recovered()?;
                 let route = self.profile.route()?;
                 let prompt = format!(
                     "Основной выход: {}\n\nБудет отправлен тихий тестовый тон 440 Гц длительностью 1 секунду только на выбранное устройство. Закройте голосовой чат или отключите передачу микрофона. Pianino не нажимает клавиши, не захватывает микрофон и не подтверждает слышимость. Выполнить тест?",
@@ -697,7 +747,7 @@ impl Panel {
                     )
                 } == 6;
                 if approved {
-                    self.preview = Some(preview::Job::start_test(route)?);
+                    self.preview = Some(preview::Job::start_test(route, self.diagnostic_root.clone())?);
                     self.preview_status = None;
                     self.notice(
                         "Тест основного выхода · без голосовой клавиши. Esc — стоп.",
@@ -706,9 +756,13 @@ impl Panel {
                 }
             }
             PREVIEW => {
+                if ci {
+                    return Err("Физическое прослушивание заблокировано в CI.".into());
+                }
+                self.require_recovered()?;
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
                 let route = self.profile.route()?;
-                let job = preview::Job::start(binding, route)?;
+                let job = preview::Job::start(binding, route, self.diagnostic_root.clone())?;
                 self.preview_status = None;
                 self.preview = Some(job);
                 self.notice("Локальное прослушивание · только выбранный монитор.", false);
@@ -905,7 +959,7 @@ impl Panel {
                     Ok(())
                 }
                 TARGET => self.select_target(ci),
-                ARM => self.arm(hwnd, ci),
+                ARM => self.recover_or_arm(hwnd, ci),
                 _ => Ok(()),
             };
             if let Err(error) = result {
