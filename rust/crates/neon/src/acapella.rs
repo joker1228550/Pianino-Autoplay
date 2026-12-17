@@ -7,5 +7,6 @@ pub mod input;
 pub mod launch;
 pub mod manual_sync;
 pub mod performance;
+pub mod profile;
 pub mod scheduler;
 pub mod voice_key;
