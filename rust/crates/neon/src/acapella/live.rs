@@ -245,7 +245,8 @@ impl Job {
                 snapshot.receipt_saved = Some(receipt.save(&root).is_ok());
                 let marker = lease.finish(snapshot.cleanup_confirmed);
                 if snapshot.cleanup_confirmed && marker.is_err() {
-                    snapshot.error = Some("Очистка подтверждена, но маркер P09 не обновлён.".into());
+                    snapshot.error =
+                        Some("Очистка подтверждена, но маркер P09 не обновлён.".into());
                 }
                 owner.publish(snapshot);
                 result.and_then(|()| marker.map_err(str::to_owned))

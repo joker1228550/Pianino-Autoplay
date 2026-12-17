@@ -1572,26 +1572,15 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if msg == 0x815a && wp == 0 && lp == 0 {
         return isize::from(ci_direct_client(hwnd).is_some());
     }
-    // Cross-process WM_IME_CHAR can involve system IME message conversion.
-    // In CI deliver that exact native message from the owning GUI thread,
-    // with no APP borrow held, and require its synchronous acknowledgement.
-    // The ordinary WM_IME_CHAR route chooses the score or modal editor.
-    if msg == 0x815b && lp == 1 && wp <= u16::MAX as usize {
-        let enabled = APP.with(|slot| {
-            slot.try_borrow()
-                .ok()
-                .is_some_and(|a| a.as_ref().is_some_and(|app| app.ci))
-        });
-        if enabled {
-            // SAFETY: this is the owner HWND and a scalar UTF-16 unit.
-            // No pointer or OS-specific IME buffer crosses processes.
-            unsafe {
-                SendMessageW(hwnd, ime::CHARACTER, wp, lp);
-            }
-            return 1;
-        }
+    // CI delivers a scalar UTF-16 unit through the actual WM_IME_CHAR
+    // application route. Do not recursively SendMessageW: Windows may
+    // synchronously re-enter the IME conversion path during a remote query.
+    // Production WM_IME_CHAR delivery and DefWindowProc stay unchanged.
+    let ci_character = msg == 0x815b;
+    if ci_character && (lp != 1 || wp > u16::MAX as usize) {
         return 0;
     }
+    let msg = if ci_character { ime::CHARACTER } else { msg };
     // The compact layout changes every column. Windows must not preserve
     // pixels from the previous client when shrinking across a display edge.
     if msg == 0x46 && lp != 0 {
@@ -1615,6 +1604,9 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
         let app = guard.as_mut()?;
+        if ci_character && !app.ci {
+            return Some(0);
+        }
         let was_modal = app.history.panel.is_some() || app.music.is_some();
         let reply = route(hwnd, msg, wp, lp, app);
         if !was_modal
@@ -1626,8 +1618,17 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             versions::edited(hwnd, app);
         }
         observe_diagnostics(hwnd, app);
-        reply
+        if ci_character {
+            Some(isize::from(reply.is_some()))
+        } else {
+            reply
+        }
     });
+    if ci_character {
+        // Never pass a synthetic test request to the operating system's
+        // IME handler. A failed borrow or unconsumed character is rejected.
+        return reply.unwrap_or(0);
+    }
     reply.unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wp, lp) })
 }
 

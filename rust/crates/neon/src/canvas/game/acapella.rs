@@ -599,9 +599,13 @@ impl Canvas<'_> {
                     "Остановка…"
                 } else if p.live_active() {
                     "Сеанс активен"
-                } else if p.recovery_state == pianino_neon::acapella::recovery::RecoveryState::Interrupted {
+                } else if p.recovery_state
+                    == pianino_neon::acapella::recovery::RecoveryState::Interrupted
+                {
                     "Проверить восстановление"
-                } else if p.recovery_state == pianino_neon::acapella::recovery::RecoveryState::Unavailable {
+                } else if p.recovery_state
+                    == pianino_neon::acapella::recovery::RecoveryState::Unavailable
+                {
                     "Проверить доступность"
                 } else {
                     "Подготовить выступление"

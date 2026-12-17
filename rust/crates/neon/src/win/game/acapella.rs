@@ -334,7 +334,9 @@ impl Panel {
 
     fn require_recovered(&mut self) -> Result<(), String> {
         self.recovery_state = recovery::status(&self.diagnostic_root);
-        self.recovery_state.message().map_or(Ok(()), |s| Err(s.into()))
+        self.recovery_state
+            .message()
+            .map_or(Ok(()), |s| Err(s.into()))
     }
 
     fn recover_or_arm(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
@@ -345,17 +347,21 @@ impl Panel {
             }
             // No automatic key-up: an old OS key state may belong to a
             // physically held user key. The user verifies it manually.
-            let prompt = wide("Предыдущий сеанс P09 завершился без подтверждения очистки. Закройте игру и другие экземпляры Pianino Studio, проверьте отпускание клавиш и отсутствие звука на виртуальном выходе. Подтвердить ручную проверку? Это не запускает выступление и не отправляет клавиши.");
+            let prompt = wide(
+                "Предыдущий сеанс P09 завершился без подтверждения очистки. Закройте игру и другие экземпляры Pianino Studio, проверьте отпускание клавиш и отсутствие звука на виртуальном выходе. Подтвердить ручную проверку? Это не запускает выступление и не отправляет клавиши.",
+            );
             let title = wide("P09 · Восстановление");
             // SAFETY: both strings live through the call. Default No.
-            let approved = unsafe {
-                MessageBoxW(hwnd, prompt.as_ptr(), title.as_ptr(), 0x124)
-            } == 6;
+            let approved =
+                unsafe { MessageBoxW(hwnd, prompt.as_ptr(), title.as_ptr(), 0x124) } == 6;
             if approved {
                 recovery::acknowledge(&self.diagnostic_root, true)?;
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.target = None;
-                self.notice("Ручная проверка подтверждена. Выберите игровое окно заново.", false);
+                self.notice(
+                    "Ручная проверка подтверждена. Выберите игровое окно заново.",
+                    false,
+                );
             }
             return Ok(());
         }
@@ -597,7 +603,10 @@ impl Panel {
                 self.binding = Some(binding);
                 self.report = Some(report);
                 self.preview_status = None;
-                self.notice("Исходная дорожка найдена по SHA-256. Сохраните новый путь.", false);
+                self.notice(
+                    "Исходная дорожка найдена по SHA-256. Сохраните новый путь.",
+                    false,
+                );
             }
             Ok(ResultItem::Analysis(report)) => {
                 self.report = Some(report);
@@ -729,7 +738,9 @@ impl Panel {
                 self.focus = TARGET;
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.notice(
-                    self.recovery_state.message().unwrap_or("Выберите окно, затем подготовьте выступление."),
+                    self.recovery_state
+                        .message()
+                        .unwrap_or("Выберите окно, затем подготовьте выступление."),
                     self.recovery_state != RecoveryState::Ready,
                 );
             }
@@ -756,7 +767,10 @@ impl Panel {
                     )
                 } == 6;
                 if approved {
-                    self.preview = Some(preview::Job::start_test(route, self.diagnostic_root.clone())?);
+                    self.preview = Some(preview::Job::start_test(
+                        route,
+                        self.diagnostic_root.clone(),
+                    )?);
                     self.preview_status = None;
                     self.notice(
                         "Тест основного выхода · без голосовой клавиши. Esc — стоп.",
@@ -792,7 +806,10 @@ impl Panel {
                 })?;
             }
             RELOCATE => {
-                let mut binding = self.binding.clone().ok_or("Нет сохранённой привязки для восстановления пути.")?;
+                let mut binding = self
+                    .binding
+                    .clone()
+                    .ok_or("Нет сохранённой привязки для восстановления пути.")?;
                 let Some(path) = document::pick_vocal(hwnd, ci)? else {
                     return Ok(());
                 };

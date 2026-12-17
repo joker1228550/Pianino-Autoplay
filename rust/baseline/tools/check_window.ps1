@@ -162,7 +162,8 @@ public sealed class PianinoWindowProbe {
         Query(active ? 0x010Du : 0x010Eu, IntPtr.Zero, 0);
     }
     public void Converted(string text) {
-        // Owner-thread SendMessageW delivers the actual WM_IME_CHAR.
+        // The owner routes each scalar through the real WM_IME_CHAR
+        // application handler without nested OS message dispatch.
         // Every UTF-16 unit must be acknowledged, including surrogates.
         foreach(char unit in text)
             if (Query(0x815Bu, new IntPtr((int)unit), 1) != 1)

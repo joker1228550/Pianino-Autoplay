@@ -7,8 +7,8 @@ use pianino_neon::acapella::{
 };
 use pianino_output::{State, Status, wasapi::Wasapi};
 use std::{
-    path::PathBuf,
     panic::{AssertUnwindSafe, catch_unwind},
+    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
