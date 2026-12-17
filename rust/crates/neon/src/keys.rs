@@ -23,7 +23,6 @@ pub enum Mapping {
 }
 
 impl Mapping {
-    #[cfg(any(windows, test))]
     pub fn preparation(self) -> pianino_assist::majestic::Layout {
         let mut keys = [None; 128];
         for code in 1..=53u8 {

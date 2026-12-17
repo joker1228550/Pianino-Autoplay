@@ -48,8 +48,10 @@ impl TransportKeys {
     pub fn validate(self, config: Config, occupied: &[PhysicalKey]) -> Result<(), &'static str> {
         let keys = [self.start, self.pause, self.stop];
         for (i, &key) in keys.iter().enumerate() {
-            if !matches!(key.0, 0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052)
-                || key == config.voice.physical()
+            if !matches!(
+                key.0,
+                0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052
+            ) || key == config.voice.physical()
                 || key == config.interaction
                 || !config.voice.allows_action_key(key)
                 || occupied.contains(&key)
@@ -291,11 +293,17 @@ mod tests {
         assert_eq!(config.interaction, PhysicalKey(0x12));
         assert_eq!(commands.stop, PhysicalKey(0x40));
         assert!(commands.validate(config, &[]).is_ok());
-        let bad = TransportKeys { stop: PhysicalKey(0x3e), ..commands };
+        let bad = TransportKeys {
+            stop: PhysicalKey(0x3e),
+            ..commands
+        };
         assert!(bad.validate(config, &[]).is_err());
         assert!(commands.validate(config, &[commands.stop]).is_err());
         let other = self::config(true);
-        assert_eq!(TransportKeys::for_voice(other.voice).stop, PhysicalKey(0x3e));
+        assert_eq!(
+            TransportKeys::for_voice(other.voice).stop,
+            PhysicalKey(0x3e)
+        );
     }
 
     #[test]

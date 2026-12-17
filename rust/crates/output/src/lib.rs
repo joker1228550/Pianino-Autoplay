@@ -427,7 +427,10 @@ impl<R: Source, S: Sink> Engine<R, S> {
             self.stop()?;
             return Ok(false);
         }
-        if self.fence < self.status.duration && self.submitted == self.fence && self.status.queued == 0 {
+        if self.fence < self.status.duration
+            && self.submitted == self.fence
+            && self.status.queued == 0
+        {
             // Start into a wait at frame zero, without starting a device.
             self.status.state = State::Paused;
             return Ok(true);
@@ -507,7 +510,10 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if !allowed() {
             return Ok(false);
         }
-        if self.fence < self.status.duration && self.submitted == self.fence && self.status.queued == 0 {
+        if self.fence < self.status.duration
+            && self.submitted == self.fence
+            && self.status.queued == 0
+        {
             // Both queues have drained to the boundary. Stop the clocks.
             if let Err(error) = self.sink.pause().and_then(|()| self.check_frozen()) {
                 self.clean_failure();
@@ -537,10 +543,7 @@ impl<S: Sink> Engine<Preview<'_>, S> {
     /// Cue an idle, offline-planned audition. No sound is submitted until
     /// play_guarded. Unlike a practice loop, this keeps all release tails.
     pub fn cue(&mut self, position: u64) -> Result<(), String> {
-        if self.status.state != State::Ready
-            || self.source.monitoring()
-            || position >= self.fence
-        {
+        if self.status.state != State::Ready || self.source.monitoring() || position >= self.fence {
             return Err("cannot cue this preview".into());
         }
         self.source.seek(position)?;

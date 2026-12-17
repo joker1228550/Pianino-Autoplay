@@ -1,0 +1,112 @@
+//! Use the existing manual Guide; the audio fence prevents issuing PCM
+//! beyond the current chord. No synthetic music input is generated.
+
+use super::audio::Timeline;
+use crate::{keys::Mapping, manual::Guide};
+use pianino_midi::Song;
+use pianino_preview::RATE;
+
+pub struct ManualPlan {
+    guide: Guide,
+    timeline: Timeline,
+}
+
+impl ManualPlan {
+    pub fn prepare(song: &Song, mapping: Mapping, timeline: Timeline) -> Result<Self, &'static str> {
+        let midi_frames = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, RATE)
+            .ok_or("Некорректная длительность MIDI.")?;
+        if midi_frames != timeline.midi_frames() {
+            return Err("Ручная партия не совпадает со шкалой вокала.");
+        }
+        if song.notes.is_empty()
+            || song.notes.len() > pianino_midi::MAX_NOTES
+            || song.notes.windows(2).any(|pair| pair[0].start_tick > pair[1].start_tick)
+        {
+            return Err("Некорректная последовательность нот.");
+        }
+        let last = song.notes.last().ok_or("В партии нет нот.")?;
+        let last_frame = song
+            .tempo_map
+            .tick_to_frame(last.start_tick, RATE)
+            .ok_or("Некорректная граница последнего аккорда.")?;
+        if last_frame >= midi_frames {
+            return Err("Последний аккорд должен предшествовать концу MIDI.");
+        }
+        Ok(Self {
+            guide: Guide::new(song, mapping)?,
+            timeline,
+        })
+    }
+
+    pub fn timeline(&self) -> Timeline {
+        self.timeline
+    }
+
+    pub fn fence(&self) -> u64 {
+        if self.guide.done() {
+            self.timeline.duration()
+        } else {
+            self.timeline.midi_start() + self.guide.frame(self.timeline.midi_frames())
+        }
+    }
+
+    pub fn midi_done(&self, frame: u64) -> bool {
+        self.guide.done() && frame >= self.timeline.midi_start() + self.timeline.midi_frames()
+    }
+
+    pub fn progress(&self) -> (usize, usize) {
+        self.guide.progress()
+    }
+
+    pub fn chord(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
+        self.guide.chord()
+    }
+
+    /// Only fresh observed user attacks at a drained fence earn credit.
+    /// Earlier edges and edges on an explicit pause merely update holds.
+    /// The owner must validate focus, session and provenance of events.
+    pub fn observe(&mut self, waiting: bool, pitch: u8, down: bool, repeated: bool) -> bool {
+        let before = self.guide.progress();
+        if waiting && down {
+            self.guide.down(pitch, repeated);
+        } else {
+            self.guide.track(pitch, down, repeated);
+        }
+        self.guide.progress() != before
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pianino_midi::Project;
+
+    #[test]
+    fn real_chord_uses_shared_guide_without_credit_for_early_holds() {
+        let project = Project::open(include_bytes!("../../../../fixtures/t10-chords.mid")).unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 44_100, -100).unwrap();
+        let mut plan = ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap();
+        assert_eq!(plan.fence(), 4410);
+        assert_eq!(plan.progress(), (0, 3));
+        assert!(!plan.observe(false, 60, true, false));
+        assert!(!plan.observe(true, 60, true, false));
+        assert!(!plan.observe(true, 61, true, false));
+        assert!(!plan.observe(true, 64, true, false));
+        assert_eq!(plan.progress(), (0, 3));
+        assert!(!plan.observe(true, 60, false, false));
+        assert!(plan.observe(true, 60, true, false));
+        assert_eq!(plan.progress(), (1, 3));
+        assert_eq!(plan.fence(), 4410 + RATE as u64 / 2);
+        assert!(!plan.midi_done(timeline.duration()));
+    }
+
+    #[test]
+    fn mismatched_midi_duration_is_rejected() {
+        let project = Project::open(include_bytes!("../../../../fixtures/t10-chords.mid")).unwrap();
+        let timeline = Timeline::new(1, 44_100, 0).unwrap();
+        assert!(ManualPlan::prepare(project.song(), Mapping::Virtual, timeline).is_err());
+    }
+}

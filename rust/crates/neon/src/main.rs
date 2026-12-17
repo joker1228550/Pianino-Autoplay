@@ -22,14 +22,14 @@ mod diagnostics;
 #[cfg(any(windows, test))]
 mod hud;
 #[cfg(any(windows, test))]
-mod keys;
+use pianino_neon::keys;
 #[cfg(windows)]
 mod layer;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod library;
 #[cfg(any(windows, test))]
-mod manual;
+use pianino_neon::manual;
 #[cfg(windows)]
 mod midi_in;
 #[cfg(any(windows, test))]

@@ -92,6 +92,12 @@ impl Guide {
     pub fn up(&mut self, pitch: u8) -> bool {
         self.play.held.edge(pitch, false, false)
     }
+
+    /// Track actual user edges without awarding a chord hit. A note held
+    /// across the next wait boundary needs a fresh release and attack.
+    pub fn track(&mut self, pitch: u8, down: bool, repeated: bool) -> bool {
+        self.play.held.edge(pitch, down, repeated)
+    }
     // A key held across a step boundary must be released and struck again.
     // A fresh re-strike within a partial chord sounds but earns no credit.
     pub fn down(&mut self, pitch: u8, repeated: bool) -> bool {

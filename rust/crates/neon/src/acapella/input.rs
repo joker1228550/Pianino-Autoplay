@@ -550,14 +550,29 @@ mod tests {
     fn left_alt_can_own_voice_during_notes_and_rejects_alt_f4() {
         let backend = Backend::new();
         let config = super::super::launch::Config::default();
-        assert!(Ledger::new(
-            backend.clone(), 1, config.voice, E, true, &layout(), &[PhysicalKey(0x3e)],
-        ).is_err());
+        assert!(
+            Ledger::new(
+                backend.clone(),
+                1,
+                config.voice,
+                E,
+                true,
+                &layout(),
+                &[PhysicalKey(0x3e)],
+            )
+            .is_err()
+        );
         let commands = super::super::launch::TransportKeys::for_voice(config.voice);
         let mut ledger = Ledger::new(
-            backend.clone(), 1, config.voice, E, true, &layout(),
+            backend.clone(),
+            1,
+            config.voice,
+            E,
+            true,
+            &layout(),
             &[commands.start, commands.pause, commands.stop],
-        ).unwrap();
+        )
+        .unwrap();
         ledger.hold_voice(1).unwrap();
         ledger.interaction_down(1).unwrap();
         ledger.interaction_up(1).unwrap();
@@ -568,8 +583,14 @@ mod tests {
         assert!(ledger.voice_held());
         ledger.resume(1).unwrap();
         ledger.stop(1).unwrap();
-        assert_eq!(backend.0.borrow().edges.first(), Some(&(PhysicalKey(0x38), Edge::Down)));
-        assert_eq!(backend.0.borrow().edges.last(), Some(&(PhysicalKey(0x38), Edge::Up)));
+        assert_eq!(
+            backend.0.borrow().edges.first(),
+            Some(&(PhysicalKey(0x38), Edge::Down))
+        );
+        assert_eq!(
+            backend.0.borrow().edges.last(),
+            Some(&(PhysicalKey(0x38), Edge::Up))
+        );
         assert_eq!(ledger.held_count(), 0);
     }
 

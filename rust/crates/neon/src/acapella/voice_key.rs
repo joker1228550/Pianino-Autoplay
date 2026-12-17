@@ -32,11 +32,7 @@ impl VoiceKey {
     /// configured action. In particular, never dispatch Alt+F4 or Alt+Tab.
     /// This is a preflight guard, not a global interception of user input.
     pub fn allows_action_key(self, key: PhysicalKey) -> bool {
-        !self.is_left_alt()
-            || !matches!(
-                key.0,
-                0x01 | 0x0f | 0x1c | 0x39 | 0x3e | 0xe01c | 0xe037
-            )
+        !self.is_left_alt() || !matches!(key.0, 0x01 | 0x0f | 0x1c | 0x39 | 0x3e | 0xe01c | 0xe037)
     }
 
     /// Include all active shortcut bases, music keys, modifiers and reserved
@@ -64,7 +60,10 @@ impl VoiceKey {
         ) {
             return Err(KeyError::ReservedOrUnsupported);
         }
-        if key == interaction || occupied.contains(&key) || !Self(key).allows_action_key(interaction) {
+        if key == interaction
+            || occupied.contains(&key)
+            || !Self(key).allows_action_key(interaction)
+        {
             return Err(KeyError::Conflict);
         }
         Ok(Self(key))
