@@ -1,0 +1,338 @@
+//! B10.1: one bounded scan collects actual PCM duration, RMS, extrema
+//! and the waveform. A fixed-resolution envelope never stores full PCM.
+//! Normalization is non-destructive, separate from playback volume.
+
+use super::{BLOCK, VocalRead, stream::Analysis};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+pub const MAX_BINS: usize = 512;
+const CEILING: i16 = 29_490; // 90% of full-scale, about -0.9 dBFS
+const TARGET_RMS: f64 = 4096.0; // about -18 dBFS
+const MAX_BOOST: f64 = 4.0;
+const CANCELLED: &str = "Анализ вокала отменён.";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Peak {
+    pub min: i16,
+    pub max: i16,
+}
+
+impl Peak {
+    fn merge(self, other: Self) -> Self {
+        Self {
+            min: self.min.min(other.min),
+            max: self.max.max(other.max),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    analysis: Analysis,
+    frames_per_bin: u64,
+    bins: Vec<Peak>,
+}
+
+impl Report {
+    pub fn analysis(&self) -> Analysis {
+        self.analysis
+    }
+
+    pub fn frames_per_bin(&self) -> u64 {
+        self.frames_per_bin
+    }
+
+    pub fn bins(&self) -> &[Peak] {
+        &self.bins
+    }
+
+    pub fn rms(&self) -> f64 {
+        (self.analysis.square_sum as f64 / self.analysis.frames as f64).sqrt()
+    }
+
+    pub fn gain(&self, enabled: bool) -> Gain {
+        if !enabled || self.analysis.peak == 0 {
+            return Gain { factor: 1.0, normalized: false };
+        }
+        let rms = self.rms();
+        let factor = (TARGET_RMS / rms)
+            .min(f64::from(CEILING) / f64::from(self.analysis.peak))
+            .min(MAX_BOOST);
+        Gain { factor, normalized: true }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gain {
+    factor: f64,
+    normalized: bool,
+}
+
+impl Gain {
+    pub fn factor(self) -> f64 {
+        self.factor
+    }
+
+    /// A ceiling remains even if the decoder returns different samples on
+    /// reopen. With normalization disabled, preserve every PCM16 bit.
+    pub fn apply(self, pcm: &mut [i16]) {
+        if !self.normalized {
+            return;
+        }
+        for sample in pcm {
+            *sample = (f64::from(*sample) * self.factor)
+                .round()
+                .clamp(-f64::from(CEILING), f64::from(CEILING)) as i16;
+        }
+    }
+}
+
+pub(super) struct Accumulator {
+    report: Report,
+    used: u64,
+}
+
+impl Default for Accumulator {
+    fn default() -> Self {
+        Self {
+            report: Report {
+                analysis: Analysis { frames: 0, peak: 0, square_sum: 0 },
+                frames_per_bin: 1,
+                bins: Vec::with_capacity(MAX_BINS),
+            },
+            used: 0,
+        }
+    }
+}
+
+impl Accumulator {
+    pub(super) fn push(&mut self, pcm: &[i16]) -> Result<(), String> {
+        self.report.analysis.frames = self.report.analysis.frames
+            .checked_add(pcm.len() as u64)
+            .ok_or("Переполнение длительности вокала.")?;
+        for &sample in pcm {
+            let magnitude = sample.unsigned_abs();
+            self.report.analysis.peak = self.report.analysis.peak.max(magnitude);
+            self.report.analysis.square_sum += u128::from(magnitude) * u128::from(magnitude);
+            let peak = Peak { min: sample, max: sample };
+            if self.report.bins.is_empty() || self.used == self.report.frames_per_bin {
+                if self.report.bins.len() == MAX_BINS {
+                    // All bins are full here. Merge adjacent pairs in
+                    // place and reuse their allocation. Every old extreme
+                    // remains represented in the coarser waveform.
+                    for i in 0..MAX_BINS / 2 {
+                        self.report.bins[i] = self.report.bins[i * 2].merge(self.report.bins[i * 2 + 1]);
+                    }
+                    self.report.bins.truncate(MAX_BINS / 2);
+                    self.report.frames_per_bin = self.report.frames_per_bin
+                        .checked_mul(2).ok_or("Переполнение масштаба звуковой волны.")?;
+                }
+                self.report.bins.push(peak);
+                self.used = 1;
+            } else {
+                let last = self.report.bins.last_mut().expect("non-empty waveform");
+                *last = last.merge(peak);
+                self.used += 1;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn finish(self) -> Result<Report, String> {
+        if self.report.analysis.frames == 0 {
+            return Err("Вокальная дорожка не содержит PCM-отсчётов.".into());
+        }
+        Ok(self.report)
+    }
+}
+
+fn check(stop: &AtomicBool) -> Result<(), String> {
+    if stop.load(Ordering::Acquire) {
+        Err(CANCELLED.into())
+    } else {
+        Ok(())
+    }
+}
+
+/// For native range-readable PCM, use the existing reader without a
+/// second copy, temporary WAV, or independent sample-rate conversion.
+pub fn analyze_vocal<R: VocalRead + ?Sized>(reader: &mut R, stop: &AtomicBool) -> Result<Report, String> {
+    let mut pcm = [0; BLOCK];
+    let mut acc = Accumulator::default();
+    let mut at = 0;
+    let frames = reader.frames();
+    while at < frames {
+        check(stop)?;
+        let n = (frames - at).min(BLOCK as u64) as usize;
+        if reader.read_at(at, &mut pcm[..n], stop)? != n {
+            return Err("Вокал закончился до заявленной длительности.".into());
+        }
+        acc.push(&pcm[..n])?;
+        at += n as u64;
+    }
+    check(stop)?;
+    acc.finish()
+}
+
+/// One source and its measured report. The same prepared reader is usable
+/// by the isolated vocal engine or a local-only audition, with no output
+/// opened by this type. Non-Send native decoders stay on their owner thread.
+pub struct PreparedVocal {
+    reader: Box<dyn VocalRead>,
+    report: Report,
+    gain: Gain,
+}
+
+impl PreparedVocal {
+    pub fn prepare<R: VocalRead + 'static>(
+        mut reader: R,
+        normalize: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        let report = analyze_vocal(&mut reader, stop)?;
+        Ok(Self::from_report(reader, report, normalize))
+    }
+
+    fn from_report<R: VocalRead + 'static>(reader: R, report: Report, normalize: bool) -> Self {
+        let gain = report.gain(normalize);
+        Self {
+            reader: Box::new(reader),
+            report,
+            gain,
+        }
+    }
+
+    pub fn report(&self) -> &Report {
+        &self.report
+    }
+
+    pub fn set_normalize(&mut self, enabled: bool) {
+        self.gain = self.report.gain(enabled);
+    }
+
+    #[cfg(windows)]
+    pub fn open(binding: super::super::binding::Binding, stop: &AtomicBool) -> Result<Self, String> {
+        binding.verify(stop)?;
+        let normalize = binding.settings.normalize;
+        // Prefer the checked native WAV reader if it accepts this source.
+        // Other encodings/rates must negotiate the existing MF PCM contract.
+        if binding.path().extension().is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
+            && let Ok(wav) = super::WavVocal::open(binding.path(), stop)
+        {
+            let result = Self::prepare(wav, normalize, stop)?;
+            binding.verify(stop)?;
+            return Ok(result);
+        }
+        check(stop)?;
+        let (reader, report) = super::stream::open_compressed_report(binding, stop)?;
+        Ok(Self::from_report(reader, report, normalize))
+    }
+}
+
+impl VocalRead for PreparedVocal {
+    fn frames(&self) -> u64 {
+        self.report.analysis.frames
+    }
+
+    fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        dst.fill(0);
+        check(stop)?;
+        match self.reader.read_at(start, dst, stop) {
+            Ok(n) if n <= dst.len() && !stop.load(Ordering::Acquire) => {
+                self.gain.apply(&mut dst[..n]);
+                Ok(n)
+            }
+            Ok(_) => {
+                dst.fill(0);
+                Err("Некорректный или отменённый PCM-блок.".into())
+            }
+            Err(error) => {
+                dst.fill(0);
+                Err(error)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Reader(Vec<i16>);
+    impl VocalRead for Reader {
+        fn frames(&self) -> u64 {
+            self.0.len() as u64
+        }
+
+        fn read_at(&mut self, start: u64, dst: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+            let start = usize::try_from(start).map_err(|_| "range")?;
+            let tail = self.0.get(start..).ok_or("range")?;
+            let n = tail.len().min(dst.len());
+            dst[..n].copy_from_slice(&tail[..n]);
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn envelope_stays_bounded_and_preserves_all_extrema_after_compaction() {
+        let stop = AtomicBool::new(false);
+        let mut pcm = vec![15; 200_003];
+        pcm[1023] = i16::MIN;
+        pcm[200_002] = i16::MAX;
+        let report = analyze_vocal(&mut Reader(pcm.clone()), &stop).unwrap();
+        assert_eq!(report.analysis().frames, pcm.len() as u64);
+        assert_eq!(report.analysis().peak, 32768);
+        assert!(report.bins().len() <= MAX_BINS);
+        let width = report.frames_per_bin() as usize;
+        for (expected, actual) in pcm.chunks(width).zip(report.bins()) {
+            assert_eq!(actual.min, *expected.iter().min().unwrap());
+            assert_eq!(actual.max, *expected.iter().max().unwrap());
+        }
+        assert_eq!(report.bins().len(), pcm.len().div_ceil(width));
+    }
+
+    #[test]
+    fn gain_bounds_loudness_and_peak_and_does_not_boost_silence() {
+        let stop = AtomicBool::new(false);
+        let loud = analyze_vocal(&mut Reader(vec![i16::MIN, 0, i16::MAX]), &stop).unwrap();
+        assert!(loud.gain(true).factor() < 1.0);
+        let mut pcm = [i16::MIN, i16::MAX];
+        loud.gain(true).apply(&mut pcm);
+        assert!(pcm.iter().all(|&v| v.unsigned_abs() <= CEILING as u16));
+        let quiet = analyze_vocal(&mut Reader(vec![1, -1]), &stop).unwrap();
+        assert_eq!(quiet.gain(true).factor(), MAX_BOOST);
+        let silent = analyze_vocal(&mut Reader(vec![0; 10]), &stop).unwrap();
+        assert_eq!(silent.gain(true).factor(), 1.0);
+        assert_eq!(silent.rms(), 0.0);
+    }
+
+    #[test]
+    fn prepared_reader_preserves_timing_and_exact_bytes_when_disabled() {
+        let stop = AtomicBool::new(false);
+        let original = vec![1000, -1000, i16::MIN, i16::MAX];
+        let mut prepared = PreparedVocal::prepare(Reader(original.clone()), false, &stop).unwrap();
+        let mut pcm = [0; 4];
+        assert_eq!(prepared.read_at(0, &mut pcm, &stop).unwrap(), 4);
+        assert_eq!(pcm.as_slice(), original);
+        prepared.set_normalize(true);
+        assert_eq!(prepared.read_at(2, &mut pcm[..2], &stop).unwrap(), 2);
+        assert_eq!(prepared.frames(), 4);
+        assert!(pcm[..2].iter().all(|&v| v.unsigned_abs() <= CEILING as u16));
+        prepared.set_normalize(false);
+        assert_eq!(prepared.read_at(0, &mut pcm, &stop).unwrap(), 4);
+        assert_eq!(pcm.as_slice(), original);
+    }
+
+    #[test]
+    fn cancelled_or_empty_analysis_never_returns_partial_report() {
+        let stop = AtomicBool::new(true);
+        assert!(analyze_vocal(&mut Reader(vec![100]), &stop).is_err());
+        stop.store(false, Ordering::Release);
+        assert!(analyze_vocal(&mut Reader(vec![]), &stop).is_err());
+        let mut prepared = PreparedVocal::prepare(Reader(vec![123]), false, &stop).unwrap();
+        stop.store(true, Ordering::Release);
+        let mut pcm = [99];
+        assert!(prepared.read_at(0, &mut pcm, &stop).is_err());
+        assert_eq!(pcm, [0]);
+    }
+}

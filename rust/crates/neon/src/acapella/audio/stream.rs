@@ -3,7 +3,7 @@
 //! a fresh decoder and a bounded forward discard; no approximate timestamp
 //! seeks or full-song PCM cache.
 
-use super::{BLOCK, VocalRead};
+use super::{BLOCK, VocalRead, analysis::{Accumulator, Report}};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const CANCELLED: &str = "Декодирование вокала отменено.";
@@ -47,31 +47,21 @@ fn read<D: Decoder>(decoder: &mut D, dst: &mut [i16], stop: &AtomicBool) -> Resu
 }
 
 pub fn analyze<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Analysis, String> {
+    Ok(analyze_report(decoder, stop)?.analysis())
+}
+
+/// Collect duration, levels and a bounded waveform in one decoding pass.
+pub fn analyze_report<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Report, String> {
     let mut scratch = [0; BLOCK];
-    let mut result = Analysis {
-        frames: 0,
-        peak: 0,
-        square_sum: 0,
-    };
+    let mut accumulator = Accumulator::default();
     loop {
         let n = read(decoder, &mut scratch, stop)?;
         if n == 0 {
             break;
         }
-        result.frames = result
-            .frames
-            .checked_add(n as u64)
-            .ok_or("Переполнение длительности вокала.")?;
-        for &sample in &scratch[..n] {
-            let magnitude = sample.unsigned_abs();
-            result.peak = result.peak.max(magnitude);
-            result.square_sum += u128::from(magnitude) * u128::from(magnitude);
-        }
+        accumulator.push(&scratch[..n])?;
     }
-    if result.frames == 0 {
-        return Err("Вокальная дорожка не содержит PCM-отсчётов.".into());
-    }
-    Ok(result)
+    accumulator.finish()
 }
 
 /// Each new decoder opens the same verified source. This owns no device
@@ -79,25 +69,29 @@ pub fn analyze<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Analysi
 pub struct ExactStream<D, F> {
     open: F,
     decoder: Option<D>,
-    analysis: Analysis,
+    report: Report,
     position: u64,
     failed: bool,
 }
 
 impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
     pub fn prepare(mut open: F, stop: &AtomicBool) -> Result<Self, String> {
-        let analysis = analyze(&mut open(stop)?, stop)?;
+        let report = analyze_report(&mut open(stop)?, stop)?;
         Ok(Self {
             open,
             decoder: None,
-            analysis,
+            report,
             position: 0,
             failed: false,
         })
     }
 
     pub fn analysis(&self) -> Analysis {
-        self.analysis
+        self.report.analysis()
+    }
+
+    pub fn report(&self) -> &Report {
+        &self.report
     }
 
     fn consume(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<(), String> {
@@ -114,7 +108,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             .position
             .checked_add(dst.len() as u64)
             .ok_or("Переполнение позиции вокала.")?;
-        if self.position == self.analysis.frames {
+        if self.position == self.report.analysis().frames {
             let mut probe = [0];
             if read(decoder, &mut probe, stop)? != 0 {
                 return Err(CHANGED.into());
@@ -130,10 +124,10 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
         stop: &AtomicBool,
     ) -> Result<usize, String> {
         check(stop)?;
-        if self.failed || start > self.analysis.frames || dst.len() > BLOCK {
+        if self.failed || start > self.report.analysis().frames || dst.len() > BLOCK {
             return Err("Недопустимый диапазон или остановленный декодер.".into());
         }
-        let count = (self.analysis.frames - start).min(dst.len() as u64) as usize;
+        let count = (self.report.analysis().frames - start).min(dst.len() as u64) as usize;
         if count == 0 {
             return Ok(0);
         }
@@ -154,7 +148,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
 
 impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for ExactStream<D, F> {
     fn frames(&self) -> u64 {
-        self.analysis.frames
+        self.report.analysis().frames
     }
 
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
@@ -177,6 +171,14 @@ pub fn open_compressed(
     binding: super::super::binding::Binding,
     stop: &AtomicBool,
 ) -> Result<impl VocalRead, String> {
+    open_compressed_report(binding, stop).map(|(source, _)| source)
+}
+
+#[cfg(windows)]
+pub fn open_compressed_report(
+    binding: super::super::binding::Binding,
+    stop: &AtomicBool,
+) -> Result<(impl VocalRead, Report), String> {
     let captured = binding.clone();
     let source = ExactStream::prepare(
         move |cancel: &AtomicBool| {
@@ -186,7 +188,8 @@ pub fn open_compressed(
         stop,
     )?;
     binding.verify(stop)?;
-    Ok(source)
+    let report = source.report().clone();
+    Ok((source, report))
 }
 
 #[cfg(test)]
