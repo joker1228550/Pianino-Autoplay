@@ -7,7 +7,7 @@ use pianino_neon::acapella::{
     binding::{Binding, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
-    profile::{Profile, Store as Profiles, TimingAdjustment},
+    profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
     voice_key::PhysicalKey,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,6 +48,9 @@ pub const SEATING_UP: usize = 0x940;
 pub const LATE_DOWN: usize = 0x941;
 pub const LATE_UP: usize = 0x942;
 pub const RESET_TIMING: usize = 0x943;
+pub const COMMAND_START: usize = 0x944;
+pub const COMMAND_PAUSE: usize = 0x945;
+pub const COMMAND_STOP: usize = 0x946;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -86,6 +89,9 @@ const CALIBRATION_FOCUS: &[usize] = &[
     SEATING_UP,
     LATE_DOWN,
     LATE_UP,
+    COMMAND_START,
+    COMMAND_PAUSE,
+    COMMAND_STOP,
     RESET_TIMING,
     SAVE_PROFILE,
     BACK,
@@ -642,6 +648,15 @@ impl Panel {
             LATE_DOWN | LATE_UP => {
                 let delta = if command == LATE_UP { 1 } else { -1 };
                 self.profile.adjust_timing(TimingAdjustment::Late(delta));
+            }
+            COMMAND_START | COMMAND_PAUSE | COMMAND_STOP => {
+                let action = match command {
+                    COMMAND_START => TransportAction::Start,
+                    COMMAND_PAUSE => TransportAction::Pause,
+                    _ => TransportAction::Stop,
+                };
+                self.profile.cycle_command(action, &[])?;
+                self.notice("Назначение изменено в черновике. Сохраните профиль.", false);
             }
             RESET_TIMING => {
                 let defaults = Profile::default();

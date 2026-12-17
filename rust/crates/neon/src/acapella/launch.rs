@@ -34,6 +34,13 @@ pub struct TransportKeys {
     pub stop: PhysicalKey,
 }
 
+/// Shared by validation and the configuration picker. No text keys,
+/// NumPad, Windows shortcuts or new global keyboard hooks.
+pub const TRANSPORT_CHOICES: [u16; 16] = [
+    0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049, 0xe04f,
+    0xe051, 0xe052,
+];
+
 impl TransportKeys {
     /// P09-specific defaults only. With left Alt held, F4 would invoke
     /// Alt+F4, so use F6. Ordinary Neon defaults are not changed.
@@ -48,10 +55,8 @@ impl TransportKeys {
     pub fn validate(self, config: Config, occupied: &[PhysicalKey]) -> Result<(), &'static str> {
         let keys = [self.start, self.pause, self.stop];
         for (i, &key) in keys.iter().enumerate() {
-            if !matches!(
-                key.0,
-                0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052
-            ) || key == config.voice.physical()
+            if !TRANSPORT_CHOICES.contains(&key.0)
+                || key == config.voice.physical()
                 || key == config.interaction
                 || !config.voice.allows_action_key(key)
                 || occupied.contains(&key)

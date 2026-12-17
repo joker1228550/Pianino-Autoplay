@@ -50,9 +50,10 @@ impl Layout {
         ]
     }
 
-    fn calibration_buttons(&self) -> [Button; 10] {
+    fn calibration_buttons(&self) -> [Button; 13] {
         let w = self.w;
         let h = self.h;
+        let col = (w - 88) / 3;
         [
             Button(p09::CORRECTION_DOWN, w - 300, 140, 46, 34),
             Button(p09::CORRECTION_STEP, w - 244, 140, 144, 34),
@@ -61,6 +62,9 @@ impl Layout {
             Button(p09::SEATING_UP, w - 90, 214, 42, 34),
             Button(p09::LATE_DOWN, w - 300, 288, 46, 34),
             Button(p09::LATE_UP, w - 90, 288, 42, 34),
+            Button(p09::COMMAND_START, 34, 377, col, 34),
+            Button(p09::COMMAND_PAUSE, 44 + col, 377, col, 34),
+            Button(p09::COMMAND_STOP, 54 + 2 * col, 377, col, 34),
             Button(p09::RESET_TIMING, w - 392, h - 54, 170, 36),
             Button(p09::SAVE_PROFILE, w - 212, h - 54, 178, 36),
             Button(p09::BACK, 34, h - 54, 130, 36),
@@ -290,7 +294,7 @@ impl Canvas<'_> {
             (
                 140,
                 "Поправка MIDI",
-                "+ задерживает MIDI, − ускоряет его относительно вокала.",
+                "+ сдвигает MIDI позже, − раньше относительно вокала.",
             ),
             (
                 214,
@@ -349,6 +353,9 @@ impl Canvas<'_> {
                     p.profile.correction_ms,
                     p.correction_step.milliseconds()
                 ),
+                p09::COMMAND_START => format!("Старт: {}", key_label(p.profile.commands.start)),
+                p09::COMMAND_PAUSE => format!("Пауза: {}", key_label(p.profile.commands.pause)),
+                p09::COMMAND_STOP => format!("Стоп: {}", key_label(p.profile.commands.stop)),
                 p09::RESET_TIMING => "Сбросить задержки".into(),
                 p09::SAVE_PROFILE if p.profile_changed() => "Сохранить *".into(),
                 p09::SAVE_PROFILE => "Сохранить профиль".into(),

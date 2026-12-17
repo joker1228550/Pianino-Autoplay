@@ -255,7 +255,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     let voice = armed.config().voice.physical();
     let mut controls = Controls::default();
     let started_wait = Instant::now();
-    // Arming itself does not accept a held F2 or automatically switch focus.
+    // Arming does not accept a held Start key or automatically switch focus.
     let wait = (|| {
         loop {
             if control.cancelled() {
@@ -265,7 +265,10 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
                 return Err("Выбранный игровой процесс завершён.".into());
             }
             if started_wait.elapsed() >= WAIT {
-                return Err("Время ожидания F2 истекло. Подготовьте выступление снова.".into());
+                return Err(format!(
+                    "Время ожидания {} истекло. Подготовьте выступление снова.",
+                    super::profile::key_label(commands.start)
+                ));
             }
             armed.check_health()?;
             match controls.sample(&target, commands)? {

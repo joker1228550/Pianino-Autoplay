@@ -3,7 +3,7 @@
 
 use super::{
     audio::Route,
-    launch::{Config, TransportKeys},
+    launch::{Config, TRANSPORT_CHOICES, TransportKeys},
     voice_key::{PhysicalKey, VoiceKey},
 };
 use pianino_midi::project_file::sha256;
@@ -102,7 +102,58 @@ pub enum TimingAdjustment {
     Late(i64),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransportAction {
+    Start,
+    Pause,
+    Stop,
+}
+
 impl Profile {
+    /// Change only the requested action. The existing voice, interaction
+    /// and the remaining commands are part of the same atomic validation.
+    pub fn set_command(
+        &mut self,
+        action: TransportAction,
+        key: PhysicalKey,
+        occupied: &[PhysicalKey],
+    ) -> Result<(), &'static str> {
+        let mut draft = self.clone();
+        match action {
+            TransportAction::Start => draft.commands.start = key,
+            TransportAction::Pause => draft.commands.pause = key,
+            TransportAction::Stop => draft.commands.stop = key,
+        }
+        draft.validate(occupied)?;
+        *self = draft;
+        Ok(())
+    }
+
+    /// Cycle only through the same narrow whitelist used by preflight.
+    /// Skip conflicts; if no alternative exists, preserve the profile.
+    pub fn cycle_command(
+        &mut self,
+        action: TransportAction,
+        occupied: &[PhysicalKey],
+    ) -> Result<(), &'static str> {
+        let current = match action {
+            TransportAction::Start => self.commands.start,
+            TransportAction::Pause => self.commands.pause,
+            TransportAction::Stop => self.commands.stop,
+        };
+        let start = TRANSPORT_CHOICES
+            .iter()
+            .position(|&code| code == current.0)
+            .ok_or("Текущая команда не поддерживается.")?;
+        for i in 1..TRANSPORT_CHOICES.len() {
+            let key = PhysicalKey(TRANSPORT_CHOICES[(start + i) % TRANSPORT_CHOICES.len()]);
+            if self.set_command(action, key, occupied).is_ok() {
+                return Ok(());
+            }
+        }
+        Err("Нет свободной клавиши для этой команды.")
+    }
+
     /// These adjustments are independent of the fixed voice lead.
     /// Positive correction delays MIDI relative to the vocal clock.
     pub fn adjust_timing(&mut self, adjustment: TimingAdjustment) {
@@ -439,6 +490,51 @@ mod tests {
         fs::write(&stage, b"other writer").unwrap();
         assert_eq!(store.save(&Profile::default(), None), Err(BUSY));
         assert_eq!(fs::read(stage).unwrap(), b"other writer");
+    }
+
+    #[test]
+    fn command_picker_skips_conflicts_and_preserves_other_assignments() {
+        let mut profile = Profile::default();
+        let initial = profile.clone();
+        for key in [0x32, 0x02, 0x3d, 0x3e, 0x40, 0x38, 0x12, 0x58] {
+            assert!(
+                profile
+                    .set_command(TransportAction::Start, PhysicalKey(key), &[])
+                    .is_err()
+            );
+            assert_eq!(profile, initial);
+        }
+        // F3 is Pause, Alt+F4 is forbidden, so the next Start is F5.
+        profile.cycle_command(TransportAction::Start, &[]).unwrap();
+        assert_eq!(profile.commands.start, PhysicalKey(0x3f));
+        assert_eq!(profile.commands.pause, initial.commands.pause);
+        assert_eq!(profile.commands.stop, initial.commands.stop);
+        assert_eq!(profile.config, initial.config);
+        assert_eq!(
+            Profile::decode(&profile.encode().unwrap()),
+            Some(profile.clone())
+        );
+
+        let occupied: Vec<_> = TRANSPORT_CHOICES
+            .iter()
+            .copied()
+            .map(PhysicalKey)
+            .filter(|key| {
+                ![
+                    profile.commands.start,
+                    profile.commands.pause,
+                    profile.commands.stop,
+                ]
+                .contains(key)
+            })
+            .collect();
+        let before = profile.clone();
+        assert!(
+            profile
+                .cycle_command(TransportAction::Start, &occupied)
+                .is_err()
+        );
+        assert_eq!(profile, before);
     }
 
     #[test]
