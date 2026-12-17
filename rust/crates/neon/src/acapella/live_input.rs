@@ -53,7 +53,21 @@ impl Controls {
                 self.forget();
                 return Ok(None);
             }
-            *slot = target.already_down(key)?;
+            let read = target.already_down(key);
+            // The real adapter can reject a read when focus changes between
+            // our preflight and its own check. That is not a broken key while
+            // armed: discard the whole sample, including previous edges.
+            if !target.target_current() {
+                self.forget();
+                return Ok(None);
+            }
+            *slot = match read {
+                Ok(down) => down,
+                Err(error) => {
+                    self.forget();
+                    return Err(error);
+                }
+            };
         }
         if !target.target_current() {
             self.forget();
@@ -128,12 +142,21 @@ impl Notes {
         if !target.target_current() {
             return Err("Игровое окно потеряло фокус.".into());
         }
-        let shift =
-            target.already_down(PhysicalKey(0x2a))? || target.already_down(PhysicalKey(0x36))?;
+        let read = |key| {
+            if !target.target_current() {
+                return Err("Игровое окно потеряло фокус.".into());
+            }
+            let result = target.already_down(key);
+            if !target.target_current() {
+                return Err("Игровое окно потеряло фокус.".into());
+            }
+            result
+        };
+        let shift = read(PhysicalKey(0x2a))? || read(PhysicalKey(0x36))?;
         let mut now = [false; 54];
         for (code, slot) in now.iter_mut().enumerate() {
             if self.relevant[code] {
-                *slot = target.already_down(PhysicalKey(code as u16))?;
+                *slot = read(PhysicalKey(code as u16))?;
             }
         }
         if !target.target_current() {
@@ -184,6 +207,7 @@ mod tests {
         focus: Cell<bool>,
         reads: Cell<usize>,
         lose_during_read: bool,
+        fail_read: bool,
     }
 
     impl InputBackend for Target {
@@ -195,6 +219,9 @@ mod tests {
             self.reads.set(self.reads.get() + 1);
             if self.lose_during_read {
                 self.focus.set(false);
+            }
+            if self.fail_read {
+                return Err("fixture read rejected".into());
             }
             Ok(false)
         }
@@ -212,6 +239,7 @@ mod tests {
             focus: Cell::new(false),
             reads: Cell::new(0),
             lose_during_read: false,
+            fail_read: false,
         };
         assert_eq!(controls.sample(&target, keys).unwrap(), None);
         assert_eq!(target.reads.get(), 0);
@@ -222,8 +250,50 @@ mod tests {
             focus: Cell::new(true),
             reads: Cell::new(0),
             lose_during_read: true,
+            fail_read: false,
         };
         assert_eq!(controls.sample(&losing, keys).unwrap(), None);
         assert_eq!(controls.observe([true, false, false]), None);
+    }
+
+    #[test]
+    fn read_rejection_during_focus_loss_discards_sample_but_real_error_surfaces() {
+        let keys = TransportKeys::for_voice(Config::default().voice);
+        let mut controls = Controls::default();
+        assert_eq!(controls.observe([false; 3]), None);
+        let losing = Target {
+            focus: Cell::new(true),
+            reads: Cell::new(0),
+            lose_during_read: true,
+            fail_read: true,
+        };
+        assert_eq!(controls.sample(&losing, keys).unwrap(), None);
+        assert_eq!(losing.reads.get(), 1);
+        assert_eq!(controls.observe([true, false, false]), None);
+
+        let broken = Target {
+            focus: Cell::new(true),
+            reads: Cell::new(0),
+            lose_during_read: false,
+            fail_read: true,
+        };
+        assert_eq!(
+            controls.sample(&broken, keys).unwrap_err(),
+            "fixture read rejected"
+        );
+        assert_eq!(controls.observe([true, false, false]), None);
+    }
+
+    #[test]
+    fn chord_observer_stops_reading_as_soon_as_focus_is_lost() {
+        let mut notes = Notes::new(crate::keys::Mapping::Virtual);
+        let losing = Target {
+            focus: Cell::new(true),
+            reads: Cell::new(0),
+            lose_during_read: true,
+            fail_read: false,
+        };
+        assert!(notes.sample(&losing).is_err());
+        assert_eq!(losing.reads.get(), 1);
     }
 }
