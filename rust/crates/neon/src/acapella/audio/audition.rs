@@ -68,9 +68,10 @@ impl<R: VocalRead> Source for Segment<R> {
     }
 }
 
-/// Reuse a prepared decoder on the same worker when seeking. A seek first
-/// resets and drops the old sink, then opens exactly the same monitor.
-/// Old queued PCM is never played after a successful seek acknowledgement.
+/// Reuse a prepared decoder on the same worker when seeking. A seek
+/// resets the old sink immediately, but opens a new one only on play.
+/// Paused scrubbing neither opens devices nor decodes intermediate
+/// positions. Old queued PCM is never played after an acknowledged seek.
 pub struct Audition<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> {
     reader: Rc<RefCell<R>>,
     engine: Option<Engine<Segment<R>, S>>,
@@ -82,6 +83,7 @@ pub struct Audition<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> 
     total: u64,
     start: u64,
     volume: u8,
+    paused: bool,
     failed: bool,
 }
 
@@ -113,6 +115,7 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
             total,
             start: 0,
             volume,
+            paused: false,
             failed: false,
         })
     }
@@ -136,8 +139,8 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         Ok(())
     }
 
-    /// Prepare the segment at an absolute frame. At EOF the route is
-    /// drained and no new device is opened. Failed cleanup blocks restart.
+    /// Commit the absolute frame only after confirmed queue cleanup.
+    /// Do not open a route until playback is explicitly resumed.
     pub fn seek(&mut self, frame: u64) -> Result<(), String> {
         self.live()?;
         if frame > self.total {
@@ -146,13 +149,15 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         self.reset()?;
         self.live()?;
         self.start = frame;
-        if frame == self.total {
-            return Ok(());
-        }
+        Ok(())
+    }
+
+    fn prepare_segment(&mut self) -> Result<(), String> {
+        self.live()?;
         let source = Segment {
             reader: Rc::clone(&self.reader),
-            start: frame,
-            frames: self.total - frame,
+            start: self.start,
+            frames: self.total - self.start,
             position: 0,
             cancel: Arc::clone(&self.cancel),
         };
@@ -178,6 +183,8 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
                     State::Failed
                 } else if self.start == self.total {
                     State::Finished
+                } else if self.paused {
+                    State::Paused
                 } else {
                     State::Ready
                 },
@@ -194,12 +201,13 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
             return Ok(());
         }
         if self.engine.is_none() {
-            self.seek(self.start)?;
+            self.prepare_segment()?;
         }
         let engine = self.engine.as_mut().ok_or("Нет локального аудиовыхода.")?;
         if !engine.play_cancellable(&self.gate, self.generation, &self.cancel)? {
             return Err(CANCELLED.into());
         }
+        self.paused = false;
         Ok(())
     }
 
@@ -208,6 +216,7 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         if let Some(engine) = &mut self.engine {
             engine.pause()?;
         }
+        self.paused = true;
         Ok(())
     }
 
@@ -345,6 +354,44 @@ mod tests {
         assert_eq!(sink.0.borrow().queued, 0);
         drop(p);
         assert_eq!(opens, 2);
+    }
+
+    #[test]
+    fn paused_scrubbing_defers_all_device_opens_and_decoder_reads() {
+        use std::cell::Cell;
+        let route = Route::new("cable".into(), Some("speaker".into())).unwrap();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let sink = TestSink::default();
+        let opens = Cell::new(0);
+        let mut p = Audition::new(Reader, &route, 100, cancel, |id| {
+            assert_eq!(id, "speaker");
+            opens.set(opens.get() + 1);
+            Ok(sink.clone())
+        })
+        .unwrap();
+        p.pause().unwrap();
+        for frame in [900, 1, 400, 137, 999] {
+            p.seek(frame).unwrap();
+            assert_eq!(p.status().state, State::Paused);
+            assert_eq!(p.status().position, frame);
+            assert_eq!(p.status().queued, 0);
+            assert!(!p.pump().unwrap());
+            assert_eq!(opens.get(), 0);
+            assert!(sink.0.borrow().submitted.is_empty());
+        }
+        p.play().unwrap();
+        assert_eq!(opens.get(), 1);
+        assert_eq!(&sink.0.borrow().submitted, &[1000]);
+        p.pause().unwrap();
+        for frame in [100, 500, 250] {
+            p.seek(frame).unwrap();
+            assert_eq!(opens.get(), 1);
+            assert_eq!(sink.0.borrow().queued, 0);
+        }
+        p.play().unwrap();
+        assert_eq!(opens.get(), 2);
+        assert_eq!(sink.0.borrow().submitted[1], 251);
+        p.stop().unwrap();
     }
 
     #[test]

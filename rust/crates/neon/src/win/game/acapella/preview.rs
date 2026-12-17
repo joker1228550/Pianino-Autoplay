@@ -11,13 +11,12 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, Ordering},
     },
     thread::{self, JoinHandle},
     time::Duration,
 };
 
-const NO_SEEK: u64 = u64::MAX;
 const INTERVAL: Duration = Duration::from_millis(5);
 
 fn guarded(operation: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
@@ -49,21 +48,63 @@ fn confirm_cleanup(
     Err(last.expect("at least one reset attempt"))
 }
 
+/// One bounded command mailbox. Relative seeks accumulate from the
+/// newest requested target even while the worker is resetting a device.
+/// Position and request acknowledgement share one lock, never held
+/// during decoder or WASAPI calls.
+#[derive(Default)]
+struct Progress {
+    status: Option<Status>,
+    pending: Option<u64>,
+    in_flight: Option<u64>,
+}
+
+impl Progress {
+    fn seek_by(&mut self, delta: i64) {
+        if let Some(status) = self.status {
+            let at = self.pending.or(self.in_flight).unwrap_or(status.position);
+            self.pending = Some(at.saturating_add_signed(delta).min(status.duration));
+        }
+    }
+
+    fn take_seek(&mut self) -> Option<u64> {
+        let frame = self.pending.take()?;
+        self.in_flight = Some(frame);
+        Some(frame)
+    }
+
+    fn acknowledge_seek(&mut self, status: Status) {
+        self.status = Some(status);
+        self.in_flight = None;
+    }
+}
+
 struct Control {
     stop: Arc<AtomicBool>,
     paused: AtomicBool,
-    seek: AtomicU64,
-    status: Mutex<Option<Status>>,
+    progress: Mutex<Progress>,
     cleanup_confirmed: AtomicBool,
 }
 
 impl Control {
     fn publish(&self, status: Status) {
-        *self.status.lock().unwrap_or_else(|e| e.into_inner()) = Some(status);
+        self.progress.lock().unwrap_or_else(|e| e.into_inner()).status = Some(status);
     }
 
     fn status(&self) -> Option<Status> {
-        *self.status.lock().unwrap_or_else(|e| e.into_inner())
+        self.progress.lock().unwrap_or_else(|e| e.into_inner()).status
+    }
+
+    fn take_seek(&self) -> Option<u64> {
+        self.progress.lock().unwrap_or_else(|e| e.into_inner()).take_seek()
+    }
+
+    fn acknowledge_seek(&self, status: Status) {
+        self.progress.lock().unwrap_or_else(|e| e.into_inner()).acknowledge_seek(status);
+    }
+
+    fn has_seek(&self) -> bool {
+        self.progress.lock().unwrap_or_else(|e| e.into_inner()).pending.is_some()
     }
 }
 
@@ -93,8 +134,7 @@ impl Job {
         let control = Arc::new(Control {
             stop: Arc::new(AtomicBool::new(false)),
             paused: AtomicBool::new(false),
-            seek: AtomicU64::new(NO_SEEK),
-            status: Mutex::new(None),
+            progress: Mutex::new(Progress::default()),
             cleanup_confirmed: AtomicBool::new(true),
         });
         let worker = Arc::clone(&control);
@@ -144,19 +184,7 @@ impl Job {
         if self.stopping() {
             return;
         }
-        if let Some(status) = self.status() {
-            let _ =
-                self.control
-                    .seek
-                    .fetch_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
-                        let at = if pending == NO_SEEK {
-                            status.position
-                        } else {
-                            pending
-                        };
-                        Some(at.saturating_add_signed(delta).min(status.duration))
-                    });
-        }
+        self.control.progress.lock().unwrap_or_else(|e| e.into_inner()).seek_by(delta);
     }
 
     pub(super) fn stop(&self) {
@@ -205,9 +233,13 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
             if c.stop.load(Ordering::Acquire) {
                 return Ok(());
             }
-            let seek = c.seek.swap(NO_SEEK, Ordering::AcqRel);
-            if seek != NO_SEEK {
+            if let Some(seek) = c.take_seek() {
                 output.seek(seek)?;
+                c.acknowledge_seek(output.status());
+                // Coalesce requests that arrived during the reset.
+                if c.has_seek() {
+                    continue;
+                }
             }
             if output.status().state == State::Finished {
                 c.publish(output.status());
@@ -275,6 +307,32 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn seek_commands_do_not_lose_deltas_during_in_flight_reset() {
+        let status = |position| Status {
+            state: State::Paused,
+            position,
+            duration: 1000,
+            queued: 0,
+        };
+        let mut p = Progress::default();
+        p.status = Some(status(100));
+        p.seek_by(200);
+        assert_eq!(p.take_seek(), Some(300));
+        p.seek_by(50);
+        p.seek_by(-10);
+        p.acknowledge_seek(status(300));
+        assert_eq!(p.take_seek(), Some(340));
+        p.seek_by(9000);
+        p.acknowledge_seek(status(340));
+        assert_eq!(p.take_seek(), Some(1000));
+        p.seek_by(-2000);
+        p.acknowledge_seek(status(1000));
+        assert_eq!(p.take_seek(), Some(0));
+        p.acknowledge_seek(status(0));
+        assert_eq!(p.take_seek(), None);
+    }
 
     #[test]
     fn cleanup_retries_transient_error_and_unwind_without_inventing_success() {
