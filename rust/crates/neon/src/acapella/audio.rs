@@ -271,11 +271,8 @@ pub fn render_vocal_at<S: VocalRead + ?Sized>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        fs,
-        path::PathBuf,
-        time::{SystemTime, UNIX_EPOCH},
-    };
+    use super::super::test_fs::TestDir;
+    use std::{fs, path::PathBuf};
 
     #[test]
     fn offsets_are_rounded_once_and_never_discard_the_first_vocal_sample() {
@@ -326,37 +323,23 @@ mod tests {
         assert!(!route.available(&["cable".into()]));
     }
 
-    struct Fixture(PathBuf);
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_file(&self.0);
-        }
-    }
-
-    fn fixture(samples: &[i16]) -> (Fixture, Vec<u8>) {
+    fn fixture(samples: &[i16]) -> (TestDir, PathBuf, Vec<u8>) {
         let mut bytes = Vec::new();
         pianino_preview::wav::header(&mut bytes, samples.len() as u64).unwrap();
         for sample in samples {
             bytes.extend(sample.to_le_bytes());
         }
-        let path = std::env::temp_dir().join(format!(
-            "pianino-p09-{}-{}.wav",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::write(&path, &bytes).unwrap();
-        (Fixture(path), bytes)
+        let root = TestDir::new("wav");
+        let path = root.file("vocal.wav", &bytes);
+        (root, path, bytes)
     }
 
     #[test]
     fn real_wav_ranges_seek_and_preserve_the_original_file() {
         let samples = [-32768, -1234, -1, 0, 1, 2345, 32767];
-        let (file, bytes) = fixture(&samples);
+        let (_root, file, bytes) = fixture(&samples);
         let stop = AtomicBool::new(false);
-        let mut wav = WavVocal::open(&file.0, &stop).unwrap();
+        let mut wav = WavVocal::open(&file, &stop).unwrap();
         let mut out = [0; 3];
         assert_eq!(wav.read_at(3, &mut out, &stop).unwrap(), 3);
         assert_eq!(out, [0, 1, 2345]);
@@ -366,14 +349,14 @@ mod tests {
         assert_eq!(out[0], 32767);
         assert!(wav.read_at(8, &mut out, &stop).is_err());
         assert!(wav.read_at(0, &mut [0; BLOCK + 1], &stop).is_err());
-        assert_eq!(fs::read(&file.0).unwrap(), bytes);
+        assert_eq!(fs::read(&file).unwrap(), bytes);
     }
 
     #[test]
     fn rendering_silence_and_vocal_uses_absolute_transport_frames() {
-        let (file, _) = fixture(&[10, 20, 30, 40]);
+        let (_root, file, _) = fixture(&[10, 20, 30, 40]);
         let stop = AtomicBool::new(false);
-        let mut wav = WavVocal::open(&file.0, &stop).unwrap();
+        let mut wav = WavVocal::open(&file, &stop).unwrap();
         let t = Timeline::new(60, wav.frames(), 1).unwrap();
         let mut out = [99; 8];
         assert_eq!(wav.render_at(t, 42, &mut out, &stop).unwrap(), 8);

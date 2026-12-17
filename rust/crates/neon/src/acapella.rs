@@ -10,3 +10,6 @@ pub mod performance;
 pub mod profile;
 pub mod scheduler;
 pub mod voice_key;
+
+#[cfg(test)]
+mod test_fs;

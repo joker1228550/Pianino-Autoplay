@@ -328,35 +328,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    struct Fixture(PathBuf);
-    impl Fixture {
-        fn new() -> Self {
-            let dir = std::env::temp_dir().join(format!(
-                "pianino-vocals-{}-{}",
-                std::process::id(),
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ));
-            fs::create_dir(&dir).unwrap();
-            Self(dir)
-        }
-
-        // These are attachment-identity fixtures, not decoder fixtures.
-        fn audio(&self, name: &str, bytes: &[u8]) -> PathBuf {
-            let path = self.0.join(name);
-            fs::write(&path, bytes).unwrap();
-            path
-        }
-    }
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use super::super::test_fs::TestDir;
 
     fn song(id: u64, version: u8) -> SongIdentity {
         SongIdentity {
@@ -367,8 +339,8 @@ mod tests {
 
     #[test]
     fn per_song_settings_persist_without_copying_or_changing_audio() {
-        let fixture = Fixture::new();
-        let path = fixture.audio("Вокал.MP3", b"original bytes");
+        let fixture = TestDir::new("binding");
+        let path = fixture.file("Вокал.MP3", b"original bytes");
         let stop = AtomicBool::new(false);
         let settings = Settings {
             enabled: true,
@@ -393,11 +365,11 @@ mod tests {
 
     #[test]
     fn move_requires_identical_bytes_and_replace_preserves_settings() {
-        let fixture = Fixture::new();
+        let fixture = TestDir::new("binding");
         let stop = AtomicBool::new(false);
-        let a = fixture.audio("a.wav", b"original");
-        let b = fixture.audio("b.wav", b"original");
-        let c = fixture.audio("c.mp3", b"different");
+        let a = fixture.file("a.wav", b"original");
+        let b = fixture.file("b.wav", b"original");
+        let c = fixture.file("c.mp3", b"different");
         let settings = Settings {
             offset_ms: 500,
             ..Settings::default()
@@ -419,9 +391,9 @@ mod tests {
 
     #[test]
     fn stale_save_and_remove_do_not_replace_current_record() {
-        let fixture = Fixture::new();
+        let fixture = TestDir::new("binding");
         let stop = AtomicBool::new(false);
-        let path = fixture.audio("track.flac", b"track");
+        let path = fixture.file("track.flac", b"track");
         let first = Binding::attach(song(1, 1), path, Settings::default(), &stop).unwrap();
         let store = Store::new(&fixture.0);
         store.save(&first, None).unwrap();
@@ -435,9 +407,9 @@ mod tests {
 
     #[test]
     fn corruption_and_existing_writer_are_never_overwritten() {
-        let fixture = Fixture::new();
+        let fixture = TestDir::new("binding");
         let stop = AtomicBool::new(false);
-        let path = fixture.audio("track.ogg", b"track");
+        let path = fixture.file("track.ogg", b"track");
         let binding = Binding::attach(song(1, 1), path, Settings::default(), &stop).unwrap();
         let store = Store::new(&fixture.0);
         store.save(&binding, None).unwrap();
@@ -455,8 +427,8 @@ mod tests {
 
     #[test]
     fn invalid_settings_paths_and_cancel_are_rejected() {
-        let fixture = Fixture::new();
-        let path = fixture.audio("a.mp3", b"track");
+        let fixture = TestDir::new("binding");
+        let path = fixture.file("a.mp3", b"track");
         let stop = AtomicBool::new(false);
         assert!(Binding::attach(song(0, 1), path.clone(), Settings::default(), &stop).is_err());
         let settings = Settings {

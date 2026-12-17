@@ -327,28 +327,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    struct Fixture(PathBuf);
-    impl Fixture {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "pianino-p09-profile-{}-{}",
-                std::process::id(),
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-    }
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use super::super::test_fs::TestDir;
 
     #[test]
     fn fresh_profile_has_alt_and_f6_without_choosing_any_device() {
@@ -364,7 +343,7 @@ mod tests {
 
     #[test]
     fn persisted_profile_retains_explicit_voice_and_device_choices() {
-        let fixture = Fixture::new();
+        let fixture = TestDir::new("profile");
         let store = Store::new(&fixture.0);
         assert_eq!(store.load().unwrap(), None);
         let mut profile = Profile {
@@ -406,7 +385,7 @@ mod tests {
 
     #[test]
     fn corrupt_and_busy_profiles_are_preserved() {
-        let fixture = Fixture::new();
+        let fixture = TestDir::new("profile");
         let store = Store::new(&fixture.0);
         fs::write(&store.path, b"corrupt").unwrap();
         assert_eq!(store.load(), Err(BAD));
