@@ -97,7 +97,11 @@ impl<B: InputBackend> Ledger<B> {
         layout: &Layout,
         shortcuts: &[PhysicalKey],
     ) -> Result<Self, String> {
-        if session == 0 || !interaction_allowed(interaction) || shortcuts.contains(&interaction) {
+        if session == 0
+            || !interaction_allowed(interaction)
+            || shortcuts.contains(&interaction)
+            || !voice.allows_action_key(interaction)
+        {
             return Err("Недопустимое назначение клавиши взаимодействия.".into());
         }
         let mut music = [false; 256];
@@ -115,6 +119,9 @@ impl<B: InputBackend> Ledger<B> {
             }
         }
         let voice_index = slot(voice.physical()).ok_or("Неизвестная голосовая клавиша.")?;
+        if shortcuts.iter().any(|&key| !voice.allows_action_key(key)) {
+            return Err("Горячая клавиша образует системное сочетание с удерживаемым Alt.".into());
+        }
         if music[voice_index]
             || VoiceKey::validate(voice.physical(), interaction, shortcuts).is_err()
         {
@@ -537,6 +544,33 @@ mod tests {
         l.stop(1).unwrap();
         assert_eq!(l.held_count(), 0);
         assert_eq!(backend.0.borrow().edges.last(), Some(&(A, Edge::Up)));
+    }
+
+    #[test]
+    fn left_alt_can_own_voice_during_notes_and_rejects_alt_f4() {
+        let backend = Backend::new();
+        let config = super::super::launch::Config::default();
+        assert!(Ledger::new(
+            backend.clone(), 1, config.voice, E, true, &layout(), &[PhysicalKey(0x3e)],
+        ).is_err());
+        let commands = super::super::launch::TransportKeys::for_voice(config.voice);
+        let mut ledger = Ledger::new(
+            backend.clone(), 1, config.voice, E, true, &layout(),
+            &[commands.start, commands.pause, commands.stop],
+        ).unwrap();
+        ledger.hold_voice(1).unwrap();
+        ledger.interaction_down(1).unwrap();
+        ledger.interaction_up(1).unwrap();
+        ledger.enter_playing(1).unwrap();
+        ledger.music_down(1, SHIFT).unwrap();
+        ledger.music_down(1, A).unwrap();
+        ledger.pause(1).unwrap();
+        assert!(ledger.voice_held());
+        ledger.resume(1).unwrap();
+        ledger.stop(1).unwrap();
+        assert_eq!(backend.0.borrow().edges.first(), Some(&(PhysicalKey(0x38), Edge::Down)));
+        assert_eq!(backend.0.borrow().edges.last(), Some(&(PhysicalKey(0x38), Edge::Up)));
+        assert_eq!(ledger.held_count(), 0);
     }
 
     #[test]

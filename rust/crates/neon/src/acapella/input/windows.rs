@@ -187,12 +187,17 @@ mod tests {
         assert_eq!(offset_of!(Input, data), if wide { 8 } else { 4 });
         let normal = packet(PhysicalKey(0x12), Edge::Down).unwrap();
         let extended = packet(PhysicalKey(0xe052), Edge::Up).unwrap();
+        let left_alt_down = packet(PhysicalKey(0x38), Edge::Down).unwrap();
+        let left_alt_up = packet(PhysicalKey(0x38), Edge::Up).unwrap();
         // SAFETY: packet initialized the keyboard union arm.
         unsafe {
             assert_eq!(normal.data.keyboard.scan, 0x12);
             assert_eq!(normal.data.keyboard.flags, 0x8);
             assert_eq!(extended.data.keyboard.scan, 0x52);
             assert_eq!(extended.data.keyboard.flags, 0xb);
+            assert_eq!(left_alt_down.data.keyboard.scan, 0x38);
+            assert_eq!(left_alt_down.data.keyboard.flags, 0x8);
+            assert_eq!(left_alt_up.data.keyboard.flags, 0xa);
         }
         assert!(packet(PhysicalKey(0), Edge::Down).is_err());
         assert!(WindowInput::capture(0).is_err());

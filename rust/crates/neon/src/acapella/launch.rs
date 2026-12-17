@@ -14,6 +14,54 @@ pub struct Config {
     pub seating_ms: u64,
 }
 
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            voice: VoiceKey::default(),
+            interaction: PhysicalKey(0x12),
+            automatic_interaction: true,
+            // Provisional seating delay, configurable and separate from
+            // the mandatory 1000 ms voice lead.
+            seating_ms: 250,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TransportKeys {
+    pub start: PhysicalKey,
+    pub pause: PhysicalKey,
+    pub stop: PhysicalKey,
+}
+
+impl TransportKeys {
+    /// P09-specific defaults only. With left Alt held, F4 would invoke
+    /// Alt+F4, so use F6. Ordinary Neon defaults are not changed.
+    pub fn for_voice(voice: VoiceKey) -> Self {
+        Self {
+            start: PhysicalKey(0x3c),
+            pause: PhysicalKey(0x3d),
+            stop: PhysicalKey(if voice.is_left_alt() { 0x40 } else { 0x3e }),
+        }
+    }
+
+    pub fn validate(self, config: Config, occupied: &[PhysicalKey]) -> Result<(), &'static str> {
+        let keys = [self.start, self.pause, self.stop];
+        for (i, &key) in keys.iter().enumerate() {
+            if !matches!(key.0, 0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052)
+                || key == config.voice.physical()
+                || key == config.interaction
+                || !config.voice.allows_action_key(key)
+                || occupied.contains(&key)
+                || keys[..i].contains(&key)
+            {
+                return Err("Команда P09 конфликтует с удерживаемым голосом или другой клавишей.");
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Stage {
     #[default]
@@ -103,7 +151,10 @@ impl Launch {
         if session == 0 || session <= self.session {
             return Err(StartError::Stale);
         }
-        if !prepared || config.voice.physical() == config.interaction {
+        if !prepared
+            || config.voice.physical() == config.interaction
+            || !config.voice.allows_action_key(config.interaction)
+        {
             return Err(StartError::NotPrepared);
         }
         self.session = session;
@@ -230,6 +281,21 @@ mod tests {
         launch.event(1, 1266, true, Event::TransportStarted);
         assert_eq!(launch.stage(), Stage::Playing);
         launch
+    }
+
+    #[test]
+    fn alt_default_uses_separate_safe_stop_without_changing_other_voice_profiles() {
+        let config = Config::default();
+        let commands = TransportKeys::for_voice(config.voice);
+        assert_eq!(config.voice.physical(), PhysicalKey(0x38));
+        assert_eq!(config.interaction, PhysicalKey(0x12));
+        assert_eq!(commands.stop, PhysicalKey(0x40));
+        assert!(commands.validate(config, &[]).is_ok());
+        let bad = TransportKeys { stop: PhysicalKey(0x3e), ..commands };
+        assert!(bad.validate(config, &[]).is_err());
+        assert!(commands.validate(config, &[commands.stop]).is_err());
+        let other = self::config(true);
+        assert_eq!(TransportKeys::for_voice(other.voice).stop, PhysicalKey(0x3e));
     }
 
     #[test]

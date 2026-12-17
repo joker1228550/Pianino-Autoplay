@@ -4,6 +4,9 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PhysicalKey(pub u16);
 
+/// Physical left Alt (Set-1 0x38), distinct from right Alt / AltGr.
+pub const DEFAULT_VOICE_KEY: PhysicalKey = PhysicalKey(0x38);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VoiceKey(PhysicalKey);
 
@@ -14,7 +17,28 @@ pub enum KeyError {
     Conflict,
 }
 
+impl Default for VoiceKey {
+    fn default() -> Self {
+        Self(DEFAULT_VOICE_KEY)
+    }
+}
+
 impl VoiceKey {
+    pub fn is_left_alt(self) -> bool {
+        self.0 == DEFAULT_VOICE_KEY
+    }
+
+    /// A held left Alt must not form an OS shortcut with another
+    /// configured action. In particular, never dispatch Alt+F4 or Alt+Tab.
+    /// This is a preflight guard, not a global interception of user input.
+    pub fn allows_action_key(self, key: PhysicalKey) -> bool {
+        !self.is_left_alt()
+            || !matches!(
+                key.0,
+                0x01 | 0x0f | 0x1c | 0x39 | 0x3e | 0xe01c | 0xe037
+            )
+    }
+
     /// Include all active shortcut bases, music keys, modifiers and reserved
     /// keys in occupied, regardless of the modifier or the current UI scope.
     /// Call again when the bindings change and before every new session.
@@ -31,15 +55,16 @@ impl VoiceKey {
         ) {
             return Err(KeyError::LetterOrDigit);
         }
-        // Only known non-musical single keys. F12 is reserved by Windows
-        // for debugging; the other function keys still need conflict checks.
+        // Left Alt is the owner's explicit exception. Other modifiers,
+        // including right Alt/AltGr and both Shift keys, remain forbidden.
+        // F12 is reserved by Windows for debugging.
         if !matches!(
             code,
-            0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052
+            0x38 | 0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052
         ) {
             return Err(KeyError::ReservedOrUnsupported);
         }
-        if key == interaction || occupied.contains(&key) {
+        if key == interaction || occupied.contains(&key) || !Self(key).allows_action_key(interaction) {
             return Err(KeyError::Conflict);
         }
         Ok(Self(key))
@@ -94,9 +119,30 @@ mod tests {
     }
 
     #[test]
+    fn default_is_physical_left_alt_only_and_conflicts_are_rechecked() {
+        let voice = VoiceKey::default();
+        assert_eq!(voice.physical(), PhysicalKey(0x38));
+        assert_eq!(VoiceKey::validate(DEFAULT_VOICE_KEY, E, &[]), Ok(voice));
+        assert_eq!(
+            VoiceKey::validate(DEFAULT_VOICE_KEY, E, &[DEFAULT_VOICE_KEY]),
+            Err(KeyError::Conflict)
+        );
+        assert_eq!(
+            VoiceKey::validate(DEFAULT_VOICE_KEY, PhysicalKey(0x3e), &[]),
+            Err(KeyError::Conflict)
+        );
+        for code in [0x01, 0x0f, 0x1c, 0x39, 0x3e, 0xe01c, 0xe037] {
+            assert!(!voice.allows_action_key(PhysicalKey(code)));
+        }
+        assert!(voice.allows_action_key(E));
+        assert!(voice.allows_action_key(PhysicalKey(0x3c)));
+        assert!(voice.allows_action_key(PhysicalKey(0x40)));
+    }
+
+    #[test]
     fn modifiers_system_keys_and_unknown_codes_are_rejected() {
         for code in [
-            0, 0x01, 0x1d, 0x2a, 0x36, 0x38, 0x39, 0x58, 0xe01d, 0xe038, 0xe05b, 0xffff,
+            0, 0x01, 0x1d, 0x2a, 0x36, 0x39, 0x58, 0xe01d, 0xe038, 0xe05b, 0xffff,
         ] {
             assert_eq!(
                 VoiceKey::validate(PhysicalKey(code), E, &[]),
