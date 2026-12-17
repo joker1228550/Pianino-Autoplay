@@ -1,0 +1,312 @@
+//! P09 audio primitives: explicit endpoint identity, a shared frame timeline
+//! and a bounded native-rate WAV reader. No external audio player or decoder.
+//! MP3/FLAC/OGG and native-rate conversion remain separate implementation work.
+
+use pianino_preview::RATE;
+use pianino_recognition::audio::SourceWav;
+use std::{
+    path::Path,
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+const BLOCK: usize = 4096;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Timeline {
+    midi_start: u64,
+    midi_frames: u64,
+    vocal_start: u64,
+    vocal_frames: u64,
+    duration: u64,
+}
+
+impl Timeline {
+    /// The same 44.1 kHz frame grid as the existing musical transport.
+    /// Positive offset delays vocal; negative offset delays MIDI, not the
+    /// beginning of the vocal file. Round once, never per buffer.
+    pub fn new(midi_frames: u64, vocal_frames: u64, offset_ms: i64) -> Result<Self, &'static str> {
+        if midi_frames == 0 || vocal_frames == 0 {
+            return Err("Выберите непустые MIDI и вокальную дорожку.");
+        }
+        let delta = (u128::from(offset_ms.unsigned_abs()) * u128::from(RATE) + 500) / 1000;
+        let delta = u64::try_from(delta).map_err(|_| "Слишком большое смещение.")?;
+        let (midi_start, vocal_start) = if offset_ms < 0 {
+            (delta, 0)
+        } else {
+            (0, delta)
+        };
+        let midi_end = midi_start
+            .checked_add(midi_frames)
+            .ok_or("Слишком длинное выступление.")?;
+        let vocal_end = vocal_start
+            .checked_add(vocal_frames)
+            .ok_or("Слишком длинное выступление.")?;
+        Ok(Self {
+            midi_start,
+            midi_frames,
+            vocal_start,
+            vocal_frames,
+            duration: midi_end.max(vocal_end),
+        })
+    }
+
+    pub fn duration(self) -> u64 {
+        self.duration
+    }
+
+    pub fn midi_position(self, frame: u64) -> Option<u64> {
+        frame.checked_sub(self.midi_start).filter(|&p| p < self.midi_frames)
+    }
+
+    pub fn vocal_position(self, frame: u64) -> Option<u64> {
+        frame.checked_sub(self.vocal_start).filter(|&p| p < self.vocal_frames)
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Route {
+    vocal: String,
+    monitor: Option<String>,
+}
+
+fn valid_id(id: &str) -> bool {
+    !id.trim().is_empty()
+        && !id.contains('\0')
+        && id.encode_utf16().take(4096).count() < 4096
+}
+
+impl Route {
+    /// Never fall back to the default audio device. The user must explicitly
+    /// choose and test the virtual cable; an endpoint name is not proof.
+    pub fn new(vocal: String, monitor: Option<String>) -> Result<Self, &'static str> {
+        if !valid_id(&vocal) || monitor.as_deref().is_some_and(|id| !valid_id(id)) {
+            return Err("Выберите доступные аудиоустройства.");
+        }
+        if monitor.as_deref() == Some(vocal.as_str()) {
+            return Err("Выберите отдельное устройство для локального прослушивания.");
+        }
+        Ok(Self { vocal, monitor })
+    }
+
+    pub fn vocal(&self) -> &str {
+        &self.vocal
+    }
+
+    pub fn monitor(&self) -> Option<&str> {
+        self.monitor.as_deref()
+    }
+
+    /// Check the exact IDs against a fresh active-endpoint snapshot.
+    pub fn available(&self, active: &[String]) -> bool {
+        active.contains(&self.vocal)
+            && self.monitor.as_ref().is_none_or(|id| active.contains(id))
+    }
+
+    #[cfg(windows)]
+    pub fn open_vocal(&self) -> Result<pianino_output::wasapi::Wasapi, String> {
+        pianino_output::wasapi::Wasapi::open_endpoint(self.vocal())
+    }
+
+    #[cfg(windows)]
+    pub fn open_monitor(&self) -> Result<Option<pianino_output::wasapi::Wasapi>, String> {
+        self.monitor()
+            .map(pianino_output::wasapi::Wasapi::open_endpoint)
+            .transpose()
+    }
+}
+
+pub struct WavVocal {
+    source: SourceWav,
+}
+
+impl WavVocal {
+    /// Reuse the existing validated RIFF reader; keep the file read-only.
+    /// This first slice accepts native 44.1 kHz mono/stereo PCM16 or float32.
+    pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
+        let source = SourceWav::open(path, stop)?;
+        if source.rate() != RATE {
+            return Err("Пока поддерживается WAV 44 100 Гц; преобразование частоты ещё не готово.".into());
+        }
+        Ok(Self { source })
+    }
+
+    pub fn frames(&self) -> u64 {
+        self.source.frames() as u64
+    }
+
+    /// Decode only the requested source range on a worker, never in an audio
+    /// callback. Existing reader checks file metadata before/after each read.
+    pub fn read_at(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, String> {
+        if stop.load(Ordering::Acquire) {
+            return Err("Воспроизведение вокала отменено.".into());
+        }
+        if dst.len() > BLOCK || start > self.frames() {
+            return Err("Недопустимый диапазон вокальной дорожки.".into());
+        }
+        let count = (self.frames() - start).min(dst.len() as u64) as usize;
+        if count == 0 {
+            return Ok(0);
+        }
+        let first = start as usize;
+        let pcm = self.source.read_range(first..first + count, stop)?;
+        for (out, sample) in dst.iter_mut().zip(pcm) {
+            *out = (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
+        }
+        Ok(count)
+    }
+
+    /// Render at an absolute shared-transport frame, not an independently
+    /// advancing cursor. Silence covers the signed offset and the other
+    /// track's remaining duration. Failure never returns a partial block.
+    pub fn render_at(
+        &mut self,
+        timeline: Timeline,
+        frame: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, String> {
+        dst.fill(0);
+        if stop.load(Ordering::Acquire) {
+            return Err("Воспроизведение вокала отменено.".into());
+        }
+        if dst.len() > BLOCK || timeline.vocal_frames != self.frames() || frame > timeline.duration {
+            return Err("Вокальная дорожка не соответствует шкале выступления.".into());
+        }
+        let count = (timeline.duration - frame).min(dst.len() as u64) as usize;
+        let first = frame.max(timeline.vocal_start);
+        let end = (frame + count as u64).min(timeline.vocal_start + timeline.vocal_frames);
+        if first < end {
+            let offset = (first - frame) as usize;
+            let n = (end - first) as usize;
+            self.read_at(
+                first - timeline.vocal_start,
+                &mut dst[offset..offset + n],
+                stop,
+            )?;
+        }
+        Ok(count)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        fs,
+        path::PathBuf,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    #[test]
+    fn offsets_are_rounded_once_and_never_discard_the_first_vocal_sample() {
+        let rate = u64::from(RATE);
+        let positive = Timeline::new(3 * rate, rate, 1000).unwrap();
+        assert_eq!(positive.midi_position(0), Some(0));
+        assert_eq!(positive.vocal_position(rate - 1), None);
+        assert_eq!(positive.vocal_position(rate), Some(0));
+        assert_eq!(positive.vocal_position(2 * rate), None);
+        assert_eq!(positive.duration(), 3 * rate);
+
+        let negative = Timeline::new(rate, 3 * rate, -1000).unwrap();
+        assert_eq!(negative.vocal_position(0), Some(0));
+        assert_eq!(negative.midi_position(rate - 1), None);
+        assert_eq!(negative.midi_position(rate), Some(0));
+        assert_eq!(negative.duration(), 3 * rate);
+        assert_eq!(Timeline::new(1, 1, 1).unwrap().vocal_position(44), Some(0));
+        assert_eq!(Timeline::new(1, 1, 5).unwrap().vocal_position(221), Some(0));
+    }
+
+    #[test]
+    fn long_shared_timeline_has_exact_boundaries_and_checked_overflow() {
+        let hour = 3600 * u64::from(RATE);
+        let t = Timeline::new(8 * hour, 8 * hour, 17).unwrap();
+        for i in 0..1000 {
+            let frame = i * 1234567;
+            if let Some(vocal) = t.vocal_position(frame) {
+                assert_eq!(frame - vocal, 750);
+            }
+        }
+        assert_eq!(t.vocal_position(t.duration() - 1), Some(8 * hour - 1));
+        assert_eq!(t.vocal_position(t.duration()), None);
+        assert!(Timeline::new(0, 1, 0).is_err());
+        assert!(Timeline::new(1, u64::MAX, 1).is_err());
+        assert!(Timeline::new(1, 1, i64::MIN).is_err());
+    }
+
+    #[test]
+    fn route_never_accepts_default_duplicate_or_disappeared_endpoints() {
+        assert!(Route::new(String::new(), None).is_err());
+        assert!(Route::new("cable".into(), Some("cable".into())).is_err());
+        assert!(Route::new("a\0b".into(), None).is_err());
+        let route = Route::new("cable".into(), Some("headphones".into())).unwrap();
+        assert_eq!(route.vocal(), "cable");
+        assert_eq!(route.monitor(), Some("headphones"));
+        assert!(route.available(&["headphones".into(), "cable".into()]));
+        assert!(!route.available(&["headphones".into()]));
+        assert!(!route.available(&["cable".into()]));
+    }
+
+    struct Fixture(PathBuf);
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    fn fixture(samples: &[i16]) -> (Fixture, Vec<u8>) {
+        let mut bytes = Vec::new();
+        pianino_preview::wav::header(&mut bytes, samples.len() as u64).unwrap();
+        for sample in samples {
+            bytes.extend(sample.to_le_bytes());
+        }
+        let path = std::env::temp_dir().join(format!(
+            "pianino-p09-{}-{}.wav",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::write(&path, &bytes).unwrap();
+        (Fixture(path), bytes)
+    }
+
+    #[test]
+    fn real_wav_ranges_seek_and_preserve_the_original_file() {
+        let samples = [-32768, -1234, -1, 0, 1, 2345, 32767];
+        let (file, bytes) = fixture(&samples);
+        let stop = AtomicBool::new(false);
+        let mut wav = WavVocal::open(&file.0, &stop).unwrap();
+        let mut out = [0; 3];
+        assert_eq!(wav.read_at(3, &mut out, &stop).unwrap(), 3);
+        assert_eq!(out, [0, 1, 2345]);
+        assert_eq!(wav.read_at(0, &mut out, &stop).unwrap(), 3);
+        assert_eq!(out, [-32768, -1234, -1]);
+        assert_eq!(wav.read_at(6, &mut out, &stop).unwrap(), 1);
+        assert_eq!(out[0], 32767);
+        assert!(wav.read_at(8, &mut out, &stop).is_err());
+        assert!(wav.read_at(0, &mut [0; BLOCK + 1], &stop).is_err());
+        assert_eq!(fs::read(&file.0).unwrap(), bytes);
+    }
+
+    #[test]
+    fn rendering_silence_and_vocal_uses_absolute_transport_frames() {
+        let (file, _) = fixture(&[10, 20, 30, 40]);
+        let stop = AtomicBool::new(false);
+        let mut wav = WavVocal::open(&file.0, &stop).unwrap();
+        let t = Timeline::new(60, wav.frames(), 1).unwrap();
+        let mut out = [99; 8];
+        assert_eq!(wav.render_at(t, 42, &mut out, &stop).unwrap(), 8);
+        assert_eq!(out, [0, 0, 10, 20, 30, 40, 0, 0]);
+        assert_eq!(wav.render_at(t, 58, &mut out, &stop).unwrap(), 2);
+        assert_eq!(out, [0; 8]);
+        let negative = Timeline::new(1, wav.frames(), -1).unwrap();
+        assert_eq!(wav.render_at(negative, 0, &mut out, &stop).unwrap(), 8);
+        assert_eq!(out, [10, 20, 30, 40, 0, 0, 0, 0]);
+        stop.store(true, Ordering::Release);
+        assert!(wav.render_at(t, 42, &mut out, &stop).is_err());
+        assert_eq!(out, [0; 8]);
+    }
+}
