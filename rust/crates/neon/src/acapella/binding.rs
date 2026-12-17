@@ -59,13 +59,21 @@ pub struct Binding {
 }
 
 fn path_text(path: &Path) -> Result<&str, &'static str> {
-    let text = path.to_str().ok_or("Путь вокала должен быть корректным Unicode.")?;
+    let text = path
+        .to_str()
+        .ok_or("Путь вокала должен быть корректным Unicode.")?;
     if !path.is_absolute() || text.is_empty() || text.len() > MAX_PATH || text.contains('\0') {
         return Err("Выберите локальный аудиофайл с полным путём.");
     }
-    if !path.extension().and_then(|s| s.to_str()).is_some_and(|ext| {
-        ["mp3", "wav", "flac", "ogg"].iter().any(|s| ext.eq_ignore_ascii_case(s))
-    }) {
+    if !path
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|ext| {
+            ["mp3", "wav", "flac", "ogg"]
+                .iter()
+                .any(|s| ext.eq_ignore_ascii_case(s))
+        })
+    {
         return Err("Выберите MP3, WAV, FLAC или OGG.");
     }
     Ok(text)
@@ -283,18 +291,16 @@ impl Store {
 
     /// Compare the displayed revision under the writer lease. Save only
     /// metadata; never copy, alter or delete MIDI or audio.
-    pub fn save(
-        &self,
-        next: &Binding,
-        expected: Option<&Binding>,
-    ) -> Result<(), &'static str> {
+    pub fn save(&self, next: &Binding, expected: Option<&Binding>) -> Result<(), &'static str> {
         let bytes = next.encode()?;
         let (target, stage, mut file) = self.stage(next.song)?;
         let result = (|| {
             if self.load(next.song)?.as_ref() != expected {
                 return Err(CONFLICT);
             }
-            file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(|_| IO)?;
+            file.write_all(&bytes)
+                .and_then(|()| file.sync_all())
+                .map_err(|_| IO)?;
             Ok(())
         })();
         drop(file);
@@ -458,7 +464,23 @@ mod tests {
             ..Settings::default()
         };
         assert!(Binding::attach(song(1, 1), path.clone(), settings, &stop).is_err());
-        assert!(Binding::attach(song(1, 1), PathBuf::from("relative.mp3"), Settings::default(), &stop).is_err());
-        assert!(Binding::attach(song(1, 1), path, Settings::default(), &AtomicBool::new(true)).is_err());
+        assert!(
+            Binding::attach(
+                song(1, 1),
+                PathBuf::from("relative.mp3"),
+                Settings::default(),
+                &stop
+            )
+            .is_err()
+        );
+        assert!(
+            Binding::attach(
+                song(1, 1),
+                path,
+                Settings::default(),
+                &AtomicBool::new(true)
+            )
+            .is_err()
+        );
     }
 }

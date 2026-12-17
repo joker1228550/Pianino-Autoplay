@@ -352,8 +352,7 @@ pub fn export_original(path: &Path, project: &Project) -> Result<(), &'static st
 
 /// SHA-256 for file identity and corruption checks. No authentication implied.
 const SHA256_INITIAL: [u32; 8] = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-    0x5be0cd19,
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 ];
 
 pub fn sha256(bytes: &[u8]) -> [u8; 32] {
@@ -379,7 +378,10 @@ pub fn sha256_reader(
     let mut total = 0u64;
     loop {
         if cancel.load(Ordering::Acquire) {
-            return Err(std::io::Error::new(ErrorKind::Interrupted, "SHA-256 cancelled"));
+            return Err(std::io::Error::new(
+                ErrorKind::Interrupted,
+                "SHA-256 cancelled",
+            ));
         }
         let count = match input.read(&mut buffer[carry..]) {
             Ok(n) => n,
@@ -402,7 +404,10 @@ pub fn sha256_reader(
         carry = filled - complete;
     }
     if cancel.load(Ordering::Acquire) {
-        return Err(std::io::Error::new(ErrorKind::Interrupted, "SHA-256 cancelled"));
+        return Err(std::io::Error::new(
+            ErrorKind::Interrupted,
+            "SHA-256 cancelled",
+        ));
     }
     Ok(finish_sha256(state, &buffer[..carry], total))
 }
@@ -454,9 +459,9 @@ mod streaming_digest_tests {
         assert_eq!(
             sha256_reader(&b"abc"[..], &cancel).unwrap(),
             [
-                0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde,
-                0x5d, 0xae, 0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c,
-                0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad,
+                0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae,
+                0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61,
+                0xf2, 0x00, 0x15, 0xad,
             ]
         );
     }
