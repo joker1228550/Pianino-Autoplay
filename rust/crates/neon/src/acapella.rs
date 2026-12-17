@@ -2,5 +2,6 @@
 //! open an audio device on their own. The existing session owner must
 //! integrate them before the game mode can be enabled.
 pub mod audio;
+pub mod binding;
 pub mod launch;
 pub mod voice_key;

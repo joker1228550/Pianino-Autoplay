@@ -1,0 +1,464 @@
+//! Persistent P09 attachment metadata, separate from the MIDI library and
+//! source audio. Loading a record never opens the audio or starts playback.
+//! A song's stable library ID AND source digest are required.
+
+use pianino_midi::project_file::{sha256, sha256_reader};
+use std::{
+    fs::{self, File},
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
+};
+
+const MAGIC: &[u8; 8] = b"PNVOCAL1";
+const MAX_PATH: usize = 32 * 1024;
+const MAX_RECORD: usize = 8 + 8 + 32 + 8 + 32 + 1 + 8 + 1 + 4 + MAX_PATH + 32;
+const BAD: &str = "Повреждена привязка вокальной дорожки.";
+const IO: &str = "Не удалось сохранить или прочитать привязку вокала.";
+const CHANGED: &str = "Вокальный файл изменился. Выберите его заново.";
+const CONFLICT: &str = "Привязка изменилась. Обновите настройки композиции.";
+const BUSY: &str = "Привязка занята другой записью. Исходные данные не изменены.";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SongIdentity {
+    pub id: u64,
+    pub digest: [u8; 32],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settings {
+    pub enabled: bool,
+    pub volume: u8,
+    pub offset_ms: i64,
+    pub normalize: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            volume: 100,
+            offset_ms: 0,
+            normalize: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Fingerprint {
+    bytes: u64,
+    digest: [u8; 32],
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Binding {
+    song: SongIdentity,
+    path: PathBuf,
+    fingerprint: Fingerprint,
+    pub settings: Settings,
+}
+
+fn path_text(path: &Path) -> Result<&str, &'static str> {
+    let text = path.to_str().ok_or("Путь вокала должен быть корректным Unicode.")?;
+    if !path.is_absolute() || text.is_empty() || text.len() > MAX_PATH || text.contains('\0') {
+        return Err("Выберите локальный аудиофайл с полным путём.");
+    }
+    if !path.extension().and_then(|s| s.to_str()).is_some_and(|ext| {
+        ["mp3", "wav", "flac", "ogg"].iter().any(|s| ext.eq_ignore_ascii_case(s))
+    }) {
+        return Err("Выберите MP3, WAV, FLAC или OGG.");
+    }
+    Ok(text)
+}
+
+fn fingerprint(path: &Path, stop: &AtomicBool) -> Result<Fingerprint, String> {
+    path_text(path)?;
+    let mut input = File::open(path).map_err(|_| "Вокальный файл недоступен.")?;
+    let before = input.metadata().map_err(|_| IO)?;
+    if !before.is_file() || before.len() == 0 {
+        return Err("Выберите непустой обычный аудиофайл.".into());
+    }
+    let modified = before.modified().map_err(|_| IO)?;
+    let digest = sha256_reader(&mut input, stop).map_err(|e| {
+        if e.kind() == io::ErrorKind::Interrupted {
+            "Проверка вокального файла отменена."
+        } else {
+            "Не удалось прочитать вокальный файл."
+        }
+    })?;
+    let after = input.metadata().map_err(|_| IO)?;
+    let current = fs::metadata(path).map_err(|_| CHANGED)?;
+    if after.len() != before.len()
+        || after.modified().map_err(|_| IO)? != modified
+        || !current.is_file()
+        || current.len() != before.len()
+        || current.modified().map_err(|_| IO)? != modified
+    {
+        return Err(CHANGED.into());
+    }
+    Ok(Fingerprint {
+        bytes: before.len(),
+        digest,
+    })
+}
+
+impl Binding {
+    /// Hash the chosen file on a cancellable worker. This validates identity,
+    /// not codec contents; the decoder must separately validate before play.
+    pub fn attach(
+        song: SongIdentity,
+        path: PathBuf,
+        settings: Settings,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        if song.id == 0 || settings.volume > 100 {
+            return Err(BAD.into());
+        }
+        let fingerprint = fingerprint(&path, stop)?;
+        Ok(Self {
+            song,
+            path,
+            fingerprint,
+            settings,
+        })
+    }
+
+    pub fn song(&self) -> SongIdentity {
+        self.song
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn verify(&self, stop: &AtomicBool) -> Result<(), String> {
+        if fingerprint(&self.path, stop)? != self.fingerprint {
+            return Err(CHANGED.into());
+        }
+        Ok(())
+    }
+
+    /// A moved file must have the same digest; replacing content is explicit.
+    pub fn relocate(&mut self, path: PathBuf, stop: &AtomicBool) -> Result<(), String> {
+        if fingerprint(&path, stop)? != self.fingerprint {
+            return Err(CHANGED.into());
+        }
+        self.path = path;
+        Ok(())
+    }
+
+    pub fn replace_audio(&mut self, path: PathBuf, stop: &AtomicBool) -> Result<(), String> {
+        let next = Self::attach(self.song, path, self.settings, stop)?;
+        *self = next;
+        Ok(())
+    }
+
+    fn encode(&self) -> Result<Vec<u8>, &'static str> {
+        let path = path_text(&self.path)?;
+        if self.song.id == 0 || self.settings.volume > 100 || self.fingerprint.bytes == 0 {
+            return Err(BAD);
+        }
+        let mut bytes = MAGIC.to_vec();
+        bytes.extend(self.song.id.to_le_bytes());
+        bytes.extend(self.song.digest);
+        bytes.extend(self.fingerprint.bytes.to_le_bytes());
+        bytes.extend(self.fingerprint.digest);
+        bytes.push(self.settings.volume);
+        bytes.extend(self.settings.offset_ms.to_le_bytes());
+        bytes.push(u8::from(self.settings.enabled) | (u8::from(self.settings.normalize) << 1));
+        bytes.extend((path.len() as u32).to_le_bytes());
+        bytes.extend(path.as_bytes());
+        bytes.extend(sha256(&bytes));
+        Ok(bytes)
+    }
+
+    fn decode(bytes: &[u8], expected: SongIdentity) -> Option<Self> {
+        fn take<const N: usize>(raw: &mut &[u8]) -> Option<[u8; N]> {
+            let (field, tail) = raw.split_first_chunk()?;
+            *raw = tail;
+            Some(*field)
+        }
+        if bytes.len() > MAX_RECORD {
+            return None;
+        }
+        let (payload, digest) = bytes.split_last_chunk::<32>()?;
+        if sha256(payload) != *digest {
+            return None;
+        }
+        let mut raw = payload.strip_prefix(MAGIC)?;
+        let song = SongIdentity {
+            id: u64::from_le_bytes(take(&mut raw)?),
+            digest: take(&mut raw)?,
+        };
+        let fingerprint = Fingerprint {
+            bytes: u64::from_le_bytes(take(&mut raw)?),
+            digest: take(&mut raw)?,
+        };
+        let [volume] = take(&mut raw)?;
+        let offset_ms = i64::from_le_bytes(take(&mut raw)?);
+        let [flags] = take(&mut raw)?;
+        let len = u32::from_le_bytes(take(&mut raw)?) as usize;
+        if song != expected
+            || song.id == 0
+            || fingerprint.bytes == 0
+            || volume > 100
+            || flags & !3 != 0
+            || raw.len() != len
+        {
+            return None;
+        }
+        let path = PathBuf::from(std::str::from_utf8(raw).ok()?);
+        path_text(&path).ok()?;
+        Some(Self {
+            song,
+            path,
+            fingerprint,
+            settings: Settings {
+                enabled: flags & 1 != 0,
+                normalize: flags & 2 != 0,
+                volume,
+                offset_ms,
+            },
+        })
+    }
+}
+
+pub struct Store {
+    root: PathBuf,
+}
+
+impl Store {
+    /// Supply the current profile root, never a legacy profile directory.
+    pub fn new(profile: &Path) -> Self {
+        Self {
+            root: profile.join("vocals.v1"),
+        }
+    }
+
+    fn record(&self, song: SongIdentity) -> Result<PathBuf, &'static str> {
+        if !self.root.is_absolute() || song.id == 0 {
+            return Err(BAD);
+        }
+        use std::fmt::Write as _;
+        let mut name = format!("{:016x}-", song.id);
+        for byte in song.digest {
+            write!(name, "{byte:02x}").expect("write to string");
+        }
+        Ok(self.root.join(format!("{name}.pnv")))
+    }
+
+    pub fn load(&self, song: SongIdentity) -> Result<Option<Binding>, &'static str> {
+        match File::open(self.record(song)?) {
+            Ok(file) => {
+                let mut bytes = Vec::new();
+                file.take(MAX_RECORD as u64 + 1)
+                    .read_to_end(&mut bytes)
+                    .map_err(|_| IO)?;
+                Binding::decode(&bytes, song).map(Some).ok_or(BAD)
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(_) => Err(IO),
+        }
+    }
+
+    // The create-new stage is both writer lease and temporary file. Another
+    // process's existing stage is never deleted, even after an error.
+    fn stage(&self, song: SongIdentity) -> Result<(PathBuf, PathBuf, File), &'static str> {
+        let target = self.record(song)?;
+        fs::create_dir_all(&self.root).map_err(|_| IO)?;
+        let stage = target.with_extension("writing");
+        let file = File::options()
+            .write(true)
+            .create_new(true)
+            .open(&stage)
+            .map_err(|e| {
+                if e.kind() == io::ErrorKind::AlreadyExists {
+                    BUSY
+                } else {
+                    IO
+                }
+            })?;
+        Ok((target, stage, file))
+    }
+
+    /// Compare the displayed revision under the writer lease. Save only
+    /// metadata; never copy, alter or delete MIDI or audio.
+    pub fn save(
+        &self,
+        next: &Binding,
+        expected: Option<&Binding>,
+    ) -> Result<(), &'static str> {
+        let bytes = next.encode()?;
+        let (target, stage, mut file) = self.stage(next.song)?;
+        let result = (|| {
+            if self.load(next.song)?.as_ref() != expected {
+                return Err(CONFLICT);
+            }
+            file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(|_| IO)?;
+            Ok(())
+        })();
+        drop(file);
+        let result = result.and_then(|()| fs::rename(&stage, target).map_err(|_| IO));
+        if result.is_err() {
+            let _ = fs::remove_file(stage);
+        }
+        result
+    }
+
+    pub fn remove(&self, expected: &Binding) -> Result<(), &'static str> {
+        let (target, stage, file) = self.stage(expected.song)?;
+        let result = (|| {
+            if self.load(expected.song)?.as_ref() != Some(expected) {
+                return Err(CONFLICT);
+            }
+            fs::remove_file(target).map_err(|_| IO)
+        })();
+        drop(file);
+        let cleanup = fs::remove_file(stage).map_err(|_| IO);
+        result.and(cleanup)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!(
+                "pianino-vocals-{}-{}",
+                std::process::id(),
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            fs::create_dir(&dir).unwrap();
+            Self(dir)
+        }
+
+        // These are attachment-identity fixtures, not decoder fixtures.
+        fn audio(&self, name: &str, bytes: &[u8]) -> PathBuf {
+            let path = self.0.join(name);
+            fs::write(&path, bytes).unwrap();
+            path
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn song(id: u64, version: u8) -> SongIdentity {
+        SongIdentity {
+            id,
+            digest: [version; 32],
+        }
+    }
+
+    #[test]
+    fn per_song_settings_persist_without_copying_or_changing_audio() {
+        let fixture = Fixture::new();
+        let path = fixture.audio("Вокал.MP3", b"original bytes");
+        let stop = AtomicBool::new(false);
+        let settings = Settings {
+            enabled: true,
+            volume: 73,
+            offset_ms: -1234,
+            normalize: true,
+        };
+        let one = Binding::attach(song(1, 2), path.clone(), settings, &stop).unwrap();
+        let two = Binding::attach(song(2, 2), path.clone(), Settings::default(), &stop).unwrap();
+        let store = Store::new(&fixture.0);
+        store.save(&one, None).unwrap();
+        store.save(&two, None).unwrap();
+        let reopened = Store::new(&fixture.0);
+        assert_eq!(reopened.load(one.song()).unwrap(), Some(one.clone()));
+        assert_eq!(reopened.load(two.song()).unwrap(), Some(two.clone()));
+        assert_eq!(reopened.load(song(1, 3)).unwrap(), None);
+        reopened.remove(&one).unwrap();
+        assert_eq!(reopened.load(one.song()).unwrap(), None);
+        assert_eq!(reopened.load(two.song()).unwrap(), Some(two));
+        assert_eq!(fs::read(path).unwrap(), b"original bytes");
+    }
+
+    #[test]
+    fn move_requires_identical_bytes_and_replace_preserves_settings() {
+        let fixture = Fixture::new();
+        let stop = AtomicBool::new(false);
+        let a = fixture.audio("a.wav", b"original");
+        let b = fixture.audio("b.wav", b"original");
+        let c = fixture.audio("c.mp3", b"different");
+        let settings = Settings {
+            offset_ms: 500,
+            ..Settings::default()
+        };
+        let mut binding = Binding::attach(song(1, 1), a.clone(), settings, &stop).unwrap();
+        assert!(binding.relocate(c.clone(), &stop).is_err());
+        assert_eq!(binding.path(), a);
+        fs::remove_file(&a).unwrap();
+        assert!(binding.verify(&stop).is_err());
+        binding.relocate(b.clone(), &stop).unwrap();
+        binding.verify(&stop).unwrap();
+        fs::write(&b, b"modified").unwrap();
+        assert!(binding.verify(&stop).is_err());
+        binding.replace_audio(c.clone(), &stop).unwrap();
+        assert_eq!(binding.path(), c);
+        assert_eq!(binding.settings, settings);
+        binding.verify(&stop).unwrap();
+    }
+
+    #[test]
+    fn stale_save_and_remove_do_not_replace_current_record() {
+        let fixture = Fixture::new();
+        let stop = AtomicBool::new(false);
+        let path = fixture.audio("track.flac", b"track");
+        let first = Binding::attach(song(1, 1), path, Settings::default(), &stop).unwrap();
+        let store = Store::new(&fixture.0);
+        store.save(&first, None).unwrap();
+        let mut updated = first.clone();
+        updated.settings.volume = 25;
+        store.save(&updated, Some(&first)).unwrap();
+        assert_eq!(store.save(&first, None), Err(CONFLICT));
+        assert_eq!(store.remove(&first), Err(CONFLICT));
+        assert_eq!(store.load(first.song()).unwrap(), Some(updated));
+    }
+
+    #[test]
+    fn corruption_and_existing_writer_are_never_overwritten() {
+        let fixture = Fixture::new();
+        let stop = AtomicBool::new(false);
+        let path = fixture.audio("track.ogg", b"track");
+        let binding = Binding::attach(song(1, 1), path, Settings::default(), &stop).unwrap();
+        let store = Store::new(&fixture.0);
+        store.save(&binding, None).unwrap();
+        let record = store.record(binding.song()).unwrap();
+        let stage = record.with_extension("writing");
+        fs::write(&stage, b"other writer").unwrap();
+        assert_eq!(store.save(&binding, Some(&binding)), Err(BUSY));
+        assert_eq!(fs::read(&stage).unwrap(), b"other writer");
+        fs::remove_file(&stage).unwrap();
+        fs::write(&record, b"corrupt").unwrap();
+        assert_eq!(store.load(binding.song()), Err(BAD));
+        assert_eq!(store.save(&binding, None), Err(BAD));
+        assert_eq!(fs::read(record).unwrap(), b"corrupt");
+    }
+
+    #[test]
+    fn invalid_settings_paths_and_cancel_are_rejected() {
+        let fixture = Fixture::new();
+        let path = fixture.audio("a.mp3", b"track");
+        let stop = AtomicBool::new(false);
+        assert!(Binding::attach(song(0, 1), path.clone(), Settings::default(), &stop).is_err());
+        let settings = Settings {
+            volume: 101,
+            ..Settings::default()
+        };
+        assert!(Binding::attach(song(1, 1), path.clone(), settings, &stop).is_err());
+        assert!(Binding::attach(song(1, 1), PathBuf::from("relative.mp3"), Settings::default(), &stop).is_err());
+        assert!(Binding::attach(song(1, 1), path, Settings::default(), &AtomicBool::new(true)).is_err());
+    }
+}

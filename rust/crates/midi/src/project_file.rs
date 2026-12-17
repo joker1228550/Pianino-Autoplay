@@ -351,21 +351,68 @@ pub fn export_original(path: &Path, project: &Project) -> Result<(), &'static st
 }
 
 /// SHA-256 for file identity and corruption checks. No authentication implied.
+const SHA256_INITIAL: [u32; 8] = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+    0x5be0cd19,
+];
+
 pub fn sha256(bytes: &[u8]) -> [u8; 32] {
-    let mut state = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
+    let mut state = SHA256_INITIAL;
     let mut blocks = bytes.chunks_exact(64);
     for block in &mut blocks {
         compress(&mut state, block);
     }
-    let remainder = blocks.remainder();
+    finish_sha256(state, blocks.remainder(), bytes.len() as u64)
+}
+
+/// Hash an arbitrary reader with bounded memory. Share the exact compression
+/// and padding with the existing project digest. A cancelled or failed read
+/// never returns a digest for a partial file.
+pub fn sha256_reader(
+    mut input: impl Read,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> std::io::Result<[u8; 32]> {
+    use std::{io::ErrorKind, sync::atomic::Ordering};
+    let mut state = SHA256_INITIAL;
+    let mut buffer = [0; 64 * 1024];
+    let mut carry = 0;
+    let mut total = 0u64;
+    loop {
+        if cancel.load(Ordering::Acquire) {
+            return Err(std::io::Error::new(ErrorKind::Interrupted, "SHA-256 cancelled"));
+        }
+        let count = match input.read(&mut buffer[carry..]) {
+            Ok(n) => n,
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        if count == 0 {
+            break;
+        }
+        total = total
+            .checked_add(count as u64)
+            .filter(|&n| n <= u64::MAX / 8)
+            .ok_or(ErrorKind::InvalidData)?;
+        let filled = carry + count;
+        let complete = filled / 64 * 64;
+        for block in buffer[..complete].chunks_exact(64) {
+            compress(&mut state, block);
+        }
+        buffer.copy_within(complete..filled, 0);
+        carry = filled - complete;
+    }
+    if cancel.load(Ordering::Acquire) {
+        return Err(std::io::Error::new(ErrorKind::Interrupted, "SHA-256 cancelled"));
+    }
+    Ok(finish_sha256(state, &buffer[..carry], total))
+}
+
+fn finish_sha256(mut state: [u32; 8], remainder: &[u8], length: u64) -> [u8; 32] {
     let mut last = [0; 128];
     last[..remainder.len()].copy_from_slice(remainder);
     last[remainder.len()] = 0x80;
     let end = if remainder.len() < 56 { 64 } else { 128 };
-    last[end - 8..end].copy_from_slice(&((bytes.len() as u64) * 8).to_be_bytes());
+    last[end - 8..end].copy_from_slice(&(length * 8).to_be_bytes());
     for block in last[..end].chunks_exact(64) {
         compress(&mut state, block);
     }
@@ -374,6 +421,61 @@ pub fn sha256(bytes: &[u8]) -> [u8; 32] {
         slot.copy_from_slice(&value.to_be_bytes());
     }
     out
+}
+
+#[cfg(test)]
+mod streaming_digest_tests {
+    use super::*;
+    use std::{
+        io::{self, Cursor},
+        sync::atomic::AtomicBool,
+    };
+
+    struct Short<R>(R);
+    impl<R: Read> Read for Short<R> {
+        fn read(&mut self, dst: &mut [u8]) -> io::Result<usize> {
+            let n = dst.len().min(17);
+            self.0.read(&mut dst[..n])
+        }
+    }
+
+    #[test]
+    fn stream_digest_matches_original_at_padding_and_buffer_boundaries() {
+        let cancel = AtomicBool::new(false);
+        let data: Vec<u8> = (0..131_143).map(|i| (i % 251) as u8).collect();
+        for n in [0, 1, 55, 56, 63, 64, 65, 65535, 65536, 65537, data.len()] {
+            let bytes = &data[..n];
+            assert_eq!(sha256_reader(bytes, &cancel).unwrap(), sha256(bytes));
+            assert_eq!(
+                sha256_reader(Short(Cursor::new(bytes)), &cancel).unwrap(),
+                sha256(bytes)
+            );
+        }
+        assert_eq!(
+            sha256_reader(&b"abc"[..], &cancel).unwrap(),
+            [
+                0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde,
+                0x5d, 0xae, 0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c,
+                0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad,
+            ]
+        );
+    }
+
+    #[test]
+    fn cancelled_or_failed_stream_is_not_a_partial_digest() {
+        let cancel = AtomicBool::new(true);
+        assert_eq!(
+            sha256_reader(&b"abc"[..], &cancel).unwrap_err().kind(),
+            io::ErrorKind::Interrupted
+        );
+        struct Broken;
+        impl Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::ErrorKind::InvalidData.into())
+            }
+        }
+        assert!(sha256_reader(Broken, &AtomicBool::new(false)).is_err());
+    }
 }
 
 fn compress(state: &mut [u32; 8], block: &[u8]) {
