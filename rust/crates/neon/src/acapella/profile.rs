@@ -4,7 +4,7 @@
 use super::{
     audio::Route,
     launch::{Config, TRANSPORT_CHOICES, TransportKeys},
-    voice_key::{PhysicalKey, VoiceKey},
+    voice_key::{INTERACTION_CHOICES, PhysicalKey, VoiceKey, interaction_allowed},
 };
 use pianino_midi::project_file::sha256;
 use std::{
@@ -72,18 +72,13 @@ impl Default for Profile {
     }
 }
 
-fn valid_interaction(key: PhysicalKey) -> bool {
-    matches!(
-        key.0,
-        0x02..=0x0b | 0x10..=0x19 | 0x1e..=0x26 | 0x2c..=0x32
-            | 0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052
-    )
-}
-
 pub fn key_label(key: PhysicalKey) -> String {
     match key.0 {
         0x38 => "Левый Alt".into(),
-        0x12 => "E".into(),
+        0x02..=0x0b => char::from(b"1234567890"[(key.0 - 0x02) as usize]).to_string(),
+        0x10..=0x19 => char::from(b"QWERTYUIOP"[(key.0 - 0x10) as usize]).to_string(),
+        0x1e..=0x26 => char::from(b"ASDFGHJKL"[(key.0 - 0x1e) as usize]).to_string(),
+        0x2c..=0x32 => char::from(b"ZXCVBNM"[(key.0 - 0x2c) as usize]).to_string(),
         0x3b..=0x44 => format!("F{}", key.0 - 0x3a),
         0x57 => "F11".into(),
         0xe047 => "Home".into(),
@@ -110,6 +105,33 @@ pub enum TransportAction {
 }
 
 impl Profile {
+    /// Keep every other assignment and the fixed voice lead unchanged.
+    pub fn set_interaction(
+        &mut self,
+        key: PhysicalKey,
+        occupied: &[PhysicalKey],
+    ) -> Result<(), &'static str> {
+        let mut draft = self.clone();
+        draft.config.interaction = key;
+        draft.validate(occupied)?;
+        *self = draft;
+        Ok(())
+    }
+
+    pub fn cycle_interaction(&mut self, occupied: &[PhysicalKey]) -> Result<(), &'static str> {
+        let start = INTERACTION_CHOICES
+            .iter()
+            .position(|&code| code == self.config.interaction.0)
+            .ok_or("Текущая клавиша взаимодействия не поддерживается.")?;
+        for i in 1..INTERACTION_CHOICES.len() {
+            let key = PhysicalKey(INTERACTION_CHOICES[(start + i) % INTERACTION_CHOICES.len()]);
+            if self.set_interaction(key, occupied).is_ok() {
+                return Ok(());
+            }
+        }
+        Err("Нет свободной клавиши взаимодействия.")
+    }
+
     /// Change only the requested action. The existing voice, interaction
     /// and the remaining commands are part of the same atomic validation.
     pub fn set_command(
@@ -197,7 +219,7 @@ impl Profile {
         if self.config.seating_ms > 10_000
             || !(-5000..=5000).contains(&self.correction_ms)
             || !(1..=90).contains(&self.max_late_ms)
-            || !valid_interaction(self.config.interaction)
+            || !interaction_allowed(self.config.interaction)
             || occupied.contains(&self.config.interaction)
             || occupied
                 .iter()
@@ -490,6 +512,39 @@ mod tests {
         fs::write(&stage, b"other writer").unwrap();
         assert_eq!(store.save(&Profile::default(), None), Err(BUSY));
         assert_eq!(fs::read(stage).unwrap(), b"other writer");
+    }
+
+    #[test]
+    fn interaction_picker_is_atomic_and_keeps_voice_and_commands() {
+        let mut p = Profile::default();
+        let initial = p.clone();
+        for key in [0x38, 0x3c, 0x3d, 0x40, 0x3e, 0x2a, 0x58, 0x01, 0xe038] {
+            assert!(p.set_interaction(PhysicalKey(key), &[]).is_err());
+            assert_eq!(p, initial);
+        }
+        assert!(p.set_interaction(PhysicalKey(0x13), &[PhysicalKey(0x13)]).is_err());
+        p.cycle_interaction(&[]).unwrap();
+        assert_eq!(p.config.interaction, PhysicalKey(0x13));
+        assert_eq!(key_label(p.config.interaction), "R");
+        assert_eq!(p.config.voice, initial.config.voice);
+        assert_eq!(p.commands, initial.commands);
+        assert_eq!(p.config.seating_ms, initial.config.seating_ms);
+        assert_eq!(Profile::decode(&p.encode().unwrap()), Some(p.clone()));
+        // Letters are allowed only for the interaction role, never PTT.
+        assert!(p.set_voice(PhysicalKey(0x13), &[]).is_err());
+        let before = p.clone();
+        let occupied: Vec<_> = INTERACTION_CHOICES
+            .iter()
+            .copied()
+            .map(PhysicalKey)
+            .filter(|key| {
+                ![p.config.interaction, p.commands.start, p.commands.pause, p.commands.stop]
+                    .contains(key)
+                    && p.config.voice.allows_action_key(*key)
+            })
+            .collect();
+        assert!(p.cycle_interaction(&occupied).is_err());
+        assert_eq!(p, before);
     }
 
     #[test]

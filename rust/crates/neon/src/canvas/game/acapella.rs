@@ -4,14 +4,14 @@ use super::*;
 use pianino_neon::acapella::profile::key_label;
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 25] {
+    fn acapella_buttons(&self) -> [Button; 26] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
         let l = 34;
         let r = 50 + col;
         let inner = col - 24;
-        let half = (inner - 10) / 2;
+        let third = (inner - 20) / 3;
         [
             Button(p09::ATTACH, l + 12, 132, inner - 95, 34),
             Button(p09::REMOVE, l + 12 + inner - 85, 132, 85, 34),
@@ -26,8 +26,9 @@ impl Layout {
             Button(p09::VOCAL, r + 12, 180, inner - 75, 34),
             Button(p09::REFRESH, r + 12 + inner - 65, 180, 65, 34),
             Button(p09::MONITOR, r + 12, 228, inner, 34),
-            Button(p09::VOICE, r + 12, 276, half, 34),
-            Button(p09::AUTO_E, r + 12 + half + 10, 276, inner - half - 10, 34),
+            Button(p09::VOICE, r + 12, 276, third, 34),
+            Button(p09::INTERACTION, r + 22 + third, 276, third, 34),
+            Button(p09::AUTO_E, r + 32 + 2 * third, 276, inner - 2 * third - 20, 34),
             Button(p09::ANALYZE, r + 12, 324, 100, 34),
             Button(p09::SAVE_TRACK, l + 12, 372, inner, 34),
             Button(p09::SAVE_PROFILE, r + 12, 372, inner, 34),
@@ -189,10 +190,11 @@ impl Canvas<'_> {
                 p09::MONITOR => format!("Монитор: {monitor}"),
                 p09::REFRESH => "Обновить".into(),
                 p09::VOICE => voice.clone(),
+                p09::INTERACTION => format!("Вход: {}", key_label(p.profile.config.interaction)),
                 p09::AUTO_E => if p.profile.config.automatic_interaction {
-                    "✓ Авто E"
+                    "✓ Авто"
                 } else {
-                    "Ручное E"
+                    "Вручную"
                 }
                 .into(),
                 p09::SAVE_TRACK => if p.track_changed() {
@@ -298,8 +300,8 @@ impl Canvas<'_> {
             ),
             (
                 214,
-                "Посадка после E",
-                "Дополнительное ожидание после отпускания E.",
+                "Посадка",
+                "Ожидание после отпускания клавиши входа.",
             ),
             (
                 288,
@@ -330,7 +332,10 @@ impl Canvas<'_> {
         );
         self.label(
             (34, 360, w - 68),
-            "Голос → 1000 мс → E: неизменно. Поправка задаётся вручную, не измеряется.",
+            &format!(
+                "Голос → 1000 мс → {}. Поправка задаётся вручную.",
+                key_label(p.profile.config.interaction)
+            ),
             13,
             600,
             MUTED,
@@ -407,7 +412,7 @@ impl Canvas<'_> {
             Some(Phase::Running(stage)) => match stage {
                 Stage::Idle | Stage::VoicePending => "Активация голоса",
                 Stage::VoiceDelay => "Голос · ожидание 1000 мс",
-                Stage::Interacting => "Взаимодействие E",
+                Stage::Interacting => "Взаимодействие",
                 Stage::ManualReady => "Ожидаем ручную посадку",
                 Stage::SeatingDelay | Stage::Starting => "Посадка · старт",
                 Stage::Playing => {

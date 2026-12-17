@@ -2,7 +2,7 @@
 //! is never a keyboard hook and the ledger never releases an unowned key.
 //! Only the explicit performance coordinator may instantiate a live backend.
 
-use super::voice_key::{PhysicalKey, VoiceKey};
+use super::voice_key::{PhysicalKey, VoiceKey, interaction_allowed};
 use pianino_assist::majestic::Layout;
 
 #[cfg(windows)]
@@ -57,14 +57,6 @@ fn from_slot(index: usize) -> PhysicalKey {
 
 fn shift(key: PhysicalKey) -> bool {
     matches!(key.0, 0x2a | 0x36)
-}
-
-fn interaction_allowed(key: PhysicalKey) -> bool {
-    matches!(
-        key.0,
-        0x02..=0x0b | 0x10..=0x19 | 0x1e..=0x26 | 0x2c..=0x32
-            | 0x3b..=0x44 | 0x57 | 0xe047 | 0xe049 | 0xe04f | 0xe051 | 0xe052
-    )
 }
 
 const STALE: &str = "Команда относится к другой сессии.";

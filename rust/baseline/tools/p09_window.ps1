@@ -62,6 +62,9 @@ function Test-P09Window {
     Wait-P09Metric 'P09 track draft dirty' 138 1
     $window.ClickSync(230,389)
     Wait-P09Metric 'P09 track saved' 138 0
+    Wait-P09Metric 'P09 default interaction' 143 18
+    $window.ClickSync(647,293)
+    Wait-P09Metric 'P09 interaction changed to R' 143 19
     Save-PianinoFrame p09-settings Ready 880 520
 
     $window.ClickSync(580,32)
@@ -110,6 +113,7 @@ function Test-P09Window {
     Wait-P09Metric 'P09 persisted seating' 135 300
     Wait-P09Metric 'P09 persisted tolerance' 136 21
     Wait-P09Metric 'P09 persisted command' 137 63
+    Wait-P09Metric 'P09 persisted interaction' 143 19
     Wait-P09Metric 'P09 no implicit live worker after reopen' 141 0
     $window.Tap(27)
     Wait-P09Metric 'P09 settings closed after reload' 129 -1

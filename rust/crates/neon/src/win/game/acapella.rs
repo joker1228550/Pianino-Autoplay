@@ -51,6 +51,7 @@ pub const RESET_TIMING: usize = 0x943;
 pub const COMMAND_START: usize = 0x944;
 pub const COMMAND_PAUSE: usize = 0x945;
 pub const COMMAND_STOP: usize = 0x946;
+pub const INTERACTION: usize = 0x947;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -69,6 +70,7 @@ const FOCUS: &[usize] = &[
     MONITOR,
     REFRESH,
     VOICE,
+    INTERACTION,
     AUTO_E,
     SAVE_TRACK,
     SAVE_PROFILE,
@@ -227,6 +229,7 @@ impl Panel {
             140 => self.busy() as isize,
             141 => self.live_active() as isize,
             142 => self.error as isize,
+            143 => self.profile.config.interaction.0 as isize,
             _ => -1,
         }
     }
@@ -609,7 +612,7 @@ impl Panel {
                 self.page = Page::Calibration;
                 self.focus = CORRECTION_STEP;
                 self.notice(
-                    "Ручная настройка задержек. Голос по-прежнему включается за 1000 мс до E.",
+                    "Ручная настройка задержек. Голос включается за 1000 мс до взаимодействия.",
                     false,
                 );
             }
@@ -717,6 +720,13 @@ impl Panel {
                 pianino_output::wasapi::Wasapi::active_endpoints().map(ResultItem::Outputs)
             })?,
             VOICE => self.cycle_voice()?,
+            INTERACTION => {
+                self.profile.cycle_interaction(&[])?;
+                self.notice(
+                    "Клавиша изменена в черновике. Сверьте назначение в игре и сохраните профиль.",
+                    false,
+                );
+            }
             AUTO_E => {
                 self.profile.config.automatic_interaction =
                     !self.profile.config.automatic_interaction
