@@ -32,7 +32,10 @@ fn check(hr: Hr, operation: &str) -> Result<(), String> {
     if hr >= 0 {
         Ok(())
     } else {
-        Err(format!("Media Foundation · {operation} (0x{:08X})", hr as u32))
+        Err(format!(
+            "Media Foundation · {operation} (0x{:08X})",
+            hr as u32
+        ))
     }
 }
 
@@ -61,7 +64,10 @@ impl Dll {
         // SAFETY: the loaded module and NUL-terminated symbol remain valid.
         let address = unsafe { GetProcAddress(self.0.as_ptr(), name.as_ptr()) };
         if address.is_null() {
-            return Err(format!("Media Foundation · нет функции {}", name.to_string_lossy()));
+            return Err(format!(
+                "Media Foundation · нет функции {}",
+                name.to_string_lossy()
+            ));
         }
         Ok(address)
     }
@@ -196,7 +202,15 @@ struct Reader {
     get_type: unsafe extern "system" fn(Object, u32, *mut Object) -> Hr,
     set_type: unsafe extern "system" fn(Object, u32, *mut u32, Object) -> Hr,
     _position: *const c_void,
-    read: unsafe extern "system" fn(Object, u32, u32, *mut u32, *mut u32, *mut i64, *mut Object) -> Hr,
+    read: unsafe extern "system" fn(
+        Object,
+        u32,
+        u32,
+        *mut u32,
+        *mut u32,
+        *mut i64,
+        *mut Object,
+    ) -> Hr,
 }
 
 #[repr(C)]
@@ -240,7 +254,10 @@ impl Locked<'_> {
     fn finish(mut self) -> Result<(), String> {
         self.active = false;
         // SAFETY: one successful Lock; Unlock ends access to the raw bytes.
-        check(unsafe { (self.buffer.table().unlock)(self.buffer.raw()) }, "Unlock")
+        check(
+            unsafe { (self.buffer.table().unlock)(self.buffer.raw()) },
+            "Unlock",
+        )
     }
 }
 
@@ -257,7 +274,10 @@ fn copy_packet(sample: &Com<Sample>, pending: &mut Vec<i16>) -> Result<(), Strin
     let mut total = 0;
     // SAFETY: sample owns its buffers; total length is queried before any
     // contiguous conversion can allocate another copy.
-    check(unsafe { (sample.table().total_length)(sample.raw(), &mut total) }, "GetTotalLength")?;
+    check(
+        unsafe { (sample.table().total_length)(sample.raw(), &mut total) },
+        "GetTotalLength",
+    )?;
     if total == 0 || total as usize > MAX_PACKET || total % 2 != 0 {
         return Err("Media Foundation · недопустимый размер PCM-пакета".into());
     }
@@ -271,16 +291,28 @@ fn copy_packet(sample: &Com<Sample>, pending: &mut Vec<i16>) -> Result<(), Strin
     let mut capacity = 0;
     let mut current = 0;
     // SAFETY: valid buffer and writable out parameters.
-    check(unsafe { (buffer.table().lock)(buffer.raw(), &mut data, &mut capacity, &mut current) }, "Lock")?;
-    let lock = Locked { buffer: &buffer, active: true };
+    check(
+        unsafe { (buffer.table().lock)(buffer.raw(), &mut data, &mut capacity, &mut current) },
+        "Lock",
+    )?;
+    let lock = Locked {
+        buffer: &buffer,
+        active: true,
+    };
     if data.is_null() || current != total || current > capacity {
         return Err("Media Foundation · неверный PCM-буфер".into());
     }
     pending.clear();
-    pending.try_reserve_exact(current as usize / 2).map_err(|_| "Недостаточно памяти для PCM-пакета")?;
+    pending
+        .try_reserve_exact(current as usize / 2)
+        .map_err(|_| "Недостаточно памяти для PCM-пакета")?;
     // SAFETY: lock keeps the validated current byte range alive.
     let bytes = unsafe { std::slice::from_raw_parts(data, current as usize) };
-    pending.extend(bytes.chunks_exact(2).map(|p| i16::from_le_bytes([p[0], p[1]])));
+    pending.extend(
+        bytes
+            .chunks_exact(2)
+            .map(|p| i16::from_le_bytes([p[0], p[1]])),
+    );
     lock.finish()
 }
 
@@ -301,9 +333,14 @@ impl MediaReader {
         cancelled(stop)?;
         if !matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
             || !path.is_absolute()
-            || !path.extension().and_then(|s| s.to_str()).is_some_and(|ext| {
-                ["mp3", "flac", "ogg", "wav"].iter().any(|kind| ext.eq_ignore_ascii_case(kind))
-            })
+            || !path
+                .extension()
+                .and_then(|s| s.to_str())
+                .is_some_and(|ext| {
+                    ["mp3", "flac", "ogg", "wav"]
+                        .iter()
+                        .any(|kind| ext.eq_ignore_ascii_case(kind))
+                })
             || !path.metadata().is_ok_and(|m| m.is_file() && m.len() != 0)
         {
             return Err("Выберите непустой локальный аудиофайл.".into());
@@ -322,13 +359,28 @@ impl MediaReader {
         }?;
         // Ignore all non-audio streams, including embedded cover art.
         // SAFETY: valid source-reader interface, BOOL is a 32-bit integer.
-        check(unsafe { (reader.table().set_selection)(reader.raw(), ALL_STREAMS, 0) }, "Disable other streams")?;
-        check(unsafe { (reader.table().set_selection)(reader.raw(), AUDIO, 1) }, "Select audio stream")?;
+        check(
+            unsafe { (reader.table().set_selection)(reader.raw(), ALL_STREAMS, 0) },
+            "Disable other streams",
+        )?;
+        check(
+            unsafe { (reader.table().set_selection)(reader.raw(), AUDIO, 1) },
+            "Select audio stream",
+        )?;
         // SAFETY: create one owned IMFMediaType, using its IUnknown prefix.
-        let media = unsafe { receive::<Unknown>("MFCreateMediaType", |out| (runtime.create_type)(out)) }?;
+        let media =
+            unsafe { receive::<Unknown>("MFCreateMediaType", |out| (runtime.create_type)(out)) }?;
         // SAFETY: SOURCE is the same packed PCM WAVEFORMATEX as WASAPI.
-        check(unsafe { (runtime.init_wave)(media.raw(), &SOURCE, std::mem::size_of::<Wave>() as u32) }, "MFInitMediaTypeFromWaveFormatEx")?;
-        check(unsafe { (reader.table().set_type)(reader.raw(), AUDIO, ptr::null_mut(), media.raw()) }, "SetCurrentMediaType")?;
+        check(
+            unsafe {
+                (runtime.init_wave)(media.raw(), &SOURCE, std::mem::size_of::<Wave>() as u32)
+            },
+            "MFInitMediaTypeFromWaveFormatEx",
+        )?;
+        check(
+            unsafe { (reader.table().set_type)(reader.raw(), AUDIO, ptr::null_mut(), media.raw()) },
+            "SetCurrentMediaType",
+        )?;
         runtime.verify_type(&reader)?;
         cancelled(stop)?;
         Ok(Self {
@@ -358,13 +410,23 @@ impl MediaReader {
             let mut raw = ptr::null_mut();
             // SAFETY: synchronous ReadSample, all out parameters valid.
             let hr = unsafe {
-                (self.reader.table().read)(self.reader.raw(), AUDIO, 0, &mut index, &mut flags, &mut timestamp, &mut raw)
+                (self.reader.table().read)(
+                    self.reader.raw(),
+                    AUDIO,
+                    0,
+                    &mut index,
+                    &mut flags,
+                    &mut timestamp,
+                    &mut raw,
+                )
             };
             let sample = NonNull::new(raw).map(|raw| Com::<Sample>(raw, std::marker::PhantomData));
             check(hr, "ReadSample")?;
             cancelled(stop)?;
             if flags & BAD_FLAGS != 0 || flags & !(EOS | TYPE_CHANGED) != 0 {
-                return Err(format!("Media Foundation · разрыв или смена потока (0x{flags:08X})"));
+                return Err(format!(
+                    "Media Foundation · разрыв или смена потока (0x{flags:08X})"
+                ));
             }
             if flags & TYPE_CHANGED != 0 {
                 self.runtime.verify_type(&self.reader)?;
@@ -400,7 +462,10 @@ impl MediaReader {
             written += n;
         }
         cancelled(stop)?;
-        self.frames = self.frames.checked_add(written as u64).ok_or("Переполнение позиции вокала")?;
+        self.frames = self
+            .frames
+            .checked_add(written as u64)
+            .ok_or("Переполнение позиции вокала")?;
         Ok(written)
     }
 
@@ -457,11 +522,15 @@ mod tests {
 
     #[test]
     fn real_synthetic_mp3_stream_is_bounded_and_cancellable() {
-        let path = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/p09/synthetic.mp3"));
+        let path = Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/p09/synthetic.mp3"
+        ));
         let stop = AtomicBool::new(false);
         let mut reader = match MediaReader::open(path, &stop) {
             Ok(reader) => reader,
-            Err(error) if error.contains("системная библиотека недоступна") => {
+            Err(error) if error.contains("системная библиотека недоступна") =>
+            {
                 eprintln!("P09_MEDIA_PROBE=UNAVAILABLE {error}");
                 return;
             }
