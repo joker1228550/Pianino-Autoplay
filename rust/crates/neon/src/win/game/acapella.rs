@@ -54,10 +54,12 @@ pub const COMMAND_PAUSE: usize = 0x945;
 pub const COMMAND_STOP: usize = 0x946;
 pub const INTERACTION: usize = 0x947;
 pub const CABLE_TEST: usize = 0x948;
+pub const RELOCATE: usize = 0x949;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
     ATTACH,
+    RELOCATE,
     REMOVE,
     ENABLED,
     VOLUME_DOWN,
@@ -111,6 +113,7 @@ pub enum Page {
 
 enum ResultItem {
     Attachment(Binding, Report),
+    Relocated(Binding, Report),
     Analysis(Report),
     Outputs(Result<Vec<(String, String)>, String>),
 }
@@ -590,6 +593,12 @@ impl Panel {
                 self.preview_status = None;
                 self.notice("Дорожка декодирована. Сохраните привязку.", false);
             }
+            Ok(ResultItem::Relocated(binding, report)) => {
+                self.binding = Some(binding);
+                self.report = Some(report);
+                self.preview_status = None;
+                self.notice("Исходная дорожка найдена по SHA-256. Сохраните новый путь.", false);
+            }
             Ok(ResultItem::Analysis(report)) => {
                 self.report = Some(report);
                 self.notice("Звуковая волна и длительность рассчитаны по PCM.", false);
@@ -780,6 +789,17 @@ impl Panel {
                     let binding = Binding::attach(song, path, settings, stop)?;
                     let reader = PreparedVocal::open(binding.clone(), stop)?;
                     Ok(ResultItem::Attachment(binding, reader.report().clone()))
+                })?;
+            }
+            RELOCATE => {
+                let mut binding = self.binding.clone().ok_or("Нет сохранённой привязки для восстановления пути.")?;
+                let Some(path) = document::pick_vocal(hwnd, ci)? else {
+                    return Ok(());
+                };
+                self.worker(move |stop| {
+                    binding.relocate(path, stop)?;
+                    let reader = PreparedVocal::open(binding.clone(), stop)?;
+                    Ok(ResultItem::Relocated(binding, reader.report().clone()))
                 })?;
             }
             ANALYZE => {

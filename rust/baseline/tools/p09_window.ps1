@@ -48,6 +48,7 @@ function Test-P09Window {
     Wait-P09Metric 'P09 preparation ready' 101 1
     $window.ClickSync(370,32)
     Wait-P09Metric 'P09 settings page' 129 0
+    Wait-P09Metric 'P09 fresh marker ready' 144 0
     Wait-P09Metric 'P09 no initial attachment' 130 0
     $window.ClickSync(180,149)
     Wait-P09Metric 'P09 exact decoded PCM frames' 131 4410
@@ -181,13 +182,76 @@ function Test-P09Isolated {
             throw 'P09 changed the source MIDI or WAV'
         }
         Close-PianinoRun Ready
-        $proof.passed=$true
-        Write-Host "P09_WINDOW_PASS $($proof.checks.Count) native checks, exact offsets, profile persistence and blocked CI live start"
-    }finally{
-        if(!$child.HasExited){
-            if($null -ne $window){try{$window.Close()}catch{Write-Warning 'P09 window unavailable during cleanup'}}
-            if(!$child.WaitForExit(2000)){$child.Kill();[void]$child.WaitForExit(5000)}
-        }
         $child.Dispose()
+        $child=$null
+        $window=$null
+
+        # Restart the actual child with the same private profile and library.
+        # Simulate a stale marker (no real device/key was ever acquired).
+        $marker=Join-Path $index 'P09/active-session.p09'
+        [IO.File]::WriteAllBytes($marker,[Text.Encoding]::ASCII.GetBytes('PNP09S01A'))
+        $markerHash=(Get-FileHash -LiteralPath $marker).Hash
+        $moved=Join-Path $root 'P09 relocated.wav'
+        [IO.File]::Move($vocal,$moved)
+        $launch.Environment['PIANINO_P09_VOCAL']=$moved
+        $child=[Diagnostics.Process]::Start($launch)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'P09 restart'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $window.ClickSync(620,175)
+        Wait-P09Metric 'P09 restart library opened' 190 1 -Library
+        Wait-P09Metric 'P09 restart same indexed score' 191 1 -Library
+        $window.ClickSync(230,170)
+        $window.Tap(13)
+        Wait-P09Metric 'P09 restart library closed' 190 0 -Library
+        Wait-P09Metric 'P09 restart original notes' 70 6 -Library
+        $window.Tap(0x78)
+        Wait-P09Metric 'P09 restart preparation ready' 101 1
+        $window.ClickSync(370,32)
+        Wait-P09Metric 'P09 restart settings' 129 0
+        Wait-P09Metric 'P09 restart detects interrupted marker' 144 1
+        Wait-P09Metric 'P09 restart saved attachment' 130 1
+        Wait-P09Metric 'P09 restart saved enable' 132 1
+        Wait-P09Metric 'P09 restart saved offset' 133 1
+        Wait-P09Metric 'P09 restart saved correction' 134 11
+        Wait-P09Metric 'P09 restart saved seating' 135 300
+        Wait-P09Metric 'P09 restart saved tolerance' 136 21
+        Wait-P09Metric 'P09 restart saved command' 137 63
+        Wait-P09Metric 'P09 restart saved interaction' 143 19
+        $window.ClickSync(282,149)
+        Wait-P09Metric 'P09 relocated exact decoded frames' 131 4410
+        Wait-P09Metric 'P09 relocated worker joined' 140 0
+        Wait-P09Metric 'P09 relocated settings retained' 133 1
+        Wait-P09Metric 'P09 relocated path dirty' 138 1
+        $window.ClickSync(230,389)
+        Wait-P09Metric 'P09 relocated path saved' 138 0
+        $window.ClickSync(750,32)
+        Wait-P09Metric 'P09 recovery live page' 129 2
+        $window.ClickSync(570,484)
+        Wait-P09Metric 'P09 CI recovery acknowledgement refused' 142 1
+        Wait-P09Metric 'P09 recovery marker remains interrupted' 144 1
+        Wait-P09Metric 'P09 recovery no live worker' 141 0
+        Save-PianinoFrame p09-recovery-blocked Ready 880 520
+        if((Get-FileHash -LiteralPath $marker).Hash -ne $markerHash){throw 'P09 implicitly cleared the interrupted marker'}
+        if((Get-FileHash -LiteralPath $moved).Hash.ToLowerInvariant() -ne $proof.source_sha256 -or
+            (Get-FileHash -LiteralPath $manifest).Hash -ne $indexHash){throw 'P09 recovery changed original audio or library'}
+        $window.Tap(27)
+        Wait-P09Metric 'P09 recovery back to settings' 129 0
+        $window.Tap(27)
+        Wait-P09Metric 'P09 recovery settings closed' 129 -1
+        $window.Tap(27)
+        Wait-P09Metric 'P09 recovery preparation closed' 100 0
+        Close-PianinoRun Ready
+        $proof.passed=$true
+        Write-Host "P09_WINDOW_PASS $($proof.checks.Count) native checks, exact offsets, profile restart, relocation and blocked CI live start"
+    }finally{
+        if($null -ne $child){
+            if(!$child.HasExited){
+                if($null -ne $window){try{$window.Close()}catch{Write-Warning 'P09 window unavailable during cleanup'}}
+                if(!$child.WaitForExit(2000)){$child.Kill();[void]$child.WaitForExit(5000)}
+            }
+            $child.Dispose()
+        }
     }
 }

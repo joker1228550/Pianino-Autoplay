@@ -4,7 +4,7 @@ use super::*;
 use pianino_neon::acapella::profile::key_label;
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 26] {
+    fn acapella_buttons(&self) -> [Button; 27] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -13,7 +13,8 @@ impl Layout {
         let inner = col - 24;
         let third = (inner - 20) / 3;
         [
-            Button(p09::ATTACH, l + 12, 132, inner - 95, 34),
+            Button(p09::ATTACH, l + 12, 132, inner - 190, 34),
+            Button(p09::RELOCATE, l + 12 + inner - 180, 132, 85, 34),
             Button(p09::REMOVE, l + 12 + inner - 85, 132, 85, 34),
             Button(p09::ENABLED, l + 12, 180, inner, 34),
             Button(p09::VOLUME_DOWN, l + 12, 228, 46, 34),
@@ -171,6 +172,7 @@ impl Canvas<'_> {
         for Button(key, x, y, bw, bh) in self.layout.acapella_buttons() {
             let label = match key {
                 p09::ATTACH => track.clone(),
+                p09::RELOCATE => "Найти".into(),
                 p09::REMOVE => "Убрать".into(),
                 p09::ENABLED => if settings.is_some_and(|s| s.enabled) {
                     "✓ Акапелла включена"
