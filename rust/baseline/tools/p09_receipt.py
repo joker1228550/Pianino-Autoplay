@@ -100,6 +100,7 @@ EXPECTED = (
     ("P09 vocal catalog page", 129, 3, False),
     ("P09 catalog worker joined", 140, 0, False),
     ("P09 one unique saved vocal", 145, 1, False),
+    ("P09 single track navigation disabled", 149, 0, False),
     ("P09 compact library page", 129, 3, False),
     ("P09 compact library count retained", 145, 1, False),
     ("P09 reuse returns to settings", 129, 0, False),

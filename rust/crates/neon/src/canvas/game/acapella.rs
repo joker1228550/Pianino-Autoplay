@@ -79,7 +79,7 @@ impl Layout {
         use Slot::*;
         let (w, h) = (self.w, self.h);
         let col = (w - 84) / 2;
-        let cell = (w - 96) / 4;
+        let cell = (w - 96) / 5;
         let (x, y, width, size) = match slot {
             SettingsTitle => (298, 32, w - 682, 17),
             Title => (298, 32, w - 332, 17),
@@ -148,7 +148,7 @@ impl Layout {
     }
 
     fn p09_meter(&self) -> Region {
-        let cell = (self.w - 96) / 4;
+        let cell = (self.w - 96) / 5;
         Region(48 + 2 * cell, 295, cell - 18, 3)
     }
 
@@ -554,7 +554,12 @@ impl Canvas<'_> {
                 p09::BACK => "Назад · Esc".into(),
                 _ => String::new(),
             };
-            self.p09_button(p, Button(key, x, y, bw, bh), &label, key == p09::SAVE_PROFILE);
+            self.p09_button(
+                p,
+                Button(key, x, y, bw, bh),
+                &label,
+                key == p09::SAVE_PROFILE,
+            );
         }
     }
 
@@ -685,6 +690,7 @@ impl Canvas<'_> {
         } else {
             self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
         }
+        let (audio, audio_error) = p.audio_availability();
         let cells = [
             (
                 "MIC · приложение",
@@ -716,6 +722,7 @@ impl Canvas<'_> {
                     _ => "Ожидание",
                 },
             ),
+            ("AUDIO", audio),
             (
                 "SYNC",
                 if s.is_some_and(|s| s.waiting) {
@@ -729,7 +736,8 @@ impl Canvas<'_> {
         ];
         for (i, (label, value)) in cells.into_iter().enumerate() {
             self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
-            self.p09_label(Slot::CellValue(i as i32), value, 700, CYAN, 0);
+            let color = if i == 3 && audio_error { PINK } else { CYAN };
+            self.p09_label(Slot::CellValue(i as i32), value, 700, color, 0);
         }
         let signal = s.map_or(0, |s| s.signal_peak);
         let Region(meter_x, meter_y, meter_width, meter_height) = self.layout.p09_meter();
@@ -777,9 +785,9 @@ impl Canvas<'_> {
         self.p09_label(
             Slot::LiveHint,
             if s.is_some_and(|s| s.timing.is_some()) {
-                "MIC — удержание; шкала VOCAL — отправленный PCM; Δ — сроки, не звук игры."
+                "MIC — клавиша; AUDIO — выход; VOCAL — PCM; Δ — сроки, не звук игры."
             } else {
-                "MIC — удержание клавиши; шкала VOCAL — отправленный PCM, не звук игры."
+                "MIC — клавиша; AUDIO — выход; VOCAL — PCM, не звук игры."
             },
             600,
             MUTED,
@@ -985,10 +993,12 @@ mod tests {
                             CellLabel(1),
                             CellLabel(2),
                             CellLabel(3),
+                            CellLabel(4),
                             CellValue(0),
                             CellValue(1),
                             CellValue(2),
                             CellValue(3),
+                            CellValue(4),
                             Time,
                             Chord,
                             LiveKeys,

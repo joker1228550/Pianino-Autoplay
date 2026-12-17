@@ -166,8 +166,8 @@ impl Controls {
             ControlMode::CableTest => matches!(key, BACK | CABLE_TEST),
             ControlMode::Live => matches!(key, BACK | LIVE_STOP),
             ControlMode::Idle => match key {
-                RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN
-                | OFFSET_UP | OFFSET_STEP | NORMALIZE | ANALYZE | PREVIEW => self.track,
+                RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN | OFFSET_UP
+                | OFFSET_STEP | NORMALIZE | ANALYZE | PREVIEW => self.track,
                 SEEK_BACK | SEEK_FORWARD | PREVIEW_STOP => self.cue,
                 TRACK_USE => self.tracks != 0,
                 TRACK_PREV | TRACK_NEXT => self.tracks > 1,
@@ -378,7 +378,7 @@ impl Panel {
             page: self.page,
             mode,
             track: self.binding.is_some(),
-            cue: self.preview_position().is_some(),
+            cue: self.report.is_some() || self.preview_status.is_some(),
             tracks: self.catalog.tracks.len(),
         }
     }
@@ -624,6 +624,15 @@ impl Panel {
 
     pub fn profile_changed(&self) -> bool {
         self.saved_profile.as_ref() != Some(&self.profile)
+    }
+
+    pub fn audio_availability(&self) -> (&'static str, bool) {
+        audio_availability(
+            self.profile.vocal.as_deref(),
+            self.profile.monitor.as_deref(),
+            self.outputs.as_deref(),
+            self.live_status.as_ref().filter(|_| self.live_active()),
+        )
     }
 
     pub fn endpoint_label(&self, id: Option<&str>, monitor: bool) -> String {
@@ -1337,9 +1346,78 @@ impl Panel {
     }
 }
 
+fn audio_availability(
+    vocal: Option<&str>,
+    monitor: Option<&str>,
+    outputs: Option<&[(String, String)]>,
+    live: Option<&Snapshot>,
+) -> (&'static str, bool) {
+    use live::Phase;
+    use pianino_output::State;
+
+    if let Some(s) = live {
+        if s.audio == State::Failed || s.error.is_some() {
+            return ("Ошибка", true);
+        }
+        match s.phase {
+            Phase::Preparing => return ("Проверяем", false),
+            Phase::AwaitingStart => return ("Подготовлен", false),
+            Phase::Running(_) if !s.cleanup_confirmed => return ("Открыт", false),
+            _ => {}
+        }
+    }
+    let Some(vocal) = vocal else {
+        return ("Не выбран", true);
+    };
+    let Some(outputs) = outputs else {
+        return ("Не проверен", false);
+    };
+    let available = |id: &str| outputs.iter().any(|(key, _)| key == id);
+    if !available(vocal) || monitor.is_some_and(|id| !available(id)) {
+        ("Недоступен", true)
+    } else {
+        ("Найден", false)
+    }
+}
+
 #[cfg(test)]
 mod control_tests {
     use super::*;
+
+    #[test]
+    fn audio_indicator_distinguishes_enumeration_from_owned_output() {
+        use live::Phase;
+        use pianino_output::State;
+
+        let rows = vec![("cable".into(), "Virtual cable".into())];
+        assert_eq!(audio_availability(None, None, None, None), ("Не выбран", true));
+        assert_eq!(
+            audio_availability(Some("cable"), None, None, None),
+            ("Не проверен", false)
+        );
+        assert_eq!(
+            audio_availability(Some("cable"), None, Some(&rows), None),
+            ("Найден", false)
+        );
+        assert_eq!(
+            audio_availability(Some("cable"), Some("monitor"), Some(&rows), None),
+            ("Недоступен", true)
+        );
+        let mut snapshot = Snapshot {
+            phase: Phase::AwaitingStart,
+            cleanup_confirmed: false,
+            ..Snapshot::default()
+        };
+        assert_eq!(
+            audio_availability(Some("cable"), None, None, Some(&snapshot)),
+            ("Подготовлен", false)
+        );
+        snapshot.audio = State::Failed;
+        assert_eq!(
+            audio_availability(Some("cable"), None, Some(&rows), Some(&snapshot)),
+            ("Ошибка", true)
+        );
+    }
 
     #[test]
     fn controls_match_session_ownership_and_skip_unavailable_actions() {

@@ -245,7 +245,11 @@ impl Job {
 
     pub(super) fn toggle_pause(&self) {
         if !self.stopping() && !self.test_signal {
-            let _guard = self.control.progress.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = self
+                .control
+                .progress
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             self.control.paused.fetch_xor(true, Ordering::AcqRel);
             self.control.changed.notify_one();
         }
@@ -276,7 +280,11 @@ impl Job {
     }
 
     pub(super) fn stop(&self) {
-        let _guard = self.control.progress.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = self
+            .control
+            .progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         self.control.stop.store(true, Ordering::Release);
         self.control.changed.notify_one();
     }

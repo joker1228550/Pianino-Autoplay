@@ -256,6 +256,7 @@ function Test-P09Isolated {
         Wait-P09Metric 'P09 vocal catalog page' 129 3
         Wait-P09Metric 'P09 catalog worker joined' 140 0
         Wait-P09Metric 'P09 one unique saved vocal' 145 1
+        Wait-P09Metric 'P09 single track navigation disabled' 149 0
         Save-PianinoFrame p09-vocal-library Ready 880 520
         Set-PianinoClientSize 864 515
         Wait-P09Metric 'P09 compact library page' 129 3
