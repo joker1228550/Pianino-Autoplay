@@ -1,0 +1,170 @@
+//! One local audition worker. No HWND capture, keyboard input or cable
+//! output; the decoder and WASAPI COM objects never leave this thread.
+use pianino_neon::acapella::{
+    audio::{Route, analysis::PreparedVocal, audition::Audition},
+    binding::Binding,
+};
+use pianino_output::{State, Status, wasapi::Wasapi};
+use std::{
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    thread::{self, JoinHandle},
+    time::Duration,
+};
+
+const NO_SEEK: u64 = u64::MAX;
+const INTERVAL: Duration = Duration::from_millis(5);
+
+struct Control {
+    stop: Arc<AtomicBool>,
+    paused: AtomicBool,
+    seek: AtomicU64,
+    status: Mutex<Option<Status>>,
+}
+
+impl Control {
+    fn publish(&self, status: Status) {
+        *self.status.lock().unwrap_or_else(|e| e.into_inner()) = Some(status);
+    }
+
+    fn status(&self) -> Option<Status> {
+        *self.status.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+pub(super) struct Job {
+    control: Arc<Control>,
+    thread: Option<JoinHandle<Result<(), String>>>,
+}
+
+impl Job {
+    pub(super) fn start(binding: Binding, route: Route) -> Result<Self, String> {
+        if route.monitor().is_none() {
+            return Err("Выберите отдельный монитор для предпрослушивания.".into());
+        }
+        let control = Arc::new(Control {
+            stop: Arc::new(AtomicBool::new(false)),
+            paused: AtomicBool::new(false),
+            seek: AtomicU64::new(NO_SEEK),
+            status: Mutex::new(None),
+        });
+        let worker = Arc::clone(&control);
+        let thread = thread::Builder::new()
+            .name("p09-local-preview".into())
+            .spawn(move || run(binding, &route, &worker))
+            .map_err(|_| "Не удалось создать поток предпрослушивания.")?;
+        Ok(Self {
+            control,
+            thread: Some(thread),
+        })
+    }
+
+    pub(super) fn status(&self) -> Option<Status> {
+        self.control.status()
+    }
+
+    pub(super) fn stopping(&self) -> bool {
+        self.control.stop.load(Ordering::Acquire)
+    }
+
+    pub(super) fn paused(&self) -> bool {
+        self.control.paused.load(Ordering::Acquire)
+    }
+
+    pub(super) fn toggle_pause(&self) {
+        if !self.stopping() {
+            self.control.paused.fetch_xor(true, Ordering::AcqRel);
+        }
+    }
+
+    pub(super) fn seek_by(&self, delta: i64) {
+        if self.stopping() {
+            return;
+        }
+        if let Some(status) = self.status() {
+            let _ = self.control.seek.fetch_update(
+                Ordering::AcqRel,
+                Ordering::Acquire,
+                |pending| {
+                    let at = if pending == NO_SEEK { status.position } else { pending };
+                    Some(at.saturating_add_signed(delta).min(status.duration))
+                },
+            );
+        }
+    }
+
+    pub(super) fn stop(&self) {
+        self.control.stop.store(true, Ordering::Release);
+    }
+
+    pub(super) fn finished(&self) -> bool {
+        self.thread.as_ref().is_some_and(JoinHandle::is_finished)
+    }
+
+    pub(super) fn finish(mut self) -> Result<(), String> {
+        self.thread.take().expect("finished preview").join()
+            .unwrap_or_else(|_| Err("Предпрослушивание прервалось.".into()))
+    }
+}
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
+    let volume = binding.settings.volume;
+    let reader = match PreparedVocal::open(binding, &c.stop) {
+        Ok(reader) => reader,
+        Err(_) if c.stop.load(Ordering::Acquire) => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    if c.stop.load(Ordering::Acquire) {
+        return Ok(());
+    }
+    let mut output = Audition::new(
+        reader,
+        route,
+        volume,
+        Arc::clone(&c.stop),
+        Wasapi::open_endpoint,
+    )?;
+    let result = (|| {
+        loop {
+            if c.stop.load(Ordering::Acquire) {
+                return Ok(());
+            }
+            let seek = c.seek.swap(NO_SEEK, Ordering::AcqRel);
+            if seek != NO_SEEK {
+                output.seek(seek)?;
+            }
+            if output.status().state == State::Finished {
+                c.publish(output.status());
+                return Ok(());
+            }
+            let paused = c.paused.load(Ordering::Acquire);
+            if paused {
+                output.pause()?;
+            } else {
+                output.play()?;
+            }
+            output.pump()?;
+            c.publish(output.status());
+            if output.status().state == State::Finished {
+                return Ok(());
+            }
+            thread::sleep(INTERVAL);
+        }
+    })();
+    // Never hide a failed reset as a normal cancellation.
+    let cancelled = c.stop.load(Ordering::Acquire);
+    output.stop()?;
+    if cancelled {
+        Ok(())
+    } else {
+        result
+    }
+}

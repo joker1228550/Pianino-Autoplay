@@ -300,6 +300,9 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     }
 }
 pub(super) fn interrupt(app: &mut App) {
+    if let Some(panel) = &app.game.acapella {
+        panel.interrupt_preview();
+    }
     app.game.confirm = 0;
     app.game.tail_focus = false;
     app.game.acapella_focus = false;

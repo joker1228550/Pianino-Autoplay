@@ -4,7 +4,7 @@ use super::*;
 use pianino_neon::acapella::profile::key_label;
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 18] {
+    fn acapella_buttons(&self) -> [Button; 22] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -31,6 +31,10 @@ impl Layout {
             Button(p09::SAVE_TRACK, l + 12, 372, inner, 34),
             Button(p09::SAVE_PROFILE, r + 12, 372, inner, 34),
             Button(p09::BACK, 34, h - 54, 130, 36),
+            Button(p09::PREVIEW, 176, h - 54, 144, 36),
+            Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
+            Button(p09::SEEK_BACK, 422, h - 54, 64, 36),
+            Button(p09::SEEK_FORWARD, 496, h - 54, 64, 36),
         ]
     }
 
@@ -167,6 +171,10 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::BACK => "Назад · Esc".into(),
+                p09::PREVIEW => if !p.preview_active() { "Прослушать" } else if p.preview_paused() { "Продолжить" } else { "Пауза" }.into(),
+                p09::PREVIEW_STOP => "Стоп".into(),
+                p09::SEEK_BACK => "−5 с".into(),
+                p09::SEEK_FORWARD => "+5 с".into(),
                 _ => String::new(),
             };
             if key == p.focus {
@@ -198,17 +206,10 @@ impl Canvas<'_> {
             if p.error { PINK } else { MUTED },
             0,
         );
-        self.label(
-            (180, h - 36, w - 214),
-            if p.busy() {
-                "Проверка файлов и устройств"
-            } else {
-                "Игровой запуск не подключён · Esc отменяет несохранённые изменения"
-            },
-            13,
-            600,
-            MUTED,
-            2,
+        let local = p.preview_status.map_or_else(
+            || if p.preview_active() { "Подготовка PCM".into() } else { "Только монитор · локально".into() },
+            |s| format!("{} / {}", crate::desk::time(s.position), crate::desk::time(s.duration)),
         );
+        self.label((570, h - 36, w - 604), &local, 13, 600, MUTED, 2);
     }
 }

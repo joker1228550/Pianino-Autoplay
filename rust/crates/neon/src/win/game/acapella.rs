@@ -1,6 +1,7 @@
 //! Configuration-only view. Hash and enumerate on a bounded worker;
 //! the game transport is not started from this view yet.
 use super::*;
+mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{PreparedVocal, Report},
     binding::{Binding, Settings, SongIdentity, Store as Bindings},
@@ -27,6 +28,10 @@ pub const AUTO_E: usize = 0x92e;
 pub const SAVE_TRACK: usize = 0x92f;
 pub const SAVE_PROFILE: usize = 0x930;
 pub const ANALYZE: usize = 0x931;
+pub const PREVIEW: usize = 0x932;
+pub const PREVIEW_STOP: usize = 0x933;
+pub const SEEK_BACK: usize = 0x934;
+pub const SEEK_FORWARD: usize = 0x935;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -47,6 +52,10 @@ const FOCUS: &[usize] = &[
     AUTO_E,
     SAVE_TRACK,
     SAVE_PROFILE,
+    PREVIEW,
+    PREVIEW_STOP,
+    SEEK_BACK,
+    SEEK_FORWARD,
     BACK,
 ];
 
@@ -82,6 +91,8 @@ pub struct Panel {
     saved_binding: Option<Binding>,
     outputs: Vec<(String, String)>,
     job: Option<Job>,
+    preview: Option<preview::Job>,
+    pub preview_status: Option<pianino_output::Status>,
 }
 
 impl Panel {
@@ -116,11 +127,27 @@ impl Panel {
             saved_binding,
             outputs: Vec::new(),
             job: None,
+            preview: None,
+            preview_status: None,
         })
     }
 
     pub fn busy(&self) -> bool {
-        self.job.is_some()
+        self.job.is_some() || self.preview.is_some()
+    }
+
+    pub fn preview_active(&self) -> bool {
+        self.preview.is_some()
+    }
+
+    pub fn preview_paused(&self) -> bool {
+        self.preview.as_ref().is_some_and(preview::Job::paused)
+    }
+
+    pub(super) fn interrupt_preview(&self) {
+        if let Some(job) = &self.preview {
+            job.stop();
+        }
     }
 
     pub fn track_changed(&self) -> bool {
@@ -173,6 +200,21 @@ impl Panel {
     }
 
     pub(super) fn poll(&mut self) -> bool {
+        if let Some(job) = &self.preview {
+            let status = job.status();
+            let changed = status != self.preview_status;
+            self.preview_status = status;
+            if job.finished() {
+                let job = self.preview.take().expect("finished preview");
+                let stopped = job.stopping();
+                match job.finish() {
+                    Ok(()) => self.notice(if stopped { "Предпрослушивание остановлено." } else { "Предпрослушивание завершено." }, false),
+                    Err(error) => self.notice(error, true),
+                }
+                return true;
+            }
+            return changed;
+        }
         if !self
             .job
             .as_ref()
@@ -195,6 +237,7 @@ impl Panel {
             Ok(ResultItem::Attachment(binding, report)) => {
                 self.binding = Some(binding);
                 self.report = Some(report);
+                self.preview_status = None;
                 self.notice("Дорожка декодирована. Сохраните привязку.", false);
             }
             Ok(ResultItem::Analysis(report)) => {
@@ -284,6 +327,14 @@ impl Panel {
 
     fn action(&mut self, hwnd: Handle, ci: bool, command: usize) -> Result<(), String> {
         match command {
+            PREVIEW => {
+                let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
+                let route = self.profile.route()?;
+                let job = preview::Job::start(binding, route)?;
+                self.preview_status = None;
+                self.preview = Some(job);
+                self.notice("Локальное прослушивание · только выбранный монитор.", false);
+            }
             ATTACH => {
                 let Some(path) = document::pick_vocal(hwnd, ci)? else {
                     return Ok(());
@@ -309,6 +360,7 @@ impl Panel {
             REMOVE => {
                 self.binding = None;
                 self.report = None;
+                self.preview_status = None;
             }
             ENABLED => {
                 let settings = self.settings()?;
@@ -368,9 +420,6 @@ impl Panel {
 
     /// True closes only this view. Escape discards unsaved draft changes.
     pub(super) fn command(&mut self, hwnd: Handle, ci: bool, mut command: usize) -> bool {
-        if command == BACK {
-            return true;
-        }
         if command == 9 {
             let i = FOCUS.iter().position(|&k| k == self.focus).unwrap_or(0);
             self.focus = FOCUS[(i + 1) % FOCUS.len()];
@@ -378,6 +427,22 @@ impl Panel {
         }
         if command == 13 {
             command = self.focus;
+        }
+        if let Some(job) = &self.preview {
+            match command {
+                BACK | PREVIEW_STOP => {
+                    job.stop();
+                    self.notice("Останавливаем локальное прослушивание…", false);
+                }
+                PREVIEW => job.toggle_pause(),
+                SEEK_BACK => job.seek_by(-5 * i64::from(pianino_preview::RATE)),
+                SEEK_FORWARD => job.seek_by(5 * i64::from(pianino_preview::RATE)),
+                _ => {}
+            }
+            if FOCUS.contains(&command) {
+                self.focus = command;
+            }
+            return false;
         }
         if command == BACK {
             return true;
