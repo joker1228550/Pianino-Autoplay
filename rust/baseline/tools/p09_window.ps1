@@ -81,8 +81,12 @@ function Test-P09Window {
     $window.ClickSync(756,484)
     Wait-P09Metric 'P09 profile saved' 139 0
     Save-PianinoFrame p09-calibration Ready 880 520
-    Set-PianinoClientSize 850 500
-    Save-PianinoFrame p09-calibration-compact Ready 850 500
+    # WM_GETMINMAXINFO enforces an outer 880x554 window. On the
+    # 96-DPI Windows runner the minimum client is 864x515, not 850x500.
+    Set-PianinoClientSize 864 515
+    Wait-P09Metric 'P09 compact calibration page' 129 1
+    Wait-P09Metric 'P09 compact correction retained' 134 11
+    Save-PianinoFrame p09-calibration-compact Ready 864 515
     Set-PianinoClientSize 880 520
     $window.Tap(27)
     Wait-P09Metric 'P09 calibration back' 129 0
