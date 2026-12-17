@@ -7,7 +7,8 @@ param(
     [Parameter(Mandatory)][string]$Midi,
     [Parameter(Mandatory)][string]$OutputDir,
     [string]$RecognizedMidi,
-    [string]$FirstStart
+    [string]$FirstStart,
+    [switch]$P09Only
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -1048,6 +1049,15 @@ try {
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $fixtureDir = Split-Path -Parent $Midi
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    . "$PSScriptRoot/p09_window.ps1"
+    Test-P09Isolated
+    if ($P09Only) {
+        # This receipt is deliberately distinct from full M1 acceptance.
+        $evidence.schema='pianino.p09.window.v1'
+        $evidence.closed_cleanly=$true
+        $evidence.passed=$true
+        return
+    }
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
     $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
@@ -5473,9 +5483,6 @@ Version: 3.2
     $libDuplicate=Join-Path $libFolder '04 Архив дубль.autoplay'
     $libValid=Join-Path $libRoot '05 Новинка.mid'
     $libInvalid=Join-Path $libRoot '06 Повреждение.mid'
-    $libVocal=Join-Path $libRoot 'P09 fixture.wav'
-    . "$PSScriptRoot/p09_window.ps1"
-    New-P09Fixture $libVocal
     [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$libMidi)
     [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$libLegacy)
     [IO.File]::Copy($libLegacy,$libDuplicate)
@@ -5486,7 +5493,7 @@ Version: 3.2
     $libChecks=$evidence.notation.checks.Count
     $libRuns=$evidence.closed_runs.Count
     $libHashes=[ordered]@{}
-    foreach($path in @($libMidi,$libLegacy,$libText,$libDuplicate,$libValid,$libInvalid,$libVocal)){
+    foreach($path in @($libMidi,$libLegacy,$libText,$libDuplicate,$libValid,$libInvalid)){
         $libHashes[[IO.Path]::GetRelativePath($libRoot,$path)]=(Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
     }
     $evidence['library']=[ordered]@{source_sha256=$libHashes;native_picker=$false;folder_files=4;distinct=3}
@@ -5521,12 +5528,10 @@ Version: 3.2
         foreach($item in @('--ci',$Bank,$Midi)){$info.ArgumentList.Add($item)}
         $info.Environment['PIANINO_LIBRARY_DIR']=$libIndex
         $info.Environment['PIANINO_LIBRARY_INPUT']=if($stage -eq 'Atomic'){$libValid+';'+$libInvalid}else{$libFolder}
-        $info.Environment['PIANINO_P09_VOCAL']=$libVocal
         try{$child=[Diagnostics.Process]::Start($info)}
         finally{
             [void]$info.Environment.Remove('PIANINO_LIBRARY_DIR')
             [void]$info.Environment.Remove('PIANINO_LIBRARY_INPUT')
-            [void]$info.Environment.Remove('PIANINO_P09_VOCAL')
         }
         $window=Get-PianinoWindow
         Wait-PianinoState Ready "Library $stage"
@@ -5679,16 +5684,6 @@ Version: 3.2
             Wait-PianinoText 'Library selected MIDI actual playback chart' 178 6
             Wait-PianinoText 'Library no implicit playback' 43 0
             Save-PianinoFrame library-opened Ready 880 520
-            $p09Checks=$evidence.majestic.checks.Count
-            Test-P09Window
-            $evidence['p09']=[ordered]@{
-                checks=$evidence.majestic.checks.Count-$p09Checks
-                source_sha256=$libHashes[[IO.Path]::GetRelativePath($libRoot,$libVocal)]
-                physical_game=$false
-                physical_audio=$false
-            }
-            if((Get-PianinoLibraryHash) -ne $beforeRemoval){throw 'P09 changed the library index'}
-            Test-PianinoLibrarySources
         }else{
             Wait-PianinoText 'Library restored rows persisted' 191 3
             Wait-PianinoText 'Library favorite persisted' 195 1
