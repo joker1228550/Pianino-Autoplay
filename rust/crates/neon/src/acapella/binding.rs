@@ -44,6 +44,39 @@ impl Default for Settings {
     }
 }
 
+/// Editing granularity, not a persisted audio setting. The selected
+/// offset remains an exact signed number of milliseconds in Settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OffsetStep {
+    #[default]
+    Coarse,
+    Fine,
+    Exact,
+}
+
+impl OffsetStep {
+    pub fn milliseconds(self) -> i64 {
+        match self {
+            Self::Coarse => 100,
+            Self::Fine => 10,
+            Self::Exact => 1,
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Coarse => Self::Fine,
+            Self::Fine => Self::Exact,
+            Self::Exact => Self::Coarse,
+        }
+    }
+
+    pub fn adjust(self, offset: i64, forward: bool) -> i64 {
+        let step = self.milliseconds();
+        offset.saturating_add(if forward { step } else { -step })
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Fingerprint {
     bytes: u64,
@@ -329,6 +362,29 @@ impl Store {
 mod tests {
     use super::super::test_fs::TestDir;
     use super::*;
+
+    #[test]
+    fn offset_editing_supports_signed_milliseconds_without_rounding_or_overflow() {
+        let coarse = OffsetStep::default();
+        let fine = coarse.next();
+        let exact = fine.next();
+        assert_eq!(
+            [
+                coarse.milliseconds(),
+                fine.milliseconds(),
+                exact.milliseconds()
+            ],
+            [100, 10, 1]
+        );
+        assert_eq!(exact.next(), coarse);
+        let offset = coarse.adjust(0, false);
+        let offset = fine.adjust(offset, true);
+        let offset = exact.adjust(offset, false);
+        assert_eq!(offset, -91);
+        assert_eq!(exact.adjust(offset, true), -90);
+        assert_eq!(exact.adjust(i64::MAX, true), i64::MAX);
+        assert_eq!(exact.adjust(i64::MIN, false), i64::MIN);
+    }
 
     fn song(id: u64, version: u8) -> SongIdentity {
         SongIdentity {

@@ -4,7 +4,7 @@ use super::*;
 use pianino_neon::acapella::profile::key_label;
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 23] {
+    fn acapella_buttons(&self) -> [Button; 24] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -19,6 +19,7 @@ impl Layout {
             Button(p09::VOLUME_DOWN, l + 12, 228, 46, 34),
             Button(p09::VOLUME_UP, l + 12 + inner - 46, 228, 46, 34),
             Button(p09::OFFSET_DOWN, l + 12, 276, 46, 34),
+            Button(p09::OFFSET_STEP, l + 68, 276, inner - 112, 34),
             Button(p09::OFFSET_UP, l + 12 + inner - 46, 276, 46, 34),
             Button(p09::NORMALIZE, l + 12, 324, inner, 34),
             Button(p09::MODE, r + 12, 132, inner, 34),
@@ -111,14 +112,6 @@ impl Canvas<'_> {
             WHITE,
             1,
         );
-        self.label(
-            (104, 293, col - 140),
-            &format!("Смещение  {:+} мс", settings.map_or(0, |s| s.offset_ms)),
-            15,
-            600,
-            WHITE,
-            1,
-        );
         self.label((62 + col, 363, col - 24), &commands, 13, 600, MUTED, 0);
         let wx = 174 + col;
         let ww = col - 136;
@@ -161,6 +154,11 @@ impl Canvas<'_> {
                 .into(),
                 p09::VOLUME_DOWN | p09::OFFSET_DOWN => "−".into(),
                 p09::VOLUME_UP | p09::OFFSET_UP => "+".into(),
+                p09::OFFSET_STEP => format!(
+                    "Сдвиг {:+} · шаг {} мс",
+                    settings.map_or(0, |s| s.offset_ms),
+                    p.offset_step.milliseconds()
+                ),
                 p09::NORMALIZE => if settings.is_some_and(|s| s.normalize) {
                     "✓ Нормализация"
                 } else {

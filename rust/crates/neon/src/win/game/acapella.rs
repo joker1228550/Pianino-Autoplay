@@ -4,7 +4,7 @@ use super::*;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{PreparedVocal, Report},
-    binding::{Binding, Settings, SongIdentity, Store as Bindings},
+    binding::{Binding, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
     profile::{Profile, Store as Profiles},
@@ -38,6 +38,7 @@ pub const SHOW_LIVE: usize = 0x936;
 pub const TARGET: usize = 0x937;
 pub const ARM: usize = 0x938;
 pub const LIVE_STOP: usize = 0x939;
+pub const OFFSET_STEP: usize = 0x93a;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -47,6 +48,7 @@ const FOCUS: &[usize] = &[
     VOLUME_DOWN,
     VOLUME_UP,
     OFFSET_DOWN,
+    OFFSET_STEP,
     OFFSET_UP,
     NORMALIZE,
     ANALYZE,
@@ -92,6 +94,7 @@ pub struct Panel {
     pub status: String,
     pub error: bool,
     pub focus: usize,
+    pub offset_step: OffsetStep,
     song: SongIdentity,
     profiles: Profiles,
     bindings: Bindings,
@@ -136,6 +139,7 @@ impl Panel {
             status: "Выберите дорожку, сохраните настройки и откройте «Выступление».".into(),
             error: false,
             focus: ATTACH,
+            offset_step: OffsetStep::default(),
             song,
             profiles,
             bindings,
@@ -574,11 +578,11 @@ impl Panel {
                     settings.volume.saturating_add(5).min(100)
                 };
             }
+            OFFSET_STEP => self.offset_step = self.offset_step.next(),
             OFFSET_DOWN | OFFSET_UP => {
+                let step = self.offset_step;
                 let settings = self.settings()?;
-                settings.offset_ms = settings
-                    .offset_ms
-                    .saturating_add(if command == OFFSET_DOWN { -100 } else { 100 });
+                settings.offset_ms = step.adjust(settings.offset_ms, command == OFFSET_UP);
             }
             NORMALIZE => {
                 let settings = self.settings()?;
