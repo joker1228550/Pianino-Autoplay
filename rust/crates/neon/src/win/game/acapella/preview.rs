@@ -55,15 +55,29 @@ fn confirm_cleanup(
 #[derive(Default)]
 struct Progress {
     status: Option<Status>,
+    initial: Option<(u64, u64)>,
     pending: Option<u64>,
     in_flight: Option<u64>,
 }
 
 impl Progress {
+    fn position_and_duration(&self) -> Option<(u64, u64)> {
+        let (at, duration) = self
+            .status
+            .map(|s| (s.position, s.duration))
+            .or(self.initial)?;
+        Some((self.pending.or(self.in_flight).unwrap_or(at).min(duration), duration))
+    }
+
     fn seek_by(&mut self, delta: i64) {
-        if let Some(status) = self.status {
-            let at = self.pending.or(self.in_flight).unwrap_or(status.position);
-            self.pending = Some(at.saturating_add_signed(delta).min(status.duration));
+        if let Some((at, duration)) = self.position_and_duration() {
+            self.pending = Some(at.saturating_add_signed(delta).min(duration));
+        }
+    }
+
+    fn seek_to(&mut self, frame: u64) {
+        if let Some((_, duration)) = self.position_and_duration() {
+            self.pending = Some(frame.min(duration));
         }
     }
 
@@ -131,26 +145,38 @@ pub(super) struct Job {
 }
 
 impl Job {
-    pub(super) fn start(binding: Binding, route: Route, root: PathBuf) -> Result<Self, String> {
+    pub(super) fn start(
+        binding: Binding,
+        route: Route,
+        root: PathBuf,
+        initial: Option<(u64, u64)>,
+    ) -> Result<Self, String> {
         if route.monitor().is_none() {
             return Err("Выберите отдельный монитор для предпрослушивания.".into());
         }
-        Self::spawn(false, root, move |control| run(binding, &route, control))
+        let cue = initial.map_or(0, |(frame, _)| frame);
+        Self::spawn(false, root, initial, move |control| {
+            run(binding, &route, cue, control)
+        })
     }
 
     pub(super) fn start_test(route: Route, root: PathBuf) -> Result<Self, String> {
-        Self::spawn(true, root, move |control| run_test(&route, control))
+        Self::spawn(true, root, None, move |control| run_test(&route, control))
     }
 
     fn spawn(
         test_signal: bool,
         root: PathBuf,
+        initial: Option<(u64, u64)>,
         run: impl FnOnce(&Control) -> Result<(), String> + Send + 'static,
     ) -> Result<Self, String> {
         let control = Arc::new(Control {
             stop: Arc::new(AtomicBool::new(false)),
             paused: AtomicBool::new(false),
-            progress: Mutex::new(Progress::default()),
+            progress: Mutex::new(Progress {
+                initial,
+                ..Progress::default()
+            }),
             cleanup_confirmed: AtomicBool::new(true),
         });
         let worker = Arc::clone(&control);
@@ -197,7 +223,7 @@ impl Job {
     }
 
     pub(super) fn seek_by(&self, delta: i64) {
-        if self.stopping() {
+        if self.stopping() || self.test_signal {
             return;
         }
         self.control
@@ -205,6 +231,17 @@ impl Job {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .seek_by(delta);
+    }
+
+    pub(super) fn seek_to(&self, frame: u64) {
+        if self.stopping() || self.test_signal {
+            return;
+        }
+        self.control
+            .progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .seek_to(frame);
     }
 
     pub(super) fn stop(&self) {
@@ -230,7 +267,7 @@ impl Drop for Job {
     }
 }
 
-fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
+fn run(binding: Binding, route: &Route, cue: u64, c: &Control) -> Result<(), String> {
     let volume = binding.settings.volume;
     let reader = match PreparedVocal::open(binding, &c.stop) {
         Ok(reader) => reader,
@@ -249,12 +286,17 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
     )?;
     c.cleanup_confirmed.store(false, Ordering::Release);
     let result = guarded(|| {
+        let duration = output.status().duration;
+        if cue != 0 {
+            output.seek(cue.min(duration))?;
+        }
+        c.publish(output.status());
         loop {
             if c.stop.load(Ordering::Acquire) {
                 return Ok(());
             }
             if let Some(seek) = c.take_seek() {
-                output.seek(seek)?;
+                output.seek(seek.min(duration))?;
                 c.acknowledge_seek(output.status());
                 // Coalesce requests that arrived during the reset.
                 if c.has_seek() {
@@ -354,6 +396,28 @@ mod tests {
         assert_eq!(p.take_seek(), Some(0));
         p.acknowledge_seek(status(0));
         assert_eq!(p.take_seek(), None);
+    }
+
+    #[test]
+    fn absolute_and_relative_seeks_coalesce_before_decoder_ready() {
+        let mut p = Progress {
+            initial: Some((200, 1000)),
+            ..Progress::default()
+        };
+        p.seek_by(100);
+        assert_eq!(p.take_seek(), Some(300));
+        p.seek_to(800);
+        p.seek_by(-50);
+        let status = Status {
+            state: State::Ready,
+            position: 300,
+            duration: 900,
+            queued: 0,
+        };
+        p.acknowledge_seek(status);
+        assert_eq!(p.take_seek(), Some(750));
+        p.seek_to(u64::MAX);
+        assert_eq!(p.take_seek(), Some(900));
     }
 
     #[test]

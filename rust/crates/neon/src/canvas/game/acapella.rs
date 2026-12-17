@@ -129,6 +129,24 @@ impl Layout {
         Region(180 + col, 330, col - 216, 22)
     }
 
+    fn p09_wave_frame(&self, x: i32, y: i32, duration: u64) -> Option<u64> {
+        let plot = self.p09_wave_plot().pixels(self);
+        if !plot.contains(x, y) || plot.2 < 2 || duration == 0 {
+            return None;
+        }
+        let offset = (x - plot.0) as u128;
+        let width = (plot.2 - 1) as u128;
+        Some(((offset * u128::from(duration) + width / 2) / width) as u64)
+    }
+
+    pub(crate) fn game_wave_seek(&self, app: &App, x: i32, y: i32) -> Option<u64> {
+        let panel = app.game.acapella.as_ref()?;
+        if panel.page != p09::Page::Settings || panel.report.is_none() {
+            return None;
+        }
+        self.p09_wave_frame(x, y, panel.preview_position()?.1)
+    }
+
     fn p09_meter(&self) -> Region {
         let cell = (self.w - 96) / 4;
         Region(48 + 2 * cell, 295, cell - 18, 3)
@@ -241,6 +259,11 @@ impl Layout {
     }
 }
 
+fn p09_clock(frame: u64) -> String {
+    let ms = u128::from(frame) * 1000 / u128::from(RATE);
+    format!("{:02}:{:02}.{:03}", ms / 60_000, ms / 1000 % 60, ms % 1000)
+}
+
 impl Canvas<'_> {
     fn p09_label(&mut self, slot: Slot, text: &str, weight: i32, color: u32, align: i32) {
         let (pos, size, region) = self.layout.p09_slot(slot);
@@ -313,6 +336,14 @@ impl Canvas<'_> {
                 let y = |v: i16| plot_y + plot_height / 2 - i32::from(v) * 10 / 32768;
                 let top = y(max);
                 self.bar(x, top, 1, (y(min) - top + 1).max(1), CYAN);
+            }
+            if let Some((at, duration)) = p.preview_position()
+                && duration != 0
+            {
+                let cursor = (u128::from(at.min(duration)) * (plot_width - 1) as u128
+                    / u128::from(duration)) as i32;
+                // Intentional overlay: a single playhead inside the plot.
+                self.bar(plot_x + cursor, plot_y, 1, plot_height, WHITE);
             }
             let seconds = report.analysis().frames / u64::from(RATE);
             self.p09_label(
@@ -418,22 +449,13 @@ impl Canvas<'_> {
             if p.error { PINK } else { MUTED },
             0,
         );
-        let local = p.preview_status.map_or_else(
-            || {
-                if p.preview_active() {
-                    "Подготовка PCM".into()
-                } else {
-                    "Только монитор · локально".into()
-                }
-            },
-            |s| {
-                format!(
-                    "{} / {}",
-                    crate::desk::time(s.position),
-                    crate::desk::time(s.duration)
-                )
-            },
-        );
+        let local = if p.preview_active() && p.preview_status.is_none() {
+            "Подготовка PCM".into()
+        } else if let Some((at, duration)) = p.preview_position() {
+            format!("{} / {}", p09_clock(at), p09_clock(duration))
+        } else {
+            "Только монитор · локально".into()
+        };
         self.p09_label(Slot::LocalStatus, &local, 600, MUTED, 2);
     }
 
@@ -855,6 +877,29 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn waveform_seek_matches_drawn_pixels_at_every_scale() {
+        for (w, h, dpi) in [(850, 500, 96), (864, 515, 120), (1440, 900, 192)] {
+            let l = Layout::new(w, h, dpi);
+            let Region(x, y, width, height) = l.p09_wave_plot().pixels(&l);
+            let duration = 13_280_256;
+            assert_eq!(l.p09_wave_frame(x, y, duration), Some(0));
+            assert_eq!(
+                l.p09_wave_frame(x + width - 1, y + height - 1, duration),
+                Some(duration)
+            );
+            assert_eq!(l.p09_wave_frame(x - 1, y, duration), None);
+            assert_eq!(l.p09_wave_frame(x + width, y, duration), None);
+            assert_eq!(l.p09_wave_frame(x, y + height, duration), None);
+            let midpoint = l.p09_wave_frame(x + width / 2, y, duration).unwrap();
+            assert!(midpoint.abs_diff(duration / 2) <= duration / (width - 1) as u64);
+            for px in x..x + width {
+                assert_eq!(l.acapella_hit(p09::Page::Settings, px, y), None);
+            }
+        }
+        assert_eq!(p09_clock(4410), "00:00.100");
     }
 
     #[test]

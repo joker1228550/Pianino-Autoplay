@@ -1084,14 +1084,16 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 invalidate(hwnd)
             }
             0x200..=0x202 => {
-                if msg == 0x201
-                    && let Some(k) =
-                        layout.game_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
-                {
-                    app.game.steps_focus = false;
-                    app.game.inspect_focus = false;
-                    app.game.acapella_focus = false;
-                    game::command(hwnd, app, k)
+                if msg == 0x201 {
+                    let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
+                    if let Some(frame) = layout.game_wave_seek(app, x, y) {
+                        game::seek_vocal(hwnd, app, frame);
+                    } else if let Some(k) = layout.game_hit(app, x, y) {
+                        app.game.steps_focus = false;
+                        app.game.inspect_focus = false;
+                        app.game.acapella_focus = false;
+                        game::command(hwnd, app, k)
+                    }
                 }
                 return Some(0);
             }

@@ -260,7 +260,10 @@ mod format_matrix {
             let label = format!("wav-{rate}-{channels}");
             let path = root.0.join(format!("{label}.wav"));
             fs::write(&path, &wav).unwrap();
-            assert!(probe(&path, &label, 4410, 0), "{label}: native WAV unavailable");
+            assert!(
+                probe(&path, &label, 4410, 0),
+                "{label}: native WAV unavailable"
+            );
             assert_eq!(fs::read(path).unwrap(), wav);
         }
     }

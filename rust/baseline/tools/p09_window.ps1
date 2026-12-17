@@ -66,6 +66,16 @@ function Test-P09Window {
     Wait-P09Metric 'P09 default interaction' 143 18
     $window.ClickSync(647,293)
     Wait-P09Metric 'P09 interaction changed to R' 143 19
+    $window.ClickSync(759,340)
+    Wait-P09Metric 'P09 waveform cue at end' 146 4410
+    $window.ClickSync(454,484)
+    Wait-P09Metric 'P09 relative seek clamps to start' 146 0
+    $window.ClickSync(528,484)
+    Wait-P09Metric 'P09 relative seek clamps to end' 146 4410
+    $window.ClickSync(578,340)
+    Wait-P09Metric 'P09 waveform cue at start' 146 0
+    Wait-P09Metric 'P09 cue does not open a worker' 140 0
+    Wait-P09Metric 'P09 cue does not dirty attachment' 138 0
     Save-PianinoFrame p09-settings Ready 880 520
     Set-PianinoClientSize 864 515
     Wait-P09Metric 'P09 compact settings page' 129 0

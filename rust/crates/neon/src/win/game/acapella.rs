@@ -169,6 +169,7 @@ pub struct Panel {
     job: Option<Job>,
     preview: Option<preview::Job>,
     pub preview_status: Option<pianino_output::Status>,
+    preview_cue: u64,
     pub page: Page,
     pub live_status: Option<Snapshot>,
     target: Option<Selection>,
@@ -223,6 +224,7 @@ impl Panel {
             job: None,
             preview: None,
             preview_status: None,
+            preview_cue: 0,
             page: Page::Settings,
             live_status: None,
             target: None,
@@ -275,6 +277,7 @@ impl Panel {
                 RecoveryState::Unavailable => 2,
             },
             145 => self.catalog.tracks.len() as isize,
+            146 => self.preview_position().map_or(-1, |(at, _)| at as isize),
             _ => -1,
         }
     }
@@ -285,6 +288,50 @@ impl Panel {
 
     pub fn preview_active(&self) -> bool {
         self.preview.is_some()
+    }
+
+    pub fn preview_position(&self) -> Option<(u64, u64)> {
+        if self.cable_test_active() {
+            return None;
+        }
+        if let Some(s) = self.preview_status
+            && self.preview_active()
+        {
+            return Some((s.position.min(s.duration), s.duration));
+        }
+        self.report.as_ref().map(|r| {
+            let duration = r.analysis().frames;
+            (self.preview_cue.min(duration), duration)
+        })
+    }
+
+    /// Local cue changes alone do not open audio, write a profile,
+    /// touch the MIDI transport or send any game input.
+    pub(super) fn seek_vocal(&mut self, frame: u64) {
+        if self.page != Page::Settings
+            || self.uncertain_cleanup
+            || self.job.is_some()
+            || self.live_active()
+            || self.cable_test_active()
+        {
+            return;
+        }
+        let Some((_, duration)) = self.preview_position() else {
+            return;
+        };
+        let frame = frame.min(duration);
+        if let Some(job) = &self.preview {
+            job.seek_to(frame);
+        } else {
+            self.preview_cue = frame;
+            self.preview_status = None;
+        }
+    }
+
+    fn cue_by(&mut self, delta: i64) {
+        if let Some((at, duration)) = self.preview_position() {
+            self.seek_vocal(at.saturating_add_signed(delta).min(duration));
+        }
     }
 
     pub fn cable_test_active(&self) -> bool {
@@ -595,6 +642,12 @@ impl Panel {
                 }
                 if test {
                     self.preview_status = None;
+                } else {
+                    self.preview_cue = if complete {
+                        status.map_or(0, |s| s.duration)
+                    } else {
+                        0
+                    };
                 }
                 return true;
             }
@@ -623,12 +676,14 @@ impl Panel {
                 self.binding = Some(binding);
                 self.report = Some(report);
                 self.preview_status = None;
+                self.preview_cue = 0;
                 self.notice("Дорожка декодирована. Сохраните привязку.", false);
             }
             Ok(ResultItem::Relocated(binding, report)) => {
                 self.binding = Some(binding);
                 self.report = Some(report);
                 self.preview_status = None;
+                self.preview_cue = 0;
                 self.notice(
                     "Исходная дорожка найдена по SHA-256. Сохраните новый путь.",
                     false,
@@ -653,6 +708,7 @@ impl Panel {
                 );
             }
             Ok(ResultItem::Analysis(report)) => {
+                self.preview_cue = self.preview_cue.min(report.analysis().frames);
                 self.report = Some(report);
                 self.notice("Звуковая волна и длительность рассчитаны по PCM.", false);
             }
@@ -829,7 +885,16 @@ impl Panel {
                 self.require_recovered()?;
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
                 let route = self.profile.route()?;
-                let job = preview::Job::start(binding, route, self.diagnostic_root.clone())?;
+                let initial = self
+                    .preview_position()
+                    .map(|(at, duration)| (if at == duration { 0 } else { at }, duration));
+                let job = preview::Job::start(
+                    binding,
+                    route,
+                    self.diagnostic_root.clone(),
+                    initial,
+                )?;
+                self.preview_cue = initial.map_or(0, |(at, _)| at);
                 self.preview_status = None;
                 self.preview = Some(job);
                 self.notice("Локальное прослушивание · только выбранный монитор.", false);
@@ -910,10 +975,14 @@ impl Panel {
                     Ok(ResultItem::Analysis(reader.report().clone()))
                 })?;
             }
+            SEEK_BACK => self.cue_by(-5 * i64::from(pianino_preview::RATE)),
+            SEEK_FORWARD => self.cue_by(5 * i64::from(pianino_preview::RATE)),
+            PREVIEW_STOP => self.seek_vocal(0),
             REMOVE => {
                 self.binding = None;
                 self.report = None;
                 self.preview_status = None;
+                self.preview_cue = 0;
             }
             ENABLED => {
                 let settings = self.settings()?;

@@ -121,7 +121,7 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
     let p = &app.game;
     let r = p.draft.as_ref();
     match key {
-        129..=145 => p.acapella.as_ref().map_or(-1, |panel| panel.metric(key)),
+        129..=146 => p.acapella.as_ref().map_or(-1, |panel| panel.metric(key)),
         128 => r.map_or(-1, |r| {
             isize::from(r.report.clock == majestic::Clock::Tails)
         }),
@@ -581,6 +581,13 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     }
     Ok(())
 }
+pub(super) fn seek_vocal(hwnd: Handle, app: &mut App, frame: u64) {
+    if let Some(panel) = &mut app.game.acapella {
+        panel.seek_vocal(frame);
+        invalidate(hwnd);
+    }
+}
+
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
     if let Some(panel) = &mut app.game.acapella {
         if panel.command(hwnd, app.ci, k) {

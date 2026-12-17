@@ -589,7 +589,12 @@ mod tests {
                 plan.render(at, &pcm[window], &mut result[at..at + count], &stop)
                     .unwrap();
             }
-            assert!(result.iter().map(|v| v.to_bits()).eq(expected.iter().map(|v| v.to_bits())));
+            assert!(
+                result
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .eq(expected.iter().map(|v| v.to_bits()))
+            );
             for at in [plan.frames() - 1, 7, 0] {
                 let mut out = [0.; 1];
                 let window = plan.source_window(at, 1).unwrap();
@@ -619,9 +624,8 @@ mod tests {
             let mut out = [0.; 2048];
             let window = plan.source_window(500, out.len()).unwrap();
             plan.render(500, &pcm[window], &mut out, &stop).unwrap();
-            let rms = (out.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>()
-                / out.len() as f64)
-                .sqrt();
+            let rms =
+                (out.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / out.len() as f64).sqrt();
             if freq < 22050. {
                 assert!((rms - 0.35355).abs() < 0.002, "{rms}");
             } else {
