@@ -1,7 +1,8 @@
 //! One geometry for painting and mouse input in the Majestic review.
+mod acapella;
 mod changes;
 use super::*;
-use crate::win::game::{INSPECT, TAILS};
+use crate::win::game::{INSPECT, TAILS, acapella as p09};
 use crate::win::manual::ENTRY;
 use pianino_assist::majestic::Clock;
 use pianino_midi::{Project, Song};
@@ -126,6 +127,7 @@ impl Layout {
             } else {
                 w - 575
             };
+            v.push(Button(p09::ENTRY, 298, 15, (w - 655).min(184), 34));
             v.push(Button(INSPECT, w - 346, 15, 168, 34));
             v.push(Button(ENTRY, x, foot, w - 425 - x, 42));
             if r.report.playable() {
@@ -138,6 +140,9 @@ impl Layout {
         v
     }
     pub fn game_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
+        if app.game.acapella.is_some() {
+            return self.acapella_hit(x, y);
+        }
         if app.game.inspecting {
             return self.change_hit(
                 app.game.changes.as_ref()?,
@@ -354,13 +359,19 @@ impl Canvas<'_> {
     pub(super) fn game(&mut self, app: &App) {
         let (w, h) = (self.layout.w, self.layout.h);
         let p = &app.game;
+        if let Some(panel) = &p.acapella {
+            self.acapella(panel);
+            return;
+        }
         if p.inspecting
             && let (Some(c), Some(r)) = (&p.changes, &p.draft)
         {
             self.changes(app, c, r);
             return;
         }
-        self.label((298, 32, w - 655), "Подготовить к игре", 17, 700, WHITE, 0);
+        if p.draft.is_none() || p.confirm != 0 || p.loading() {
+            self.label((298, 32, w - 655), "Подготовить к игре", 17, 700, WHITE, 0);
+        }
         self.label(
             (w - 174, 32, 140),
             if app.keyboard == keys::Mapping::Virtual {
@@ -606,6 +617,7 @@ impl Canvas<'_> {
                 }
                 TAILS => "Повторы в паузах",
                 INSPECT => "Что изменилось",
+                p09::ENTRY => "Акапелла",
                 ENTRY => "По шагам",
                 0x53 => "Сохранить MIDI",
                 0x52 if app.book.project.sheet().is_some() => "Вернуть ноты",
@@ -632,6 +644,7 @@ impl Canvas<'_> {
             if (key == TAILS && p.tail_focus)
                 || (key == ENTRY && p.steps_focus)
                 || (key == INSPECT && p.inspect_focus)
+                || (key == p09::ENTRY && p.acapella_focus)
             {
                 self.round(x - 2, y - 2, bw + 4, bh + 4, 13, WHITE);
             }

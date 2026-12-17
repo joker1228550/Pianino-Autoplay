@@ -1,6 +1,7 @@
 //! F9 prepares a separate MIDI from an immutable project snapshot. This panel
 //! has no game window, input sink or system-wide keyboard access.
 use super::*;
+pub(crate) mod acapella;
 use crate::changes::Changes;
 pub const TAILS: usize = 0x80b;
 pub const INSPECT: usize = 0x809;
@@ -27,6 +28,8 @@ pub struct Panel {
     pub steps_focus: bool,
     pub inspect_focus: bool,
     pub tail_focus: bool,
+    pub acapella_focus: bool,
+    pub acapella: Option<acapella::Panel>,
     tails: Option<bool>,
     pub inspecting: bool,
     pub changes: Option<Changes>,
@@ -54,6 +57,8 @@ impl Panel {
             steps_focus: false,
             inspect_focus: false,
             tail_focus: false,
+            acapella_focus: false,
+            acapella: None,
             tails: None,
             inspecting: false,
             changes: None,
@@ -238,6 +243,8 @@ fn close(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
     p.stop();
     p.open = false;
+    p.acapella = None;
+    p.acapella_focus = false;
     p.confirm = 0;
     p.draft = None;
     p.changes = None;
@@ -254,6 +261,12 @@ fn close(hwnd: Handle, app: &mut App) {
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
     if !p.open {
+        return;
+    }
+    if let Some(panel) = &mut p.acapella {
+        if panel.poll() {
+            invalidate(hwnd);
+        }
         return;
     }
     if p.job.as_ref().is_some_and(|x| x.is_finished()) {
@@ -289,6 +302,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
 pub(super) fn interrupt(app: &mut App) {
     app.game.confirm = 0;
     app.game.tail_focus = false;
+    app.game.acapella_focus = false;
     app.game.inspect_focus = false;
     app.game.steps_focus = false;
     if let Some(p) = &mut app.game.player {
@@ -423,13 +437,31 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             .draft
             .as_ref()
             .is_some_and(|r| r.report.clock != majestic::Clock::Beats);
-        (p.steps_focus, p.inspect_focus, p.tail_focus) = (
-            !p.steps_focus && !p.inspect_focus && !p.tail_focus,
-            p.steps_focus,
-            show && p.inspect_focus,
-        );
+        let next = if p.steps_focus {
+            2
+        } else if p.inspect_focus && show {
+            3
+        } else if p.inspect_focus || p.tail_focus {
+            4
+        } else {
+            1
+        };
+        p.steps_focus = next == 1;
+        p.inspect_focus = next == 2;
+        p.tail_focus = next == 3;
+        p.acapella_focus = next == 4;
         return Ok(());
     }
+    if p.confirm == 0 && p.draft.is_some() && (k == acapella::ENTRY || (k == 13 && p.acapella_focus)) {
+        p.stop();
+        p.acapella_focus = false;
+        p.steps_focus = false;
+        p.inspect_focus = false;
+        p.tail_focus = false;
+        p.acapella = Some(acapella::Panel::open(app.music_link, app.title.clone(), app.ci)?);
+        return Ok(());
+    }
+    p.acapella_focus = false;
     let tails = k == TAILS || (k == 13 && p.tail_focus);
     p.tail_focus = false;
     if p.confirm == 0
@@ -534,6 +566,13 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     Ok(())
 }
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
+    if let Some(panel) = &mut app.game.acapella {
+        if panel.command(hwnd, app.ci, k) {
+            app.game.acapella = None;
+        }
+        invalidate(hwnd);
+        return;
+    }
     if let Err(e) = key(hwnd, app, k) {
         app.game.error(e)
     }

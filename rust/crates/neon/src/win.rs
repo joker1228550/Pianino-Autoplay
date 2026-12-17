@@ -1033,6 +1033,12 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     {
         return Some(0);
     }
+    if app.game.acapella.is_some() && matches!(msg, 0x100 | 0x104) {
+        if msg == 0x100 && lp & (1 << 30) == 0 && matches!(wp, 9 | 13 | 27) {
+            game::command(hwnd, app, wp);
+        }
+        return Some(0);
+    }
     if msg == 0x100 && app.sound.open && app.sound.picker.is_some() {
         if matches!(wp, 13 | 27 | 0x25..=0x28) && (wp != 13 || lp & (1 << 30) == 0) {
             sound::command(hwnd, app, wp);
@@ -1077,6 +1083,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 {
                     app.game.steps_focus = false;
                     app.game.inspect_focus = false;
+                    app.game.acapella_focus = false;
                     game::command(hwnd, app, k)
                 }
                 return Some(0);

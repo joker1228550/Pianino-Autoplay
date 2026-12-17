@@ -60,6 +60,7 @@ pub(super) fn enable(hwnd: Handle) {
 enum Dialog {
     Skill,
     Cover,
+    Vocal,
     ImportZip,
     ExportZip,
     Report,
@@ -77,6 +78,13 @@ pub(super) fn pick_skill(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, Stri
         .filter(|p| p.is_dir())
         .and_then(|p| p.to_str().map(wide));
     pick_at(hwnd, Dialog::Skill, folder.as_deref())
+}
+
+pub(super) fn pick_vocal(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci {
+        return Ok(std::env::var_os("PIANINO_P09_VOCAL").map(PathBuf::from));
+    }
+    pick(hwnd, Dialog::Vocal)
 }
 
 pub(super) fn pick_cover(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
@@ -131,6 +139,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Обложки\0*.png;*.jpg;*.jpeg;*.bmp;*.gif\0"),
             wide("Выберите обложку"),
         ),
+        Dialog::Vocal => (
+            wide("Вокальные дорожки\0*.mp3;*.wav;*.flac;*.ogg\0"),
+            wide("Выберите вокальную дорожку"),
+        ),
         Dialog::ImportZip => (
             wide("Библиотеки Pianino\0*.pianino.zip;*.zip\0"),
             wide("Импортировать библиотеку"),
@@ -179,7 +191,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
     // reserved on publish, so never promise an overwrite in the dialog.
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;
     let ok = match mode {
-        Dialog::Skill | Dialog::Open | Dialog::ImportZip | Dialog::Cover => {
+        Dialog::Skill | Dialog::Open | Dialog::ImportZip | Dialog::Cover | Dialog::Vocal => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }
