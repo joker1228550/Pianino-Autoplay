@@ -367,7 +367,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 return self.fail(UNSAFE.into());
             }
             let frame = match self.audio.clock_frame() {
-                Ok(frame) if frame >= self.last_frame && frame <= self.audio.timeline().duration() => frame,
+                Ok(frame)
+                    if frame >= self.last_frame && frame <= self.audio.timeline().duration() =>
+                {
+                    frame
+                }
                 Ok(_) => return self.fail("Некорректная позиция звуковой шкалы.".into()),
                 Err(error) => return self.fail(error),
             };
@@ -456,7 +460,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     /// Called only by the planned MIDI scheduler, never from local preview.
     pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() || self.manual_end.is_some() {
+        if self.launch.stage() != Stage::Playing
+            || self.midi_done
+            || self.driver.is_some()
+            || self.manual_end.is_some()
+        {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
         if !self.safe() {
@@ -473,7 +481,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn music_up(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() || self.manual_end.is_some() {
+        if self.launch.stage() != Stage::Playing
+            || self.midi_done
+            || self.driver.is_some()
+            || self.manual_end.is_some()
+        {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
         if !self.safe() {
@@ -487,7 +499,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn midi_finished(&mut self, session: u64) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.driver.is_some() || self.manual_end.is_some() {
+        if self.launch.stage() != Stage::Playing
+            || self.driver.is_some()
+            || self.manual_end.is_some()
+        {
             return Err("Ручное завершение недоступно в этой фазе.".into());
         }
         if self.keys.held_count() != 1 || !self.keys.voice_held() {
@@ -856,8 +871,16 @@ mod tests {
         use pianino_assist::majestic::{KeyDeadline, Timing};
         super::super::scheduler::KeyPlan::from_deadlines(
             &[
-                KeyDeadline { at_us: 0, code: 0x1e, down: true },
-                KeyDeadline { at_us: 20_000, code: 0x1e, down: false },
+                KeyDeadline {
+                    at_us: 0,
+                    code: 0x1e,
+                    down: true,
+                },
+                KeyDeadline {
+                    at_us: 20_000,
+                    code: 0x1e,
+                    down: false,
+                },
             ],
             4410,
             Timing {
@@ -870,7 +893,8 @@ mod tests {
             8820,
             0,
             0,
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     fn start_planned(p: &mut TestPerformance, f: &Fixture) {
@@ -928,7 +952,17 @@ mod tests {
         f.finish_audio.set(true);
         p.poll().unwrap();
         assert_eq!(p.stage(), Stage::Completed);
-        assert_eq!(*f.events.borrow(), ["42:Down", "12:Down", "12:Up", "audio:start", "audio:stop", "42:Up"]);
+        assert_eq!(
+            *f.events.borrow(),
+            [
+                "42:Down",
+                "12:Down",
+                "12:Up",
+                "audio:start",
+                "audio:stop",
+                "42:Up"
+            ]
+        );
     }
 
     #[test]

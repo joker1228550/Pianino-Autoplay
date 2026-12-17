@@ -232,7 +232,9 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 if self.sink.capacity() != self.capacity || queued > self.status.queued {
                     return Err("inconsistent primary output padding".into());
                 }
-                self.submitted.checked_sub(queued as u64).ok_or_else(|| "invalid primary cursor".into())
+                self.submitted
+                    .checked_sub(queued as u64)
+                    .ok_or_else(|| "invalid primary cursor".into())
             }
         }
     }
