@@ -81,6 +81,17 @@ pub struct ExactStream<D, F> {
 impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
     pub fn prepare(mut open: F, stop: &AtomicBool) -> Result<Self, String> {
         let report = analyze_report(&mut open(stop)?, stop)?;
+        Self::from_verified_report(open, report, stop)
+    }
+
+    /// The caller must already have a fresh verified source lease and
+    /// a matching native-codec report. This never accepts a disk cache.
+    pub(super) fn from_verified_report(
+        open: F,
+        report: Report,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        check(stop)?;
         Ok(Self {
             open,
             decoder: None,
@@ -289,6 +300,32 @@ mod tests {
         assert_eq!(source.read_at(0, &mut out, &stop).unwrap(), 3);
         assert_eq!(out, [10, 20, 30]);
         assert_eq!(opens.get(), 3);
+    }
+
+    #[test]
+    fn verified_reopen_defers_scan_but_checks_exact_end_and_cancellation() {
+        let stop = AtomicBool::new(false);
+        let samples = [10, 20, 30, 40, 50];
+        let report = analyze_report(&mut mock(&samples), &stop).unwrap();
+        let opens = Cell::new(0);
+        let mut source = ExactStream::from_verified_report(
+            |_: &AtomicBool| {
+                opens.set(opens.get() + 1);
+                Ok(mock(&samples))
+            },
+            report.clone(),
+            &stop,
+        )
+        .unwrap();
+        assert_eq!(opens.get(), 0);
+        let mut out = [0; 3];
+        assert_eq!(source.read_at(2, &mut out, &stop).unwrap(), 3);
+        assert_eq!(out, [30, 40, 50]);
+        assert_eq!(opens.get(), 1);
+        let mut short =
+            ExactStream::from_verified_report(|_| Ok(mock(&samples[..4])), report, &stop).unwrap();
+        assert!(short.read_at(2, &mut out, &stop).is_err());
+        assert_eq!(out, [0; 3]);
     }
 
     #[test]

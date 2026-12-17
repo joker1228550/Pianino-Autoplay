@@ -3,7 +3,7 @@
 use super::*;
 mod preview;
 use pianino_neon::acapella::{
-    audio::analysis::{PreparedVocal, Report},
+    audio::analysis::{PreparedVocal, VerifiedReport},
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
@@ -200,10 +200,10 @@ impl Controls {
 }
 
 enum ResultItem {
-    Attachment(Binding, Report),
-    Relocated(Binding, Report),
+    Attachment(Binding, VerifiedReport),
+    Relocated(Binding, VerifiedReport),
     Catalog(Catalog),
-    Analysis(Report),
+    Analysis(VerifiedReport),
     Outputs(Result<Vec<(String, String)>, String>),
 }
 
@@ -222,7 +222,7 @@ pub struct Panel {
     pub title: String,
     pub profile: Profile,
     pub binding: Option<Binding>,
-    pub report: Option<Report>,
+    pub report: Option<VerifiedReport>,
     pub status: String,
     pub error: bool,
     pub focus: usize,
@@ -738,10 +738,20 @@ impl Panel {
             return changed;
         }
         if let Some(job) = &self.preview {
-            let status = job.status();
-            let changed = status != self.preview_status;
+            // Check completion before taking the last publication; if
+            // the worker finishes during observation, join next tick.
+            let finished = job.finished();
+            let (status, report) = job.observe();
+            let mut changed = status != self.preview_status;
             self.preview_status = status;
-            if job.finished() {
+            if let Some(report) = report
+                && self.binding.as_ref().is_some_and(|b| report.matches(b))
+            {
+                self.preview_cue = self.preview_cue.min(report.analysis().frames);
+                self.report = Some(report);
+                changed = true;
+            }
+            if finished {
                 let job = self.preview.take().expect("finished preview");
                 let test = job.is_test();
                 let cleaned = job.cleanup_confirmed();
@@ -1022,8 +1032,13 @@ impl Panel {
                 let initial = self
                     .preview_position()
                     .map(|(at, duration)| (if at == duration { 0 } else { at }, duration));
-                let job =
-                    preview::Job::start(binding, route, self.diagnostic_root.clone(), initial)?;
+                let job = preview::Job::start(
+                    binding,
+                    route,
+                    self.diagnostic_root.clone(),
+                    initial,
+                    self.report.clone(),
+                )?;
                 self.preview_cue = initial.map_or(0, |(at, _)| at);
                 self.preview_status = None;
                 self.preview = Some(job);
@@ -1043,7 +1058,7 @@ impl Panel {
                     .map_or_else(Settings::default, |b| b.settings);
                 self.worker(move |stop| {
                     let (binding, reader) = PreparedVocal::attach(song, path, settings, stop)?;
-                    Ok(ResultItem::Attachment(binding, reader.report().clone()))
+                    Ok(ResultItem::Attachment(binding, reader.verified_report()?))
                 })?;
             }
             SHOW_TRACKS | TRACK_REFRESH => {
@@ -1083,7 +1098,7 @@ impl Panel {
                     .map_or_else(Settings::default, |b| b.settings);
                 self.worker(move |stop| {
                     let (binding, reader) = PreparedVocal::reuse(&selected, song, settings, stop)?;
-                    Ok(ResultItem::Attachment(binding, reader.report().clone()))
+                    Ok(ResultItem::Attachment(binding, reader.verified_report()?))
                 })?;
                 self.page = Page::Settings;
                 self.focus = SAVE_TRACK;
@@ -1098,14 +1113,14 @@ impl Panel {
                 };
                 self.worker(move |stop| {
                     let (binding, reader) = PreparedVocal::relocate(binding, path, stop)?;
-                    Ok(ResultItem::Relocated(binding, reader.report().clone()))
+                    Ok(ResultItem::Relocated(binding, reader.verified_report()?))
                 })?;
             }
             ANALYZE => {
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
                 self.worker(move |stop| {
                     let reader = PreparedVocal::open(binding, stop)?;
-                    Ok(ResultItem::Analysis(reader.report().clone()))
+                    Ok(ResultItem::Analysis(reader.verified_report()?))
                 })?;
             }
             SEEK_BACK => self.cue_by(-5 * i64::from(pianino_preview::RATE)),

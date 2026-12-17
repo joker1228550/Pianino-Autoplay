@@ -714,22 +714,29 @@ impl Decoder for OggDecoder {
 #[cfg(windows)]
 pub(super) fn open_pinned(
     pin: super::super::binding::PinnedSource,
+    cached: Option<&Report>,
     stop: &AtomicBool,
 ) -> Result<(impl VocalRead + 'static, Report), String> {
     pin.check_path(stop)?;
     let info = guarded(|| inspect_tail(pin.path(), stop))?;
     let plan = CodecPlan::new(pin.path(), info, stop)?;
+    let frames = plan.rate.as_deref().map_or(info.frames, RangeRate::frames) as u64;
     let pin = Rc::new(pin);
     let captured = Rc::clone(&pin);
-    let source = ExactStream::prepare(
-        move |cancel: &AtomicBool| {
-            captured.check_path(cancel)?;
-            let decoder = OggDecoder::open(captured.path(), Rc::clone(&plan), cancel)?;
-            captured.check_path(cancel)?;
-            Ok(decoder)
-        },
-        stop,
-    )?;
+    let open = move |cancel: &AtomicBool| {
+        captured.check_path(cancel)?;
+        let decoder = OggDecoder::open(captured.path(), Rc::clone(&plan), cancel)?;
+        captured.check_path(cancel)?;
+        Ok(decoder)
+    };
+    let source = if let Some(report) = cached {
+        if report.analysis().frames != frames {
+            return Err("Длительность OGG изменилась после проверки.".into());
+        }
+        ExactStream::from_verified_report(open, report.clone(), stop)?
+    } else {
+        ExactStream::prepare(open, stop)?
+    };
     pin.check_path(stop)?;
     let report = source.report().clone();
     Ok((source, report))

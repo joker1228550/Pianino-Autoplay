@@ -324,6 +324,13 @@ impl Binding {
         &self.path
     }
 
+    /// Match the exact source identity, not the song or editable settings.
+    /// A cached analysis still needs a fresh read lease and SHA-256 check.
+    #[cfg(windows)]
+    pub(crate) fn same_audio_source(&self, other: &Self) -> bool {
+        self.path == other.path && self.fingerprint == other.fingerprint
+    }
+
     pub fn verify(&self, stop: &AtomicBool) -> Result<(), String> {
         if fingerprint(&self.path, stop)? != self.fingerprint {
             return Err(CHANGED.into());

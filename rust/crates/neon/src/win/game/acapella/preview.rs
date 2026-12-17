@@ -1,7 +1,12 @@
 //! One local audition worker. No HWND capture, keyboard input or cable
 //! output; the decoder and WASAPI COM objects never leave this thread.
 use pianino_neon::acapella::{
-    audio::{MonitorRoute, Route, analysis::PreparedVocal, audition::Audition, test_signal},
+    audio::{
+        MonitorRoute, Route,
+        analysis::{PreparedVocal, VerifiedReport},
+        audition::Audition,
+        test_signal,
+    },
     binding::Binding,
     recovery::Lease,
 };
@@ -56,6 +61,7 @@ fn confirm_cleanup(
 #[derive(Default)]
 struct Progress {
     status: Option<Status>,
+    report: Option<VerifiedReport>,
     initial: Option<(u64, u64)>,
     pending: Option<u64>,
     in_flight: Option<u64>,
@@ -130,11 +136,24 @@ impl Control {
             .status = Some(status);
     }
 
+    #[cfg(test)]
     fn status(&self) -> Option<Status> {
         self.progress
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .status
+    }
+
+    fn publish_report(&self, report: VerifiedReport) {
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .report = Some(report);
+    }
+
+    fn observe(&self) -> (Option<Status>, Option<VerifiedReport>) {
+        let mut progress = self.progress.lock().unwrap_or_else(|e| e.into_inner());
+        (progress.status, progress.report.take())
     }
 
     fn take_seek(&self) -> Option<u64> {
@@ -172,10 +191,11 @@ impl Job {
         route: MonitorRoute,
         root: PathBuf,
         initial: Option<(u64, u64)>,
+        cached: Option<VerifiedReport>,
     ) -> Result<Self, String> {
         let cue = initial.map_or(0, |(frame, _)| frame);
         Self::spawn(false, root, initial, move |control| {
-            run(binding, &route, cue, control)
+            run(binding, &route, cue, cached.as_ref(), control)
         })
     }
 
@@ -224,8 +244,8 @@ impl Job {
         self.control.cleanup_confirmed.load(Ordering::Acquire)
     }
 
-    pub(super) fn status(&self) -> Option<Status> {
-        self.control.status()
+    pub(super) fn observe(&self) -> (Option<Status>, Option<VerifiedReport>) {
+        self.control.observe()
     }
 
     pub(super) fn position(&self) -> Option<(u64, u64)> {
@@ -305,9 +325,15 @@ impl Drop for Job {
     }
 }
 
-fn run(binding: Binding, route: &MonitorRoute, cue: u64, c: &Control) -> Result<(), String> {
+fn run(
+    binding: Binding,
+    route: &MonitorRoute,
+    cue: u64,
+    cached: Option<&VerifiedReport>,
+    c: &Control,
+) -> Result<(), String> {
     let volume = binding.settings.volume;
-    let reader = match PreparedVocal::open(binding, &c.stop) {
+    let reader = match PreparedVocal::open_for_preview(binding, cached, &c.stop) {
         Ok(reader) => reader,
         Err(_) if c.stop.load(Ordering::Acquire) => return Ok(()),
         Err(error) => return Err(error),
@@ -315,6 +341,9 @@ fn run(binding: Binding, route: &MonitorRoute, cue: u64, c: &Control) -> Result<
     if c.stop.load(Ordering::Acquire) {
         return Ok(());
     }
+    // Even a previously saved attachment now restores its waveform
+    // after successful preparation, before any device is opened.
+    c.publish_report(reader.verified_report()?);
     let mut output = Audition::new_monitor(
         reader,
         route,

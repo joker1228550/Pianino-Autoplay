@@ -219,6 +219,40 @@ pub fn analyze_vocal<R: VocalRead + ?Sized>(
     acc.finish()
 }
 
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Codec {
+    Wav,
+    Vorbis,
+    System,
+}
+
+/// In-memory result of a successful pinned PCM scan. Private identity
+/// fields prevent an arbitrary Report from authorizing reuse. The token
+/// carries no file handle, device, decoder, or full PCM across threads.
+#[cfg(windows)]
+#[derive(Clone)]
+pub struct VerifiedReport {
+    binding: super::super::binding::Binding,
+    codec: Codec,
+    report: Report,
+}
+
+#[cfg(windows)]
+impl VerifiedReport {
+    pub fn matches(&self, binding: &super::super::binding::Binding) -> bool {
+        self.binding.same_audio_source(binding)
+    }
+
+    pub fn analysis(&self) -> Analysis {
+        self.report.analysis()
+    }
+
+    pub fn bins(&self) -> &[Peak] {
+        self.report.bins()
+    }
+}
+
 /// One source and its measured report. The same prepared reader is usable
 /// by the isolated vocal engine or a local-only audition, with no output
 /// opened by this type. Non-Send native decoders stay on their owner thread.
@@ -228,6 +262,8 @@ pub struct PreparedVocal {
     gain: Gain,
     #[cfg(windows)]
     _pin: Option<super::super::binding::PinnedSource>,
+    #[cfg(windows)]
+    verified: Option<(super::super::binding::Binding, Codec)>,
 }
 
 impl PreparedVocal {
@@ -248,6 +284,8 @@ impl PreparedVocal {
             gain,
             #[cfg(windows)]
             _pin: None,
+            #[cfg(windows)]
+            verified: None,
         }
     }
 
@@ -260,13 +298,37 @@ impl PreparedVocal {
     }
 
     #[cfg(windows)]
+    pub fn verified_report(&self) -> Result<VerifiedReport, String> {
+        let (binding, codec) = self.verified.as_ref().ok_or("Нет проверенной привязки PCM.")?;
+        Ok(VerifiedReport {
+            binding: binding.clone(),
+            codec: *codec,
+            report: self.report.clone(),
+        })
+    }
+
+    #[cfg(windows)]
     pub fn open(
         binding: super::super::binding::Binding,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
-        let normalize = binding.settings.normalize;
         check(stop)?;
-        Self::open_pinned(binding.pin(stop)?, normalize, stop)
+        Self::open_pinned(&binding, binding.pin(stop)?, None, stop)
+    }
+
+    /// Only local audition may reuse an in-memory analysis. A fresh
+    /// SHA-256 under the same read-only lease is mandatory even on a hit.
+    /// System codecs and live performance always keep the full scan.
+    #[cfg(windows)]
+    pub fn open_for_preview(
+        binding: super::super::binding::Binding,
+        cached: Option<&VerifiedReport>,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        check(stop)?;
+        let pin = binding.pin(stop)?;
+        let cached = cached.filter(|r| r.matches(&binding) && r.codec != Codec::System);
+        Self::open_pinned(&binding, pin, cached, stop)
     }
 
     /// Selecting a new file, reusing a saved vocal and restoring a path
@@ -281,7 +343,7 @@ impl PreparedVocal {
     ) -> Result<(super::super::binding::Binding, Self), String> {
         let (binding, pin) =
             super::super::binding::Binding::attach_pinned(song, path, settings, stop)?;
-        let reader = Self::open_pinned(pin, settings.normalize, stop)?;
+        let reader = Self::open_pinned(&binding, pin, None, stop)?;
         Ok((binding, reader))
     }
 
@@ -293,7 +355,7 @@ impl PreparedVocal {
         stop: &AtomicBool,
     ) -> Result<(super::super::binding::Binding, Self), String> {
         let (binding, pin) = saved.reuse_pinned(song, settings, stop)?;
-        let reader = Self::open_pinned(pin, settings.normalize, stop)?;
+        let reader = Self::open_pinned(&binding, pin, None, stop)?;
         Ok((binding, reader))
     }
 
@@ -304,41 +366,65 @@ impl PreparedVocal {
         stop: &AtomicBool,
     ) -> Result<(super::super::binding::Binding, Self), String> {
         let (binding, pin) = saved.relocate_pinned(path, stop)?;
-        let reader = Self::open_pinned(pin, binding.settings.normalize, stop)?;
+        let reader = Self::open_pinned(&binding, pin, None, stop)?;
         Ok((binding, reader))
     }
 
     #[cfg(windows)]
     fn open_pinned(
+        binding: &super::super::binding::Binding,
         pin: super::super::binding::PinnedSource,
-        normalize: bool,
+        cached: Option<&VerifiedReport>,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         pin.check_path(stop)?;
-        if pin
-            .path()
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("ogg"))
-        {
-            let (reader, report) = super::ogg::open_pinned(pin, stop)?;
-            return Ok(Self::from_report(reader, report, normalize));
-        }
-        // Prefer validated native WAV at any supported rate. Other
-        // encodings or WAV outside the existing RIFF reader limits use MF.
-        if pin
-            .path()
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
-            && let Ok(wav) = super::WavVocal::open(pin.path(), stop)
-        {
-            let mut result = Self::prepare(wav, normalize, stop)?;
-            pin.check_path(stop)?;
-            result._pin = Some(pin);
-            return Ok(result);
+        let normalize = binding.settings.normalize;
+        let is_ext = |expected| {
+            pin.path()
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case(expected))
+        };
+        let mut result;
+        let codec;
+        if is_ext("ogg") {
+            let report = cached.filter(|r| r.codec == Codec::Vorbis).map(|r| &r.report);
+            let (reader, report) = super::ogg::open_pinned(pin, report, stop)?;
+            result = Self::from_report(reader, report, normalize);
+            codec = Codec::Vorbis;
+        } else if is_ext("wav") {
+            match super::WavVocal::open(pin.path(), stop) {
+                Ok(wav) => {
+                    result = if let Some(cached) = cached.filter(|r| r.codec == Codec::Wav) {
+                        if wav.frames() != cached.report.analysis().frames {
+                            return Err("Длительность WAV изменилась после проверки.".into());
+                        }
+                        Self::from_report(wav, cached.report.clone(), normalize)
+                    } else {
+                        Self::prepare(wav, normalize, stop)?
+                    };
+                    pin.check_path(stop)?;
+                    result._pin = Some(pin);
+                    codec = Codec::Wav;
+                }
+                Err(error) if cached.is_some_and(|r| r.codec == Codec::Wav) => {
+                    return Err(error);
+                }
+                Err(_) => {
+                    check(stop)?;
+                    let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop)?;
+                    result = Self::from_report(reader, report, normalize);
+                    codec = Codec::System;
+                }
+            }
+        } else {
+            check(stop)?;
+            let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop)?;
+            result = Self::from_report(reader, report, normalize);
+            codec = Codec::System;
         }
         check(stop)?;
-        let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop)?;
-        Ok(Self::from_report(reader, report, normalize))
+        result.verified = Some((binding.clone(), codec));
+        Ok(result)
     }
 }
 
@@ -568,6 +654,77 @@ mod tests {
         assert!(PreparedVocal::reuse(&relocated, other, settings, &stop).is_err());
         stop.store(true, Ordering::Release);
         assert!(PreparedVocal::attach(song, moved, settings, &stop).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn cached_native_reports_rehash_source_and_reuse_raw_pcm_only() {
+        use crate::acapella::{
+            binding::{Binding, Settings, SongIdentity},
+            test_fs::TestDir,
+        };
+        use std::fs;
+
+        let root = TestDir::new("cached-report");
+        let stop = AtomicBool::new(false);
+        let song = SongIdentity {
+            id: 1,
+            digest: [1; 32],
+        };
+        let mut wav = Vec::new();
+        pianino_preview::wav::header(&mut wav, 4).unwrap();
+        for value in [1000i16, -1000, 2000, -2000] {
+            wav.extend(value.to_le_bytes());
+        }
+        let ogg = include_bytes!("../../../../../fixtures/p09/stereo-22050.ogg");
+        for (name, bytes, codec) in [
+            ("voice.wav", wav.as_slice(), Codec::Wav),
+            ("voice.ogg", ogg.as_slice(), Codec::Vorbis),
+        ] {
+            let path = root.file(name, bytes);
+            let (mut binding, mut reader) =
+                PreparedVocal::attach(song, path.clone(), Settings::default(), &stop).unwrap();
+            let ticket = reader.verified_report().unwrap();
+            assert_eq!(ticket.codec, codec);
+            let mut expected = [0; 137];
+            reader.read_at(0, &mut expected, &stop).unwrap();
+            drop(reader);
+
+            let mut resumed =
+                PreparedVocal::open_for_preview(binding.clone(), Some(&ticket), &stop).unwrap();
+            assert_eq!(resumed.report(), &ticket.report);
+            let mut pcm = [0; 137];
+            resumed.read_at(0, &mut pcm, &stop).unwrap();
+            assert_eq!(pcm, expected);
+            drop(resumed);
+
+            binding.settings.normalize = true;
+            binding.settings.offset_ms = -10;
+            assert!(ticket.matches(&binding));
+            let mut resumed =
+                PreparedVocal::open_for_preview(binding.clone(), Some(&ticket), &stop).unwrap();
+            resumed.read_at(0, &mut pcm, &stop).unwrap();
+            ticket.report.gain(true).apply(&mut expected);
+            assert_eq!(pcm, expected);
+            drop(resumed);
+
+            let mut other_bytes = bytes.to_vec();
+            let last = other_bytes.len() - 1;
+            other_bytes[last] ^= 1;
+            fs::write(&path, &other_bytes).unwrap();
+            assert!(
+                PreparedVocal::open_for_preview(binding.clone(), Some(&ticket), &stop).is_err()
+            );
+            fs::write(&path, bytes).unwrap();
+            let copy = root.file(&format!("copy-{name}"), bytes);
+            let copy = Binding::attach(song, copy, binding.settings, &stop).unwrap();
+            assert!(!ticket.matches(&copy));
+            assert!(PreparedVocal::open_for_preview(copy, Some(&ticket), &stop).is_ok());
+            stop.store(true, Ordering::Release);
+            assert!(PreparedVocal::open_for_preview(binding, Some(&ticket), &stop).is_err());
+            stop.store(false, Ordering::Release);
+            assert_eq!(fs::read(path).unwrap(), bytes);
+        }
     }
 
     #[test]

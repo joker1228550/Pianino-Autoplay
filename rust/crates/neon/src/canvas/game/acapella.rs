@@ -461,7 +461,7 @@ impl Canvas<'_> {
             0,
         );
         let local = if p.preview_active() && p.preview_status.is_none() {
-            "Подготовка PCM".into()
+            "Проверка файла".into()
         } else if let Some((at, duration)) = p.preview_position() {
             format!("{} / {}", p09_clock(at), p09_clock(duration))
         } else {
