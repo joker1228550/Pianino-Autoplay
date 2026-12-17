@@ -32,7 +32,10 @@ pub struct ScanDisplay {
 impl ScanDisplay {
     pub fn label(self) -> String {
         if self.hashing {
-            return format!("Проверка файла · {}% · Esc — отмена", self.percent.unwrap_or(0));
+            return format!(
+                "Проверка файла · {}% · Esc — отмена",
+                self.percent.unwrap_or(0)
+            );
         }
         let seconds = self.seconds;
         let clock = format!("{:02}:{:02}", seconds / 60, seconds % 60);
@@ -96,7 +99,9 @@ pub(super) struct ScanObserver<'a> {
 
 impl<'a> ScanObserver<'a> {
     pub(super) fn new(progress: Option<&'a ScanProgress>, total: Option<u64>) -> Self {
-        let total = total.filter(|&n| n != 0).map(|n| n.min(MAX_PERFORMANCE_FRAMES));
+        let total = total
+            .filter(|&n| n != 0)
+            .map(|n| n.min(MAX_PERFORMANCE_FRAMES));
         if let Some(progress) = progress {
             progress.publish(0, total);
         }
@@ -109,9 +114,9 @@ impl<'a> ScanObserver<'a> {
 
     fn boundary(at: u64, total: Option<u64>) -> u64 {
         let second = (at / SCAN_RATE + 1) * SCAN_RATE;
-        let percent = total
-            .filter(|&n| at * 100 / n < 99)
-            .map_or(u64::MAX, |n| (at * 100 / n + 1).saturating_mul(n).div_ceil(100));
+        let percent = total.filter(|&n| at * 100 / n < 99).map_or(u64::MAX, |n| {
+            (at * 100 / n + 1).saturating_mul(n).div_ceil(100)
+        });
         second.min(percent)
     }
 
@@ -595,8 +600,13 @@ impl<'a> Preparation<'a> {
         path: std::path::PathBuf,
         settings: super::super::binding::Settings,
     ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
-        let (binding, pin) =
-            super::super::binding::Binding::attach_pinned(song, path, settings, self.stop, self.progress)?;
+        let (binding, pin) = super::super::binding::Binding::attach_pinned(
+            song,
+            path,
+            settings,
+            self.stop,
+            self.progress,
+        )?;
         let reader = PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
         Ok((binding, reader))
     }
@@ -1022,7 +1032,12 @@ mod tests {
 
     #[test]
     fn scan_observer_matches_each_visible_label_without_redundant_writes() {
-        for total in [None, Some(137), Some(600 * SCAN_RATE), Some(MAX_PERFORMANCE_FRAMES)] {
+        for total in [
+            None,
+            Some(137),
+            Some(600 * SCAN_RATE),
+            Some(MAX_PERFORMANCE_FRAMES),
+        ] {
             let progress = ScanProgress::default();
             let oracle = ScanProgress::default();
             let mut observer = ScanObserver::new(Some(&progress), total);
