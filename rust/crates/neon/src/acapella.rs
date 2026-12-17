@@ -9,6 +9,7 @@ pub mod manual_sync;
 pub mod performance;
 pub mod profile;
 pub mod scheduler;
+pub mod session_plan;
 pub mod voice_key;
 
 #[cfg(test)]

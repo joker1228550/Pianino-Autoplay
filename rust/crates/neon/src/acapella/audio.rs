@@ -81,6 +81,10 @@ impl Timeline {
         self.midi_frames
     }
 
+    pub fn vocal_frames(self) -> u64 {
+        self.vocal_frames
+    }
+
     pub fn duration(self) -> u64 {
         self.duration
     }
