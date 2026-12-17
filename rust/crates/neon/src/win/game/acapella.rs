@@ -390,10 +390,10 @@ impl Panel {
         };
         match &self.outputs {
             None => "Сохранённый выход · обновите список".into(),
-            Some(outputs) => outputs
-                .iter()
-                .find(|(key, _)| key == id)
-                .map_or_else(|| "Сохранённый выход недоступен".into(), |(_, label)| label.clone()),
+            Some(outputs) => outputs.iter().find(|(key, _)| key == id).map_or_else(
+                || "Сохранённый выход недоступен".into(),
+                |(_, label)| label.clone(),
+            ),
         }
     }
 
@@ -545,12 +545,22 @@ impl Panel {
             Ok(ResultItem::Outputs(Ok(outputs))) => {
                 let count = outputs.len();
                 let available = |id: &str| outputs.iter().any(|(key, _)| key == id);
-                let missing = self.profile.vocal.as_deref().is_some_and(|id| !available(id))
-                    || self.profile.monitor.as_deref().is_some_and(|id| !available(id));
+                let missing = self
+                    .profile
+                    .vocal
+                    .as_deref()
+                    .is_some_and(|id| !available(id))
+                    || self
+                        .profile
+                        .monitor
+                        .as_deref()
+                        .is_some_and(|id| !available(id));
                 self.outputs = Some(outputs);
                 self.notice(
                     if missing {
-                        format!("Выходов: {count}. Сохранённое устройство недоступно. Выбор сохранён.")
+                        format!(
+                            "Выходов: {count}. Сохранённое устройство недоступно. Выбор сохранён."
+                        )
                     } else {
                         format!("Выходов: {count}. Проверьте основной выход и отдельный монитор.")
                     },
@@ -566,7 +576,10 @@ impl Panel {
     }
 
     fn cycle_output(&mut self, monitor: bool) -> Result<(), String> {
-        let outputs = self.outputs.as_ref().ok_or("Обновите список аудиоустройств.")?;
+        let outputs = self
+            .outputs
+            .as_ref()
+            .ok_or("Обновите список аудиоустройств.")?;
         let current = if monitor {
             &self.profile.monitor
         } else {
@@ -784,7 +797,11 @@ impl Panel {
                 // Discard the previous inventory immediately. Failed or
                 // pending enumeration must not present stale devices as active.
                 self.outputs = None;
-                self.worker(|_| Ok(ResultItem::Outputs(pianino_output::wasapi::Wasapi::active_endpoints())))?;
+                self.worker(|_| {
+                    Ok(ResultItem::Outputs(
+                        pianino_output::wasapi::Wasapi::active_endpoints(),
+                    ))
+                })?;
             }
             VOICE => self.cycle_voice()?,
             INTERACTION => {

@@ -354,9 +354,18 @@ mod tests {
         assert!(route.available(&["headphones".into(), "cable".into()]));
         assert!(!route.available(&["headphones".into()]));
         assert!(!route.available(&["cable".into()]));
-        assert_eq!(route.check_active(&["headphones".into()]), Err("Основной выход недоступен."));
-        assert_eq!(route.check_active(&["cable".into()]), Err("Локальный монитор недоступен."));
-        assert_eq!(route.check_active(&[]), Err("Основной выход и локальный монитор недоступны."));
+        assert_eq!(
+            route.check_active(&["headphones".into()]),
+            Err("Основной выход недоступен.")
+        );
+        assert_eq!(
+            route.check_active(&["cable".into()]),
+            Err("Локальный монитор недоступен.")
+        );
+        assert_eq!(
+            route.check_active(&[]),
+            Err("Основной выход и локальный монитор недоступны.")
+        );
         let primary = Route::new("cable".into(), None).unwrap();
         assert_eq!(primary.check_active(&["cable".into()]), Ok(()));
     }

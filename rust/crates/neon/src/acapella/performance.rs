@@ -923,7 +923,10 @@ mod tests {
 
         fn stop(&mut self) -> Result<(), String> {
             self.fixture.push("audio:stop");
-            assert!(!self.fixture.panic_audio_stop.replace(false), "fixture reset panic");
+            assert!(
+                !self.fixture.panic_audio_stop.replace(false),
+                "fixture reset panic"
+            );
             if self.fixture.fail_audio_stop.get() {
                 return Err("fixture reset failed".into());
             }
@@ -1121,10 +1124,7 @@ mod tests {
         assert_eq!(p.stage(), Stage::CleanupFailed);
         assert!(!p.cleanup_confirmed());
         assert!(!p.voice_held());
-        assert_eq!(
-            &f.events.borrow()[5..],
-            ["audio:stop", "1e:Up", "42:Up"]
-        );
+        assert_eq!(&f.events.borrow()[5..], ["audio:stop", "1e:Up", "42:Up"]);
         p.stop(1).unwrap();
         assert!(p.cleanup_confirmed());
         assert_eq!(f.events.borrow().last().unwrap(), "audio:stop");

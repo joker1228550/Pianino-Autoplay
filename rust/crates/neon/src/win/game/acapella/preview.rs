@@ -221,7 +221,11 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
     });
     // Never hide a failed reset as a normal cancellation.
     let cancelled = c.stop.load(Ordering::Acquire);
-    confirm_cleanup(&c.cleanup_confirmed, || output.stop(), || thread::sleep(Duration::from_millis(250)))?;
+    confirm_cleanup(
+        &c.cleanup_confirmed,
+        || output.stop(),
+        || thread::sleep(Duration::from_millis(250)),
+    )?;
     if cancelled { Ok(()) } else { result }
 }
 
@@ -252,7 +256,11 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
             thread::sleep(INTERVAL);
         }
     });
-    confirm_cleanup(&c.cleanup_confirmed, || output.stop(), || thread::sleep(Duration::from_millis(250)))?;
+    confirm_cleanup(
+        &c.cleanup_confirmed,
+        || output.stop(),
+        || thread::sleep(Duration::from_millis(250)),
+    )?;
     result
 }
 
