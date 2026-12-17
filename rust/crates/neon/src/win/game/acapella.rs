@@ -1390,7 +1390,10 @@ mod control_tests {
         use pianino_output::State;
 
         let rows = vec![("cable".into(), "Virtual cable".into())];
-        assert_eq!(audio_availability(None, None, None, None), ("Не выбран", true));
+        assert_eq!(
+            audio_availability(None, None, None, None),
+            ("Не выбран", true)
+        );
         assert_eq!(
             audio_availability(Some("cable"), None, None, None),
             ("Не проверен", false)
