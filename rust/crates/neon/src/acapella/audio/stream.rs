@@ -170,7 +170,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for Exact
 pub fn open_compressed(
     binding: super::super::binding::Binding,
     stop: &AtomicBool,
-) -> Result<impl VocalRead, String> {
+) -> Result<impl VocalRead + 'static, String> {
     open_compressed_report(binding, stop).map(|(source, _)| source)
 }
 
@@ -178,7 +178,7 @@ pub fn open_compressed(
 pub fn open_compressed_report(
     binding: super::super::binding::Binding,
     stop: &AtomicBool,
-) -> Result<(impl VocalRead, Report), String> {
+) -> Result<(impl VocalRead + 'static, Report), String> {
     let captured = binding.clone();
     let source = ExactStream::prepare(
         move |cancel: &AtomicBool| {

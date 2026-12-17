@@ -2,6 +2,7 @@
 //! the game transport is not started from this view yet.
 use super::*;
 use pianino_neon::acapella::{
+    audio::analysis::{PreparedVocal, Report},
     binding::{Binding, Settings, SongIdentity, Store as Bindings},
     profile::{Profile, Store as Profiles},
     voice_key::PhysicalKey,
@@ -25,6 +26,7 @@ pub const VOICE: usize = 0x92d;
 pub const AUTO_E: usize = 0x92e;
 pub const SAVE_TRACK: usize = 0x92f;
 pub const SAVE_PROFILE: usize = 0x930;
+pub const ANALYZE: usize = 0x931;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -36,6 +38,7 @@ const FOCUS: &[usize] = &[
     OFFSET_DOWN,
     OFFSET_UP,
     NORMALIZE,
+    ANALYZE,
     MODE,
     VOCAL,
     MONITOR,
@@ -48,7 +51,8 @@ const FOCUS: &[usize] = &[
 ];
 
 enum ResultItem {
-    Attachment(Binding),
+    Attachment(Binding, Report),
+    Analysis(Report),
     Outputs(Vec<(String, String)>),
 }
 
@@ -67,6 +71,7 @@ pub struct Panel {
     pub title: String,
     pub profile: Profile,
     pub binding: Option<Binding>,
+    pub report: Option<Report>,
     pub status: String,
     pub error: bool,
     pub focus: usize,
@@ -99,6 +104,7 @@ impl Panel {
             title,
             profile: saved_profile.clone().unwrap_or_default(),
             binding: saved_binding.clone(),
+            report: None,
             status: "Выберите дорожку и сохраните настройки. Игровой запуск ещё не подключён."
                 .into(),
             error: false,
@@ -186,9 +192,14 @@ impl Panel {
             .join()
             .unwrap_or_else(|_| Err("Проверка прервалась.".into()))
         {
-            Ok(ResultItem::Attachment(binding)) => {
+            Ok(ResultItem::Attachment(binding, report)) => {
                 self.binding = Some(binding);
-                self.notice("Дорожка проверена. Сохраните привязку.", false);
+                self.report = Some(report);
+                self.notice("Дорожка декодирована. Сохраните привязку.", false);
+            }
+            Ok(ResultItem::Analysis(report)) => {
+                self.report = Some(report);
+                self.notice("Звуковая волна и длительность рассчитаны по PCM.", false);
             }
             Ok(ResultItem::Outputs(outputs)) => {
                 self.outputs = outputs;
@@ -283,10 +294,22 @@ impl Panel {
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
                 self.worker(move |stop| {
-                    Binding::attach(song, path, settings, stop).map(ResultItem::Attachment)
+                    let binding = Binding::attach(song, path, settings, stop)?;
+                    let reader = PreparedVocal::open(binding.clone(), stop)?;
+                    Ok(ResultItem::Attachment(binding, reader.report().clone()))
                 })?;
             }
-            REMOVE => self.binding = None,
+            ANALYZE => {
+                let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
+                self.worker(move |stop| {
+                    let reader = PreparedVocal::open(binding, stop)?;
+                    Ok(ResultItem::Analysis(reader.report().clone()))
+                })?;
+            }
+            REMOVE => {
+                self.binding = None;
+                self.report = None;
+            }
             ENABLED => {
                 let settings = self.settings()?;
                 settings.enabled = !settings.enabled;

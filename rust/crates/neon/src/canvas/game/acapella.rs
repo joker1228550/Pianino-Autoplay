@@ -4,7 +4,7 @@ use super::*;
 use pianino_neon::acapella::profile::key_label;
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 17] {
+    fn acapella_buttons(&self) -> [Button; 18] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -27,6 +27,7 @@ impl Layout {
             Button(p09::MONITOR, r + 12, 228, inner, 34),
             Button(p09::VOICE, r + 12, 276, half, 34),
             Button(p09::AUTO_E, r + 12 + half + 10, 276, inner - half - 10, 34),
+            Button(p09::ANALYZE, r + 12, 324, 100, 34),
             Button(p09::SAVE_TRACK, l + 12, 372, inner, 34),
             Button(p09::SAVE_PROFILE, r + 12, 372, inner, 34),
             Button(p09::BACK, 34, h - 54, 130, 36),
@@ -93,7 +94,29 @@ impl Canvas<'_> {
             WHITE,
             1,
         );
-        self.label((62 + col, 341, col - 24), &commands, 13, 600, MUTED, 0);
+        self.label((62 + col, 363, col - 24), &commands, 13, 600, MUTED, 0);
+        let wx = 174 + col;
+        let ww = col - 136;
+        self.round(wx, 324, ww, 34, 8, 0x20233e);
+        if let Some(report) = &p.report {
+            let bins = report.bins();
+            let columns = (ww - 12).min(512).max(1) as usize;
+            for i in 0..columns {
+                let lo = i * bins.len() / columns;
+                let hi = ((i + 1) * bins.len()).div_ceil(columns).min(bins.len());
+                let peaks = &bins[lo..hi];
+                let min = peaks.iter().map(|b| b.min).min().unwrap_or(0);
+                let max = peaks.iter().map(|b| b.max).max().unwrap_or(0);
+                let x = wx + 6 + (i as i32 * (ww - 12) / columns as i32);
+                let y = |v: i16| 337 - i32::from(v) * 10 / 32768;
+                let top = y(max);
+                self.bar(x, top, 1, (y(min) - top + 1).max(1), CYAN);
+            }
+            let seconds = report.analysis().frames / u64::from(RATE);
+            self.label((wx + 3, 352, ww - 6), &format!("{:02}:{:02}", seconds / 60, seconds % 60), 11, 600, WHITE, 2);
+        } else {
+            self.label((wx, 341, ww), "Нет анализа", 12, 600, MUTED, 1);
+        }
         for Button(key, x, y, bw, bh) in self.layout.acapella_buttons() {
             let label = match key {
                 p09::ATTACH => track.clone(),
@@ -112,6 +135,7 @@ impl Canvas<'_> {
                     "Нормализация выключена"
                 }
                 .into(),
+                p09::ANALYZE => "Анализ".into(),
                 p09::MODE => p.profile.mode.label().into(),
                 p09::VOCAL => format!("Кабель: {vocal}"),
                 p09::MONITOR => format!("Монитор: {monitor}"),

@@ -212,16 +212,17 @@ impl PreparedVocal {
 
     #[cfg(windows)]
     pub fn open(binding: super::super::binding::Binding, stop: &AtomicBool) -> Result<Self, String> {
-        binding.verify(stop)?;
         let normalize = binding.settings.normalize;
+        check(stop)?;
         // Prefer the checked native WAV reader if it accepts this source.
         // Other encodings/rates must negotiate the existing MF PCM contract.
-        if binding.path().extension().is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
-            && let Ok(wav) = super::WavVocal::open(binding.path(), stop)
-        {
-            let result = Self::prepare(wav, normalize, stop)?;
+        if binding.path().extension().is_some_and(|ext| ext.eq_ignore_ascii_case("wav")) {
             binding.verify(stop)?;
-            return Ok(result);
+            if let Ok(wav) = super::WavVocal::open(binding.path(), stop) {
+                let result = Self::prepare(wav, normalize, stop)?;
+                binding.verify(stop)?;
+                return Ok(result);
+            }
         }
         check(stop)?;
         let (reader, report) = super::stream::open_compressed_report(binding, stop)?;
@@ -237,8 +238,15 @@ impl VocalRead for PreparedVocal {
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
         dst.fill(0);
         check(stop)?;
-        match self.reader.read_at(start, dst, stop) {
-            Ok(n) if n <= dst.len() && !stop.load(Ordering::Acquire) => {
+        if start > self.frames() || dst.len() > BLOCK {
+            return Err("Недопустимый диапазон вокальной дорожки.".into());
+        }
+        let count = (self.frames() - start).min(dst.len() as u64) as usize;
+        if count == 0 {
+            return Ok(0);
+        }
+        match self.reader.read_at(start, &mut dst[..count], stop) {
+            Ok(n) if n == count && !stop.load(Ordering::Acquire) => {
                 self.gain.apply(&mut dst[..n]);
                 Ok(n)
             }
