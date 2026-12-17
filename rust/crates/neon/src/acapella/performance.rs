@@ -7,6 +7,7 @@ use super::{
     audio::{Timeline, VocalRead, output::VocalOutput},
     input::{InputBackend, Ledger, Phase},
     launch::{Config, Effect, Event, Launch, Stage},
+    manual_sync::ManualPlan,
     scheduler::Driver,
     voice_key::PhysicalKey,
 };
@@ -41,6 +42,8 @@ pub trait VocalPort {
     fn status(&self) -> Status;
     fn timeline(&self) -> Timeline;
     fn clock_frame(&self) -> Result<u64, String>;
+    fn set_fence(&mut self, frame: u64) -> Result<(), String>;
+    fn at_fence(&self) -> bool;
     fn quiet_health(&mut self) -> Result<(), String>;
     fn start(&mut self) -> Result<bool, String>;
     fn pause(&mut self) -> Result<(), String>;
@@ -68,6 +71,14 @@ impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
 
     fn clock_frame(&self) -> Result<u64, String> {
         self.primary_position()
+    }
+
+    fn set_fence(&mut self, frame: u64) -> Result<(), String> {
+        VocalOutput::set_fence(self, frame)
+    }
+
+    fn at_fence(&self) -> bool {
+        VocalOutput::at_fence(self)
     }
 
     fn quiet_health(&mut self) -> Result<(), String> {
@@ -110,6 +121,7 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     midi_done: bool,
     driver: Option<Driver>,
     manual_end: Option<u64>,
+    manual_step: Option<ManualPlan>,
     closed: bool,
     cleanup_ok: bool,
     last_frame: u64,
@@ -141,6 +153,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             midi_done: false,
             driver: None,
             manual_end: None,
+            manual_step: None,
             closed: false,
             cleanup_ok: false,
             last_frame: 0,
@@ -155,6 +168,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             || self.launch.stage() != Stage::Idle
             || self.driver.is_some()
             || self.manual_end.is_some()
+            || self.manual_step.is_some()
             || driver.timeline() != self.audio.timeline()
         {
             return Err("План не соответствует подготовленной аудиошкале.".into());
@@ -171,12 +185,41 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             || self.launch.stage() != Stage::Idle
             || self.driver.is_some()
             || self.manual_end.is_some()
+            || self.manual_step.is_some()
         {
             return Err("Нельзя сменить режим текущего выступления.".into());
         }
         let timeline = self.audio.timeline();
         self.manual_end = Some(timeline.midi_start() + timeline.midi_frames());
         Ok(())
+    }
+
+    /// Install the initial chord boundary before any PCM is submitted.
+    pub fn install_manual_synchronized(&mut self, plan: ManualPlan) -> Result<(), String> {
+        if self.closed
+            || self.launch.stage() != Stage::Idle
+            || self.driver.is_some()
+            || self.manual_end.is_some()
+            || self.manual_step.is_some()
+            || plan.timeline() != self.audio.timeline()
+        {
+            return Err("Ручная партия не соответствует подготовленному выступлению.".into());
+        }
+        self.audio.set_fence(plan.fence())?;
+        self.manual_step = Some(plan);
+        Ok(())
+    }
+
+    pub fn waiting_for_chord(&self) -> bool {
+        self.launch.stage() == Stage::Playing && self.manual_step.is_some() && self.audio.at_fence()
+    }
+
+    pub fn manual_progress(&self) -> Option<(usize, usize)> {
+        self.manual_step.as_ref().map(ManualPlan::progress)
+    }
+
+    pub fn manual_chord(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
+        self.manual_step.iter().flat_map(ManualPlan::chord)
     }
 
     pub fn stage(&self) -> Stage {
@@ -312,7 +355,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             Effect::ResumeTransport => {
                 self.audio.quiet_health()?;
                 self.keys.resume(self.session)?;
-                if self.audio.status().state != State::Finished && !self.audio.resume()? {
+                if self.audio.status().state != State::Finished
+                    && !self.audio.at_fence()
+                    && !self.audio.resume()?
+                {
                     return Err(CANCELLED.into());
                 }
                 if let Some(driver) = &mut self.driver {
@@ -376,8 +422,15 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 Err(error) => return self.fail(error),
             };
             self.last_frame = frame;
-            if self.manual_end.is_some_and(|end| frame >= end) {
+            if self.manual_end.is_some_and(|end| frame >= end)
+                || self.manual_step.as_ref().is_some_and(|plan| plan.midi_done(frame))
+            {
                 self.midi_done = true;
+            }
+            if self.audio.at_fence()
+                && let Err(error) = self.audio.quiet_health()
+            {
+                return self.fail(error);
             }
             if let Some(driver) = &mut self.driver {
                 let keys = &mut self.keys;
@@ -440,6 +493,45 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         self.dispatch(effect)
     }
 
+    /// Observed user input only. Never generates keyboard events.
+    pub fn manual_note(
+        &mut self,
+        session: u64,
+        pitch: u8,
+        down: bool,
+        repeated: bool,
+    ) -> Result<(), String> {
+        self.check_session(session)?;
+        if self.manual_step.is_none()
+            || !matches!(self.launch.stage(), Stage::Playing | Stage::Paused)
+        {
+            return Err("Нет активного ручного выступления.".into());
+        }
+        if !self.safe() || !self.keys.voice_held() {
+            return self.fail(UNSAFE.into());
+        }
+        let waiting = self.waiting_for_chord();
+        let plan = self.manual_step.as_mut().expect("checked manual mode");
+        let previous = plan.fence();
+        if plan.observe(waiting, pitch, down, repeated) {
+            let next = plan.fence();
+            // Several distinct musical onsets can round to the same PCM
+            // frame. Stay silent until every such chord is completed.
+            if next == previous {
+                return Ok(());
+            }
+            if let Err(error) = self.audio.set_fence(next) {
+                return self.fail(error);
+            }
+            match self.audio.resume() {
+                Ok(true) => {}
+                Ok(false) => return self.fail(CANCELLED.into()),
+                Err(error) => return self.fail(error),
+            }
+        }
+        Ok(())
+    }
+
     pub fn toggle_pause(&mut self, session: u64) -> Result<(), String> {
         self.check_session(session)?;
         if !matches!(self.launch.stage(), Stage::Playing | Stage::Paused) {
@@ -464,6 +556,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             || self.midi_done
             || self.driver.is_some()
             || self.manual_end.is_some()
+            || self.manual_step.is_some()
         {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
@@ -485,6 +578,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             || self.midi_done
             || self.driver.is_some()
             || self.manual_end.is_some()
+            || self.manual_step.is_some()
         {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
@@ -502,6 +596,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         if self.launch.stage() != Stage::Playing
             || self.driver.is_some()
             || self.manual_end.is_some()
+            || self.manual_step.is_some()
         {
             return Err("Ручное завершение недоступно в этой фазе.".into());
         }
@@ -605,6 +700,7 @@ mod tests {
         state: State,
         frame: u64,
         timeline: Timeline,
+        fence: u64,
     }
 
     impl VocalPort for Audio {
@@ -633,6 +729,23 @@ mod tests {
             Ok(self.frame)
         }
 
+        fn set_fence(&mut self, frame: u64) -> Result<(), String> {
+            if frame > self.timeline.duration()
+                || frame < self.frame
+                || !(self.state == State::Ready || self.at_fence() && frame > self.fence)
+            {
+                return Err("invalid test fence".into());
+            }
+            self.fence = frame;
+            Ok(())
+        }
+
+        fn at_fence(&self) -> bool {
+            self.state == State::Paused
+                && self.fence < self.timeline.duration()
+                && self.frame == self.fence
+        }
+
         fn quiet_health(&mut self) -> Result<(), String> {
             if self.fixture.fail_health.get() {
                 Err("audio disconnected".into())
@@ -643,7 +756,7 @@ mod tests {
 
         fn start(&mut self) -> Result<bool, String> {
             self.fixture.push("audio:start");
-            self.state = State::Playing;
+            self.state = if self.fence == 0 { State::Paused } else { State::Playing };
             Ok(true)
         }
 
@@ -654,6 +767,9 @@ mod tests {
         }
 
         fn resume(&mut self) -> Result<bool, String> {
+            if self.at_fence() {
+                return Err("unreleased test fence".into());
+            }
             self.fixture.push("audio:resume");
             self.state = State::Playing;
             Ok(true)
@@ -661,11 +777,18 @@ mod tests {
 
         fn pump(&mut self) -> Result<bool, String> {
             if self.state == State::Playing {
-                self.frame = self.fixture.requested_frame.get();
-                if self.fixture.finish_audio.get() {
-                    self.frame = self.timeline.duration();
-                    self.state = State::Finished;
-                    return Ok(true);
+                let requested = if self.fixture.finish_audio.get() {
+                    self.timeline.duration()
+                } else {
+                    self.fixture.requested_frame.get()
+                };
+                self.frame = requested.min(self.fence);
+                if self.frame == self.fence {
+                    if self.fence == self.timeline.duration() {
+                        self.state = State::Finished;
+                        return Ok(true);
+                    }
+                    self.state = State::Paused;
                 }
             }
             Ok(false)
@@ -707,6 +830,7 @@ mod tests {
             state: State::Ready,
             frame: 0,
             timeline,
+            fence: timeline.duration(),
         };
         Performance::new(keys, audio, f.clock.clone(), config).unwrap()
     }
@@ -963,6 +1087,47 @@ mod tests {
                 "42:Up"
             ]
         );
+    }
+
+    #[test]
+    fn synchronized_manual_waits_at_exact_fence_and_never_injects_notes() {
+        use crate::keys::Mapping;
+        let project =
+            pianino_midi::Project::open(include_bytes!("../../../fixtures/t10-chords.mid"))
+                .unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 44_100, 0).unwrap();
+        let f = Fixture::new();
+        let mut p = make_with_timeline(&f, true, timeline);
+        p.install_manual_synchronized(
+            ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap(),
+        )
+        .unwrap();
+        start_planned(&mut p, &f);
+        assert!(p.waiting_for_chord());
+        assert_eq!(p.manual_progress(), Some((0, 3)));
+        assert!(p.music_down(1, A).is_err());
+        assert!(p.midi_finished(1).is_err());
+        assert!(p.manual_note(2, 60, true, false).is_err());
+        p.manual_note(1, 60, true, false).unwrap();
+        p.manual_note(1, 61, true, false).unwrap();
+        p.toggle_pause(1).unwrap();
+        p.manual_note(1, 64, true, false).unwrap();
+        p.toggle_pause(1).unwrap();
+        assert!(p.waiting_for_chord());
+        p.manual_note(1, 64, true, true).unwrap();
+        assert_eq!(p.manual_progress(), Some((0, 3)));
+        p.manual_note(1, 64, false, false).unwrap();
+        p.manual_note(1, 64, true, false).unwrap();
+        assert_eq!(p.manual_progress(), Some((1, 3)));
+        assert!(!p.waiting_for_chord());
+        f.requested_frame.set(timeline.duration());
+        p.poll().unwrap();
+        assert!(p.waiting_for_chord());
+        assert_eq!(p.frame(), 22_050);
+        assert!(f.events.borrow().iter().all(|e| !e.starts_with("1e:")));
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
     }
 
     #[test]
