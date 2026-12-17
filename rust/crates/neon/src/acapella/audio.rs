@@ -1,6 +1,7 @@
 //! P09 audio primitives: explicit endpoint identity, a shared frame timeline
 //! and a bounded native-rate WAV reader. No external audio player or decoder.
-//! MP3/FLAC/OGG and native-rate conversion remain separate implementation work.
+//! Windows compressed decoding is exposed separately; shared seek, duration
+//! preflight and runtime wiring remain implementation work.
 
 use pianino_preview::RATE;
 use pianino_recognition::audio::SourceWav;
@@ -8,6 +9,9 @@ use std::{
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
 };
+
+#[cfg(windows)]
+pub use pianino_output::wasapi::media::MediaReader;
 
 const BLOCK: usize = 4096;
 

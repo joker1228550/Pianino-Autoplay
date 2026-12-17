@@ -9,6 +9,7 @@
 //! https://learn.microsoft.com/windows/win32/coreaudio/audclnt-streamflags-xxx-constants
 
 pub mod capture;
+pub mod media;
 
 use super::{DeviceClock, Sink};
 use std::ffi::c_void;

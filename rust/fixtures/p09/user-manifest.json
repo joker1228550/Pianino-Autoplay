@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "source": "user-supplied local test materials",
+  "files": [
+    {
+      "source_name": "Muse - Butterflies and Hurricanes(1).mid",
+      "target": "rust/fixtures/p09/user/muse-butterflies.mid",
+      "bytes": 39910,
+      "sha256": "2511ae1dd59626c55ba9847aabf310993cc8545c965228cf8c7c9b46a3b8cae5"
+    },
+    {
+      "source_name": "Muse - Butterflies and Hurricanes Vocals Only.mp3",
+      "target": "rust/fixtures/p09/user/muse-butterflies-vocals.mp3",
+      "bytes": 12366143,
+      "sha256": "1a34b9376def03847e758e8b8ff70d9ddfd4e6841e86ade10b0bd8b493075999"
+    }
+  ]
+}
