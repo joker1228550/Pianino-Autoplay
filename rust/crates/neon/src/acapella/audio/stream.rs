@@ -3,7 +3,10 @@
 //! a fresh decoder and a bounded forward discard; no approximate timestamp
 //! seeks or full-song PCM cache.
 
-use super::{BLOCK, VocalRead, analysis::{Accumulator, Report}};
+use super::{
+    BLOCK, VocalRead,
+    analysis::{Accumulator, Report},
+};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const CANCELLED: &str = "Декодирование вокала отменено.";

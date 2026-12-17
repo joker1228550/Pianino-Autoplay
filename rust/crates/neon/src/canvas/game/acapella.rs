@@ -100,7 +100,7 @@ impl Canvas<'_> {
         self.round(wx, 324, ww, 34, 8, 0x20233e);
         if let Some(report) = &p.report {
             let bins = report.bins();
-            let columns = (ww - 12).min(512).max(1) as usize;
+            let columns = (ww - 12).clamp(1, 512) as usize;
             for i in 0..columns {
                 let lo = i * bins.len() / columns;
                 let hi = ((i + 1) * bins.len()).div_ceil(columns).min(bins.len());
@@ -113,7 +113,14 @@ impl Canvas<'_> {
                 self.bar(x, top, 1, (y(min) - top + 1).max(1), CYAN);
             }
             let seconds = report.analysis().frames / u64::from(RATE);
-            self.label((wx + 3, 352, ww - 6), &format!("{:02}:{:02}", seconds / 60, seconds % 60), 11, 600, WHITE, 2);
+            self.label(
+                (wx + 3, 352, ww - 6),
+                &format!("{:02}:{:02}", seconds / 60, seconds % 60),
+                11,
+                600,
+                WHITE,
+                2,
+            );
         } else {
             self.label((wx, 341, ww), "Нет анализа", 12, 600, MUTED, 1);
         }

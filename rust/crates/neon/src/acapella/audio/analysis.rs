@@ -52,13 +52,19 @@ impl Report {
 
     pub fn gain(&self, enabled: bool) -> Gain {
         if !enabled || self.analysis.peak == 0 {
-            return Gain { factor: 1.0, normalized: false };
+            return Gain {
+                factor: 1.0,
+                normalized: false,
+            };
         }
         let rms = self.rms();
         let factor = (TARGET_RMS / rms)
             .min(f64::from(CEILING) / f64::from(self.analysis.peak))
             .min(MAX_BOOST);
-        Gain { factor, normalized: true }
+        Gain {
+            factor,
+            normalized: true,
+        }
     }
 }
 
@@ -96,7 +102,11 @@ impl Default for Accumulator {
     fn default() -> Self {
         Self {
             report: Report {
-                analysis: Analysis { frames: 0, peak: 0, square_sum: 0 },
+                analysis: Analysis {
+                    frames: 0,
+                    peak: 0,
+                    square_sum: 0,
+                },
                 frames_per_bin: 1,
                 bins: Vec::with_capacity(MAX_BINS),
             },
@@ -107,25 +117,35 @@ impl Default for Accumulator {
 
 impl Accumulator {
     pub(super) fn push(&mut self, pcm: &[i16]) -> Result<(), String> {
-        self.report.analysis.frames = self.report.analysis.frames
+        self.report.analysis.frames = self
+            .report
+            .analysis
+            .frames
             .checked_add(pcm.len() as u64)
             .ok_or("Переполнение длительности вокала.")?;
         for &sample in pcm {
             let magnitude = sample.unsigned_abs();
             self.report.analysis.peak = self.report.analysis.peak.max(magnitude);
             self.report.analysis.square_sum += u128::from(magnitude) * u128::from(magnitude);
-            let peak = Peak { min: sample, max: sample };
+            let peak = Peak {
+                min: sample,
+                max: sample,
+            };
             if self.report.bins.is_empty() || self.used == self.report.frames_per_bin {
                 if self.report.bins.len() == MAX_BINS {
                     // All bins are full here. Merge adjacent pairs in
                     // place and reuse their allocation. Every old extreme
                     // remains represented in the coarser waveform.
                     for i in 0..MAX_BINS / 2 {
-                        self.report.bins[i] = self.report.bins[i * 2].merge(self.report.bins[i * 2 + 1]);
+                        self.report.bins[i] =
+                            self.report.bins[i * 2].merge(self.report.bins[i * 2 + 1]);
                     }
                     self.report.bins.truncate(MAX_BINS / 2);
-                    self.report.frames_per_bin = self.report.frames_per_bin
-                        .checked_mul(2).ok_or("Переполнение масштаба звуковой волны.")?;
+                    self.report.frames_per_bin = self
+                        .report
+                        .frames_per_bin
+                        .checked_mul(2)
+                        .ok_or("Переполнение масштаба звуковой волны.")?;
                 }
                 self.report.bins.push(peak);
                 self.used = 1;
@@ -156,7 +176,10 @@ fn check(stop: &AtomicBool) -> Result<(), String> {
 
 /// For native range-readable PCM, use the existing reader without a
 /// second copy, temporary WAV, or independent sample-rate conversion.
-pub fn analyze_vocal<R: VocalRead + ?Sized>(reader: &mut R, stop: &AtomicBool) -> Result<Report, String> {
+pub fn analyze_vocal<R: VocalRead + ?Sized>(
+    reader: &mut R,
+    stop: &AtomicBool,
+) -> Result<Report, String> {
     let mut pcm = [0; BLOCK];
     let mut acc = Accumulator::default();
     let mut at = 0;
@@ -211,12 +234,19 @@ impl PreparedVocal {
     }
 
     #[cfg(windows)]
-    pub fn open(binding: super::super::binding::Binding, stop: &AtomicBool) -> Result<Self, String> {
+    pub fn open(
+        binding: super::super::binding::Binding,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         let normalize = binding.settings.normalize;
         check(stop)?;
         // Prefer the checked native WAV reader if it accepts this source.
         // Other encodings/rates must negotiate the existing MF PCM contract.
-        if binding.path().extension().is_some_and(|ext| ext.eq_ignore_ascii_case("wav")) {
+        if binding
+            .path()
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
+        {
             binding.verify(stop)?;
             if let Ok(wav) = super::WavVocal::open(binding.path(), stop) {
                 let result = Self::prepare(wav, normalize, stop)?;
@@ -272,7 +302,12 @@ mod tests {
             self.0.len() as u64
         }
 
-        fn read_at(&mut self, start: u64, dst: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+        fn read_at(
+            &mut self,
+            start: u64,
+            dst: &mut [i16],
+            _: &AtomicBool,
+        ) -> Result<usize, String> {
             let start = usize::try_from(start).map_err(|_| "range")?;
             let tail = self.0.get(start..).ok_or("range")?;
             let n = tail.len().min(dst.len());
