@@ -13,6 +13,7 @@ use std::{
 #[cfg(windows)]
 pub use pianino_output::wasapi::media::MediaReader;
 
+pub mod output;
 pub mod stream;
 
 const BLOCK: usize = 4096;

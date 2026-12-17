@@ -1,0 +1,593 @@
+//! B05: isolated, worker-owned vocal render route. Reuses the existing
+//! bounded output engine; never opens a default endpoint or emits game keys.
+//! The session coordinator will explicitly authorize start after seating.
+
+use super::{Timeline, VocalRead, render_vocal_at};
+use pianino_output::{DeviceClock, Engine, Sink, Source, StartGate, State, Status};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+const PREFILL: usize = 2048;
+const CANCELLED: &str = "Сессия вокала отменена.";
+
+/// Both endpoints receive exactly the same bounded PCM blocks. Use the
+/// maximum queued count and minimum capacity to avoid overrunning either.
+/// The published cursor is conservative (both endpoints have consumed it);
+/// it is not a measured acoustic latency or a final MIDI clock contract.
+struct RoutedSink<S: Sink> {
+    vocal: S,
+    monitor: Option<S>,
+}
+
+impl<S: Sink> RoutedSink<S> {
+    fn new(vocal: S, monitor: Option<S>) -> Self {
+        Self { vocal, monitor }
+    }
+
+    fn padding_for(sink: &S) -> Result<usize, String> {
+        let queued = sink.padding()?;
+        if queued > sink.capacity() {
+            return Err("Некорректное заполнение аудиоустройства.".into());
+        }
+        Ok(queued)
+    }
+}
+
+impl<S: Sink> Sink for RoutedSink<S> {
+    fn capacity(&self) -> usize {
+        self.monitor
+            .as_ref()
+            .map_or(self.vocal.capacity(), |m| m.capacity().min(self.vocal.capacity()))
+    }
+
+    fn padding(&self) -> Result<usize, String> {
+        let vocal = Self::padding_for(&self.vocal)?;
+        let monitor = self.monitor.as_ref().map(Self::padding_for).transpose()?;
+        Ok(vocal.max(monitor.unwrap_or(0)))
+    }
+
+    fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
+        // Preflight both before a potentially partial external operation.
+        if self.capacity().saturating_sub(self.padding()?) < pcm.len() {
+            return Err("Недостаточно места в аудиобуфере вокала.".into());
+        }
+        self.vocal.submit(pcm)?;
+        if let Some(monitor) = &mut self.monitor {
+            monitor.submit(pcm)?;
+        }
+        // If either write fails, Engine resets BOTH endpoints. Never retry
+        // a partially accepted block or redirect it to another device.
+        Ok(())
+    }
+
+    fn start(&mut self) -> Result<(), String> {
+        self.vocal.start()?;
+        if let Some(monitor) = &mut self.monitor {
+            monitor.start()?;
+        }
+        Ok(())
+    }
+
+    fn pause(&mut self) -> Result<(), String> {
+        let vocal = self.vocal.pause();
+        let monitor = self.monitor.as_mut().map(Sink::pause).transpose();
+        vocal.and(monitor.map(|_| ()))
+    }
+
+    fn reset(&mut self) -> Result<(), String> {
+        // Always attempt both even if the first endpoint disconnected.
+        let vocal = self.vocal.reset();
+        let monitor = self.monitor.as_mut().map(Sink::reset).transpose();
+        vocal.and(monitor.map(|_| ()))
+    }
+
+    fn clock(&self) -> Result<Option<DeviceClock>, String> {
+        self.vocal.clock()
+    }
+}
+
+struct VocalSource<R> {
+    reader: R,
+    timeline: Timeline,
+    position: u64,
+    cancel: Arc<AtomicBool>,
+    prefill: [i16; PREFILL],
+    prefill_len: usize,
+}
+
+impl<R: VocalRead> VocalSource<R> {
+    fn prepare(
+        mut reader: R,
+        timeline: Timeline,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<Self, String> {
+        let mut prefill = [0; PREFILL];
+        let prefill_len = render_vocal_at(&mut reader, timeline, 0, &mut prefill, &cancel)?;
+        if prefill_len == 0 {
+            return Err("Пустая шкала выступления.".into());
+        }
+        Ok(Self {
+            reader,
+            timeline,
+            position: 0,
+            cancel,
+            prefill,
+            prefill_len,
+        })
+    }
+
+    fn render(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        dst.fill(0);
+        if self.cancel.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        let cached = self
+            .prefill_len
+            .saturating_sub(self.position.min(self.prefill_len as u64) as usize)
+            .min(dst.len());
+        if cached != 0 {
+            let start = self.position as usize;
+            dst[..cached].copy_from_slice(&self.prefill[start..start + cached]);
+        }
+        let rest = if cached < dst.len() {
+            match render_vocal_at(
+                &mut self.reader,
+                self.timeline,
+                self.position + cached as u64,
+                &mut dst[cached..],
+                &self.cancel,
+            ) {
+                Ok(n) => n,
+                Err(error) => {
+                    dst.fill(0);
+                    return Err(error);
+                }
+            }
+        } else {
+            0
+        };
+        if self.cancel.load(Ordering::Acquire) {
+            dst.fill(0);
+            return Err(CANCELLED.into());
+        }
+        let n = cached + rest;
+        self.position += n as u64;
+        Ok(n)
+    }
+}
+
+impl<R: VocalRead> Source for VocalSource<R> {
+    fn duration(&self) -> u64 {
+        self.timeline.duration()
+    }
+
+    fn begin(&mut self) {}
+
+    fn rewind(&mut self) {
+        self.position = 0;
+    }
+
+    fn fill(&mut self, dst: &mut [i16]) -> usize {
+        self.render(dst).unwrap_or(0)
+    }
+
+    fn try_fill(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        self.render(dst)
+    }
+}
+
+/// Own one audio session on its dedicated worker. A stale generation is
+/// never reused; a new performance constructs a new VocalOutput. The
+/// controller cancels the gate before issuing Stop and releases its keys
+/// only via its independent ownership path.
+pub struct VocalOutput<R: VocalRead, S: Sink> {
+    engine: Engine<VocalSource<R>, RoutedSink<S>>,
+    gate: Arc<StartGate>,
+    session: u64,
+    cancel: Arc<AtomicBool>,
+}
+
+impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
+    pub fn prepare(
+        reader: R,
+        timeline: Timeline,
+        vocal: S,
+        monitor: Option<S>,
+        gate: Arc<StartGate>,
+        session: u64,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<Self, String> {
+        if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        let source = VocalSource::prepare(reader, timeline, Arc::clone(&cancel))?;
+        let engine = Engine::new(source, RoutedSink::new(vocal, monitor))?;
+        if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        Ok(Self {
+            engine,
+            gate,
+            session,
+            cancel,
+        })
+    }
+
+    pub fn status(&self) -> Status {
+        self.engine.status()
+    }
+
+    pub fn set_volume(&mut self, percent: u8) -> Result<(), String> {
+        self.engine.set_volume(percent)
+    }
+
+    fn live(&self) -> bool {
+        self.gate.is_current(self.session) && !self.cancel.load(Ordering::Acquire)
+    }
+
+    fn play(&mut self, expected: State) -> Result<bool, String> {
+        if !self.live() {
+            self.stop()?;
+            return Ok(false);
+        }
+        if self.status().state != expected {
+            return Err("Команда не соответствует состоянию вокала.".into());
+        }
+        let result =
+            self.engine
+                .play_cancellable(&self.gate, self.session, &self.cancel);
+        if !self.live() {
+            self.stop()?;
+            return Ok(false);
+        }
+        result
+    }
+
+    /// Preparation decodes into a private bounded buffer, never submits PCM.
+    /// Only the coordinator's explicit StartTransport calls this method.
+    pub fn start(&mut self) -> Result<bool, String> {
+        self.play(State::Ready)
+    }
+
+    pub fn pause(&mut self) -> Result<(), String> {
+        if !self.live() {
+            return self.stop();
+        }
+        self.engine.pause()?;
+        if !self.live() {
+            self.stop()?;
+        }
+        Ok(())
+    }
+
+    pub fn resume(&mut self) -> Result<bool, String> {
+        self.play(State::Paused)
+    }
+
+    /// Completion is reported once, after all queued audio is drained.
+    pub fn pump(&mut self) -> Result<bool, String> {
+        if !self.live() {
+            self.stop()?;
+            return Ok(false);
+        }
+        let result =
+            self.engine
+                .pump_cancellable(&self.gate, self.session, &self.cancel);
+        if !self.live() {
+            self.stop()?;
+            return Ok(false);
+        }
+        result
+    }
+
+    pub fn stop(&mut self) -> Result<(), String> {
+        self.cancel.store(true, Ordering::Release);
+        self.engine.stop()
+    }
+}
+
+impl<R: VocalRead, S: Sink> Drop for VocalOutput<R, S> {
+    fn drop(&mut self) {
+        // Also retry a previously failed reset; the coordinator must keep
+        // its cleanup error visible if the device cannot acknowledge it.
+        let _ = self.stop();
+    }
+}
+
+#[cfg(windows)]
+impl<R: VocalRead> VocalOutput<R, pianino_output::wasapi::Wasapi> {
+    /// Run on the existing audio worker. Exact IDs only, including on a
+    /// failed open; do not use the system default or open a speaker fallback.
+    pub fn open_windows(
+        reader: R,
+        timeline: Timeline,
+        route: &super::Route,
+        gate: Arc<StartGate>,
+        session: u64,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<Self, String> {
+        if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        let vocal = route.open_vocal()?;
+        let monitor = route.open_monitor()?;
+        Self::prepare(reader, timeline, vocal, monitor, gate, session, cancel)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{cell::RefCell, rc::Rc};
+
+    #[derive(Default)]
+    struct Device {
+        queue: usize,
+        accepted: Vec<i16>,
+        running: bool,
+        starts: usize,
+        resets: usize,
+        fail_submit: bool,
+        fail_reset: bool,
+        fail_start: bool,
+    }
+
+    #[derive(Clone)]
+    struct TestSink(Rc<RefCell<Device>>);
+
+    impl TestSink {
+        fn new() -> Self {
+            Self(Rc::new(RefCell::new(Device::default())))
+        }
+
+        fn drain(&self) {
+            let mut d = self.0.borrow_mut();
+            if d.running {
+                d.queue = 0;
+            }
+        }
+    }
+
+    impl Sink for TestSink {
+        fn capacity(&self) -> usize {
+            256
+        }
+
+        fn padding(&self) -> Result<usize, String> {
+            Ok(self.0.borrow().queue)
+        }
+
+        fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
+            let mut d = self.0.borrow_mut();
+            if d.fail_submit {
+                return Err("fixture device disappeared".into());
+            }
+            assert!(d.queue + pcm.len() <= 256);
+            d.queue += pcm.len();
+            d.accepted.extend(pcm);
+            Ok(())
+        }
+
+        fn start(&mut self) -> Result<(), String> {
+            let mut d = self.0.borrow_mut();
+            if d.fail_start {
+                return Err("fixture start failed".into());
+            }
+            d.running = true;
+            d.starts += 1;
+            Ok(())
+        }
+
+        fn pause(&mut self) -> Result<(), String> {
+            self.0.borrow_mut().running = false;
+            Ok(())
+        }
+
+        fn reset(&mut self) -> Result<(), String> {
+            let mut d = self.0.borrow_mut();
+            d.resets += 1;
+            if d.fail_reset {
+                return Err("fixture reset failed".into());
+            }
+            d.queue = 0;
+            d.running = false;
+            Ok(())
+        }
+    }
+
+    struct Reader {
+        frames: u64,
+        cancel_at: Option<u64>,
+        fail_at: Option<u64>,
+        flag: Arc<AtomicBool>,
+    }
+
+    impl VocalRead for Reader {
+        fn frames(&self) -> u64 {
+            self.frames
+        }
+
+        fn read_at(
+            &mut self,
+            start: u64,
+            dst: &mut [i16],
+            _: &AtomicBool,
+        ) -> Result<usize, String> {
+            if self.cancel_at.is_some_and(|p| start >= p) {
+                self.flag.store(true, Ordering::Release);
+            }
+            if self.fail_at.is_some_and(|p| start >= p) {
+                return Err("fixture decoder error".into());
+            }
+            assert!(start + dst.len() as u64 <= self.frames);
+            for (i, sample) in dst.iter_mut().enumerate() {
+                *sample = ((start + i as u64) % 30_000 + 1) as i16;
+            }
+            Ok(dst.len())
+        }
+    }
+
+    fn prepare(
+        primary: &TestSink,
+        monitor: Option<&TestSink>,
+        cancel_at: Option<u64>,
+        fail_at: Option<u64>,
+    ) -> (VocalOutput<Reader, TestSink>, Arc<StartGate>, Arc<AtomicBool>) {
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let flag = Arc::new(AtomicBool::new(false));
+        let reader = Reader {
+            frames: 3000,
+            cancel_at,
+            fail_at,
+            flag: Arc::clone(&flag),
+        };
+        let timeline = Timeline::new(3000, 3000, 0).unwrap();
+        let output = VocalOutput::prepare(
+            reader,
+            timeline,
+            primary.clone(),
+            monitor.cloned(),
+            Arc::clone(&gate),
+            session,
+            Arc::clone(&flag),
+        )
+        .unwrap();
+        (output, gate, flag)
+    }
+
+    #[test]
+    fn prefill_is_private_pause_preserves_queue_and_both_routes_drain_once() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+        assert_eq!(output.status().state, State::Ready);
+        assert!(primary.0.borrow().accepted.is_empty());
+        assert!(monitor.0.borrow().accepted.is_empty());
+        assert!(output.start().unwrap());
+        assert_eq!(primary.0.borrow().queue, 256);
+        assert!(output.start().is_err());
+        output.pause().unwrap();
+        assert_eq!(output.status().state, State::Paused);
+        primary.drain();
+        monitor.drain();
+        assert!(!output.pump().unwrap());
+        assert_eq!(primary.0.borrow().queue, 256);
+        assert!(output.resume().unwrap());
+        assert_eq!(primary.0.borrow().accepted.len(), 256);
+        for _ in 0..20 {
+            primary.drain();
+            monitor.drain();
+            if output.pump().unwrap() {
+                break;
+            }
+        }
+        assert_eq!(output.status().state, State::Finished);
+        assert_eq!(output.status().position, 3000);
+        assert!(!output.pump().unwrap());
+        let expected: Vec<i16> = (1..=3000).collect();
+        assert_eq!(primary.0.borrow().accepted, expected);
+        assert_eq!(monitor.0.borrow().accepted, expected);
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert_eq!(monitor.0.borrow().queue, 0);
+    }
+
+    #[test]
+    fn slower_monitor_bounds_queue_without_skipping_or_overwriting_pcm() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+        output.start().unwrap();
+        primary.drain();
+        assert!(!output.pump().unwrap());
+        assert_eq!(output.status().position, 0);
+        assert_eq!(primary.0.borrow().accepted.len(), 256);
+        monitor.drain();
+        assert!(!output.pump().unwrap());
+        assert_eq!(output.status().position, 256);
+        assert_eq!(primary.0.borrow().accepted.len(), 512);
+        assert_eq!(monitor.0.borrow().accepted.len(), 512);
+    }
+
+    #[test]
+    fn stale_generation_cannot_submit_or_start_and_stop_is_session_local() {
+        let primary = TestSink::new();
+        let (mut output, gate, flag) = prepare(&primary, None, None, None);
+        let new = gate.request();
+        assert!(!output.start().unwrap());
+        assert_eq!(primary.0.borrow().starts, 0);
+        assert!(primary.0.borrow().accepted.is_empty());
+        assert!(flag.load(Ordering::Acquire));
+        assert!(gate.is_current(new));
+    }
+
+    #[test]
+    fn cancellation_after_prefill_never_submits_newly_decoded_samples() {
+        let primary = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, None, Some(PREFILL as u64), None);
+        output.start().unwrap();
+        for _ in 0..12 {
+            primary.drain();
+            assert!(!output.pump().unwrap());
+        }
+        assert_eq!(primary.0.borrow().accepted.len(), PREFILL);
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert!(!primary.0.borrow().running);
+    }
+
+    #[test]
+    fn decoder_error_propagates_and_clears_both_outputs() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, Some(PREFILL as u64));
+        output.start().unwrap();
+        let mut observed = None;
+        for _ in 0..12 {
+            primary.drain();
+            monitor.drain();
+            if let Err(error) = output.pump() {
+                observed = Some(error);
+                break;
+            }
+        }
+        assert_eq!(observed.as_deref(), Some("fixture decoder error"));
+        assert_eq!(output.status().state, State::Failed);
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert_eq!(monitor.0.borrow().queue, 0);
+        assert!(output.resume().is_err());
+    }
+
+    #[test]
+    fn partial_route_write_and_failed_start_reset_both_devices() {
+        for start in [false, true] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+            monitor.0.borrow_mut().fail_start = start;
+            monitor.0.borrow_mut().fail_submit = !start;
+            assert!(output.start().is_err());
+            assert_eq!(output.status().state, State::Failed);
+            assert_eq!(primary.0.borrow().queue, 0);
+            assert_eq!(monitor.0.borrow().queue, 0);
+            assert!(!primary.0.borrow().running);
+        }
+    }
+
+    #[test]
+    fn disconnect_does_not_skip_monitor_cleanup_or_enable_restart() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+        output.start().unwrap();
+        primary.0.borrow_mut().fail_reset = true;
+        assert!(output.stop().is_err());
+        assert_eq!(monitor.0.borrow().queue, 0);
+        assert!(!monitor.0.borrow().running);
+        primary.0.borrow_mut().fail_reset = false;
+        assert!(!output.start().unwrap());
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert!(!primary.0.borrow().running);
+    }
+}

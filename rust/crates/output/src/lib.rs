@@ -2,7 +2,7 @@
 //! padding count is a queue estimate, not an acoustic latency measurement.
 
 use pianino_preview::{Preview, RATE};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 pub mod loopback;
@@ -140,6 +140,12 @@ pub trait Source {
     fn begin(&mut self);
     fn rewind(&mut self);
     fn fill(&mut self, dst: &mut [i16]) -> usize;
+
+    /// File-backed sources can report a decoder or cancellation error
+    /// without losing its cause. Existing in-memory previews are unchanged.
+    fn try_fill(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        Ok(self.fill(dst))
+    }
 }
 
 impl Source for Preview<'_> {
@@ -289,7 +295,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
         while room != 0 && self.submitted < self.status.duration && allowed() {
             let remaining = self.status.duration - self.submitted;
             let count = (room.min(CHUNK) as u64).min(remaining) as usize;
-            if self.source.fill(&mut self.samples[..count]) != count {
+            if self.source.try_fill(&mut self.samples[..count])? != count {
                 return Err("source stopped before the declared end".into());
             }
             self.scale(count);
@@ -314,6 +320,17 @@ impl<R: Source, S: Sink> Engine<R, S> {
     /// priming. A late open must not start after its command was cancelled.
     pub fn play_guarded(&mut self, gate: &StartGate, id: u64) -> Result<bool, String> {
         self.start_if(|| gate.is_current(id))
+    }
+
+    /// Both the session generation and the independent worker cancellation
+    /// must remain live, including after rendering and before device start.
+    pub fn play_cancellable(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+    ) -> Result<bool, String> {
+        self.start_if(|| gate.is_current(id) && !cancel.load(Ordering::Acquire))
     }
 
     fn start_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
@@ -399,6 +416,15 @@ impl<R: Source, S: Sink> Engine<R, S> {
     /// A stale worker cannot report a natural end or queue a new chunk.
     pub fn pump_guarded(&mut self, gate: &StartGate, id: u64) -> Result<bool, String> {
         self.pump_if(|| gate.is_current(id))
+    }
+
+    pub fn pump_cancellable(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+    ) -> Result<bool, String> {
+        self.pump_if(|| gate.is_current(id) && !cancel.load(Ordering::Acquire))
     }
 
     fn pump_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
