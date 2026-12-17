@@ -7,11 +7,13 @@ use std::{
     fs::{self, File},
     io::{self, Read, Write},
     path::{Path, PathBuf},
-    sync::atomic::AtomicBool,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 const MAGIC: &[u8; 8] = b"PNVOCAL1";
 const MAX_PATH: usize = 32 * 1024;
+const MAX_CATALOG_FILES: usize = 4096;
+const MAX_CATALOG_TRACKS: usize = 256;
 const MAX_RECORD: usize = 8 + 8 + 32 + 8 + 32 + 1 + 8 + 1 + 4 + MAX_PATH + 32;
 const BAD: &str = "Повреждена привязка вокальной дорожки.";
 const IO: &str = "Не удалось сохранить или прочитать привязку вокала.";
@@ -179,6 +181,26 @@ impl Binding {
         Ok(())
     }
 
+    /// Reuse only the verified audio identity; never import another
+    /// composition's enable flag, offset, volume, or normalization.
+    pub fn reuse_for(
+        &self,
+        song: SongIdentity,
+        settings: Settings,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        if song.id == 0 || settings.volume > 100 {
+            return Err(BAD.into());
+        }
+        self.verify(stop)?;
+        Ok(Self {
+            song,
+            path: self.path.clone(),
+            fingerprint: self.fingerprint,
+            settings,
+        })
+    }
+
     /// A moved file must have the same digest; replacing content is explicit.
     pub fn relocate(&mut self, path: PathBuf, stop: &AtomicBool) -> Result<(), String> {
         if fingerprint(&path, stop)? != self.fingerprint {
@@ -264,6 +286,31 @@ impl Binding {
     }
 }
 
+#[derive(Default)]
+pub struct Catalog {
+    pub tracks: Vec<Binding>,
+    pub skipped: usize,
+    pub truncated: bool,
+}
+
+fn record_identity(path: &Path) -> Option<SongIdentity> {
+    if path.extension()?.to_str()? != "pnv" {
+        return None;
+    }
+    let (id, digest) = path.file_stem()?.to_str()?.split_once('-')?;
+    if id.len() != 16 || digest.len() != 64
+        || !id.bytes().chain(digest.bytes()).all(|b| b.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    let id = u64::from_str_radix(id, 16).ok()?;
+    let mut bytes = [0; 32];
+    for (i, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&digest[i * 2..i * 2 + 2], 16).ok()?;
+    }
+    Some(SongIdentity { id, digest: bytes })
+}
+
 pub struct Store {
     root: PathBuf,
 }
@@ -300,6 +347,67 @@ impl Store {
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(_) => Err(IO),
         }
+    }
+
+    /// Read only bounded metadata records; never decode or open audio
+    /// while listing the saved vocal library. Selection is verified
+    /// separately by reuse_for. Invalid records are not rewritten.
+    pub fn catalog(&self, stop: &AtomicBool) -> Result<Catalog, &'static str> {
+        if !self.root.is_absolute() {
+            return Err(BAD);
+        }
+        let mut catalog = Catalog::default();
+        let entries = match fs::read_dir(&self.root) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(catalog),
+            Err(_) => return Err(IO),
+        };
+        let mut records = Vec::new();
+        for (i, entry) in entries.enumerate() {
+            if stop.load(Ordering::Acquire) {
+                return Err("Чтение библиотеки вокала отменено.");
+            }
+            if i >= MAX_CATALOG_FILES {
+                catalog.truncated = true;
+                break;
+            }
+            let Ok(entry) = entry else {
+                catalog.skipped += 1;
+                continue;
+            };
+            let path = entry.path();
+            if path.extension().and_then(|s| s.to_str()) != Some("pnv") {
+                continue;
+            }
+            if let Some(song) = record_identity(&path)
+                && entry.file_type().is_ok_and(|t| t.is_file())
+                && self.record(song).is_ok_and(|canonical| canonical == path)
+            {
+                records.push((path, song));
+            } else {
+                catalog.skipped += 1;
+            }
+        }
+        records.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        for (_, song) in records {
+            if stop.load(Ordering::Acquire) {
+                return Err("Чтение библиотеки вокала отменено.");
+            }
+            let Ok(Some(binding)) = self.load(song) else {
+                catalog.skipped += 1;
+                continue;
+            };
+            if catalog.tracks.iter().any(|old| old.path == binding.path && old.fingerprint == binding.fingerprint) {
+                continue;
+            }
+            if catalog.tracks.len() == MAX_CATALOG_TRACKS {
+                catalog.truncated = true;
+                break;
+            }
+            catalog.tracks.push(binding);
+        }
+        catalog.tracks.sort_by(|a, b| a.path.cmp(&b.path).then_with(|| a.fingerprint.digest.cmp(&b.fingerprint.digest)));
+        Ok(catalog)
     }
 
     // The create-new stage is both writer lease and temporary file. Another
@@ -417,6 +525,44 @@ mod tests {
         assert_eq!(reopened.load(one.song()).unwrap(), None);
         assert_eq!(reopened.load(two.song()).unwrap(), Some(two));
         assert_eq!(fs::read(path).unwrap(), b"original bytes");
+    }
+
+    #[test]
+    fn catalog_deduplicates_audio_but_reuse_keeps_target_settings() {
+        let fixture = TestDir::new("catalog");
+        let stop = AtomicBool::new(false);
+        let path = fixture.file("same.wav", b"original");
+        let store = Store::new(&fixture.0);
+        let mut settings = Settings {
+            enabled: true,
+            offset_ms: 1500,
+            volume: 40,
+            normalize: true,
+        };
+        let a = Binding::attach(song(1, 1), path.clone(), settings, &stop).unwrap();
+        store.save(&a, None).unwrap();
+        settings.offset_ms = -200;
+        let b = a.reuse_for(song(2, 1), settings, &stop).unwrap();
+        store.save(&b, None).unwrap();
+        let bad = store.record(song(3, 1)).unwrap();
+        fs::write(&bad, b"invalid metadata").unwrap();
+        let catalog = store.catalog(&stop).unwrap();
+        assert_eq!(catalog.tracks.len(), 1);
+        assert_eq!(catalog.skipped, 1);
+        assert!(!catalog.truncated);
+        let c = catalog.tracks[0]
+            .reuse_for(song(4, 1), Settings::default(), &stop)
+            .unwrap();
+        assert_eq!(c.settings, Settings::default());
+        store.save(&c, None).unwrap();
+        assert_eq!(store.load(a.song()).unwrap(), Some(a));
+        assert_eq!(store.load(b.song()).unwrap(), Some(b));
+        assert_eq!(fs::read(bad).unwrap(), b"invalid metadata");
+        fs::write(&path, b"changed").unwrap();
+        assert!(catalog.tracks[0].reuse_for(song(5, 1), settings, &stop).is_err());
+        assert_eq!(store.load(song(5, 1)).unwrap(), None);
+        stop.store(true, Ordering::Release);
+        assert!(store.catalog(&stop).is_err());
     }
 
     #[test]

@@ -4,7 +4,7 @@ use super::*;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{PreparedVocal, Report},
-    binding::{Binding, OffsetStep, Settings, SongIdentity, Store as Bindings},
+    binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
     profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
@@ -55,6 +55,11 @@ pub const COMMAND_STOP: usize = 0x946;
 pub const INTERACTION: usize = 0x947;
 pub const CABLE_TEST: usize = 0x948;
 pub const RELOCATE: usize = 0x949;
+pub const SHOW_TRACKS: usize = 0x94a;
+pub const TRACK_PREV: usize = 0x94b;
+pub const TRACK_NEXT: usize = 0x94c;
+pub const TRACK_USE: usize = 0x94d;
+pub const TRACK_REFRESH: usize = 0x94e;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -68,6 +73,7 @@ const FOCUS: &[usize] = &[
     OFFSET_STEP,
     OFFSET_UP,
     NORMALIZE,
+    SHOW_TRACKS,
     ANALYZE,
     MODE,
     VOCAL,
@@ -87,6 +93,7 @@ const FOCUS: &[usize] = &[
     BACK,
 ];
 const LIVE_FOCUS: &[usize] = &[TARGET, ARM, LIVE_STOP, BACK];
+const TRACK_FOCUS: &[usize] = &[TRACK_PREV, TRACK_NEXT, TRACK_USE, TRACK_REFRESH, BACK];
 const CALIBRATION_FOCUS: &[usize] = &[
     CABLE_TEST,
     CORRECTION_DOWN,
@@ -109,11 +116,13 @@ pub enum Page {
     Settings,
     Calibration,
     Live,
+    Tracks,
 }
 
 enum ResultItem {
     Attachment(Binding, Report),
     Relocated(Binding, Report),
+    Catalog(Catalog),
     Analysis(Report),
     Outputs(Result<Vec<(String, String)>, String>),
 }
@@ -157,6 +166,8 @@ pub struct Panel {
     live_job: Option<live::Job>,
     uncertain_cleanup: bool,
     pub recovery_state: RecoveryState,
+    pub catalog: Catalog,
+    pub track_cursor: usize,
 }
 
 impl Panel {
@@ -209,6 +220,8 @@ impl Panel {
             live_job: None,
             uncertain_cleanup: false,
             recovery_state,
+            catalog: Catalog::default(),
+            track_cursor: 0,
         })
     }
 
@@ -220,6 +233,7 @@ impl Panel {
                 Page::Settings => 0,
                 Page::Calibration => 1,
                 Page::Live => 2,
+                Page::Tracks => 3,
             },
             130 => self.binding.is_some() as isize,
             131 => self
@@ -608,6 +622,17 @@ impl Panel {
                     false,
                 );
             }
+            Ok(ResultItem::Catalog(catalog)) => {
+                self.track_cursor = 0;
+                let count = catalog.tracks.len();
+                let skipped = catalog.skipped;
+                let truncated = catalog.truncated;
+                self.catalog = catalog;
+                self.notice(
+                    format!("Дорожек: {count} · пропущено: {skipped}{}", if truncated { " · достигнут предел списка" } else { "" }),
+                    false,
+                );
+            }
             Ok(ResultItem::Analysis(report)) => {
                 self.report = Some(report);
                 self.notice("Звуковая волна и длительность рассчитаны по PCM.", false);
@@ -805,6 +830,38 @@ impl Panel {
                     Ok(ResultItem::Attachment(binding, reader.report().clone()))
                 })?;
             }
+            SHOW_TRACKS | TRACK_REFRESH => {
+                self.page = Page::Tracks;
+                self.focus = TRACK_USE;
+                self.catalog = Catalog::default();
+                self.track_cursor = 0;
+                let root = self.diagnostic_root.clone();
+                self.worker(move |stop| {
+                    Bindings::new(&root).catalog(stop).map(ResultItem::Catalog).map_err(str::to_owned)
+                })?;
+            }
+            TRACK_PREV | TRACK_NEXT => {
+                let count = self.catalog.tracks.len();
+                if count != 0 {
+                    self.track_cursor = if command == TRACK_PREV {
+                        (self.track_cursor + count - 1) % count
+                    } else {
+                        (self.track_cursor + 1) % count
+                    };
+                }
+            }
+            TRACK_USE => {
+                let selected = self.catalog.tracks.get(self.track_cursor).cloned().ok_or("Нет выбранной дорожки.")?;
+                let song = self.song;
+                let settings = self.binding.as_ref().map_or_else(Settings::default, |b| b.settings);
+                self.worker(move |stop| {
+                    let binding = selected.reuse_for(song, settings, stop)?;
+                    let reader = PreparedVocal::open(binding.clone(), stop)?;
+                    Ok(ResultItem::Attachment(binding, reader.report().clone()))
+                })?;
+                self.page = Page::Settings;
+                self.focus = SAVE_TRACK;
+            }
             RELOCATE => {
                 let mut binding = self
                     .binding
@@ -952,6 +1009,7 @@ impl Panel {
                 Page::Settings => FOCUS,
                 Page::Calibration => CALIBRATION_FOCUS,
                 Page::Live => LIVE_FOCUS,
+                Page::Tracks => TRACK_FOCUS,
             };
             let i = focus.iter().position(|&k| k == self.focus).unwrap_or(0);
             self.focus = focus[(i + 1) % focus.len()];
@@ -959,6 +1017,25 @@ impl Panel {
         }
         if command == 13 {
             command = self.focus;
+        }
+        if self.page == Page::Tracks {
+            if !TRACK_FOCUS.contains(&command) {
+                return false;
+            }
+            self.focus = command;
+            if command == BACK {
+                if let Some(job) = &self.job {
+                    job.stop.store(true, Ordering::Release);
+                }
+                self.page = Page::Settings;
+                self.focus = SHOW_TRACKS;
+                self.notice("Настройки акапеллы.", false);
+            } else if self.busy() {
+                self.notice("Библиотека обновляется.", false);
+            } else if let Err(error) = self.action(hwnd, ci, command) {
+                self.notice(error, true);
+            }
+            return false;
         }
         if self.page == Page::Calibration {
             if !CALIBRATION_FOCUS.contains(&command) {

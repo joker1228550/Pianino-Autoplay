@@ -4,7 +4,7 @@ use super::*;
 use pianino_neon::acapella::profile::key_label;
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 27] {
+    fn acapella_buttons(&self) -> [Button; 28] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -22,7 +22,8 @@ impl Layout {
             Button(p09::OFFSET_DOWN, l + 12, 276, 46, 34),
             Button(p09::OFFSET_STEP, l + 68, 276, inner - 112, 34),
             Button(p09::OFFSET_UP, l + 12 + inner - 46, 276, 46, 34),
-            Button(p09::NORMALIZE, l + 12, 324, inner, 34),
+            Button(p09::NORMALIZE, l + 12, 324, inner - 126, 34),
+            Button(p09::SHOW_TRACKS, l + 12 + inner - 116, 324, 116, 34),
             Button(p09::MODE, r + 12, 132, inner, 34),
             Button(p09::VOCAL, r + 12, 180, inner - 75, 34),
             Button(p09::REFRESH, r + 12 + inner - 65, 180, 65, 34),
@@ -46,6 +47,18 @@ impl Layout {
             Button(p09::SEEK_FORWARD, 496, h - 54, 64, 36),
             Button(p09::SHOW_CALIBRATION, w - 374, 15, 150, 34),
             Button(p09::SHOW_LIVE, w - 214, 15, 180, 34),
+        ]
+    }
+
+    fn track_buttons(&self) -> [Button; 5] {
+        let w = self.w;
+        let h = self.h;
+        [
+            Button(p09::TRACK_PREV, 48, 216, 70, 40),
+            Button(p09::TRACK_NEXT, w - 118, 216, 70, 40),
+            Button(p09::BACK, 34, h - 54, 130, 36),
+            Button(p09::TRACK_REFRESH, w - 370, h - 54, 146, 36),
+            Button(p09::TRACK_USE, w - 214, h - 54, 180, 36),
         ]
     }
 
@@ -84,6 +97,7 @@ impl Layout {
         let (x, y) = self.logical_point(x, y);
         match page {
             p09::Page::Live => self.live_buttons().into_iter().find(|b| b.hit(x, y)),
+            p09::Page::Tracks => self.track_buttons().into_iter().find(|b| b.hit(x, y)),
             p09::Page::Calibration => self.calibration_buttons().into_iter().find(|b| b.hit(x, y)),
             p09::Page::Settings => self.acapella_buttons().into_iter().find(|b| b.hit(x, y)),
         }
@@ -96,6 +110,7 @@ impl Canvas<'_> {
         match p.page {
             p09::Page::Live => return self.acapella_live(p),
             p09::Page::Calibration => return self.acapella_calibration(p),
+            p09::Page::Tracks => return self.acapella_tracks(p),
             p09::Page::Settings => {}
         }
         let (w, h) = (self.layout.w, self.layout.h);
@@ -187,6 +202,7 @@ impl Canvas<'_> {
                     settings.map_or(0, |s| s.offset_ms),
                     p.offset_step.milliseconds()
                 ),
+                p09::SHOW_TRACKS => "Библиотека".into(),
                 p09::NORMALIZE => if settings.is_some_and(|s| s.normalize) {
                     "✓ Нормализация"
                 } else {
@@ -388,6 +404,44 @@ impl Canvas<'_> {
                 &label,
                 if primary { BG } else { WHITE },
             );
+        }
+    }
+
+    fn acapella_tracks(&mut self, p: &p09::Panel) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        self.label((298, 32, w - 332), "Акапелла · Библиотека вокала", 17, 700, WHITE, 0);
+        self.label((34, 86, w - 68), &p.title, 18, 700, WHITE, 0);
+        self.round(34, 104, w - 68, 214, 12, 0x171932);
+        self.label((48, 126, w - 96), "Сохранённые аудиодорожки", 15, 700, CYAN, 0);
+        let count = p.catalog.tracks.len();
+        let track = p.catalog.tracks.get(p.track_cursor);
+        let name = track.and_then(|t| t.path().file_name()).map_or_else(
+            || "Нет дорожек".into(),
+            |s| s.to_string_lossy().into_owned(),
+        );
+        self.label((48, 160, w - 96), &format!("{} / {}", if count == 0 { 0 } else { p.track_cursor + 1 }, count), 13, 600, MUTED, 1);
+        self.label((128, 216, w - 256), &name, 17, 700, WHITE, 1);
+        if let Some(track) = track {
+            let folder = track.path().parent().map_or_else(String::new, |path| path.to_string_lossy().into_owned());
+            self.label((128, 250, w - 256), &folder, 12, 500, MUTED, 1);
+        }
+        self.label((48, 292, w - 96), "Дорожка будет заново проверена по SHA-256 перед привязкой.", 13, 600, MUTED, 1);
+        self.label((34, 350, w - 68), "Громкость, смещение и включение относятся только к текущей композиции.", 13, 600, WHITE, 0);
+        self.label((34, h - 71, w - 68), &p.status, 13, 600, if p.error { PINK } else { WHITE }, 0);
+        for Button(key, x, y, bw, bh) in self.layout.track_buttons() {
+            let label = match key {
+                p09::TRACK_PREV => "‹",
+                p09::TRACK_NEXT => "›",
+                p09::TRACK_REFRESH => "Обновить",
+                p09::TRACK_USE => "Выбрать",
+                _ => "Назад · Esc",
+            };
+            if key == p.focus {
+                self.round(x - 2, y - 2, bw + 4, bh + 4, 12, WHITE);
+            }
+            let primary = key == p09::TRACK_USE && track.is_some() && !p.busy();
+            self.cta(x, y, bw, bh, primary);
+            self.action_label((x + 3, y + bh / 2, bw - 6), label, if primary { BG } else { WHITE });
         }
     }
 
@@ -639,6 +693,7 @@ mod tests {
             for buttons in [
                 layout.acapella_buttons().to_vec(),
                 layout.live_buttons().to_vec(),
+                layout.track_buttons().to_vec(),
                 layout.calibration_buttons().to_vec(),
             ] {
                 for (i, &Button(_, x, y, w, h)) in buttons.iter().enumerate() {
