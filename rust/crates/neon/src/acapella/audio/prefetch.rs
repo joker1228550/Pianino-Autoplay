@@ -28,6 +28,19 @@ struct Queue {
     error: Option<String>,
 }
 
+impl Queue {
+    /// The caller checks availability before consuming. Copy at most two
+    /// contiguous ranges, including when the ring wraps.
+    fn pop_into(&mut self, dst: &mut [i16]) {
+        let count = dst.len();
+        let (first, second) = self.samples.as_slices();
+        let split = first.len().min(count);
+        dst[..split].copy_from_slice(&first[..split]);
+        dst[split..].copy_from_slice(&second[..count - split]);
+        drop(self.samples.drain(..count));
+    }
+}
+
 struct Shared {
     queue: Mutex<Queue>,
     changed: Condvar,
@@ -212,9 +225,7 @@ impl VocalRead for PrefetchedVocal {
                 if queue.samples.len() < count {
                     return Err(UNDERRUN.into());
                 }
-                for (out, sample) in dst[..count].iter_mut().zip(queue.samples.drain(..count)) {
-                    *out = sample;
-                }
+                queue.pop_into(&mut dst[..count]);
             }
             self.shared.changed.notify_all();
             self.shared.check()?;
@@ -226,6 +237,9 @@ impl VocalRead for PrefetchedVocal {
         })();
         if result.is_err() {
             self.failed = true;
+            // A terminal consumer failure must also stop the producer.
+            // Keep its cancellation local; do not rewrite the caller's flag.
+            self.shared.cancel();
             dst.fill(0);
         }
         result
@@ -298,6 +312,43 @@ mod tests {
     }
 
     #[test]
+    fn ring_copy_preserves_pcm_order_across_wrap_and_partial_reads() {
+        let mut queue = Queue {
+            samples: VecDeque::with_capacity(8),
+            ..Queue::default()
+        };
+        let capacity = queue.samples.capacity();
+        queue.samples.extend((0..capacity).map(|n| n as i16));
+        let mut first = [0; 3];
+        queue.pop_into(&mut first);
+        assert_eq!(first, [0, 1, 2]);
+        queue.samples.extend((capacity..capacity + 3).map(|n| n as i16));
+        let mut wrapped = vec![0; capacity];
+        queue.pop_into(&mut wrapped);
+        assert_eq!(
+            wrapped,
+            (3..capacity + 3).map(|n| n as i16).collect::<Vec<_>>()
+        );
+        assert!(queue.samples.is_empty());
+        queue.pop_into(&mut []);
+        assert_eq!(queue.samples.capacity(), capacity);
+    }
+
+    #[test]
+    fn invalid_consumer_request_cancels_a_full_producer() {
+        let stop = AtomicBool::new(false);
+        let mut source = fixture(10 * CAPACITY as u64, false, false);
+        let mut pcm = [99; BLOCK];
+        assert_eq!(source.read_at(1, &mut pcm, &stop).unwrap_err(), INVALID);
+        assert_eq!(pcm, [0; BLOCK]);
+        assert!(source.shared.stop.load(Ordering::Acquire));
+        assert!(!stop.load(Ordering::Acquire));
+        source.worker.take().unwrap().join().unwrap();
+        assert!(source.shared.lock().samples.is_empty());
+        assert!(source.check_health().is_err());
+    }
+
+    #[test]
     fn short_track_prefill_is_exact_across_partial_reads_and_eof() {
         let stop = AtomicBool::new(false);
         let mut source = fixture(BLOCK as u64 + 3, false, false);
@@ -332,7 +383,10 @@ mod tests {
         );
         assert!(pcm.iter().all(|&sample| sample == 0));
         assert!(source.check_health().is_err());
-        // Drop cancels and joins the blocked fixture without a live device.
+        assert!(source.shared.stop.load(Ordering::Acquire));
+        assert!(!stop.load(Ordering::Acquire));
+        source.worker.take().unwrap().join().unwrap();
+        assert!(source.shared.lock().samples.is_empty());
     }
 
     #[test]

@@ -136,13 +136,19 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             return Ok(0);
         }
         if self.decoder.is_none() || start < self.position {
+            // Release the old native reader before opening its replacement.
+            // Assignment alone would evaluate the new opener first.
+            self.decoder = None;
+            check(stop)?;
             self.decoder = Some((self.open)(stop)?);
             self.position = 0;
         }
-        let mut skip = [0; BLOCK];
-        while self.position < start {
-            let n = (start - self.position).min(BLOCK as u64) as usize;
-            self.consume(&mut skip[..n], stop)?;
+        if self.position < start {
+            let mut skip = [0; BLOCK];
+            while self.position < start {
+                let n = (start - self.position).min(BLOCK as u64) as usize;
+                self.consume(&mut skip[..n], stop)?;
+            }
         }
         self.consume(&mut dst[..count], stop)?;
         check(stop)?;
@@ -270,6 +276,54 @@ mod tests {
         assert_eq!(source.read_at(0, &mut out, &stop).unwrap(), 3);
         assert_eq!(out, [10, 20, 30]);
         assert_eq!(opens.get(), 3);
+    }
+
+    #[test]
+    fn backward_seek_never_overlaps_decoder_lifetimes() {
+        struct Exclusive<'a> {
+            inner: Mock<'a>,
+            active: &'a Cell<bool>,
+        }
+
+        impl Decoder for Exclusive<'_> {
+            fn read_frames(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+                self.inner.read_frames(dst, stop)
+            }
+        }
+
+        impl Drop for Exclusive<'_> {
+            fn drop(&mut self) {
+                self.active.set(false);
+            }
+        }
+
+        let active = Cell::new(false);
+        let opens = Cell::new(0);
+        let stop = AtomicBool::new(false);
+        let mut source = ExactStream::prepare(
+            |_: &AtomicBool| {
+                if active.replace(true) {
+                    return Err("overlapping decoder lifetimes".into());
+                }
+                opens.set(opens.get() + 1);
+                Ok(Exclusive {
+                    inner: mock(&[10, 20, 30, 40, 50]),
+                    active: &active,
+                })
+            },
+            &stop,
+        )
+        .unwrap();
+        assert!(!active.get());
+        let mut out = [0; 2];
+        assert_eq!(source.read_at(2, &mut out, &stop).unwrap(), 2);
+        assert_eq!(out, [30, 40]);
+        assert!(active.get());
+        assert_eq!(source.read_at(0, &mut out, &stop).unwrap(), 2);
+        assert_eq!(out, [10, 20]);
+        assert_eq!(opens.get(), 3);
+        drop(source);
+        assert!(!active.get());
     }
 
     #[test]
