@@ -219,11 +219,9 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
             Ok(keys) => keys,
             Err(error) => return Err(recover(error, &mut || self.stop())),
         };
-        if let Err(error) = Performance::<B, VocalOutput<R, S>, C>::validate_prepared(
-            &keys,
-            &self.output,
-            config,
-        ) {
+        if let Err(error) =
+            Performance::<B, VocalOutput<R, S>, C>::validate_prepared(&keys, &self.output, config)
+        {
             return Err(recover(error, &mut || self.stop()));
         }
         let mut performance = Performance::from_prepared(keys, self.output, clock, config);
@@ -717,17 +715,14 @@ mod tests {
                 gate.cancel();
             }
             cable.0.borrow_mut().fail_reset = true;
-            let result = armed.bind_with_recovery(
-                target.clone(),
-                MatrixTime::default(),
-                |error, stop| {
+            let result =
+                armed.bind_with_recovery(target.clone(), MatrixTime::default(), |error, stop| {
                     assert!(stop().is_err());
                     assert_eq!(monitor.0.borrow().resets, 1);
                     cable.0.borrow_mut().fail_reset = false;
                     stop().unwrap();
                     error
-                },
-            );
+                });
             assert!(result.is_err());
             assert!(target.events.0.borrow().is_empty());
             assert_eq!(cable.0.borrow().resets, 2);
