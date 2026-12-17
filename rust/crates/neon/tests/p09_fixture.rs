@@ -43,6 +43,45 @@ fn original_muse_midi_parses_and_shares_absolute_vocal_timeline() {
 
 #[cfg(windows)]
 #[test]
+fn pinned_native_mp3_preparation_and_backward_seek() {
+    use pianino_neon::acapella::{
+        audio::{VocalRead, analysis::PreparedVocal},
+        binding::{Binding, Settings, SongIdentity},
+    };
+    use std::{path::Path, sync::atomic::AtomicBool};
+
+    let path = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/p09/synthetic.mp3"
+    ));
+    let stop = AtomicBool::new(false);
+    let binding = Binding::attach(
+        SongIdentity { id: 1, digest: [1; 32] },
+        path.to_path_buf(),
+        Settings::default(),
+        &stop,
+    )
+    .unwrap();
+    let mut reader = match PreparedVocal::open(binding, &stop) {
+        Ok(reader) => reader,
+        Err(error) if error.contains("системная библиотека недоступна") => {
+            eprintln!("P09_PINNED_MP3=UNAVAILABLE {error}");
+            return;
+        }
+        Err(error) => panic!("{error}"),
+    };
+    assert!(reader.frames() >= 4000);
+    let mut first = [0; 137];
+    let mut second = [0; 137];
+    reader.read_at(1000, &mut first, &stop).unwrap();
+    reader.read_at(2000, &mut second, &stop).unwrap();
+    reader.read_at(1000, &mut second, &stop).unwrap();
+    assert_eq!(first, second);
+    eprintln!("P09_PINNED_MP3=DECODED frames={}", reader.frames());
+}
+
+#[cfg(windows)]
+#[test]
 fn optional_owner_mp3_decodes_without_output_or_key_injection() {
     use pianino_midi::project_file::sha256_reader;
     use pianino_neon::acapella::audio::{MediaReader, stream::analyze};

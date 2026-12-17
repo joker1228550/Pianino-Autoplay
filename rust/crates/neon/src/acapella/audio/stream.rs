@@ -166,9 +166,8 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for Exact
     }
 }
 
-/// Check the persistent binding before each decoder open and once after
-/// the full scan. The exact native PCM count is the transport duration.
-/// The file stays read-only; no temporary decoded song is written.
+/// Pin the verified source before the full scan. The exact native PCM
+/// count is the transport duration. No temporary decoded song is written.
 #[cfg(windows)]
 pub fn open_compressed(
     binding: super::super::binding::Binding,
@@ -182,15 +181,27 @@ pub fn open_compressed_report(
     binding: super::super::binding::Binding,
     stop: &AtomicBool,
 ) -> Result<(impl VocalRead + 'static, Report), String> {
-    let captured = binding.clone();
+    open_pinned_compressed_report(binding.pin(stop)?, stop)
+}
+
+#[cfg(windows)]
+pub(super) fn open_pinned_compressed_report(
+    pin: super::super::binding::PinnedSource,
+    stop: &AtomicBool,
+) -> Result<(impl VocalRead + 'static, Report), String> {
+    // The opener owns a read lease, including during later backward seeks.
+    let pin = std::rc::Rc::new(pin);
+    let captured = std::rc::Rc::clone(&pin);
     let source = ExactStream::prepare(
         move |cancel: &AtomicBool| {
-            captured.verify(cancel)?;
-            super::MediaReader::open(captured.path(), cancel)
+            captured.check_path(cancel)?;
+            let reader = super::MediaReader::open(captured.path(), cancel)?;
+            captured.check_path(cancel)?;
+            Ok(reader)
         },
         stop,
     )?;
-    binding.verify(stop)?;
+    pin.check_path(stop)?;
     let report = source.report().clone();
     Ok((source, report))
 }

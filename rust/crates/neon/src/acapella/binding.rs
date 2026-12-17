@@ -117,12 +117,20 @@ fn path_text(path: &Path) -> Result<&str, &'static str> {
 fn fingerprint(path: &Path, stop: &AtomicBool) -> Result<Fingerprint, String> {
     path_text(path)?;
     let mut input = File::open(path).map_err(|_| "Вокальный файл недоступен.")?;
+    fingerprint_open(path, &mut input, stop)
+}
+
+fn fingerprint_open(
+    path: &Path,
+    input: &mut File,
+    stop: &AtomicBool,
+) -> Result<Fingerprint, String> {
     let before = input.metadata().map_err(|_| IO)?;
     if !before.is_file() || before.len() == 0 {
         return Err("Выберите непустой обычный аудиофайл.".into());
     }
     let modified = before.modified().map_err(|_| IO)?;
-    let digest = sha256_reader(&mut input, stop).map_err(|e| {
+    let digest = sha256_reader(&mut *input, stop).map_err(|e| {
         if e.kind() == io::ErrorKind::Interrupted {
             "Проверка вокального файла отменена."
         } else {
@@ -145,7 +153,85 @@ fn fingerprint(path: &Path, stop: &AtomicBool) -> Result<Fingerprint, String> {
     })
 }
 
+/// Local Windows read lease. Deny write/delete sharing while the decoder
+/// uses the selected file, including on a compressed restart. This does
+/// not claim protection against a filesystem or privileged OS failure.
+#[cfg(windows)]
+pub(crate) struct PinnedSource {
+    file: File,
+    path: PathBuf,
+    canonical: PathBuf,
+    bytes: u64,
+    modified: std::time::SystemTime,
+}
+
+#[cfg(windows)]
+impl PinnedSource {
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Revalidate the path at each decoder open, without rereading the
+    /// complete source. The verified file remains read-locked throughout.
+    pub(crate) fn check_path(&self, stop: &AtomicBool) -> Result<(), String> {
+        if stop.load(Ordering::Acquire) {
+            return Err("Проверка вокального файла отменена.".into());
+        }
+        if fs::canonicalize(&self.path).map_err(|_| CHANGED)? != self.canonical {
+            return Err(CHANGED.into());
+        }
+        let held = self.file.metadata().map_err(|_| CHANGED)?;
+        let current = fs::metadata(&self.path).map_err(|_| CHANGED)?;
+        for info in [held, current] {
+            if !info.is_file()
+                || info.len() != self.bytes
+                || info.modified().map_err(|_| CHANGED)? != self.modified
+            {
+                return Err(CHANGED.into());
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Binding {
+    /// Acquire a read-only source lease before the one authoritative
+    /// SHA-256 scan for preparation. Failed pinning never falls back to
+    /// a writable or unchecked file. Metadata-only attachment is unchanged.
+    #[cfg(windows)]
+    pub(crate) fn pin(&self, stop: &AtomicBool) -> Result<PinnedSource, String> {
+        use std::{
+            os::windows::fs::OpenOptionsExt,
+            path::{Component, Prefix},
+        };
+
+        path_text(&self.path)?;
+        if !matches!(self.path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))) {
+            return Err("Выберите локальный вокальный файл на диске.".into());
+        }
+        if stop.load(Ordering::Acquire) {
+            return Err("Проверка вокального файла отменена.".into());
+        }
+        let canonical = fs::canonicalize(&self.path).map_err(|_| CHANGED)?;
+        let mut file = File::options()
+            .read(true)
+            .share_mode(1) // FILE_SHARE_READ; deny write and delete.
+            .open(&self.path)
+            .map_err(|_| "Вокальный файл недоступен или открыт для изменения.")?;
+        if fingerprint_open(&self.path, &mut file, stop)? != self.fingerprint {
+            return Err(CHANGED.into());
+        }
+        let pin = PinnedSource {
+            modified: file.metadata().and_then(|m| m.modified()).map_err(|_| IO)?,
+            file,
+            path: self.path.clone(),
+            canonical,
+            bytes: self.fingerprint.bytes,
+        };
+        pin.check_path(stop)?;
+        Ok(pin)
+    }
+
     /// Hash the chosen file on a cancellable worker. This validates identity,
     /// not codec contents; the decoder must separately validate before play.
     pub fn attach(
@@ -605,6 +691,31 @@ mod tests {
         assert_eq!(binding.path(), c);
         assert_eq!(binding.settings, settings);
         binding.verify(&stop).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn pinned_source_denies_mutation_and_releases_on_drop() {
+        let fixture = TestDir::new("pin");
+        let path = fixture.file("original.wav", b"original PCM");
+        let moved = fixture.0.join("moved.wav");
+        let stop = AtomicBool::new(false);
+        let binding = Binding::attach(song(1, 1), path.clone(), Settings::default(), &stop).unwrap();
+        let pin = binding.pin(&stop).unwrap();
+        assert_eq!(fs::read(pin.path()).unwrap(), b"original PCM");
+        assert!(File::options().write(true).open(&path).is_err());
+        assert!(fs::rename(&path, &moved).is_err());
+        assert!(fs::remove_file(&path).is_err());
+        pin.check_path(&stop).unwrap();
+        stop.store(true, Ordering::Release);
+        assert!(pin.check_path(&stop).is_err());
+        drop(pin);
+        stop.store(false, Ordering::Release);
+        fs::rename(&path, &moved).unwrap();
+        let mut binding = binding;
+        binding.relocate(moved.clone(), &stop).unwrap();
+        fs::write(&moved, b"changed! PCM").unwrap();
+        assert!(binding.pin(&stop).is_err());
     }
 
     #[test]

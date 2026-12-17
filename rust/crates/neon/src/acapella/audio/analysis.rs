@@ -226,6 +226,8 @@ pub struct PreparedVocal {
     reader: Box<dyn VocalRead>,
     report: Report,
     gain: Gain,
+    #[cfg(windows)]
+    pin: Option<super::super::binding::PinnedSource>,
 }
 
 impl PreparedVocal {
@@ -244,6 +246,8 @@ impl PreparedVocal {
             reader: Box::new(reader),
             report,
             gain,
+            #[cfg(windows)]
+            pin: None,
         }
     }
 
@@ -262,22 +266,22 @@ impl PreparedVocal {
     ) -> Result<Self, String> {
         let normalize = binding.settings.normalize;
         check(stop)?;
+        let pin = binding.pin(stop)?;
         // Prefer the checked native WAV reader if it accepts this source.
         // Other encodings/rates must negotiate the existing MF PCM contract.
-        if binding
+        if pin
             .path()
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
+            && let Ok(wav) = super::WavVocal::open(pin.path(), stop)
         {
-            binding.verify(stop)?;
-            if let Ok(wav) = super::WavVocal::open(binding.path(), stop) {
-                let result = Self::prepare(wav, normalize, stop)?;
-                binding.verify(stop)?;
-                return Ok(result);
-            }
+            let mut result = Self::prepare(wav, normalize, stop)?;
+            pin.check_path(stop)?;
+            result.pin = Some(pin);
+            return Ok(result);
         }
         check(stop)?;
-        let (reader, report) = super::stream::open_compressed_report(binding, stop)?;
+        let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop)?;
         Ok(Self::from_report(reader, report, normalize))
     }
 }
