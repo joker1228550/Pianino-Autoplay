@@ -423,7 +423,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             };
             self.last_frame = frame;
             if self.manual_end.is_some_and(|end| frame >= end)
-                || self.manual_step.as_ref().is_some_and(|plan| plan.midi_done(frame))
+                || self
+                    .manual_step
+                    .as_ref()
+                    .is_some_and(|plan| plan.midi_done(frame))
             {
                 self.midi_done = true;
             }
@@ -756,7 +759,11 @@ mod tests {
 
         fn start(&mut self) -> Result<bool, String> {
             self.fixture.push("audio:start");
-            self.state = if self.fence == 0 { State::Paused } else { State::Playing };
+            self.state = if self.fence == 0 {
+                State::Paused
+            } else {
+                State::Playing
+            };
             Ok(true)
         }
 
@@ -1093,7 +1100,7 @@ mod tests {
     fn synchronized_manual_waits_at_exact_fence_and_never_injects_notes() {
         use crate::keys::Mapping;
         let project =
-            pianino_midi::Project::open(include_bytes!("../../../fixtures/t10-chords.mid"))
+            pianino_midi::Project::open(include_bytes!("../../../../fixtures/t10-chords.mid"))
                 .unwrap();
         let song = project.song();
         let timeline = Timeline::from_midi(song, 44_100, 0).unwrap();

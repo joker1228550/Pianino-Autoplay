@@ -28,7 +28,7 @@ mod layer;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod library;
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 use pianino_neon::manual;
 #[cfg(windows)]
 mod midi_in;

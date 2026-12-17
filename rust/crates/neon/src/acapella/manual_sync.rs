@@ -12,7 +12,11 @@ pub struct ManualPlan {
 }
 
 impl ManualPlan {
-    pub fn prepare(song: &Song, mapping: Mapping, timeline: Timeline) -> Result<Self, &'static str> {
+    pub fn prepare(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+    ) -> Result<Self, &'static str> {
         let midi_frames = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
@@ -22,7 +26,10 @@ impl ManualPlan {
         }
         if song.notes.is_empty()
             || song.notes.len() > pianino_midi::MAX_NOTES
-            || song.notes.windows(2).any(|pair| pair[0].start_tick > pair[1].start_tick)
+            || song
+                .notes
+                .windows(2)
+                .any(|pair| pair[0].start_tick > pair[1].start_tick)
         {
             return Err("Некорректная последовательность нот.");
         }
