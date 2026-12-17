@@ -103,67 +103,86 @@ impl<S: Sink> Sink for RoutedSink<S> {
     }
 }
 
-struct VocalSource<R> {
+/// Cache the first actual vocal frames, rather than the beginning of the
+/// shared timeline (which can be entirely silence). Decoder reopening,
+/// hash verification and the first PCM packet happen before voice Down.
+struct WarmVocal<R> {
     reader: R,
-    timeline: Timeline,
-    position: u64,
-    cancel: Arc<AtomicBool>,
     prefill: [i16; PREFILL],
     prefill_len: usize,
 }
 
-impl<R: VocalRead> VocalSource<R> {
-    fn prepare(mut reader: R, timeline: Timeline, cancel: Arc<AtomicBool>) -> Result<Self, String> {
+impl<R: VocalRead> WarmVocal<R> {
+    fn prepare(mut reader: R, stop: &AtomicBool) -> Result<Self, String> {
         let mut prefill = [0; PREFILL];
-        let prefill_len = render_vocal_at(&mut reader, timeline, 0, &mut prefill, &cancel)?;
-        if prefill_len == 0 {
-            return Err("Пустая шкала выступления.".into());
+        let prefill_len = reader.frames().min(PREFILL as u64) as usize;
+        if prefill_len == 0 || stop.load(Ordering::Acquire) {
+            return Err("Пустая или отменённая дорожка.".into());
         }
-        Ok(Self {
-            reader,
-            timeline,
-            position: 0,
-            cancel,
-            prefill,
-            prefill_len,
-        })
+        if reader.read_at(0, &mut prefill[..prefill_len], stop)? != prefill_len
+            || stop.load(Ordering::Acquire)
+        {
+            return Err("Не удалось подготовить начало вокальной дорожки.".into());
+        }
+        Ok(Self { reader, prefill, prefill_len })
+    }
+}
+
+impl<R: VocalRead> VocalRead for WarmVocal<R> {
+    fn frames(&self) -> u64 {
+        self.reader.frames()
     }
 
-    fn render(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+    fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
         dst.fill(0);
-        if self.cancel.load(Ordering::Acquire) {
+        if start > self.frames() || dst.len() > super::BLOCK || stop.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
-        let cached = self
-            .prefill_len
-            .saturating_sub(self.position.min(self.prefill_len as u64) as usize)
-            .min(dst.len());
+        let count = (self.frames() - start).min(dst.len() as u64) as usize;
+        let cached = (self.prefill_len as u64).saturating_sub(start).min(count as u64) as usize;
         if cached != 0 {
-            let start = self.position as usize;
-            dst[..cached].copy_from_slice(&self.prefill[start..start + cached]);
+            let at = start as usize;
+            dst[..cached].copy_from_slice(&self.prefill[at..at + cached]);
         }
-        let rest = if cached < dst.len() {
-            match render_vocal_at(
-                &mut self.reader,
-                self.timeline,
-                self.position + cached as u64,
-                &mut dst[cached..],
-                &self.cancel,
-            ) {
-                Ok(n) => n,
+        if cached < count {
+            match self.reader.read_at(start + cached as u64, &mut dst[cached..count], stop) {
+                Ok(n) if n == count - cached => {}
+                Ok(_) => {
+                    dst.fill(0);
+                    return Err("Вокальная дорожка закончилась раньше расчётной позиции.".into());
+                }
                 Err(error) => {
                     dst.fill(0);
                     return Err(error);
                 }
             }
-        } else {
-            0
-        };
-        if self.cancel.load(Ordering::Acquire) {
+        }
+        if stop.load(Ordering::Acquire) {
             dst.fill(0);
             return Err(CANCELLED.into());
         }
-        let n = cached + rest;
+        Ok(count)
+    }
+}
+
+struct VocalSource<R> {
+    reader: WarmVocal<R>,
+    timeline: Timeline,
+    position: u64,
+    cancel: Arc<AtomicBool>,
+}
+
+impl<R: VocalRead> VocalSource<R> {
+    fn prepare(reader: R, timeline: Timeline, cancel: Arc<AtomicBool>) -> Result<Self, String> {
+        if timeline.vocal_frames != reader.frames() {
+            return Err("Дорожка не соответствует подготовленной шкале.".into());
+        }
+        let reader = WarmVocal::prepare(reader, &cancel)?;
+        Ok(Self { reader, timeline, position: 0, cancel })
+    }
+
+    fn render(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        let n = render_vocal_at(&mut self.reader, self.timeline, self.position, dst, &self.cancel)?;
         self.position += n as u64;
         Ok(n)
     }
@@ -510,6 +529,42 @@ mod tests {
         )
         .unwrap();
         (output, gate, flag)
+    }
+
+    #[test]
+    fn delayed_vocal_is_warmed_before_start_even_when_timeline_begins_with_silence() {
+        let sink = TestSink::new();
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let timeline = Timeline::new(3000, 3000, 1000).unwrap();
+        let reader = Reader {
+            frames: 3000,
+            cancel_at: None,
+            fail_at: Some(0),
+            flag: Arc::clone(&cancel),
+        };
+        let failed = VocalOutput::prepare(
+            reader, timeline, sink.clone(), None, Arc::clone(&gate), session, Arc::clone(&cancel),
+        );
+        assert!(failed.is_err());
+        assert!(sink.0.borrow().accepted.is_empty());
+        assert_eq!(sink.0.borrow().starts, 0);
+
+        let reader = Reader {
+            frames: 3000,
+            cancel_at: None,
+            fail_at: Some(PREFILL as u64),
+            flag: Arc::clone(&cancel),
+        };
+        let mut source = VocalSource::prepare(reader, timeline, cancel).unwrap();
+        source.position = 44_098;
+        let mut block = [99; 5];
+        assert_eq!(source.render(&mut block).unwrap(), 5);
+        assert_eq!(block, [0, 0, 1, 2, 3]);
+        source.position = 44_100 + PREFILL as u64 - 2;
+        assert!(source.render(&mut block).is_err());
+        assert_eq!(block, [0; 5]);
     }
 
     #[test]
