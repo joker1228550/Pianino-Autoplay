@@ -263,6 +263,7 @@ impl Panel {
                 RecoveryState::Interrupted => 1,
                 RecoveryState::Unavailable => 2,
             },
+            145 => self.catalog.tracks.len() as isize,
             _ => -1,
         }
     }

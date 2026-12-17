@@ -226,6 +226,18 @@ function Test-P09Isolated {
         Wait-P09Metric 'P09 relocated path dirty' 138 1
         $window.ClickSync(230,389)
         Wait-P09Metric 'P09 relocated path saved' 138 0
+        $window.ClickSync(360,341)
+        Wait-P09Metric 'P09 vocal catalog page' 129 3
+        Wait-P09Metric 'P09 catalog worker joined' 140 0
+        Wait-P09Metric 'P09 one unique saved vocal' 145 1
+        Save-PianinoFrame p09-vocal-library Ready 880 520
+        $window.ClickSync(758,484)
+        Wait-P09Metric 'P09 reuse returns to settings' 129 0
+        Wait-P09Metric 'P09 reuse decode completed' 140 0
+        Wait-P09Metric 'P09 reuse exact PCM length' 131 4410
+        Wait-P09Metric 'P09 reuse keeps current offset' 133 1
+        Wait-P09Metric 'P09 reuse keeps enable state' 132 1
+        Wait-P09Metric 'P09 reuse identical binding not dirty' 138 0
         $window.ClickSync(750,32)
         Wait-P09Metric 'P09 recovery live page' 129 2
         $window.ClickSync(570,484)

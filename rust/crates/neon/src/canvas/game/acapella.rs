@@ -50,7 +50,7 @@ impl Layout {
         ]
     }
 
-    fn track_buttons(&self) -> [Button; 5] {
+    fn p09_track_buttons(&self) -> [Button; 5] {
         let w = self.w;
         let h = self.h;
         [
@@ -97,7 +97,7 @@ impl Layout {
         let (x, y) = self.logical_point(x, y);
         match page {
             p09::Page::Live => self.live_buttons().into_iter().find(|b| b.hit(x, y)),
-            p09::Page::Tracks => self.track_buttons().into_iter().find(|b| b.hit(x, y)),
+            p09::Page::Tracks => self.p09_track_buttons().into_iter().find(|b| b.hit(x, y)),
             p09::Page::Calibration => self.calibration_buttons().into_iter().find(|b| b.hit(x, y)),
             p09::Page::Settings => self.acapella_buttons().into_iter().find(|b| b.hit(x, y)),
         }
@@ -477,7 +477,7 @@ impl Canvas<'_> {
             if p.error { PINK } else { WHITE },
             0,
         );
-        for Button(key, x, y, bw, bh) in self.layout.track_buttons() {
+        for Button(key, x, y, bw, bh) in self.layout.p09_track_buttons() {
             let label = match key {
                 p09::TRACK_PREV => "‹",
                 p09::TRACK_NEXT => "›",
@@ -746,7 +746,7 @@ mod tests {
             for buttons in [
                 layout.acapella_buttons().to_vec(),
                 layout.live_buttons().to_vec(),
-                layout.track_buttons().to_vec(),
+                layout.p09_track_buttons().to_vec(),
                 layout.calibration_buttons().to_vec(),
             ] {
                 for (i, &Button(_, x, y, w, h)) in buttons.iter().enumerate() {

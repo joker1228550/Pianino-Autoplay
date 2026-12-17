@@ -83,6 +83,15 @@ EXPECTED = (
     ("P09 relocated settings retained", 133, 1, False),
     ("P09 relocated path dirty", 138, 1, False),
     ("P09 relocated path saved", 138, 0, False),
+    ("P09 vocal catalog page", 129, 3, False),
+    ("P09 catalog worker joined", 140, 0, False),
+    ("P09 one unique saved vocal", 145, 1, False),
+    ("P09 reuse returns to settings", 129, 0, False),
+    ("P09 reuse decode completed", 140, 0, False),
+    ("P09 reuse exact PCM length", 131, 4410, False),
+    ("P09 reuse keeps current offset", 133, 1, False),
+    ("P09 reuse keeps enable state", 132, 1, False),
+    ("P09 reuse identical binding not dirty", 138, 0, False),
     ("P09 recovery live page", 129, 2, False),
     ("P09 CI recovery acknowledgement refused", 142, 1, False),
     ("P09 recovery marker remains interrupted", 144, 1, False),
@@ -97,6 +106,7 @@ FRAMES = {
     "p09-calibration-compact.png": (864, 515),
     "p09-live-blocked.png": (880, 520),
     "p09-recovery-blocked.png": (880, 520),
+    "p09-vocal-library.png": (880, 520),
 }
 PNG = b"\x89PNG\r\n\x1a\n"
 
