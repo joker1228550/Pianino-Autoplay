@@ -14,6 +14,7 @@ const TOO_LONG: &str = "Длительность вокальной дорожк
 const HASH_TAG: u64 = u32::MAX as u64;
 const UNKNOWN_START_TAG: u64 = HASH_TAG - 1;
 const SCAN_RATE: u64 = pianino_preview::RATE as u64;
+const _: () = assert!(MAX_PERFORMANCE_FRAMES < UNKNOWN_START_TAG);
 
 /// One lock-free, coherent snapshot of accepted PCM frames. The existing
 /// 24-hour limit fits each count into 32 bits. No PCM or paths cross threads.
@@ -48,7 +49,6 @@ impl ScanDisplay {
 
 impl ScanProgress {
     pub(super) fn publish(&self, frames: u64, total: Option<u64>) {
-        debug_assert!(MAX_PERFORMANCE_FRAMES < UNKNOWN_START_TAG);
         let frames = frames.min(MAX_PERFORMANCE_FRAMES);
         let total = total.unwrap_or(0).min(MAX_PERFORMANCE_FRAMES);
         let packed = if total == 0 && frames == 0 {
@@ -64,6 +64,7 @@ impl ScanProgress {
             .store((HASH_TAG << 32) | percent.min(99), Ordering::Release);
     }
 
+    #[cfg(windows)]
     pub(crate) fn clear(&self) {
         self.packed.store(0, Ordering::Release);
     }

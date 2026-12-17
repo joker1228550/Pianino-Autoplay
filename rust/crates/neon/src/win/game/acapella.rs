@@ -692,8 +692,7 @@ impl Panel {
             let snapshot = job.snapshot();
             let scan = job.preparation_progress(&snapshot);
             let stopping = job.stopping();
-            let changed = self.live_status.as_ref() != Some(&snapshot)
-                || self.scan_display != scan;
+            let changed = self.live_status.as_ref() != Some(&snapshot) || self.scan_display != scan;
             self.scan_display = scan;
             self.live_status = Some(snapshot.clone());
             if job.finished() {
