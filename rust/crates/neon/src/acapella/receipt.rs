@@ -64,7 +64,9 @@ fn valid(bytes: &[u8]) -> bool {
         return false;
     };
     body.starts_with(MAGIC)
-        && hash.strip_suffix('\n').is_some_and(|s| s == checksum(body.as_bytes()))
+        && hash
+            .strip_suffix('\n')
+            .is_some_and(|s| s == checksum(body.as_bytes()))
 }
 
 impl Receipt {
@@ -134,7 +136,8 @@ impl Receipt {
         let result = (|| {
             match fs::symlink_metadata(&target) {
                 Ok(meta) => {
-                    if !meta.is_file() || meta.file_type().is_symlink() || meta.len() > LIMIT as u64 {
+                    if !meta.is_file() || meta.file_type().is_symlink() || meta.len() > LIMIT as u64
+                    {
                         return Err(BAD);
                     }
                     #[cfg(windows)]
@@ -157,7 +160,9 @@ impl Receipt {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(_) => return Err(BAD),
             }
-            file.write_all(text.as_bytes()).and_then(|()| file.sync_all()).map_err(|_| BAD)
+            file.write_all(text.as_bytes())
+                .and_then(|()| file.sync_all())
+                .map_err(|_| BAD)
         })();
         drop(file);
         let result = result.and_then(|()| fs::rename(&stage, &target).map_err(|_| BAD));
@@ -206,7 +211,11 @@ mod tests {
         assert!(text.contains("physical_game_verified=false\n"));
         assert!(text.len() <= LIMIT);
         record(EndReason::TargetLost).save(&root.0).unwrap();
-        assert!(fs::read_to_string(&path).unwrap().contains("reason=TargetLost\n"));
+        assert!(
+            fs::read_to_string(&path)
+                .unwrap()
+                .contains("reason=TargetLost\n")
+        );
         fs::write(&path, b"foreign").unwrap();
         assert!(record(EndReason::Completed).save(&root.0).is_err());
         assert_eq!(fs::read(&path).unwrap(), b"foreign");

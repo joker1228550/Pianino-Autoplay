@@ -311,7 +311,12 @@ fn close_armed(
     }
 }
 
-fn run(request: Request, session: u64, control: &Control, reason: &Cell<EndReason>) -> Result<(), String> {
+fn run(
+    request: Request,
+    session: u64,
+    control: &Control,
+    reason: &Cell<EndReason>,
+) -> Result<(), String> {
     let target = WindowInput::selected(&request.target)?;
     if control.cancelled() {
         reason.set(EndReason::Cancelled);
