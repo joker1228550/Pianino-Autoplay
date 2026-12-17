@@ -28,7 +28,13 @@ impl Layout {
             Button(p09::MONITOR, r + 12, 228, inner, 34),
             Button(p09::VOICE, r + 12, 276, third, 34),
             Button(p09::INTERACTION, r + 22 + third, 276, third, 34),
-            Button(p09::AUTO_E, r + 32 + 2 * third, 276, inner - 2 * third - 20, 34),
+            Button(
+                p09::AUTO_E,
+                r + 32 + 2 * third,
+                276,
+                inner - 2 * third - 20,
+                34,
+            ),
             Button(p09::ANALYZE, r + 12, 324, 100, 34),
             Button(p09::SAVE_TRACK, l + 12, 372, inner, 34),
             Button(p09::SAVE_PROFILE, r + 12, 372, inner, 34),
@@ -298,11 +304,7 @@ impl Canvas<'_> {
                 "Поправка MIDI",
                 "+ сдвигает MIDI позже, − раньше относительно вокала.",
             ),
-            (
-                214,
-                "Посадка",
-                "Ожидание после отпускания клавиши входа.",
-            ),
+            (214, "Посадка", "Ожидание после отпускания клавиши входа."),
             (
                 288,
                 "Допуск опоздания",

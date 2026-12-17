@@ -522,7 +522,10 @@ mod tests {
             assert!(p.set_interaction(PhysicalKey(key), &[]).is_err());
             assert_eq!(p, initial);
         }
-        assert!(p.set_interaction(PhysicalKey(0x13), &[PhysicalKey(0x13)]).is_err());
+        assert!(
+            p.set_interaction(PhysicalKey(0x13), &[PhysicalKey(0x13)])
+                .is_err()
+        );
         p.cycle_interaction(&[]).unwrap();
         assert_eq!(p.config.interaction, PhysicalKey(0x13));
         assert_eq!(key_label(p.config.interaction), "R");
@@ -538,8 +541,13 @@ mod tests {
             .copied()
             .map(PhysicalKey)
             .filter(|key| {
-                ![p.config.interaction, p.commands.start, p.commands.pause, p.commands.stop]
-                    .contains(key)
+                ![
+                    p.config.interaction,
+                    p.commands.start,
+                    p.commands.pause,
+                    p.commands.stop,
+                ]
+                .contains(key)
                     && p.config.voice.allows_action_key(*key)
             })
             .collect();
