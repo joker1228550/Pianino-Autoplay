@@ -71,6 +71,14 @@ impl Timeline {
         Self::new(midi_frames, vocal_frames, offset_ms)
     }
 
+    pub fn midi_start(self) -> u64 {
+        self.midi_start
+    }
+
+    pub fn midi_frames(self) -> u64 {
+        self.midi_frames
+    }
+
     pub fn duration(self) -> u64 {
         self.duration
     }

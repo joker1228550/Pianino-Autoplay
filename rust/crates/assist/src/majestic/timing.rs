@@ -319,3 +319,102 @@ fn build(
     }
     // A final Shift release follows every attack and cannot affect lateness.
 }
+
+/// Physical edge from the very same ideal plan used by the timing analyzer.
+/// Times are absolute microseconds of the already prepared, encoded song.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeyDeadline {
+    pub at_us: u64,
+    pub code: u8,
+    pub down: bool,
+}
+
+/// Export the existing timing calculation rather than create a second
+/// note-to-key algorithm. The final Shift release is explicit. The input
+/// must be the immutable prepared song and its accepted timing profile.
+pub(super) fn key_deadlines(
+    notes: &[Note],
+    layout: &Layout,
+    timing: Timing,
+) -> Result<Vec<KeyDeadline>, &'static str> {
+    if notes.is_empty()
+        || notes.len() > pianino_midi::MAX_NOTES
+        || !timing.fits()
+        || !(20..=200).contains(&timing.hold_ms)
+        || !(8..=100).contains(&timing.key_gap_ms)
+        || timing.modifier_lead_ms > 100
+        || !(1..=128).contains(&timing.max_notes_per_burst)
+        || timing.burst_gap_ms > 100
+        || timing.jitter_ms > 60_000
+    {
+        return Err("Игровая партия или профиль не прошли проверку.");
+    }
+    let mut keys = Vec::with_capacity(notes.len());
+    let mut seen = [false; 512];
+    let mut start = 0;
+    for (i, note) in notes.iter().enumerate() {
+        if note.start_us > 86_400_000_000
+            || note.end_us > 86_400_000_000
+            || note.end_us < note.start_us
+            || (i > 0 && note.start_us < notes[i - 1].start_us)
+        {
+            return Err("Некорректное время музыкального события.");
+        }
+        if note.start_us != notes[start].start_us {
+            start = i;
+            seen.fill(false);
+        }
+        let key = layout
+            .get(note.pitch as usize)
+            .copied()
+            .flatten()
+            .ok_or("Нет назначения клавиши.")?;
+        if !matches!(key.code, 2..=13 | 16..=27 | 30..=41 | 43..=53) {
+            return Err("Недопустимая музыкальная клавиша.");
+        }
+        let slot = key.code as usize * 2 + usize::from(key.shift);
+        if seen[slot] {
+            return Err("Повтор физической клавиши в одном аккорде.");
+        }
+        seen[slot] = true;
+        keys.push((start, key, i));
+    }
+    let mut calculated = timing;
+    calculated.late_us = 0;
+    calculated.shifts = 0;
+    calculated.peak_index = 0;
+    let mut plan = Vec::new();
+    build(notes, &keys, 100, &mut calculated, Some(&mut plan));
+    if calculated.late_us > 90_000 {
+        return Err("Текущая раскладка не выдерживает исходный темп.");
+    }
+    // Match the existing dispatch simulator: release, modifier, attack.
+    plan.sort_by_key(|d| {
+        (
+            d.at,
+            match d.edge {
+                Edge::Release(_) => 0,
+                Edge::Modifier => 1,
+                Edge::Press { .. } => 2,
+            },
+        )
+    });
+    let mut shifted = false;
+    let mut result = Vec::with_capacity(plan.len() + 1);
+    for d in plan {
+        let (code, down) = match d.edge {
+            Edge::Release(key) => (key, false),
+            Edge::Press { key, .. } => (key, true),
+            Edge::Modifier => {
+                shifted = !shifted;
+                (0x2a, shifted)
+            }
+        };
+        result.push(KeyDeadline { at_us: d.at, code, down });
+    }
+    if shifted {
+        let last = result.last().ok_or("Пустой план.")?.at_us;
+        result.push(KeyDeadline { at_us: last, code: 0x2a, down: false });
+    }
+    Ok(result)
+}

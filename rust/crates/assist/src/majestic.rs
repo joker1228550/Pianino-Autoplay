@@ -15,7 +15,7 @@ mod file;
 mod timing;
 use pianino_midi::{Project, Song, legacy::ExecutionProfile};
 use sustain::Reason;
-pub use timing::{Profile, Timing, analyze, analyze_with_profile};
+pub use timing::{KeyDeadline, Profile, Timing, analyze, analyze_with_profile};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tempo {
@@ -84,6 +84,16 @@ impl Review {
         }
         Ok(&self.bytes)
     }
+    /// P09 keeps the encoded tempo at 100%; automatic slowing without
+    /// time-stretching the vocal would invalidate musical synchronization.
+    pub fn key_deadlines(&self, layout: &Layout) -> Result<Vec<KeyDeadline>, &'static str> {
+        self.midi()?;
+        if self.report.speed != 100 {
+            return Err("Акапелла требует исходного темпа. Автозамедление отключено.");
+        }
+        timing::key_deadlines(&self.song.notes, layout, self.report.after)
+    }
+
     pub fn save(&self, path: &std::path::Path) -> Result<(), &'static str> {
         pianino_midi::project_file::export_midi_copy(path, self.midi()?)
     }

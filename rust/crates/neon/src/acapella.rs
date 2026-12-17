@@ -6,4 +6,5 @@ pub mod binding;
 pub mod input;
 pub mod launch;
 pub mod performance;
+pub mod scheduler;
 pub mod voice_key;

@@ -1,12 +1,13 @@
 //! B07.1: connect Launch, the input ownership ledger and the vocal output
 //! on one serialized session owner. The UI must never invoke raw effects.
-//! MIDI's actual timed edge schedule and physical clock calibration remain
-//! B07.2; this module intentionally does not start from the desktop UI.
+//! B07.2 adds an optional absolute-frame MIDI driver. Physical calibration
+//! and desktop UI integration remain open.
 
 use super::{
     audio::{VocalRead, output::VocalOutput},
     input::{InputBackend, Ledger, Phase},
     launch::{Config, Effect, Event, Launch, Stage},
+    scheduler::Driver,
     voice_key::PhysicalKey,
 };
 use pianino_output::{Sink, State, Status};
@@ -97,6 +98,7 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     session: u64,
     e_up_at: Option<u64>,
     midi_done: bool,
+    driver: Option<Driver>,
     closed: bool,
     cleanup_ok: bool,
     last_frame: u64,
@@ -125,11 +127,26 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             session,
             e_up_at: None,
             midi_done: false,
+            driver: None,
             closed: false,
             cleanup_ok: false,
             last_frame: 0,
             error: None,
         })
+    }
+
+    /// Automatic mode must install the exact prepared plan before Start.
+    /// Manual modes leave it absent and never generate automatic attacks.
+    pub fn install_driver(&mut self, driver: Driver) -> Result<(), String> {
+        if self.closed
+            || self.launch.stage() != Stage::Idle
+            || self.driver.is_some()
+            || driver.duration() != self.audio.status().duration
+        {
+            return Err("План не соответствует подготовленной аудиошкале.".into());
+        }
+        self.driver = Some(driver);
+        Ok(())
     }
 
     pub fn stage(&self) -> Stage {
@@ -256,6 +273,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             Effect::PauseTransport => {
                 self.audio.pause()?;
                 self.keys.pause(self.session)?;
+                self.last_frame = self.audio.status().position;
+                if let Some(driver) = &mut self.driver {
+                    driver.pause(self.clock.now_ms());
+                }
                 Ok(None)
             }
             Effect::ResumeTransport => {
@@ -263,6 +284,9 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 self.keys.resume(self.session)?;
                 if self.audio.status().state != State::Finished && !self.audio.resume()? {
                     return Err(CANCELLED.into());
+                }
+                if let Some(driver) = &mut self.driver {
+                    driver.resume();
                 }
                 Ok(None)
             }
@@ -310,6 +334,37 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 return self.fail(error);
             }
             self.last_frame = self.audio.status().position;
+            if let Some(driver) = &mut self.driver {
+                let keys = &mut self.keys;
+                let audio = &self.audio;
+                let session = self.session;
+                let clock = &self.clock;
+                let result = driver.advance(
+                    self.last_frame,
+                    || clock.now_ms(),
+                    |key, edge| {
+                        if !audio.current() || !keys.target_current() {
+                            return Err(UNSAFE.into());
+                        }
+                        match edge {
+                            super::input::Edge::Down if audio.status().state == State::Playing => {
+                                keys.music_down(session, key)
+                            }
+                            super::input::Edge::Down => Err("Атака после конца шкалы.".into()),
+                            super::input::Edge::Up => keys.music_up(session, key),
+                        }
+                    },
+                );
+                if let Err(error) = result {
+                    return self.fail(error);
+                }
+                if driver.finished() {
+                    if self.keys.held_count() != 1 || !self.keys.voice_held() {
+                        return self.fail("Музыкальные удержания не завершены.".into());
+                    }
+                    self.midi_done = true;
+                }
+            }
             if self.midi_done && self.audio.status().state == State::Finished {
                 let effect = self.acknowledge(Event::Finished);
                 return self.dispatch(effect);
@@ -360,7 +415,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     /// Called only by the planned MIDI scheduler, never from local preview.
     pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.midi_done {
+        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
         if !self.safe() {
@@ -377,7 +432,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn music_up(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.midi_done {
+        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
         if !self.safe() {
@@ -391,8 +446,8 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn midi_finished(&mut self, session: u64) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing {
-            return Err("Исполнение не активно.".into());
+        if self.launch.stage() != Stage::Playing || self.driver.is_some() {
+            return Err("Ручное завершение недоступно в этой фазе.".into());
         }
         if self.keys.held_count() != 1 || !self.keys.voice_held() {
             return self.fail("Музыкальные удержания не завершены.".into());
