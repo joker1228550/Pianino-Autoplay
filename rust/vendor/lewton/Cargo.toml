@@ -1,0 +1,16 @@
+[package]
+name = "lewton"
+version = "0.10.2"
+edition = "2015"
+license = "MIT OR Apache-2.0"
+publish = false
+[dependencies]
+byteorder = { path = "../byteorder" }
+tinyvec = { path = "../tinyvec", features = ["alloc", "rustc_1_55"] }
+[features]
+default = []
+ogg = []
+async_ogg = []
+[lib]
+test = false
+doctest = false

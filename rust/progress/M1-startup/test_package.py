@@ -115,7 +115,7 @@ class PackageTest(unittest.TestCase):
             p.package(exe, bank, receipt, COMMIT, output)
             original = output.read_bytes()
             with ZipFile(output) as archive:
-                self.assertEqual(archive.namelist(), ['Pianino_Studio.exe', 'bank.bin', 'README_RU.txt', 'build.json', 'SHA256SUMS.txt'])
+                self.assertEqual(archive.namelist(), ['Pianino_Studio.exe', 'bank.bin', 'README_RU.txt', 'build.json', 'THIRD_PARTY_NOTICES.txt', 'SHA256SUMS.txt'])
                 self.assertEqual(archive.read('Pianino_Studio.exe'), self.exe)
                 self.assertEqual(archive.read('bank.bin'), BANK)
                 for line in archive.read('SHA256SUMS.txt').decode('ascii').splitlines():

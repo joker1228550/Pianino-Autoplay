@@ -3,6 +3,18 @@
 version = 4
 
 [[package]]
+name = "byteorder"
+version = "1.5.0"
+
+[[package]]
+name = "lewton"
+version = "0.10.2"
+dependencies = [
+ "byteorder",
+ "tinyvec",
+]
+
+[[package]]
 name = "pianino-assist"
 version = "3.18.7"
 dependencies = [
@@ -17,6 +29,7 @@ version = "3.18.7"
 name = "pianino-neon"
 version = "3.18.7"
 dependencies = [
+ "lewton",
  "pianino-assist",
  "pianino-midi",
  "pianino-output",
@@ -46,3 +59,14 @@ version = "3.18.7"
 dependencies = [
  "pianino-midi",
 ]
+
+[[package]]
+name = "tinyvec"
+version = "1.8.1"
+dependencies = [
+ "tinyvec_macros",
+]
+
+[[package]]
+name = "tinyvec_macros"
+version = "0.1.1"

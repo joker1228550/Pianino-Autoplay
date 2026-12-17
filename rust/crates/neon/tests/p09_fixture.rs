@@ -208,12 +208,15 @@ mod format_matrix {
                     0x71, 0xe4, 0x9c, 0xf6, 0xb9, 0xf8,
                 ],
                 3528,
-                1024,
+                0,
             ),
         ] {
             let path = root.join(name);
             assert_eq!(sha256(&fs::read(&path).unwrap()), digest);
-            probe(&path, name, expected, tolerance);
+            let decoded = probe(&path, name, expected, tolerance);
+            if name == "synthetic.ogg" {
+                assert!(decoded, "native Vorbis is mandatory");
+            }
         }
     }
 

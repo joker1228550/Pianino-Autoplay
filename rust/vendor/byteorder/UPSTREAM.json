@@ -1,0 +1,35 @@
+{
+  "repository": "BurntSushi/byteorder",
+  "ref": "1.5.0",
+  "tree": "ec068eefa042d494475db125c4b034bd8e9e34dd",
+  "files": [
+    {
+      "path": "COPYING",
+      "blob": "bb9c20a094e41b7632d63bcff20c0b4b95e80777"
+    },
+    {
+      "path": "Cargo.toml",
+      "blob": "91e6ab1c36f0f72718265d96b6d88279b9ecede1"
+    },
+    {
+      "path": "LICENSE-MIT",
+      "blob": "3b0a5dc09c1e16357459ddc9182a50f360f3cdba"
+    },
+    {
+      "path": "README.md",
+      "blob": "7c46019e0e0886c4b0087d87d95a25fbb8843cd6"
+    },
+    {
+      "path": "UNLICENSE",
+      "blob": "68a49daad8ff7e35068f2b7a97d643aab440eaec"
+    },
+    {
+      "path": "src/io.rs",
+      "blob": "dfad2ca39e9f619021c316bd885e788fa98a4e41"
+    },
+    {
+      "path": "src/lib.rs",
+      "blob": "cfd53c3f95c54cd8628c8078a0fc90d334fa9f04"
+    }
+  ]
+}

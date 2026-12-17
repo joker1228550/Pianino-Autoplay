@@ -315,6 +315,14 @@ impl PreparedVocal {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         pin.check_path(stop)?;
+        if pin
+            .path()
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("ogg"))
+        {
+            let (reader, report) = super::ogg::open_pinned(pin, stop)?;
+            return Ok(Self::from_report(reader, report, normalize));
+        }
         // Prefer validated native WAV at any supported rate. Other
         // encodings or WAV outside the existing RIFF reader limits use MF.
         if pin

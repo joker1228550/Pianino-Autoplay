@@ -1,0 +1,78 @@
+{
+  "repository": "RustAudio/lewton",
+  "ref": "0.10.2",
+  "tree": "9e377e1693685ff82d58807b261631619ca92748",
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "blob": "c646bfc9c5a0cbb78285cb13e6bfe95244fc88a5",
+      "patched": false
+    },
+    {
+      "path": "LICENSE",
+      "blob": "4417b271c7618dcf4847cf5cfc81a189dfe83495",
+      "patched": false
+    },
+    {
+      "path": "README.md",
+      "blob": "966d5de6d00085f046342d102f7caf81eb99d9bb",
+      "patched": false
+    },
+    {
+      "path": "src/audio.rs",
+      "blob": "c568274e1f7455fb1d1aa58f7ea8df53ef5dd617",
+      "patched": false
+    },
+    {
+      "path": "src/bitpacking.rs",
+      "blob": "1c68ce7717b869a53424b59d00c223934564bf6d",
+      "patched": false
+    },
+    {
+      "path": "src/capi.rs",
+      "blob": "3523614d0ff6e210884ca4712014029daf185612",
+      "patched": false
+    },
+    {
+      "path": "src/header.rs",
+      "blob": "12bc1e9f71fdf08663d346e9bd959cc60f1ee483",
+      "patched": true
+    },
+    {
+      "path": "src/header_cached.rs",
+      "blob": "b94c1e9982d8018fc5bacdc8ac1814dbf34f79a9",
+      "patched": false
+    },
+    {
+      "path": "src/huffman_tree.rs",
+      "blob": "566c5afc678313ccf7c9593d48d8f0040dc4c482",
+      "patched": false
+    },
+    {
+      "path": "src/imdct.rs",
+      "blob": "de2da5754de689b37942cf4dcc676c3e58ea14d7",
+      "patched": false
+    },
+    {
+      "path": "src/imdct_test.rs",
+      "blob": "b051183ee815cf751403cb8bc1b9a1c9a1c1fad4",
+      "patched": false
+    },
+    {
+      "path": "src/inside_ogg.rs",
+      "blob": "bfec2da181953f1077b90f68e621f7bf9944d788",
+      "patched": false
+    },
+    {
+      "path": "src/lib.rs",
+      "blob": "24f0e3b4f822769141915e36b99227b188a237aa",
+      "patched": false
+    },
+    {
+      "path": "src/samples.rs",
+      "blob": "931a23cdfa9ac1a8cc355c3b6f335e380c582624",
+      "patched": false
+    }
+  ],
+  "notes": "Only low-level synchronous decoding used. Local codebook budget and ordered-length validation. Cargo.upstream.toml preserved."
+}

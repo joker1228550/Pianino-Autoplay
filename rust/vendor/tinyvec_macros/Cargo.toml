@@ -1,0 +1,9 @@
+[package]
+name = "tinyvec_macros"
+version = "0.1.1"
+edition = "2018"
+license = "MIT OR Apache-2.0 OR Zlib"
+publish = false
+[lib]
+test = false
+doctest = false

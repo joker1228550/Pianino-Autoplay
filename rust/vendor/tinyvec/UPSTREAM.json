@@ -1,0 +1,68 @@
+{
+  "repository": "Lokathor/tinyvec",
+  "ref": "v1.8.1",
+  "tree": "659e6c1f1f683b7504e71b6773cf0cdb86b1faf3",
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "blob": "f46fc01f96b459ec97ebdb38edb7268912a35c54",
+      "patched": false
+    },
+    {
+      "path": "LICENSE-APACHE.md",
+      "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "patched": false
+    },
+    {
+      "path": "LICENSE-MIT.md",
+      "blob": "1f95d26c5ac2d755547b708616926f8d041a4c1a",
+      "patched": false
+    },
+    {
+      "path": "LICENSE-ZLIB.md",
+      "blob": "d70707c75a249e0c7aec9e88e060422f8d12e017",
+      "patched": false
+    },
+    {
+      "path": "README.md",
+      "blob": "403c5c6fddd0d864c32deceb3fd91ca4dfe51af2",
+      "patched": false
+    },
+    {
+      "path": "src/array.rs",
+      "blob": "9a20984780809ca98c58d5a6caccb9bd48e2299d",
+      "patched": true
+    },
+    {
+      "path": "src/array/const_generic_impl.rs",
+      "blob": "2d9f1b1d47a530af041c11bd03b01fd743474218",
+      "patched": false
+    },
+    {
+      "path": "src/arrayvec.rs",
+      "blob": "94b6fc78dc39daac105e6a49cd4be23969746908",
+      "patched": false
+    },
+    {
+      "path": "src/arrayvec_drain.rs",
+      "blob": "4b6734569142151ddeb5f4860ab409cc12801ad2",
+      "patched": false
+    },
+    {
+      "path": "src/lib.rs",
+      "blob": "8ecd77153eddb964a044eededd856df8e5568a74",
+      "patched": false
+    },
+    {
+      "path": "src/slicevec.rs",
+      "blob": "90b8e9ead992a7200e0587cc46dcbd43341b75d9",
+      "patched": false
+    },
+    {
+      "path": "src/tinyvec.rs",
+      "blob": "953a47ae9d4e097f5d7f04e3999d63e067bdb0e9",
+      "patched": false
+    }
+  ],
+  "notes": "Const generics only; unused generated_impl omitted; original manifest retained."
+}

@@ -1,0 +1,27 @@
+{
+  "repository": "Soveu/tinyvec_macros",
+  "ref": "860c23a09d91c8b9203134a81de7888b7191d5f2",
+  "tree": "2351771f165a69f45faa07d97e31259d8e08423a",
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "blob": "e516ad720b78a2dcc0a34e645d74d24854228096"
+    },
+    {
+      "path": "LICENSE-APACHE.md",
+      "blob": "69a59b412c4ea0e9c5b4862b5d2fa12db9ad9ca3"
+    },
+    {
+      "path": "LICENSE-MIT.md",
+      "blob": "4a8554df7c6b2dc085d175bfce469e7b85736888"
+    },
+    {
+      "path": "LICENSE-ZLIB.md",
+      "blob": "f43568b03f0c4499129db70055199e2516ee4c96"
+    },
+    {
+      "path": "src/lib.rs",
+      "blob": "3c15b19d63663e4aa5314f4ae7c9181b15a734b8"
+    }
+  ]
+}

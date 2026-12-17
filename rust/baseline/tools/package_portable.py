@@ -1,6 +1,6 @@
 """Package exactly the binary that passed the Windows portable startup probe.
 
-No publishing or signing. The stock CC0 bank is the only bundled external resource.
+No publishing or signing. The stock bank and Rust decoder licenses are bundled.
 """
 import argparse
 from hashlib import sha256
@@ -227,6 +227,19 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         build["dettato_experimental_ui_verified"] = True
         build["dettato_real_model_accepted"] = False
         files["build.json"] = (json.dumps(build, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    vendor = Path(__file__).resolve().parents[2] / "vendor"
+    notices = ["Pianino Studio — bundled Rust Vorbis decoder\n"]
+    for name, license_files in (
+        ("lewton", ("LICENSE",)),
+        ("byteorder", ("COPYING", "LICENSE-MIT", "UNLICENSE")),
+        ("tinyvec", ("LICENSE-APACHE.md", "LICENSE-MIT.md", "LICENSE-ZLIB.md")),
+        ("tinyvec_macros", ("LICENSE-APACHE.md", "LICENSE-MIT.md", "LICENSE-ZLIB.md")),
+    ):
+        notices.append((vendor / name / "UPSTREAM.json").read_text(encoding="utf-8"))
+        for filename in license_files:
+            notices.append(f"\n--- {name}/{filename} ---\n")
+            notices.append((vendor / name / filename).read_text(encoding="utf-8"))
+    files["THIRD_PARTY_NOTICES.txt"] = "\n".join(notices).encode("utf-8")
     files["SHA256SUMS.txt"] = "".join(
         f"{digest(data)}  {name}\n" for name, data in files.items()
     ).encode("ascii")

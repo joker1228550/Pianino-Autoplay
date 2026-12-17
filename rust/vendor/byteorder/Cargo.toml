@@ -1,0 +1,13 @@
+[package]
+name = "byteorder"
+version = "1.5.0"
+edition = "2021"
+license = "Unlicense OR MIT"
+publish = false
+[features]
+default = ["std"]
+std = []
+i128 = []
+[lib]
+test = false
+doctest = false

@@ -11,3 +11,4 @@ pianino-midi = { path = "../midi" }
 pianino-output = { path = "../output" }
 pianino-assist = { path = "../assist" }
 pianino-recognition = { path = "../recognition" }
+lewton = { path = "../../vendor/lewton", default-features = false }

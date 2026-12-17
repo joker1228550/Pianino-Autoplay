@@ -1,5 +1,6 @@
 [workspace]
 members = ["crates/midi", "crates/assist", "crates/preview", "crates/output", "crates/neon", "crates/recognition"]
+exclude = ["vendor/lewton", "vendor/byteorder", "vendor/tinyvec", "vendor/tinyvec_macros"]
 resolver = "3"
 
 [profile.release]

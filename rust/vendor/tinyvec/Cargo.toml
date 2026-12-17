@@ -1,0 +1,25 @@
+[package]
+name = "tinyvec"
+version = "1.8.1"
+edition = "2018"
+license = "Zlib OR Apache-2.0 OR MIT"
+publish = false
+[dependencies]
+tinyvec_macros = { path = "../tinyvec_macros", optional = true }
+[features]
+default = ["rustc_1_55"]
+alloc = ["tinyvec_macros"]
+std = ["alloc"]
+grab_spare_slice = []
+rustc_1_40 = []
+rustc_1_55 = ["rustc_1_40"]
+rustc_1_57 = ["rustc_1_55"]
+rustc_1_61 = ["rustc_1_57"]
+nightly_slice_partition_dedup = []
+debugger_visualizer = []
+experimental_write_impl = []
+serde = []
+arbitrary = []
+[lib]
+test = false
+doctest = false
