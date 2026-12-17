@@ -120,12 +120,7 @@ impl HudFace<'_> {
         bounds: (i32, i32),
     ) {
         let px = |n: i32| (n as f32 * self.scale).round() as i32;
-        let clip = (
-            px(pos.0),
-            px(bounds.0),
-            px(pos.0 + pos.2),
-            px(bounds.1),
-        );
+        let clip = (px(pos.0), px(bounds.0), px(pos.0 + pos.2), px(bounds.1));
         self.draw_text(pos, text, font, color, align, (false, Some(clip)));
     }
     // The editor has already segmented the text. One cell may contain
@@ -398,7 +393,14 @@ mod tests {
                     scale,
                     letters: &mut letters,
                 }
-                .bounded_text(pos, text, (size, weight), 0xffffff, 0, (top, top + height));
+                .bounded_text(
+                    pos,
+                    text,
+                    (size, weight),
+                    0xffffff,
+                    0,
+                    (top, top + height),
+                );
                 assert!(normal.iter().any(|&p| p != 0), "{text}");
                 assert!(bounded == normal, "clipped ink: {text} at {scale}");
             }

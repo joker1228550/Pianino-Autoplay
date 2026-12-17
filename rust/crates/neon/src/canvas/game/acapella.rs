@@ -87,7 +87,7 @@ impl Layout {
             TrackHeading => (46, 118, col - 24, 13),
             RouteHeading => (62 + col, 118, col - 24, 13),
             Volume => (104, 245, col - 140, 15),
-            Commands => (62 + col, 366, col - 24, 12),
+            Commands => (62 + col, 370, col - 24, 12),
             WaveDuration => (2 * col - 26, 341, 58, 11),
             WaveEmpty => (174 + col + 3, 341, col - 142, 12),
             SettingsStatus => (34, h - 67, w - 68, 13),
@@ -174,8 +174,8 @@ impl Layout {
                 34,
             ),
             Button(p09::ANALYZE, r + 12, 324, 100, 34),
-            Button(p09::SAVE_TRACK, l + 12, 377, inner, 34),
-            Button(p09::SAVE_PROFILE, r + 12, 377, inner, 34),
+            Button(p09::SAVE_TRACK, l + 12, 382, inner, 34),
+            Button(p09::SAVE_PROFILE, r + 12, 382, inner, 34),
             Button(p09::BACK, 34, h - 54, 130, 36),
             Button(p09::PREVIEW, 176, h - 54, 144, 36),
             Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
@@ -266,8 +266,8 @@ impl Canvas<'_> {
         let col = (w - 84) / 2;
         self.p09_label(Slot::SettingsTitle, "Акапелла · P09", 700, WHITE, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
-        self.round(34, 104, col, 310, 12, 0x171932);
-        self.round(50 + col, 104, col, 310, 12, 0x171932);
+        self.round(34, 104, col, 318, 12, 0x171932);
+        self.round(50 + col, 104, col, 318, 12, 0x171932);
         self.p09_label(Slot::TrackHeading, "Вокальная дорожка", 700, CYAN, 0);
         self.p09_label(Slot::RouteHeading, "Маршрут и исполнение", 700, CYAN, 0);
         let settings = p.binding.as_ref().map(|b| b.settings);
