@@ -4,7 +4,7 @@ use super::*;
 use pianino_neon::acapella::profile::key_label;
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 24] {
+    fn acapella_buttons(&self) -> [Button; 25] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -36,6 +36,7 @@ impl Layout {
             Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
             Button(p09::SEEK_BACK, 422, h - 54, 64, 36),
             Button(p09::SEEK_FORWARD, 496, h - 54, 64, 36),
+            Button(p09::SHOW_CALIBRATION, w - 374, 15, 150, 34),
             Button(p09::SHOW_LIVE, w - 214, 15, 180, 34),
         ]
     }
@@ -49,31 +50,44 @@ impl Layout {
         ]
     }
 
-    pub(super) fn acapella_hit(&self, live: bool, x: i32, y: i32) -> Option<usize> {
+    fn calibration_buttons(&self) -> [Button; 10] {
+        let w = self.w;
+        let h = self.h;
+        [
+            Button(p09::CORRECTION_DOWN, w - 300, 140, 46, 34),
+            Button(p09::CORRECTION_STEP, w - 244, 140, 144, 34),
+            Button(p09::CORRECTION_UP, w - 90, 140, 42, 34),
+            Button(p09::SEATING_DOWN, w - 300, 214, 46, 34),
+            Button(p09::SEATING_UP, w - 90, 214, 42, 34),
+            Button(p09::LATE_DOWN, w - 300, 288, 46, 34),
+            Button(p09::LATE_UP, w - 90, 288, 42, 34),
+            Button(p09::RESET_TIMING, w - 392, h - 54, 170, 36),
+            Button(p09::SAVE_PROFILE, w - 212, h - 54, 178, 36),
+            Button(p09::BACK, 34, h - 54, 130, 36),
+        ]
+    }
+
+    pub(super) fn acapella_hit(&self, page: p09::Page, x: i32, y: i32) -> Option<usize> {
         let (x, y) = self.logical_point(x, y);
-        if live {
-            self.live_buttons()
-                .into_iter()
-                .find(|b| b.hit(x, y))
-                .map(|b| b.0)
-        } else {
-            self.acapella_buttons()
-                .into_iter()
-                .find(|b| b.hit(x, y))
-                .map(|b| b.0)
+        match page {
+            p09::Page::Live => self.live_buttons().into_iter().find(|b| b.hit(x, y)),
+            p09::Page::Calibration => self.calibration_buttons().into_iter().find(|b| b.hit(x, y)),
+            p09::Page::Settings => self.acapella_buttons().into_iter().find(|b| b.hit(x, y)),
         }
+        .map(|b| b.0)
     }
 }
 
 impl Canvas<'_> {
     pub(super) fn acapella(&mut self, p: &p09::Panel) {
-        if p.live_page {
-            self.acapella_live(p);
-            return;
+        match p.page {
+            p09::Page::Live => return self.acapella_live(p),
+            p09::Page::Calibration => return self.acapella_calibration(p),
+            p09::Page::Settings => {}
         }
         let (w, h) = (self.layout.w, self.layout.h);
         let col = (w - 84) / 2;
-        self.label((298, 32, w - 524), "Акапелла · P09", 17, 700, WHITE, 0);
+        self.label((298, 32, w - 682), "Акапелла · P09", 17, 700, WHITE, 0);
         self.label((34, 86, w - 68), &p.title, 18, 700, WHITE, 0);
         self.round(34, 104, col, 310, 12, 0x171932);
         self.round(50 + col, 104, col, 310, 12, 0x171932);
@@ -201,6 +215,7 @@ impl Canvas<'_> {
                 p09::PREVIEW_STOP => "Стоп".into(),
                 p09::SEEK_BACK => "−5 с".into(),
                 p09::SEEK_FORWARD => "+5 с".into(),
+                p09::SHOW_CALIBRATION => "Калибровка".into(),
                 p09::SHOW_LIVE => "Выступление".into(),
                 _ => String::new(),
             };
@@ -250,6 +265,45 @@ impl Canvas<'_> {
             },
         );
         self.label((570, h - 36, w - 604), &local, 13, 600, MUTED, 2);
+    }
+
+    fn acapella_calibration(&mut self, p: &p09::Panel) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        self.label((298, 32, w - 332), "Акапелла · Калибровка", 17, 700, WHITE, 0);
+        let route = p.endpoint_label(p.profile.vocal.as_deref(), false);
+        self.label((34, 86, w - 68), &format!("Основной выход: {route}"), 15, 600, WHITE, 0);
+        let rows = [
+            (140, "Поправка MIDI", "+ задерживает MIDI, − ускоряет его относительно вокала."),
+            (214, "Посадка после E", "Дополнительное ожидание после отпускания E."),
+            (288, "Допуск опоздания", "Автоматическое исполнение: остановка при пропуске срока."),
+        ];
+        for (y, name, hint) in rows {
+            self.round(34, y - 16, w - 68, 66, 12, 0x171932);
+            self.label((48, y + 1, w - 364), name, 15, 700, CYAN, 0);
+            self.label((48, y + 24, w - 364), hint, 12, 600, MUTED, 0);
+        }
+        self.label((w - 244, 231, 144), &format!("{} мс", p.profile.config.seating_ms), 15, 700, WHITE, 1);
+        self.label((w - 244, 305, 144), &format!("{} мс", p.profile.max_late_ms), 15, 700, WHITE, 1);
+        self.label((34, 360, w - 68), "Голос → 1000 мс → E: неизменно. Поправка задаётся вручную, не измеряется.", 13, 600, MUTED, 0);
+        self.label((34, h - 71, w - 68), &p.status, 13, 600, if p.error { PINK } else { WHITE }, 0);
+        for Button(key, x, y, bw, bh) in self.layout.calibration_buttons() {
+            let label = match key {
+                p09::CORRECTION_DOWN | p09::SEATING_DOWN | p09::LATE_DOWN => "−".into(),
+                p09::CORRECTION_UP | p09::SEATING_UP | p09::LATE_UP => "+".into(),
+                p09::CORRECTION_STEP => format!("{:+} · шаг {} мс", p.profile.correction_ms, p.correction_step.milliseconds()),
+                p09::RESET_TIMING => "Сбросить задержки".into(),
+                p09::SAVE_PROFILE if p.profile_changed() => "Сохранить *".into(),
+                p09::SAVE_PROFILE => "Сохранить профиль".into(),
+                p09::BACK => "Назад · Esc".into(),
+                _ => String::new(),
+            };
+            if key == p.focus {
+                self.round(x - 2, y - 2, bw + 4, bh + 4, 12, WHITE);
+            }
+            let primary = key == p09::SAVE_PROFILE;
+            self.cta(x, y, bw, bh, primary);
+            self.action_label((x + 3, y + bh / 2, bw - 6), &label, if primary { BG } else { WHITE });
+        }
     }
 
     fn acapella_live(&mut self, p: &p09::Panel) {
@@ -440,12 +494,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn both_acapella_pages_fit_supported_compact_layouts_without_button_overlap() {
+    fn all_acapella_pages_fit_supported_compact_layouts_without_button_overlap() {
         for (width, height, dpi) in [(850, 500, 96), (960, 600, 144), (1440, 900, 192)] {
             let layout = Layout::new(width, height, dpi);
             for buttons in [
                 layout.acapella_buttons().to_vec(),
                 layout.live_buttons().to_vec(),
+                layout.calibration_buttons().to_vec(),
             ] {
                 for (i, &Button(_, x, y, w, h)) in buttons.iter().enumerate() {
                     assert!(x >= 0 && y >= 0 && w > 0 && h > 0);

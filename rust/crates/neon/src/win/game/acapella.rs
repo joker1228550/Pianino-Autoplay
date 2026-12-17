@@ -7,7 +7,7 @@ use pianino_neon::acapella::{
     binding::{Binding, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
-    profile::{Profile, Store as Profiles},
+    profile::{Profile, Store as Profiles, TimingAdjustment},
     voice_key::PhysicalKey,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -39,6 +39,15 @@ pub const TARGET: usize = 0x937;
 pub const ARM: usize = 0x938;
 pub const LIVE_STOP: usize = 0x939;
 pub const OFFSET_STEP: usize = 0x93a;
+pub const SHOW_CALIBRATION: usize = 0x93b;
+pub const CORRECTION_DOWN: usize = 0x93c;
+pub const CORRECTION_STEP: usize = 0x93d;
+pub const CORRECTION_UP: usize = 0x93e;
+pub const SEATING_DOWN: usize = 0x93f;
+pub const SEATING_UP: usize = 0x940;
+pub const LATE_DOWN: usize = 0x941;
+pub const LATE_UP: usize = 0x942;
+pub const RESET_TIMING: usize = 0x943;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -64,10 +73,30 @@ const FOCUS: &[usize] = &[
     PREVIEW_STOP,
     SEEK_BACK,
     SEEK_FORWARD,
+    SHOW_CALIBRATION,
     SHOW_LIVE,
     BACK,
 ];
 const LIVE_FOCUS: &[usize] = &[TARGET, ARM, LIVE_STOP, BACK];
+const CALIBRATION_FOCUS: &[usize] = &[
+    CORRECTION_DOWN,
+    CORRECTION_STEP,
+    CORRECTION_UP,
+    SEATING_DOWN,
+    SEATING_UP,
+    LATE_DOWN,
+    LATE_UP,
+    RESET_TIMING,
+    SAVE_PROFILE,
+    BACK,
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Settings,
+    Calibration,
+    Live,
+}
 
 enum ResultItem {
     Attachment(Binding, Report),
@@ -95,6 +124,7 @@ pub struct Panel {
     pub error: bool,
     pub focus: usize,
     pub offset_step: OffsetStep,
+    pub correction_step: OffsetStep,
     song: SongIdentity,
     profiles: Profiles,
     bindings: Bindings,
@@ -104,7 +134,7 @@ pub struct Panel {
     job: Option<Job>,
     preview: Option<preview::Job>,
     pub preview_status: Option<pianino_output::Status>,
-    pub live_page: bool,
+    pub page: Page,
     pub live_status: Option<Snapshot>,
     target: Option<Selection>,
     review: Arc<pianino_assist::majestic::Review>,
@@ -140,6 +170,7 @@ impl Panel {
             error: false,
             focus: ATTACH,
             offset_step: OffsetStep::default(),
+            correction_step: OffsetStep::Fine,
             song,
             profiles,
             bindings,
@@ -149,7 +180,7 @@ impl Panel {
             job: None,
             preview: None,
             preview_status: None,
-            live_page: false,
+            page: Page::Settings,
             live_status: None,
             target: None,
             review,
@@ -483,13 +514,17 @@ impl Panel {
                 continue;
             }
             let mut draft = self.profile.clone();
-            if monitor {
+            let reset = if monitor {
                 draft.monitor = next;
+                draft.validate(&[]).map(|()| false)
             } else {
-                draft.vocal = next;
-            }
-            if draft.validate(&[]).is_ok() {
+                draft.set_vocal(next)
+            };
+            if let Ok(reset) = reset {
                 self.profile = draft;
+                if reset {
+                    self.notice("Выход изменён · поправка сброшена. Проверьте синхронизацию.", false);
+                }
                 return Ok(());
             }
         }
@@ -526,8 +561,13 @@ impl Panel {
 
     fn action(&mut self, hwnd: Handle, ci: bool, command: usize) -> Result<(), String> {
         match command {
+            SHOW_CALIBRATION => {
+                self.page = Page::Calibration;
+                self.focus = CORRECTION_STEP;
+                self.notice("Ручная настройка задержек. Голос по-прежнему включается за 1000 мс до E.", false);
+            }
             SHOW_LIVE => {
-                self.live_page = true;
+                self.page = Page::Live;
                 self.focus = TARGET;
                 self.notice("Выберите окно, затем подготовьте выступление.", false);
             }
@@ -578,6 +618,27 @@ impl Panel {
                     settings.volume.saturating_add(5).min(100)
                 };
             }
+            CORRECTION_STEP => self.correction_step = self.correction_step.next(),
+            CORRECTION_DOWN | CORRECTION_UP => {
+                let step = self.correction_step.milliseconds();
+                let delta = if command == CORRECTION_UP { step } else { -step };
+                self.profile.adjust_timing(TimingAdjustment::Correction(delta));
+            }
+            SEATING_DOWN | SEATING_UP => {
+                let delta = if command == SEATING_UP { 50 } else { -50 };
+                self.profile.adjust_timing(TimingAdjustment::Seating(delta));
+            }
+            LATE_DOWN | LATE_UP => {
+                let delta = if command == LATE_UP { 1 } else { -1 };
+                self.profile.adjust_timing(TimingAdjustment::Late(delta));
+            }
+            RESET_TIMING => {
+                let defaults = Profile::default();
+                self.profile.correction_ms = defaults.correction_ms;
+                self.profile.config.seating_ms = defaults.config.seating_ms;
+                self.profile.max_late_ms = defaults.max_late_ms;
+                self.notice("Задержки сброшены в черновике. Сохраните профиль.", false);
+            }
             OFFSET_STEP => self.offset_step = self.offset_step.next(),
             OFFSET_DOWN | OFFSET_UP => {
                 let step = self.offset_step;
@@ -625,7 +686,11 @@ impl Panel {
     /// True closes only this view. Escape discards unsaved draft changes.
     pub(super) fn command(&mut self, hwnd: Handle, ci: bool, mut command: usize) -> bool {
         if command == 9 {
-            let focus = if self.live_page { LIVE_FOCUS } else { FOCUS };
+            let focus = match self.page {
+                Page::Settings => FOCUS,
+                Page::Calibration => CALIBRATION_FOCUS,
+                Page::Live => LIVE_FOCUS,
+            };
             let i = focus.iter().position(|&k| k == self.focus).unwrap_or(0);
             self.focus = focus[(i + 1) % focus.len()];
             return false;
@@ -633,7 +698,21 @@ impl Panel {
         if command == 13 {
             command = self.focus;
         }
-        if self.live_page {
+        if self.page == Page::Calibration {
+            if !CALIBRATION_FOCUS.contains(&command) {
+                return false;
+            }
+            self.focus = command;
+            if command == BACK {
+                self.page = Page::Settings;
+                self.focus = SHOW_CALIBRATION;
+                self.notice("Настройки акапеллы.", false);
+            } else if let Err(error) = self.action(hwnd, ci, command) {
+                self.notice(error, true);
+            }
+            return false;
+        }
+        if self.page == Page::Live {
             if !LIVE_FOCUS.contains(&command) {
                 return false;
             }
@@ -649,7 +728,7 @@ impl Panel {
             }
             let result = match command {
                 BACK => {
-                    self.live_page = false;
+                    self.page = Page::Settings;
                     self.focus = SHOW_LIVE;
                     self.notice("Настройки акапеллы.", false);
                     Ok(())

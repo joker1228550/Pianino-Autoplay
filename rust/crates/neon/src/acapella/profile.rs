@@ -95,7 +95,45 @@ pub fn key_label(key: PhysicalKey) -> String {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TimingAdjustment {
+    Correction(i64),
+    Seating(i64),
+    Late(i64),
+}
+
 impl Profile {
+    /// These adjustments are independent of the fixed voice lead.
+    /// Positive correction delays MIDI relative to the vocal clock.
+    pub fn adjust_timing(&mut self, adjustment: TimingAdjustment) {
+        match adjustment {
+            TimingAdjustment::Correction(delta) => {
+                self.correction_ms = self.correction_ms.saturating_add(delta).clamp(-5000, 5000);
+            }
+            TimingAdjustment::Seating(delta) => {
+                self.config.seating_ms = self.config.seating_ms.saturating_add_signed(delta).min(10_000);
+            }
+            TimingAdjustment::Late(delta) => {
+                self.max_late_ms = i64::from(self.max_late_ms).saturating_add(delta).clamp(1, 90) as u16;
+            }
+        }
+    }
+
+    /// A correction belongs to the selected primary output, not its
+    /// friendly name. Never carry it to a different output implicitly.
+    /// The monitor does not drive the performance clock.
+    pub fn set_vocal(&mut self, next: Option<String>) -> Result<bool, &'static str> {
+        let mut draft = self.clone();
+        let reset = draft.vocal != next && draft.correction_ms != 0;
+        if draft.vocal != next {
+            draft.correction_ms = 0;
+        }
+        draft.vocal = next;
+        draft.validate(&[])?;
+        *self = draft;
+        Ok(reset)
+    }
+
     /// occupied contains other actions active in P09, not inactive
     /// shortcuts of the ordinary preview. Validate again before Start.
     pub fn validate(&self, occupied: &[PhysicalKey]) -> Result<(), &'static str> {
@@ -395,6 +433,49 @@ mod tests {
         fs::write(&stage, b"other writer").unwrap();
         assert_eq!(store.save(&Profile::default(), None), Err(BUSY));
         assert_eq!(fs::read(stage).unwrap(), b"other writer");
+    }
+
+    #[test]
+    fn manual_timing_adjustments_are_bounded_and_persist_without_changing_voice_lead() {
+        let mut profile = Profile::default();
+        let voice = profile.config.voice;
+        profile.adjust_timing(TimingAdjustment::Correction(123));
+        profile.adjust_timing(TimingAdjustment::Seating(-50));
+        profile.adjust_timing(TimingAdjustment::Late(5));
+        assert_eq!(profile.correction_ms, 123);
+        assert_eq!(profile.config.seating_ms, 200);
+        assert_eq!(profile.max_late_ms, 25);
+        assert_eq!(Profile::decode(&profile.encode().unwrap()), Some(profile.clone()));
+        profile.adjust_timing(TimingAdjustment::Correction(i64::MIN));
+        profile.adjust_timing(TimingAdjustment::Seating(i64::MIN));
+        profile.adjust_timing(TimingAdjustment::Late(i64::MIN));
+        assert_eq!((profile.correction_ms, profile.config.seating_ms, profile.max_late_ms), (-5000, 0, 1));
+        profile.adjust_timing(TimingAdjustment::Correction(i64::MAX));
+        profile.adjust_timing(TimingAdjustment::Seating(i64::MAX));
+        profile.adjust_timing(TimingAdjustment::Late(i64::MAX));
+        assert_eq!((profile.correction_ms, profile.config.seating_ms, profile.max_late_ms), (5000, 10_000, 90));
+        assert_eq!(profile.config.voice, voice);
+        assert_eq!(super::super::launch::VOICE_DELAY_MS, 1000);
+        assert!(profile.validate(&[]).is_ok());
+    }
+
+    #[test]
+    fn primary_route_change_resets_correction_but_rejected_change_is_atomic() {
+        let mut profile = Profile {
+            vocal: Some("cable-A".into()),
+            monitor: Some("monitor".into()),
+            correction_ms: 42,
+            ..Profile::default()
+        };
+        assert!(!profile.set_vocal(Some("cable-A".into())).unwrap());
+        assert_eq!(profile.correction_ms, 42);
+        let before = profile.clone();
+        assert!(profile.set_vocal(Some("monitor".into())).is_err());
+        assert_eq!(profile, before);
+        assert!(profile.set_vocal(Some("cable-B".into())).unwrap());
+        assert_eq!(profile.correction_ms, 0);
+        assert_eq!(profile.monitor, before.monitor);
+        assert_eq!(profile.config, before.config);
     }
 
     #[test]

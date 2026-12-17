@@ -141,7 +141,7 @@ impl Layout {
     }
     pub fn game_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
         if let Some(panel) = &app.game.acapella {
-            return self.acapella_hit(panel.live_page, x, y);
+            return self.acapella_hit(panel.page, x, y);
         }
         if app.game.inspecting {
             return self.change_hit(
