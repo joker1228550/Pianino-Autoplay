@@ -105,6 +105,25 @@ impl Control {
         self.gate.cancel();
         self.cancel.store(true, Ordering::Release);
     }
+
+    // Even preparation errors and cancellation before arm must publish
+    // a terminal snapshot. Never claim reset after losing an armed owner.
+    fn complete_if_open(&self, result: &Result<(), String>) {
+        self.stop();
+        let mut snapshot = self.read();
+        if snapshot.phase == Phase::Closed {
+            return;
+        }
+        snapshot.phase = Phase::Closed;
+        snapshot.waiting = false;
+        snapshot.audio = if snapshot.cleanup_confirmed {
+            State::Stopped
+        } else {
+            State::Failed
+        };
+        snapshot.error = result.as_ref().err().cloned();
+        self.publish(snapshot);
+    }
 }
 
 pub struct Job {
@@ -127,7 +146,11 @@ impl Job {
         let owner = Arc::clone(&control);
         let thread = thread::Builder::new()
             .name("p09-performance".into())
-            .spawn(move || run(request, session, &owner))
+            .spawn(move || {
+                let result = run(request, session, &owner);
+                owner.complete_if_open(&result);
+                result
+            })
             .map_err(|_| "Не удалось создать рабочий поток выступления.")?;
         Ok(Self {
             control,
@@ -169,6 +192,39 @@ impl Drop for Job {
     }
 }
 
+// Even without submitted PCM, a failed reset must not masquerade as
+// a closed session. Retain the armed owner and retry, as in live cleanup.
+fn close_armed(
+    control: &Control,
+    mut snapshot: Snapshot,
+    result: Result<(), String>,
+    mut stop: impl FnMut() -> Result<(), String>,
+    mut retry: impl FnMut(),
+) -> Result<(), String> {
+    control.stop();
+    snapshot.waiting = false;
+    loop {
+        match stop() {
+            Ok(()) => {
+                snapshot.phase = Phase::Closed;
+                snapshot.audio = State::Stopped;
+                snapshot.cleanup_confirmed = true;
+                snapshot.error = result.as_ref().err().cloned();
+                control.publish(snapshot);
+                return result;
+            }
+            Err(error) => {
+                snapshot.phase = Phase::Running(Stage::CleanupFailed);
+                snapshot.audio = State::Failed;
+                snapshot.cleanup_confirmed = false;
+                snapshot.error = Some(error);
+                control.publish(snapshot.clone());
+                retry();
+            }
+        }
+    }
+}
+
 fn run(request: Request, session: u64, control: &Control) -> Result<(), String> {
     let target = WindowInput::selected(&request.target)?;
     if control.cancelled() {
@@ -191,6 +247,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     let mut snapshot = Snapshot {
         phase: Phase::AwaitingStart,
         duration: armed.timeline().duration(),
+        cleanup_confirmed: false,
         ..Snapshot::default()
     };
     control.publish(snapshot.clone());
@@ -222,14 +279,13 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     match wait {
         Ok(true) if !control.cancelled() => {}
         other => {
-            let cleanup = armed.stop();
-            snapshot.phase = Phase::Closed;
-            snapshot.audio = State::Stopped;
-            snapshot.error = cleanup.as_ref().err().cloned();
-            snapshot.cleanup_confirmed = cleanup.is_ok();
-            control.publish(snapshot);
-            cleanup?;
-            return other.map(|_| ());
+            return close_armed(
+                control,
+                snapshot,
+                other.map(|_| ()),
+                || armed.stop(),
+                || thread::sleep(RETRY),
+            );
         }
     }
     // Bind only while foreground and after a new observed Start edge.
@@ -321,4 +377,87 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     snapshot.error = result.as_ref().err().cloned();
     control.publish(snapshot);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    fn control(snapshot: Snapshot) -> Control {
+        let gate = Arc::new(StartGate::new());
+        gate.request();
+        Control {
+            gate,
+            cancel: Arc::new(AtomicBool::new(false)),
+            snapshot: Mutex::new(snapshot),
+        }
+    }
+
+    #[test]
+    fn armed_reset_failure_retains_owner_until_success_and_keeps_original_error() {
+        let snapshot = Snapshot {
+            phase: Phase::AwaitingStart,
+            cleanup_confirmed: false,
+            ..Snapshot::default()
+        };
+        let control = control(snapshot.clone());
+        let attempts = Cell::new(0);
+        let result = close_armed(
+            &control,
+            snapshot,
+            Err("fixture wait failed".into()),
+            || {
+                let count = attempts.get() + 1;
+                attempts.set(count);
+                if count == 1 {
+                    Err("fixture reset failed".into())
+                } else {
+                    Ok(())
+                }
+            },
+            || {
+                let state = control.read();
+                assert_eq!(state.phase, Phase::Running(Stage::CleanupFailed));
+                assert!(!state.cleanup_confirmed);
+                assert_eq!(state.audio, State::Failed);
+                assert_eq!(state.error.as_deref(), Some("fixture reset failed"));
+                assert!(control.cancelled());
+            },
+        );
+        assert_eq!(result.unwrap_err(), "fixture wait failed");
+        assert_eq!(attempts.get(), 2);
+        let state = control.read();
+        assert_eq!(state.phase, Phase::Closed);
+        assert!(state.cleanup_confirmed);
+        assert_eq!(state.audio, State::Stopped);
+        assert_eq!(state.error.as_deref(), Some("fixture wait failed"));
+    }
+
+    #[test]
+    fn early_completion_reports_error_and_never_invents_cleanup() {
+        for cleanup_confirmed in [true, false] {
+            let control = control(Snapshot {
+                cleanup_confirmed,
+                ..Snapshot::default()
+            });
+            control.complete_if_open(&Err("fixture prepare or bind failed".into()));
+            let state = control.read();
+            assert_eq!(state.phase, Phase::Closed);
+            assert_eq!(state.cleanup_confirmed, cleanup_confirmed);
+            assert_eq!(
+                state.audio,
+                if cleanup_confirmed {
+                    State::Stopped
+                } else {
+                    State::Failed
+                }
+            );
+            assert_eq!(
+                state.error.as_deref(),
+                Some("fixture prepare or bind failed")
+            );
+            assert!(control.cancelled());
+        }
+    }
 }
