@@ -196,6 +196,41 @@ impl Panel {
         })
     }
 
+    // Read-only owned-window CI observations. The caller exposes these
+    // only under --ci; none of these queries opens a device or a target.
+    pub(super) fn metric(&self, key: usize) -> isize {
+        match key {
+            129 => match self.page {
+                Page::Settings => 0,
+                Page::Calibration => 1,
+                Page::Live => 2,
+            },
+            130 => self.binding.is_some() as isize,
+            131 => self
+                .report
+                .as_ref()
+                .map_or(0, |r| r.analysis().frames as isize),
+            132 => self
+                .binding
+                .as_ref()
+                .map_or(-1, |b| b.settings.enabled as isize),
+            133 => self
+                .binding
+                .as_ref()
+                .map_or(-1, |b| b.settings.offset_ms as isize),
+            134 => self.profile.correction_ms as isize,
+            135 => self.profile.config.seating_ms as isize,
+            136 => self.profile.max_late_ms as isize,
+            137 => self.profile.commands.start.0 as isize,
+            138 => self.track_changed() as isize,
+            139 => self.profile_changed() as isize,
+            140 => self.busy() as isize,
+            141 => self.live_active() as isize,
+            142 => self.error as isize,
+            _ => -1,
+        }
+    }
+
     pub fn busy(&self) -> bool {
         self.job.is_some() || self.preview.is_some() || self.live_job.is_some()
     }

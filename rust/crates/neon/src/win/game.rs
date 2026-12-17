@@ -121,6 +121,7 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
     let p = &app.game;
     let r = p.draft.as_ref();
     match key {
+        129..=142 => p.acapella.as_ref().map_or(-1, |panel| panel.metric(key)),
         128 => r.map_or(-1, |r| {
             isize::from(r.report.clock == majestic::Clock::Tails)
         }),
