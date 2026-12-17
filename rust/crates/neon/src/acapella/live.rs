@@ -10,7 +10,7 @@ use super::{
     },
     launch::Stage,
     live_input::{Command, Controls, Notes, voice_still_down},
-    performance::Monotonic,
+    performance::{Monotonic, StartTiming},
     profile::{Mode, Profile},
     scheduler::TimingStats,
     session_plan::arm_windows,
@@ -61,6 +61,7 @@ pub struct Snapshot {
     pub waiting: bool,
     pub chord: Option<(usize, usize)>,
     pub timing: Option<TimingStats>,
+    pub start_timing: StartTiming,
     pub cleanup_confirmed: bool,
     pub error: Option<String>,
 }
@@ -77,6 +78,7 @@ impl Default for Snapshot {
             waiting: false,
             chord: None,
             timing: None,
+            start_timing: StartTiming::default(),
             cleanup_confirmed: true, // No resources have been started.
             error: None,
         }
@@ -92,6 +94,7 @@ impl Snapshot {
             || self.audio != previous.audio
             || self.waiting != previous.waiting
             || self.chord != previous.chord
+            || self.start_timing != previous.start_timing
             || self.cleanup_confirmed != previous.cleanup_confirmed
             || self.error != previous.error
             || self.timing.map(|t| t.deadline_failed) != previous.timing.map(|t| t.deadline_failed)
@@ -343,6 +346,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
             snapshot.waiting = performance.waiting_for_chord();
             snapshot.chord = performance.manual_progress();
             snapshot.timing = performance.timing_stats();
+            snapshot.start_timing = performance.start_timing();
             snapshot.cleanup_confirmed = performance.cleanup_confirmed();
             // The UI samples every 35 ms. Only throttle routine progress,
             // never state changes, error reporting or safety checks.
@@ -415,6 +419,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     snapshot.audio = performance.audio_status().state;
     snapshot.midi_done = performance.midi_done();
     snapshot.timing = performance.timing_stats();
+    snapshot.start_timing = performance.start_timing();
     snapshot.cleanup_confirmed = true;
     snapshot.error = result.as_ref().err().cloned();
     control.publish(snapshot);

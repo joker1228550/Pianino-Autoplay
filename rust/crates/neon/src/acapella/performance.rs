@@ -110,6 +110,31 @@ const UNSAFE: &str = "Сессия, голосовая клавиша или и�
 const CANCELLED: &str = "Запуск или продолжение вокала отменены.";
 const STALE: &str = "Команда относится к другой сессии.";
 
+/// Bounded, session-local diagnostic timestamps on the owner's monotonic
+/// clock. These are acknowledgements/observations, not game or acoustic
+/// timestamps. Manual interaction is never reported as an injected key.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StartTiming {
+    pub voice_ms: Option<u64>,
+    pub interaction_down_ms: Option<u64>,
+    pub interaction_up_ms: Option<u64>,
+    pub manual_ready_ms: Option<u64>,
+    pub transport_ms: Option<u64>,
+    pub first_midi_ms: Option<u64>,
+    pub vocal_observed_ms: Option<u64>,
+    pub cleaned_ms: Option<u64>,
+}
+
+impl StartTiming {
+    pub fn since_voice(self, at: Option<u64>) -> Option<u64> {
+        at?.checked_sub(self.voice_ms?)
+    }
+
+    pub fn voice_lead_ms(self) -> Option<u64> {
+        self.since_voice(self.interaction_down_ms)
+    }
+}
+
 pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     launch: Launch,
     keys: Ledger<B>,
@@ -126,6 +151,7 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     audio_cleaned: bool,
     cleanup_ok: bool,
     last_frame: u64,
+    start_timing: StartTiming,
     error: Option<String>,
 }
 
@@ -177,6 +203,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             audio_cleaned: false,
             cleanup_ok: false,
             last_frame: 0,
+            start_timing: StartTiming::default(),
             error: None,
         }
     }
@@ -232,6 +259,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn waiting_for_chord(&self) -> bool {
         self.launch.stage() == Stage::Playing && self.manual_step.is_some() && self.audio.at_fence()
+    }
+
+    pub fn start_timing(&self) -> StartTiming {
+        self.start_timing
     }
 
     pub fn timing_stats(&self) -> Option<TimingStats> {
@@ -305,8 +336,15 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     fn acknowledge(&mut self, event: Event) -> Option<Effect> {
         // Sample the clock AFTER the external effect succeeds. This makes
         // the full voice lead and seating delay relative to accepted edges.
-        self.launch
-            .event(self.session, self.clock.now_ms(), self.safe(), event)
+        let now = self.clock.now_ms();
+        match event {
+            Event::VoiceHeld => self.start_timing.voice_ms = Some(now),
+            Event::InteractionDone => self.start_timing.interaction_up_ms = Some(now),
+            Event::ManualReady => self.start_timing.manual_ready_ms = Some(now),
+            Event::TransportStarted => self.start_timing.transport_ms = Some(now),
+            _ => {}
+        }
+        self.launch.event(self.session, now, self.safe(), event)
     }
 
     fn cleanup(&mut self) -> Result<(), String> {
@@ -329,12 +367,12 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             (Err(a), Err(b)) => Err(format!("{a}; {b}")),
         };
         self.cleanup_ok = result.is_ok() && self.keys.held_count() == 0;
-        self.launch.event(
-            self.session,
-            self.clock.now_ms(),
-            false,
-            Event::Cleaned(self.cleanup_ok),
-        );
+        let now = self.clock.now_ms();
+        if self.cleanup_ok {
+            self.start_timing.cleaned_ms = Some(now);
+        }
+        self.launch
+            .event(self.session, now, false, Event::Cleaned(self.cleanup_ok));
         if let Err(error) = &result {
             self.error = Some(error.clone());
         }
@@ -371,10 +409,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             Effect::Interact(_) => {
                 self.audio.quiet_health()?;
                 self.keys.interaction_down(self.session)?;
+                let now = self.clock.now_ms();
+                self.start_timing.interaction_down_ms = Some(now);
                 self.e_up_at = Some(
-                    self.clock
-                        .now_ms()
-                        .checked_add(INTERACTION_HOLD_MS)
+                    now.checked_add(INTERACTION_HOLD_MS)
                         .ok_or("Переполнение таймера взаимодействия.")?,
                 );
                 Ok(None)
@@ -466,6 +504,13 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 Err(error) => return self.fail(error),
             };
             self.last_frame = frame;
+            // A positive consumed-frame count beyond the vocal onset
+            // proves only that the route cursor passed its first frame.
+            if self.start_timing.vocal_observed_ms.is_none()
+                && frame > self.audio.timeline().vocal_start()
+            {
+                self.start_timing.vocal_observed_ms = Some(self.clock.now_ms());
+            }
             if self.manual_end.is_some_and(|end| frame >= end)
                 || self
                     .manual_step
@@ -484,6 +529,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 let audio = &self.audio;
                 let session = self.session;
                 let clock = &self.clock;
+                let first_midi = &mut self.start_timing.first_midi_ms;
                 let result = driver.advance(
                     self.last_frame,
                     || clock.now_ms(),
@@ -493,7 +539,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                         }
                         match edge {
                             super::input::Edge::Down if audio.status().state == State::Playing => {
-                                keys.music_down(session, key)
+                                keys.music_down(session, key)?;
+                                if first_midi.is_none() && !matches!(key.0, 0x2a | 0x36) {
+                                    *first_midi = Some(clock.now_ms());
+                                }
+                                Ok(())
                             }
                             super::input::Edge::Down => Err("Атака после конца шкалы.".into()),
                             super::input::Edge::Up => keys.music_up(session, key),
@@ -615,6 +665,9 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         }
         if let Err(error) = self.keys.music_down(session, key) {
             return self.fail(error);
+        }
+        if self.start_timing.first_midi_ms.is_none() && !matches!(key.0, 0x2a | 0x36) {
+            self.start_timing.first_midi_ms = Some(self.clock.now_ms());
         }
         Ok(())
     }
@@ -928,6 +981,17 @@ mod tests {
         p.poll().unwrap();
         assert_eq!(p.stage(), Stage::Playing);
         assert_eq!(f.events.borrow().last().unwrap(), "audio:start");
+        let t = p.start_timing();
+        assert_eq!(t.voice_ms, Some(7));
+        assert_eq!(t.interaction_down_ms, Some(1014));
+        assert_eq!(t.voice_lead_ms(), Some(1007));
+        assert_eq!(t.interaction_up_ms, Some(1051));
+        assert_eq!(t.transport_ms, Some(1301));
+        assert_eq!(t.manual_ready_ms, None);
+        assert_eq!(t.first_midi_ms, None);
+        assert_eq!(t.vocal_observed_ms, None);
+        p.stop(1).unwrap();
+        assert_eq!(p.start_timing().cleaned_ms, Some(1308));
     }
 
     #[test]
@@ -987,6 +1051,12 @@ mod tests {
         p.poll().unwrap();
         assert_eq!(p.stage(), Stage::Playing);
         assert_eq!(*f.events.borrow(), ["42:Down", "audio:start"]);
+        let t = p.start_timing();
+        assert_eq!(t.voice_ms, Some(7));
+        assert_eq!(t.manual_ready_ms, Some(1007));
+        assert_eq!(t.transport_ms, Some(1257));
+        assert_eq!(t.voice_lead_ms(), None);
+        assert_eq!(t.interaction_up_ms, None);
     }
 
     #[test]
@@ -1121,15 +1191,43 @@ mod tests {
         assert!(p.music_down(1, A).is_err());
         p.poll().unwrap();
         assert_eq!(f.events.borrow().last().unwrap(), "1e:Down");
+        assert_eq!(p.start_timing().first_midi_ms, Some(1308));
+        assert_eq!(p.start_timing().vocal_observed_ms, None);
         f.clock.set(1400);
         f.requested_frame.set(882);
         p.poll().unwrap();
         assert_eq!(f.events.borrow().last().unwrap(), "1e:Up");
+        assert_eq!(p.start_timing().vocal_observed_ms, Some(1400));
         assert_eq!(p.stage(), Stage::Playing);
         f.finish_audio.set(true);
         p.poll().unwrap();
         assert_eq!(p.stage(), Stage::Completed);
         assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn observed_vocal_onset_respects_silence_and_is_not_overwritten_by_pause() {
+        let f = Fixture::new();
+        let timeline = Timeline::new(8820, 8820, 100).unwrap();
+        let mut p = make_with_timeline(&f, true, timeline);
+        p.install_manual_continuous().unwrap();
+        start_planned(&mut p, &f);
+        f.clock.set(1400);
+        f.requested_frame.set(timeline.vocal_start());
+        p.poll().unwrap();
+        assert_eq!(p.start_timing().vocal_observed_ms, None);
+        f.clock.set(1405);
+        f.requested_frame.set(timeline.vocal_start() + 1);
+        p.poll().unwrap();
+        assert_eq!(p.start_timing().vocal_observed_ms, Some(1405));
+        p.toggle_pause(1).unwrap();
+        f.clock.set(5000);
+        p.toggle_pause(1).unwrap();
+        p.poll().unwrap();
+        assert_eq!(p.start_timing().vocal_observed_ms, Some(1405));
+        assert_eq!(p.start_timing().first_midi_ms, None);
+        p.stop(1).unwrap();
+        assert!(p.start_timing().cleaned_ms.is_some());
     }
 
     #[test]

@@ -543,6 +543,24 @@ impl Canvas<'_> {
             MUTED,
             0,
         );
+        if let Some(t) = s.map(|s| s.start_timing).filter(|t| t.voice_ms.is_some()) {
+            let ms = |at| t.since_voice(at).map_or("—".into(), |v| v.to_string());
+            let entry = t.interaction_down_ms.or(t.manual_ready_ms);
+            self.label(
+                (34, 416, w - 68),
+                &format!(
+                    "От PTT, мс: вход {} · транспорт {} · MIDI {} · PCM {}",
+                    ms(entry),
+                    ms(t.transport_ms),
+                    ms(t.first_midi_ms),
+                    ms(t.vocal_observed_ms)
+                ),
+                12,
+                600,
+                MUTED,
+                0,
+            );
+        }
         self.label(
             (34, h - 71, w - 68),
             &p.status,
