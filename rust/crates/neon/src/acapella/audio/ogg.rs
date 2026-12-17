@@ -949,7 +949,9 @@ mod tests {
                     black_box(block);
                 }
                 let ns = start.elapsed().as_nanos();
-                println!("P09_OGG_PLAN_TRIAL trial={trial} rebuild={rebuild} elapsed_ns={ns} opens=4");
+                println!(
+                    "P09_OGG_PLAN_TRIAL trial={trial} rebuild={rebuild} elapsed_ns={ns} opens=4"
+                );
                 if rebuild {
                     fresh_ns.push(ns);
                 } else {

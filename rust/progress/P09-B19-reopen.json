@@ -1,0 +1,81 @@
+{
+  "schema": "pianino.p09.ogg_reopen.v1",
+  "commit": "2fbb80c2e3352a1f5c0ad855f3d1bf35e0881465",
+  "run_id": 50164694740,
+  "job_id": 154696653379,
+  "os": "windows-2022",
+  "profile": "release",
+  "scope": "four_reopens_first_137_pcm_frames",
+  "fixture": "stereo-22050.ogg",
+  "pcm_exact": true,
+  "trials": [
+    {
+      "trial": 0,
+      "rebuild": true,
+      "elapsed_ns": 30800000
+    },
+    {
+      "trial": 0,
+      "rebuild": false,
+      "elapsed_ns": 657400
+    },
+    {
+      "trial": 1,
+      "rebuild": false,
+      "elapsed_ns": 516500
+    },
+    {
+      "trial": 1,
+      "rebuild": true,
+      "elapsed_ns": 31307900
+    },
+    {
+      "trial": 2,
+      "rebuild": true,
+      "elapsed_ns": 30874100
+    },
+    {
+      "trial": 2,
+      "rebuild": false,
+      "elapsed_ns": 560700
+    },
+    {
+      "trial": 3,
+      "rebuild": false,
+      "elapsed_ns": 521500
+    },
+    {
+      "trial": 3,
+      "rebuild": true,
+      "elapsed_ns": 30897200
+    },
+    {
+      "trial": 4,
+      "rebuild": true,
+      "elapsed_ns": 30906300
+    },
+    {
+      "trial": 4,
+      "rebuild": false,
+      "elapsed_ns": 576500
+    }
+  ],
+  "opens_per_trial": 4,
+  "median_fresh_ns": 30897200,
+  "median_cached_ns": 560700,
+  "elapsed_reduction_percent": 98.18527245187266,
+  "ratio": 55.10469056536472,
+  "paused_control": {
+    "legacy_cpu_ns": 15625000,
+    "optimized_cpu_ns": 0,
+    "legacy_cycles": 46124725,
+    "optimized_cycles": 1955416,
+    "legacy_polls": 783,
+    "optimized_polls": 37
+  },
+  "limitations": [
+    "Wall time, not CPU usage for codec test.",
+    "No first full preflight, distant seek discard, audio device or game.",
+    "Zero GetThreadTimes value is below accounting resolution."
+  ]
+}

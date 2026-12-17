@@ -1027,7 +1027,10 @@ impl Panel {
                 self.preview_cue = initial.map_or(0, |(at, _)| at);
                 self.preview_status = None;
                 self.preview = Some(job);
-                self.notice("Локальное прослушивание · без игрового ввода и кабеля.", false);
+                self.notice(
+                    "Локальное прослушивание · без игрового ввода и кабеля.",
+                    false,
+                );
             }
             ATTACH => {
                 let Some(path) = document::pick_vocal(hwnd, ci)? else {
