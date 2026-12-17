@@ -11,6 +11,7 @@ use lewton::{
     audio::{PreviousWindowRight, read_audio_packet_generic},
     header::{IdentHeader, SetupHeader, read_header_ident, read_header_setup},
 };
+use pianino_midi::project_file::sha256;
 use pianino_preview::RATE;
 use pianino_recognition::dettato::resample::RangeRate;
 use std::{
@@ -18,6 +19,7 @@ use std::{
     io::{BufReader, Read},
     panic::{AssertUnwindSafe, catch_unwind},
     path::Path,
+    rc::Rc,
     sync::atomic::{AtomicBool, Ordering},
 };
 
@@ -195,22 +197,43 @@ impl Packets {
         stop: &AtomicBool,
     ) -> Result<Option<PacketMeta>, String> {
         dst.clear();
+        self.packet_inner(Some(dst), stop)
+    }
+
+    /// The duration/CRC pass only needs framing after the three headers.
+    /// Avoid copying every compressed packet into the inspection scratch.
+    fn skip_packet(&mut self, stop: &AtomicBool) -> Result<Option<PacketMeta>, String> {
+        self.packet_inner(None, stop)
+    }
+
+    fn packet_inner(
+        &mut self,
+        mut dst: Option<&mut Vec<u8>>,
+        stop: &AtomicBool,
+    ) -> Result<Option<PacketMeta>, String> {
         let mut partial = false;
+        let mut bytes = 0;
         loop {
             check(stop)?;
             if self.lace == self.count && !self.next_page(partial, stop)? {
                 return Ok(None);
             }
-            let n = usize::from(self.laces[self.lace]);
-            if dst.len() + n > MAX_PACKET {
+            let laces = &self.laces[self.lace..self.count];
+            let end = laces.iter().position(|&n| n < 255);
+            let segments = end.map_or(laces.len(), |i| i + 1);
+            let n: usize = laces[..segments].iter().map(|&n| usize::from(n)).sum();
+            bytes += n;
+            if bytes > MAX_PACKET {
                 return Err("Пакет OGG превышает допустимый размер.".into());
             }
-            dst.try_reserve(n).map_err(|_| BAD)?;
-            dst.extend_from_slice(&self.page[self.offset..self.offset + n]);
+            if let Some(dst) = dst.as_deref_mut() {
+                dst.try_reserve(n).map_err(|_| BAD)?;
+                dst.extend_from_slice(&self.page[self.offset..self.offset + n]);
+            }
             self.offset += n;
-            let last = self.last_complete == Some(self.lace);
-            self.lace += 1;
-            if n < 255 {
+            self.lace += segments;
+            if end.is_some() {
+                let last = self.last_complete == Some(self.lace - 1);
                 return Ok(Some(PacketMeta {
                     granule: if last { self.granule } else { None },
                     end: last && self.end_page,
@@ -258,7 +281,7 @@ fn comment(packet: &[u8]) -> Result<(), String> {
     for _ in 0..count {
         skip(&mut rest)?;
     }
-    if !rest.first().is_some_and(|n| n & 1 != 0) {
+    if rest.first().is_none_or(|n| n & 1 == 0) {
         return Err(BAD.into());
     }
     Ok(())
@@ -275,7 +298,15 @@ fn inspect(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
     let mut number = 1u64;
     let mut previous = 0;
     let mut end = None;
-    while let Some(meta) = packets.packet(&mut bytes, stop)? {
+    loop {
+        let meta = if number < 3 {
+            packets.packet(&mut bytes, stop)?
+        } else {
+            packets.skip_packet(stop)?
+        };
+        let Some(meta) = meta else {
+            break;
+        };
         number += 1;
         if number == 2 {
             comment(&bytes)?;
@@ -303,10 +334,67 @@ fn inspect(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
     })
 }
 
-struct Native {
-    packets: Packets,
+/// Immutable Vorbis setup and sinc table for a single verified attachment.
+/// Repeated seeks still reset overlap state and validate the source headers,
+/// but do not parse codebooks or regenerate the coefficients each time.
+struct CodecPlan {
+    info: Info,
     header: IdentHeader,
     setup: SetupHeader,
+    hashes: [[u8; 32]; 3],
+    rate: Option<Rc<RangeRate>>,
+}
+
+impl CodecPlan {
+    fn new(path: &Path, info: Info, stop: &AtomicBool) -> Result<Rc<Self>, String> {
+        guarded(|| {
+            let mut packets = Packets::open(path)?;
+            let mut bytes = Vec::new();
+            let mut hashes = [[0; 32]; 3];
+            let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
+            let header = ident(&bytes)?;
+            if first.end
+                || header.audio_sample_rate != info.rate
+                || header.audio_channels != info.channels
+            {
+                return Err(BAD.into());
+            }
+            hashes[0] = sha256(&bytes);
+            if packets.packet(&mut bytes, stop)?.ok_or(BAD)?.end {
+                return Err(BAD.into());
+            }
+            comment(&bytes)?;
+            hashes[1] = sha256(&bytes);
+            if packets.packet(&mut bytes, stop)?.ok_or(BAD)?.end {
+                return Err(BAD.into());
+            }
+            let setup = read_header_setup(
+                &bytes,
+                header.audio_channels,
+                (header.blocksize_0, header.blocksize_1),
+            )
+            .map_err(|_| BAD)?;
+            hashes[2] = sha256(&bytes);
+            let rate = if info.rate == RATE {
+                None
+            } else {
+                Some(Rc::new(RangeRate::new(info.rate, RATE, info.frames, stop)?))
+            };
+            check(stop)?;
+            Ok(Rc::new(Self {
+                info,
+                header,
+                setup,
+                hashes,
+                rate,
+            }))
+        })
+    }
+}
+
+struct Native {
+    packets: Packets,
+    plan: Rc<CodecPlan>,
     previous: PreviousWindowRight,
     bytes: Vec<u8>,
     pending: Vec<f32>,
@@ -318,42 +406,26 @@ struct Native {
 }
 
 impl Native {
-    fn open(path: &Path, info: Info, stop: &AtomicBool) -> Result<Self, String> {
+    fn open(path: &Path, plan: Rc<CodecPlan>, stop: &AtomicBool) -> Result<Self, String> {
         let mut packets = Packets::open(path)?;
         let mut bytes = Vec::new();
-        let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
-        let header = ident(&bytes)?;
-        if first.end
-            || header.audio_sample_rate != info.rate
-            || header.audio_channels != info.channels
-        {
-            return Err(BAD.into());
+        for expected in plan.hashes {
+            let meta = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
+            if meta.end || sha256(&bytes) != expected {
+                return Err("Заголовки OGG изменились после проверки.".into());
+            }
         }
-        if packets.packet(&mut bytes, stop)?.ok_or(BAD)?.end {
-            return Err(BAD.into());
-        }
-        comment(&bytes)?;
-        if packets.packet(&mut bytes, stop)?.ok_or(BAD)?.end {
-            return Err(BAD.into());
-        }
-        let setup = read_header_setup(
-            &bytes,
-            header.audio_channels,
-            (header.blocksize_0, header.blocksize_1),
-        )
-        .map_err(|_| BAD)?;
         check(stop)?;
         Ok(Self {
             packets,
-            header,
-            setup,
+            info: plan.info,
+            plan,
             previous: PreviousWindowRight::new(),
             bytes,
             pending: Vec::new(),
             cursor: 0,
             produced: 0,
             delivered: 0,
-            info,
             eos: false,
         })
     }
@@ -367,8 +439,8 @@ impl Native {
         for _ in 0..MAX_EMPTY {
             let meta = self.packets.packet(&mut self.bytes, stop)?.ok_or(BAD)?;
             let channels: Vec<Vec<f32>> = read_audio_packet_generic(
-                &self.header,
-                &self.setup,
+                &self.plan.header,
+                &self.plan.setup,
                 &self.bytes,
                 &mut self.previous,
             )
@@ -445,7 +517,15 @@ impl Native {
             let n = (self.info.frames - self.delivered).min(BLOCK);
             self.read_exact(&mut discard[..n], stop)?;
         }
-        if self.cursor != self.pending.len() || (!self.eos && self.refill(stop)?) || !self.eos {
+        if self.cursor != self.pending.len() {
+            return Err(BAD.into());
+        }
+        // A zero-output final packet may still carry EOS. Execute the
+        // refill explicitly rather than hiding its state change in a bool.
+        if !self.eos && self.refill(stop)? {
+            return Err(BAD.into());
+        }
+        if !self.eos {
             return Err(BAD.into());
         }
         check(stop)
@@ -454,7 +534,7 @@ impl Native {
 
 struct OggDecoder {
     native: Native,
-    rate: Option<RangeRate>,
+    rate: Option<Rc<RangeRate>>,
     frames: usize,
     at: usize,
     window: Vec<f32>,
@@ -464,15 +544,12 @@ struct OggDecoder {
 }
 
 impl OggDecoder {
-    fn open(path: &Path, info: Info, stop: &AtomicBool) -> Result<Self, String> {
+    fn open(path: &Path, plan: Rc<CodecPlan>, stop: &AtomicBool) -> Result<Self, String> {
         guarded(|| {
-            let native = Native::open(path, info, stop)?;
-            let rate = if info.rate == RATE {
-                None
-            } else {
-                Some(RangeRate::new(info.rate, RATE, info.frames, stop)?)
-            };
-            let frames = rate.as_ref().map_or(info.frames, RangeRate::frames);
+            let info = plan.info;
+            let rate = plan.rate.clone();
+            let native = Native::open(path, plan, stop)?;
+            let frames = rate.as_deref().map_or(info.frames, RangeRate::frames);
             let mut window = Vec::new();
             if let Some(rate) = &rate {
                 window
@@ -561,15 +638,19 @@ pub(super) fn open_pinned(
 ) -> Result<(impl VocalRead + 'static, Report), String> {
     pin.check_path(stop)?;
     let info = guarded(|| inspect(pin.path(), stop))?;
+    let plan = CodecPlan::new(pin.path(), info, stop)?;
+    let pin = Rc::new(pin);
+    let captured = Rc::clone(&pin);
     let source = ExactStream::prepare(
         move |cancel: &AtomicBool| {
-            pin.check_path(cancel)?;
-            let decoder = OggDecoder::open(pin.path(), info, cancel)?;
-            pin.check_path(cancel)?;
+            captured.check_path(cancel)?;
+            let decoder = OggDecoder::open(captured.path(), Rc::clone(&plan), cancel)?;
+            captured.check_path(cancel)?;
             Ok(decoder)
         },
         stop,
     )?;
+    pin.check_path(stop)?;
     let report = source.report().clone();
     Ok((source, report))
 }
@@ -591,8 +672,9 @@ mod tests {
             info.frames as u64 * u64::from(RATE) / u64::from(info.rate),
             3528
         );
+        let plan = CodecPlan::new(&path, info, &stop).unwrap();
         let mut reader = ExactStream::prepare(
-            |cancel: &AtomicBool| OggDecoder::open(&path, info, cancel),
+            |cancel: &AtomicBool| OggDecoder::open(&path, Rc::clone(&plan), cancel),
             &stop,
         )
         .unwrap();
@@ -612,6 +694,95 @@ mod tests {
         assert!(reader.read_at(0, &mut out, &stop).is_err());
         assert_eq!(out, [0; 10]);
         assert_eq!(std::fs::read(path).unwrap(), OGG);
+    }
+
+    const STEREO: &[u8] = include_bytes!("../../../../../fixtures/p09/stereo-22050.ogg");
+
+    // Repage a setup packet without changing any compressed audio bytes.
+    // Every resulting page is independently CRC-valid.
+    fn page(template: &[u8], flags: u8, seq: u32, gp: u64, laces: &[u8], body: &[u8]) -> Vec<u8> {
+        let mut out = template[..27].to_vec();
+        out[5] = flags;
+        out[6..14].copy_from_slice(&gp.to_le_bytes());
+        out[18..22].copy_from_slice(&seq.to_le_bytes());
+        out[22..26].fill(0);
+        out[26] = laces.len() as u8;
+        out.extend_from_slice(laces);
+        out.extend_from_slice(body);
+        let crc = checksum(&[&out]);
+        out[22..26].copy_from_slice(&crc.to_le_bytes());
+        out
+    }
+
+    fn split_setup() -> Vec<u8> {
+        let mut out = STEREO[..58].to_vec();
+        let header = &STEREO[58..85];
+        let laces = &STEREO[85..100];
+        let body = &STEREO[100..3660];
+        let split = usize::from(laces[0]) + usize::from(laces[1]);
+        out.extend(page(header, 0, 1, 0, &laces[..2], &body[..split]));
+        out.extend(page(header, 1, 2, 0, &laces[2..], &body[split..]));
+        for (at, end, seq) in [(3660, 5789, 3), (5789, 6073, 4)] {
+            let raw = &STEREO[at..end];
+            let count = usize::from(raw[26]);
+            out.extend(page(
+                raw,
+                raw[5],
+                seq,
+                word64(&raw[6..14]),
+                &raw[27..27 + count],
+                &raw[27 + count..],
+            ));
+        }
+        out
+    }
+
+    #[test]
+    fn stereo_vorbis_reuses_plan_across_partitions_and_continued_pages() {
+        let root = TestDir::new("ogg-stereo");
+        let stop = AtomicBool::new(false);
+        let path = root.file("stereo.ogg", STEREO);
+        assert_eq!(STEREO.len(), 6073);
+        let info = inspect(&path, &stop).unwrap();
+        assert_eq!(info.rate, 22050);
+        assert_eq!(info.channels, 2);
+        assert_eq!(info.frames, 24255);
+        let plan = CodecPlan::new(&path, info, &stop).unwrap();
+        let mut reader = ExactStream::prepare(
+            |cancel: &AtomicBool| OggDecoder::open(&path, Rc::clone(&plan), cancel),
+            &stop,
+        )
+        .unwrap();
+        assert_eq!(reader.frames(), 48510);
+        let mut full = vec![0; reader.frames() as usize];
+        for (i, block) in full.chunks_mut(BLOCK).enumerate() {
+            assert_eq!(reader.read_at((i * BLOCK) as u64, block, &stop).unwrap(), block.len());
+        }
+        assert!(full.iter().any(|&v| v > 1000));
+        assert!(full.iter().any(|&v| v < -1000));
+        for start in [44099, 173, 4094, 48509, 0] {
+            let mut out = [99; 137];
+            let count = (full.len() - start).min(out.len());
+            assert_eq!(reader.read_at(start as u64, &mut out, &stop).unwrap(), count);
+            assert_eq!(&out[..count], &full[start..start + count]);
+            assert!(out[count..].iter().all(|&v| v == 0));
+        }
+        // Same immutable plan, no duplicate coefficient or setup allocation.
+        let repaged = root.file("continued.ogg", &split_setup());
+        assert_eq!(inspect(&repaged, &stop).unwrap(), info);
+        let mut decoder = OggDecoder::open(&repaged, Rc::clone(&plan), &stop).unwrap();
+        assert!(Rc::ptr_eq(&decoder.native.plan, &plan));
+        assert!(Rc::ptr_eq(decoder.rate.as_ref().unwrap(), plan.rate.as_ref().unwrap()));
+        let mut at = 0;
+        let mut block = [0; 719];
+        while at < full.len() {
+            let n = decoder.read_frames(&mut block, &stop).unwrap();
+            assert_ne!(n, 0);
+            assert_eq!(&block[..n], &full[at..at + n]);
+            at += n;
+        }
+        assert_eq!(decoder.read_frames(&mut block, &stop).unwrap(), 0);
+        assert_eq!(std::fs::read(path).unwrap(), STEREO);
     }
 
     #[test]

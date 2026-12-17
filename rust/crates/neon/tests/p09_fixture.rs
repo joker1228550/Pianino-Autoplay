@@ -162,7 +162,7 @@ mod format_matrix {
         };
         let frames = reader.frames();
         assert!(frames.abs_diff(expected) <= tolerance, "{label}: {frames}");
-        assert!(frames > 274 && frames < u64::from(RATE));
+        assert!(frames > 274 && frames <= 2 * u64::from(RATE));
         let mut block = [0; 137];
         let mut first = [0; 137];
         reader.read_at(0, &mut first, &stop).unwrap();
@@ -191,6 +191,16 @@ mod format_matrix {
         let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/p09"));
         for (name, digest, expected, tolerance) in [
             (
+                "stereo-22050.ogg",
+                [
+                    0x49, 0x5f, 0x8b, 0xdc, 0x26, 0x38, 0x6c, 0xf9, 0xfa, 0xc5, 0x82, 0x66, 0x27,
+                    0x47, 0x35, 0xf9, 0x66, 0x99, 0xdb, 0x04, 0xbc, 0x52, 0x02, 0xc3, 0xcc, 0xa4,
+                    0xba, 0xfe, 0xce, 0xd8, 0x4a, 0x33,
+                ],
+                48510,
+                0,
+            ),
+            (
                 "synthetic.flac",
                 [
                     0x64, 0x9d, 0xfe, 0x67, 0x05, 0x54, 0x1e, 0x18, 0x46, 0x16, 0x3f, 0x1b, 0xfa,
@@ -214,7 +224,7 @@ mod format_matrix {
             let path = root.join(name);
             assert_eq!(sha256(&fs::read(&path).unwrap()), digest);
             let decoded = probe(&path, name, expected, tolerance);
-            if name == "synthetic.ogg" {
+            if name.ends_with(".ogg") {
                 assert!(decoded, "native Vorbis is mandatory");
             }
         }
