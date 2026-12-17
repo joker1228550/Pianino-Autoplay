@@ -265,6 +265,23 @@ fn p09_clock(frame: u64) -> String {
 }
 
 impl Canvas<'_> {
+    fn p09_button(&mut self, p: &p09::Panel, button: Button, label: &str, primary: bool) {
+        let Button(key, x, y, w, h) = button;
+        let enabled = p.button_enabled(key);
+        if enabled && p.focused() == Some(key) {
+            self.round(x - 2, y - 2, w + 4, h + 4, 12, WHITE);
+        }
+        let primary = primary && enabled;
+        let color = if !enabled {
+            self.round(x, y, w, h, 11, 0x24283f);
+            0x929ab5
+        } else {
+            self.cta(x, y, w, h, primary);
+            if primary { BG } else { WHITE }
+        };
+        self.action_label((x + 3, y + h / 2, w - 6), label, color);
+    }
+
     fn p09_label(&mut self, slot: Slot, text: &str, weight: i32, color: u32, align: i32) {
         let (pos, size, region) = self.layout.p09_slot(slot);
         let Region(_, top, _, height) = region;
@@ -406,8 +423,15 @@ impl Canvas<'_> {
                     "Сохранить профиль"
                 }
                 .into(),
-                p09::BACK => "Назад · Esc".into(),
-                p09::PREVIEW => if !p.preview_active() {
+                p09::BACK => if p.checking() || p.preview_active() {
+                    "Отмена · Esc"
+                } else {
+                    "Назад · Esc"
+                }
+                .into(),
+                p09::PREVIEW => if p.preview_stopping() {
+                    "Остановка…"
+                } else if !p.preview_active() {
                     "Прослушать"
                 } else if p.preview_paused() {
                     "Продолжить"
@@ -422,24 +446,11 @@ impl Canvas<'_> {
                 p09::SHOW_LIVE => "Выступление".into(),
                 _ => String::new(),
             };
-            if key == p.focus {
-                self.round(x - 2, y - 2, bw + 4, bh + 4, 12, WHITE);
-            }
-            self.cta(
-                x,
-                y,
-                bw,
-                bh,
-                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK),
-            );
-            self.action_label(
-                (x + 3, y + bh / 2, bw - 6),
+            self.p09_button(
+                p,
+                Button(key, x, y, bw, bh),
                 &label,
-                if matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK) {
-                    BG
-                } else {
-                    WHITE
-                },
+                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK),
             );
         }
         self.p09_label(
@@ -543,16 +554,7 @@ impl Canvas<'_> {
                 p09::BACK => "Назад · Esc".into(),
                 _ => String::new(),
             };
-            if key == p.focus {
-                self.round(x - 2, y - 2, bw + 4, bh + 4, 12, WHITE);
-            }
-            let primary = key == p09::SAVE_PROFILE;
-            self.cta(x, y, bw, bh, primary);
-            self.action_label(
-                (x + 3, y + bh / 2, bw - 6),
-                &label,
-                if primary { BG } else { WHITE },
-            );
+            self.p09_button(p, Button(key, x, y, bw, bh), &label, key == p09::SAVE_PROFILE);
         }
     }
 
@@ -622,16 +624,7 @@ impl Canvas<'_> {
                 p09::TRACK_USE => "Выбрать",
                 _ => "Назад · Esc",
             };
-            if key == p.focus {
-                self.round(x - 2, y - 2, bw + 4, bh + 4, 12, WHITE);
-            }
-            let primary = key == p09::TRACK_USE && track.is_some() && !p.busy();
-            self.cta(x, y, bw, bh, primary);
-            self.action_label(
-                (x + 3, y + bh / 2, bw - 6),
-                label,
-                if primary { BG } else { WHITE },
-            );
+            self.p09_button(p, Button(key, x, y, bw, bh), label, key == p09::TRACK_USE);
         }
     }
 
@@ -844,16 +837,7 @@ impl Canvas<'_> {
                 p09::LIVE_STOP => "Стоп".into(),
                 _ => String::new(),
             };
-            if key == p.focus {
-                self.round(x - 2, y - 2, bw + 4, bh + 4, 12, WHITE);
-            }
-            let primary = key == p09::ARM && !p.live_active();
-            self.cta(x, y, bw, bh, primary);
-            self.action_label(
-                (x + 3, y + bh / 2, bw - 6),
-                &label,
-                if primary { BG } else { WHITE },
-            );
+            self.p09_button(p, Button(key, x, y, bw, bh), &label, key == p09::ARM);
         }
     }
 }

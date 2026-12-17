@@ -130,6 +130,75 @@ impl Page {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ControlMode {
+    Idle,
+    Checking,
+    Preview,
+    PreviewStopping,
+    CableTest,
+    Live,
+    Locked,
+}
+
+#[derive(Clone, Copy)]
+struct Controls {
+    page: Page,
+    mode: ControlMode,
+    track: bool,
+    cue: bool,
+    tracks: usize,
+}
+
+impl Controls {
+    fn enabled(self, key: usize) -> bool {
+        if !self.page.focus_order().contains(&key) {
+            return false;
+        }
+        match self.mode {
+            ControlMode::Locked => false,
+            ControlMode::Checking => key == BACK,
+            ControlMode::PreviewStopping => matches!(key, BACK | PREVIEW_STOP),
+            ControlMode::Preview => {
+                matches!(key, BACK | PREVIEW_STOP | PREVIEW)
+                    || self.cue && matches!(key, SEEK_BACK | SEEK_FORWARD)
+            }
+            ControlMode::CableTest => matches!(key, BACK | CABLE_TEST),
+            ControlMode::Live => matches!(key, BACK | LIVE_STOP),
+            ControlMode::Idle => match key {
+                RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN
+                | OFFSET_UP | OFFSET_STEP | NORMALIZE | ANALYZE | PREVIEW => self.track,
+                SEEK_BACK | SEEK_FORWARD | PREVIEW_STOP => self.cue,
+                TRACK_USE => self.tracks != 0,
+                TRACK_PREV | TRACK_NEXT => self.tracks > 1,
+                LIVE_STOP => false,
+                _ => true,
+            },
+        }
+    }
+
+    fn focus(self, current: usize) -> Option<usize> {
+        if self.enabled(current) {
+            Some(current)
+        } else {
+            self.page
+                .focus_order()
+                .iter()
+                .copied()
+                .find(|&key| self.enabled(key))
+        }
+    }
+
+    fn next(self, current: usize) -> Option<usize> {
+        let order = self.page.focus_order();
+        let first = order.iter().position(|&key| key == current);
+        let start = first.map_or(0, |i| (i + 1) % order.len());
+        (0..order.len())
+            .map(|i| order[(start + i) % order.len()])
+            .find(|&key| self.enabled(key))
+    }
+}
+
 enum ResultItem {
     Attachment(Binding, Report),
     Relocated(Binding, Report),
@@ -278,12 +347,56 @@ impl Panel {
             },
             145 => self.catalog.tracks.len() as isize,
             146 => self.preview_position().map_or(-1, |(at, _)| at as isize),
+            147 => self.focused().map_or(-1, |key| key as isize),
+            148 => self.button_enabled(ENABLED) as isize,
+            149 => self.button_enabled(TRACK_NEXT) as isize,
             _ => -1,
         }
     }
 
     pub fn busy(&self) -> bool {
         self.job.is_some() || self.preview.is_some() || self.live_job.is_some()
+    }
+
+    fn controls(&self) -> Controls {
+        let mode = if self.uncertain_cleanup {
+            ControlMode::Locked
+        } else if self.live_active() {
+            ControlMode::Live
+        } else if self.cable_test_active() {
+            ControlMode::CableTest
+        } else if self.preview_stopping() {
+            ControlMode::PreviewStopping
+        } else if self.preview_active() {
+            ControlMode::Preview
+        } else if self.job.is_some() {
+            ControlMode::Checking
+        } else {
+            ControlMode::Idle
+        };
+        Controls {
+            page: self.page,
+            mode,
+            track: self.binding.is_some(),
+            cue: self.preview_position().is_some(),
+            tracks: self.catalog.tracks.len(),
+        }
+    }
+
+    pub fn button_enabled(&self, key: usize) -> bool {
+        self.controls().enabled(key)
+    }
+
+    pub fn focused(&self) -> Option<usize> {
+        self.controls().focus(self.focus)
+    }
+
+    pub fn preview_stopping(&self) -> bool {
+        self.preview.as_ref().is_some_and(preview::Job::stopping)
+    }
+
+    pub fn checking(&self) -> bool {
+        self.job.is_some()
     }
 
     pub fn preview_active(&self) -> bool {
@@ -294,10 +407,10 @@ impl Panel {
         if self.cable_test_active() {
             return None;
         }
-        if let Some(s) = self.preview_status
-            && self.preview_active()
+        if let Some(job) = &self.preview
+            && let Some(position) = job.position()
         {
-            return Some((s.position.min(s.duration), s.duration));
+            return Some(position);
         }
         self.report.as_ref().map(|r| {
             let duration = r.analysis().frames;
@@ -313,6 +426,7 @@ impl Panel {
             || self.job.is_some()
             || self.live_active()
             || self.cable_test_active()
+            || self.preview_stopping()
         {
             return;
         }
@@ -374,6 +488,11 @@ impl Panel {
         if let Some(job) = &self.preview {
             job.stop();
             self.notice("Останавливаем локальное прослушивание…", false);
+            return true;
+        }
+        if let Some(job) = &self.job {
+            job.stop.store(true, Ordering::Release);
+            self.notice("Отменяем проверку…", false);
             return true;
         }
         false
@@ -668,10 +787,16 @@ impl Panel {
     fn finish(&mut self, mut job: Job) {
         // Only called for a completed worker. No wait on file hashing.
         let thread = job.thread.take().expect("completed worker");
-        match thread
+        let result = thread
             .join()
-            .unwrap_or_else(|_| Err("Проверка прервалась.".into()))
-        {
+            .unwrap_or_else(|_| Err("Проверка прервалась.".into()));
+        // A result that completed just before Escape is still cancelled.
+        // Do not publish it to a different page or replace the old draft.
+        if job.stop.load(Ordering::Acquire) {
+            self.notice("Проверка отменена. Настройки не изменены.", false);
+            return;
+        }
+        match result {
             Ok(ResultItem::Attachment(binding, report)) => {
                 self.binding = Some(binding);
                 self.report = Some(report);
@@ -1097,13 +1222,19 @@ impl Panel {
             return false;
         }
         if command == 9 {
-            let focus = self.page.focus_order();
-            let i = focus.iter().position(|&k| k == self.focus).unwrap_or(0);
-            self.focus = focus[(i + 1) % focus.len()];
+            if let Some(key) = self.controls().next(self.focus) {
+                self.focus = key;
+            }
             return false;
         }
         if command == 13 {
-            command = self.focus;
+            let Some(key) = self.focused() else {
+                return false;
+            };
+            command = key;
+        }
+        if !self.button_enabled(command) {
+            return false;
         }
         if self.page == Page::Tracks {
             if !TRACK_FOCUS.contains(&command) {
@@ -1185,6 +1316,9 @@ impl Panel {
             return false;
         }
         if command == BACK {
+            if self.guard_close() {
+                return false;
+            }
             return true;
         }
         if !FOCUS.contains(&command) {
@@ -1200,5 +1334,60 @@ impl Panel {
             self.notice(error, true);
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod control_tests {
+    use super::*;
+
+    #[test]
+    fn controls_match_session_ownership_and_skip_unavailable_actions() {
+        let mut c = Controls {
+            page: Page::Settings,
+            mode: ControlMode::Idle,
+            track: false,
+            cue: false,
+            tracks: 0,
+        };
+        assert_eq!(c.next(ATTACH), Some(SHOW_TRACKS));
+        assert!(!c.enabled(ENABLED));
+        assert!(!c.enabled(PREVIEW));
+        c.track = true;
+        c.cue = true;
+        assert_eq!(c.next(ATTACH), Some(RELOCATE));
+        assert!(c.enabled(PREVIEW));
+        assert!(c.enabled(SEEK_FORWARD));
+        c.mode = ControlMode::Checking;
+        assert_eq!(c.focus(ATTACH), Some(BACK));
+        assert_eq!(c.next(BACK), Some(BACK));
+        c.mode = ControlMode::Preview;
+        assert!(c.enabled(PREVIEW));
+        assert!(c.enabled(PREVIEW_STOP));
+        assert!(c.enabled(SEEK_BACK));
+        assert!(!c.enabled(SAVE_TRACK));
+        c.mode = ControlMode::PreviewStopping;
+        assert!(!c.enabled(PREVIEW));
+        assert!(!c.enabled(SEEK_BACK));
+        c.mode = ControlMode::Locked;
+        assert_eq!(c.focus(BACK), None);
+        c.mode = ControlMode::Idle;
+        c.page = Page::Tracks;
+        assert!(!c.enabled(TRACK_USE));
+        c.tracks = 1;
+        assert!(c.enabled(TRACK_USE));
+        assert!(!c.enabled(TRACK_NEXT));
+        c.tracks = 2;
+        assert!(c.enabled(TRACK_NEXT));
+        c.mode = ControlMode::Checking;
+        assert_eq!(c.focus(TRACK_USE), Some(BACK));
+        c.page = Page::Live;
+        c.mode = ControlMode::Live;
+        assert!(!c.enabled(ARM));
+        assert!(c.enabled(LIVE_STOP));
+        c.page = Page::Calibration;
+        c.mode = ControlMode::CableTest;
+        assert!(c.enabled(CABLE_TEST));
+        assert!(!c.enabled(SAVE_PROFILE));
     }
 }

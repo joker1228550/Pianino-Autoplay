@@ -50,10 +50,16 @@ function Test-P09Window {
     Wait-P09Metric 'P09 settings page' 129 0
     Wait-P09Metric 'P09 fresh marker ready' 144 0
     Wait-P09Metric 'P09 no initial attachment' 130 0
+    Wait-P09Metric 'P09 empty track control disabled' 148 0
+    $window.Tap(9)
+    Wait-P09Metric 'P09 Tab skips unavailable track controls' 147 2378
+    $window.ClickSync(180,197)
+    Wait-P09Metric 'P09 disabled click preserves focus' 147 2378
     $window.ClickSync(180,149)
     Wait-P09Metric 'P09 exact decoded PCM frames' 131 4410
     Wait-P09Metric 'P09 analysis worker joined' 140 0
     Wait-P09Metric 'P09 attachment remains disabled' 132 0
+    Wait-P09Metric 'P09 attached track control available' 148 1
     $window.ClickSync(180,197)
     Wait-P09Metric 'P09 attachment enabled explicitly' 132 1
     $window.ClickSync(230,293)

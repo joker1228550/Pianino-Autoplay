@@ -10,7 +10,7 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     thread::{self, JoinHandle},
@@ -18,6 +18,7 @@ use std::{
 };
 
 const INTERVAL: Duration = Duration::from_millis(5);
+const PAUSED_INTERVAL: Duration = Duration::from_millis(100);
 
 fn guarded(operation: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
     catch_unwind(AssertUnwindSafe(operation))
@@ -100,10 +101,28 @@ struct Control {
     stop: Arc<AtomicBool>,
     paused: AtomicBool,
     progress: Mutex<Progress>,
+    changed: Condvar,
     cleanup_confirmed: AtomicBool,
 }
 
 impl Control {
+    fn position(&self) -> Option<(u64, u64)> {
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .position_and_duration()
+    }
+
+    fn wait(&self, paused: bool) {
+        let progress = self.progress.lock().unwrap_or_else(|e| e.into_inner());
+        let delay = if paused { PAUSED_INTERVAL } else { INTERVAL };
+        let _ = self.changed.wait_timeout_while(progress, delay, |p| {
+            !self.stop.load(Ordering::Acquire)
+                && self.paused.load(Ordering::Acquire) == paused
+                && p.pending.is_none()
+        });
+    }
+
     fn publish(&self, status: Status) {
         self.progress
             .lock()
@@ -180,6 +199,7 @@ impl Job {
                 initial,
                 ..Progress::default()
             }),
+            changed: Condvar::new(),
             cleanup_confirmed: AtomicBool::new(true),
         });
         let worker = Arc::clone(&control);
@@ -211,6 +231,10 @@ impl Job {
         self.control.status()
     }
 
+    pub(super) fn position(&self) -> Option<(u64, u64)> {
+        self.control.position()
+    }
+
     pub(super) fn stopping(&self) -> bool {
         self.control.stop.load(Ordering::Acquire)
     }
@@ -220,8 +244,10 @@ impl Job {
     }
 
     pub(super) fn toggle_pause(&self) {
-        if !self.stopping() {
+        if !self.stopping() && !self.test_signal {
+            let _guard = self.control.progress.lock().unwrap_or_else(|e| e.into_inner());
             self.control.paused.fetch_xor(true, Ordering::AcqRel);
+            self.control.changed.notify_one();
         }
     }
 
@@ -234,6 +260,7 @@ impl Job {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .seek_by(delta);
+        self.control.changed.notify_one();
     }
 
     pub(super) fn seek_to(&self, frame: u64) {
@@ -245,10 +272,13 @@ impl Job {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .seek_to(frame);
+        self.control.changed.notify_one();
     }
 
     pub(super) fn stop(&self) {
+        let _guard = self.control.progress.lock().unwrap_or_else(|e| e.into_inner());
         self.control.stop.store(true, Ordering::Release);
+        self.control.changed.notify_one();
     }
 
     pub(super) fn finished(&self) -> bool {
@@ -321,7 +351,7 @@ fn run(binding: Binding, route: &Route, cue: u64, c: &Control) -> Result<(), Str
             if output.status().state == State::Finished {
                 return Ok(());
             }
-            thread::sleep(INTERVAL);
+            c.wait(paused);
         }
     });
     // Never hide a failed reset as a normal cancellation.
