@@ -37,9 +37,9 @@ impl<S: Sink> RoutedSink<S> {
 
 impl<S: Sink> Sink for RoutedSink<S> {
     fn capacity(&self) -> usize {
-        self.monitor
-            .as_ref()
-            .map_or(self.vocal.capacity(), |m| m.capacity().min(self.vocal.capacity()))
+        self.monitor.as_ref().map_or(self.vocal.capacity(), |m| {
+            m.capacity().min(self.vocal.capacity())
+        })
     }
 
     fn padding(&self) -> Result<usize, String> {
@@ -98,11 +98,7 @@ struct VocalSource<R> {
 }
 
 impl<R: VocalRead> VocalSource<R> {
-    fn prepare(
-        mut reader: R,
-        timeline: Timeline,
-        cancel: Arc<AtomicBool>,
-    ) -> Result<Self, String> {
+    fn prepare(mut reader: R, timeline: Timeline, cancel: Arc<AtomicBool>) -> Result<Self, String> {
         let mut prefill = [0; PREFILL];
         let prefill_len = render_vocal_at(&mut reader, timeline, 0, &mut prefill, &cancel)?;
         if prefill_len == 0 {
@@ -235,9 +231,9 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         if self.status().state != expected {
             return Err("Команда не соответствует состоянию вокала.".into());
         }
-        let result =
-            self.engine
-                .play_cancellable(&self.gate, self.session, &self.cancel);
+        let result = self
+            .engine
+            .play_cancellable(&self.gate, self.session, &self.cancel);
         if !self.live() {
             self.stop()?;
             return Ok(false);
@@ -272,9 +268,9 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
             self.stop()?;
             return Ok(false);
         }
-        let result =
-            self.engine
-                .pump_cancellable(&self.gate, self.session, &self.cancel);
+        let result = self
+            .engine
+            .pump_cancellable(&self.gate, self.session, &self.cancel);
         if !self.live() {
             self.stop()?;
             return Ok(false);
@@ -434,7 +430,11 @@ mod tests {
         monitor: Option<&TestSink>,
         cancel_at: Option<u64>,
         fail_at: Option<u64>,
-    ) -> (VocalOutput<Reader, TestSink>, Arc<StartGate>, Arc<AtomicBool>) {
+    ) -> (
+        VocalOutput<Reader, TestSink>,
+        Arc<StartGate>,
+        Arc<AtomicBool>,
+    ) {
         let gate = Arc::new(StartGate::new());
         let session = gate.request();
         let flag = Arc::new(AtomicBool::new(false));

@@ -102,7 +102,8 @@ impl<B: InputBackend> Ledger<B> {
         }
         let mut music = [false; 256];
         for key in layout.iter().flatten() {
-            let index = slot(PhysicalKey(u16::from(key.code))).ok_or("Неизвестная музыкальная клавиша.")?;
+            let index =
+                slot(PhysicalKey(u16::from(key.code))).ok_or("Неизвестная музыкальная клавиша.")?;
             // Only the piano's supported physical keys, never system actions.
             if !matches!(key.code, 2..=13 | 16..=27 | 30..=41 | 43..=53) {
                 return Err("Недопустимая музыкальная раскладка.".into());
@@ -278,10 +279,11 @@ impl<B: InputBackend> Ledger<B> {
         for modifiers in [false, true] {
             for i in 0..self.held.len() {
                 let key = from_slot(i);
-                if self.held[i] == Some(owner) && shift(key) == modifiers {
-                    if let Err(error) = self.release(key, owner) {
-                        failure.get_or_insert(error);
-                    }
+                if self.held[i] == Some(owner)
+                    && shift(key) == modifiers
+                    && let Err(error) = self.release(key, owner)
+                {
+                    failure.get_or_insert(error);
                 }
             }
         }
@@ -395,9 +397,18 @@ mod tests {
 
     fn layout() -> Layout {
         let mut layout = [None; 128];
-        layout[60] = Some(Key { code: 0x1e, shift: false });
-        layout[61] = Some(Key { code: 0x1e, shift: true });
-        layout[62] = Some(Key { code: 0x12, shift: false });
+        layout[60] = Some(Key {
+            code: 0x1e,
+            shift: false,
+        });
+        layout[61] = Some(Key {
+            code: 0x1e,
+            shift: true,
+        });
+        layout[62] = Some(Key {
+            code: 0x12,
+            shift: false,
+        });
         layout
     }
 
@@ -524,7 +535,10 @@ mod tests {
         let voice = VoiceKey::validate(F8, E, &[]).unwrap();
         assert!(Ledger::new(backend.clone(), 1, voice, E, true, &layout(), &[F8]).is_err());
         let mut invalid = layout();
-        invalid[63] = Some(Key { code: 0x42, shift: false });
+        invalid[63] = Some(Key {
+            code: 0x42,
+            shift: false,
+        });
         assert!(Ledger::new(backend.clone(), 1, voice, E, true, &invalid, &[]).is_err());
         assert!(backend.0.borrow().edges.is_empty());
     }
