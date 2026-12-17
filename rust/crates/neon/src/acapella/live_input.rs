@@ -66,10 +66,7 @@ impl Controls {
 /// The only extra state checked during live voice ownership is that
 /// single configured PTT key. This is Windows' logical down state, not
 /// proof that Majestic accepted or transmitted microphone audio.
-pub fn voice_still_down(
-    target: &impl InputBackend,
-    voice: PhysicalKey,
-) -> Result<bool, String> {
+pub fn voice_still_down(target: &impl InputBackend, voice: PhysicalKey) -> Result<bool, String> {
     if !target.target_current() {
         return Ok(false);
     }
@@ -93,7 +90,12 @@ impl Notes {
         for key in mapping.preparation().iter().flatten() {
             relevant[key.code as usize] = true;
         }
-        Self { mapping, relevant, previous: None, pitch: [None; 54] }
+        Self {
+            mapping,
+            relevant,
+            previous: None,
+            pitch: [None; 54],
+        }
     }
 
     pub fn observe(&mut self, now: [bool; 54], shifted: bool) -> Vec<(u8, bool)> {
@@ -103,7 +105,9 @@ impl Notes {
         let mut edges = Vec::new();
         // Pair Up with the original pitch, even after Shift changed.
         for code in 0..now.len() {
-            if self.relevant[code] && previous[code] && !now[code]
+            if self.relevant[code]
+                && previous[code]
+                && !now[code]
                 && let Some(pitch) = self.pitch[code].take()
             {
                 edges.push((pitch, false));
@@ -124,8 +128,8 @@ impl Notes {
         if !target.target_current() {
             return Err("Игровое окно потеряло фокус.".into());
         }
-        let shift = target.already_down(PhysicalKey(0x2a))?
-            || target.already_down(PhysicalKey(0x36))?;
+        let shift =
+            target.already_down(PhysicalKey(0x2a))? || target.already_down(PhysicalKey(0x36))?;
         let mut now = [false; 54];
         for (code, slot) in now.iter_mut().enumerate() {
             if self.relevant[code] {
@@ -204,13 +208,21 @@ mod tests {
     fn unfocused_target_is_not_sampled_and_focus_loss_invalidates_baseline() {
         let keys = TransportKeys::for_voice(Config::default().voice);
         let mut controls = Controls::default();
-        let target = Target { focus: Cell::new(false), reads: Cell::new(0), lose_during_read: false };
+        let target = Target {
+            focus: Cell::new(false),
+            reads: Cell::new(0),
+            lose_during_read: false,
+        };
         assert_eq!(controls.sample(&target, keys).unwrap(), None);
         assert_eq!(target.reads.get(), 0);
         target.focus.set(true);
         assert_eq!(controls.sample(&target, keys).unwrap(), None);
         assert_eq!(target.reads.get(), 3);
-        let losing = Target { focus: Cell::new(true), reads: Cell::new(0), lose_during_read: true };
+        let losing = Target {
+            focus: Cell::new(true),
+            reads: Cell::new(0),
+            lose_during_read: true,
+        };
         assert_eq!(controls.sample(&losing, keys).unwrap(), None);
         assert_eq!(controls.observe([true, false, false]), None);
     }

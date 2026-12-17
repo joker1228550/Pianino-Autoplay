@@ -131,17 +131,27 @@ pub fn selectable_windows() -> Result<Vec<Selection>, String> {
         }
         let title = String::from_utf16_lossy(&text[..n as usize]);
         if game_title(&title) {
-            rows.push(Selection { hwnd: hwnd as isize, thread, pid, title });
+            rows.push(Selection {
+                hwnd: hwnd as isize,
+                thread,
+                pid,
+                title,
+            });
         }
         1
     }
-    let mut rows = Vec::with_capacity(16);
+    let mut rows: Vec<Selection> = Vec::with_capacity(16);
     // SAFETY: callback and local pointer remain valid for the call.
     let ok = unsafe { EnumWindows(visit, (&mut rows as *mut Vec<Selection>) as isize) };
     if ok == 0 && rows.len() != 64 {
         return Err("Не удалось перечислить игровые окна.".into());
     }
-    rows.sort_by(|a, b| a.title.cmp(&b.title).then(a.pid.cmp(&b.pid)).then(a.hwnd.cmp(&b.hwnd)));
+    rows.sort_by(|a, b| {
+        a.title
+            .cmp(&b.title)
+            .then(a.pid.cmp(&b.pid))
+            .then(a.hwnd.cmp(&b.hwnd))
+    });
     Ok(rows)
 }
 
@@ -174,7 +184,12 @@ impl WindowInput {
         let process = Rc::new(Process(
             NonNull::new(process).ok_or("Не удалось проверить процесс игры.")?,
         ));
-        Ok(Self { window, process, pid, thread })
+        Ok(Self {
+            window,
+            process,
+            pid,
+            thread,
+        })
     }
 
     pub fn capture(hwnd: isize) -> Result<Self, String> {

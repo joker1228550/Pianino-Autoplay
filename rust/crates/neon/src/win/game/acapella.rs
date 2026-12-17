@@ -182,13 +182,18 @@ impl Panel {
     }
 
     pub fn target_label(&self) -> String {
-        self.target.as_ref().map_or_else(|| "Выбрать игровое окно".into(), Selection::label)
+        self.target
+            .as_ref()
+            .map_or_else(|| "Выбрать игровое окно".into(), Selection::label)
     }
 
-    pub(super) fn guard_close(&mut self) -> bool {
+    pub(in crate::win) fn guard_close(&mut self) -> bool {
         if let Some(job) = &self.live_job {
             job.stop();
-            self.notice("Остановка выступления · ожидаем освобождения клавиш и звука.", false);
+            self.notice(
+                "Остановка выступления · ожидаем освобождения клавиш и звука.",
+                false,
+            );
             return true;
         }
         if let Some(job) = &self.preview {
@@ -208,23 +213,40 @@ impl Panel {
             self.target = None;
             return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
         }
-        let index = self.target.as_ref()
+        let index = self
+            .target
+            .as_ref()
             .and_then(|old| rows.iter().position(|row| row.same_window(old)))
             .map_or(0, |i| (i + 1) % rows.len());
         self.target = Some(rows[index].clone());
-        self.notice(format!("Выбрано окно {} из {}. Проверьте название и PID.", index + 1, rows.len()), false);
+        self.notice(
+            format!(
+                "Выбрано окно {} из {}. Проверьте название и PID.",
+                index + 1,
+                rows.len()
+            ),
+            false,
+        );
         Ok(())
     }
 
     fn arm(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
         if ci || self.uncertain_cleanup {
-            return Err("Игровой старт заблокирован: тестовый режим или неподтверждённая очистка.".into());
+            return Err(
+                "Игровой старт заблокирован: тестовый режим или неподтверждённая очистка.".into(),
+            );
         }
         if self.track_changed() || self.profile_changed() {
             return Err("Сначала сохраните привязку и профиль.".into());
         }
-        let target = self.target.clone().ok_or("Сначала выберите игровое окно.")?;
-        let binding = self.binding.clone().filter(|b| b.settings.enabled)
+        let target = self
+            .target
+            .clone()
+            .ok_or("Сначала выберите игровое окно.")?;
+        let binding = self
+            .binding
+            .clone()
+            .filter(|b| b.settings.enabled)
             .ok_or("Включите сохранённую акапеллу для этой композиции.")?;
         self.profile.validate(&[])?;
         self.profile.route()?;
@@ -239,7 +261,12 @@ impl Panel {
         // SAFETY: explicit user confirmation; default is No. No focus
         // switching or input takes place inside the dialog.
         let approved = unsafe {
-            MessageBoxW(hwnd, wide(&prompt).as_ptr(), wide("P09 · Выступление").as_ptr(), 0x124)
+            MessageBoxW(
+                hwnd,
+                wide(&prompt).as_ptr(),
+                wide("P09 · Выступление").as_ptr(),
+                0x124,
+            )
         } == 6;
         if !approved {
             return Ok(());
@@ -315,17 +342,25 @@ impl Panel {
             self.live_status = Some(snapshot.clone());
             if job.finished() {
                 let job = self.live_job.take().expect("finished performance");
+                let snapshot = job.snapshot();
+                self.live_status = Some(snapshot.clone());
                 let result = job.finish();
                 if !snapshot.cleanup_confirmed {
                     self.uncertain_cleanup = true;
                     self.notice("Очистка не подтверждена. Новое выступление заблокировано. Проверьте клавиши и перезапустите приложение.", true);
                 } else {
                     match result {
-                        Ok(()) => self.notice(if snapshot.midi_done && snapshot.frame == snapshot.duration && snapshot.duration != 0 {
-                            "Выступление завершено. Клавиши и звук освобождены."
-                        } else {
-                            "Сеанс остановлен."
-                        }, false),
+                        Ok(()) => self.notice(
+                            if snapshot.midi_done
+                                && snapshot.frame == snapshot.duration
+                                && snapshot.duration != 0
+                            {
+                                "Выступление завершено. Клавиши и звук освобождены."
+                            } else {
+                                "Сеанс остановлен."
+                            },
+                            false,
+                        ),
                         Err(error) => self.notice(error, true),
                     }
                 }
@@ -334,13 +369,22 @@ impl Panel {
             if changed {
                 let message = match snapshot.phase {
                     live::Phase::Preparing => "Подготовка файлов и устройств.",
-                    live::Phase::AwaitingStart => "Готово. Перейдите в выбранное окно и нажмите клавишу старта.",
-                    live::Phase::Running(pianino_neon::acapella::launch::Stage::ManualReady) => "Голос удерживается. Сядьте за пианино и нажмите клавишу старта повторно.",
-                    live::Phase::Running(pianino_neon::acapella::launch::Stage::CleanupFailed) => "Очистка не подтверждена · повторяем Stop.",
+                    live::Phase::AwaitingStart => {
+                        "Готово. Перейдите в выбранное окно и нажмите клавишу старта."
+                    }
+                    live::Phase::Running(pianino_neon::acapella::launch::Stage::ManualReady) => {
+                        "Голос удерживается. Сядьте за пианино и нажмите клавишу старта повторно."
+                    }
+                    live::Phase::Running(pianino_neon::acapella::launch::Stage::CleanupFailed) => {
+                        "Очистка не подтверждена · повторяем Stop."
+                    }
                     live::Phase::Running(_) => "Выступление · состояние и позиция ниже.",
                     live::Phase::Closed => "Сеанс завершает работу.",
                 };
-                self.notice(snapshot.error.as_deref().unwrap_or(message), snapshot.error.is_some());
+                self.notice(
+                    snapshot.error.as_deref().unwrap_or(message),
+                    snapshot.error.is_some(),
+                );
             }
             return changed;
         }

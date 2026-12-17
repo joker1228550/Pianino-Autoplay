@@ -51,9 +51,15 @@ impl Layout {
     pub(super) fn acapella_hit(&self, live: bool, x: i32, y: i32) -> Option<usize> {
         let (x, y) = self.logical_point(x, y);
         if live {
-            self.live_buttons().into_iter().find(|b| b.hit(x, y)).map(|b| b.0)
+            self.live_buttons()
+                .into_iter()
+                .find(|b| b.hit(x, y))
+                .map(|b| b.0)
         } else {
-            self.acapella_buttons().into_iter().find(|b| b.hit(x, y)).map(|b| b.0)
+            self.acapella_buttons()
+                .into_iter()
+                .find(|b| b.hit(x, y))
+                .map(|b| b.0)
         }
     }
 }
@@ -253,10 +259,24 @@ impl Canvas<'_> {
         use pianino_output::State;
         let (w, h) = (self.layout.w, self.layout.h);
         let s = p.live_status.as_ref();
-        self.label((298, 32, w - 332), "Акапелла · Выступление", 17, 700, WHITE, 0);
+        self.label(
+            (298, 32, w - 332),
+            "Акапелла · Выступление",
+            17,
+            700,
+            WHITE,
+            0,
+        );
         self.label((34, 86, w - 68), &p.title, 18, 700, WHITE, 0);
         self.round(34, 104, w - 68, 98, 12, 0x171932);
-        self.label((48, 124, w - 96), "Игровое окно · выберите вручную", 14, 700, CYAN, 0);
+        self.label(
+            (48, 124, w - 96),
+            "Игровое окно · выберите вручную",
+            14,
+            700,
+            CYAN,
+            0,
+        );
         self.round(34, 214, w - 68, 138, 12, 0x171932);
         let phase = match s.map(|s| s.phase) {
             None => "Не подготовлено",
@@ -269,7 +289,13 @@ impl Canvas<'_> {
                 Stage::Interacting => "Взаимодействие E",
                 Stage::ManualReady => "Ожидаем ручную посадку",
                 Stage::SeatingDelay | Stage::Starting => "Посадка · старт",
-                Stage::Playing => if s.is_some_and(|s| s.waiting) { "Ожидаем аккорд" } else { "Исполнение" },
+                Stage::Playing => {
+                    if s.is_some_and(|s| s.waiting) {
+                        "Ожидаем аккорд"
+                    } else {
+                        "Исполнение"
+                    }
+                }
                 Stage::Paused => "Пауза",
                 Stage::Stopping | Stage::CleanupFailed => "Очистка",
                 Stage::Completed => "Завершено",
@@ -279,10 +305,46 @@ impl Canvas<'_> {
         };
         self.label((48, 236, w - 96), phase, 18, 700, WHITE, 0);
         let cells = [
-            ("MIC · приложение", if s.is_some_and(|s| s.voice_held) { "Удерживается" } else { "Отпущен" }),
-            ("MIDI", if s.is_some_and(|s| s.midi_done) { "Завершён" } else if s.is_some_and(|s| matches!(s.phase, Phase::Running(Stage::Playing | Stage::Paused))) { "Активен" } else { "Ожидание" }),
-            ("VOCAL", match s.map(|s| s.audio) { Some(State::Playing) => "Воспроизведение", Some(State::Paused) => "Пауза", Some(State::Finished) => "Завершён", Some(State::Failed) => "Ошибка", _ => "Ожидание" }),
-            ("SYNC", if s.is_some_and(|s| s.waiting) { "Аккорд" } else if s.is_some_and(|s| s.error.is_some()) { "Ошибка" } else { "Общая шкала" }),
+            (
+                "MIC · приложение",
+                if s.is_some_and(|s| s.voice_held) {
+                    "Удерживается"
+                } else {
+                    "Отпущен"
+                },
+            ),
+            (
+                "MIDI",
+                if s.is_some_and(|s| s.midi_done) {
+                    "Завершён"
+                } else if s.is_some_and(|s| {
+                    matches!(s.phase, Phase::Running(Stage::Playing | Stage::Paused))
+                }) {
+                    "Активен"
+                } else {
+                    "Ожидание"
+                },
+            ),
+            (
+                "VOCAL",
+                match s.map(|s| s.audio) {
+                    Some(State::Playing) => "Воспроизведение",
+                    Some(State::Paused) => "Пауза",
+                    Some(State::Finished) => "Завершён",
+                    Some(State::Failed) => "Ошибка",
+                    _ => "Ожидание",
+                },
+            ),
+            (
+                "SYNC",
+                if s.is_some_and(|s| s.waiting) {
+                    "Аккорд"
+                } else if s.is_some_and(|s| s.error.is_some()) {
+                    "Ошибка"
+                } else {
+                    "Общая шкала"
+                },
+            ),
         ];
         let col = (w - 96) / 4;
         for (i, (label, value)) in cells.into_iter().enumerate() {
@@ -290,25 +352,74 @@ impl Canvas<'_> {
             self.label((x, 266, col - 10), label, 13, 600, MUTED, 0);
             self.label((x, 286, col - 10), value, 15, 700, CYAN, 0);
         }
-        let progress = s.map_or(0, |s| if s.duration == 0 { 0 } else { (u128::from(s.frame.min(s.duration)) * (w - 96) as u128 / u128::from(s.duration)) as i32 });
+        let progress = s.map_or(0, |s| {
+            if s.duration == 0 {
+                0
+            } else {
+                (u128::from(s.frame.min(s.duration)) * (w - 96) as u128 / u128::from(s.duration))
+                    as i32
+            }
+        });
         self.round(48, 302, w - 96, 6, 3, 0x343855);
         if progress > 0 {
             self.round(48, 302, progress, 6, 3, CYAN);
         }
-        let time = s.map_or_else(|| "00:00 / 00:00".into(), |s| format!("{} / {}", crate::desk::time(s.frame), crate::desk::time(s.duration)));
+        let time = s.map_or_else(
+            || "00:00 / 00:00".into(),
+            |s| {
+                format!(
+                    "{} / {}",
+                    crate::desk::time(s.frame),
+                    crate::desk::time(s.duration)
+                )
+            },
+        );
         self.label((48, 329, (w - 96) / 2), &time, 14, 600, WHITE, 0);
-        let chord = s.and_then(|s| s.chord).map_or_else(|| p.profile.mode.label().into(), |(n, total)| format!("Аккорды {n} / {total}"));
+        let chord = s.and_then(|s| s.chord).map_or_else(
+            || p.profile.mode.label().into(),
+            |(n, total)| format!("Аккорды {n} / {total}"),
+        );
         self.label((w / 2, 329, w / 2 - 48), &chord, 14, 600, MUTED, 2);
-        let hints = format!("{} · старт / ручная посадка     {} · пауза     {} · стоп",
-            key_label(p.profile.commands.start), key_label(p.profile.commands.pause), key_label(p.profile.commands.stop));
+        let hints = format!(
+            "{} · старт / ручная посадка     {} · пауза     {} · стоп",
+            key_label(p.profile.commands.start),
+            key_label(p.profile.commands.pause),
+            key_label(p.profile.commands.stop)
+        );
         self.label((34, 372, w - 68), &hints, 14, 600, CYAN, 0);
-        self.label((34, 394, w - 68), "MIC показывает удержание клавиши приложением, а не подтверждение звука в игре.", 13, 600, MUTED, 0);
-        self.label((34, h - 71, w - 68), &p.status, 13, 600, if p.error { PINK } else { WHITE }, 0);
+        self.label(
+            (34, 394, w - 68),
+            "MIC показывает удержание клавиши приложением, а не подтверждение звука в игре.",
+            13,
+            600,
+            MUTED,
+            0,
+        );
+        self.label(
+            (34, h - 71, w - 68),
+            &p.status,
+            13,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
         for Button(key, x, y, bw, bh) in self.layout.live_buttons() {
             let label = match key {
                 p09::TARGET => p.target_label(),
-                p09::BACK => if p.live_active() { "Отмена · Esc" } else { "Назад · Esc" }.into(),
-                p09::ARM => if p.live_stopping() { "Остановка…" } else if p.live_active() { "Сеанс активен" } else { "Подготовить выступление" }.into(),
+                p09::BACK => if p.live_active() {
+                    "Отмена · Esc"
+                } else {
+                    "Назад · Esc"
+                }
+                .into(),
+                p09::ARM => if p.live_stopping() {
+                    "Остановка…"
+                } else if p.live_active() {
+                    "Сеанс активен"
+                } else {
+                    "Подготовить выступление"
+                }
+                .into(),
                 p09::LIVE_STOP => "Стоп".into(),
                 _ => String::new(),
             };
@@ -317,7 +428,11 @@ impl Canvas<'_> {
             }
             let primary = key == p09::ARM && !p.live_active();
             self.cta(x, y, bw, bh, primary);
-            self.action_label((x + 3, y + bh / 2, bw - 6), &label, if primary { BG } else { WHITE });
+            self.action_label(
+                (x + 3, y + bh / 2, bw - 6),
+                &label,
+                if primary { BG } else { WHITE },
+            );
         }
     }
 }
@@ -330,7 +445,10 @@ mod tests {
     fn both_acapella_pages_fit_supported_compact_layouts_without_button_overlap() {
         for (width, height, dpi) in [(850, 500, 96), (960, 600, 144), (1440, 900, 192)] {
             let layout = Layout::new(width, height, dpi);
-            for buttons in [layout.acapella_buttons().to_vec(), layout.live_buttons().to_vec()] {
+            for buttons in [
+                layout.acapella_buttons().to_vec(),
+                layout.live_buttons().to_vec(),
+            ] {
                 for (i, &Button(_, x, y, w, h)) in buttons.iter().enumerate() {
                     assert!(x >= 0 && y >= 0 && w > 0 && h > 0);
                     assert!(x + w <= layout.w && y + h <= layout.h);

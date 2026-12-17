@@ -4,7 +4,10 @@
 
 use super::{
     binding::{Binding, SongIdentity},
-    input::{InputBackend, windows::{Selection, WindowInput}},
+    input::{
+        InputBackend,
+        windows::{Selection, WindowInput},
+    },
     launch::Stage,
     live_input::{Command, Controls, Notes, voice_still_down},
     performance::Monotonic,
@@ -15,7 +18,10 @@ use crate::keys::Mapping;
 use pianino_assist::majestic::Review;
 use pianino_output::{StartGate, State};
 use std::{
-    sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -85,7 +91,10 @@ impl Control {
     }
 
     fn read(&self) -> Snapshot {
-        self.snapshot.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.snapshot
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     fn cancelled(&self) -> bool {
@@ -120,7 +129,10 @@ impl Job {
             .name("p09-performance".into())
             .spawn(move || run(request, session, &owner))
             .map_err(|_| "Не удалось создать рабочий поток выступления.")?;
-        Ok(Self { control, thread: Some(thread) })
+        Ok(Self {
+            control,
+            thread: Some(thread),
+        })
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -143,7 +155,10 @@ impl Job {
     /// active loop keeps its owner alive for retry instead of permitting
     /// another performance with a possibly held voice.
     pub fn finish(mut self) -> Result<(), String> {
-        self.thread.take().expect("finished session").join()
+        self.thread
+            .take()
+            .expect("finished session")
+            .join()
             .unwrap_or_else(|_| Err("Рабочий поток выступления прерван.".into()))
     }
 }
@@ -160,8 +175,14 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
         return Ok(());
     }
     let mut armed = match arm_windows(
-        request.expected, request.binding, &request.profile, &request.review,
-        request.mapping, Arc::clone(&control.gate), session, Arc::clone(&control.cancel),
+        request.expected,
+        request.binding,
+        &request.profile,
+        &request.review,
+        request.mapping,
+        Arc::clone(&control.gate),
+        session,
+        Arc::clone(&control.cancel),
     ) {
         Ok(armed) => armed,
         Err(_) if control.cancelled() => return Ok(()),
@@ -247,7 +268,9 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
                 Some(Command::Start) if performance.stage() == Stage::ManualReady => {
                     performance.manual_ready(session)?;
                 }
-                Some(Command::Pause) if matches!(performance.stage(), Stage::Playing | Stage::Paused) => {
+                Some(Command::Pause)
+                    if matches!(performance.stage(), Stage::Playing | Stage::Paused) =>
+                {
                     performance.toggle_pause(session)?;
                 }
                 _ => {}
