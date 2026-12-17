@@ -1,7 +1,7 @@
 //! One local audition worker. No HWND capture, keyboard input or cable
 //! output; the decoder and WASAPI COM objects never leave this thread.
 use pianino_neon::acapella::{
-    audio::{Route, analysis::PreparedVocal, audition::Audition},
+    audio::{Route, analysis::PreparedVocal, audition::Audition, test_signal},
     binding::Binding,
 };
 use pianino_output::{State, Status, wasapi::Wasapi};
@@ -22,6 +22,7 @@ struct Control {
     paused: AtomicBool,
     seek: AtomicU64,
     status: Mutex<Option<Status>>,
+    cleanup_confirmed: AtomicBool,
 }
 
 impl Control {
@@ -37,6 +38,7 @@ impl Control {
 pub(super) struct Job {
     control: Arc<Control>,
     thread: Option<JoinHandle<Result<(), String>>>,
+    test_signal: bool,
 }
 
 impl Job {
@@ -44,21 +46,42 @@ impl Job {
         if route.monitor().is_none() {
             return Err("Выберите отдельный монитор для предпрослушивания.".into());
         }
+        Self::spawn(false, move |control| run(binding, &route, control))
+    }
+
+    pub(super) fn start_test(route: Route) -> Result<Self, String> {
+        Self::spawn(true, move |control| run_test(&route, control))
+    }
+
+    fn spawn(
+        test_signal: bool,
+        run: impl FnOnce(&Control) -> Result<(), String> + Send + 'static,
+    ) -> Result<Self, String> {
         let control = Arc::new(Control {
             stop: Arc::new(AtomicBool::new(false)),
             paused: AtomicBool::new(false),
             seek: AtomicU64::new(NO_SEEK),
             status: Mutex::new(None),
+            cleanup_confirmed: AtomicBool::new(true),
         });
         let worker = Arc::clone(&control);
         let thread = thread::Builder::new()
             .name("p09-local-preview".into())
-            .spawn(move || run(binding, &route, &worker))
+            .spawn(move || run(&worker))
             .map_err(|_| "Не удалось создать поток предпрослушивания.")?;
         Ok(Self {
             control,
             thread: Some(thread),
+            test_signal,
         })
+    }
+
+    pub(super) fn is_test(&self) -> bool {
+        self.test_signal
+    }
+
+    pub(super) fn cleanup_confirmed(&self) -> bool {
+        self.control.cleanup_confirmed.load(Ordering::Acquire)
     }
 
     pub(super) fn status(&self) -> Option<Status> {
@@ -138,6 +161,7 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
         Arc::clone(&c.stop),
         Wasapi::open_endpoint,
     )?;
+    c.cleanup_confirmed.store(false, Ordering::Release);
     let result = (|| {
         loop {
             if c.stop.load(Ordering::Acquire) {
@@ -168,5 +192,38 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
     // Never hide a failed reset as a normal cancellation.
     let cancelled = c.stop.load(Ordering::Acquire);
     output.stop()?;
+    c.cleanup_confirmed.store(true, Ordering::Release);
     if cancelled { Ok(()) } else { result }
+}
+
+fn run_test(route: &Route, c: &Control) -> Result<(), String> {
+    let mut output = match test_signal::prepare(route, Arc::clone(&c.stop), Wasapi::open_endpoint) {
+        Ok(output) => output,
+        Err(_) if c.stop.load(Ordering::Acquire) => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    c.cleanup_confirmed.store(false, Ordering::Release);
+    let result = (|| {
+        if !output.start()? {
+            return Ok(());
+        }
+        let started = std::time::Instant::now();
+        loop {
+            if c.stop.load(Ordering::Acquire) {
+                return Ok(());
+            }
+            output.pump()?;
+            c.publish(output.status());
+            if output.status().state == State::Finished {
+                return Ok(());
+            }
+            if started.elapsed() >= Duration::from_secs(5) {
+                return Err("Время теста истекло. Проверьте выбранный выход.".into());
+            }
+            thread::sleep(INTERVAL);
+        }
+    })();
+    output.stop()?;
+    c.cleanup_confirmed.store(true, Ordering::Release);
+    result
 }

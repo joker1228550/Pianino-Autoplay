@@ -58,6 +58,7 @@ pub struct Snapshot {
     pub voice_held: bool,
     pub midi_done: bool,
     pub audio: State,
+    pub signal_peak: u16,
     pub waiting: bool,
     pub chord: Option<(usize, usize)>,
     pub timing: Option<TimingStats>,
@@ -75,6 +76,7 @@ impl Default for Snapshot {
             voice_held: false,
             midi_done: false,
             audio: State::Ready,
+            signal_peak: 0,
             waiting: false,
             chord: None,
             timing: None,
@@ -342,6 +344,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
             snapshot.frame = performance.frame();
             snapshot.voice_held = performance.voice_held();
             snapshot.audio = performance.audio_status().state;
+            snapshot.signal_peak = performance.signal_peak();
             snapshot.midi_done = performance.midi_done();
             snapshot.waiting = performance.waiting_for_chord();
             snapshot.chord = performance.manual_progress();
@@ -417,6 +420,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     snapshot.voice_held = false;
     snapshot.waiting = false;
     snapshot.audio = performance.audio_status().state;
+    snapshot.signal_peak = 0;
     snapshot.midi_done = performance.midi_done();
     snapshot.timing = performance.timing_stats();
     snapshot.start_timing = performance.start_timing();

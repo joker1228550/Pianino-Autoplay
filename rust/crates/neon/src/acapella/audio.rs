@@ -18,6 +18,7 @@ pub mod audition;
 pub mod output;
 pub mod prefetch;
 pub mod stream;
+pub mod test_signal;
 
 const BLOCK: usize = 4096;
 /// Existing live-session duration limit, also enforced during preflight.

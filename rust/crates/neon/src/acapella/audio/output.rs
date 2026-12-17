@@ -6,6 +6,7 @@ use super::{Timeline, VocalRead, render_vocal_at};
 use pianino_output::{DeviceClock, Engine, Sink, Source, StartGate, State, Status};
 use std::{
     cell::Cell,
+    rc::Rc,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -89,6 +90,7 @@ struct RoutedSink<S: Sink> {
     running: bool,
     vocal_reset: bool,
     monitor_reset: bool,
+    peak: Rc<Cell<u16>>,
     vocal_watch: DrainWatch,
     monitor_watch: DrainWatch,
 }
@@ -102,6 +104,7 @@ impl<S: Sink> RoutedSink<S> {
             running: false,
             vocal_reset: false,
             monitor_reset: false,
+            peak: Rc::new(Cell::new(0)),
             vocal_watch: DrainWatch::default(),
             monitor_watch: DrainWatch::default(),
         }
@@ -180,6 +183,7 @@ impl<S: Sink> Sink for RoutedSink<S> {
         // If either write fails, Engine resets BOTH endpoints. Never retry
         // a partially accepted block or redirect it to another device.
         self.submitted = next;
+        self.peak.set(pcm.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0));
         Ok(())
     }
 
@@ -197,6 +201,7 @@ impl<S: Sink> Sink for RoutedSink<S> {
 
     fn pause(&mut self) -> Result<(), String> {
         self.running = false;
+        self.peak.set(0);
         self.clear_watches();
         let vocal = self.vocal.pause();
         let monitor = self.monitor.as_mut().map(Sink::pause).transpose();
@@ -207,6 +212,7 @@ impl<S: Sink> Sink for RoutedSink<S> {
         // Attempt every unconfirmed route, even if another disconnected.
         // Never reopen a successfully reset route just to retry the other.
         self.running = false;
+        self.peak.set(0);
         self.clear_watches();
         let vocal = if self.vocal_reset {
             Ok(())
@@ -379,6 +385,7 @@ impl<R: VocalRead> Source for VocalSource<R> {
 /// only via its independent ownership path.
 pub struct VocalOutput<R: VocalRead, S: Sink> {
     engine: Engine<VocalSource<R>, RoutedSink<S>>,
+    peak: Rc<Cell<u16>>,
     timeline: Timeline,
     gate: Arc<StartGate>,
     session: u64,
@@ -399,12 +406,15 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
             return Err(CANCELLED.into());
         }
         let source = VocalSource::prepare(reader, timeline, Arc::clone(&cancel))?;
-        let engine = Engine::new(source, RoutedSink::new(vocal, monitor))?;
+        let sink = RoutedSink::new(vocal, monitor);
+        let peak = Rc::clone(&sink.peak);
+        let engine = Engine::new(source, sink)?;
         if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
         Ok(Self {
             engine,
+            peak,
             timeline,
             gate,
             session,
@@ -414,6 +424,16 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
 
     pub fn status(&self) -> Status {
         self.engine.status()
+    }
+
+    /// Last accepted PCM block after gain. Not the microphone or an
+    /// acoustic measurement; queued frames can still be ahead of playback.
+    pub fn signal_peak(&self) -> u16 {
+        if self.status().state == State::Playing {
+            self.peak.get()
+        } else {
+            0
+        }
     }
 
     pub fn timeline(&self) -> Timeline {
@@ -694,6 +714,40 @@ mod tests {
         )
         .unwrap();
         (output, gate, flag)
+    }
+
+    #[test]
+    fn explicit_test_opens_only_primary_and_meter_reports_submitted_pcm() {
+        use super::super::{Route, test_signal};
+        let route = Route::new("cable".into(), Some("monitor".into())).unwrap();
+        let sink = TestSink::new();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut output = test_signal::prepare(&route, Arc::clone(&cancel), |id| {
+            assert_eq!(id, "cable");
+            Ok(sink.clone())
+        })
+        .unwrap();
+        assert!(sink.0.borrow().accepted.is_empty());
+        assert_eq!(output.signal_peak(), 0);
+        output.start().unwrap();
+        assert!(output.signal_peak() > 0 && output.signal_peak() <= 4096);
+        output.pause().unwrap();
+        assert_eq!(output.signal_peak(), 0);
+        output.resume().unwrap();
+        for _ in 0..200 {
+            sink.drain();
+            if output.pump().unwrap() {
+                break;
+            }
+        }
+        assert_eq!(output.status().state, State::Finished);
+        assert_eq!(sink.0.borrow().accepted.len() as u64, test_signal::TEST_FRAMES);
+        assert_eq!(output.signal_peak(), 0);
+        output.stop().unwrap();
+        assert!(test_signal::prepare::<TestSink>(&route, cancel, |_| {
+            panic!("cancelled signal must not open an endpoint")
+        })
+        .is_err());
     }
 
     #[test]

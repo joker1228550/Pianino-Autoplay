@@ -57,11 +57,12 @@ impl Layout {
         ]
     }
 
-    fn calibration_buttons(&self) -> [Button; 13] {
+    fn calibration_buttons(&self) -> [Button; 14] {
         let w = self.w;
         let h = self.h;
         let col = (w - 88) / 3;
         [
+            Button(p09::CABLE_TEST, w - 212, 70, 178, 34),
             Button(p09::CORRECTION_DOWN, w - 300, 140, 46, 34),
             Button(p09::CORRECTION_STEP, w - 244, 140, 144, 34),
             Button(p09::CORRECTION_UP, w - 90, 140, 42, 34),
@@ -291,7 +292,7 @@ impl Canvas<'_> {
         );
         let route = p.endpoint_label(p.profile.vocal.as_deref(), false);
         self.label(
-            (34, 86, w - 68),
+            (34, 86, w - 260),
             &format!("Основной выход: {route}"),
             15,
             600,
@@ -353,6 +354,12 @@ impl Canvas<'_> {
         );
         for Button(key, x, y, bw, bh) in self.layout.calibration_buttons() {
             let label = match key {
+                p09::CABLE_TEST => if p.cable_test_active() {
+                    "Стоп теста"
+                } else {
+                    "Тест выхода"
+                }
+                .into(),
                 p09::CORRECTION_DOWN | p09::SEATING_DOWN | p09::LATE_DOWN => "−".into(),
                 p09::CORRECTION_UP | p09::SEATING_UP | p09::LATE_UP => "+".into(),
                 p09::CORRECTION_STEP => format!(
@@ -496,6 +503,14 @@ impl Canvas<'_> {
             self.label((x, 266, col - 10), label, 13, 600, MUTED, 0);
             self.label((x, 286, col - 10), value, 15, 700, CYAN, 0);
         }
+        let signal = s.map_or(0, |s| s.signal_peak);
+        let meter_width = (w - 96) / 4 - 18;
+        let meter_x = 48 + 2 * col;
+        self.round(meter_x, 294, meter_width, 3, 1, 0x343855);
+        let filled = (i32::from(signal) * meter_width / 32768).min(meter_width);
+        if filled > 0 {
+            self.round(meter_x, 294, filled, 3, 1, CYAN);
+        }
         let progress = s.map_or(0, |s| {
             if s.duration == 0 {
                 0
@@ -534,9 +549,9 @@ impl Canvas<'_> {
         self.label(
             (34, 394, w - 68),
             if s.is_some_and(|s| s.timing.is_some()) {
-                "MIC — удержание клавиши; Δ — опоздание по PCM, не задержка звука в игре."
+                "MIC — удержание; шкала VOCAL — отправленный PCM; Δ — сроки, не звук игры."
             } else {
-                "MIC показывает удержание клавиши приложением, а не подтверждение звука в игре."
+                "MIC — удержание клавиши; шкала VOCAL — отправленный PCM, не звук игры."
             },
             13,
             600,

@@ -37,6 +37,8 @@ EXPECTED = (
     ("P09 F5 skips conflicting commands", 137, 63, False),
     ("P09 profile draft dirty", 139, 1, False),
     ("P09 profile saved", 139, 0, False),
+    ("P09 physical cable test refused in CI", 142, 1, False),
+    ("P09 no cable test worker in CI", 140, 0, False),
     ("P09 compact calibration page", 129, 1, False),
     ("P09 compact correction retained", 134, 11, False),
     ("P09 calibration back", 129, 0, False),

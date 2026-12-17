@@ -83,6 +83,9 @@ function Test-P09Window {
     Wait-P09Metric 'P09 profile draft dirty' 139 1
     $window.ClickSync(756,484)
     Wait-P09Metric 'P09 profile saved' 139 0
+    $window.ClickSync(755,86)
+    Wait-P09Metric 'P09 physical cable test refused in CI' 142 1
+    Wait-P09Metric 'P09 no cable test worker in CI' 140 0
     Save-PianinoFrame p09-calibration Ready 880 520
     # WM_GETMINMAXINFO enforces an outer 880x554 window. On the
     # 96-DPI Windows runner the minimum client is 864x515, not 850x500.

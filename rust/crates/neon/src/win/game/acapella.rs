@@ -52,6 +52,7 @@ pub const COMMAND_START: usize = 0x944;
 pub const COMMAND_PAUSE: usize = 0x945;
 pub const COMMAND_STOP: usize = 0x946;
 pub const INTERACTION: usize = 0x947;
+pub const CABLE_TEST: usize = 0x948;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -84,6 +85,7 @@ const FOCUS: &[usize] = &[
 ];
 const LIVE_FOCUS: &[usize] = &[TARGET, ARM, LIVE_STOP, BACK];
 const CALIBRATION_FOCUS: &[usize] = &[
+    CABLE_TEST,
     CORRECTION_DOWN,
     CORRECTION_STEP,
     CORRECTION_UP,
@@ -240,6 +242,10 @@ impl Panel {
 
     pub fn preview_active(&self) -> bool {
         self.preview.is_some()
+    }
+
+    pub fn cable_test_active(&self) -> bool {
+        self.preview.as_ref().is_some_and(preview::Job::is_test)
     }
 
     pub fn preview_paused(&self) -> bool {
@@ -473,17 +479,29 @@ impl Panel {
             self.preview_status = status;
             if job.finished() {
                 let job = self.preview.take().expect("finished preview");
-                let stopped = job.stopping();
-                match job.finish() {
-                    Ok(()) => self.notice(
-                        if stopped {
-                            "Предпрослушивание остановлено."
-                        } else {
-                            "Предпрослушивание завершено."
-                        },
-                        false,
-                    ),
-                    Err(error) => self.notice(error, true),
+                let test = job.is_test();
+                let cleaned = job.cleanup_confirmed();
+                let complete = status.is_some_and(|s| s.state == pianino_output::State::Finished);
+                let result = job.finish();
+                if !cleaned {
+                    self.uncertain_cleanup = true;
+                    self.notice("Очистка аудиовыхода не подтверждена. Перезапустите приложение.", true);
+                } else {
+                    match result {
+                        Ok(()) => self.notice(
+                            match (test, complete) {
+                                (true, true) => "Тестовый PCM отправлен. Проверьте вход виртуального микрофона вручную.",
+                                (true, false) => "Тест сигнала остановлен.",
+                                (false, true) => "Предпрослушивание завершено.",
+                                (false, false) => "Предпрослушивание остановлено.",
+                            },
+                            false,
+                        ),
+                        Err(error) => self.notice(error, true),
+                    }
+                }
+                if test {
+                    self.preview_status = None;
                 }
                 return true;
             }
@@ -621,6 +639,28 @@ impl Panel {
                 self.focus = TARGET;
                 self.notice("Выберите окно, затем подготовьте выступление.", false);
             }
+            CABLE_TEST => {
+                if ci {
+                    return Err("Физический тест выхода заблокирован в CI.".into());
+                }
+                if self.busy() || self.uncertain_cleanup {
+                    return Err("Сначала завершите текущую работу или очистку.".into());
+                }
+                let route = self.profile.route()?;
+                let prompt = format!(
+                    "Основной выход: {}\n\nБудет отправлен тихий тестовый тон 440 Гц длительностью 1 секунду только на выбранное устройство. Закройте голосовой чат или отключите передачу микрофона. Pianino не нажимает клавиши, не захватывает микрофон и не подтверждает слышимость. Выполнить тест?",
+                    self.endpoint_label(Some(route.vocal()), false)
+                );
+                // SAFETY: both strings live through the call. Default No.
+                let approved = unsafe {
+                    MessageBoxW(hwnd, wide(&prompt).as_ptr(), wide("P09 · Тест выхода").as_ptr(), 0x124)
+                } == 6;
+                if approved {
+                    self.preview = Some(preview::Job::start_test(route)?);
+                    self.preview_status = None;
+                    self.notice("Тест основного выхода · без голосовой клавиши. Esc — стоп.", false);
+                }
+            }
             PREVIEW => {
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
                 let route = self.profile.route()?;
@@ -756,6 +796,15 @@ impl Panel {
 
     /// True closes only this view. Escape discards unsaved draft changes.
     pub(super) fn command(&mut self, hwnd: Handle, ci: bool, mut command: usize) -> bool {
+        if self.uncertain_cleanup {
+            return false;
+        }
+        if self.cable_test_active() {
+            if matches!(command, BACK | CABLE_TEST) || command == 13 && self.focus == CABLE_TEST {
+                self.guard_close();
+            }
+            return false;
+        }
         if command == 9 {
             let focus = match self.page {
                 Page::Settings => FOCUS,

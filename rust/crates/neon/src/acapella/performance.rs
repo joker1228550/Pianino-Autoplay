@@ -40,6 +40,9 @@ pub trait VocalPort {
     fn session(&self) -> u64;
     fn current(&self) -> bool;
     fn status(&self) -> Status;
+    fn signal_peak(&self) -> u16 {
+        0
+    }
     fn timeline(&self) -> Timeline;
     fn clock_frame(&self) -> Result<u64, String>;
     fn set_fence(&mut self, frame: u64) -> Result<(), String>;
@@ -63,6 +66,10 @@ impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
 
     fn status(&self) -> Status {
         VocalOutput::status(self)
+    }
+
+    fn signal_peak(&self) -> u16 {
+        VocalOutput::signal_peak(self)
     }
 
     fn timeline(&self) -> Timeline {
@@ -301,6 +308,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn audio_status(&self) -> Status {
         self.audio.status()
+    }
+
+    pub fn signal_peak(&self) -> u16 {
+        self.audio.signal_peak()
     }
 
     pub fn frame(&self) -> u64 {
