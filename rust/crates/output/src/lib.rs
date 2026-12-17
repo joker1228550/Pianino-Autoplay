@@ -142,6 +142,12 @@ pub struct Status {
 /// Only the worker advances the source, and only when a free sink slot exists.
 /// A pause never rewinds the source or regenerates already submitted frames.
 pub trait Source {
+    /// A background decoder may fail even when no PCM is being requested.
+    /// In-memory sources have no independent health state.
+    fn check_health(&self) -> Result<(), String> {
+        Ok(())
+    }
+
     fn duration(&self) -> u64;
     fn begin(&mut self);
     fn rewind(&mut self);
@@ -333,7 +339,12 @@ impl<R: Source, S: Sink> Engine<R, S> {
     /// A disappearing device must be noticed even during a long count-in.
     pub fn check_quiet_health(&mut self) -> Result<(), String> {
         if matches!(self.status.state, State::Ready | State::Paused) {
-            if let Err(error) = self.check_frozen().and_then(|()| self.check_clock(true)) {
+            if let Err(error) = self
+                .source
+                .check_health()
+                .and_then(|()| self.check_frozen())
+                .and_then(|()| self.check_clock(true))
+            {
                 self.clean_failure();
                 return Err(error);
             }
@@ -415,7 +426,9 @@ impl<R: Source, S: Sink> Engine<R, S> {
             }
         }
         if let Err(e) = self
-            .check_frozen()
+            .source
+            .check_health()
+            .and_then(|()| self.check_frozen())
             .and_then(|()| self.feed(&allowed))
             .and_then(|()| self.check_frozen())
             .and_then(|()| self.check_clock(true))
@@ -503,7 +516,12 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if self.status.state != State::Playing || !allowed() {
             return Ok(false);
         }
-        if let Err(e) = self.refresh().and_then(|()| self.feed(&allowed)) {
+        if let Err(e) = self
+            .source
+            .check_health()
+            .and_then(|()| self.refresh())
+            .and_then(|()| self.feed(&allowed))
+        {
             self.clean_failure();
             return Err(e);
         }

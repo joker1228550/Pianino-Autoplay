@@ -212,7 +212,7 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
 
 #[cfg(windows)]
 pub type WindowsArmed =
-    Armed<super::audio::analysis::PreparedVocal, pianino_output::wasapi::Wasapi>;
+    Armed<super::audio::prefetch::PrefetchedVocal, pianino_output::wasapi::Wasapi>;
 
 #[cfg(windows)]
 #[allow(clippy::too_many_arguments)]
@@ -235,7 +235,11 @@ pub fn arm_windows(
     if review.report.speed != 100 || !gate.is_current(session) {
         return Err("Нужен исходный темп и актуальная сессия.".into());
     }
-    let reader = super::audio::analysis::PreparedVocal::open(binding.clone(), &cancel)?;
+    let captured = binding.clone();
+    let reader = super::audio::prefetch::PrefetchedVocal::prepare(
+        move |stop| super::audio::analysis::PreparedVocal::open(captured, stop),
+        &cancel,
+    )?;
     let plan = Plan::prepare(
         expected,
         &binding,

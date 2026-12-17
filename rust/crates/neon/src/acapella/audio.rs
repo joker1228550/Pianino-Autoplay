@@ -16,6 +16,7 @@ pub use pianino_output::wasapi::media::MediaReader;
 pub mod analysis;
 pub mod audition;
 pub mod output;
+pub mod prefetch;
 pub mod stream;
 
 const BLOCK: usize = 4096;
@@ -213,6 +214,10 @@ impl WavVocal {
 
 /// A source exposes absolute PCM frames, regardless of file encoding.
 pub trait VocalRead {
+    fn check_health(&self) -> Result<(), String> {
+        Ok(())
+    }
+
     fn frames(&self) -> u64;
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String>;
 }

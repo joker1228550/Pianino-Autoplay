@@ -133,6 +133,10 @@ impl<R: VocalRead> WarmVocal<R> {
 }
 
 impl<R: VocalRead> VocalRead for WarmVocal<R> {
+    fn check_health(&self) -> Result<(), String> {
+        self.reader.check_health()
+    }
+
     fn frames(&self) -> u64 {
         self.reader.frames()
     }
@@ -209,6 +213,10 @@ impl<R: VocalRead> VocalSource<R> {
 }
 
 impl<R: VocalRead> Source for VocalSource<R> {
+    fn check_health(&self) -> Result<(), String> {
+        self.reader.check_health()
+    }
+
     fn duration(&self) -> u64 {
         self.timeline.duration()
     }
