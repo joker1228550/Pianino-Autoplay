@@ -33,7 +33,10 @@ fn original_muse_midi_parses_and_shares_absolute_vocal_timeline() {
     let reference_vocal_frames = 13_280_256;
     let t = Timeline::from_midi(&song, reference_vocal_frames, 0).unwrap();
     assert_eq!(t.duration(), midi_frames);
-    assert_eq!(t.vocal_position(reference_vocal_frames - 1), Some(reference_vocal_frames - 1));
+    assert_eq!(
+        t.vocal_position(reference_vocal_frames - 1),
+        Some(reference_vocal_frames - 1)
+    );
     assert_eq!(t.vocal_position(reference_vocal_frames), None);
     assert_eq!(t.midi_position(midi_frames - 1), Some(midi_frames - 1));
 }

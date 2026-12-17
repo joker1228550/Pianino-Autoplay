@@ -199,12 +199,7 @@ impl WavVocal {
 /// A source exposes absolute PCM frames, regardless of file encoding.
 pub trait VocalRead {
     fn frames(&self) -> u64;
-    fn read_at(
-        &mut self,
-        start: u64,
-        dst: &mut [i16],
-        stop: &AtomicBool,
-    ) -> Result<usize, String>;
+    fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String>;
 }
 
 impl VocalRead for WavVocal {
@@ -212,12 +207,7 @@ impl VocalRead for WavVocal {
         WavVocal::frames(self)
     }
 
-    fn read_at(
-        &mut self,
-        start: u64,
-        dst: &mut [i16],
-        stop: &AtomicBool,
-    ) -> Result<usize, String> {
+    fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
         WavVocal::read_at(self, start, dst, stop)
     }
 }

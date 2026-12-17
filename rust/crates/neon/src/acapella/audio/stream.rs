@@ -36,11 +36,7 @@ fn check(stop: &AtomicBool) -> Result<(), String> {
     }
 }
 
-fn read<D: Decoder>(
-    decoder: &mut D,
-    dst: &mut [i16],
-    stop: &AtomicBool,
-) -> Result<usize, String> {
+fn read<D: Decoder>(decoder: &mut D, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
     check(stop)?;
     let n = decoder.read_frames(dst, stop)?;
     check(stop)?;
@@ -161,12 +157,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for Exact
         self.analysis.frames
     }
 
-    fn read_at(
-        &mut self,
-        start: u64,
-        dst: &mut [i16],
-        stop: &AtomicBool,
-    ) -> Result<usize, String> {
+    fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
         dst.fill(0);
         let result = self.read_range(start, dst, stop);
         if result.is_err() {
@@ -271,7 +262,11 @@ mod tests {
             let mut source = ExactStream::prepare(
                 |_: &AtomicBool| {
                     opens.set(opens.get() + 1);
-                    Ok(mock(if opens.get() == 1 { &[1, 2, 3, 4] } else { replay }))
+                    Ok(mock(if opens.get() == 1 {
+                        &[1, 2, 3, 4]
+                    } else {
+                        replay
+                    }))
                 },
                 &stop,
             )
@@ -296,10 +291,16 @@ mod tests {
             ExactStream::prepare(|_: &AtomicBool| Ok(mock(&[10, 20, 30, 40])), &stop).unwrap();
         let t = Timeline::new(60, source.frames(), 1).unwrap();
         let mut out = [99; 8];
-        assert_eq!(render_vocal_at(&mut source, t, 42, &mut out, &stop).unwrap(), 8);
+        assert_eq!(
+            render_vocal_at(&mut source, t, 42, &mut out, &stop).unwrap(),
+            8
+        );
         assert_eq!(out, [0, 0, 10, 20, 30, 40, 0, 0]);
         let t = Timeline::new(1, source.frames(), -1).unwrap();
-        assert_eq!(render_vocal_at(&mut source, t, 0, &mut out, &stop).unwrap(), 8);
+        assert_eq!(
+            render_vocal_at(&mut source, t, 0, &mut out, &stop).unwrap(),
+            8
+        );
         assert_eq!(out, [10, 20, 30, 40, 0, 0, 0, 0]);
     }
 }
