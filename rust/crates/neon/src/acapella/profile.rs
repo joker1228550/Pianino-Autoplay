@@ -111,10 +111,16 @@ impl Profile {
                 self.correction_ms = self.correction_ms.saturating_add(delta).clamp(-5000, 5000);
             }
             TimingAdjustment::Seating(delta) => {
-                self.config.seating_ms = self.config.seating_ms.saturating_add_signed(delta).min(10_000);
+                self.config.seating_ms = self
+                    .config
+                    .seating_ms
+                    .saturating_add_signed(delta)
+                    .min(10_000);
             }
             TimingAdjustment::Late(delta) => {
-                self.max_late_ms = i64::from(self.max_late_ms).saturating_add(delta).clamp(1, 90) as u16;
+                self.max_late_ms = i64::from(self.max_late_ms)
+                    .saturating_add(delta)
+                    .clamp(1, 90) as u16;
             }
         }
     }
@@ -445,15 +451,32 @@ mod tests {
         assert_eq!(profile.correction_ms, 123);
         assert_eq!(profile.config.seating_ms, 200);
         assert_eq!(profile.max_late_ms, 25);
-        assert_eq!(Profile::decode(&profile.encode().unwrap()), Some(profile.clone()));
+        assert_eq!(
+            Profile::decode(&profile.encode().unwrap()),
+            Some(profile.clone())
+        );
         profile.adjust_timing(TimingAdjustment::Correction(i64::MIN));
         profile.adjust_timing(TimingAdjustment::Seating(i64::MIN));
         profile.adjust_timing(TimingAdjustment::Late(i64::MIN));
-        assert_eq!((profile.correction_ms, profile.config.seating_ms, profile.max_late_ms), (-5000, 0, 1));
+        assert_eq!(
+            (
+                profile.correction_ms,
+                profile.config.seating_ms,
+                profile.max_late_ms
+            ),
+            (-5000, 0, 1)
+        );
         profile.adjust_timing(TimingAdjustment::Correction(i64::MAX));
         profile.adjust_timing(TimingAdjustment::Seating(i64::MAX));
         profile.adjust_timing(TimingAdjustment::Late(i64::MAX));
-        assert_eq!((profile.correction_ms, profile.config.seating_ms, profile.max_late_ms), (5000, 10_000, 90));
+        assert_eq!(
+            (
+                profile.correction_ms,
+                profile.config.seating_ms,
+                profile.max_late_ms
+            ),
+            (5000, 10_000, 90)
+        );
         assert_eq!(profile.config.voice, voice);
         assert_eq!(super::super::launch::VOICE_DELAY_MS, 1000);
         assert!(profile.validate(&[]).is_ok());

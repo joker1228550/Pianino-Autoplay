@@ -523,7 +523,10 @@ impl Panel {
             if let Ok(reset) = reset {
                 self.profile = draft;
                 if reset {
-                    self.notice("Выход изменён · поправка сброшена. Проверьте синхронизацию.", false);
+                    self.notice(
+                        "Выход изменён · поправка сброшена. Проверьте синхронизацию.",
+                        false,
+                    );
                 }
                 return Ok(());
             }
@@ -564,7 +567,10 @@ impl Panel {
             SHOW_CALIBRATION => {
                 self.page = Page::Calibration;
                 self.focus = CORRECTION_STEP;
-                self.notice("Ручная настройка задержек. Голос по-прежнему включается за 1000 мс до E.", false);
+                self.notice(
+                    "Ручная настройка задержек. Голос по-прежнему включается за 1000 мс до E.",
+                    false,
+                );
             }
             SHOW_LIVE => {
                 self.page = Page::Live;
@@ -621,8 +627,13 @@ impl Panel {
             CORRECTION_STEP => self.correction_step = self.correction_step.next(),
             CORRECTION_DOWN | CORRECTION_UP => {
                 let step = self.correction_step.milliseconds();
-                let delta = if command == CORRECTION_UP { step } else { -step };
-                self.profile.adjust_timing(TimingAdjustment::Correction(delta));
+                let delta = if command == CORRECTION_UP {
+                    step
+                } else {
+                    -step
+                };
+                self.profile
+                    .adjust_timing(TimingAdjustment::Correction(delta));
             }
             SEATING_DOWN | SEATING_UP => {
                 let delta = if command == SEATING_UP { 50 } else { -50 };

@@ -269,28 +269,86 @@ impl Canvas<'_> {
 
     fn acapella_calibration(&mut self, p: &p09::Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((298, 32, w - 332), "Акапелла · Калибровка", 17, 700, WHITE, 0);
+        self.label(
+            (298, 32, w - 332),
+            "Акапелла · Калибровка",
+            17,
+            700,
+            WHITE,
+            0,
+        );
         let route = p.endpoint_label(p.profile.vocal.as_deref(), false);
-        self.label((34, 86, w - 68), &format!("Основной выход: {route}"), 15, 600, WHITE, 0);
+        self.label(
+            (34, 86, w - 68),
+            &format!("Основной выход: {route}"),
+            15,
+            600,
+            WHITE,
+            0,
+        );
         let rows = [
-            (140, "Поправка MIDI", "+ задерживает MIDI, − ускоряет его относительно вокала."),
-            (214, "Посадка после E", "Дополнительное ожидание после отпускания E."),
-            (288, "Допуск опоздания", "Автоматическое исполнение: остановка при пропуске срока."),
+            (
+                140,
+                "Поправка MIDI",
+                "+ задерживает MIDI, − ускоряет его относительно вокала.",
+            ),
+            (
+                214,
+                "Посадка после E",
+                "Дополнительное ожидание после отпускания E.",
+            ),
+            (
+                288,
+                "Допуск опоздания",
+                "Автоматическое исполнение: остановка при пропуске срока.",
+            ),
         ];
         for (y, name, hint) in rows {
             self.round(34, y - 16, w - 68, 66, 12, 0x171932);
             self.label((48, y + 1, w - 364), name, 15, 700, CYAN, 0);
             self.label((48, y + 24, w - 364), hint, 12, 600, MUTED, 0);
         }
-        self.label((w - 244, 231, 144), &format!("{} мс", p.profile.config.seating_ms), 15, 700, WHITE, 1);
-        self.label((w - 244, 305, 144), &format!("{} мс", p.profile.max_late_ms), 15, 700, WHITE, 1);
-        self.label((34, 360, w - 68), "Голос → 1000 мс → E: неизменно. Поправка задаётся вручную, не измеряется.", 13, 600, MUTED, 0);
-        self.label((34, h - 71, w - 68), &p.status, 13, 600, if p.error { PINK } else { WHITE }, 0);
+        self.label(
+            (w - 244, 231, 144),
+            &format!("{} мс", p.profile.config.seating_ms),
+            15,
+            700,
+            WHITE,
+            1,
+        );
+        self.label(
+            (w - 244, 305, 144),
+            &format!("{} мс", p.profile.max_late_ms),
+            15,
+            700,
+            WHITE,
+            1,
+        );
+        self.label(
+            (34, 360, w - 68),
+            "Голос → 1000 мс → E: неизменно. Поправка задаётся вручную, не измеряется.",
+            13,
+            600,
+            MUTED,
+            0,
+        );
+        self.label(
+            (34, h - 71, w - 68),
+            &p.status,
+            13,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
         for Button(key, x, y, bw, bh) in self.layout.calibration_buttons() {
             let label = match key {
                 p09::CORRECTION_DOWN | p09::SEATING_DOWN | p09::LATE_DOWN => "−".into(),
                 p09::CORRECTION_UP | p09::SEATING_UP | p09::LATE_UP => "+".into(),
-                p09::CORRECTION_STEP => format!("{:+} · шаг {} мс", p.profile.correction_ms, p.correction_step.milliseconds()),
+                p09::CORRECTION_STEP => format!(
+                    "{:+} · шаг {} мс",
+                    p.profile.correction_ms,
+                    p.correction_step.milliseconds()
+                ),
                 p09::RESET_TIMING => "Сбросить задержки".into(),
                 p09::SAVE_PROFILE if p.profile_changed() => "Сохранить *".into(),
                 p09::SAVE_PROFILE => "Сохранить профиль".into(),
@@ -302,7 +360,11 @@ impl Canvas<'_> {
             }
             let primary = key == p09::SAVE_PROFILE;
             self.cta(x, y, bw, bh, primary);
-            self.action_label((x + 3, y + bh / 2, bw - 6), &label, if primary { BG } else { WHITE });
+            self.action_label(
+                (x + 3, y + bh / 2, bw - 6),
+                &label,
+                if primary { BG } else { WHITE },
+            );
         }
     }
 
