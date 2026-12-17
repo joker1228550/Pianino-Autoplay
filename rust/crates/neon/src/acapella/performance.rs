@@ -131,6 +131,17 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
 
 impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     pub fn new(keys: Ledger<B>, audio: A, clock: C, config: Config) -> Result<Self, String> {
+        Self::validate_prepared(&keys, &audio, config)?;
+        Ok(Self::from_prepared(keys, audio, clock, config))
+    }
+
+    // The armed owner can validate before transferring resources. A
+    // failed preflight must leave the output available for explicit Reset.
+    pub(super) fn validate_prepared(
+        keys: &Ledger<B>,
+        audio: &A,
+        config: Config,
+    ) -> Result<(), String> {
         let session = keys.session();
         if session == 0
             || session != audio.session()
@@ -143,7 +154,14 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         {
             return Err("Несогласованные подготовленные ресурсы выступления.".into());
         }
-        Ok(Self {
+        Ok(())
+    }
+
+    /// Only after validate_prepared; Start still rechecks the current
+    /// generation, target and source health before any external effect.
+    pub(super) fn from_prepared(keys: Ledger<B>, audio: A, clock: C, config: Config) -> Self {
+        let session = keys.session();
+        Self {
             launch: Launch::default(),
             keys,
             audio,
@@ -160,7 +178,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             cleanup_ok: false,
             last_frame: 0,
             error: None,
-        })
+        }
     }
 
     /// Automatic mode must install the exact prepared plan before Start.

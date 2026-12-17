@@ -315,7 +315,20 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
         }
     }
     // Bind only while foreground and after a new observed Start edge.
-    let mut performance = armed.bind(target.clone(), Monotonic::default())?;
+    let mut performance = armed.bind_with_recovery(
+        target.clone(),
+        Monotonic::default(),
+        |error, stop| {
+            close_armed(
+                control,
+                snapshot.clone(),
+                Err(error),
+                stop,
+                || thread::sleep(RETRY),
+            )
+            .expect_err("binding failure")
+        },
+    )?;
     snapshot.phase = Phase::Running(Stage::Idle);
     snapshot.cleanup_confirmed = false;
     control.publish(snapshot.clone());

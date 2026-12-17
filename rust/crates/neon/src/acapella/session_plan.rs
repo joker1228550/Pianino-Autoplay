@@ -190,21 +190,50 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
         target: B,
         clock: C,
     ) -> Result<Performance<B, VocalOutput<R, S>, C>, String> {
+        self.bind_with_recovery(target, clock, |reason, stop| match stop() {
+            Ok(()) => reason,
+            Err(error) => format!("{reason}; очистка: {error}"),
+        })
+    }
+
+    /// Keep the last actual owner alive on every bind failure. The live
+    /// caller retries a failed Reset before it reports terminal cleanup;
+    /// a rejected target cannot consume the armed output via an early ?.
+    pub(super) fn bind_with_recovery<B: InputBackend, C: Clock>(
+        mut self,
+        target: B,
+        clock: C,
+        recover: impl FnOnce(String, &mut dyn FnMut() -> Result<(), String>) -> String,
+    ) -> Result<Performance<B, VocalOutput<R, S>, C>, String> {
         let config = self.plan.config;
-        let keys = Ledger::new(
+        let session = self.output.session();
+        let keys = match Ledger::new(
             target,
-            self.output.session(),
+            session,
             config.voice,
             config.interaction,
             config.automatic_interaction,
             &self.plan.layout,
             &self.plan.shortcuts,
-        )?;
-        let mut performance = Performance::new(keys, self.output, clock, config)?;
-        match self.plan.execution {
-            Execution::Automatic(driver) => performance.install_driver(*driver)?,
-            Execution::Continuous => performance.install_manual_continuous()?,
-            Execution::Chords(plan) => performance.install_manual_synchronized(plan)?,
+        ) {
+            Ok(keys) => keys,
+            Err(error) => return Err(recover(error, &mut || self.stop())),
+        };
+        if let Err(error) = Performance::<B, VocalOutput<R, S>, C>::validate_prepared(
+            &keys,
+            &self.output,
+            config,
+        ) {
+            return Err(recover(error, &mut || self.stop()));
+        }
+        let mut performance = Performance::from_prepared(keys, self.output, clock, config);
+        let installed = match self.plan.execution {
+            Execution::Automatic(driver) => performance.install_driver(*driver),
+            Execution::Continuous => performance.install_manual_continuous(),
+            Execution::Chords(plan) => performance.install_manual_synchronized(plan),
+        };
+        if let Err(error) = installed {
+            return Err(recover(error, &mut || performance.stop(session)));
         }
         Ok(performance)
     }
@@ -448,6 +477,8 @@ mod tests {
         queued: usize,
         running: bool,
         accepted: Vec<i16>,
+        fail_reset: bool,
+        resets: usize,
     }
 
     #[derive(Clone, Default)]
@@ -491,6 +522,10 @@ mod tests {
 
         fn reset(&mut self) -> Result<(), String> {
             let mut device = self.0.borrow_mut();
+            device.resets += 1;
+            if device.fail_reset {
+                return Err("fixture reset failed".into());
+            }
             device.running = false;
             device.queued = 0;
             Ok(())
@@ -647,6 +682,57 @@ mod tests {
                 }
             }
             assert!(held.is_empty());
+        }
+    }
+
+    #[test]
+    fn bind_failure_retains_the_armed_owner_for_reset_retry() {
+        for focus in [false, true] {
+            let fixture = Fixture::new();
+            let plan = fixture.plan().unwrap();
+            let gate = Arc::new(StartGate::new());
+            let session = gate.request();
+            let cable = MatrixSink::default();
+            let monitor = MatrixSink::default();
+            let armed = plan
+                .arm(
+                    Reader,
+                    Arc::clone(&gate),
+                    session,
+                    Arc::new(AtomicBool::new(false)),
+                    |id| match id {
+                        "cable" => Ok(cable.clone()),
+                        "monitor" => Ok(monitor.clone()),
+                        _ => panic!("unexpected endpoint"),
+                    },
+                )
+                .unwrap();
+            let target = MatrixTarget {
+                focused: Rc::new(Cell::new(focus)),
+                events: Backend::default(),
+            };
+            if focus {
+                // Also exercise cancellation after the Start observation
+                // but before constructing the performance owner.
+                gate.cancel();
+            }
+            cable.0.borrow_mut().fail_reset = true;
+            let result = armed.bind_with_recovery(
+                target.clone(),
+                MatrixTime::default(),
+                |error, stop| {
+                    assert!(stop().is_err());
+                    assert_eq!(monitor.0.borrow().resets, 1);
+                    cable.0.borrow_mut().fail_reset = false;
+                    stop().unwrap();
+                    error
+                },
+            );
+            assert!(result.is_err());
+            assert!(target.events.0.borrow().is_empty());
+            assert_eq!(cable.0.borrow().resets, 2);
+            assert_eq!(monitor.0.borrow().resets, 1);
+            assert!(cable.0.borrow().accepted.is_empty());
         }
     }
 
