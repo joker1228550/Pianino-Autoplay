@@ -14,6 +14,7 @@ use std::{
 pub use pianino_output::wasapi::media::MediaReader;
 
 pub mod analysis;
+pub mod audition;
 pub mod output;
 pub mod stream;
 
