@@ -88,6 +88,11 @@ jobs:
       - name: Check Windows endpoint availability without starting audio
         if: runner.os == 'Windows'
         run: cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture
+      - name: Report P09 native MP3 and original fixture probes
+        if: runner.os == 'Windows'
+        run: |
+          cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture
+          cargo test -p pianino-neon --frozen --test p09_fixture -- --nocapture
       - name: Build independent release profile
         run: |
           cargo build --workspace --release --frozen

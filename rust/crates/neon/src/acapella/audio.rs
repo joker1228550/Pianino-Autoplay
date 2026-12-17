@@ -1,7 +1,7 @@
 //! P09 audio primitives: explicit endpoint identity, a shared frame timeline
 //! and a bounded native-rate WAV reader. No external audio player or decoder.
-//! Windows compressed decoding is exposed separately; shared seek, duration
-//! preflight and runtime wiring remain implementation work.
+//! Compressed sources use the bounded scan/stream adapter. Physical device
+//! scheduling and runtime/UI integration remain separate work.
 
 use pianino_preview::RATE;
 use pianino_recognition::audio::SourceWav;
@@ -12,6 +12,8 @@ use std::{
 
 #[cfg(windows)]
 pub use pianino_output::wasapi::media::MediaReader;
+
+pub mod stream;
 
 const BLOCK: usize = 4096;
 
@@ -52,6 +54,20 @@ impl Timeline {
             vocal_frames,
             duration: midi_end.max(vocal_end),
         })
+    }
+
+    /// MIDI's existing tempo map converts ticks directly to absolute frames;
+    /// do not round through floating-point seconds or microseconds first.
+    pub fn from_midi(
+        song: &pianino_midi::Song,
+        vocal_frames: u64,
+        offset_ms: i64,
+    ) -> Result<Self, &'static str> {
+        let midi_frames = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, RATE)
+            .ok_or("Некорректная длительность MIDI.")?;
+        Self::new(midi_frames, vocal_frames, offset_ms)
     }
 
     pub fn duration(self) -> u64 {
@@ -149,6 +165,7 @@ impl WavVocal {
         dst: &mut [i16],
         stop: &AtomicBool,
     ) -> Result<usize, String> {
+        dst.fill(0);
         if stop.load(Ordering::Acquire) {
             return Err("Воспроизведение вокала отменено.".into());
         }
@@ -167,9 +184,7 @@ impl WavVocal {
         Ok(count)
     }
 
-    /// Render at an absolute shared-transport frame, not an independently
-    /// advancing cursor. Silence covers the signed offset and the other
-    /// track's remaining duration. Failure never returns a partial block.
+    /// Render on the same absolute frame grid as compressed sources.
     pub fn render_at(
         &mut self,
         timeline: Timeline,
@@ -177,28 +192,79 @@ impl WavVocal {
         dst: &mut [i16],
         stop: &AtomicBool,
     ) -> Result<usize, String> {
-        dst.fill(0);
-        if stop.load(Ordering::Acquire) {
-            return Err("Воспроизведение вокала отменено.".into());
-        }
-        if dst.len() > BLOCK || timeline.vocal_frames != self.frames() || frame > timeline.duration
-        {
-            return Err("Вокальная дорожка не соответствует шкале выступления.".into());
-        }
-        let count = (timeline.duration - frame).min(dst.len() as u64) as usize;
-        let first = frame.max(timeline.vocal_start);
-        let end = (frame + count as u64).min(timeline.vocal_start + timeline.vocal_frames);
-        if first < end {
-            let offset = (first - frame) as usize;
-            let n = (end - first) as usize;
-            self.read_at(
-                first - timeline.vocal_start,
-                &mut dst[offset..offset + n],
-                stop,
-            )?;
-        }
-        Ok(count)
+        render_vocal_at(self, timeline, frame, dst, stop)
     }
+}
+
+/// A source exposes absolute PCM frames, regardless of file encoding.
+pub trait VocalRead {
+    fn frames(&self) -> u64;
+    fn read_at(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, String>;
+}
+
+impl VocalRead for WavVocal {
+    fn frames(&self) -> u64 {
+        WavVocal::frames(self)
+    }
+
+    fn read_at(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, String> {
+        WavVocal::read_at(self, start, dst, stop)
+    }
+}
+
+/// Render a bounded block on the transport's shared clock. Silence precedes
+/// a delayed vocal and follows its end. Errors never leak partial samples.
+pub fn render_vocal_at<S: VocalRead + ?Sized>(
+    source: &mut S,
+    timeline: Timeline,
+    frame: u64,
+    dst: &mut [i16],
+    stop: &AtomicBool,
+) -> Result<usize, String> {
+    dst.fill(0);
+    if stop.load(Ordering::Acquire) {
+        return Err("Воспроизведение вокала отменено.".into());
+    }
+    if dst.len() > BLOCK || timeline.vocal_frames != source.frames() || frame > timeline.duration {
+        return Err("Вокальная дорожка не соответствует шкале выступления.".into());
+    }
+    let count = (timeline.duration - frame).min(dst.len() as u64) as usize;
+    let first = frame.max(timeline.vocal_start);
+    let end = (frame + count as u64).min(timeline.vocal_start + timeline.vocal_frames);
+    if first < end {
+        let offset = (first - frame) as usize;
+        let n = (end - first) as usize;
+        match source.read_at(
+            first - timeline.vocal_start,
+            &mut dst[offset..offset + n],
+            stop,
+        ) {
+            Ok(actual) if actual == n => {}
+            Ok(_) => {
+                dst.fill(0);
+                return Err("Вокальная дорожка закончилась раньше рассчитанной позиции.".into());
+            }
+            Err(error) => {
+                dst.fill(0);
+                return Err(error);
+            }
+        }
+    }
+    if stop.load(Ordering::Acquire) {
+        dst.fill(0);
+        return Err("Воспроизведение вокала отменено.".into());
+    }
+    Ok(count)
 }
 
 #[cfg(test)]

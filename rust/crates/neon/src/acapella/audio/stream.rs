@@ -1,0 +1,305 @@
+//! Exact, bounded streaming adapter for native compressed audio. A preflight
+//! scan counts decoded PCM, not container duration. Seeking backwards uses
+//! a fresh decoder and a bounded forward discard; no approximate timestamp
+//! seeks or full-song PCM cache.
+
+use super::{BLOCK, VocalRead};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+const CANCELLED: &str = "Декодирование вокала отменено.";
+const CHANGED: &str = "Вокальная дорожка изменилась после проверки.";
+
+pub trait Decoder {
+    /// Read up to the provided buffer length; zero means end of stream.
+    fn read_frames(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String>;
+}
+
+#[cfg(windows)]
+impl Decoder for super::MediaReader {
+    fn read_frames(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        super::MediaReader::read_frames(self, dst, stop)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Analysis {
+    pub frames: u64,
+    pub peak: u16,
+    pub square_sum: u128,
+}
+
+fn check(stop: &AtomicBool) -> Result<(), String> {
+    if stop.load(Ordering::Acquire) {
+        Err(CANCELLED.into())
+    } else {
+        Ok(())
+    }
+}
+
+fn read<D: Decoder>(
+    decoder: &mut D,
+    dst: &mut [i16],
+    stop: &AtomicBool,
+) -> Result<usize, String> {
+    check(stop)?;
+    let n = decoder.read_frames(dst, stop)?;
+    check(stop)?;
+    if n > dst.len() {
+        return Err("Декодер вернул неверный размер блока.".into());
+    }
+    Ok(n)
+}
+
+pub fn analyze<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Analysis, String> {
+    let mut scratch = [0; BLOCK];
+    let mut result = Analysis {
+        frames: 0,
+        peak: 0,
+        square_sum: 0,
+    };
+    loop {
+        let n = read(decoder, &mut scratch, stop)?;
+        if n == 0 {
+            break;
+        }
+        result.frames = result
+            .frames
+            .checked_add(n as u64)
+            .ok_or("Переполнение длительности вокала.")?;
+        for &sample in &scratch[..n] {
+            let magnitude = sample.unsigned_abs();
+            result.peak = result.peak.max(magnitude);
+            result.square_sum += u128::from(magnitude) * u128::from(magnitude);
+        }
+    }
+    if result.frames == 0 {
+        return Err("Вокальная дорожка не содержит PCM-отсчётов.".into());
+    }
+    Ok(result)
+}
+
+/// Each new decoder opens the same verified source. This owns no device
+/// and must run on a worker, not in an audio callback or GUI thread.
+pub struct ExactStream<D, F> {
+    open: F,
+    decoder: Option<D>,
+    analysis: Analysis,
+    position: u64,
+    failed: bool,
+}
+
+impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
+    pub fn prepare(mut open: F, stop: &AtomicBool) -> Result<Self, String> {
+        let analysis = analyze(&mut open(stop)?, stop)?;
+        Ok(Self {
+            open,
+            decoder: None,
+            analysis,
+            position: 0,
+            failed: false,
+        })
+    }
+
+    pub fn analysis(&self) -> Analysis {
+        self.analysis
+    }
+
+    fn consume(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<(), String> {
+        let decoder = self.decoder.as_mut().ok_or("Декодер ещё не открыт.")?;
+        let mut written = 0;
+        while written < dst.len() {
+            let n = read(decoder, &mut dst[written..], stop)?;
+            if n == 0 {
+                return Err(CHANGED.into());
+            }
+            written += n;
+        }
+        self.position = self
+            .position
+            .checked_add(dst.len() as u64)
+            .ok_or("Переполнение позиции вокала.")?;
+        if self.position == self.analysis.frames {
+            let mut probe = [0];
+            if read(decoder, &mut probe, stop)? != 0 {
+                return Err(CHANGED.into());
+            }
+        }
+        Ok(())
+    }
+
+    fn read_range(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, String> {
+        check(stop)?;
+        if self.failed || start > self.analysis.frames || dst.len() > BLOCK {
+            return Err("Недопустимый диапазон или остановленный декодер.".into());
+        }
+        let count = (self.analysis.frames - start).min(dst.len() as u64) as usize;
+        if count == 0 {
+            return Ok(0);
+        }
+        if self.decoder.is_none() || start < self.position {
+            self.decoder = Some((self.open)(stop)?);
+            self.position = 0;
+        }
+        let mut skip = [0; BLOCK];
+        while self.position < start {
+            let n = (start - self.position).min(BLOCK as u64) as usize;
+            self.consume(&mut skip[..n], stop)?;
+        }
+        self.consume(&mut dst[..count], stop)?;
+        check(stop)?;
+        Ok(count)
+    }
+}
+
+impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for ExactStream<D, F> {
+    fn frames(&self) -> u64 {
+        self.analysis.frames
+    }
+
+    fn read_at(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, String> {
+        dst.fill(0);
+        let result = self.read_range(start, dst, stop);
+        if result.is_err() {
+            self.failed = true;
+            self.decoder = None;
+            dst.fill(0);
+        }
+        result
+    }
+}
+
+/// Check the persistent binding before each decoder open and once after
+/// the full scan. The exact native PCM count is the transport duration.
+/// The file stays read-only; no temporary decoded song is written.
+#[cfg(windows)]
+pub fn open_compressed(
+    binding: super::super::binding::Binding,
+    stop: &AtomicBool,
+) -> Result<impl VocalRead, String> {
+    let captured = binding.clone();
+    let source = ExactStream::prepare(
+        move |cancel: &AtomicBool| {
+            captured.verify(cancel)?;
+            super::MediaReader::open(captured.path(), cancel)
+        },
+        stop,
+    )?;
+    binding.verify(stop)?;
+    Ok(source)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::acapella::audio::{Timeline, render_vocal_at};
+    use std::cell::Cell;
+
+    struct Mock<'a> {
+        samples: &'a [i16],
+        position: usize,
+        chunk: usize,
+    }
+
+    impl Decoder for Mock<'_> {
+        fn read_frames(&mut self, dst: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+            let n = (self.samples.len() - self.position)
+                .min(dst.len())
+                .min(self.chunk);
+            dst[..n].copy_from_slice(&self.samples[self.position..self.position + n]);
+            self.position += n;
+            Ok(n)
+        }
+    }
+
+    fn mock(samples: &[i16]) -> Mock<'_> {
+        Mock {
+            samples,
+            position: 0,
+            chunk: 3,
+        }
+    }
+
+    #[test]
+    fn exact_scan_handles_short_reads_and_negative_full_scale() {
+        let stop = AtomicBool::new(false);
+        let a = analyze(&mut mock(&[-32768, 100, -200, 0, 300]), &stop).unwrap();
+        assert_eq!(a.frames, 5);
+        assert_eq!(a.peak, 32768);
+        assert_eq!(a.square_sum, 1_073_881_824);
+        assert!(analyze(&mut mock(&[]), &stop).is_err());
+    }
+
+    #[test]
+    fn absolute_reads_reopen_only_for_backward_seek() {
+        let stop = AtomicBool::new(false);
+        let opens = Cell::new(0);
+        let samples = [10, 20, 30, 40, 50, 60, 70];
+        let mut source = ExactStream::prepare(
+            |_: &AtomicBool| {
+                opens.set(opens.get() + 1);
+                Ok(mock(&samples))
+            },
+            &stop,
+        )
+        .unwrap();
+        let mut out = [99; 3];
+        assert_eq!(source.read_at(2, &mut out, &stop).unwrap(), 3);
+        assert_eq!(out, [30, 40, 50]);
+        assert_eq!(source.read_at(5, &mut out, &stop).unwrap(), 2);
+        assert_eq!(out, [60, 70, 0]);
+        assert_eq!(opens.get(), 2);
+        assert_eq!(source.read_at(0, &mut out, &stop).unwrap(), 3);
+        assert_eq!(out, [10, 20, 30]);
+        assert_eq!(opens.get(), 3);
+    }
+
+    #[test]
+    fn length_change_or_cancellation_clears_samples_and_poison_stream() {
+        let stop = AtomicBool::new(false);
+        for replay in [&[1, 2][..], &[1, 2, 3, 4, 5][..]] {
+            let opens = Cell::new(0);
+            let mut source = ExactStream::prepare(
+                |_: &AtomicBool| {
+                    opens.set(opens.get() + 1);
+                    Ok(mock(if opens.get() == 1 { &[1, 2, 3, 4] } else { replay }))
+                },
+                &stop,
+            )
+            .unwrap();
+            let mut out = [99; 4];
+            assert!(source.read_at(0, &mut out, &stop).is_err());
+            assert_eq!(out, [0; 4]);
+            assert!(source.read_at(0, &mut out, &stop).is_err());
+        }
+        let mut source =
+            ExactStream::prepare(|_: &AtomicBool| Ok(mock(&[1, 2, 3])), &stop).unwrap();
+        stop.store(true, Ordering::Release);
+        let mut out = [99; 3];
+        assert!(source.read_at(0, &mut out, &stop).is_err());
+        assert_eq!(out, [0; 3]);
+    }
+
+    #[test]
+    fn compressed_adapter_obeys_shared_timeline_and_silence() {
+        let stop = AtomicBool::new(false);
+        let mut source =
+            ExactStream::prepare(|_: &AtomicBool| Ok(mock(&[10, 20, 30, 40])), &stop).unwrap();
+        let t = Timeline::new(60, source.frames(), 1).unwrap();
+        let mut out = [99; 8];
+        assert_eq!(render_vocal_at(&mut source, t, 42, &mut out, &stop).unwrap(), 8);
+        assert_eq!(out, [0, 0, 10, 20, 30, 40, 0, 0]);
+        let t = Timeline::new(1, source.frames(), -1).unwrap();
+        assert_eq!(render_vocal_at(&mut source, t, 0, &mut out, &stop).unwrap(), 8);
+        assert_eq!(out, [10, 20, 30, 40, 0, 0, 0, 0]);
+    }
+}
