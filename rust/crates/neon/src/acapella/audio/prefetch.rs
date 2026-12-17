@@ -270,7 +270,13 @@ mod tests {
 
     fn fixture(frames: u64, stall: bool, fail: bool) -> PrefetchedVocal {
         PrefetchedVocal::prepare(
-            move |_| Ok(Reader { frames, stall, fail }),
+            move |_| {
+                Ok(Reader {
+                    frames,
+                    stall,
+                    fail,
+                })
+            },
             &AtomicBool::new(false),
         )
         .unwrap()
@@ -300,10 +306,7 @@ mod tests {
         assert_eq!(source.shared.lock().samples.len(), CAPACITY);
         let mut pcm = [0; BLOCK];
         for at in (0..CAPACITY).step_by(BLOCK) {
-            assert_eq!(
-                source.read_at(at as u64, &mut pcm, &stop).unwrap(),
-                BLOCK
-            );
+            assert_eq!(source.read_at(at as u64, &mut pcm, &stop).unwrap(), BLOCK);
             assert_eq!(pcm[0], at as i16);
         }
         assert_eq!(
