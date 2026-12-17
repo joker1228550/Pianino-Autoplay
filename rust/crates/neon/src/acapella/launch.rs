@@ -27,6 +27,7 @@ pub enum Stage {
     Playing,
     Paused,
     Stopping,
+    CleanupFailed,
     Completed,
     Stopped,
     Error,
@@ -132,26 +133,30 @@ impl Launch {
     /// Recheck target, focus and generation immediately before each external
     /// effect; a partially delivered key press must enter the owner ledger.
     /// The timestamp for VoiceHeld is after successful key-down delivery.
-    pub fn event(
-        &mut self,
-        session: u64,
-        now_ms: u64,
-        safe: bool,
-        event: Event,
-    ) -> Option<Effect> {
+    pub fn event(&mut self, session: u64, now_ms: u64, safe: bool, event: Event) -> Option<Effect> {
         if session != self.session || self.config.is_none() {
             return None;
         }
         if self.stage == Stage::Stopping {
             if let Event::Cleaned(ok) = event {
-                self.stage = if ok {
-                    self.terminal.take().unwrap_or(Stage::Error)
+                if ok {
+                    self.stage = self.terminal.take().unwrap_or(Stage::Error);
+                    self.config = None;
                 } else {
-                    Stage::Error
-                };
-                self.config = None;
+                    // The owner could still hold a key. Refuse all new
+                    // sessions until a confirmed cleanup succeeds.
+                    self.stage = Stage::CleanupFailed;
+                    self.terminal = Some(Stage::Error);
+                }
             }
             return None;
+        }
+        if self.stage == Stage::CleanupFailed {
+            return if event == Event::Stop {
+                self.stop(Stage::Error)
+            } else {
+                None
+            };
         }
         if event == Event::Stop {
             return self.stop(Stage::Stopped);
@@ -296,7 +301,10 @@ mod tests {
         let mut launch = Launch::default();
         launch.begin(1, config(true), 0, true).unwrap();
         launch.event(1, 10, true, Event::VoiceHeld);
-        assert_eq!(launch.begin(2, config(true), 20, true), Err(StartError::Busy));
+        assert_eq!(
+            launch.begin(2, config(true), 20, true),
+            Err(StartError::Busy)
+        );
         assert_eq!(
             launch.event(1, 500, true, Event::Stop),
             Some(Effect::StopAndRelease)
@@ -305,7 +313,10 @@ mod tests {
         assert_eq!(launch.event(1, 1011, true, Event::Stop), None);
         launch.event(1, 1012, false, Event::Cleaned(true));
         assert_eq!(launch.stage(), Stage::Stopped);
-        assert_eq!(launch.begin(1, config(true), 1013, true), Err(StartError::Stale));
+        assert_eq!(
+            launch.begin(1, config(true), 1013, true),
+            Err(StartError::Stale)
+        );
         launch.begin(2, config(true), 1013, true).unwrap();
         assert_eq!(launch.event(1, 2000, true, Event::VoiceHeld), None);
         assert_eq!(launch.event(1, 2000, true, Event::Stop), None);
@@ -322,7 +333,19 @@ mod tests {
         );
         assert_eq!(launch.event(1, 1500, true, Event::TogglePause), None);
         launch.event(1, 1501, true, Event::Cleaned(false));
+        assert_eq!(launch.stage(), Stage::CleanupFailed);
+        assert_eq!(
+            launch.begin(2, config(true), 1502, true),
+            Err(StartError::Busy)
+        );
+        assert_eq!(launch.event(1, 1503, true, Event::TogglePause), None);
+        assert_eq!(
+            launch.event(1, 1504, false, Event::Stop),
+            Some(Effect::StopAndRelease)
+        );
+        launch.event(1, 1505, false, Event::Cleaned(true));
         assert_eq!(launch.stage(), Stage::Error);
+        assert!(launch.begin(2, config(true), 1506, true).is_ok());
     }
 
     #[test]

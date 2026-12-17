@@ -55,11 +55,15 @@ impl Timeline {
     }
 
     pub fn midi_position(self, frame: u64) -> Option<u64> {
-        frame.checked_sub(self.midi_start).filter(|&p| p < self.midi_frames)
+        frame
+            .checked_sub(self.midi_start)
+            .filter(|&p| p < self.midi_frames)
     }
 
     pub fn vocal_position(self, frame: u64) -> Option<u64> {
-        frame.checked_sub(self.vocal_start).filter(|&p| p < self.vocal_frames)
+        frame
+            .checked_sub(self.vocal_start)
+            .filter(|&p| p < self.vocal_frames)
     }
 }
 
@@ -70,9 +74,7 @@ pub struct Route {
 }
 
 fn valid_id(id: &str) -> bool {
-    !id.trim().is_empty()
-        && !id.contains('\0')
-        && id.encode_utf16().take(4096).count() < 4096
+    !id.trim().is_empty() && !id.contains('\0') && id.encode_utf16().take(4096).count() < 4096
 }
 
 impl Route {
@@ -98,8 +100,7 @@ impl Route {
 
     /// Check the exact IDs against a fresh active-endpoint snapshot.
     pub fn available(&self, active: &[String]) -> bool {
-        active.contains(&self.vocal)
-            && self.monitor.as_ref().is_none_or(|id| active.contains(id))
+        active.contains(&self.vocal) && self.monitor.as_ref().is_none_or(|id| active.contains(id))
     }
 
     #[cfg(windows)]
@@ -125,7 +126,9 @@ impl WavVocal {
     pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
         let source = SourceWav::open(path, stop)?;
         if source.rate() != RATE {
-            return Err("Пока поддерживается WAV 44 100 Гц; преобразование частоты ещё не готово.".into());
+            return Err(
+                "Пока поддерживается WAV 44 100 Гц; преобразование частоты ещё не готово.".into(),
+            );
         }
         Ok(Self { source })
     }
@@ -174,7 +177,8 @@ impl WavVocal {
         if stop.load(Ordering::Acquire) {
             return Err("Воспроизведение вокала отменено.".into());
         }
-        if dst.len() > BLOCK || timeline.vocal_frames != self.frames() || frame > timeline.duration {
+        if dst.len() > BLOCK || timeline.vocal_frames != self.frames() || frame > timeline.duration
+        {
             return Err("Вокальная дорожка не соответствует шкале выступления.".into());
         }
         let count = (timeline.duration - frame).min(dst.len() as u64) as usize;
@@ -267,7 +271,10 @@ mod tests {
         let path = std::env::temp_dir().join(format!(
             "pianino-p09-{}-{}.wav",
             std::process::id(),
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::write(&path, &bytes).unwrap();
         (Fixture(path), bytes)

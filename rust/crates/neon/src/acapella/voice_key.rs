@@ -89,10 +89,7 @@ mod tests {
             );
         }
         let f8 = PhysicalKey(0x42);
-        assert_eq!(
-            VoiceKey::validate(f8, f8, &[]),
-            Err(KeyError::Conflict)
-        );
+        assert_eq!(VoiceKey::validate(f8, f8, &[]), Err(KeyError::Conflict));
         assert_eq!(VoiceKey::validate(f8, E, &[]).unwrap().physical(), f8);
     }
 
