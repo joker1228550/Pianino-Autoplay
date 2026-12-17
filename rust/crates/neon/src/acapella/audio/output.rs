@@ -10,12 +10,15 @@ use std::sync::{
 };
 
 const PREFILL: usize = 2048;
+// Provisional relative device-queue limit (20 ms at 44.1 kHz).
+// Fail closed on a diverging monitor rather than silently shift the piano.
+const MAX_MONITOR_SKEW: usize = 882;
 const CANCELLED: &str = "Сессия вокала отменена.";
 
 /// Both endpoints receive exactly the same bounded PCM blocks. Use the
 /// maximum queued count and minimum capacity to avoid overrunning either.
-/// The published cursor is conservative (both endpoints have consumed it);
-/// it is not a measured acoustic latency or a final MIDI clock contract.
+/// The conservative cursor controls feeding and draining. The separate
+/// primary cursor controls MIDI and is not measured acoustic latency.
 struct RoutedSink<S: Sink> {
     vocal: S,
     monitor: Option<S>,
@@ -33,6 +36,15 @@ impl<S: Sink> RoutedSink<S> {
         }
         Ok(queued)
     }
+
+    fn paddings(&self) -> Result<(usize, Option<usize>), String> {
+        let vocal = Self::padding_for(&self.vocal)?;
+        let monitor = self.monitor.as_ref().map(Self::padding_for).transpose()?;
+        if monitor.is_some_and(|n| vocal.abs_diff(n) > MAX_MONITOR_SKEW) {
+            return Err("Расхождение очередей вокала и локального монитора.".into());
+        }
+        Ok((vocal, monitor))
+    }
 }
 
 impl<S: Sink> Sink for RoutedSink<S> {
@@ -43,9 +55,12 @@ impl<S: Sink> Sink for RoutedSink<S> {
     }
 
     fn padding(&self) -> Result<usize, String> {
-        let vocal = Self::padding_for(&self.vocal)?;
-        let monitor = self.monitor.as_ref().map(Self::padding_for).transpose()?;
+        let (vocal, monitor) = self.paddings()?;
         Ok(vocal.max(monitor.unwrap_or(0)))
+    }
+
+    fn primary_padding(&self) -> Result<usize, String> {
+        Ok(self.paddings()?.0)
     }
 
     fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
@@ -180,6 +195,7 @@ impl<R: VocalRead> Source for VocalSource<R> {
 /// only via its independent ownership path.
 pub struct VocalOutput<R: VocalRead, S: Sink> {
     engine: Engine<VocalSource<R>, RoutedSink<S>>,
+    timeline: Timeline,
     gate: Arc<StartGate>,
     session: u64,
     cancel: Arc<AtomicBool>,
@@ -205,6 +221,7 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         }
         Ok(Self {
             engine,
+            timeline,
             gate,
             session,
             cancel,
@@ -213,6 +230,14 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
 
     pub fn status(&self) -> Status {
         self.engine.status()
+    }
+
+    pub fn timeline(&self) -> Timeline {
+        self.timeline
+    }
+
+    pub fn primary_position(&self) -> Result<u64, String> {
+        self.engine.primary_position()
     }
 
     pub fn session(&self) -> u64 {
@@ -518,6 +543,7 @@ mod tests {
         primary.drain();
         assert!(!output.pump().unwrap());
         assert_eq!(output.status().position, 0);
+        assert_eq!(output.primary_position().unwrap(), 256);
         assert_eq!(primary.0.borrow().accepted.len(), 256);
         monitor.drain();
         assert!(!output.pump().unwrap());

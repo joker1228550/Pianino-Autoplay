@@ -410,11 +410,19 @@ pub(super) fn key_deadlines(
                 (0x2a, shifted)
             }
         };
-        result.push(KeyDeadline { at_us: d.at, code, down });
+        result.push(KeyDeadline {
+            at_us: d.at,
+            code,
+            down,
+        });
     }
     if shifted {
         let last = result.last().ok_or("Пустой план.")?.at_us;
-        result.push(KeyDeadline { at_us: last, code: 0x2a, down: false });
+        result.push(KeyDeadline {
+            at_us: last,
+            code: 0x2a,
+            down: false,
+        });
     }
     Ok(result)
 }

@@ -18,6 +18,12 @@ const RAMP: usize = RATE as usize / 200;
 pub trait Sink {
     fn capacity(&self) -> usize;
     fn padding(&self) -> Result<usize, String>;
+
+    /// For a multi-route sink, identify the primary endpoint separately
+    /// from the conservative queue bound used for feeding and draining.
+    fn primary_padding(&self) -> Result<usize, String> {
+        self.padding()
+    }
     fn submit(&mut self, pcm: &[i16]) -> Result<(), String>;
     fn start(&mut self) -> Result<(), String>;
     fn pause(&mut self) -> Result<(), String>;
@@ -213,6 +219,22 @@ impl<R: Source, S: Sink> Engine<R, S> {
 
     pub fn status(&self) -> Status {
         self.status
+    }
+
+    /// Consumed PCM frames of the primary route, not the slower monitor.
+    /// Device padding is still a queue measurement, not acoustic latency.
+    pub fn primary_position(&self) -> Result<u64, String> {
+        match self.status.state {
+            State::Ready | State::Finished | State::Stopped => Ok(self.status.position),
+            State::Failed => Err("reopen the failed output".into()),
+            State::Playing | State::Paused => {
+                let queued = self.sink.primary_padding()?;
+                if self.sink.capacity() != self.capacity || queued > self.status.queued {
+                    return Err("inconsistent primary output padding".into());
+                }
+                self.submitted.checked_sub(queued as u64).ok_or_else(|| "invalid primary cursor".into())
+            }
+        }
     }
 
     pub fn set_volume(&mut self, percent: u8) -> Result<(), String> {

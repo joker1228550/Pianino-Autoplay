@@ -4,7 +4,7 @@
 //! and desktop UI integration remain open.
 
 use super::{
-    audio::{VocalRead, output::VocalOutput},
+    audio::{Timeline, VocalRead, output::VocalOutput},
     input::{InputBackend, Ledger, Phase},
     launch::{Config, Effect, Event, Launch, Stage},
     scheduler::Driver,
@@ -39,6 +39,8 @@ pub trait VocalPort {
     fn session(&self) -> u64;
     fn current(&self) -> bool;
     fn status(&self) -> Status;
+    fn timeline(&self) -> Timeline;
+    fn clock_frame(&self) -> Result<u64, String>;
     fn quiet_health(&mut self) -> Result<(), String>;
     fn start(&mut self) -> Result<bool, String>;
     fn pause(&mut self) -> Result<(), String>;
@@ -58,6 +60,14 @@ impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
 
     fn status(&self) -> Status {
         VocalOutput::status(self)
+    }
+
+    fn timeline(&self) -> Timeline {
+        VocalOutput::timeline(self)
+    }
+
+    fn clock_frame(&self) -> Result<u64, String> {
+        self.primary_position()
     }
 
     fn quiet_health(&mut self) -> Result<(), String> {
@@ -99,6 +109,7 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     e_up_at: Option<u64>,
     midi_done: bool,
     driver: Option<Driver>,
+    manual_end: Option<u64>,
     closed: bool,
     cleanup_ok: bool,
     last_frame: u64,
@@ -114,6 +125,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             || keys.phase() != Phase::Preparing
             || keys.held_count() != 0
             || audio.status().state != State::Ready
+            || audio.status().duration != audio.timeline().duration()
             || !audio.current()
         {
             return Err("Несогласованные подготовленные ресурсы выступления.".into());
@@ -128,6 +140,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             e_up_at: None,
             midi_done: false,
             driver: None,
+            manual_end: None,
             closed: false,
             cleanup_ok: false,
             last_frame: 0,
@@ -141,11 +154,28 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         if self.closed
             || self.launch.stage() != Stage::Idle
             || self.driver.is_some()
-            || driver.duration() != self.audio.status().duration
+            || self.manual_end.is_some()
+            || driver.timeline() != self.audio.timeline()
         {
             return Err("План не соответствует подготовленной аудиошкале.".into());
         }
         self.driver = Some(driver);
+        Ok(())
+    }
+
+    /// Continuous manual performance uses the shared timeline as a guide.
+    /// No automatic music edges may enter this session. The voice and
+    /// vocal output retain the same preparation and cleanup rules.
+    pub fn install_manual_continuous(&mut self) -> Result<(), String> {
+        if self.closed
+            || self.launch.stage() != Stage::Idle
+            || self.driver.is_some()
+            || self.manual_end.is_some()
+        {
+            return Err("Нельзя сменить режим текущего выступления.".into());
+        }
+        let timeline = self.audio.timeline();
+        self.manual_end = Some(timeline.midi_start() + timeline.midi_frames());
         Ok(())
     }
 
@@ -273,7 +303,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             Effect::PauseTransport => {
                 self.audio.pause()?;
                 self.keys.pause(self.session)?;
-                self.last_frame = self.audio.status().position;
+                self.last_frame = self.audio.clock_frame()?;
                 if let Some(driver) = &mut self.driver {
                     driver.pause(self.clock.now_ms());
                 }
@@ -333,7 +363,18 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             if let Err(error) = self.audio.pump() {
                 return self.fail(error);
             }
-            self.last_frame = self.audio.status().position;
+            if !self.safe() {
+                return self.fail(UNSAFE.into());
+            }
+            let frame = match self.audio.clock_frame() {
+                Ok(frame) if frame >= self.last_frame && frame <= self.audio.timeline().duration() => frame,
+                Ok(_) => return self.fail("Некорректная позиция звуковой шкалы.".into()),
+                Err(error) => return self.fail(error),
+            };
+            self.last_frame = frame;
+            if self.manual_end.is_some_and(|end| frame >= end) {
+                self.midi_done = true;
+            }
             if let Some(driver) = &mut self.driver {
                 let keys = &mut self.keys;
                 let audio = &self.audio;
@@ -415,7 +456,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     /// Called only by the planned MIDI scheduler, never from local preview.
     pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() {
+        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() || self.manual_end.is_some() {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
         if !self.safe() {
@@ -432,7 +473,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn music_up(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() {
+        if self.launch.stage() != Stage::Playing || self.midi_done || self.driver.is_some() || self.manual_end.is_some() {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
         if !self.safe() {
@@ -446,7 +487,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn midi_finished(&mut self, session: u64) -> Result<(), String> {
         self.check_session(session)?;
-        if self.launch.stage() != Stage::Playing || self.driver.is_some() {
+        if self.launch.stage() != Stage::Playing || self.driver.is_some() || self.manual_end.is_some() {
             return Err("Ручное завершение недоступно в этой фазе.".into());
         }
         if self.keys.held_count() != 1 || !self.keys.voice_held() {
@@ -511,6 +552,7 @@ mod tests {
         events: Rc<RefCell<Vec<String>>>,
         focus: Rc<Cell<bool>>,
         finish_audio: Rc<Cell<bool>>,
+        requested_frame: Rc<Cell<u64>>,
         fail_audio_stop: Rc<Cell<bool>>,
         fail_health: Rc<Cell<bool>>,
     }
@@ -547,6 +589,7 @@ mod tests {
         fixture: Fixture,
         state: State,
         frame: u64,
+        timeline: Timeline,
     }
 
     impl VocalPort for Audio {
@@ -562,9 +605,17 @@ mod tests {
             Status {
                 state: self.state,
                 position: self.frame,
-                duration: 100,
+                duration: self.timeline.duration(),
                 queued: 0,
             }
+        }
+
+        fn timeline(&self) -> Timeline {
+            self.timeline
+        }
+
+        fn clock_frame(&self) -> Result<u64, String> {
+            Ok(self.frame)
         }
 
         fn quiet_health(&mut self) -> Result<(), String> {
@@ -594,10 +645,13 @@ mod tests {
         }
 
         fn pump(&mut self) -> Result<bool, String> {
-            if self.fixture.finish_audio.get() && self.state == State::Playing {
-                self.frame = 100;
-                self.state = State::Finished;
-                return Ok(true);
+            if self.state == State::Playing {
+                self.frame = self.fixture.requested_frame.get();
+                if self.fixture.finish_audio.get() {
+                    self.frame = self.timeline.duration();
+                    self.state = State::Finished;
+                    return Ok(true);
+                }
             }
             Ok(false)
         }
@@ -616,6 +670,10 @@ mod tests {
     type TestPerformance = Performance<Fixture, Audio, TestClock>;
 
     fn make(f: &Fixture, auto: bool) -> TestPerformance {
+        make_with_timeline(f, auto, Timeline::new(100, 100, 0).unwrap())
+    }
+
+    fn make_with_timeline(f: &Fixture, auto: bool, timeline: Timeline) -> TestPerformance {
         let voice = VoiceKey::validate(F8, E, &[]).unwrap();
         let config = Config {
             voice,
@@ -633,6 +691,7 @@ mod tests {
             fixture: f.clone(),
             state: State::Ready,
             frame: 0,
+            timeline,
         };
         Performance::new(keys, audio, f.clock.clone(), config).unwrap()
     }
@@ -791,6 +850,85 @@ mod tests {
         assert_eq!(p.stage(), Stage::Error);
         assert_eq!(&f.events.borrow()[5..], ["audio:stop", "1e:Up", "42:Up"]);
         assert!(p.cleanup_confirmed());
+    }
+
+    fn planned() -> super::super::scheduler::KeyPlan {
+        use pianino_assist::majestic::{KeyDeadline, Timing};
+        super::super::scheduler::KeyPlan::from_deadlines(
+            &[
+                KeyDeadline { at_us: 0, code: 0x1e, down: true },
+                KeyDeadline { at_us: 20_000, code: 0x1e, down: false },
+            ],
+            4410,
+            Timing {
+                hold_ms: 20,
+                key_gap_ms: 8,
+                modifier_lead_ms: 2,
+                max_notes_per_burst: 128,
+                ..Timing::default()
+            },
+            8820,
+            0,
+            0,
+        ).unwrap()
+    }
+
+    fn start_planned(p: &mut TestPerformance, f: &Fixture) {
+        p.start(true).unwrap();
+        f.clock.set(1007);
+        p.poll().unwrap();
+        f.clock.set(1044);
+        p.poll().unwrap();
+        f.clock.set(1301);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+    }
+
+    #[test]
+    fn automatic_driver_dispatches_only_from_shared_audio_frames() {
+        let f = Fixture::new();
+        let plan = planned();
+        let mut p = make_with_timeline(&f, true, plan.timeline());
+        p.install_driver(plan.driver(20).unwrap()).unwrap();
+        start_planned(&mut p, &f);
+        assert!(p.music_down(1, A).is_err());
+        p.poll().unwrap();
+        assert_eq!(f.events.borrow().last().unwrap(), "1e:Down");
+        f.clock.set(1400);
+        f.requested_frame.set(882);
+        p.poll().unwrap();
+        assert_eq!(f.events.borrow().last().unwrap(), "1e:Up");
+        assert_eq!(p.stage(), Stage::Playing);
+        f.finish_audio.set(true);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Completed);
+        assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn exact_timeline_mismatch_is_rejected_before_voice() {
+        let f = Fixture::new();
+        let mut p = make_with_timeline(&f, true, Timeline::new(8820, 8820, 0).unwrap());
+        assert!(p.install_driver(planned().driver(20).unwrap()).is_err());
+        assert!(f.events.borrow().is_empty());
+    }
+
+    #[test]
+    fn manual_continuous_never_injects_music_and_waits_for_both_tracks() {
+        let f = Fixture::new();
+        let mut p = make_with_timeline(&f, true, Timeline::new(100, 200, 0).unwrap());
+        p.install_manual_continuous().unwrap();
+        assert!(p.install_manual_continuous().is_err());
+        start_planned(&mut p, &f);
+        assert!(p.music_down(1, A).is_err());
+        assert!(p.midi_finished(1).is_err());
+        f.requested_frame.set(100);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+        f.finish_audio.set(true);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Completed);
+        assert_eq!(*f.events.borrow(), ["42:Down", "12:Down", "12:Up", "audio:start", "audio:stop", "42:Up"]);
     }
 
     #[test]

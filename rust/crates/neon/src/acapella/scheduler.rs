@@ -59,7 +59,7 @@ impl KeyPlan {
         )
     }
 
-    fn from_deadlines(
+    pub(super) fn from_deadlines(
         deadlines: &[KeyDeadline],
         midi_frames: u64,
         timing: Timing,
@@ -71,7 +71,9 @@ impl KeyPlan {
             return Err(INVALID);
         }
         let mut events = Vec::new();
-        events.try_reserve_exact(deadlines.len()).map_err(|_| INVALID)?;
+        events
+            .try_reserve_exact(deadlines.len())
+            .map_err(|_| INVALID)?;
         let mut held = [false; 128];
         let mut last_us = 0;
         for edge in deadlines {
@@ -82,7 +84,12 @@ impl KeyPlan {
                 return Err(INVALID);
             }
             // Modifier changes never overlap an existing note hold.
-            if edge.code == SHIFT && held.iter().enumerate().any(|(i, &v)| i != SHIFT as usize && v) {
+            if edge.code == SHIFT
+                && held
+                    .iter()
+                    .enumerate()
+                    .any(|(i, &v)| i != SHIFT as usize && v)
+            {
                 return Err(INVALID);
             }
             held[edge.code as usize] = edge.down;
@@ -97,13 +104,26 @@ impl KeyPlan {
             return Err(INVALID);
         }
         // Preserve a minimum one-frame tail after the last physical edge.
-        let physical_end = events.last().ok_or(INVALID)?.frame.checked_add(1).ok_or(INVALID)?;
+        let physical_end = events
+            .last()
+            .ok_or(INVALID)?
+            .frame
+            .checked_add(1)
+            .ok_or(INVALID)?;
         let effective_offset = offset_ms.checked_sub(correction_ms).ok_or(INVALID)?;
-        let timeline = Timeline::new(midi_frames.max(physical_end), vocal_frames, effective_offset)?;
+        let timeline = Timeline::new(
+            midi_frames.max(physical_end),
+            vocal_frames,
+            effective_offset,
+        )?;
         for e in &mut events {
             e.frame = e.frame.checked_add(timeline.midi_start()).ok_or(INVALID)?;
         }
-        Ok(Self { timeline, timing, events })
+        Ok(Self {
+            timeline,
+            timing,
+            events,
+        })
     }
 
     pub fn timeline(&self) -> Timeline {
@@ -159,6 +179,10 @@ impl Driver {
         self.plan.timeline.duration()
     }
 
+    pub fn timeline(&self) -> Timeline {
+        self.plan.timeline
+    }
+
     pub fn finished(&self) -> bool {
         !self.failed && self.next == self.plan.events.len() && !self.held.iter().any(|&v| v)
     }
@@ -184,7 +208,11 @@ impl Driver {
         let i = e.code as usize;
         let t = self.plan.timing;
         if e.code == SHIFT {
-            return !self.held.iter().enumerate().any(|(i, &v)| i != SHIFT as usize && v);
+            return !self
+                .held
+                .iter()
+                .enumerate()
+                .any(|(i, &v)| i != SHIFT as usize && v);
         }
         if !e.down {
             return !self.held[i] || elapsed(now, self.down_at[i], t.hold_ms);
@@ -208,7 +236,10 @@ impl Driver {
         emit: &mut impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
     ) -> Result<(), String> {
         let i = e.code as usize;
-        emit(PhysicalKey(u16::from(e.code)), if e.down { Edge::Down } else { Edge::Up })?;
+        emit(
+            PhysicalKey(u16::from(e.code)),
+            if e.down { Edge::Down } else { Edge::Up },
+        )?;
         let at = clock();
         self.held[i] = e.down;
         if e.down {
@@ -261,7 +292,11 @@ impl Driver {
                 continue;
             }
             if e.down && e.code != SHIFT && self.logical_shift && !self.held[SHIFT as usize] {
-                let restore = TimedEdge { frame: e.frame, code: SHIFT, down: true };
+                let restore = TimedEdge {
+                    frame: e.frame,
+                    code: SHIFT,
+                    down: true,
+                };
                 if !self.ready(restore, clock()) {
                     break;
                 }
@@ -338,17 +373,51 @@ mod tests {
 
     #[test]
     fn minimum_real_hold_is_preserved_even_when_audio_cursor_jumps() {
-        let p = plan(&[deadline(0, 0x1e, true), deadline(20_000, 0x1e, false)], 0, 0);
+        let p = plan(
+            &[deadline(0, 0x1e, true), deadline(20_000, 0x1e, false)],
+            0,
+            0,
+        );
         let mut d = p.driver(20).unwrap();
         let clock = Cell::new(100);
         let mut sent = Vec::new();
-        d.advance(0, || clock.get(), |k, e| { sent.push((k, e)); Ok(()) }).unwrap();
+        d.advance(
+            0,
+            || clock.get(),
+            |k, e| {
+                sent.push((k, e));
+                Ok(())
+            },
+        )
+        .unwrap();
         clock.set(119);
-        d.advance(882, || clock.get(), |k, e| { sent.push((k, e)); Ok(()) }).unwrap();
+        d.advance(
+            882,
+            || clock.get(),
+            |k, e| {
+                sent.push((k, e));
+                Ok(())
+            },
+        )
+        .unwrap();
         assert_eq!(sent.len(), 1);
         clock.set(120);
-        d.advance(900, || clock.get(), |k, e| { sent.push((k, e)); Ok(()) }).unwrap();
-        assert_eq!(sent, [(PhysicalKey(0x1e), Edge::Down), (PhysicalKey(0x1e), Edge::Up)]);
+        d.advance(
+            900,
+            || clock.get(),
+            |k, e| {
+                sent.push((k, e));
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            sent,
+            [
+                (PhysicalKey(0x1e), Edge::Down),
+                (PhysicalKey(0x1e), Edge::Up)
+            ]
+        );
         assert!(d.finished());
     }
 
@@ -357,9 +426,15 @@ mod tests {
         let edges = [deadline(0, 0x1e, true), deadline(20_000, 0x1e, false)];
         let mut d = plan(&edges, 0, 0).driver(20).unwrap();
         assert!(d.advance(883, || 100, |_, _| panic!("late edge")).is_err());
-        assert!(d.advance(884, || 101, |_, _| panic!("failed driver")).is_err());
+        assert!(
+            d.advance(884, || 101, |_, _| panic!("failed driver"))
+                .is_err()
+        );
         let mut d = plan(&edges, 0, 0).driver(20).unwrap();
-        assert!(d.advance(0, || 100, |_, _| Err("device refused".into())).is_err());
+        assert!(
+            d.advance(0, || 100, |_, _| Err("device refused".into()))
+                .is_err()
+        );
         assert!(!d.finished());
     }
 
@@ -376,7 +451,10 @@ mod tests {
         let mut d = plan(&edges, 0, 0).driver(20).unwrap();
         let clock = Cell::new(100);
         let mut sent = Vec::new();
-        let mut send = |k, e| { sent.push((k, e)); Ok(()) };
+        let mut send = |k, e| {
+            sent.push((k, e));
+            Ok(())
+        };
         d.advance(0, || clock.get(), &mut send).unwrap();
         clock.set(102);
         d.advance(89, || clock.get(), &mut send).unwrap();
@@ -389,14 +467,17 @@ mod tests {
         clock.set(1022);
         d.advance(2205, || clock.get(), &mut send).unwrap();
         assert!(d.finished());
-        assert_eq!(sent, [
-            (PhysicalKey(SHIFT as u16), Edge::Down),
-            (PhysicalKey(0x1e), Edge::Down),
-            (PhysicalKey(SHIFT as u16), Edge::Down),
-            (PhysicalKey(0x1f), Edge::Down),
-            (PhysicalKey(0x1f), Edge::Up),
-            (PhysicalKey(SHIFT as u16), Edge::Up),
-        ]);
+        assert_eq!(
+            sent,
+            [
+                (PhysicalKey(SHIFT as u16), Edge::Down),
+                (PhysicalKey(0x1e), Edge::Down),
+                (PhysicalKey(SHIFT as u16), Edge::Down),
+                (PhysicalKey(0x1f), Edge::Down),
+                (PhysicalKey(0x1f), Edge::Up),
+                (PhysicalKey(SHIFT as u16), Edge::Up),
+            ]
+        );
     }
 
     #[test]
