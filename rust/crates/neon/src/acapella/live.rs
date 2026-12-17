@@ -19,6 +19,7 @@ use crate::keys::Mapping;
 use pianino_assist::majestic::Review;
 use pianino_output::{StartGate, State};
 use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -31,6 +32,13 @@ const POLL: Duration = Duration::from_millis(5);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(30);
 const WAIT: Duration = Duration::from_secs(120);
 const RETRY: Duration = Duration::from_millis(250);
+
+fn guarded<T>(operation: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    // Do not export arbitrary panic payloads. The caller retains the
+    // actual resource owner and takes the ordinary confirmed Stop path.
+    catch_unwind(AssertUnwindSafe(operation))
+        .unwrap_or_else(|_| Err("Авария рабочего потока P09.".into()))
+}
 
 pub struct Request {
     pub expected: SongIdentity,
@@ -175,7 +183,7 @@ impl Job {
         let thread = thread::Builder::new()
             .name("p09-performance".into())
             .spawn(move || {
-                let result = run(request, session, &owner);
+                let result = guarded(|| run(request, session, &owner));
                 owner.complete_if_open(&result);
                 result
             })
@@ -232,7 +240,7 @@ fn close_armed(
     control.stop();
     snapshot.waiting = false;
     loop {
-        match stop() {
+        match guarded(&mut stop) {
             Ok(()) => {
                 snapshot.phase = Phase::Closed;
                 snapshot.audio = State::Stopped;
@@ -284,7 +292,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     let mut controls = Controls::default();
     let started_wait = Instant::now();
     // Arming does not accept a held Start key or automatically switch focus.
-    let wait = (|| {
+    let wait = guarded(|| {
         loop {
             if control.cancelled() {
                 return Ok(false);
@@ -306,7 +314,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
             }
             thread::sleep(POLL);
         }
-    })();
+    });
     match wait {
         Ok(true) if !control.cancelled() => {}
         other => {
@@ -334,7 +342,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     let mut published_at = Instant::now();
     let mut notes = Notes::new(request.mapping);
     let mut notes_ready = false;
-    let result = (|| {
+    let result = guarded(|| {
         if control.cancelled() {
             return Ok(());
         }
@@ -395,16 +403,19 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
             performance.poll()?;
             thread::sleep(POLL);
         }
-    })();
+    });
     control.stop();
     snapshot.error = result.as_ref().err().cloned();
     // Retry failed release/reset while retaining the session owner. The
     // UI may not launch another session or close normally until cleanup.
     while !performance.cleanup_confirmed() {
-        if let Err(error) = performance.stop(session) {
+        if let Err(error) = guarded(|| performance.stop(session)) {
             snapshot.phase = Phase::Running(Stage::CleanupFailed);
             snapshot.voice_held = performance.voice_held();
             snapshot.audio = performance.audio_status().state;
+            snapshot.signal_peak = 0;
+            snapshot.waiting = false;
+            snapshot.start_timing = performance.start_timing();
             snapshot.error = Some(error);
             snapshot.cleanup_confirmed = false;
             control.publish(snapshot.clone());
@@ -483,6 +494,36 @@ mod tests {
         assert!(state.cleanup_confirmed);
         assert_eq!(state.audio, State::Stopped);
         assert_eq!(state.error.as_deref(), Some("fixture wait failed"));
+    }
+
+    #[test]
+    fn caught_unwind_keeps_armed_cleanup_available_for_retry() {
+        let snapshot = Snapshot {
+            phase: Phase::AwaitingStart,
+            cleanup_confirmed: false,
+            ..Snapshot::default()
+        };
+        let control = control(snapshot.clone());
+        let result = guarded::<()>(|| panic!("fixture private payload"));
+        let attempts = Cell::new(0);
+        let returned = close_armed(
+            &control,
+            snapshot,
+            result,
+            || {
+                attempts.set(attempts.get() + 1);
+                assert_ne!(attempts.get(), 1, "fixture reset panic");
+                Ok(())
+            },
+            || {
+                assert!(!control.read().cleanup_confirmed);
+                assert_eq!(control.read().phase, Phase::Running(Stage::CleanupFailed));
+            },
+        );
+        assert_eq!(returned.unwrap_err(), "Авария рабочего потока P09.");
+        assert_eq!(attempts.get(), 2);
+        assert!(control.read().cleanup_confirmed);
+        assert_eq!(control.read().phase, Phase::Closed);
     }
 
     #[test]

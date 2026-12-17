@@ -12,7 +12,10 @@ use super::{
     voice_key::PhysicalKey,
 };
 use pianino_output::{Sink, State, Status};
-use std::time::Instant;
+use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
+    time::Instant,
+};
 
 /// Provisional interaction hold on the worker's monotonic clock. The
 /// mandatory 1000 ms PRECEDES this Down, never includes the hold itself.
@@ -367,11 +370,15 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         let audio = if self.audio_cleaned {
             Ok(())
         } else {
-            let result = self.audio.stop();
+            let result = catch_unwind(AssertUnwindSafe(|| self.audio.stop()))
+                .unwrap_or_else(|_| Err("Авария при очистке аудио.".into()));
             self.audio_cleaned = result.is_ok();
             result
         };
-        let keys = self.keys.stop(self.session);
+        // A Rust unwind in audio cleanup must not skip release of owned
+        // keys. Failed releases stay in the existing ledger for retry.
+        let keys = catch_unwind(AssertUnwindSafe(|| self.keys.stop(self.session)))
+            .unwrap_or_else(|_| Err("Авария при освобождении клавиш.".into()));
         let result = match (audio, keys) {
             (Ok(()), Ok(())) => Ok(()),
             (Err(a), Ok(())) | (Ok(()), Err(a)) => Err(a),
@@ -775,6 +782,7 @@ mod tests {
         finish_audio: Rc<Cell<bool>>,
         requested_frame: Rc<Cell<u64>>,
         fail_audio_stop: Rc<Cell<bool>>,
+        panic_audio_stop: Rc<Cell<bool>>,
         fail_voice_up: Rc<Cell<bool>>,
         fail_health: Rc<Cell<bool>>,
     }
@@ -915,6 +923,7 @@ mod tests {
 
         fn stop(&mut self) -> Result<(), String> {
             self.fixture.push("audio:stop");
+            assert!(!self.fixture.panic_audio_stop.replace(false), "fixture reset panic");
             if self.fixture.fail_audio_stop.get() {
                 return Err("fixture reset failed".into());
             }
@@ -1100,6 +1109,25 @@ mod tests {
         p.stop(1).unwrap();
         assert_eq!(p.stage(), Stage::Error);
         assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn audio_cleanup_unwind_does_not_skip_owned_key_release() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        p.music_down(1, A).unwrap();
+        f.panic_audio_stop.set(true);
+        assert!(p.stop(1).is_err());
+        assert_eq!(p.stage(), Stage::CleanupFailed);
+        assert!(!p.cleanup_confirmed());
+        assert!(!p.voice_held());
+        assert_eq!(
+            &f.events.borrow()[5..],
+            ["audio:stop", "1e:Up", "42:Up"]
+        );
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
+        assert_eq!(f.events.borrow().last().unwrap(), "audio:stop");
     }
 
     #[test]

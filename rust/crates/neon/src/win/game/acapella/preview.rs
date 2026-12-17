@@ -6,6 +6,7 @@ use pianino_neon::acapella::{
 };
 use pianino_output::{State, Status, wasapi::Wasapi};
 use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -16,6 +17,35 @@ use std::{
 
 const NO_SEEK: u64 = u64::MAX;
 const INTERVAL: Duration = Duration::from_millis(5);
+
+fn guarded(operation: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    catch_unwind(AssertUnwindSafe(operation))
+        .unwrap_or_else(|_| Err("Авария рабочего потока аудио P09.".into()))
+}
+
+/// Keep the owned endpoint on this worker until cleanup is confirmed.
+/// Retry only within a bounded count; an unresolved result blocks the
+/// next live session rather than pretending the route was flushed.
+fn confirm_cleanup(
+    confirmed: &AtomicBool,
+    mut reset: impl FnMut() -> Result<(), String>,
+    mut retry: impl FnMut(),
+) -> Result<(), String> {
+    let mut last = None;
+    for i in 0..4 {
+        if i != 0 {
+            retry();
+        }
+        match guarded(&mut reset) {
+            Ok(()) => {
+                confirmed.store(true, Ordering::Release);
+                return Ok(());
+            }
+            Err(error) => last = Some(error),
+        }
+    }
+    Err(last.expect("at least one reset attempt"))
+}
 
 struct Control {
     stop: Arc<AtomicBool>,
@@ -67,7 +97,7 @@ impl Job {
         let worker = Arc::clone(&control);
         let thread = thread::Builder::new()
             .name("p09-local-preview".into())
-            .spawn(move || run(&worker))
+            .spawn(move || guarded(|| run(&worker)))
             .map_err(|_| "Не удалось создать поток предпрослушивания.")?;
         Ok(Self {
             control,
@@ -162,7 +192,7 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
         Wasapi::open_endpoint,
     )?;
     c.cleanup_confirmed.store(false, Ordering::Release);
-    let result = (|| {
+    let result = guarded(|| {
         loop {
             if c.stop.load(Ordering::Acquire) {
                 return Ok(());
@@ -188,11 +218,10 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
             }
             thread::sleep(INTERVAL);
         }
-    })();
+    });
     // Never hide a failed reset as a normal cancellation.
     let cancelled = c.stop.load(Ordering::Acquire);
-    output.stop()?;
-    c.cleanup_confirmed.store(true, Ordering::Release);
+    confirm_cleanup(&c.cleanup_confirmed, || output.stop(), || thread::sleep(Duration::from_millis(250)))?;
     if cancelled { Ok(()) } else { result }
 }
 
@@ -203,7 +232,7 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
         Err(error) => return Err(error),
     };
     c.cleanup_confirmed.store(false, Ordering::Release);
-    let result = (|| {
+    let result = guarded(|| {
         if !output.start()? {
             return Ok(());
         }
@@ -222,8 +251,41 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
             }
             thread::sleep(INTERVAL);
         }
-    })();
-    output.stop()?;
-    c.cleanup_confirmed.store(true, Ordering::Release);
+    });
+    confirm_cleanup(&c.cleanup_confirmed, || output.stop(), || thread::sleep(Duration::from_millis(250)))?;
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cleanup_retries_transient_error_and_unwind_without_inventing_success() {
+        let flag = AtomicBool::new(false);
+        let mut attempts = 0;
+        let mut waits = 0;
+        confirm_cleanup(
+            &flag,
+            || {
+                attempts += 1;
+                match attempts {
+                    1 => Err("fixture error".into()),
+                    2 => panic!("fixture unwind"),
+                    _ => Ok(()),
+                }
+            },
+            || {
+                waits += 1;
+                assert!(!flag.load(Ordering::Acquire));
+            },
+        )
+        .unwrap();
+        assert_eq!((attempts, waits), (3, 2));
+        assert!(flag.load(Ordering::Acquire));
+
+        flag.store(false, Ordering::Release);
+        assert!(confirm_cleanup(&flag, || Err("persistent failure".into()), || {}).is_err());
+        assert!(!flag.load(Ordering::Acquire));
+    }
 }
