@@ -1,1 +1,3 @@
-/user/
+# The exact test MIDI is versioned. Keep large owner audio local by default.
+/user/*
+!/user/muse-butterflies.mid
