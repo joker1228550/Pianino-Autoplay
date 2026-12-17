@@ -214,6 +214,10 @@ impl WavVocal {
 
 /// A source exposes absolute PCM frames, regardless of file encoding.
 pub trait VocalRead {
+    /// Signal cancellation without waiting for a blocking decoder call.
+    /// Ordinary seekable readers have no independent work to cancel.
+    fn cancel_pending(&mut self) {}
+
     fn check_health(&self) -> Result<(), String> {
         Ok(())
     }

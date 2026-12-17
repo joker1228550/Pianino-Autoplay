@@ -46,6 +46,12 @@ impl Shared {
             .0
     }
 
+    fn cancel(&self) {
+        self.stop.store(true, Ordering::Release);
+        self.lock().samples.clear();
+        self.changed.notify_all();
+    }
+
     fn check(&self) -> Result<(), String> {
         if self.stop.load(Ordering::Acquire) {
             Err(CANCELLED.into())
@@ -85,6 +91,7 @@ fn produce<R: VocalRead>(
         shared.check()?;
         {
             let mut queue = shared.lock();
+            shared.check()?;
             queue.samples.extend(&pcm[..count]);
         }
         at += count as u64;
@@ -128,7 +135,9 @@ impl PrefetchedVocal {
                 if let Err(error) = result {
                     let mut queue = owner.lock();
                     queue.samples.clear();
-                    queue.error = Some(error);
+                    if !owner.stop.load(Ordering::Acquire) {
+                        queue.error = Some(error);
+                    }
                 }
                 owner.changed.notify_all();
             })
@@ -164,6 +173,10 @@ impl PrefetchedVocal {
 }
 
 impl VocalRead for PrefetchedVocal {
+    fn cancel_pending(&mut self) {
+        self.shared.cancel();
+    }
+
     fn check_health(&self) -> Result<(), String> {
         if self.failed {
             return Err(INVALID.into());
@@ -185,12 +198,14 @@ impl VocalRead for PrefetchedVocal {
             if stop.load(Ordering::Acquire) {
                 return Err(CANCELLED.into());
             }
+            self.shared.check()?;
             if self.failed || start != self.position || start > self.frames || dst.len() > BLOCK {
                 return Err(INVALID.into());
             }
             let count = (self.frames - start).min(dst.len() as u64) as usize;
             {
                 let mut queue = self.shared.lock();
+                self.shared.check()?;
                 if let Some(error) = &queue.error {
                     return Err(error.clone());
                 }
@@ -202,6 +217,7 @@ impl VocalRead for PrefetchedVocal {
                 }
             }
             self.shared.changed.notify_all();
+            self.shared.check()?;
             if stop.load(Ordering::Acquire) {
                 return Err(CANCELLED.into());
             }
@@ -221,8 +237,7 @@ impl Drop for PrefetchedVocal {
         // Decoder cancellation is local: a decoder failure must not be
         // mistaken for a user-cancelled performance. This join occurs on
         // the session owner after its audio and key cleanup, never on GUI.
-        self.shared.stop.store(true, Ordering::Release);
-        self.shared.changed.notify_all();
+        self.shared.cancel();
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
@@ -337,6 +352,60 @@ mod tests {
         }
         assert_eq!(source.check_health().unwrap_err(), "fixture decoder failed");
         assert!(!stop.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn cancel_pending_clears_queue_and_stops_a_full_producer_before_drop() {
+        let stop = AtomicBool::new(false);
+        let mut source = fixture(10 * CAPACITY as u64, false, false);
+        assert_eq!(source.shared.lock().samples.len(), CAPACITY);
+        source.cancel_pending();
+        assert!(source.shared.stop.load(Ordering::Acquire));
+        assert!(source.shared.lock().samples.is_empty());
+        let mut pcm = [99; BLOCK];
+        assert!(source.read_at(0, &mut pcm, &stop).is_err());
+        assert_eq!(pcm, [0; BLOCK]);
+        // The user cancellation flag belongs to the transport, not this
+        // source. Stopping the source must not rewrite its stop reason.
+        assert!(!stop.load(Ordering::Acquire));
+        source.cancel_pending();
+        let worker = source.worker.take().unwrap();
+        worker.join().unwrap();
+        assert!(source.shared.lock().samples.is_empty());
+    }
+
+    #[test]
+    fn sequential_read_ahead_stays_bounded_across_many_refills() {
+        let frames = 64 * BLOCK as u64 + 13;
+        let stop = AtomicBool::new(false);
+        let mut source = fixture(frames, false, false);
+        let mut pcm = [0; BLOCK];
+        let mut at = 0;
+        while at < frames {
+            let count = (frames - at).min(BLOCK as u64) as usize;
+            // Only this deterministic test waits for the fixture producer.
+            // The real transport still never waits for codec I/O.
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            {
+                let mut queue = source.shared.lock();
+                while queue.samples.len() < count {
+                    assert!(queue.error.is_none());
+                    assert!(std::time::Instant::now() < deadline);
+                    queue = source.shared.wait(queue);
+                }
+                assert!(queue.samples.len() <= CAPACITY);
+            }
+            assert_eq!(source.read_at(at, &mut pcm, &stop).unwrap(), count);
+            for (i, &sample) in pcm[..count].iter().enumerate() {
+                assert_eq!(sample, (at + i as u64) as i16);
+            }
+            assert!(pcm[count..].iter().all(|&sample| sample == 0));
+            at += count as u64;
+        }
+        assert_eq!(source.read_at(at, &mut pcm, &stop).unwrap(), 0);
+        assert_eq!(pcm, [0; BLOCK]);
+        assert!(source.shared.lock().samples.is_empty());
+        assert!(source.check_health().is_ok());
     }
 
     #[test]

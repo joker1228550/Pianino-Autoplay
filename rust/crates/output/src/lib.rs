@@ -142,6 +142,10 @@ pub struct Status {
 /// Only the worker advances the source, and only when a free sink slot exists.
 /// A pause never rewinds the source or regenerates already submitted frames.
 pub trait Source {
+    /// Terminal stop/failure notification. A background source can release
+    /// queued work here without joining a thread or waiting for codec I/O.
+    fn cancel_pending(&mut self) {}
+
     /// A background decoder may fail even when no PCM is being requested.
     /// In-memory sources have no independent health state.
     fn check_health(&self) -> Result<(), String> {
@@ -302,6 +306,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
 
     fn clean_failure(&mut self) {
         self.status.state = State::Failed;
+        self.source.cancel_pending();
         self.source.rewind();
         self.status.queued = 0;
         let _ = self.sink.reset();
@@ -476,6 +481,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
+        self.source.cancel_pending();
         self.source.rewind();
         self.submitted = 0;
         self.fence = self.status.duration;
@@ -602,6 +608,7 @@ impl<S: Sink> Engine<Preview<'_>, S> {
 
 impl<R: Source, S: Sink> Drop for Engine<R, S> {
     fn drop(&mut self) {
+        self.source.cancel_pending();
         if matches!(self.status.state, State::Playing | State::Paused) {
             let _ = self.sink.reset();
         }
