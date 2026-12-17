@@ -322,7 +322,9 @@ mod tests {
         let mut first = [0; 3];
         queue.pop_into(&mut first);
         assert_eq!(first, [0, 1, 2]);
-        queue.samples.extend((capacity..capacity + 3).map(|n| n as i16));
+        queue
+            .samples
+            .extend((capacity..capacity + 3).map(|n| n as i16));
         let mut wrapped = vec![0; capacity];
         queue.pop_into(&mut wrapped);
         assert_eq!(

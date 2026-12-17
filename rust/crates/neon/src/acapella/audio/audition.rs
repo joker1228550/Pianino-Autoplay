@@ -23,6 +23,12 @@ struct Segment<R> {
 }
 
 impl<R: VocalRead> Source for Segment<R> {
+    // Engine::stop also runs on a seek, so do not forward terminal
+    // cancellation here: the reader is shared with the next segment.
+    fn check_health(&self) -> Result<(), String> {
+        self.reader.borrow().check_health()
+    }
+
     fn duration(&self) -> u64 {
         self.frames
     }

@@ -833,8 +833,7 @@ impl Panel {
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
                 self.worker(move |stop| {
-                    let binding = Binding::attach(song, path, settings, stop)?;
-                    let reader = PreparedVocal::open(binding.clone(), stop)?;
+                    let (binding, reader) = PreparedVocal::attach(song, path, settings, stop)?;
                     Ok(ResultItem::Attachment(binding, reader.report().clone()))
                 })?;
             }
@@ -874,15 +873,15 @@ impl Panel {
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
                 self.worker(move |stop| {
-                    let binding = selected.reuse_for(song, settings, stop)?;
-                    let reader = PreparedVocal::open(binding.clone(), stop)?;
+                    let (binding, reader) =
+                        PreparedVocal::reuse(&selected, song, settings, stop)?;
                     Ok(ResultItem::Attachment(binding, reader.report().clone()))
                 })?;
                 self.page = Page::Settings;
                 self.focus = SAVE_TRACK;
             }
             RELOCATE => {
-                let mut binding = self
+                let binding = self
                     .binding
                     .clone()
                     .ok_or("Нет сохранённой привязки для восстановления пути.")?;
@@ -890,8 +889,7 @@ impl Panel {
                     return Ok(());
                 };
                 self.worker(move |stop| {
-                    binding.relocate(path, stop)?;
-                    let reader = PreparedVocal::open(binding.clone(), stop)?;
+                    let (binding, reader) = PreparedVocal::relocate(binding, path, stop)?;
                     Ok(ResultItem::Relocated(binding, reader.report().clone()))
                 })?;
             }

@@ -266,7 +266,55 @@ impl PreparedVocal {
     ) -> Result<Self, String> {
         let normalize = binding.settings.normalize;
         check(stop)?;
-        let pin = binding.pin(stop)?;
+        Self::open_pinned(binding.pin(stop)?, normalize, stop)
+    }
+
+    /// Selecting a new file, reusing a saved vocal and restoring a path
+    /// keep the same verified lease from hashing through PCM analysis.
+    /// Return the draft only after both operations succeed.
+    #[cfg(windows)]
+    pub fn attach(
+        song: super::super::binding::SongIdentity,
+        path: std::path::PathBuf,
+        settings: super::super::binding::Settings,
+        stop: &AtomicBool,
+    ) -> Result<(super::super::binding::Binding, Self), String> {
+        let (binding, pin) =
+            super::super::binding::Binding::attach_pinned(song, path, settings, stop)?;
+        let reader = Self::open_pinned(pin, settings.normalize, stop)?;
+        Ok((binding, reader))
+    }
+
+    #[cfg(windows)]
+    pub fn reuse(
+        saved: &super::super::binding::Binding,
+        song: super::super::binding::SongIdentity,
+        settings: super::super::binding::Settings,
+        stop: &AtomicBool,
+    ) -> Result<(super::super::binding::Binding, Self), String> {
+        let (binding, pin) = saved.reuse_pinned(song, settings, stop)?;
+        let reader = Self::open_pinned(pin, settings.normalize, stop)?;
+        Ok((binding, reader))
+    }
+
+    #[cfg(windows)]
+    pub fn relocate(
+        saved: super::super::binding::Binding,
+        path: std::path::PathBuf,
+        stop: &AtomicBool,
+    ) -> Result<(super::super::binding::Binding, Self), String> {
+        let (binding, pin) = saved.relocate_pinned(path, stop)?;
+        let reader = Self::open_pinned(pin, binding.settings.normalize, stop)?;
+        Ok((binding, reader))
+    }
+
+    #[cfg(windows)]
+    fn open_pinned(
+        pin: super::super::binding::PinnedSource,
+        normalize: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        pin.check_path(stop)?;
         // Prefer the checked native WAV reader if it accepts this source.
         // Other encodings/rates must negotiate the existing MF PCM contract.
         if pin
@@ -287,6 +335,14 @@ impl PreparedVocal {
 }
 
 impl VocalRead for PreparedVocal {
+    fn cancel_pending(&mut self) {
+        self.reader.cancel_pending();
+    }
+
+    fn check_health(&self) -> Result<(), String> {
+        self.reader.check_health()
+    }
+
     fn frames(&self) -> u64 {
         self.report.analysis.frames
     }
@@ -438,6 +494,119 @@ mod tests {
         prepared.set_normalize(false);
         assert_eq!(prepared.read_at(0, &mut pcm, &stop).unwrap(), 4);
         assert_eq!(pcm.as_slice(), original);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn selection_reuse_and_relocation_share_verified_source_and_keep_settings() {
+        use crate::acapella::{
+            binding::{Settings, SongIdentity},
+            test_fs::TestDir,
+        };
+        use std::fs;
+
+        let root = TestDir::new("selection");
+        let pcm = [1000i16, -1000, 32767, -32768];
+        let mut bytes = Vec::new();
+        pianino_preview::wav::header(&mut bytes, pcm.len() as u64).unwrap();
+        for sample in pcm {
+            bytes.extend(sample.to_le_bytes());
+        }
+        let path = root.file("original.wav", &bytes);
+        let moved = root.0.join("moved.wav");
+        let stop = AtomicBool::new(false);
+        let song = SongIdentity {
+            id: 1,
+            digest: [1; 32],
+        };
+        let settings = Settings {
+            enabled: true,
+            offset_ms: -11,
+            ..Settings::default()
+        };
+        let (saved, mut reader) =
+            PreparedVocal::attach(song, path.clone(), settings, &stop).unwrap();
+        assert_eq!(saved.settings, settings);
+        assert!(fs::rename(&path, &moved).is_err());
+        let mut out = [0; 4];
+        assert_eq!(reader.read_at(0, &mut out, &stop).unwrap(), 4);
+        assert_eq!(out, pcm);
+        let report = reader.report().clone();
+        drop(reader);
+        let other = SongIdentity {
+            id: 2,
+            digest: [2; 32],
+        };
+        let (reused, reader) =
+            PreparedVocal::reuse(&saved, other, Settings::default(), &stop).unwrap();
+        assert_eq!(reused.song(), other);
+        assert_eq!(reused.settings, Settings::default());
+        assert_eq!(reader.report(), &report);
+        drop(reader);
+        fs::rename(&path, &moved).unwrap();
+        let wrong = root.file("wrong.wav", b"changed");
+        assert!(PreparedVocal::relocate(saved.clone(), wrong, &stop).is_err());
+        let (relocated, mut reader) =
+            PreparedVocal::relocate(saved.clone(), moved.clone(), &stop).unwrap();
+        assert_eq!(saved.path(), path);
+        assert_eq!(relocated.path(), moved);
+        assert_eq!(relocated.settings, settings);
+        assert_eq!(reader.report(), &report);
+        reader.read_at(0, &mut out, &stop).unwrap();
+        assert_eq!(out, pcm);
+        drop(reader);
+        assert_eq!(fs::read(&moved).unwrap(), bytes);
+        fs::write(&moved, b"changed").unwrap();
+        assert!(PreparedVocal::reuse(&relocated, other, settings, &stop).is_err());
+        stop.store(true, Ordering::Release);
+        assert!(PreparedVocal::attach(song, moved, settings, &stop).is_err());
+    }
+
+    #[test]
+    fn prepared_source_forwards_health_and_terminal_cancellation() {
+        use std::sync::Arc;
+
+        struct HealthReader(Arc<AtomicBool>);
+        impl VocalRead for HealthReader {
+            fn cancel_pending(&mut self) {
+                self.0.store(true, Ordering::Release);
+            }
+
+            fn check_health(&self) -> Result<(), String> {
+                if self.0.load(Ordering::Acquire) {
+                    Err("fixture reader closed".into())
+                } else {
+                    Ok(())
+                }
+            }
+
+            fn frames(&self) -> u64 {
+                1
+            }
+
+            fn read_at(
+                &mut self,
+                _: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                self.check_health()?;
+                dst[0] = 123;
+                Ok(1)
+            }
+        }
+        let closed = Arc::new(AtomicBool::new(false));
+        let stop = AtomicBool::new(false);
+        let mut prepared =
+            PreparedVocal::prepare(HealthReader(Arc::clone(&closed)), false, &stop).unwrap();
+        assert!(prepared.check_health().is_ok());
+        prepared.cancel_pending();
+        assert!(closed.load(Ordering::Acquire));
+        assert_eq!(prepared.check_health().unwrap_err(), "fixture reader closed");
+        let mut out = [99];
+        assert!(prepared.read_at(0, &mut out, &stop).is_err());
+        assert_eq!(out, [0]);
+        assert!(!stop.load(Ordering::Acquire));
     }
 
     #[test]

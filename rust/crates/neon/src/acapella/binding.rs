@@ -194,43 +194,106 @@ impl PinnedSource {
     }
 }
 
-impl Binding {
-    /// Acquire a read-only source lease before the one authoritative
-    /// SHA-256 scan for preparation. Failed pinning never falls back to
-    /// a writable or unchecked file. Metadata-only attachment is unchanged.
-    #[cfg(windows)]
-    pub(crate) fn pin(&self, stop: &AtomicBool) -> Result<PinnedSource, String> {
+#[cfg(windows)]
+impl PinnedSource {
+    /// Open and hash once under the read-only lease. Selection and
+    /// preparation can share this same verified handle.
+    fn open(path: &Path, stop: &AtomicBool) -> Result<(Self, Fingerprint), String> {
         use std::{
             os::windows::fs::OpenOptionsExt,
             path::{Component, Prefix},
         };
 
-        path_text(&self.path)?;
-        if !matches!(self.path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
+        path_text(path)?;
+        if !matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
         {
             return Err("Выберите локальный вокальный файл на диске.".into());
         }
         if stop.load(Ordering::Acquire) {
             return Err("Проверка вокального файла отменена.".into());
         }
-        let canonical = fs::canonicalize(&self.path).map_err(|_| CHANGED)?;
+        let canonical = fs::canonicalize(path).map_err(|_| CHANGED)?;
         let mut file = File::options()
             .read(true)
             .share_mode(1) // FILE_SHARE_READ; deny write and delete.
-            .open(&self.path)
+            .open(path)
             .map_err(|_| "Вокальный файл недоступен или открыт для изменения.")?;
-        if fingerprint_open(&self.path, &mut file, stop)? != self.fingerprint {
-            return Err(CHANGED.into());
-        }
-        let pin = PinnedSource {
+        let fingerprint = fingerprint_open(path, &mut file, stop)?;
+        let pin = Self {
             modified: file.metadata().and_then(|m| m.modified()).map_err(|_| IO)?,
             file,
-            path: self.path.clone(),
+            path: path.to_path_buf(),
             canonical,
-            bytes: self.fingerprint.bytes,
+            bytes: fingerprint.bytes,
         };
         pin.check_path(stop)?;
+        Ok((pin, fingerprint))
+    }
+}
+
+impl Binding {
+    /// Acquire a read-only source lease and verify the saved identity.
+    #[cfg(windows)]
+    pub(crate) fn pin(&self, stop: &AtomicBool) -> Result<PinnedSource, String> {
+        let (pin, fingerprint) = PinnedSource::open(&self.path, stop)?;
+        if fingerprint != self.fingerprint {
+            return Err(CHANGED.into());
+        }
         Ok(pin)
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn attach_pinned(
+        song: SongIdentity,
+        path: PathBuf,
+        settings: Settings,
+        stop: &AtomicBool,
+    ) -> Result<(Self, PinnedSource), String> {
+        if song.id == 0 || settings.volume > 100 {
+            return Err(BAD.into());
+        }
+        let (pin, fingerprint) = PinnedSource::open(&path, stop)?;
+        let binding = Self {
+            song,
+            path,
+            fingerprint,
+            settings,
+        };
+        Ok((binding, pin))
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn reuse_pinned(
+        &self,
+        song: SongIdentity,
+        settings: Settings,
+        stop: &AtomicBool,
+    ) -> Result<(Self, PinnedSource), String> {
+        if song.id == 0 || settings.volume > 100 {
+            return Err(BAD.into());
+        }
+        let pin = self.pin(stop)?;
+        let binding = Self {
+            song,
+            path: self.path.clone(),
+            fingerprint: self.fingerprint,
+            settings,
+        };
+        Ok((binding, pin))
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn relocate_pinned(
+        mut self,
+        path: PathBuf,
+        stop: &AtomicBool,
+    ) -> Result<(Self, PinnedSource), String> {
+        let (pin, fingerprint) = PinnedSource::open(&path, stop)?;
+        if fingerprint != self.fingerprint {
+            return Err(CHANGED.into());
+        }
+        self.path = path;
+        Ok((self, pin))
     }
 
     /// Hash the chosen file on a cancellable worker. This validates identity,

@@ -157,6 +157,19 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
 }
 
 impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for ExactStream<D, F> {
+    fn cancel_pending(&mut self) {
+        self.failed = true;
+        self.decoder = None;
+    }
+
+    fn check_health(&self) -> Result<(), String> {
+        if self.failed {
+            Err("Вокальный декодер остановлен.".into())
+        } else {
+            Ok(())
+        }
+    }
+
     fn frames(&self) -> u64 {
         self.report.analysis().frames
     }
@@ -322,8 +335,13 @@ mod tests {
         assert_eq!(source.read_at(0, &mut out, &stop).unwrap(), 2);
         assert_eq!(out, [10, 20]);
         assert_eq!(opens.get(), 3);
-        drop(source);
+        assert!(source.check_health().is_ok());
+        source.cancel_pending();
         assert!(!active.get());
+        assert!(source.check_health().is_err());
+        assert!(source.read_at(0, &mut out, &stop).is_err());
+        assert_eq!(out, [0; 2]);
+        assert!(!stop.load(Ordering::Acquire));
     }
 
     #[test]
