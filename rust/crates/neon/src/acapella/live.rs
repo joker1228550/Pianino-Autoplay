@@ -12,6 +12,7 @@ use super::{
     live_input::{Command, Controls, Notes, voice_still_down},
     performance::{Monotonic, StartTiming},
     profile::{Mode, Profile},
+    receipt::{EndReason, Receipt},
     scheduler::TimingStats,
     session_plan::arm_windows,
 };
@@ -19,7 +20,9 @@ use crate::keys::Mapping;
 use pianino_assist::majestic::Review;
 use pianino_output::{StartGate, State};
 use std::{
+    cell::Cell,
     panic::{AssertUnwindSafe, catch_unwind},
+    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -40,7 +43,18 @@ fn guarded<T>(operation: impl FnOnce() -> Result<T, String>) -> Result<T, String
         .unwrap_or_else(|_| Err("Авария рабочего потока P09.".into()))
 }
 
+fn observe_unwind<T>(
+    reason: &Cell<EndReason>,
+    operation: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(operation)).unwrap_or_else(|_| {
+        reason.set(EndReason::WorkerPanic);
+        Err("Авария рабочего потока P09.".into())
+    })
+}
+
 pub struct Request {
+    pub diagnostic_root: PathBuf,
     pub expected: SongIdentity,
     pub binding: Binding,
     pub profile: Profile,
@@ -72,6 +86,8 @@ pub struct Snapshot {
     pub timing: Option<TimingStats>,
     pub start_timing: StartTiming,
     pub cleanup_confirmed: bool,
+    pub cleanup_failures: u32,
+    pub receipt_saved: Option<bool>,
     pub error: Option<String>,
 }
 
@@ -90,6 +106,8 @@ impl Default for Snapshot {
             timing: None,
             start_timing: StartTiming::default(),
             cleanup_confirmed: true, // No resources have been started.
+            cleanup_failures: 0,
+            receipt_saved: None,
             error: None,
         }
     }
@@ -106,6 +124,8 @@ impl Snapshot {
             || self.chord != previous.chord
             || self.start_timing != previous.start_timing
             || self.cleanup_confirmed != previous.cleanup_confirmed
+            || self.cleanup_failures != previous.cleanup_failures
+            || self.receipt_saved != previous.receipt_saved
             || self.error != previous.error
             || self.timing.map(|t| t.deadline_failed) != previous.timing.map(|t| t.deadline_failed)
     }
@@ -183,8 +203,37 @@ impl Job {
         let thread = thread::Builder::new()
             .name("p09-performance".into())
             .spawn(move || {
-                let result = guarded(|| run(request, session, &owner));
+                let reason = Cell::new(EndReason::PreparationFailure);
+                let root = request.diagnostic_root.clone();
+                let mode = request.profile.mode;
+                let monitor = request.profile.monitor.is_some();
+                let offset_ms = request.binding.settings.offset_ms;
+                let correction_ms = request.profile.correction_ms;
+                let result = observe_unwind(&reason, || run(request, session, &owner, &reason));
                 owner.complete_if_open(&result);
+                let mut snapshot = owner.read();
+                // Do not mark an error or unconfirmed cleanup as a completed
+                // performance, even if a final frame was reached.
+                let end = if result.is_err() && reason.get() == EndReason::Completed {
+                    EndReason::TransportFailure
+                } else {
+                    reason.get()
+                };
+                let receipt = Receipt {
+                    mode,
+                    monitor,
+                    offset_ms,
+                    correction_ms,
+                    reason: end,
+                    frame: snapshot.frame,
+                    duration: snapshot.duration,
+                    cleanup_confirmed: snapshot.cleanup_confirmed,
+                    cleanup_failures: snapshot.cleanup_failures,
+                    start: snapshot.start_timing,
+                    timing: snapshot.timing,
+                };
+                snapshot.receipt_saved = Some(receipt.save(&root).is_ok());
+                owner.publish(snapshot);
                 result
             })
             .map_err(|_| "Не удалось создать рабочий поток выступления.")?;
@@ -253,6 +302,7 @@ fn close_armed(
                 snapshot.phase = Phase::Running(Stage::CleanupFailed);
                 snapshot.audio = State::Failed;
                 snapshot.cleanup_confirmed = false;
+                snapshot.cleanup_failures = snapshot.cleanup_failures.saturating_add(1);
                 snapshot.error = Some(error);
                 control.publish(snapshot.clone());
                 retry();
@@ -261,9 +311,10 @@ fn close_armed(
     }
 }
 
-fn run(request: Request, session: u64, control: &Control) -> Result<(), String> {
+fn run(request: Request, session: u64, control: &Control, reason: &Cell<EndReason>) -> Result<(), String> {
     let target = WindowInput::selected(&request.target)?;
     if control.cancelled() {
+        reason.set(EndReason::Cancelled);
         return Ok(());
     }
     let mut armed = match arm_windows(
@@ -277,7 +328,10 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
         Arc::clone(&control.cancel),
     ) {
         Ok(armed) => armed,
-        Err(_) if control.cancelled() => return Ok(()),
+        Err(_) if control.cancelled() => {
+            reason.set(EndReason::Cancelled);
+            return Ok(());
+        }
         Err(error) => return Err(error),
     };
     let mut snapshot = Snapshot {
@@ -292,15 +346,19 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     let mut controls = Controls::default();
     let started_wait = Instant::now();
     // Arming does not accept a held Start key or automatically switch focus.
-    let wait = guarded(|| {
+    reason.set(EndReason::WaitFailure);
+    let wait = observe_unwind(reason, || {
         loop {
             if control.cancelled() {
+                reason.set(EndReason::Cancelled);
                 return Ok(false);
             }
             if !target.target_exists() {
+                reason.set(EndReason::TargetLost);
                 return Err("Выбранный игровой процесс завершён.".into());
             }
             if started_wait.elapsed() >= WAIT {
+                reason.set(EndReason::WaitTimeout);
                 return Err(format!(
                     "Время ожидания {} истекло. Подготовьте выступление снова.",
                     super::profile::key_label(commands.start)
@@ -309,7 +367,10 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
             armed.check_health()?;
             match controls.sample(&target, commands)? {
                 Some(Command::Start) => return Ok(true),
-                Some(Command::Stop) => return Ok(false),
+                Some(Command::Stop) => {
+                    reason.set(EndReason::StopKey);
+                    return Ok(false);
+                }
                 _ => {}
             }
             thread::sleep(POLL);
@@ -318,6 +379,9 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     match wait {
         Ok(true) if !control.cancelled() => {}
         other => {
+            if matches!(other, Ok(true)) {
+                reason.set(EndReason::Cancelled);
+            }
             return close_armed(
                 control,
                 snapshot,
@@ -328,6 +392,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
         }
     }
     // Bind only while foreground and after a new observed Start edge.
+    reason.set(EndReason::BindFailure);
     let mut performance =
         armed.bind_with_recovery(target.clone(), Monotonic::default(), |error, stop| {
             close_armed(control, snapshot.clone(), Err(error), stop, || {
@@ -342,8 +407,10 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     let mut published_at = Instant::now();
     let mut notes = Notes::new(request.mapping);
     let mut notes_ready = false;
-    let result = guarded(|| {
+    reason.set(EndReason::TransportFailure);
+    let result = observe_unwind(reason, || {
         if control.cancelled() {
+            reason.set(EndReason::Cancelled);
             return Ok(());
         }
         performance.start(request.authorized)?;
@@ -366,17 +433,30 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
                 published.clone_from(&snapshot);
                 published_at = Instant::now();
             }
-            if performance.cleanup_confirmed() || control.cancelled() {
+            if performance.cleanup_confirmed() {
+                if performance.stage() == Stage::Completed {
+                    reason.set(EndReason::Completed);
+                    return Ok(());
+                }
+                return Err("Выступление завершилось с ошибкой.".into());
+            }
+            if control.cancelled() {
+                reason.set(EndReason::Cancelled);
                 return Ok(());
             }
             if !target.target_current() {
+                reason.set(EndReason::TargetLost);
                 return Err("Выбранное окно потеряло фокус. Выступление остановлено.".into());
             }
             if performance.voice_held() && !voice_still_down(&target, voice)? {
+                reason.set(EndReason::VoiceLost);
                 return Err("Удержание голоса прервано. Сядьте за пианино заново.".into());
             }
             match controls.sample(&target, commands)? {
-                Some(Command::Stop) => return Ok(()),
+                Some(Command::Stop) => {
+                    reason.set(EndReason::StopKey);
+                    return Ok(());
+                }
                 Some(Command::Start) if performance.stage() == Stage::ManualReady => {
                     performance.manual_ready(session)?;
                 }
@@ -418,9 +498,11 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
             snapshot.start_timing = performance.start_timing();
             snapshot.error = Some(error);
             snapshot.cleanup_confirmed = false;
+            snapshot.cleanup_failures = snapshot.cleanup_failures.saturating_add(1);
             control.publish(snapshot.clone());
             thread::sleep(RETRY);
         } else if !performance.cleanup_confirmed() {
+            snapshot.cleanup_failures = snapshot.cleanup_failures.saturating_add(1);
             snapshot.error = Some("Очистка не подтверждена.".into());
             control.publish(snapshot.clone());
             thread::sleep(RETRY);

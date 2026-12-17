@@ -11,6 +11,7 @@ pub mod live_input;
 pub mod manual_sync;
 pub mod performance;
 pub mod profile;
+pub mod receipt;
 pub mod scheduler;
 pub mod session_plan;
 pub mod voice_key;

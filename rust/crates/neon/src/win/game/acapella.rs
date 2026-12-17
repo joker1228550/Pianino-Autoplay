@@ -136,6 +136,7 @@ pub struct Panel {
     pub offset_step: OffsetStep,
     pub correction_step: OffsetStep,
     song: SongIdentity,
+    diagnostic_root: PathBuf,
     profiles: Profiles,
     bindings: Bindings,
     saved_profile: Option<Profile>,
@@ -182,6 +183,7 @@ impl Panel {
             offset_step: OffsetStep::default(),
             correction_step: OffsetStep::Fine,
             song,
+            diagnostic_root: root,
             profiles,
             bindings,
             saved_profile,
@@ -357,6 +359,7 @@ impl Panel {
             return Ok(());
         }
         let job = live::Job::start(live::Request {
+            diagnostic_root: self.diagnostic_root.clone(),
             expected: self.song,
             binding,
             profile: self.profile.clone(),
@@ -451,6 +454,10 @@ impl Panel {
                         ),
                         Err(error) => self.notice(error, true),
                     }
+                }
+                if snapshot.receipt_saved == Some(false) {
+                    self.status.push_str(" · Отчёт P09 не сохранён.");
+                    self.error = true;
                 }
                 return true;
             }
