@@ -28,8 +28,23 @@ pub const SAVE_PROFILE: usize = 0x930;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
-    ATTACH, REMOVE, ENABLED, VOLUME_DOWN, VOLUME_UP, OFFSET_DOWN, OFFSET_UP, NORMALIZE,
-    MODE, VOCAL, MONITOR, REFRESH, VOICE, AUTO_E, SAVE_TRACK, SAVE_PROFILE, BACK,
+    ATTACH,
+    REMOVE,
+    ENABLED,
+    VOLUME_DOWN,
+    VOLUME_UP,
+    OFFSET_DOWN,
+    OFFSET_UP,
+    NORMALIZE,
+    MODE,
+    VOCAL,
+    MONITOR,
+    REFRESH,
+    VOICE,
+    AUTO_E,
+    SAVE_TRACK,
+    SAVE_PROFILE,
+    BACK,
 ];
 
 enum ResultItem {
@@ -70,8 +85,11 @@ impl Panel {
         title: String,
         ci: bool,
     ) -> Result<Self, &'static str> {
-        let (id, digest) = link.ok_or("Откройте композицию из «Моя музыка», чтобы связать её с вокалом.")?;
-        let root = music::directory(ci).ok_or("Папка музыки недоступна.")?.join("P09");
+        let (id, digest) =
+            link.ok_or("Откройте композицию из «Моя музыка», чтобы связать её с вокалом.")?;
+        let root = music::directory(ci)
+            .ok_or("Папка музыки недоступна.")?
+            .join("P09");
         let song = SongIdentity { id, digest };
         let profiles = Profiles::new(&root);
         let bindings = Bindings::new(&root);
@@ -81,7 +99,8 @@ impl Panel {
             title,
             profile: saved_profile.clone().unwrap_or_default(),
             binding: saved_binding.clone(),
-            status: "Выберите дорожку и сохраните настройки. Игровой запуск ещё не подключён.".into(),
+            status: "Выберите дорожку и сохраните настройки. Игровой запуск ещё не подключён."
+                .into(),
             error: false,
             focus: ATTACH,
             song,
@@ -108,7 +127,12 @@ impl Panel {
 
     pub fn endpoint_label(&self, id: Option<&str>, monitor: bool) -> String {
         let Some(id) = id else {
-            return if monitor { "Выключен" } else { "Не выбран" }.into();
+            return if monitor {
+                "Выключен"
+            } else {
+                "Не выбран"
+            }
+            .into();
         };
         self.outputs.iter().find(|(key, _)| key == id).map_or_else(
             || "Сохранённый выход · обновите список".into(),
@@ -134,13 +158,20 @@ impl Panel {
             .name("p09-settings".into())
             .spawn(move || task(&cancelled))
             .map_err(|_| "Не удалось запустить проверку P09.")?;
-        self.job = Some(Job { stop, thread: Some(thread) });
+        self.job = Some(Job {
+            stop,
+            thread: Some(thread),
+        });
         self.notice("Проверяем…", false);
         Ok(())
     }
 
     pub(super) fn poll(&mut self) -> bool {
-        if !self.job.as_ref().is_some_and(|job| job.thread.as_ref().is_some_and(JoinHandle::is_finished)) {
+        if !self
+            .job
+            .as_ref()
+            .is_some_and(|job| job.thread.as_ref().is_some_and(JoinHandle::is_finished))
+        {
             return false;
         }
         let job = self.job.take().expect("finished worker");
@@ -151,14 +182,20 @@ impl Panel {
     fn finish(&mut self, mut job: Job) {
         // Only called for a completed worker. No wait on file hashing.
         let thread = job.thread.take().expect("completed worker");
-        match thread.join().unwrap_or_else(|_| Err("Проверка прервалась.".into())) {
+        match thread
+            .join()
+            .unwrap_or_else(|_| Err("Проверка прервалась.".into()))
+        {
             Ok(ResultItem::Attachment(binding)) => {
                 self.binding = Some(binding);
                 self.notice("Дорожка проверена. Сохраните привязку.", false);
             }
             Ok(ResultItem::Outputs(outputs)) => {
                 self.outputs = outputs;
-                self.notice("Список обновлён. Выберите отдельный кабель и монитор.", false);
+                self.notice(
+                    "Список обновлён. Выберите отдельный кабель и монитор.",
+                    false,
+                );
             }
             Err(error) => self.notice(error, true),
         }
@@ -168,30 +205,59 @@ impl Panel {
         if self.outputs.is_empty() {
             return Err("Обновите список аудиоустройств.".into());
         }
-        let current = if monitor { &self.profile.monitor } else { &self.profile.vocal };
-        let other = if monitor { &self.profile.vocal } else { &self.profile.monitor };
-        let mut choices = vec![None];
-        choices.extend(self.outputs.iter().filter(|(id, _)| other.as_ref() != Some(id))
-            .map(|(id, _)| Some(id.clone())));
-        let index = choices.iter().position(|id| id == current);
-        let next = choices[index.map_or(0, |i| (i + 1) % choices.len())].clone();
-        let mut draft = self.profile.clone();
-        if monitor {
-            draft.monitor = next;
+        let current = if monitor {
+            &self.profile.monitor
         } else {
-            draft.vocal = next;
+            &self.profile.vocal
+        };
+        let other = if monitor {
+            &self.profile.vocal
+        } else {
+            &self.profile.monitor
+        };
+        let mut choices = vec![None];
+        choices.extend(
+            self.outputs
+                .iter()
+                .filter(|(id, _)| other.as_ref() != Some(id))
+                .map(|(id, _)| Some(id.clone())),
+        );
+        let index = choices.iter().position(|id| id == current);
+        let start = index.map_or(0, |i| (i + 1) % choices.len());
+        for i in 0..choices.len() {
+            let next = choices[(start + i) % choices.len()].clone();
+            if &next == current {
+                continue;
+            }
+            let mut draft = self.profile.clone();
+            if monitor {
+                draft.monitor = next;
+            } else {
+                draft.vocal = next;
+            }
+            if draft.validate(&[]).is_ok() {
+                self.profile = draft;
+                return Ok(());
+            }
         }
-        draft.validate(&[])?;
-        self.profile = draft;
-        Ok(())
+        Err("Нет другого допустимого аудиовыхода.".into())
     }
 
     fn cycle_voice(&mut self) -> Result<(), String> {
-        let keys = [0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57,
-            0xe047, 0xe049, 0xe04f, 0xe051, 0xe052];
-        let start = keys.iter().position(|&k| k == self.profile.config.voice.physical().0).unwrap_or(0);
+        let keys = [
+            0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049,
+            0xe04f, 0xe051, 0xe052,
+        ];
+        let start = keys
+            .iter()
+            .position(|&k| k == self.profile.config.voice.physical().0)
+            .unwrap_or(0);
         for i in 1..=keys.len() {
-            if self.profile.set_voice(PhysicalKey(keys[(start + i) % keys.len()]), &[]).is_ok() {
+            if self
+                .profile
+                .set_voice(PhysicalKey(keys[(start + i) % keys.len()]), &[])
+                .is_ok()
+            {
                 return Ok(());
             }
         }
@@ -199,17 +265,26 @@ impl Panel {
     }
 
     fn settings(&mut self) -> Result<&mut Settings, String> {
-        self.binding.as_mut().map(|b| &mut b.settings)
+        self.binding
+            .as_mut()
+            .map(|b| &mut b.settings)
             .ok_or_else(|| "Сначала выберите вокальную дорожку.".into())
     }
 
     fn action(&mut self, hwnd: Handle, ci: bool, command: usize) -> Result<(), String> {
         match command {
             ATTACH => {
-                let Some(path) = document::pick_vocal(hwnd, ci)? else { return Ok(()) };
+                let Some(path) = document::pick_vocal(hwnd, ci)? else {
+                    return Ok(());
+                };
                 let song = self.song;
-                let settings = self.binding.as_ref().map_or_else(Settings::default, |b| b.settings);
-                self.worker(move |stop| Binding::attach(song, path, settings, stop).map(ResultItem::Attachment))?;
+                let settings = self
+                    .binding
+                    .as_ref()
+                    .map_or_else(Settings::default, |b| b.settings);
+                self.worker(move |stop| {
+                    Binding::attach(song, path, settings, stop).map(ResultItem::Attachment)
+                })?;
             }
             REMOVE => self.binding = None,
             ENABLED => {
@@ -226,7 +301,9 @@ impl Panel {
             }
             OFFSET_DOWN | OFFSET_UP => {
                 let settings = self.settings()?;
-                settings.offset_ms = settings.offset_ms.saturating_add(if command == OFFSET_DOWN { -100 } else { 100 });
+                settings.offset_ms = settings
+                    .offset_ms
+                    .saturating_add(if command == OFFSET_DOWN { -100 } else { 100 });
             }
             NORMALIZE => {
                 let settings = self.settings()?;
@@ -239,7 +316,10 @@ impl Panel {
                 pianino_output::wasapi::Wasapi::active_endpoints().map(ResultItem::Outputs)
             })?,
             VOICE => self.cycle_voice()?,
-            AUTO_E => self.profile.config.automatic_interaction = !self.profile.config.automatic_interaction,
+            AUTO_E => {
+                self.profile.config.automatic_interaction =
+                    !self.profile.config.automatic_interaction
+            }
             SAVE_TRACK => {
                 match (&self.binding, &self.saved_binding) {
                     (Some(next), old) => self.bindings.save(next, old.as_ref())?,
@@ -250,9 +330,13 @@ impl Panel {
                 self.notice("Привязка сохранена. Исходные файлы не изменены.", false);
             }
             SAVE_PROFILE => {
-                self.profiles.save(&self.profile, self.saved_profile.as_ref())?;
+                self.profiles
+                    .save(&self.profile, self.saved_profile.as_ref())?;
                 self.saved_profile = Some(self.profile.clone());
-                self.notice("Профиль сохранён. Назначения обычного режима не изменены.", false);
+                self.notice(
+                    "Профиль сохранён. Назначения обычного режима не изменены.",
+                    false,
+                );
             }
             _ => return Ok(()),
         }

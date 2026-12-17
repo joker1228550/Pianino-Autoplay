@@ -452,13 +452,20 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         p.acapella_focus = next == 4;
         return Ok(());
     }
-    if p.confirm == 0 && p.draft.is_some() && (k == acapella::ENTRY || (k == 13 && p.acapella_focus)) {
+    if p.confirm == 0
+        && p.draft.is_some()
+        && (k == acapella::ENTRY || (k == 13 && p.acapella_focus))
+    {
         p.stop();
         p.acapella_focus = false;
         p.steps_focus = false;
         p.inspect_focus = false;
         p.tail_focus = false;
-        p.acapella = Some(acapella::Panel::open(app.music_link, app.title.clone(), app.ci)?);
+        p.acapella = Some(acapella::Panel::open(
+            app.music_link,
+            app.title.clone(),
+            app.ci,
+        )?);
         return Ok(());
     }
     p.acapella_focus = false;

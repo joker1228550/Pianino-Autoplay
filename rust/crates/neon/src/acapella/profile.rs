@@ -104,7 +104,9 @@ impl Profile {
             || !(1..=90).contains(&self.max_late_ms)
             || !valid_interaction(self.config.interaction)
             || occupied.contains(&self.config.interaction)
-            || occupied.iter().any(|&k| !self.config.voice.allows_action_key(k))
+            || occupied
+                .iter()
+                .any(|&k| !self.config.voice.allows_action_key(k))
         {
             return Err("Проверьте задержки, взаимодействие и активные сочетания.");
         }
@@ -125,14 +127,20 @@ impl Profile {
     pub fn route(&self) -> Result<Route, &'static str> {
         self.validate(&[])?;
         Route::new(
-            self.vocal.clone().ok_or("Выберите виртуальный аудиовыход.")?,
+            self.vocal
+                .clone()
+                .ok_or("Выберите виртуальный аудиовыход.")?,
             self.monitor.clone(),
         )
     }
 
     /// Keep existing command assignments unless they conflict. Do not
     /// silently replace a user's saved command when changing the voice.
-    pub fn set_voice(&mut self, key: PhysicalKey, occupied: &[PhysicalKey]) -> Result<(), &'static str> {
+    pub fn set_voice(
+        &mut self,
+        key: PhysicalKey,
+        occupied: &[PhysicalKey],
+    ) -> Result<(), &'static str> {
         let mut next = self.clone();
         next.config.voice = VoiceKey::validate(key, next.config.interaction, occupied)
             .map_err(|_| "Голосовая клавиша запрещена или конфликтует.")?;
@@ -281,19 +289,31 @@ impl Store {
 
     pub fn save(&self, next: &Profile, expected: Option<&Profile>) -> Result<(), &'static str> {
         let bytes = next.encode()?;
-        let parent = self.path.parent().filter(|_| self.path.is_absolute()).ok_or(IO)?;
+        let parent = self
+            .path
+            .parent()
+            .filter(|_| self.path.is_absolute())
+            .ok_or(IO)?;
         fs::create_dir_all(parent).map_err(|_| IO)?;
         let stage = self.path.with_extension("writing");
         let mut file = File::options()
             .write(true)
             .create_new(true)
             .open(&stage)
-            .map_err(|error| if error.kind() == std::io::ErrorKind::AlreadyExists { BUSY } else { IO })?;
+            .map_err(|error| {
+                if error.kind() == std::io::ErrorKind::AlreadyExists {
+                    BUSY
+                } else {
+                    IO
+                }
+            })?;
         let result = (|| {
             if self.load()?.as_ref() != expected {
                 return Err(CONFLICT);
             }
-            file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(|_| IO)
+            file.write_all(&bytes)
+                .and_then(|()| file.sync_all())
+                .map_err(|_| IO)
         })();
         drop(file);
         let result = result.and_then(|()| fs::rename(&stage, &self.path).map_err(|_| IO));
@@ -315,7 +335,10 @@ mod tests {
             let path = std::env::temp_dir().join(format!(
                 "pianino-p09-profile-{}-{}",
                 std::process::id(),
-                SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
             ));
             fs::create_dir(&path).unwrap();
             Self(path)
@@ -397,7 +420,10 @@ mod tests {
 
     #[test]
     fn route_and_delay_validation_fail_closed() {
-        let mut profile = Profile { monitor: Some("local".into()), ..Profile::default() };
+        let mut profile = Profile {
+            monitor: Some("local".into()),
+            ..Profile::default()
+        };
         assert!(profile.validate(&[]).is_err());
         profile.vocal = Some("local".into());
         assert!(profile.validate(&[]).is_err());

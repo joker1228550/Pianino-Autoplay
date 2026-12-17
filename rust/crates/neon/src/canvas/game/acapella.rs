@@ -35,7 +35,10 @@ impl Layout {
 
     pub(super) fn acapella_hit(&self, x: i32, y: i32) -> Option<usize> {
         let (x, y) = self.logical_point(x, y);
-        self.acapella_buttons().into_iter().find(|b| b.hit(x, y)).map(|b| b.0)
+        self.acapella_buttons()
+            .into_iter()
+            .find(|b| b.hit(x, y))
+            .map(|b| b.0)
     }
 }
 
@@ -48,10 +51,23 @@ impl Canvas<'_> {
         self.round(34, 104, col, 310, 12, 0x171932);
         self.round(50 + col, 104, col, 310, 12, 0x171932);
         self.label((46, 118, col - 24), "Вокальная дорожка", 13, 700, CYAN, 0);
-        self.label((62 + col, 118, col - 24), "Маршрут и исполнение", 13, 700, CYAN, 0);
+        self.label(
+            (62 + col, 118, col - 24),
+            "Маршрут и исполнение",
+            13,
+            700,
+            CYAN,
+            0,
+        );
         let settings = p.binding.as_ref().map(|b| b.settings);
-        let track = p.binding.as_ref().and_then(|b| b.path().file_name())
-            .map_or_else(|| "Выбрать аудиофайл".into(), |name| name.to_string_lossy().into_owned());
+        let track = p
+            .binding
+            .as_ref()
+            .and_then(|b| b.path().file_name())
+            .map_or_else(
+                || "Выбрать аудиофайл".into(),
+                |name| name.to_string_lossy().into_owned(),
+            );
         let vocal = p.endpoint_label(p.profile.vocal.as_deref(), false);
         let monitor = p.endpoint_label(p.profile.monitor.as_deref(), true);
         let voice = key_label(p.profile.config.voice.physical());
@@ -61,36 +77,107 @@ impl Canvas<'_> {
             key_label(p.profile.commands.pause),
             key_label(p.profile.commands.stop),
         );
-        self.label((104, 245, col - 140), &format!("Громкость  {}%", settings.map_or(100, |s| s.volume)), 15, 600, WHITE, 1);
-        self.label((104, 293, col - 140), &format!("Смещение  {:+} мс", settings.map_or(0, |s| s.offset_ms)), 15, 600, WHITE, 1);
+        self.label(
+            (104, 245, col - 140),
+            &format!("Громкость  {}%", settings.map_or(100, |s| s.volume)),
+            15,
+            600,
+            WHITE,
+            1,
+        );
+        self.label(
+            (104, 293, col - 140),
+            &format!("Смещение  {:+} мс", settings.map_or(0, |s| s.offset_ms)),
+            15,
+            600,
+            WHITE,
+            1,
+        );
         self.label((62 + col, 341, col - 24), &commands, 13, 600, MUTED, 0);
         for Button(key, x, y, bw, bh) in self.layout.acapella_buttons() {
             let label = match key {
                 p09::ATTACH => track.clone(),
                 p09::REMOVE => "Убрать".into(),
-                p09::ENABLED => if settings.is_some_and(|s| s.enabled) { "✓ Акапелла включена" } else { "Акапелла выключена" }.into(),
+                p09::ENABLED => if settings.is_some_and(|s| s.enabled) {
+                    "✓ Акапелла включена"
+                } else {
+                    "Акапелла выключена"
+                }
+                .into(),
                 p09::VOLUME_DOWN | p09::OFFSET_DOWN => "−".into(),
                 p09::VOLUME_UP | p09::OFFSET_UP => "+".into(),
-                p09::NORMALIZE => if settings.is_some_and(|s| s.normalize) { "✓ Нормализация" } else { "Нормализация выключена" }.into(),
+                p09::NORMALIZE => if settings.is_some_and(|s| s.normalize) {
+                    "✓ Нормализация"
+                } else {
+                    "Нормализация выключена"
+                }
+                .into(),
                 p09::MODE => p.profile.mode.label().into(),
                 p09::VOCAL => format!("Кабель: {vocal}"),
                 p09::MONITOR => format!("Монитор: {monitor}"),
                 p09::REFRESH => "Обновить".into(),
                 p09::VOICE => voice.clone(),
-                p09::AUTO_E => if p.profile.config.automatic_interaction { "✓ Авто E" } else { "Ручное E" }.into(),
-                p09::SAVE_TRACK => if p.track_changed() { "Сохранить привязку *" } else { "Сохранить привязку" }.into(),
-                p09::SAVE_PROFILE => if p.profile_changed() { "Сохранить профиль *" } else { "Сохранить профиль" }.into(),
+                p09::AUTO_E => if p.profile.config.automatic_interaction {
+                    "✓ Авто E"
+                } else {
+                    "Ручное E"
+                }
+                .into(),
+                p09::SAVE_TRACK => if p.track_changed() {
+                    "Сохранить привязку *"
+                } else {
+                    "Сохранить привязку"
+                }
+                .into(),
+                p09::SAVE_PROFILE => if p.profile_changed() {
+                    "Сохранить профиль *"
+                } else {
+                    "Сохранить профиль"
+                }
+                .into(),
                 p09::BACK => "Назад · Esc".into(),
                 _ => String::new(),
             };
             if key == p.focus {
                 self.round(x - 2, y - 2, bw + 4, bh + 4, 12, WHITE);
             }
-            self.cta(x, y, bw, bh, matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK));
-            self.action_label((x + 3, y + bh / 2, bw - 6), &label, if matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK) { BG } else { WHITE });
+            self.cta(
+                x,
+                y,
+                bw,
+                bh,
+                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK),
+            );
+            self.action_label(
+                (x + 3, y + bh / 2, bw - 6),
+                &label,
+                if matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK) {
+                    BG
+                } else {
+                    WHITE
+                },
+            );
         }
         let status_y = (h - 67).max(429);
-        self.label((34, status_y, w - 68), &p.status, 13, 600, if p.error { PINK } else { MUTED }, 0);
-        self.label((180, h - 36, w - 214), if p.busy() { "Проверка файлов и устройств" } else { "Игровой запуск не подключён · Esc отменяет несохранённые изменения" }, 13, 600, MUTED, 2);
+        self.label(
+            (34, status_y, w - 68),
+            &p.status,
+            13,
+            600,
+            if p.error { PINK } else { MUTED },
+            0,
+        );
+        self.label(
+            (180, h - 36, w - 214),
+            if p.busy() {
+                "Проверка файлов и устройств"
+            } else {
+                "Игровой запуск не подключён · Esc отменяет несохранённые изменения"
+            },
+            13,
+            600,
+            MUTED,
+            2,
+        );
     }
 }
