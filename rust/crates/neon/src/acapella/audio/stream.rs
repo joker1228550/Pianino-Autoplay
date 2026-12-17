@@ -322,8 +322,12 @@ mod tests {
         assert_eq!(source.read_at(2, &mut out, &stop).unwrap(), 3);
         assert_eq!(out, [30, 40, 50]);
         assert_eq!(opens.get(), 1);
-        let mut short =
-            ExactStream::from_verified_report(|_| Ok(mock(&samples[..4])), report, &stop).unwrap();
+        let mut short = ExactStream::from_verified_report(
+            |_: &AtomicBool| Ok(mock(&samples[..4])),
+            report,
+            &stop,
+        )
+        .unwrap();
         assert!(short.read_at(2, &mut out, &stop).is_err());
         assert_eq!(out, [0; 3]);
     }

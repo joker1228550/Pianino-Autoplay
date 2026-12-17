@@ -299,7 +299,10 @@ impl PreparedVocal {
 
     #[cfg(windows)]
     pub fn verified_report(&self) -> Result<VerifiedReport, String> {
-        let (binding, codec) = self.verified.as_ref().ok_or("Нет проверенной привязки PCM.")?;
+        let (binding, codec) = self
+            .verified
+            .as_ref()
+            .ok_or("Нет проверенной привязки PCM.")?;
         Ok(VerifiedReport {
             binding: binding.clone(),
             codec: *codec,
@@ -387,7 +390,9 @@ impl PreparedVocal {
         let mut result;
         let codec;
         if is_ext("ogg") {
-            let report = cached.filter(|r| r.codec == Codec::Vorbis).map(|r| &r.report);
+            let report = cached
+                .filter(|r| r.codec == Codec::Vorbis)
+                .map(|r| &r.report);
             let (reader, report) = super::ogg::open_pinned(pin, report, stop)?;
             result = Self::from_report(reader, report, normalize);
             codec = Codec::Vorbis;
@@ -725,6 +730,72 @@ mod tests {
             stop.store(false, Ordering::Release);
             assert_eq!(fs::read(path).unwrap(), bytes);
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "short local preparation A/B without WASAPI or game input"]
+    fn measured_verified_native_preview_reuse() {
+        use crate::acapella::{
+            binding::{Settings, SongIdentity},
+            test_fs::TestDir,
+        };
+        use std::{hint::black_box, time::Instant};
+
+        let root = TestDir::new("preview-reuse-ab");
+        let stop = AtomicBool::new(false);
+        let song = SongIdentity {
+            id: 1,
+            digest: [1; 32],
+        };
+        let bytes = include_bytes!("../../../../../fixtures/p09/stereo-22050.ogg");
+        let path = root.file("stereo.ogg", bytes);
+        let (binding, mut reader) =
+            PreparedVocal::attach(song, path, Settings::default(), &stop).unwrap();
+        let cached = reader.verified_report().unwrap();
+        let mut expected = [0; 137];
+        reader.read_at(0, &mut expected, &stop).unwrap();
+        drop(reader);
+
+        let mut full_ns = Vec::new();
+        let mut cached_ns = Vec::new();
+        for trial in 0..3 {
+            for reuse in if trial % 2 == 0 {
+                [false, true]
+            } else {
+                [true, false]
+            } {
+                let start = Instant::now();
+                for _ in 0..2 {
+                    let mut reader = PreparedVocal::open_for_preview(
+                        binding.clone(),
+                        if reuse { Some(&cached) } else { None },
+                        &stop,
+                    )
+                    .unwrap();
+                    assert_eq!(reader.report(), &cached.report);
+                    let mut block = [0; 137];
+                    assert_eq!(reader.read_at(0, &mut block, &stop).unwrap(), block.len());
+                    assert_eq!(block, expected);
+                    black_box(block);
+                }
+                let ns = start.elapsed().as_nanos();
+                println!(
+                    "P09_PREVIEW_REUSE_TRIAL trial={trial} reuse={reuse} elapsed_ns={ns} opens=2"
+                );
+                if reuse {
+                    cached_ns.push(ns);
+                } else {
+                    full_ns.push(ns);
+                }
+            }
+        }
+        full_ns.sort_unstable();
+        cached_ns.sort_unstable();
+        println!(
+            "P09_PREVIEW_REUSE_RESULT full_ns={} cached_ns={} trials=3 opens=2 pcm_exact=true scope=verified_prepare_first_block",
+            full_ns[1], cached_ns[1]
+        );
     }
 
     #[test]

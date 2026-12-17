@@ -68,6 +68,20 @@ struct Progress {
 }
 
 impl Progress {
+    fn publish_report(&mut self, report: VerifiedReport) {
+        let duration = report.analysis().frames;
+        if self.status.is_none() {
+            let at = self.initial.map_or(0, |(at, _)| at.min(duration));
+            self.initial = Some((at, duration));
+            self.pending = self.pending.map(|at| at.min(duration));
+        }
+        self.report = Some(report);
+    }
+
+    fn observe(&mut self) -> (Option<Status>, Option<VerifiedReport>) {
+        (self.status, self.report.take())
+    }
+
     fn position_and_duration(&self) -> Option<(u64, u64)> {
         let (at, duration) = self
             .status
@@ -148,12 +162,14 @@ impl Control {
         self.progress
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .report = Some(report);
+            .publish_report(report);
     }
 
     fn observe(&self) -> (Option<Status>, Option<VerifiedReport>) {
-        let mut progress = self.progress.lock().unwrap_or_else(|e| e.into_inner());
-        (progress.status, progress.report.take())
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .observe()
     }
 
     fn take_seek(&self) -> Option<u64> {
@@ -436,6 +452,39 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn verified_waveform_is_delivered_once_and_enables_seek_during_preparation() {
+        use pianino_neon::acapella::binding::{Settings, SongIdentity};
+
+        let stop = AtomicBool::new(false);
+        let path = PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/p09/synthetic.ogg"
+        ));
+        let (binding, reader) = PreparedVocal::attach(
+            SongIdentity {
+                id: 1,
+                digest: [1; 32],
+            },
+            path,
+            Settings::default(),
+            &stop,
+        )
+        .unwrap();
+        let report = reader.verified_report().unwrap();
+        let mut p = Progress::default();
+        assert!(p.position_and_duration().is_none());
+        p.publish_report(report);
+        assert_eq!(p.position_and_duration(), Some((0, 3528)));
+        p.seek_to(1234);
+        let (status, report) = p.observe();
+        assert!(status.is_none());
+        assert!(report.unwrap().matches(&binding));
+        assert!(p.observe().1.is_none());
+        assert_eq!(p.take_seek(), Some(1234));
+        assert_eq!(p.position_and_duration(), Some((1234, 3528)));
+    }
 
     #[test]
     fn seek_commands_do_not_lose_deltas_during_in_flight_reset() {
