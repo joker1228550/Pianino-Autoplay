@@ -770,7 +770,10 @@ mod tests {
         let error = route.paddings_at(start + DRAIN_TIMEOUT).unwrap_err();
         assert!(error.starts_with("Локальный монитор:"));
         route.reset().unwrap();
-        assert_eq!(route.paddings_at(start + DRAIN_TIMEOUT).unwrap(), (0, Some(0)));
+        assert_eq!(
+            route.paddings_at(start + DRAIN_TIMEOUT).unwrap(),
+            (0, Some(0))
+        );
     }
 
     #[test]
