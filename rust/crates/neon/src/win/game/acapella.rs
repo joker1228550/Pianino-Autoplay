@@ -111,7 +111,7 @@ pub enum Page {
 enum ResultItem {
     Attachment(Binding, Report),
     Analysis(Report),
-    Outputs(Vec<(String, String)>),
+    Outputs(Result<Vec<(String, String)>, String>),
 }
 
 struct Job {
@@ -140,7 +140,7 @@ pub struct Panel {
     bindings: Bindings,
     saved_profile: Option<Profile>,
     saved_binding: Option<Binding>,
-    outputs: Vec<(String, String)>,
+    outputs: Option<Vec<(String, String)>>,
     job: Option<Job>,
     preview: Option<preview::Job>,
     pub preview_status: Option<pianino_output::Status>,
@@ -186,7 +186,7 @@ impl Panel {
             bindings,
             saved_profile,
             saved_binding,
-            outputs: Vec::new(),
+            outputs: None,
             job: None,
             preview: None,
             preview_status: None,
@@ -388,10 +388,13 @@ impl Panel {
             }
             .into();
         };
-        self.outputs.iter().find(|(key, _)| key == id).map_or_else(
-            || "Сохранённый выход · обновите список".into(),
-            |(_, label)| label.clone(),
-        )
+        match &self.outputs {
+            None => "Сохранённый выход · обновите список".into(),
+            Some(outputs) => outputs
+                .iter()
+                .find(|(key, _)| key == id)
+                .map_or_else(|| "Сохранённый выход недоступен".into(), |(_, label)| label.clone()),
+        }
     }
 
     fn notice(&mut self, text: impl Into<String>, error: bool) {
@@ -539,21 +542,31 @@ impl Panel {
                 self.report = Some(report);
                 self.notice("Звуковая волна и длительность рассчитаны по PCM.", false);
             }
-            Ok(ResultItem::Outputs(outputs)) => {
-                self.outputs = outputs;
+            Ok(ResultItem::Outputs(Ok(outputs))) => {
+                let count = outputs.len();
+                let available = |id: &str| outputs.iter().any(|(key, _)| key == id);
+                let missing = self.profile.vocal.as_deref().is_some_and(|id| !available(id))
+                    || self.profile.monitor.as_deref().is_some_and(|id| !available(id));
+                self.outputs = Some(outputs);
                 self.notice(
-                    "Список обновлён. Выберите отдельный кабель и монитор.",
-                    false,
+                    if missing {
+                        format!("Выходов: {count}. Сохранённое устройство недоступно. Выбор сохранён.")
+                    } else {
+                        format!("Выходов: {count}. Проверьте основной выход и отдельный монитор.")
+                    },
+                    missing,
                 );
+            }
+            Ok(ResultItem::Outputs(Err(error))) => {
+                self.outputs = None;
+                self.notice(error, true);
             }
             Err(error) => self.notice(error, true),
         }
     }
 
     fn cycle_output(&mut self, monitor: bool) -> Result<(), String> {
-        if self.outputs.is_empty() {
-            return Err("Обновите список аудиоустройств.".into());
-        }
+        let outputs = self.outputs.as_ref().ok_or("Обновите список аудиоустройств.")?;
         let current = if monitor {
             &self.profile.monitor
         } else {
@@ -566,7 +579,7 @@ impl Panel {
         };
         let mut choices = vec![None];
         choices.extend(
-            self.outputs
+            outputs
                 .iter()
                 .filter(|(id, _)| other.as_ref() != Some(id))
                 .map(|(id, _)| Some(id.clone())),
@@ -767,9 +780,12 @@ impl Panel {
             MODE => self.profile.mode = self.profile.mode.next(),
             VOCAL => self.cycle_output(false)?,
             MONITOR => self.cycle_output(true)?,
-            REFRESH => self.worker(|_| {
-                pianino_output::wasapi::Wasapi::active_endpoints().map(ResultItem::Outputs)
-            })?,
+            REFRESH => {
+                // Discard the previous inventory immediately. Failed or
+                // pending enumeration must not present stale devices as active.
+                self.outputs = None;
+                self.worker(|_| Ok(ResultItem::Outputs(pianino_output::wasapi::Wasapi::active_endpoints())))?;
+            }
             VOICE => self.cycle_voice()?,
             INTERACTION => {
                 self.profile.cycle_interaction(&[])?;

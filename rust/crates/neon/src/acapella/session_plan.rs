@@ -258,9 +258,17 @@ pub fn arm_windows(
         return Err("Нет включённой привязки для текущей композиции.".into());
     }
     profile.validate(&[])?;
-    profile.route()?;
+    let route = profile.route()?;
     if review.report.speed != 100 || !gate.is_current(session) {
         return Err("Нужен исходный темп и актуальная сессия.".into());
+    }
+    // Refuse missing saved endpoints before hashing/decoding a long track.
+    // Plan::arm still opens the exact IDs after preparation; enumeration
+    // does not replace the final device health checks.
+    let active = pianino_output::wasapi::Wasapi::active_endpoint_ids()?;
+    route.check_active(&active)?;
+    if cancel.load(Ordering::Acquire) || !gate.is_current(session) {
+        return Err("Подготовка отменена.".into());
     }
     let captured = binding.clone();
     let reader = super::audio::prefetch::PrefetchedVocal::prepare(

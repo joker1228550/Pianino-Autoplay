@@ -143,7 +143,20 @@ impl Route {
 
     /// Check the exact IDs against a fresh active-endpoint snapshot.
     pub fn available(&self, active: &[String]) -> bool {
-        active.contains(&self.vocal) && self.monitor.as_ref().is_none_or(|id| active.contains(id))
+        self.check_active(active).is_ok()
+    }
+
+    /// Distinguish the missing route without exposing its endpoint ID.
+    /// A successful enumeration is only a preflight, not proof of sound.
+    pub fn check_active(&self, active: &[String]) -> Result<(), &'static str> {
+        let vocal = active.contains(&self.vocal);
+        let monitor = self.monitor.as_ref().is_none_or(|id| active.contains(id));
+        match (vocal, monitor) {
+            (true, true) => Ok(()),
+            (false, true) => Err("Основной выход недоступен."),
+            (true, false) => Err("Локальный монитор недоступен."),
+            (false, false) => Err("Основной выход и локальный монитор недоступны."),
+        }
     }
 
     #[cfg(windows)]
@@ -341,6 +354,11 @@ mod tests {
         assert!(route.available(&["headphones".into(), "cable".into()]));
         assert!(!route.available(&["headphones".into()]));
         assert!(!route.available(&["cable".into()]));
+        assert_eq!(route.check_active(&["headphones".into()]), Err("Основной выход недоступен."));
+        assert_eq!(route.check_active(&["cable".into()]), Err("Локальный монитор недоступен."));
+        assert_eq!(route.check_active(&[]), Err("Основной выход и локальный монитор недоступны."));
+        let primary = Route::new("cable".into(), None).unwrap();
+        assert_eq!(primary.check_active(&["cable".into()]), Ok(()));
     }
 
     fn fixture(samples: &[i16]) -> (TestDir, PathBuf, Vec<u8>) {
