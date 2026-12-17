@@ -4,16 +4,79 @@
 
 use super::{Timeline, VocalRead, render_vocal_at};
 use pianino_output::{DeviceClock, Engine, Sink, Source, StartGate, State, Status};
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
+use std::{
+    cell::Cell,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
 };
 
 const PREFILL: usize = 2048;
 // Provisional relative device-queue limit (20 ms at 44.1 kHz).
 // Fail closed on a diverging monitor rather than silently shift the piano.
 const MAX_MONITOR_SKEW: usize = 882;
+// A second endpoint can stall with less than 882 queued frames, while
+// the primary hardware clock continues. Bound that wait independently.
+const DRAIN_TIMEOUT: Duration = Duration::from_millis(250);
 const CANCELLED: &str = "Сессия вокала отменена.";
+
+#[derive(Default)]
+struct DrainWatch {
+    anchor: Cell<Option<(u64, Instant)>>,
+}
+
+impl DrainWatch {
+    fn clear(&self) {
+        self.anchor.set(None);
+    }
+
+    fn observe(
+        &self,
+        submitted: u64,
+        queued: usize,
+        running: bool,
+        now: Instant,
+    ) -> Result<(), String> {
+        let consumed = submitted
+            .checked_sub(queued as u64)
+            .ok_or("Очередь превышает число отправленных кадров.")?;
+        if !running || queued == 0 {
+            self.clear();
+            return Ok(());
+        }
+        if let Some((last, since)) = self.anchor.get() {
+            if consumed < last {
+                return Err("Обратное движение очереди PCM.".into());
+            }
+            if consumed == last {
+                if now.saturating_duration_since(since) >= DRAIN_TIMEOUT {
+                    return Err("Нет потребления PCM при непустой очереди.".into());
+                }
+                return Ok(());
+            }
+        }
+        self.anchor.set(Some((consumed, now)));
+        Ok(())
+    }
+}
+
+fn primary_result<T>(result: Result<T, String>) -> Result<T, String> {
+    result.map_err(|error| format!("Основной выход: {error}"))
+}
+
+fn monitor_result<T>(result: Result<T, String>) -> Result<T, String> {
+    result.map_err(|error| format!("Локальный монитор: {error}"))
+}
+
+fn both_results(primary: Result<(), String>, monitor: Result<(), String>) -> Result<(), String> {
+    match (primary_result(primary), monitor_result(monitor)) {
+        (Ok(()), Ok(())) => Ok(()),
+        (Err(error), Ok(())) | (Ok(()), Err(error)) => Err(error),
+        (Err(primary), Err(monitor)) => Err(format!("{primary}; {monitor}")),
+    }
+}
 
 /// Both endpoints receive exactly the same bounded PCM blocks. Use the
 /// maximum queued count and minimum capacity to avoid overrunning either.
@@ -22,11 +85,22 @@ const CANCELLED: &str = "Сессия вокала отменена.";
 struct RoutedSink<S: Sink> {
     vocal: S,
     monitor: Option<S>,
+    submitted: u64,
+    running: bool,
+    vocal_watch: DrainWatch,
+    monitor_watch: DrainWatch,
 }
 
 impl<S: Sink> RoutedSink<S> {
     fn new(vocal: S, monitor: Option<S>) -> Self {
-        Self { vocal, monitor }
+        Self {
+            vocal,
+            monitor,
+            submitted: 0,
+            running: false,
+            vocal_watch: DrainWatch::default(),
+            monitor_watch: DrainWatch::default(),
+        }
     }
 
     fn padding_for(sink: &S) -> Result<usize, String> {
@@ -38,12 +112,31 @@ impl<S: Sink> RoutedSink<S> {
     }
 
     fn paddings(&self) -> Result<(usize, Option<usize>), String> {
-        let vocal = Self::padding_for(&self.vocal)?;
-        let monitor = self.monitor.as_ref().map(Self::padding_for).transpose()?;
+        self.paddings_at(Instant::now())
+    }
+
+    fn paddings_at(&self, now: Instant) -> Result<(usize, Option<usize>), String> {
+        let vocal = primary_result(Self::padding_for(&self.vocal))?;
+        let monitor = monitor_result(self.monitor.as_ref().map(Self::padding_for).transpose())?;
         if monitor.is_some_and(|n| vocal.abs_diff(n) > MAX_MONITOR_SKEW) {
             return Err("Расхождение очередей вокала и локального монитора.".into());
         }
+        primary_result(
+            self.vocal_watch
+                .observe(self.submitted, vocal, self.running, now),
+        )?;
+        if let Some(queued) = monitor {
+            monitor_result(
+                self.monitor_watch
+                    .observe(self.submitted, queued, self.running, now),
+            )?;
+        }
         Ok((vocal, monitor))
+    }
+
+    fn clear_watches(&self) {
+        self.vocal_watch.clear();
+        self.monitor_watch.clear();
     }
 }
 
@@ -68,38 +161,51 @@ impl<S: Sink> Sink for RoutedSink<S> {
         if self.capacity().saturating_sub(self.padding()?) < pcm.len() {
             return Err("Недостаточно места в аудиобуфере вокала.".into());
         }
-        self.vocal.submit(pcm)?;
+        let next = self
+            .submitted
+            .checked_add(pcm.len() as u64)
+            .ok_or("Переполнение счётчика PCM.")?;
+        primary_result(self.vocal.submit(pcm))?;
         if let Some(monitor) = &mut self.monitor {
-            monitor.submit(pcm)?;
+            monitor_result(monitor.submit(pcm))?;
         }
         // If either write fails, Engine resets BOTH endpoints. Never retry
         // a partially accepted block or redirect it to another device.
+        self.submitted = next;
         Ok(())
     }
 
     fn start(&mut self) -> Result<(), String> {
-        self.vocal.start()?;
+        primary_result(self.vocal.start())?;
         if let Some(monitor) = &mut self.monitor {
-            monitor.start()?;
+            monitor_result(monitor.start())?;
         }
+        self.running = true;
+        self.clear_watches();
         Ok(())
     }
 
     fn pause(&mut self) -> Result<(), String> {
+        self.running = false;
+        self.clear_watches();
         let vocal = self.vocal.pause();
         let monitor = self.monitor.as_mut().map(Sink::pause).transpose();
-        vocal.and(monitor.map(|_| ()))
+        both_results(vocal, monitor.map(|_| ()))
     }
 
     fn reset(&mut self) -> Result<(), String> {
         // Always attempt both even if the first endpoint disconnected.
+        self.running = false;
+        self.clear_watches();
         let vocal = self.vocal.reset();
         let monitor = self.monitor.as_mut().map(Sink::reset).transpose();
-        vocal.and(monitor.map(|_| ()))
+        both_results(vocal, monitor.map(|_| ()))?;
+        self.submitted = 0;
+        Ok(())
     }
 
     fn clock(&self) -> Result<Option<DeviceClock>, String> {
-        self.vocal.clock()
+        primary_result(self.vocal.clock())
     }
 }
 
@@ -643,6 +749,74 @@ mod tests {
         assert_eq!(monitor.0.borrow().accepted, expected);
         assert_eq!(primary.0.borrow().queue, 0);
         assert_eq!(monitor.0.borrow().queue, 0);
+    }
+
+    #[test]
+    fn small_stalled_monitor_queue_times_out_even_below_skew_limit() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let mut route = RoutedSink::new(primary.clone(), Some(monitor.clone()));
+        route.submit(&[1; 256]).unwrap();
+        route.start().unwrap();
+        let start = Instant::now();
+        assert_eq!(route.paddings_at(start).unwrap(), (256, Some(256)));
+        primary.drain();
+        assert_eq!(
+            route
+                .paddings_at(start + DRAIN_TIMEOUT - Duration::from_millis(1))
+                .unwrap(),
+            (0, Some(256))
+        );
+        let error = route.paddings_at(start + DRAIN_TIMEOUT).unwrap_err();
+        assert!(error.starts_with("Локальный монитор:"));
+        route.reset().unwrap();
+        assert_eq!(route.paddings_at(start + DRAIN_TIMEOUT).unwrap(), (0, Some(0)));
+    }
+
+    #[test]
+    fn queue_watch_excludes_explicit_pause_and_accepts_real_progress() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let mut route = RoutedSink::new(primary.clone(), Some(monitor.clone()));
+        route.submit(&[1; 256]).unwrap();
+        route.start().unwrap();
+        let start = Instant::now();
+        route.paddings_at(start).unwrap();
+        primary.0.borrow_mut().queue = 128;
+        monitor.0.borrow_mut().queue = 128;
+        route.paddings_at(start + DRAIN_TIMEOUT).unwrap();
+        route.pause().unwrap();
+        route.paddings_at(start + Duration::from_secs(60)).unwrap();
+        route.start().unwrap();
+        let resumed = start + Duration::from_secs(61);
+        route.paddings_at(resumed).unwrap();
+        primary.drain();
+        monitor.drain();
+        assert_eq!(
+            route.paddings_at(resumed + DRAIN_TIMEOUT).unwrap(),
+            (0, Some(0))
+        );
+    }
+
+    #[test]
+    fn simultaneous_reset_failures_identify_both_routes_and_retry_cleans_them() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+        output.start().unwrap();
+        primary.0.borrow_mut().fail_reset = true;
+        monitor.0.borrow_mut().fail_reset = true;
+        let error = output.stop().unwrap_err();
+        assert!(error.contains("Основной выход: fixture reset failed"));
+        assert!(error.contains("Локальный монитор: fixture reset failed"));
+        assert_eq!(primary.0.borrow().resets, 1);
+        assert_eq!(monitor.0.borrow().resets, 1);
+        primary.0.borrow_mut().fail_reset = false;
+        monitor.0.borrow_mut().fail_reset = false;
+        output.stop().unwrap();
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert_eq!(monitor.0.borrow().queue, 0);
+        assert!(!output.start().unwrap());
     }
 
     #[test]
