@@ -3,7 +3,7 @@
 //! Preparing/arming opens no game input and submits no PCM.
 
 use super::{
-    audio::{Route, Timeline, VocalRead, output::VocalOutput},
+    audio::{MAX_PERFORMANCE_FRAMES, Route, Timeline, VocalRead, output::VocalOutput},
     binding::{Binding, SongIdentity},
     input::{InputBackend, Ledger},
     launch::{Config, TransportKeys},
@@ -88,7 +88,7 @@ impl Plan {
         // Reject a very large offset or malformed file rather than hold
         // an open microphone indefinitely. Same 24-hour limit as the
         // prepared physical event plan, including both track tails.
-        if timeline.duration() > 24 * 3600 * u64::from(pianino_preview::RATE) {
+        if timeline.duration() > MAX_PERFORMANCE_FRAMES {
             return Err("Общая длительность выступления превышает 24 часа.");
         }
         let mut shortcuts = occupied.to_vec();

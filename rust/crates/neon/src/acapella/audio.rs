@@ -20,6 +20,8 @@ pub mod prefetch;
 pub mod stream;
 
 const BLOCK: usize = 4096;
+/// Existing live-session duration limit, also enforced during preflight.
+pub(super) const MAX_PERFORMANCE_FRAMES: u64 = 24 * 3600 * RATE as u64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Timeline {

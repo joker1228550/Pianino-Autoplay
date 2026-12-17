@@ -2,7 +2,7 @@
 //! and the waveform. A fixed-resolution envelope never stores full PCM.
 //! Normalization is non-destructive, separate from playback volume.
 
-use super::{BLOCK, VocalRead, stream::Analysis};
+use super::{BLOCK, MAX_PERFORMANCE_FRAMES, VocalRead, stream::Analysis};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const MAX_BINS: usize = 512;
@@ -10,6 +10,7 @@ const CEILING: i16 = 29_490; // 90% of full-scale, about -0.9 dBFS
 const TARGET_RMS: f64 = 4096.0; // about -18 dBFS
 const MAX_BOOST: f64 = 4.0;
 const CANCELLED: &str = "Анализ вокала отменён.";
+const TOO_LONG: &str = "Длительность вокальной дорожки превышает 24 часа.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Peak {
@@ -116,45 +117,63 @@ impl Default for Accumulator {
 }
 
 impl Accumulator {
-    pub(super) fn push(&mut self, pcm: &[i16]) -> Result<(), String> {
-        self.report.analysis.frames = self
+    pub(super) fn push(&mut self, mut pcm: &[i16]) -> Result<(), String> {
+        let frames = self
             .report
             .analysis
             .frames
             .checked_add(pcm.len() as u64)
-            .ok_or("Переполнение длительности вокала.")?;
-        for &sample in pcm {
-            let magnitude = sample.unsigned_abs();
-            self.report.analysis.peak = self.report.analysis.peak.max(magnitude);
-            self.report.analysis.square_sum += u128::from(magnitude) * u128::from(magnitude);
-            let peak = Peak {
-                min: sample,
-                max: sample,
-            };
-            if self.report.bins.is_empty() || self.used == self.report.frames_per_bin {
-                if self.report.bins.len() == MAX_BINS {
-                    // All bins are full here. Merge adjacent pairs in
-                    // place and reuse their allocation. Every old extreme
-                    // remains represented in the coarser waveform.
-                    for i in 0..MAX_BINS / 2 {
-                        self.report.bins[i] =
-                            self.report.bins[i * 2].merge(self.report.bins[i * 2 + 1]);
-                    }
-                    self.report.bins.truncate(MAX_BINS / 2);
-                    self.report.frames_per_bin = self
-                        .report
-                        .frames_per_bin
-                        .checked_mul(2)
-                        .ok_or("Переполнение масштаба звуковой волны.")?;
+            .filter(|&n| n <= MAX_PERFORMANCE_FRAMES)
+            .ok_or(TOO_LONG)?;
+        // A bounded 24-hour PCM16 track has fewer than 2^32 frames;
+        // its sum of squares is below 2^62. Keep the hot inner loop in
+        // u64 and retain the public exact u128 result at the boundary.
+        let mut squares = 0u64;
+        while !pcm.is_empty() {
+            let fresh = self.report.bins.is_empty() || self.used == self.report.frames_per_bin;
+            if fresh && self.report.bins.len() == MAX_BINS {
+                // Only full bins are compacted; preserve the exact same
+                // power-of-two boundaries regardless of decoder block size.
+                for i in 0..MAX_BINS / 2 {
+                    self.report.bins[i] =
+                        self.report.bins[i * 2].merge(self.report.bins[i * 2 + 1]);
                 }
+                self.report.bins.truncate(MAX_BINS / 2);
+                self.report.frames_per_bin = self
+                    .report
+                    .frames_per_bin
+                    .checked_mul(2)
+                    .ok_or("Переполнение масштаба звуковой волны.")?;
+            }
+            let used = if fresh { 0 } else { self.used };
+            let room = self.report.frames_per_bin - used;
+            let count = room.min(pcm.len() as u64) as usize;
+            let (part, rest) = pcm.split_at(count);
+            let mut min = i16::MAX;
+            let mut max = i16::MIN;
+            for &sample in part {
+                min = min.min(sample);
+                max = max.max(sample);
+                let magnitude = u64::from(sample.unsigned_abs());
+                squares += magnitude * magnitude;
+            }
+            let peak = Peak { min, max };
+            self.report.analysis.peak = self
+                .report
+                .analysis
+                .peak
+                .max(min.unsigned_abs().max(max.unsigned_abs()));
+            if fresh {
                 self.report.bins.push(peak);
-                self.used = 1;
             } else {
                 let last = self.report.bins.last_mut().expect("non-empty waveform");
                 *last = last.merge(peak);
-                self.used += 1;
             }
+            self.used = used + count as u64;
+            pcm = rest;
         }
+        self.report.analysis.frames = frames;
+        self.report.analysis.square_sum += u128::from(squares);
         Ok(())
     }
 
@@ -184,6 +203,9 @@ pub fn analyze_vocal<R: VocalRead + ?Sized>(
     let mut acc = Accumulator::default();
     let mut at = 0;
     let frames = reader.frames();
+    if frames > MAX_PERFORMANCE_FRAMES {
+        return Err(TOO_LONG.into());
+    }
     while at < frames {
         check(stop)?;
         let n = (frames - at).min(BLOCK as u64) as usize;
@@ -332,6 +354,59 @@ mod tests {
             assert_eq!(actual.max, *expected.iter().max().unwrap());
         }
         assert_eq!(report.bins().len(), pcm.len().div_ceil(width));
+    }
+
+    #[test]
+    fn batched_analysis_is_exact_across_decoder_partition_boundaries() {
+        let pcm: Vec<i16> = (0..65_539)
+            .map(|i| (i as u16).wrapping_mul(40503) as i16)
+            .collect();
+        let mut reference = Accumulator::default();
+        for sample in pcm.chunks(1) {
+            reference.push(sample).unwrap();
+        }
+        let reference = reference.finish().unwrap();
+        let squares: u128 = pcm
+            .iter()
+            .map(|&s| u128::from(s.unsigned_abs()).pow(2))
+            .sum();
+        assert_eq!(reference.analysis().square_sum, squares);
+        for size in [7, 137, 512, BLOCK, 8193, pcm.len()] {
+            let mut acc = Accumulator::default();
+            for part in pcm.chunks(size) {
+                acc.push(part).unwrap();
+            }
+            assert_eq!(acc.finish().unwrap(), reference);
+        }
+    }
+
+    #[test]
+    fn over_limit_analysis_refuses_before_reading_or_mutating_report() {
+        struct Oversized;
+        impl VocalRead for Oversized {
+            fn frames(&self) -> u64 {
+                MAX_PERFORMANCE_FRAMES + 1
+            }
+
+            fn read_at(
+                &mut self,
+                _: u64,
+                _: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                panic!("oversized known-length source must not be read");
+            }
+        }
+        assert_eq!(
+            analyze_vocal(&mut Oversized, &AtomicBool::new(false)).unwrap_err(),
+            TOO_LONG
+        );
+        let mut acc = Accumulator::default();
+        // Exercise the exact guard without allocating a day of audio.
+        acc.report.analysis.frames = MAX_PERFORMANCE_FRAMES;
+        let before = acc.report.clone();
+        assert_eq!(acc.push(&[1]).unwrap_err(), TOO_LONG);
+        assert_eq!(acc.report, before);
     }
 
     #[test]
