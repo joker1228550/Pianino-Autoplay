@@ -206,7 +206,8 @@ impl Binding {
         };
 
         path_text(&self.path)?;
-        if !matches!(self.path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))) {
+        if !matches!(self.path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
+        {
             return Err("Выберите локальный вокальный файл на диске.".into());
         }
         if stop.load(Ordering::Acquire) {
@@ -700,7 +701,8 @@ mod tests {
         let path = fixture.file("original.wav", b"original PCM");
         let moved = fixture.0.join("moved.wav");
         let stop = AtomicBool::new(false);
-        let binding = Binding::attach(song(1, 1), path.clone(), Settings::default(), &stop).unwrap();
+        let binding =
+            Binding::attach(song(1, 1), path.clone(), Settings::default(), &stop).unwrap();
         let pin = binding.pin(&stop).unwrap();
         assert_eq!(fs::read(pin.path()).unwrap(), b"original PCM");
         assert!(File::options().write(true).open(&path).is_err());

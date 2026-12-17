@@ -56,7 +56,10 @@ fn pinned_native_mp3_preparation_and_backward_seek() {
     ));
     let stop = AtomicBool::new(false);
     let binding = Binding::attach(
-        SongIdentity { id: 1, digest: [1; 32] },
+        SongIdentity {
+            id: 1,
+            digest: [1; 32],
+        },
         path.to_path_buf(),
         Settings::default(),
         &stop,
@@ -64,7 +67,8 @@ fn pinned_native_mp3_preparation_and_backward_seek() {
     .unwrap();
     let mut reader = match PreparedVocal::open(binding, &stop) {
         Ok(reader) => reader,
-        Err(error) if error.contains("системная библиотека недоступна") => {
+        Err(error) if error.contains("системная библиотека недоступна") =>
+        {
             eprintln!("P09_PINNED_MP3=UNAVAILABLE {error}");
             return;
         }

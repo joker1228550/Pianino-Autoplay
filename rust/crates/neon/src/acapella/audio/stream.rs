@@ -70,8 +70,9 @@ pub fn analyze_report<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<
 /// Each new decoder opens the same verified source. This owns no device
 /// and must run on a worker, not in an audio callback or GUI thread.
 pub struct ExactStream<D, F> {
-    open: F,
+    // Drop the decoder before the opener's read lease.
     decoder: Option<D>,
+    open: F,
     report: Report,
     position: u64,
     failed: bool,

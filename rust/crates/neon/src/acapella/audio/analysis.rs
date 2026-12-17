@@ -227,7 +227,7 @@ pub struct PreparedVocal {
     report: Report,
     gain: Gain,
     #[cfg(windows)]
-    pin: Option<super::super::binding::PinnedSource>,
+    _pin: Option<super::super::binding::PinnedSource>,
 }
 
 impl PreparedVocal {
@@ -247,7 +247,7 @@ impl PreparedVocal {
             report,
             gain,
             #[cfg(windows)]
-            pin: None,
+            _pin: None,
         }
     }
 
@@ -277,7 +277,7 @@ impl PreparedVocal {
         {
             let mut result = Self::prepare(wav, normalize, stop)?;
             pin.check_path(stop)?;
-            result.pin = Some(pin);
+            result._pin = Some(pin);
             return Ok(result);
         }
         check(stop)?;
