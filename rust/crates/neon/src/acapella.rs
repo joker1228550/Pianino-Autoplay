@@ -3,5 +3,6 @@
 //! integrate them before the game mode can be enabled.
 pub mod audio;
 pub mod binding;
+pub mod input;
 pub mod launch;
 pub mod voice_key;
