@@ -124,7 +124,11 @@ impl<R: VocalRead> WarmVocal<R> {
         {
             return Err("Не удалось подготовить начало вокальной дорожки.".into());
         }
-        Ok(Self { reader, prefill, prefill_len })
+        Ok(Self {
+            reader,
+            prefill,
+            prefill_len,
+        })
     }
 }
 
@@ -139,13 +143,18 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
             return Err(CANCELLED.into());
         }
         let count = (self.frames() - start).min(dst.len() as u64) as usize;
-        let cached = (self.prefill_len as u64).saturating_sub(start).min(count as u64) as usize;
+        let cached = (self.prefill_len as u64)
+            .saturating_sub(start)
+            .min(count as u64) as usize;
         if cached != 0 {
             let at = start as usize;
             dst[..cached].copy_from_slice(&self.prefill[at..at + cached]);
         }
         if cached < count {
-            match self.reader.read_at(start + cached as u64, &mut dst[cached..count], stop) {
+            match self
+                .reader
+                .read_at(start + cached as u64, &mut dst[cached..count], stop)
+            {
                 Ok(n) if n == count - cached => {}
                 Ok(_) => {
                     dst.fill(0);
@@ -178,11 +187,22 @@ impl<R: VocalRead> VocalSource<R> {
             return Err("Дорожка не соответствует подготовленной шкале.".into());
         }
         let reader = WarmVocal::prepare(reader, &cancel)?;
-        Ok(Self { reader, timeline, position: 0, cancel })
+        Ok(Self {
+            reader,
+            timeline,
+            position: 0,
+            cancel,
+        })
     }
 
     fn render(&mut self, dst: &mut [i16]) -> Result<usize, String> {
-        let n = render_vocal_at(&mut self.reader, self.timeline, self.position, dst, &self.cancel)?;
+        let n = render_vocal_at(
+            &mut self.reader,
+            self.timeline,
+            self.position,
+            dst,
+            &self.cancel,
+        )?;
         self.position += n as u64;
         Ok(n)
     }
@@ -545,7 +565,13 @@ mod tests {
             flag: Arc::clone(&cancel),
         };
         let failed = VocalOutput::prepare(
-            reader, timeline, sink.clone(), None, Arc::clone(&gate), session, Arc::clone(&cancel),
+            reader,
+            timeline,
+            sink.clone(),
+            None,
+            Arc::clone(&gate),
+            session,
+            Arc::clone(&cancel),
         );
         assert!(failed.is_err());
         assert!(sink.0.borrow().accepted.is_empty());

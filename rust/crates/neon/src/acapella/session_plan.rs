@@ -16,7 +16,10 @@ use super::{
 use crate::keys::Mapping;
 use pianino_assist::majestic::{Layout, Review};
 use pianino_output::{Sink, StartGate};
-use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 
 enum Execution {
     Automatic(Box<Driver>),
@@ -60,14 +63,17 @@ impl Plan {
         let offset = binding.settings.offset_ms;
         let (timeline, execution) = match profile.mode {
             Mode::Automatic => {
-                let plan = KeyPlan::prepare(
-                    review, &layout, vocal_frames, offset, profile.correction_ms,
-                )?;
+                let plan =
+                    KeyPlan::prepare(review, &layout, vocal_frames, offset, profile.correction_ms)?;
                 let timeline = plan.timeline();
-                (timeline, Execution::Automatic(Box::new(plan.driver(profile.max_late_ms)?)))
+                (
+                    timeline,
+                    Execution::Automatic(Box::new(plan.driver(profile.max_late_ms)?)),
+                )
             }
             Mode::Continuous | Mode::Chords => {
-                let corrected = offset.checked_sub(profile.correction_ms)
+                let corrected = offset
+                    .checked_sub(profile.correction_ms)
                     .ok_or("Слишком большое смещение вокала.")?;
                 let timeline = Timeline::from_midi(&review.song, vocal_frames, corrected)?;
                 let manual = ManualPlan::prepare(&review.song, mapping, timeline)?;
@@ -86,7 +92,11 @@ impl Plan {
             return Err("Общая длительность выступления превышает 24 часа.");
         }
         let mut shortcuts = occupied.to_vec();
-        shortcuts.extend([profile.commands.start, profile.commands.pause, profile.commands.stop]);
+        shortcuts.extend([
+            profile.commands.start,
+            profile.commands.pause,
+            profile.commands.stop,
+        ]);
         Ok(Self {
             config: profile.config,
             commands: profile.commands,
@@ -135,9 +145,8 @@ impl Plan {
             return Err("Подготовка отменена.".into());
         }
         let monitor = self.route.monitor().map(&mut open).transpose()?;
-        let mut output = VocalOutput::prepare(
-            reader, self.timeline, cable, monitor, gate, session, cancel,
-        )?;
+        let mut output =
+            VocalOutput::prepare(reader, self.timeline, cable, monitor, gate, session, cancel)?;
         output.set_volume(self.volume)?;
         Ok(Armed { plan: self, output })
     }
@@ -202,10 +211,8 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
 }
 
 #[cfg(windows)]
-pub type WindowsArmed = Armed<
-    super::audio::analysis::PreparedVocal,
-    pianino_output::wasapi::Wasapi,
->;
+pub type WindowsArmed =
+    Armed<super::audio::analysis::PreparedVocal, pianino_output::wasapi::Wasapi>;
 
 #[cfg(windows)]
 #[allow(clippy::too_many_arguments)]
@@ -229,17 +236,34 @@ pub fn arm_windows(
         return Err("Нужен исходный темп и актуальная сессия.".into());
     }
     let reader = super::audio::analysis::PreparedVocal::open(binding.clone(), &cancel)?;
-    let plan = Plan::prepare(expected, &binding, profile, review, mapping, reader.frames(), &[])?;
-    plan.arm(reader, gate, session, cancel, pianino_output::wasapi::Wasapi::open_endpoint)
+    let plan = Plan::prepare(
+        expected,
+        &binding,
+        profile,
+        review,
+        mapping,
+        reader.frames(),
+        &[],
+    )?;
+    plan.arm(
+        reader,
+        gate,
+        session,
+        cancel,
+        pianino_output::wasapi::Wasapi::open_endpoint,
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::acapella::{input::Edge, test_fs::TestDir, binding::Settings, launch::Stage};
+    use crate::acapella::{binding::Settings, input::Edge, launch::Stage, test_fs::TestDir};
     use pianino_assist::majestic::{self, Tempo};
     use pianino_midi::Project;
-    use std::{cell::{Cell, RefCell}, rc::Rc};
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
 
     // A single legal note at 100% tempo, independent of a recorded song.
     const MIDI: &[u8] = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\x80MTrk\x00\x00\x00\x0d\x00\x90\x3c\x40\x83\x00\x80\x3c\x00\x00\xff\x2f\x00";
@@ -255,25 +279,54 @@ mod tests {
         fn new() -> Self {
             let dir = TestDir::new("plan");
             let file = dir.file("vocal.wav", b"identity only");
-            let song = SongIdentity { id: 1, digest: [7; 32] };
+            let song = SongIdentity {
+                id: 1,
+                digest: [7; 32],
+            };
             let binding = Binding::attach(
-                song, file, Settings { enabled: true, ..Settings::default() },
+                song,
+                file,
+                Settings {
+                    enabled: true,
+                    ..Settings::default()
+                },
                 &AtomicBool::new(false),
-            ).unwrap();
+            )
+            .unwrap();
             let project = Project::open(MIDI).unwrap();
-            let review = majestic::prepare(&project, &Mapping::Virtual.preparation(), Tempo::Keep).unwrap();
-            let profile = Profile { vocal: Some("cable".into()), monitor: Some("monitor".into()), ..Profile::default() };
-            Self { _dir: dir, binding, profile, review }
+            let review =
+                majestic::prepare(&project, &Mapping::Virtual.preparation(), Tempo::Keep).unwrap();
+            let profile = Profile {
+                vocal: Some("cable".into()),
+                monitor: Some("monitor".into()),
+                ..Profile::default()
+            };
+            Self {
+                _dir: dir,
+                binding,
+                profile,
+                review,
+            }
         }
 
         fn plan(&self) -> Result<Plan, &'static str> {
-            Plan::prepare(self.binding.song(), &self.binding, &self.profile, &self.review, Mapping::Virtual, 44_100, &[])
+            Plan::prepare(
+                self.binding.song(),
+                &self.binding,
+                &self.profile,
+                &self.review,
+                Mapping::Virtual,
+                44_100,
+                &[],
+            )
         }
     }
 
     struct Reader;
     impl VocalRead for Reader {
-        fn frames(&self) -> u64 { 44_100 }
+        fn frames(&self) -> u64 {
+            44_100
+        }
         fn read_at(&mut self, _: u64, dst: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
             dst.fill(123);
             Ok(dst.len())
@@ -283,22 +336,37 @@ mod tests {
     #[derive(Clone, Default)]
     struct Device(Rc<Cell<usize>>);
     impl Sink for Device {
-        fn capacity(&self) -> usize { 256 }
-        fn padding(&self) -> Result<usize, String> { Ok(self.0.get()) }
+        fn capacity(&self) -> usize {
+            256
+        }
+        fn padding(&self) -> Result<usize, String> {
+            Ok(self.0.get())
+        }
         fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
             self.0.set(self.0.get() + pcm.len());
             Ok(())
         }
-        fn start(&mut self) -> Result<(), String> { Ok(()) }
-        fn pause(&mut self) -> Result<(), String> { Ok(()) }
-        fn reset(&mut self) -> Result<(), String> { self.0.set(0); Ok(()) }
+        fn start(&mut self) -> Result<(), String> {
+            Ok(())
+        }
+        fn pause(&mut self) -> Result<(), String> {
+            Ok(())
+        }
+        fn reset(&mut self) -> Result<(), String> {
+            self.0.set(0);
+            Ok(())
+        }
     }
 
     #[derive(Clone, Default)]
     struct Backend(Rc<RefCell<Vec<(PhysicalKey, Edge)>>>);
     impl InputBackend for Backend {
-        fn target_current(&self) -> bool { true }
-        fn already_down(&self, _: PhysicalKey) -> Result<bool, String> { Ok(false) }
+        fn target_current(&self) -> bool {
+            true
+        }
+        fn already_down(&self, _: PhysicalKey) -> Result<bool, String> {
+            Ok(false)
+        }
         fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
             self.0.borrow_mut().push((key, edge));
             Ok(())
@@ -306,7 +374,9 @@ mod tests {
     }
     struct Time;
     impl Clock for Time {
-        fn now_ms(&self) -> u64 { 0 }
+        fn now_ms(&self) -> u64 {
+            0
+        }
     }
 
     #[test]
@@ -321,14 +391,16 @@ mod tests {
             let cable = Device::default();
             let monitor = Device::default();
             let mut opened = Vec::new();
-            let mut armed = plan.arm(Reader, gate, session, cancel, |id| {
-                opened.push(id.to_owned());
-                match id {
-                    "cable" => Ok(cable.clone()),
-                    "monitor" => Ok(monitor.clone()),
-                    _ => panic!("fallback"),
-                }
-            }).unwrap();
+            let mut armed = plan
+                .arm(Reader, gate, session, cancel, |id| {
+                    opened.push(id.to_owned());
+                    match id {
+                        "cable" => Ok(cable.clone()),
+                        "monitor" => Ok(monitor.clone()),
+                        _ => panic!("fallback"),
+                    }
+                })
+                .unwrap();
             assert_eq!(opened, ["cable", "monitor"]);
             armed.check_health().unwrap();
             assert_eq!(armed.commands().stop, PhysicalKey(0x40));
@@ -344,22 +416,50 @@ mod tests {
             assert_eq!(*backend.0.borrow(), [(PhysicalKey(0x38), Edge::Down)]);
             performance.stop(session).unwrap();
             assert!(performance.cleanup_confirmed());
-            assert_eq!(backend.0.borrow().last(), Some(&(PhysicalKey(0x38), Edge::Up)));
+            assert_eq!(
+                backend.0.borrow().last(),
+                Some(&(PhysicalKey(0x38), Edge::Up))
+            );
         }
     }
 
     #[test]
     fn stale_identity_disabled_track_changed_tempo_and_shortcut_conflict_are_rejected() {
         let mut fixture = Fixture::new();
-        let wrong = SongIdentity { id: 2, digest: [7; 32] };
-        assert!(Plan::prepare(wrong, &fixture.binding, &fixture.profile, &fixture.review, Mapping::Virtual, 44_100, &[]).is_err());
+        let wrong = SongIdentity {
+            id: 2,
+            digest: [7; 32],
+        };
+        assert!(
+            Plan::prepare(
+                wrong,
+                &fixture.binding,
+                &fixture.profile,
+                &fixture.review,
+                Mapping::Virtual,
+                44_100,
+                &[]
+            )
+            .is_err()
+        );
         fixture.binding.settings.enabled = false;
         assert!(fixture.plan().is_err());
         fixture.binding.settings.enabled = true;
         fixture.review.report.speed = 80;
         assert!(fixture.plan().is_err());
         fixture.review.report.speed = 100;
-        assert!(Plan::prepare(fixture.binding.song(), &fixture.binding, &fixture.profile, &fixture.review, Mapping::Virtual, 44_100, &[PhysicalKey(0x40)]).is_err());
+        assert!(
+            Plan::prepare(
+                fixture.binding.song(),
+                &fixture.binding,
+                &fixture.profile,
+                &fixture.review,
+                Mapping::Virtual,
+                44_100,
+                &[PhysicalKey(0x40)]
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -370,7 +470,10 @@ mod tests {
         let session = gate.request();
         gate.cancel();
         let result = plan.arm::<Reader, Device>(
-            Reader, gate, session, Arc::new(AtomicBool::new(false)),
+            Reader,
+            gate,
+            session,
+            Arc::new(AtomicBool::new(false)),
             |_| panic!("cancelled device open"),
         );
         assert!(result.is_err());
