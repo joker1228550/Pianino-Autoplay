@@ -1,10 +1,12 @@
-//! Configuration-only view. Hash and enumerate on a bounded worker;
-//! the game transport is not started from this view yet.
+//! P09 configuration, isolated audition and explicitly armed performance.
+//! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{PreparedVocal, Report},
     binding::{Binding, Settings, SongIdentity, Store as Bindings},
+    input::windows::{Selection, selectable_windows},
+    live::{self, Snapshot},
     profile::{Profile, Store as Profiles},
     voice_key::PhysicalKey,
 };
@@ -32,6 +34,10 @@ pub const PREVIEW: usize = 0x932;
 pub const PREVIEW_STOP: usize = 0x933;
 pub const SEEK_BACK: usize = 0x934;
 pub const SEEK_FORWARD: usize = 0x935;
+pub const SHOW_LIVE: usize = 0x936;
+pub const TARGET: usize = 0x937;
+pub const ARM: usize = 0x938;
+pub const LIVE_STOP: usize = 0x939;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -56,8 +62,10 @@ const FOCUS: &[usize] = &[
     PREVIEW_STOP,
     SEEK_BACK,
     SEEK_FORWARD,
+    SHOW_LIVE,
     BACK,
 ];
+const LIVE_FOCUS: &[usize] = &[TARGET, ARM, LIVE_STOP, BACK];
 
 enum ResultItem {
     Attachment(Binding, Report),
@@ -93,6 +101,13 @@ pub struct Panel {
     job: Option<Job>,
     preview: Option<preview::Job>,
     pub preview_status: Option<pianino_output::Status>,
+    pub live_page: bool,
+    pub live_status: Option<Snapshot>,
+    target: Option<Selection>,
+    review: Arc<pianino_assist::majestic::Review>,
+    mapping: keys::Mapping,
+    live_job: Option<live::Job>,
+    uncertain_cleanup: bool,
 }
 
 impl Panel {
@@ -100,6 +115,8 @@ impl Panel {
         link: Option<(crate::library::Id, [u8; 32])>,
         title: String,
         ci: bool,
+        review: Arc<pianino_assist::majestic::Review>,
+        mapping: keys::Mapping,
     ) -> Result<Self, &'static str> {
         let (id, digest) =
             link.ok_or("Откройте композицию из «Моя музыка», чтобы связать её с вокалом.")?;
@@ -116,8 +133,7 @@ impl Panel {
             profile: saved_profile.clone().unwrap_or_default(),
             binding: saved_binding.clone(),
             report: None,
-            status: "Выберите дорожку и сохраните настройки. Игровой запуск ещё не подключён."
-                .into(),
+            status: "Выберите дорожку, сохраните настройки и откройте «Выступление».".into(),
             error: false,
             focus: ATTACH,
             song,
@@ -129,11 +145,18 @@ impl Panel {
             job: None,
             preview: None,
             preview_status: None,
+            live_page: false,
+            live_status: None,
+            target: None,
+            review,
+            mapping,
+            live_job: None,
+            uncertain_cleanup: false,
         })
     }
 
     pub fn busy(&self) -> bool {
-        self.job.is_some() || self.preview.is_some()
+        self.job.is_some() || self.preview.is_some() || self.live_job.is_some()
     }
 
     pub fn preview_active(&self) -> bool {
@@ -148,6 +171,92 @@ impl Panel {
         if let Some(job) = &self.preview {
             job.stop();
         }
+    }
+
+    pub fn live_active(&self) -> bool {
+        self.live_job.is_some()
+    }
+
+    pub fn live_stopping(&self) -> bool {
+        self.live_job.as_ref().is_some_and(live::Job::stopping)
+    }
+
+    pub fn target_label(&self) -> String {
+        self.target.as_ref().map_or_else(|| "Выбрать игровое окно".into(), Selection::label)
+    }
+
+    pub(super) fn guard_close(&mut self) -> bool {
+        if let Some(job) = &self.live_job {
+            job.stop();
+            self.notice("Остановка выступления · ожидаем освобождения клавиш и звука.", false);
+            return true;
+        }
+        if let Some(job) = &self.preview {
+            job.stop();
+            self.notice("Останавливаем локальное прослушивание…", false);
+            return true;
+        }
+        false
+    }
+
+    fn select_target(&mut self, ci: bool) -> Result<(), String> {
+        if ci {
+            return Err("Реальные окна не выбираются в автоматическом тесте.".into());
+        }
+        let rows = selectable_windows()?;
+        if rows.is_empty() {
+            self.target = None;
+            return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
+        }
+        let index = self.target.as_ref()
+            .and_then(|old| rows.iter().position(|row| row.same_window(old)))
+            .map_or(0, |i| (i + 1) % rows.len());
+        self.target = Some(rows[index].clone());
+        self.notice(format!("Выбрано окно {} из {}. Проверьте название и PID.", index + 1, rows.len()), false);
+        Ok(())
+    }
+
+    fn arm(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        if ci || self.uncertain_cleanup {
+            return Err("Игровой старт заблокирован: тестовый режим или неподтверждённая очистка.".into());
+        }
+        if self.track_changed() || self.profile_changed() {
+            return Err("Сначала сохраните привязку и профиль.".into());
+        }
+        let target = self.target.clone().ok_or("Сначала выберите игровое окно.")?;
+        let binding = self.binding.clone().filter(|b| b.settings.enabled)
+            .ok_or("Включите сохранённую акапеллу для этой композиции.")?;
+        self.profile.validate(&[])?;
+        self.profile.route()?;
+        if self.review.report.speed != 100 {
+            return Err("Исполнение с вокалом требует исходного темпа 100%.".into());
+        }
+        let prompt = format!(
+            "Выбранное окно: {}\n\nПроверьте голосовую клавишу и виртуальный микрофон в игре. Подтвердите, что правила вашего сервера разрешают выбранный способ исполнения.\n\nПосле подготовки перейдите в это окно и нажмите {}. Голос будет удержан до посадки и конца исполнения. Разрешить только этот сеанс?",
+            target.label(),
+            pianino_neon::acapella::profile::key_label(self.profile.commands.start),
+        );
+        // SAFETY: explicit user confirmation; default is No. No focus
+        // switching or input takes place inside the dialog.
+        let approved = unsafe {
+            MessageBoxW(hwnd, wide(&prompt).as_ptr(), wide("P09 · Выступление").as_ptr(), 0x124)
+        } == 6;
+        if !approved {
+            return Ok(());
+        }
+        let job = live::Job::start(live::Request {
+            expected: self.song,
+            binding,
+            profile: self.profile.clone(),
+            review: Arc::clone(&self.review),
+            mapping: self.mapping,
+            target,
+            authorized: approved,
+        })?;
+        self.live_status = Some(job.snapshot());
+        self.live_job = Some(job);
+        self.notice("Подготавливаем MIDI, вокал и выбранные устройства…", false);
+        Ok(())
     }
 
     pub fn track_changed(&self) -> bool {
@@ -200,6 +309,41 @@ impl Panel {
     }
 
     pub(super) fn poll(&mut self) -> bool {
+        if let Some(job) = &self.live_job {
+            let snapshot = job.snapshot();
+            let changed = self.live_status.as_ref() != Some(&snapshot);
+            self.live_status = Some(snapshot.clone());
+            if job.finished() {
+                let job = self.live_job.take().expect("finished performance");
+                let result = job.finish();
+                if !snapshot.cleanup_confirmed {
+                    self.uncertain_cleanup = true;
+                    self.notice("Очистка не подтверждена. Новое выступление заблокировано. Проверьте клавиши и перезапустите приложение.", true);
+                } else {
+                    match result {
+                        Ok(()) => self.notice(if snapshot.midi_done && snapshot.frame == snapshot.duration && snapshot.duration != 0 {
+                            "Выступление завершено. Клавиши и звук освобождены."
+                        } else {
+                            "Сеанс остановлен."
+                        }, false),
+                        Err(error) => self.notice(error, true),
+                    }
+                }
+                return true;
+            }
+            if changed {
+                let message = match snapshot.phase {
+                    live::Phase::Preparing => "Подготовка файлов и устройств.",
+                    live::Phase::AwaitingStart => "Готово. Перейдите в выбранное окно и нажмите клавишу старта.",
+                    live::Phase::Running(pianino_neon::acapella::launch::Stage::ManualReady) => "Голос удерживается. Сядьте за пианино и нажмите клавишу старта повторно.",
+                    live::Phase::Running(pianino_neon::acapella::launch::Stage::CleanupFailed) => "Очистка не подтверждена · повторяем Stop.",
+                    live::Phase::Running(_) => "Выступление · состояние и позиция ниже.",
+                    live::Phase::Closed => "Сеанс завершает работу.",
+                };
+                self.notice(snapshot.error.as_deref().unwrap_or(message), snapshot.error.is_some());
+            }
+            return changed;
+        }
         if let Some(job) = &self.preview {
             let status = job.status();
             let changed = status != self.preview_status;
@@ -334,6 +478,11 @@ impl Panel {
 
     fn action(&mut self, hwnd: Handle, ci: bool, command: usize) -> Result<(), String> {
         match command {
+            SHOW_LIVE => {
+                self.live_page = true;
+                self.focus = TARGET;
+                self.notice("Выберите окно, затем подготовьте выступление.", false);
+            }
             PREVIEW => {
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
                 let route = self.profile.route()?;
@@ -428,12 +577,43 @@ impl Panel {
     /// True closes only this view. Escape discards unsaved draft changes.
     pub(super) fn command(&mut self, hwnd: Handle, ci: bool, mut command: usize) -> bool {
         if command == 9 {
-            let i = FOCUS.iter().position(|&k| k == self.focus).unwrap_or(0);
-            self.focus = FOCUS[(i + 1) % FOCUS.len()];
+            let focus = if self.live_page { LIVE_FOCUS } else { FOCUS };
+            let i = focus.iter().position(|&k| k == self.focus).unwrap_or(0);
+            self.focus = focus[(i + 1) % focus.len()];
             return false;
         }
         if command == 13 {
             command = self.focus;
+        }
+        if self.live_page {
+            if !LIVE_FOCUS.contains(&command) {
+                return false;
+            }
+            self.focus = command;
+            if self.live_active() {
+                if matches!(command, BACK | LIVE_STOP) {
+                    self.guard_close();
+                }
+                return false;
+            }
+            if self.uncertain_cleanup {
+                return false;
+            }
+            let result = match command {
+                BACK => {
+                    self.live_page = false;
+                    self.focus = SHOW_LIVE;
+                    self.notice("Настройки акапеллы.", false);
+                    Ok(())
+                }
+                TARGET => self.select_target(ci),
+                ARM => self.arm(hwnd, ci),
+                _ => Ok(()),
+            };
+            if let Err(error) = result {
+                self.notice(error, true);
+            }
+            return false;
         }
         if let Some(job) = &self.preview {
             match command {

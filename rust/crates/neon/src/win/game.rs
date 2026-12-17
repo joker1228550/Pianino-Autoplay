@@ -464,10 +464,15 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         p.steps_focus = false;
         p.inspect_focus = false;
         p.tail_focus = false;
+        if app.book.dirty() {
+            return Err("Сохраните текущую редакцию композиции перед настройкой акапеллы.");
+        }
         p.acapella = Some(acapella::Panel::open(
             app.music_link,
             app.title.clone(),
             app.ci,
+            p.draft.as_ref().expect("checked review").clone(),
+            app.keyboard,
         )?);
         return Ok(());
     }

@@ -1033,6 +1033,13 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     {
         return Some(0);
     }
+    if msg == 0x10
+        && let Some(panel) = &mut app.game.acapella
+        && panel.guard_close()
+    {
+        invalidate(hwnd);
+        return Some(0);
+    }
     if app.game.acapella.is_some() && matches!(msg, 0x100 | 0x104) {
         if msg == 0x100 && lp & (1 << 30) == 0 && matches!(wp, 9 | 13 | 27) {
             game::command(hwnd, app, wp);
