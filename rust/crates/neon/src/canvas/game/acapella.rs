@@ -171,7 +171,14 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::BACK => "Назад · Esc".into(),
-                p09::PREVIEW => if !p.preview_active() { "Прослушать" } else if p.preview_paused() { "Продолжить" } else { "Пауза" }.into(),
+                p09::PREVIEW => if !p.preview_active() {
+                    "Прослушать"
+                } else if p.preview_paused() {
+                    "Продолжить"
+                } else {
+                    "Пауза"
+                }
+                .into(),
                 p09::PREVIEW_STOP => "Стоп".into(),
                 p09::SEEK_BACK => "−5 с".into(),
                 p09::SEEK_FORWARD => "+5 с".into(),
@@ -207,8 +214,20 @@ impl Canvas<'_> {
             0,
         );
         let local = p.preview_status.map_or_else(
-            || if p.preview_active() { "Подготовка PCM".into() } else { "Только монитор · локально".into() },
-            |s| format!("{} / {}", crate::desk::time(s.position), crate::desk::time(s.duration)),
+            || {
+                if p.preview_active() {
+                    "Подготовка PCM".into()
+                } else {
+                    "Только монитор · локально".into()
+                }
+            },
+            |s| {
+                format!(
+                    "{} / {}",
+                    crate::desk::time(s.position),
+                    crate::desk::time(s.duration)
+                )
+            },
         );
         self.label((570, h - 36, w - 604), &local, 13, 600, MUTED, 2);
     }

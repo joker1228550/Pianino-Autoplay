@@ -93,7 +93,9 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         cancel: Arc<AtomicBool>,
         open: F,
     ) -> Result<Self, String> {
-        let endpoint = route.monitor().ok_or("Выберите отдельный монитор для прослушивания.")?;
+        let endpoint = route
+            .monitor()
+            .ok_or("Выберите отдельный монитор для прослушивания.")?;
         let total = reader.frames();
         if total == 0 || volume > 100 || endpoint == route.vocal() {
             return Err("Некорректные параметры предпрослушивания.".into());

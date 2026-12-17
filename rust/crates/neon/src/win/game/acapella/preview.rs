@@ -84,14 +84,17 @@ impl Job {
             return;
         }
         if let Some(status) = self.status() {
-            let _ = self.control.seek.fetch_update(
-                Ordering::AcqRel,
-                Ordering::Acquire,
-                |pending| {
-                    let at = if pending == NO_SEEK { status.position } else { pending };
-                    Some(at.saturating_add_signed(delta).min(status.duration))
-                },
-            );
+            let _ =
+                self.control
+                    .seek
+                    .fetch_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
+                        let at = if pending == NO_SEEK {
+                            status.position
+                        } else {
+                            pending
+                        };
+                        Some(at.saturating_add_signed(delta).min(status.duration))
+                    });
         }
     }
 
@@ -104,7 +107,10 @@ impl Job {
     }
 
     pub(super) fn finish(mut self) -> Result<(), String> {
-        self.thread.take().expect("finished preview").join()
+        self.thread
+            .take()
+            .expect("finished preview")
+            .join()
             .unwrap_or_else(|_| Err("Предпрослушивание прервалось.".into()))
     }
 }
@@ -162,9 +168,5 @@ fn run(binding: Binding, route: &Route, c: &Control) -> Result<(), String> {
     // Never hide a failed reset as a normal cancellation.
     let cancelled = c.stop.load(Ordering::Acquire);
     output.stop()?;
-    if cancelled {
-        Ok(())
-    } else {
-        result
-    }
+    if cancelled { Ok(()) } else { result }
 }

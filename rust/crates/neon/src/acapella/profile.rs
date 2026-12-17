@@ -326,8 +326,8 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::test_fs::TestDir;
+    use super::*;
 
     #[test]
     fn fresh_profile_has_alt_and_f6_without_choosing_any_device() {

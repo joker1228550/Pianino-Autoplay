@@ -208,7 +208,14 @@ impl Panel {
                 let job = self.preview.take().expect("finished preview");
                 let stopped = job.stopping();
                 match job.finish() {
-                    Ok(()) => self.notice(if stopped { "Предпрослушивание остановлено." } else { "Предпрослушивание завершено." }, false),
+                    Ok(()) => self.notice(
+                        if stopped {
+                            "Предпрослушивание остановлено."
+                        } else {
+                            "Предпрослушивание завершено."
+                        },
+                        false,
+                    ),
                     Err(error) => self.notice(error, true),
                 }
                 return true;

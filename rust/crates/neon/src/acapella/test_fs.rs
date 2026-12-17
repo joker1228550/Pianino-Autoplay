@@ -14,7 +14,10 @@ pub(super) struct TestDir(pub PathBuf);
 
 impl TestDir {
     pub(super) fn new(kind: &str) -> Self {
-        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         loop {
             let sequence = NEXT.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(

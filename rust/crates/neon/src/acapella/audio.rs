@@ -270,8 +270,8 @@ pub fn render_vocal_at<S: VocalRead + ?Sized>(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::test_fs::TestDir;
+    use super::*;
     use std::{fs, path::PathBuf};
 
     #[test]

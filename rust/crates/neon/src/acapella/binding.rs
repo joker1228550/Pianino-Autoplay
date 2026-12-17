@@ -327,8 +327,8 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::test_fs::TestDir;
+    use super::*;
 
     fn song(id: u64, version: u8) -> SongIdentity {
         SongIdentity {
