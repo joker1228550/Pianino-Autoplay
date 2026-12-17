@@ -366,6 +366,9 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         if !self.safe() {
             return self.fail(UNSAFE.into());
         }
+        if self.audio.status().state != State::Playing {
+            return self.fail("Музыкальная атака после окончания общей шкалы.".into());
+        }
         if let Err(error) = self.keys.music_down(session, key) {
             return self.fail(error);
         }
@@ -376,6 +379,9 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         self.check_session(session)?;
         if self.launch.stage() != Stage::Playing || self.midi_done {
             return Err("Музыкальный ввод сейчас недоступен.".into());
+        }
+        if !self.safe() {
+            return self.fail(UNSAFE.into());
         }
         if let Err(error) = self.keys.music_up(session, key) {
             return self.fail(error);
@@ -420,7 +426,10 @@ mod tests {
     use super::*;
     use crate::acapella::{input::Edge, voice_key::VoiceKey};
     use pianino_assist::majestic::{Key, Layout};
-    use std::{cell::{Cell, RefCell}, rc::Rc};
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
 
     const E: PhysicalKey = PhysicalKey(0x12);
     const A: PhysicalKey = PhysicalKey(0x1e);
@@ -560,7 +569,10 @@ mod tests {
             seating_ms: 250,
         };
         let mut layout: Layout = [None; 128];
-        layout[60] = Some(Key { code: 0x1e, shift: false });
+        layout[60] = Some(Key {
+            code: 0x1e,
+            shift: false,
+        });
         let keys = Ledger::new(f.clone(), 1, voice, E, auto, &layout, &[]).unwrap();
         let audio = Audio {
             fixture: f.clone(),
@@ -624,7 +636,14 @@ mod tests {
         assert!(p.cleanup_confirmed());
         assert_eq!(
             &f.events.borrow()[4..],
-            ["1e:Down", "audio:pause", "1e:Up", "audio:resume", "audio:stop", "42:Up"]
+            [
+                "1e:Down",
+                "audio:pause",
+                "1e:Up",
+                "audio:resume",
+                "audio:stop",
+                "42:Up"
+            ]
         );
     }
 
@@ -691,6 +710,31 @@ mod tests {
         f.fail_audio_stop.set(false);
         p.stop(1).unwrap();
         assert_eq!(p.stage(), Stage::Error);
+        assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn late_attack_after_drain_fails_without_new_key_down() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        f.finish_audio.set(true);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+        assert!(p.music_down(1, A).is_err());
+        assert_eq!(p.stage(), Stage::Error);
+        assert!(p.cleanup_confirmed());
+        assert!(!f.events.borrow().iter().any(|e| e == "1e:Down"));
+    }
+
+    #[test]
+    fn focus_loss_on_note_release_stops_all_owned_input() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        p.music_down(1, A).unwrap();
+        f.focus.set(false);
+        assert!(p.music_up(1, A).is_err());
+        assert_eq!(p.stage(), Stage::Error);
+        assert_eq!(&f.events.borrow()[5..], ["audio:stop", "1e:Up", "42:Up"]);
         assert!(p.cleanup_confirmed());
     }
 
