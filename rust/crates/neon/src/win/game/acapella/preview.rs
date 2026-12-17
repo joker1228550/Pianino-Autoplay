@@ -462,6 +462,133 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "focused Windows thread CPU measurement; no physical audio or input"]
+    fn measured_paused_preview_polling() {
+        use std::hint::black_box;
+        use std::time::Instant;
+
+        #[repr(C)]
+        #[derive(Default)]
+        struct FileTime {
+            low: u32,
+            high: u32,
+        }
+
+        impl FileTime {
+            fn ticks(&self) -> u64 {
+                (u64::from(self.high) << 32) | u64::from(self.low)
+            }
+        }
+
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetCurrentThread() -> isize;
+            fn GetThreadTimes(
+                thread: isize,
+                created: *mut FileTime,
+                exited: *mut FileTime,
+                kernel: *mut FileTime,
+                user: *mut FileTime,
+            ) -> i32;
+            fn QueryThreadCycleTime(thread: isize, cycles: *mut u64) -> i32;
+        }
+
+        fn counters() -> (u64, u64) {
+            let mut created = FileTime::default();
+            let mut exited = FileTime::default();
+            let mut kernel = FileTime::default();
+            let mut user = FileTime::default();
+            let mut cycles = 0;
+            // SAFETY: the current-thread pseudo-handle is valid for both
+            // calls, and all five output objects are live and writable.
+            unsafe {
+                let thread = GetCurrentThread();
+                assert_ne!(
+                    GetThreadTimes(thread, &mut created, &mut exited, &mut kernel, &mut user),
+                    0
+                );
+                assert_ne!(QueryThreadCycleTime(thread, &mut cycles), 0);
+            }
+            (kernel.ticks() + user.ticks(), cycles)
+        }
+
+        let mut before = Vec::new();
+        let mut after = Vec::new();
+        for trial in 0..3 {
+            for legacy in if trial % 2 == 0 {
+                [true, false]
+            } else {
+                [false, true]
+            } {
+                let result = thread::spawn(move || {
+                    let c = Control {
+                        stop: Arc::new(AtomicBool::new(false)),
+                        paused: AtomicBool::new(true),
+                        progress: Mutex::new(Progress::default()),
+                        changed: Condvar::new(),
+                        cleanup_confirmed: AtomicBool::new(true),
+                    };
+                    let status = Status {
+                        state: State::Paused,
+                        position: 1234,
+                        duration: 44100,
+                        queued: 0,
+                    };
+                    let a = counters();
+                    let start = Instant::now();
+                    let mut polls = 0u64;
+                    while start.elapsed() < Duration::from_secs(4) {
+                        assert!(c.paused.load(Ordering::Acquire));
+                        assert!(c.take_seek().is_none());
+                        c.publish(status);
+                        black_box(c.status());
+                        polls += 1;
+                        if legacy {
+                            thread::sleep(INTERVAL);
+                        } else {
+                            c.wait(true);
+                        }
+                    }
+                    let b = counters();
+                    (
+                        start.elapsed().as_micros() as u64,
+                        (b.0 - a.0) * 100,
+                        b.1 - a.1,
+                        polls,
+                    )
+                })
+                .join()
+                .unwrap();
+                println!(
+                    "P09_CPU_TRIAL trial={trial} legacy={legacy} wall_us={} thread_cpu_ns={} cycles={} polls={}",
+                    result.0, result.1, result.2, result.3
+                );
+                if legacy {
+                    before.push(result);
+                } else {
+                    after.push(result);
+                }
+            }
+        }
+        let summarize = |samples: &[(u64, u64, u64, u64)]| {
+            let mut cpu: Vec<_> = samples.iter().map(|s| s.1).collect();
+            let mut cycles: Vec<_> = samples.iter().map(|s| s.2).collect();
+            let mut polls: Vec<_> = samples.iter().map(|s| s.3).collect();
+            cpu.sort_unstable();
+            cycles.sort_unstable();
+            polls.sort_unstable();
+            (cpu[1], cycles[1], polls[1])
+        };
+        let a = summarize(&before);
+        let b = summarize(&after);
+        assert!(a.2 > b.2 && b.2 > 0);
+        println!(
+            "P09_CPU_RESULT baseline_cpu_ns={} optimized_cpu_ns={} baseline_cycles={} optimized_cycles={} baseline_polls={} optimized_polls={} trials=3 scope=paused_control_only",
+            a.0, b.0, a.1, b.1, a.2, b.2
+        );
+    }
+
+    #[test]
     fn cleanup_retries_transient_error_and_unwind_without_inventing_success() {
         let flag = AtomicBool::new(false);
         let mut attempts = 0;

@@ -1,0 +1,42 @@
+name: P09 focused paused CPU and codec evidence
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-p09-focused.yml"
+      - "rust/crates/neon/src/win/game/acapella/preview.rs"
+      - "rust/crates/neon/src/acapella/audio/**"
+      - "rust/vendor/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paused-cpu:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Measure actual paused control thread A/B
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/commit.txt
+          rustc -Vv > evidence/rustc.txt
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_paused_preview_polling -- --ignored --nocapture --test-threads=1 | tee evidence/p09-cpu.log
+          grep -q '^P09_CPU_RESULT ' evidence/p09-cpu.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: p09-focused-cpu-${{ github.run_id }}
+          retention-days: 14
+          path: rust/evidence/
