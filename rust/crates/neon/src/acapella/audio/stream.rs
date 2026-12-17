@@ -5,7 +5,7 @@
 
 use super::{
     BLOCK, VocalRead,
-    analysis::{Accumulator, Report},
+    analysis::{Accumulator, Report, ScanProgress},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -55,14 +55,31 @@ pub fn analyze<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Analysi
 
 /// Collect duration, levels and a bounded waveform in one decoding pass.
 pub fn analyze_report<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Report, String> {
+    analyze_report_tracked(decoder, stop, None, None)
+}
+
+fn analyze_report_tracked<D: Decoder>(
+    decoder: &mut D,
+    stop: &AtomicBool,
+    total: Option<u64>,
+    progress: Option<&ScanProgress>,
+) -> Result<Report, String> {
     let mut scratch = [0; BLOCK];
     let mut accumulator = Accumulator::default();
+    let mut frames = 0;
+    if let Some(progress) = progress {
+        progress.publish(0, total);
+    }
     loop {
         let n = read(decoder, &mut scratch, stop)?;
         if n == 0 {
             break;
         }
         accumulator.push(&scratch[..n])?;
+        frames += n as u64;
+        if let Some(progress) = progress {
+            progress.publish(frames, total);
+        }
     }
     accumulator.finish()
 }
@@ -79,8 +96,17 @@ pub struct ExactStream<D, F> {
 }
 
 impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
-    pub fn prepare(mut open: F, stop: &AtomicBool) -> Result<Self, String> {
-        let report = analyze_report(&mut open(stop)?, stop)?;
+    pub fn prepare(open: F, stop: &AtomicBool) -> Result<Self, String> {
+        Self::prepare_tracked(open, stop, None, None)
+    }
+
+    pub(super) fn prepare_tracked(
+        mut open: F,
+        stop: &AtomicBool,
+        total: Option<u64>,
+        progress: Option<&ScanProgress>,
+    ) -> Result<Self, String> {
+        let report = analyze_report_tracked(&mut open(stop)?, stop, total, progress)?;
         Self::from_verified_report(open, report, stop)
     }
 
@@ -212,18 +238,19 @@ pub fn open_compressed_report(
     binding: super::super::binding::Binding,
     stop: &AtomicBool,
 ) -> Result<(impl VocalRead + 'static, Report), String> {
-    open_pinned_compressed_report(binding.pin(stop)?, stop)
+    open_pinned_compressed_report(binding.pin(stop)?, stop, None)
 }
 
 #[cfg(windows)]
 pub(super) fn open_pinned_compressed_report(
     pin: super::super::binding::PinnedSource,
     stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
 ) -> Result<(impl VocalRead + 'static, Report), String> {
     // The opener owns a read lease, including during later backward seeks.
     let pin = std::rc::Rc::new(pin);
     let captured = std::rc::Rc::clone(&pin);
-    let source = ExactStream::prepare(
+    let source = ExactStream::prepare_tracked(
         move |cancel: &AtomicBool| {
             captured.check_path(cancel)?;
             let reader = super::MediaReader::open(captured.path(), cancel)?;
@@ -231,6 +258,8 @@ pub(super) fn open_pinned_compressed_report(
             Ok(reader)
         },
         stop,
+        None,
+        progress,
     )?;
     pin.check_path(stop)?;
     let report = source.report().clone();

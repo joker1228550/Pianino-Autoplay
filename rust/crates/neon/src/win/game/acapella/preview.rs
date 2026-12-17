@@ -3,7 +3,7 @@
 use pianino_neon::acapella::{
     audio::{
         MonitorRoute, Route,
-        analysis::{PreparedVocal, VerifiedReport},
+        analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
         audition::Audition,
         test_signal,
     },
@@ -121,6 +121,7 @@ struct Control {
     stop: Arc<AtomicBool>,
     paused: AtomicBool,
     progress: Mutex<Progress>,
+    scan: ScanProgress,
     changed: Condvar,
     cleanup_confirmed: AtomicBool,
 }
@@ -232,6 +233,7 @@ impl Job {
                 initial,
                 ..Progress::default()
             }),
+            scan: ScanProgress::default(),
             changed: Condvar::new(),
             cleanup_confirmed: AtomicBool::new(true),
         });
@@ -258,6 +260,10 @@ impl Job {
 
     pub(super) fn cleanup_confirmed(&self) -> bool {
         self.control.cleanup_confirmed.load(Ordering::Acquire)
+    }
+
+    pub(super) fn scan_display(&self) -> Option<ScanDisplay> {
+        self.control.scan.display()
     }
 
     pub(super) fn observe(&self) -> (Option<Status>, Option<VerifiedReport>) {
@@ -349,7 +355,7 @@ fn run(
     c: &Control,
 ) -> Result<(), String> {
     let volume = binding.settings.volume;
-    let reader = match PreparedVocal::open_for_preview(binding, cached, &c.stop) {
+    let reader = match Preparation::tracked(&c.stop, &c.scan).open_for_preview(binding, cached) {
         Ok(reader) => reader,
         Err(_) if c.stop.load(Ordering::Acquire) => return Ok(()),
         Err(error) => return Err(error),
@@ -462,7 +468,7 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../../fixtures/p09/synthetic.ogg"
         ));
-        let (binding, reader) = PreparedVocal::attach(
+        let (binding, reader) = pianino_neon::acapella::audio::analysis::PreparedVocal::attach(
             SongIdentity {
                 id: 1,
                 digest: [1; 32],
@@ -600,6 +606,7 @@ mod tests {
                         stop: Arc::new(AtomicBool::new(false)),
                         paused: AtomicBool::new(true),
                         progress: Mutex::new(Progress::default()),
+                        scan: ScanProgress::default(),
                         changed: Condvar::new(),
                         cleanup_confirmed: AtomicBool::new(true),
                     };

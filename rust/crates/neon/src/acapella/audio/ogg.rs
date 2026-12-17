@@ -2,7 +2,7 @@
 //! receives one validated packet at a time. No OS codec or player is used.
 //! Single-stream mono/stereo Vorbis; other Ogg codecs/chains are explicit errors.
 #[cfg(windows)]
-use super::analysis::Report;
+use super::analysis::{Report, ScanProgress};
 use super::{
     BLOCK, VocalRead,
     stream::{Decoder, ExactStream},
@@ -716,6 +716,7 @@ pub(super) fn open_pinned(
     pin: super::super::binding::PinnedSource,
     cached: Option<&Report>,
     stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
 ) -> Result<(impl VocalRead + 'static, Report), String> {
     pin.check_path(stop)?;
     let info = guarded(|| inspect_tail(pin.path(), stop))?;
@@ -735,7 +736,7 @@ pub(super) fn open_pinned(
         }
         ExactStream::from_verified_report(open, report.clone(), stop)?
     } else {
-        ExactStream::prepare(open, stop)?
+        ExactStream::prepare_tracked(open, stop, Some(frames), progress)?
     };
     pin.check_path(stop)?;
     let report = source.report().clone();

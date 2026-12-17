@@ -3,7 +3,7 @@
 use super::*;
 mod preview;
 use pianino_neon::acapella::{
-    audio::analysis::{PreparedVocal, VerifiedReport},
+    audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
@@ -209,6 +209,7 @@ enum ResultItem {
 
 struct Job {
     stop: Arc<AtomicBool>,
+    scan: Arc<ScanProgress>,
     thread: Option<JoinHandle<Result<ResultItem, String>>>,
 }
 
@@ -236,6 +237,7 @@ pub struct Panel {
     saved_binding: Option<Binding>,
     outputs: Option<Vec<(String, String)>>,
     job: Option<Job>,
+    scan_display: Option<ScanDisplay>,
     preview: Option<preview::Job>,
     pub preview_status: Option<pianino_output::Status>,
     preview_cue: u64,
@@ -291,6 +293,7 @@ impl Panel {
             saved_binding,
             outputs: None,
             job: None,
+            scan_display: None,
             preview: None,
             preview_status: None,
             preview_cue: 0,
@@ -660,21 +663,25 @@ impl Panel {
 
     fn worker(
         &mut self,
-        task: impl FnOnce(&AtomicBool) -> Result<ResultItem, String> + Send + 'static,
+        task: impl FnOnce(&AtomicBool, &ScanProgress) -> Result<ResultItem, String> + Send + 'static,
     ) -> Result<(), String> {
         if self.busy() {
             return Err("Дождитесь проверки или нажмите Esc.".into());
         }
         let stop = Arc::new(AtomicBool::new(false));
         let cancelled = Arc::clone(&stop);
+        let scan = Arc::new(ScanProgress::default());
+        let observed = Arc::clone(&scan);
         let thread = thread::Builder::new()
             .name("p09-settings".into())
-            .spawn(move || task(&cancelled))
+            .spawn(move || task(&cancelled, &observed))
             .map_err(|_| "Не удалось запустить проверку P09.")?;
         self.job = Some(Job {
             stop,
+            scan,
             thread: Some(thread),
         });
+        self.scan_display = None;
         self.notice("Проверяем…", false);
         Ok(())
     }
@@ -742,6 +749,11 @@ impl Panel {
             // the worker finishes during observation, join next tick.
             let finished = job.finished();
             let (status, report) = job.observe();
+            let scan = if !finished && !job.stopping() && status.is_none() && report.is_none() {
+                job.scan_display()
+            } else {
+                None
+            };
             let mut changed = status != self.preview_status;
             self.preview_status = status;
             if let Some(report) = report
@@ -751,7 +763,21 @@ impl Panel {
                 self.report = Some(report);
                 changed = true;
             }
+            if let Some(scan) = scan {
+                if self.scan_display != Some(scan) {
+                    self.scan_display = Some(scan);
+                    self.notice(scan.label(), false);
+                    changed = true;
+                }
+            } else if status.is_some() && self.scan_display.take().is_some() {
+                self.notice(
+                    "Локальное прослушивание · без игрового ввода и кабеля.",
+                    false,
+                );
+                changed = true;
+            }
             if finished {
+                self.scan_display = None;
                 let job = self.preview.take().expect("finished preview");
                 let test = job.is_test();
                 let cleaned = job.cleanup_confirmed();
@@ -791,13 +817,21 @@ impl Panel {
             }
             return changed;
         }
-        if !self
-            .job
-            .as_ref()
-            .is_some_and(|job| job.thread.as_ref().is_some_and(JoinHandle::is_finished))
-        {
+        let Some(job) = &self.job else {
+            return false;
+        };
+        if !job.thread.as_ref().is_some_and(JoinHandle::is_finished) {
+            if !job.stop.load(Ordering::Acquire)
+                && let Some(scan) = job.scan.display()
+                && self.scan_display != Some(scan)
+            {
+                self.scan_display = Some(scan);
+                self.notice(scan.label(), false);
+                return true;
+            }
             return false;
         }
+        self.scan_display = None;
         let job = self.job.take().expect("finished worker");
         self.finish(job);
         true
@@ -1042,6 +1076,7 @@ impl Panel {
                 self.preview_cue = initial.map_or(0, |(at, _)| at);
                 self.preview_status = None;
                 self.preview = Some(job);
+                self.scan_display = None;
                 self.notice(
                     "Локальное прослушивание · без игрового ввода и кабеля.",
                     false,
@@ -1056,8 +1091,9 @@ impl Panel {
                     .binding
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
-                self.worker(move |stop| {
-                    let (binding, reader) = PreparedVocal::attach(song, path, settings, stop)?;
+                self.worker(move |stop, scan| {
+                    let (binding, reader) =
+                        Preparation::tracked(stop, scan).attach(song, path, settings)?;
                     Ok(ResultItem::Attachment(binding, reader.verified_report()?))
                 })?;
             }
@@ -1067,7 +1103,7 @@ impl Panel {
                 self.catalog = Catalog::default();
                 self.track_cursor = 0;
                 let root = self.diagnostic_root.clone();
-                self.worker(move |stop| {
+                self.worker(move |stop, _| {
                     Bindings::new(&root)
                         .catalog(stop)
                         .map(ResultItem::Catalog)
@@ -1096,8 +1132,9 @@ impl Panel {
                     .binding
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
-                self.worker(move |stop| {
-                    let (binding, reader) = PreparedVocal::reuse(&selected, song, settings, stop)?;
+                self.worker(move |stop, scan| {
+                    let (binding, reader) =
+                        Preparation::tracked(stop, scan).reuse(&selected, song, settings)?;
                     Ok(ResultItem::Attachment(binding, reader.verified_report()?))
                 })?;
                 self.page = Page::Settings;
@@ -1111,15 +1148,16 @@ impl Panel {
                 let Some(path) = document::pick_vocal(hwnd, ci)? else {
                     return Ok(());
                 };
-                self.worker(move |stop| {
-                    let (binding, reader) = PreparedVocal::relocate(binding, path, stop)?;
+                self.worker(move |stop, scan| {
+                    let (binding, reader) =
+                        Preparation::tracked(stop, scan).relocate(binding, path)?;
                     Ok(ResultItem::Relocated(binding, reader.verified_report()?))
                 })?;
             }
             ANALYZE => {
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
-                self.worker(move |stop| {
-                    let reader = PreparedVocal::open(binding, stop)?;
+                self.worker(move |stop, scan| {
+                    let reader = Preparation::tracked(stop, scan).open(binding)?;
                     Ok(ResultItem::Analysis(reader.verified_report()?))
                 })?;
             }
@@ -1196,7 +1234,7 @@ impl Panel {
                 // Discard the previous inventory immediately. Failed or
                 // pending enumeration must not present stale devices as active.
                 self.outputs = None;
-                self.worker(|_| {
+                self.worker(|_, _| {
                     Ok(ResultItem::Outputs(
                         pianino_output::wasapi::Wasapi::active_endpoints(),
                     ))

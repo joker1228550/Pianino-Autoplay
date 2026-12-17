@@ -3,7 +3,7 @@
 //! Normalization is non-destructive, separate from playback volume.
 
 use super::{BLOCK, MAX_PERFORMANCE_FRAMES, VocalRead, stream::Analysis};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 pub const MAX_BINS: usize = 512;
 const CEILING: i16 = 29_490; // 90% of full-scale, about -0.9 dBFS
@@ -11,6 +11,54 @@ const TARGET_RMS: f64 = 4096.0; // about -18 dBFS
 const MAX_BOOST: f64 = 4.0;
 const CANCELLED: &str = "Анализ вокала отменён.";
 const TOO_LONG: &str = "Длительность вокальной дорожки превышает 24 часа.";
+
+/// One lock-free, coherent snapshot of accepted PCM frames. The existing
+/// 24-hour limit fits each count into 32 bits. No PCM or paths cross threads.
+#[derive(Default)]
+pub struct ScanProgress {
+    packed: AtomicU64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScanDisplay {
+    seconds: u64,
+    percent: Option<u64>,
+}
+
+impl ScanDisplay {
+    pub fn label(self) -> String {
+        let seconds = self.seconds;
+        let clock = format!("{:02}:{:02}", seconds / 60, seconds % 60);
+        match self.percent {
+            Some(percent) => format!("Анализ PCM · {percent}% · {clock} · Esc — отмена"),
+            None => format!("Анализ PCM · {clock} обработано · Esc — отмена"),
+        }
+    }
+}
+
+impl ScanProgress {
+    pub(super) fn publish(&self, frames: u64, total: Option<u64>) {
+        debug_assert!(MAX_PERFORMANCE_FRAMES <= u64::from(u32::MAX));
+        let frames = frames.min(MAX_PERFORMANCE_FRAMES);
+        let total = total.unwrap_or(0).min(MAX_PERFORMANCE_FRAMES);
+        self.packed.store((total << 32) | frames, Ordering::Release);
+    }
+
+    pub fn display(&self) -> Option<ScanDisplay> {
+        let packed = self.packed.load(Ordering::Acquire);
+        if packed == 0 {
+            return None;
+        }
+        let frames = packed & u64::from(u32::MAX);
+        let total = packed >> 32;
+        Some(ScanDisplay {
+            seconds: frames / u64::from(pianino_preview::RATE),
+            // Completion is reported only by a successful joined result,
+            // not merely by reaching the expected frame count.
+            percent: (total != 0).then(|| (frames * 100 / total).min(99)),
+        })
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Peak {
@@ -199,12 +247,23 @@ pub fn analyze_vocal<R: VocalRead + ?Sized>(
     reader: &mut R,
     stop: &AtomicBool,
 ) -> Result<Report, String> {
+    analyze_vocal_tracked(reader, stop, None)
+}
+
+fn analyze_vocal_tracked<R: VocalRead + ?Sized>(
+    reader: &mut R,
+    stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
+) -> Result<Report, String> {
     let mut pcm = [0; BLOCK];
     let mut acc = Accumulator::default();
     let mut at = 0;
     let frames = reader.frames();
     if frames > MAX_PERFORMANCE_FRAMES {
         return Err(TOO_LONG.into());
+    }
+    if let Some(progress) = progress {
+        progress.publish(0, Some(frames));
     }
     while at < frames {
         check(stop)?;
@@ -214,6 +273,9 @@ pub fn analyze_vocal<R: VocalRead + ?Sized>(
         }
         acc.push(&pcm[..n])?;
         at += n as u64;
+        if let Some(progress) = progress {
+            progress.publish(at, Some(frames));
+        }
     }
     check(stop)?;
     acc.finish()
@@ -315,8 +377,7 @@ impl PreparedVocal {
         binding: super::super::binding::Binding,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
-        check(stop)?;
-        Self::open_pinned(&binding, binding.pin(stop)?, None, stop)
+        Preparation::untracked(stop).open(binding)
     }
 
     /// Only local audition may reuse an in-memory analysis. A fresh
@@ -328,10 +389,7 @@ impl PreparedVocal {
         cached: Option<&VerifiedReport>,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
-        check(stop)?;
-        let pin = binding.pin(stop)?;
-        let cached = cached.filter(|r| r.matches(&binding) && r.codec != Codec::System);
-        Self::open_pinned(&binding, pin, cached, stop)
+        Preparation::untracked(stop).open_for_preview(binding, cached)
     }
 
     /// Selecting a new file, reusing a saved vocal and restoring a path
@@ -344,10 +402,7 @@ impl PreparedVocal {
         settings: super::super::binding::Settings,
         stop: &AtomicBool,
     ) -> Result<(super::super::binding::Binding, Self), String> {
-        let (binding, pin) =
-            super::super::binding::Binding::attach_pinned(song, path, settings, stop)?;
-        let reader = Self::open_pinned(&binding, pin, None, stop)?;
-        Ok((binding, reader))
+        Preparation::untracked(stop).attach(song, path, settings)
     }
 
     #[cfg(windows)]
@@ -357,9 +412,7 @@ impl PreparedVocal {
         settings: super::super::binding::Settings,
         stop: &AtomicBool,
     ) -> Result<(super::super::binding::Binding, Self), String> {
-        let (binding, pin) = saved.reuse_pinned(song, settings, stop)?;
-        let reader = Self::open_pinned(&binding, pin, None, stop)?;
-        Ok((binding, reader))
+        Preparation::untracked(stop).reuse(saved, song, settings)
     }
 
     #[cfg(windows)]
@@ -368,9 +421,7 @@ impl PreparedVocal {
         path: std::path::PathBuf,
         stop: &AtomicBool,
     ) -> Result<(super::super::binding::Binding, Self), String> {
-        let (binding, pin) = saved.relocate_pinned(path, stop)?;
-        let reader = Self::open_pinned(&binding, pin, None, stop)?;
-        Ok((binding, reader))
+        Preparation::untracked(stop).relocate(saved, path)
     }
 
     #[cfg(windows)]
@@ -379,6 +430,7 @@ impl PreparedVocal {
         pin: super::super::binding::PinnedSource,
         cached: Option<&VerifiedReport>,
         stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
     ) -> Result<Self, String> {
         pin.check_path(stop)?;
         let normalize = binding.settings.normalize;
@@ -393,7 +445,7 @@ impl PreparedVocal {
             let report = cached
                 .filter(|r| r.codec == Codec::Vorbis)
                 .map(|r| &r.report);
-            let (reader, report) = super::ogg::open_pinned(pin, report, stop)?;
+            let (reader, report) = super::ogg::open_pinned(pin, report, stop, progress)?;
             result = Self::from_report(reader, report, normalize);
             codec = Codec::Vorbis;
         } else if is_ext("wav") {
@@ -405,7 +457,9 @@ impl PreparedVocal {
                         }
                         Self::from_report(wav, cached.report.clone(), normalize)
                     } else {
-                        Self::prepare(wav, normalize, stop)?
+                        let mut wav = wav;
+                        let report = analyze_vocal_tracked(&mut wav, stop, progress)?;
+                        Self::from_report(wav, report, normalize)
                     };
                     pin.check_path(stop)?;
                     result._pin = Some(pin);
@@ -416,20 +470,99 @@ impl PreparedVocal {
                 }
                 Err(_) => {
                     check(stop)?;
-                    let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop)?;
+                    let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop, progress)?;
                     result = Self::from_report(reader, report, normalize);
                     codec = Codec::System;
                 }
             }
         } else {
             check(stop)?;
-            let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop)?;
+            let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop, progress)?;
             result = Self::from_report(reader, report, normalize);
             codec = Codec::System;
         }
         check(stop)?;
         result.verified = Some((binding.clone(), codec));
         Ok(result)
+    }
+}
+
+/// One preparation request owns its cancellation and optional progress
+/// observer. Native decoders and verified leases stay on the worker.
+#[cfg(windows)]
+pub struct Preparation<'a> {
+    stop: &'a AtomicBool,
+    progress: Option<&'a ScanProgress>,
+}
+
+#[cfg(windows)]
+impl<'a> Preparation<'a> {
+    fn untracked(stop: &'a AtomicBool) -> Self {
+        Self {
+            stop,
+            progress: None,
+        }
+    }
+
+    pub fn tracked(stop: &'a AtomicBool, progress: &'a ScanProgress) -> Self {
+        Self {
+            stop,
+            progress: Some(progress),
+        }
+    }
+
+    pub fn open(
+        &self,
+        binding: super::super::binding::Binding,
+    ) -> Result<PreparedVocal, String> {
+        self.open_for_preview(binding, None)
+    }
+
+    pub fn open_for_preview(
+        &self,
+        binding: super::super::binding::Binding,
+        cached: Option<&VerifiedReport>,
+    ) -> Result<PreparedVocal, String> {
+        check(self.stop)?;
+        let pin = binding.pin(self.stop)?;
+        let cached = cached.filter(|r| r.matches(&binding) && r.codec != Codec::System);
+        PreparedVocal::open_pinned(&binding, pin, cached, self.stop, self.progress)
+    }
+
+    pub fn attach(
+        &self,
+        song: super::super::binding::SongIdentity,
+        path: std::path::PathBuf,
+        settings: super::super::binding::Settings,
+    ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
+        let (binding, pin) =
+            super::super::binding::Binding::attach_pinned(song, path, settings, self.stop)?;
+        let reader =
+            PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        Ok((binding, reader))
+    }
+
+    pub fn reuse(
+        &self,
+        saved: &super::super::binding::Binding,
+        song: super::super::binding::SongIdentity,
+        settings: super::super::binding::Settings,
+    ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
+        let (binding, pin) = saved.reuse_pinned(song, settings, self.stop)?;
+        let reader =
+            PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        Ok((binding, reader))
+    }
+
+    pub fn relocate(
+        &self,
+        saved: super::super::binding::Binding,
+        path: std::path::PathBuf,
+    ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
+        let (binding, pin) = saved.relocate_pinned(path, self.stop)?;
+        let reader =
+            PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        Ok((binding, reader))
     }
 }
 
@@ -796,6 +929,38 @@ mod tests {
             "P09_PREVIEW_REUSE_RESULT full_ns={} cached_ns={} trials=3 opens=2 pcm_exact=true scope=verified_prepare_first_block",
             full_ns[1], cached_ns[1]
         );
+    }
+
+    #[test]
+    fn scan_progress_is_coherent_quantized_and_never_claims_completion() {
+        let progress = ScanProgress::default();
+        assert!(progress.display().is_none());
+        progress.publish(0, Some(44100));
+        let first = progress.display().unwrap();
+        assert_eq!(first.percent, Some(0));
+        assert_eq!(first.seconds, 0);
+        progress.publish(100, Some(44100));
+        assert_eq!(progress.display(), Some(first));
+        progress.publish(22050, Some(44100));
+        assert_eq!(progress.display().unwrap().percent, Some(50));
+        progress.publish(44100, Some(44100));
+        assert_eq!(progress.display().unwrap().percent, Some(99));
+        progress.publish(88200, None);
+        let unknown = progress.display().unwrap();
+        assert_eq!(unknown.seconds, 2);
+        assert_eq!(unknown.percent, None);
+        assert!(unknown.label().contains("00:02"));
+        progress.publish(MAX_PERFORMANCE_FRAMES, Some(MAX_PERFORMANCE_FRAMES));
+        assert_eq!(progress.display().unwrap().seconds, 86400);
+        assert_eq!(progress.display().unwrap().percent, Some(99));
+        let stop = AtomicBool::new(false);
+        let mut reader = Reader(vec![1000; BLOCK + 137]);
+        let report = analyze_vocal_tracked(&mut reader, &stop, Some(&progress)).unwrap();
+        assert_eq!(report.analysis().frames, (BLOCK + 137) as u64);
+        assert_eq!(progress.display().unwrap().percent, Some(99));
+        stop.store(true, Ordering::Release);
+        assert!(analyze_vocal_tracked(&mut reader, &stop, Some(&progress)).is_err());
+        assert_eq!(progress.display().unwrap().percent, Some(0));
     }
 
     #[test]
