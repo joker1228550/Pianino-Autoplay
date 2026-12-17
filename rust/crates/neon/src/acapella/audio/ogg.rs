@@ -1,9 +1,10 @@
 //! Bounded, local Ogg/Vorbis decoding. The vendored Rust Vorbis core
 //! receives one validated packet at a time. No OS codec or player is used.
 //! Single-stream mono/stereo Vorbis; other Ogg codecs/chains are explicit errors.
+#[cfg(windows)]
+use super::analysis::Report;
 use super::{
     BLOCK, VocalRead,
-    analysis::Report,
     stream::{Decoder, ExactStream},
 };
 use lewton::{
@@ -160,8 +161,13 @@ impl Packets {
         self.input
             .read_exact(&mut self.laces[..self.count])
             .map_err(|_| BAD)?;
-        let size = self.laces[..self.count].iter().map(|&n| usize::from(n)).sum();
-        self.input.read_exact(&mut self.page[..size]).map_err(|_| BAD)?;
+        let size = self.laces[..self.count]
+            .iter()
+            .map(|&n| usize::from(n))
+            .sum();
+        self.input
+            .read_exact(&mut self.page[..size])
+            .map_err(|_| BAD)?;
         let stored = word32(&header[22..26]);
         header[22..26].fill(0);
         if checksum(&[&header, &self.laces[..self.count], &self.page[..size]]) != stored {
@@ -317,7 +323,10 @@ impl Native {
         let mut bytes = Vec::new();
         let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
         let header = ident(&bytes)?;
-        if first.end || header.audio_sample_rate != info.rate || header.audio_channels != info.channels {
+        if first.end
+            || header.audio_sample_rate != info.rate
+            || header.audio_channels != info.channels
+        {
             return Err(BAD.into());
         }
         if packets.packet(&mut bytes, stop)?.ok_or(BAD)?.end {
@@ -368,7 +377,9 @@ impl Native {
             let n = channels.first().map_or(0, Vec::len);
             if channels.len() != usize::from(self.info.channels)
                 || n > 8192
-                || channels.iter().any(|c| c.len() != n || c.iter().any(|s| !s.is_finite()))
+                || channels
+                    .iter()
+                    .any(|c| c.len() != n || c.iter().any(|s| !s.is_finite()))
             {
                 return Err(BAD.into());
             }
@@ -464,7 +475,9 @@ impl OggDecoder {
             let frames = rate.as_ref().map_or(info.frames, RangeRate::frames);
             let mut window = Vec::new();
             if let Some(rate) = &rate {
-                window.try_reserve_exact(rate.window_capacity()).map_err(|_| BAD)?;
+                window
+                    .try_reserve_exact(rate.window_capacity())
+                    .map_err(|_| BAD)?;
             }
             Ok(Self {
                 native,
@@ -574,10 +587,15 @@ mod tests {
         let root = TestDir::new("ogg");
         let path = root.file("voice.ogg", OGG);
         let info = inspect(&path, &stop).unwrap();
-        assert_eq!(info.frames as u64 * u64::from(RATE) / u64::from(info.rate), 3528);
-        let mut reader =
-            ExactStream::prepare(|cancel: &AtomicBool| OggDecoder::open(&path, info, cancel), &stop)
-                .unwrap();
+        assert_eq!(
+            info.frames as u64 * u64::from(RATE) / u64::from(info.rate),
+            3528
+        );
+        let mut reader = ExactStream::prepare(
+            |cancel: &AtomicBool| OggDecoder::open(&path, info, cancel),
+            &stop,
+        )
+        .unwrap();
         assert_eq!(reader.frames(), 3528);
         let mut full = [0; 3528];
         assert_eq!(reader.read_at(0, &mut full, &stop).unwrap(), 3528);
@@ -603,7 +621,10 @@ mod tests {
         let mut corrupt = OGG.to_vec();
         corrupt[70] ^= 0x80;
         let chain = [OGG, OGG].concat();
-        for (i, data) in [&corrupt[..], &OGG[..OGG.len() - 1], &chain[..]].into_iter().enumerate() {
+        for (i, data) in [&corrupt[..], &OGG[..OGG.len() - 1], &chain[..]]
+            .into_iter()
+            .enumerate()
+        {
             let path = root.file(&format!("{i}.ogg"), data);
             assert!(inspect(&path, &stop).is_err());
         }

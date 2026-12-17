@@ -1,0 +1,75 @@
+{
+  "schema": "pianino.p09.paused_cpu.v1",
+  "commit": "d89e13f016f39b23419d3fd5bc23c8200f73bdf1",
+  "run_id": 50159291072,
+  "job_id": 154677537464,
+  "os": "windows-2022",
+  "scope": "paused_control_only",
+  "legacy": "thread::sleep(5ms)",
+  "optimized": "Control::wait(true), Condvar health-poll 100ms",
+  "trials": [
+    {
+      "pair": 0,
+      "legacy": true,
+      "wall_us": 4001684,
+      "thread_cpu_ns": 0,
+      "cycles": 46116434,
+      "polls": 779
+    },
+    {
+      "pair": 0,
+      "legacy": false,
+      "wall_us": 4051930,
+      "thread_cpu_ns": 0,
+      "cycles": 1975246,
+      "polls": 37
+    },
+    {
+      "pair": 1,
+      "legacy": false,
+      "wall_us": 4051364,
+      "thread_cpu_ns": 0,
+      "cycles": 1849380,
+      "polls": 37
+    },
+    {
+      "pair": 1,
+      "legacy": true,
+      "wall_us": 4001958,
+      "thread_cpu_ns": 0,
+      "cycles": 47260330,
+      "polls": 778
+    },
+    {
+      "pair": 2,
+      "legacy": true,
+      "wall_us": 4001557,
+      "thread_cpu_ns": 0,
+      "cycles": 46895992,
+      "polls": 778
+    },
+    {
+      "pair": 2,
+      "legacy": false,
+      "wall_us": 4057995,
+      "thread_cpu_ns": 0,
+      "cycles": 1934192,
+      "polls": 37
+    }
+  ],
+  "median": {
+    "legacy_cycles": 46895992,
+    "optimized_cycles": 1934192,
+    "legacy_polls": 778,
+    "optimized_polls": 37,
+    "legacy_cpu_ns": 0,
+    "optimized_cpu_ns": 0,
+    "cycles_reduction_percent": 95.87557077372412,
+    "polls_reduction_percent": 95.24421593830334
+  },
+  "limitations": [
+    "GetThreadTimes returned zero for both variants: below accounting resolution, not a measured time-based CPU percentage.",
+    "No audio device, WASAPI, gameplay or complete application workload.",
+    "Cycles are runner-specific; no general whole-app speedup claim."
+  ]
+}
