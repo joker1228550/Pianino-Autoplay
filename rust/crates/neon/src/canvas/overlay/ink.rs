@@ -119,8 +119,13 @@ impl HudFace<'_> {
         align: i32,
         bounds: (i32, i32),
     ) {
-        let px = |y: i32| (y as f32 * self.scale).round() as i32;
-        let clip = (px(bounds.0), px(bounds.1));
+        let px = |n: i32| (n as f32 * self.scale).round() as i32;
+        let clip = (
+            px(pos.0),
+            px(bounds.0),
+            px(pos.0 + pos.2),
+            px(bounds.1),
+        );
         self.draw_text(pos, text, font, color, align, (false, Some(clip)));
     }
     // The editor has already segmented the text. One cell may contain
@@ -135,7 +140,7 @@ impl HudFace<'_> {
         (size, weight): (i32, i32),
         color: u32,
         align: i32,
-        (cell, clip): (bool, Option<(i32, i32)>),
+        (cell, clip): (bool, Option<(i32, i32, i32, i32)>),
     ) {
         if text.is_empty() || width < 1 {
             return;
@@ -151,7 +156,7 @@ impl HudFace<'_> {
         for (row, line) in mask.coverage.chunks_exact(mask.w as usize).enumerate() {
             let yy = top + row as i32;
             if !(0..self.height).contains(&yy)
-                || clip.is_some_and(|(lo, hi)| yy < lo || yy >= hi)
+                || clip.is_some_and(|(_, lo, _, hi)| yy < lo || yy >= hi)
             {
                 continue;
             }
@@ -160,7 +165,9 @@ impl HudFace<'_> {
                     continue;
                 }
                 let xx = left + col as i32;
-                if (0..self.width).contains(&xx) {
+                if (0..self.width).contains(&xx)
+                    && clip.is_none_or(|(lo, _, hi, _)| xx >= lo && xx < hi)
+                {
                     let i = (yy * self.width + xx) as usize;
                     self.pixels[i] = over(self.pixels[i], color, u32::from(a));
                 }
@@ -339,12 +346,62 @@ mod tests {
                 scale,
                 letters: &mut letters,
             };
-            face.bounded_text((12, 32, 120), "Вокал · Щука", (17, 700), 0xffffff, 0, (29, 35));
+            face.bounded_text(
+                (12, 32, 120),
+                "Вокал · Щука",
+                (17, 700),
+                0xffffff,
+                0,
+                (29, 35),
+            );
             let top = (29.0 * scale).round() as usize;
             let bottom = (35.0 * scale).round() as usize;
             assert!(pixels[top * 320..bottom * 320].iter().any(|&p| p != 0));
             assert!(pixels[..top * 320].iter().all(|&p| p == 0));
             assert!(pixels[bottom * 320..].iter().all(|&p| p == 0));
+            let left = (12.0 * scale).round() as usize;
+            let right = (132.0 * scale).round() as usize;
+            for row in pixels.chunks_exact(320) {
+                assert!(row[..left].iter().all(|&p| p == 0));
+                assert!(row[right..].iter().all(|&p| p == 0));
+            }
+        }
+    }
+
+    #[test]
+    fn normal_p09_text_slot_keeps_cyrillic_ink() {
+        let mut letters = Letters::default();
+        for scale in [1.0f32, 1.25, 1.5, 2.0] {
+            for (text, size, weight) in [
+                ("Вокал · Щука", 17, 700),
+                ("Пауза · μs", 13, 600),
+                ("Время: 1 439:59", 11, 600),
+                ("Проверка файла", 12, 500),
+            ] {
+                let mut normal = vec![0; 400 * 160];
+                let mut bounded = normal.clone();
+                let pos = (12, 32, 160);
+                HudFace {
+                    pixels: &mut normal,
+                    width: 400,
+                    height: 160,
+                    scale,
+                    letters: &mut letters,
+                }
+                .text(pos, text, size, weight, 0xffffff, 0);
+                let height = size + 4;
+                let top = pos.1 - height / 2;
+                HudFace {
+                    pixels: &mut bounded,
+                    width: 400,
+                    height: 160,
+                    scale,
+                    letters: &mut letters,
+                }
+                .bounded_text(pos, text, (size, weight), 0xffffff, 0, (top, top + height));
+                assert!(normal.iter().any(|&p| p != 0), "{text}");
+                assert!(bounded == normal, "clipped ink: {text} at {scale}");
+            }
         }
     }
 

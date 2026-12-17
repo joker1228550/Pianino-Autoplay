@@ -117,7 +117,11 @@ impl Layout {
             LiveTiming => (34, 408, w - 68, 12),
         };
         let height = size + 4;
-        ((x, y, width), size, Region(x, y - height / 2, width, height))
+        (
+            (x, y, width),
+            size,
+            Region(x, y - height / 2, width, height),
+        )
     }
 
     fn p09_wave_plot(&self) -> Region {
@@ -407,7 +411,13 @@ impl Canvas<'_> {
                 },
             );
         }
-        self.p09_label(Slot::SettingsStatus, &p.status, 600, if p.error { PINK } else { MUTED }, 0);
+        self.p09_label(
+            Slot::SettingsStatus,
+            &p.status,
+            600,
+            if p.error { PINK } else { MUTED },
+            0,
+        );
         let local = p.preview_status.map_or_else(
             || {
                 if p.preview_active() {
@@ -431,7 +441,13 @@ impl Canvas<'_> {
         let w = self.layout.w;
         self.p09_label(Slot::Title, "Акапелла · Калибровка", 700, WHITE, 0);
         let route = p.endpoint_label(p.profile.vocal.as_deref(), false);
-        self.p09_label(Slot::Route, &format!("Основной выход: {route}"), 600, WHITE, 0);
+        self.p09_label(
+            Slot::Route,
+            &format!("Основной выход: {route}"),
+            600,
+            WHITE,
+            0,
+        );
         let rows = [
             (
                 140,
@@ -457,7 +473,13 @@ impl Canvas<'_> {
             WHITE,
             1,
         );
-        self.p09_label(Slot::Lateness, &format!("{} мс", p.profile.max_late_ms), 700, WHITE, 1);
+        self.p09_label(
+            Slot::Lateness,
+            &format!("{} мс", p.profile.max_late_ms),
+            700,
+            WHITE,
+            1,
+        );
         self.p09_label(
             Slot::CalSummary,
             &format!(
@@ -468,7 +490,13 @@ impl Canvas<'_> {
             MUTED,
             0,
         );
-        self.p09_label(Slot::Status, &p.status, 600, if p.error { PINK } else { WHITE }, 0);
+        self.p09_label(
+            Slot::Status,
+            &p.status,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
         for Button(key, x, y, bw, bh) in self.layout.calibration_buttons() {
             let label = match key {
                 p09::CABLE_TEST => if p.cable_test_active() {
@@ -511,7 +539,13 @@ impl Canvas<'_> {
         self.p09_label(Slot::Title, "Акапелла · Библиотека вокала", 700, WHITE, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 214, 12, 0x171932);
-        self.p09_label(Slot::TracksHeading, "Сохранённые аудиодорожки", 700, CYAN, 0);
+        self.p09_label(
+            Slot::TracksHeading,
+            "Сохранённые аудиодорожки",
+            700,
+            CYAN,
+            0,
+        );
         let count = p.catalog.tracks.len();
         let track = p.catalog.tracks.get(p.track_cursor);
         let name = track.and_then(|t| t.path().file_name()).map_or_else(
@@ -551,7 +585,13 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        self.p09_label(Slot::Status, &p.status, 600, if p.error { PINK } else { WHITE }, 0);
+        self.p09_label(
+            Slot::Status,
+            &p.status,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
         for Button(key, x, y, bw, bh) in self.layout.p09_track_buttons() {
             let label = match key {
                 p09::TRACK_PREV => "‹",
@@ -581,7 +621,13 @@ impl Canvas<'_> {
         self.p09_label(Slot::Title, "Акапелла · Выступление", 700, WHITE, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 98, 12, 0x171932);
-        self.p09_label(Slot::TargetHeading, "Игровое окно · выберите вручную", 700, CYAN, 0);
+        self.p09_label(
+            Slot::TargetHeading,
+            "Игровое окно · выберите вручную",
+            700,
+            CYAN,
+            0,
+        );
         self.round(34, 214, w - 68, 138, 12, 0x171932);
         let phase = match s.map(|s| s.phase) {
             None => "Не подготовлено",
@@ -741,7 +787,13 @@ impl Canvas<'_> {
                 0,
             );
         }
-        self.p09_label(Slot::Status, &p.status, 600, if p.error { PINK } else { WHITE }, 0);
+        self.p09_label(
+            Slot::Status,
+            &p.status,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
         for Button(key, x, y, bw, bh) in self.layout.live_buttons() {
             let label = match key {
                 p09::TARGET => p.target_label(),
@@ -828,8 +880,15 @@ mod tests {
                         Page::Settings,
                         layout.acapella_buttons().to_vec(),
                         vec![
-                            SettingsTitle, Song, TrackHeading, RouteHeading, Volume, Commands,
-                            WaveDuration, SettingsStatus, LocalStatus,
+                            SettingsTitle,
+                            Song,
+                            TrackHeading,
+                            RouteHeading,
+                            Volume,
+                            Commands,
+                            WaveDuration,
+                            SettingsStatus,
+                            LocalStatus,
                         ],
                         vec![layout.p09_wave_plot()],
                     ),
@@ -837,8 +896,15 @@ mod tests {
                         Page::Settings,
                         layout.acapella_buttons().to_vec(),
                         vec![
-                            SettingsTitle, Song, TrackHeading, RouteHeading, Volume, Commands,
-                            WaveEmpty, SettingsStatus, LocalStatus,
+                            SettingsTitle,
+                            Song,
+                            TrackHeading,
+                            RouteHeading,
+                            Volume,
+                            Commands,
+                            WaveEmpty,
+                            SettingsStatus,
+                            LocalStatus,
                         ],
                         vec![],
                     ),
@@ -846,8 +912,18 @@ mod tests {
                         Page::Calibration,
                         layout.calibration_buttons().to_vec(),
                         vec![
-                            Title, Route, CalName(140), CalHint(140), CalName(214), CalHint(214),
-                            CalName(288), CalHint(288), Seating, Lateness, CalSummary, Status,
+                            Title,
+                            Route,
+                            CalName(140),
+                            CalHint(140),
+                            CalName(214),
+                            CalHint(214),
+                            CalName(288),
+                            CalHint(288),
+                            Seating,
+                            Lateness,
+                            CalSummary,
+                            Status,
                         ],
                         vec![],
                     ),
@@ -855,8 +931,15 @@ mod tests {
                         Page::Tracks,
                         layout.p09_track_buttons().to_vec(),
                         vec![
-                            Title, Song, TracksHeading, TracksCount, TracksName, TracksFolder,
-                            TracksCheck, TracksHint, Status,
+                            Title,
+                            Song,
+                            TracksHeading,
+                            TracksCount,
+                            TracksName,
+                            TracksFolder,
+                            TracksCheck,
+                            TracksHint,
+                            Status,
                         ],
                         vec![],
                     ),
@@ -864,9 +947,25 @@ mod tests {
                         Page::Live,
                         layout.live_buttons().to_vec(),
                         vec![
-                            Title, Song, TargetHeading, Phase, Stats, CellLabel(0), CellLabel(1),
-                            CellLabel(2), CellLabel(3), CellValue(0), CellValue(1), CellValue(2),
-                            CellValue(3), Time, Chord, LiveKeys, LiveHint, LiveTiming, Status,
+                            Title,
+                            Song,
+                            TargetHeading,
+                            Phase,
+                            Stats,
+                            CellLabel(0),
+                            CellLabel(1),
+                            CellLabel(2),
+                            CellLabel(3),
+                            CellValue(0),
+                            CellValue(1),
+                            CellValue(2),
+                            CellValue(3),
+                            Time,
+                            Chord,
+                            LiveKeys,
+                            LiveHint,
+                            LiveTiming,
+                            Status,
                         ],
                         vec![layout.p09_meter(), layout.p09_progress()],
                     ),
