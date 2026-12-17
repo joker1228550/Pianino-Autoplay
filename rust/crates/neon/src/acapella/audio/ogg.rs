@@ -16,7 +16,7 @@ use pianino_preview::RATE;
 use pianino_recognition::dettato::resample::RangeRate;
 use std::{
     fs::File,
-    io::{BufReader, Read},
+    io::{BufReader, Read, Seek, SeekFrom},
     panic::{AssertUnwindSafe, catch_unwind},
     path::Path,
     rc::Rc,
@@ -27,6 +27,7 @@ const BAD: &str = "Повреждённый или неподдерживаем�
 const CANCELLED: &str = "Декодирование OGG отменено.";
 const MAX_PACKET: usize = 1024 * 1024;
 const MAX_PAGE: usize = 255 * 255;
+const MAX_PAGE_BYTES: usize = 27 + 255 + MAX_PAGE;
 const MAX_FILE: u64 = 4 * 1024 * 1024 * 1024;
 const MAX_EMPTY: usize = 64;
 
@@ -202,6 +203,7 @@ impl Packets {
 
     /// The duration/CRC pass only needs framing after the three headers.
     /// Avoid copying every compressed packet into the inspection scratch.
+    #[cfg(test)]
     fn skip_packet(&mut self, stop: &AtomicBool) -> Result<Option<PacketMeta>, String> {
         self.packet_inner(None, stop)
     }
@@ -287,6 +289,8 @@ fn comment(packet: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+// The complete compressed-only scan is retained as a test oracle.
+#[cfg(test)]
 fn inspect(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
     let mut packets = Packets::open(path)?;
     let mut bytes = Vec::new();
@@ -334,6 +338,79 @@ fn inspect(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
     })
 }
 
+/// Discover the duration in a bounded footer read. This is not an
+/// acceptance decision: the subsequent full PCM scan still checks every
+/// page CRC, serial, sequence, granule, decoded length and physical EOF.
+fn inspect_tail(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
+    let mut packets = Packets::open(path)?;
+    let mut bytes = Vec::new();
+    let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
+    if first.end || first.granule.is_some_and(|gp| gp != 0) {
+        return Err(BAD.into());
+    }
+    let header = ident(&bytes)?;
+    let serial = packets.serial.ok_or(BAD)?;
+    // Drop the buffered reader; seeking the underlying file is safe
+    // because no buffered sequential state is used again.
+    let mut file = packets.input.into_inner();
+    let len = file.metadata().map_err(|_| BAD)?.len();
+    let count = len.min(MAX_PAGE_BYTES as u64) as usize;
+    if count < 28 {
+        return Err(BAD.into());
+    }
+    file.seek(SeekFrom::End(-(count as i64))).map_err(|_| BAD)?;
+    let mut tail = vec![0; count];
+    file.read_exact(&mut tail).map_err(|_| BAD)?;
+    let mut candidates = 0;
+    for at in (0..=count - 28).rev() {
+        if at % 1024 == 0 {
+            check(stop)?;
+        }
+        let page = &tail[at..];
+        // A candidate must end exactly at EOF and belong to this stream.
+        // Continuation is allowed, BOS is not.
+        if &page[..4] != b"OggS"
+            || page[4] != 0
+            || page[5] & !5 != 0
+            || page[5] & 4 == 0
+            || word32(&page[14..18]) != serial
+            || word32(&page[18..22]) == 0
+        {
+            continue;
+        }
+        let n = usize::from(page[26]);
+        let Some(laces) = page.get(27..27 + n) else {
+            continue;
+        };
+        if laces.last().is_none_or(|&v| v == 255) {
+            continue;
+        }
+        let body: usize = laces.iter().map(|&v| usize::from(v)).sum();
+        if page.len() != 27 + n + body {
+            continue;
+        }
+        candidates += 1;
+        // Limit CRC work even for deliberately ambiguous footer bytes.
+        if candidates > 32 {
+            return Err(BAD.into());
+        }
+        if checksum(&[&page[..22], &[0; 4], &page[26..]]) != word32(&page[22..26]) {
+            continue;
+        }
+        let gp = word64(&page[6..14]);
+        if gp == 0 || gp > 24 * 3600 * u64::from(header.audio_sample_rate) {
+            return Err(BAD.into());
+        }
+        check(stop)?;
+        return Ok(Info {
+            rate: header.audio_sample_rate,
+            channels: header.audio_channels,
+            frames: usize::try_from(gp).map_err(|_| BAD)?,
+        });
+    }
+    Err("Не найдена корректная конечная страница OGG.".into())
+}
+
 /// Immutable Vorbis setup and sinc table for a single verified attachment.
 /// Repeated seeks still reset overlap state and validate the source headers,
 /// but do not parse codebooks or regenerate the coefficients each time.
@@ -354,18 +431,21 @@ impl CodecPlan {
             let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
             let header = ident(&bytes)?;
             if first.end
+                || first.granule.is_some_and(|gp| gp != 0)
                 || header.audio_sample_rate != info.rate
                 || header.audio_channels != info.channels
             {
                 return Err(BAD.into());
             }
             hashes[0] = sha256(&bytes);
-            if packets.packet(&mut bytes, stop)?.ok_or(BAD)?.end {
+            let comment_meta = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
+            if comment_meta.end || comment_meta.granule.is_some_and(|gp| gp != 0) {
                 return Err(BAD.into());
             }
             comment(&bytes)?;
             hashes[1] = sha256(&bytes);
-            if packets.packet(&mut bytes, stop)?.ok_or(BAD)?.end {
+            let setup_meta = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
+            if setup_meta.end || setup_meta.granule.is_some_and(|gp| gp != 0) {
                 return Err(BAD.into());
             }
             let setup = read_header_setup(
@@ -411,7 +491,7 @@ impl Native {
         let mut bytes = Vec::new();
         for expected in plan.hashes {
             let meta = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
-            if meta.end || sha256(&bytes) != expected {
+            if meta.end || meta.granule.is_some_and(|gp| gp != 0) || sha256(&bytes) != expected {
                 return Err("Заголовки OGG изменились после проверки.".into());
             }
         }
@@ -637,7 +717,7 @@ pub(super) fn open_pinned(
     stop: &AtomicBool,
 ) -> Result<(impl VocalRead + 'static, Report), String> {
     pin.check_path(stop)?;
-    let info = guarded(|| inspect(pin.path(), stop))?;
+    let info = guarded(|| inspect_tail(pin.path(), stop))?;
     let plan = CodecPlan::new(pin.path(), info, stop)?;
     let pin = Rc::new(pin);
     let captured = Rc::clone(&pin);
@@ -667,7 +747,8 @@ mod tests {
         let stop = AtomicBool::new(false);
         let root = TestDir::new("ogg");
         let path = root.file("voice.ogg", OGG);
-        let info = inspect(&path, &stop).unwrap();
+        let info = inspect_tail(&path, &stop).unwrap();
+        assert_eq!(info, inspect(&path, &stop).unwrap());
         assert_eq!(
             info.frames as u64 * u64::from(RATE) / u64::from(info.rate),
             3528
@@ -743,7 +824,8 @@ mod tests {
         let stop = AtomicBool::new(false);
         let path = root.file("stereo.ogg", STEREO);
         assert_eq!(STEREO.len(), 6073);
-        let info = inspect(&path, &stop).unwrap();
+        let info = inspect_tail(&path, &stop).unwrap();
+        assert_eq!(info, inspect(&path, &stop).unwrap());
         assert_eq!(info.rate, 22050);
         assert_eq!(info.channels, 2);
         assert_eq!(info.frames, 24255);
@@ -756,23 +838,33 @@ mod tests {
         assert_eq!(reader.frames(), 48510);
         let mut full = vec![0; reader.frames() as usize];
         for (i, block) in full.chunks_mut(BLOCK).enumerate() {
-            assert_eq!(reader.read_at((i * BLOCK) as u64, block, &stop).unwrap(), block.len());
+            assert_eq!(
+                reader.read_at((i * BLOCK) as u64, block, &stop).unwrap(),
+                block.len()
+            );
         }
         assert!(full.iter().any(|&v| v > 1000));
         assert!(full.iter().any(|&v| v < -1000));
         for start in [44099, 173, 4094, 48509, 0] {
             let mut out = [99; 137];
             let count = (full.len() - start).min(out.len());
-            assert_eq!(reader.read_at(start as u64, &mut out, &stop).unwrap(), count);
+            assert_eq!(
+                reader.read_at(start as u64, &mut out, &stop).unwrap(),
+                count
+            );
             assert_eq!(&out[..count], &full[start..start + count]);
             assert!(out[count..].iter().all(|&v| v == 0));
         }
         // Same immutable plan, no duplicate coefficient or setup allocation.
         let repaged = root.file("continued.ogg", &split_setup());
         assert_eq!(inspect(&repaged, &stop).unwrap(), info);
+        assert_eq!(inspect_tail(&repaged, &stop).unwrap(), info);
         let mut decoder = OggDecoder::open(&repaged, Rc::clone(&plan), &stop).unwrap();
         assert!(Rc::ptr_eq(&decoder.native.plan, &plan));
-        assert!(Rc::ptr_eq(decoder.rate.as_ref().unwrap(), plan.rate.as_ref().unwrap()));
+        assert!(Rc::ptr_eq(
+            decoder.rate.as_ref().unwrap(),
+            plan.rate.as_ref().unwrap()
+        ));
         let mut at = 0;
         let mut block = [0; 719];
         while at < full.len() {
@@ -783,6 +875,94 @@ mod tests {
         }
         assert_eq!(decoder.read_frames(&mut block, &stop).unwrap(), 0);
         assert_eq!(std::fs::read(path).unwrap(), STEREO);
+    }
+
+    #[test]
+    fn footer_is_only_a_hint_and_full_decode_rejects_middle_damage() {
+        let stop = AtomicBool::new(false);
+        let root = TestDir::new("ogg-tail");
+        let mut damaged = STEREO.to_vec();
+        damaged[4000] ^= 0x80;
+        let path = root.file("middle.ogg", &damaged);
+        let info = inspect_tail(&path, &stop).unwrap();
+        let plan = CodecPlan::new(&path, info, &stop).unwrap();
+        assert!(inspect(&path, &stop).is_err());
+        assert!(
+            ExactStream::prepare(
+                |cancel: &AtomicBool| OggDecoder::open(&path, Rc::clone(&plan), cancel),
+                &stop,
+            )
+            .is_err()
+        );
+
+        let chain = root.file("chain.ogg", &[STEREO, STEREO].concat());
+        let info = inspect_tail(&chain, &stop).unwrap();
+        let plan = CodecPlan::new(&chain, info, &stop).unwrap();
+        assert!(
+            ExactStream::prepare(
+                |cancel: &AtomicBool| OggDecoder::open(&chain, Rc::clone(&plan), cancel),
+                &stop,
+            )
+            .is_err()
+        );
+        let truncated = root.file("tail.ogg", &STEREO[..STEREO.len() - 1]);
+        assert!(inspect_tail(&truncated, &stop).is_err());
+        stop.store(true, Ordering::Release);
+        assert!(inspect_tail(&path, &stop).is_err());
+    }
+
+    #[test]
+    #[ignore = "short component A/B; not whole-application or physical audio"]
+    fn measured_ogg_plan_reuse() {
+        use std::hint::black_box;
+        use std::time::Instant;
+
+        let stop = AtomicBool::new(false);
+        let root = TestDir::new("ogg-plan-cpu");
+        let path = root.file("stereo.ogg", STEREO);
+        let info = inspect_tail(&path, &stop).unwrap();
+        let cached = CodecPlan::new(&path, info, &stop).unwrap();
+        let mut reference = [0; 137];
+        OggDecoder::open(&path, Rc::clone(&cached), &stop)
+            .unwrap()
+            .read_frames(&mut reference, &stop)
+            .unwrap();
+        let mut fresh_ns = Vec::new();
+        let mut cached_ns = Vec::new();
+        for trial in 0..5 {
+            for rebuild in if trial % 2 == 0 {
+                [true, false]
+            } else {
+                [false, true]
+            } {
+                let start = Instant::now();
+                for _ in 0..4 {
+                    let plan = if rebuild {
+                        CodecPlan::new(&path, info, &stop).unwrap()
+                    } else {
+                        Rc::clone(&cached)
+                    };
+                    let mut decoder = OggDecoder::open(&path, plan, &stop).unwrap();
+                    let mut block = [0; 137];
+                    assert_eq!(decoder.read_frames(&mut block, &stop).unwrap(), block.len());
+                    assert_eq!(block, reference);
+                    black_box(block);
+                }
+                let ns = start.elapsed().as_nanos();
+                println!("P09_OGG_PLAN_TRIAL trial={trial} rebuild={rebuild} elapsed_ns={ns} opens=4");
+                if rebuild {
+                    fresh_ns.push(ns);
+                } else {
+                    cached_ns.push(ns);
+                }
+            }
+        }
+        fresh_ns.sort_unstable();
+        cached_ns.sort_unstable();
+        println!(
+            "P09_OGG_PLAN_RESULT fresh_ns={} cached_ns={} trials=5 opens=4 pcm_exact=true scope=reopen_first_block",
+            fresh_ns[2], cached_ns[2]
+        );
     }
 
     #[test]

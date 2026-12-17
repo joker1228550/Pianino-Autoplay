@@ -34,6 +34,11 @@ jobs:
           rustc -Vv > evidence/rustc.txt
           cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_paused_preview_polling -- --ignored --nocapture --test-threads=1 | tee evidence/p09-cpu.log
           grep -q '^P09_CPU_RESULT ' evidence/p09-cpu.log
+      - name: Measure immutable Vorbis setup and first-block latency
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-neon --lib measured_ogg_plan_reuse -- --ignored --nocapture --test-threads=1 | tee evidence/p09-ogg-plan.log
+          grep -q 'P09_OGG_PLAN_RESULT .*pcm_exact=true' evidence/p09-ogg-plan.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
