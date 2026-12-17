@@ -123,6 +123,7 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     manual_end: Option<u64>,
     manual_step: Option<ManualPlan>,
     closed: bool,
+    audio_cleaned: bool,
     cleanup_ok: bool,
     last_frame: u64,
     error: Option<String>,
@@ -155,6 +156,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             manual_end: None,
             manual_step: None,
             closed: false,
+            audio_cleaned: false,
             cleanup_ok: false,
             last_frame: 0,
             error: None,
@@ -295,7 +297,13 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         self.last_frame = self.last_frame.max(self.audio.status().position);
         // Stop the audio first, but never skip owned key release if the
         // endpoint fails. Retain both reasons when cleanup is incomplete.
-        let audio = self.audio.stop();
+        let audio = if self.audio_cleaned {
+            Ok(())
+        } else {
+            let result = self.audio.stop();
+            self.audio_cleaned = result.is_ok();
+            result
+        };
         let keys = self.keys.stop(self.session);
         let result = match (audio, keys) {
             (Ok(()), Ok(())) => Ok(()),
@@ -685,6 +693,7 @@ mod tests {
         finish_audio: Rc<Cell<bool>>,
         requested_frame: Rc<Cell<u64>>,
         fail_audio_stop: Rc<Cell<bool>>,
+        fail_voice_up: Rc<Cell<bool>>,
         fail_health: Rc<Cell<bool>>,
     }
 
@@ -712,6 +721,9 @@ mod tests {
         fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
             self.push(&format!("{:02x}:{edge:?}", key.0));
             self.clock.set(self.clock.now_ms() + 7);
+            if key == F8 && edge == Edge::Up && self.fail_voice_up.get() {
+                return Err("fixture voice release failed".into());
+            }
             Ok(())
         }
     }
@@ -989,6 +1001,30 @@ mod tests {
         p.stop(1).unwrap();
         assert_eq!(p.stage(), Stage::Error);
         assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn key_release_retry_does_not_reset_audio_again() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        p.music_down(1, A).unwrap();
+        f.fail_voice_up.set(true);
+        assert!(p.stop(1).is_err());
+        assert_eq!(p.stage(), Stage::CleanupFailed);
+        assert!(p.voice_held());
+        assert!(!p.cleanup_confirmed());
+        // The endpoint was already stopped. Its later failure must not
+        // prevent retrying and confirming the one remaining owned key.
+        f.fail_audio_stop.set(true);
+        f.fail_voice_up.set(false);
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
+        assert!(!p.voice_held());
+        p.stop(1).unwrap();
+        assert_eq!(
+            &f.events.borrow()[5..],
+            ["audio:stop", "1e:Up", "42:Up", "42:Up"]
+        );
     }
 
     #[test]

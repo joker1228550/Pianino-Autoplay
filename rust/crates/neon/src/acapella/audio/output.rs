@@ -87,6 +87,8 @@ struct RoutedSink<S: Sink> {
     monitor: Option<S>,
     submitted: u64,
     running: bool,
+    vocal_reset: bool,
+    monitor_reset: bool,
     vocal_watch: DrainWatch,
     monitor_watch: DrainWatch,
 }
@@ -98,6 +100,8 @@ impl<S: Sink> RoutedSink<S> {
             monitor,
             submitted: 0,
             running: false,
+            vocal_reset: false,
+            monitor_reset: false,
             vocal_watch: DrainWatch::default(),
             monitor_watch: DrainWatch::default(),
         }
@@ -165,8 +169,12 @@ impl<S: Sink> Sink for RoutedSink<S> {
             .submitted
             .checked_add(pcm.len() as u64)
             .ok_or("Переполнение счётчика PCM.")?;
+        // Invalidate before the call: a failed operation can have
+        // partially changed the endpoint. Only Reset may confirm cleanup.
+        self.vocal_reset = false;
         primary_result(self.vocal.submit(pcm))?;
         if let Some(monitor) = &mut self.monitor {
+            self.monitor_reset = false;
             monitor_result(monitor.submit(pcm))?;
         }
         // If either write fails, Engine resets BOTH endpoints. Never retry
@@ -176,8 +184,10 @@ impl<S: Sink> Sink for RoutedSink<S> {
     }
 
     fn start(&mut self) -> Result<(), String> {
+        self.vocal_reset = false;
         primary_result(self.vocal.start())?;
         if let Some(monitor) = &mut self.monitor {
+            self.monitor_reset = false;
             monitor_result(monitor.start())?;
         }
         self.running = true;
@@ -194,12 +204,25 @@ impl<S: Sink> Sink for RoutedSink<S> {
     }
 
     fn reset(&mut self) -> Result<(), String> {
-        // Always attempt both even if the first endpoint disconnected.
+        // Attempt every unconfirmed route, even if another disconnected.
+        // Never reopen a successfully reset route just to retry the other.
         self.running = false;
         self.clear_watches();
-        let vocal = self.vocal.reset();
-        let monitor = self.monitor.as_mut().map(Sink::reset).transpose();
-        both_results(vocal, monitor.map(|_| ()))?;
+        let vocal = if self.vocal_reset {
+            Ok(())
+        } else {
+            let result = self.vocal.reset();
+            self.vocal_reset = result.is_ok();
+            result
+        };
+        let monitor = if self.monitor_reset {
+            Ok(())
+        } else {
+            let result = self.monitor.as_mut().map(Sink::reset).transpose();
+            self.monitor_reset = result.is_ok();
+            result.map(|_| ())
+        };
+        both_results(vocal, monitor)?;
         self.submitted = 0;
         Ok(())
     }
@@ -799,6 +822,40 @@ mod tests {
             route.paddings_at(resumed + DRAIN_TIMEOUT).unwrap(),
             (0, Some(0))
         );
+    }
+
+    #[test]
+    fn retry_resets_only_unconfirmed_route_and_new_pcm_invalidates_confirmation() {
+        for failed_primary in [false, true] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let mut route = RoutedSink::new(primary.clone(), Some(monitor.clone()));
+            route.submit(&[1; 256]).unwrap();
+            route.start().unwrap();
+            let (failed, clean) = if failed_primary {
+                (&primary, &monitor)
+            } else {
+                (&monitor, &primary)
+            };
+            failed.0.borrow_mut().fail_reset = true;
+            assert!(route.reset().is_err());
+            assert_eq!(clean.0.borrow().resets, 1);
+            assert_eq!(clean.0.borrow().queue, 0);
+            // A device that was already flushed may disappear meanwhile.
+            // It must not turn a previously confirmed reset into failure.
+            clean.0.borrow_mut().fail_reset = true;
+            failed.0.borrow_mut().fail_reset = false;
+            route.reset().unwrap();
+            route.reset().unwrap();
+            assert_eq!(clean.0.borrow().resets, 1);
+            assert_eq!(failed.0.borrow().resets, 2);
+            clean.0.borrow_mut().fail_reset = false;
+            route.submit(&[2; 64]).unwrap();
+            route.start().unwrap();
+            route.reset().unwrap();
+            assert_eq!(clean.0.borrow().resets, 2);
+            assert_eq!(failed.0.borrow().resets, 3);
+        }
     }
 
     #[test]
