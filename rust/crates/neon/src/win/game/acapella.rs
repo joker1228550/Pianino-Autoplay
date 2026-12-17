@@ -748,15 +748,19 @@ impl Panel {
             // Check completion before taking the last publication; if
             // the worker finishes during observation, join next tick.
             let finished = job.finished();
-            let (status, report) = job.observe();
-            let scan = if !finished && !job.stopping() && status.is_none() && report.is_none() {
+            let (status, report, prepared) = job.observe();
+            let stopping = job.stopping();
+            let received_report = report.is_some();
+            let scan = if !finished && !stopping && !prepared && status.is_none() {
                 job.scan_display()
             } else {
                 None
             };
+            let first_status = self.preview_status.is_none() && status.is_some();
             let mut changed = status != self.preview_status;
             self.preview_status = status;
             if let Some(report) = report
+                && !stopping
                 && self.binding.as_ref().is_some_and(|b| report.matches(b))
             {
                 self.preview_cue = self.preview_cue.min(report.analysis().frames);
@@ -769,12 +773,19 @@ impl Panel {
                     self.notice(scan.label(), false);
                     changed = true;
                 }
-            } else if status.is_some() && self.scan_display.take().is_some() {
-                self.notice(
-                    "Локальное прослушивание · без игрового ввода и кабеля.",
-                    false,
-                );
-                changed = true;
+            } else if !stopping && prepared {
+                let was_scanning = self.scan_display.take().is_some();
+                if was_scanning || received_report || first_status {
+                    self.notice(
+                        if status.is_some() {
+                            "Локальное прослушивание · без игрового ввода и кабеля."
+                        } else {
+                            "Аудио проверено · открываем локальный выход."
+                        },
+                        false,
+                    );
+                    changed = true;
+                }
             }
             if finished {
                 self.scan_display = None;

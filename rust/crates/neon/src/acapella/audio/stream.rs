@@ -5,7 +5,7 @@
 
 use super::{
     BLOCK, VocalRead,
-    analysis::{Accumulator, Report, ScanProgress},
+    analysis::{Accumulator, Report, ScanObserver, ScanProgress},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -67,9 +67,7 @@ fn analyze_report_tracked<D: Decoder>(
     let mut scratch = [0; BLOCK];
     let mut accumulator = Accumulator::default();
     let mut frames = 0;
-    if let Some(progress) = progress {
-        progress.publish(0, total);
-    }
+    let mut observer = ScanObserver::new(progress, total);
     loop {
         let n = read(decoder, &mut scratch, stop)?;
         if n == 0 {
@@ -77,9 +75,7 @@ fn analyze_report_tracked<D: Decoder>(
         }
         accumulator.push(&scratch[..n])?;
         frames += n as u64;
-        if let Some(progress) = progress {
-            progress.publish(frames, total);
-        }
+        observer.accepted(frames);
     }
     accumulator.finish()
 }

@@ -2,6 +2,7 @@
 //! source audio. Loading a record never opens the audio or starts playback.
 //! A song's stable library ID AND source digest are required.
 
+use super::audio::analysis::ScanProgress;
 use pianino_midi::project_file::{sha256, sha256_reader};
 use std::{
     fs::{self, File},
@@ -117,20 +118,69 @@ fn path_text(path: &Path) -> Result<&str, &'static str> {
 fn fingerprint(path: &Path, stop: &AtomicBool) -> Result<Fingerprint, String> {
     path_text(path)?;
     let mut input = File::open(path).map_err(|_| "Вокальный файл недоступен.")?;
-    fingerprint_open(path, &mut input, stop)
+    fingerprint_open(path, &mut input, stop, None)
+}
+
+/// Report actual file bytes read, not elapsed time. The SHA-256 reader
+/// and every source identity check are unchanged.
+struct HashRead<'a, R> {
+    input: R,
+    progress: &'a ScanProgress,
+    bytes: u64,
+    total: u64,
+    next: u64,
+}
+
+impl<R: Read> HashRead<'_, R> {
+    fn boundary(total: u64, percent: u64) -> u64 {
+        if percent >= 99 {
+            return u64::MAX;
+        }
+        (u128::from(total) * u128::from(percent + 1)).div_ceil(100) as u64
+    }
+}
+
+impl<R: Read> Read for HashRead<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.input.read(buf)?;
+        self.bytes = self.bytes.saturating_add(n as u64);
+        if self.bytes >= self.next {
+            let percent = (u128::from(self.bytes) * 100 / u128::from(self.total)).min(99) as u64;
+            self.progress.publish_hash(percent);
+            self.next = Self::boundary(self.total, percent);
+        }
+        Ok(n)
+    }
 }
 
 fn fingerprint_open(
     path: &Path,
     input: &mut File,
     stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
 ) -> Result<Fingerprint, String> {
     let before = input.metadata().map_err(|_| IO)?;
     if !before.is_file() || before.len() == 0 {
         return Err("Выберите непустой обычный аудиофайл.".into());
     }
     let modified = before.modified().map_err(|_| IO)?;
-    let digest = sha256_reader(&mut *input, stop).map_err(|e| {
+    let digest = if let Some(progress) = progress {
+        let total = before.len();
+        progress.publish_hash(0);
+        sha256_reader(
+            HashRead {
+                input: &mut *input,
+                progress,
+                bytes: 0,
+                total,
+                next: HashRead::<&mut File>::boundary(total, 0),
+            },
+            stop,
+        )
+    } else {
+        sha256_reader(&mut *input, stop)
+    }
+    .map_err(|e| {
         if e.kind() == io::ErrorKind::Interrupted {
             "Проверка вокального файла отменена."
         } else {
@@ -198,7 +248,11 @@ impl PinnedSource {
 impl PinnedSource {
     /// Open and hash once under the read-only lease. Selection and
     /// preparation can share this same verified handle.
-    fn open(path: &Path, stop: &AtomicBool) -> Result<(Self, Fingerprint), String> {
+    fn open(
+        path: &Path,
+        stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
+    ) -> Result<(Self, Fingerprint), String> {
         use std::{
             os::windows::fs::OpenOptionsExt,
             path::{Component, Prefix},
@@ -218,7 +272,7 @@ impl PinnedSource {
             .share_mode(1) // FILE_SHARE_READ; deny write and delete.
             .open(path)
             .map_err(|_| "Вокальный файл недоступен или открыт для изменения.")?;
-        let fingerprint = fingerprint_open(path, &mut file, stop)?;
+        let fingerprint = fingerprint_open(path, &mut file, stop, progress)?;
         let pin = Self {
             modified: file.metadata().and_then(|m| m.modified()).map_err(|_| IO)?,
             file,
@@ -235,7 +289,16 @@ impl Binding {
     /// Acquire a read-only source lease and verify the saved identity.
     #[cfg(windows)]
     pub(crate) fn pin(&self, stop: &AtomicBool) -> Result<PinnedSource, String> {
-        let (pin, fingerprint) = PinnedSource::open(&self.path, stop)?;
+        self.pin_tracked(stop, None)
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn pin_tracked(
+        &self,
+        stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
+    ) -> Result<PinnedSource, String> {
+        let (pin, fingerprint) = PinnedSource::open(&self.path, stop, progress)?;
         if fingerprint != self.fingerprint {
             return Err(CHANGED.into());
         }
@@ -248,11 +311,12 @@ impl Binding {
         path: PathBuf,
         settings: Settings,
         stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
     ) -> Result<(Self, PinnedSource), String> {
         if song.id == 0 || settings.volume > 100 {
             return Err(BAD.into());
         }
-        let (pin, fingerprint) = PinnedSource::open(&path, stop)?;
+        let (pin, fingerprint) = PinnedSource::open(&path, stop, progress)?;
         let binding = Self {
             song,
             path,
@@ -268,11 +332,12 @@ impl Binding {
         song: SongIdentity,
         settings: Settings,
         stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
     ) -> Result<(Self, PinnedSource), String> {
         if song.id == 0 || settings.volume > 100 {
             return Err(BAD.into());
         }
-        let pin = self.pin(stop)?;
+        let pin = self.pin_tracked(stop, progress)?;
         let binding = Self {
             song,
             path: self.path.clone(),
@@ -287,8 +352,9 @@ impl Binding {
         mut self,
         path: PathBuf,
         stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
     ) -> Result<(Self, PinnedSource), String> {
-        let (pin, fingerprint) = PinnedSource::open(&path, stop)?;
+        let (pin, fingerprint) = PinnedSource::open(&path, stop, progress)?;
         if fingerprint != self.fingerprint {
             return Err(CHANGED.into());
         }
@@ -824,6 +890,28 @@ mod tests {
         assert_eq!(store.load(binding.song()), Err(BAD));
         assert_eq!(store.save(&binding, None), Err(BAD));
         assert_eq!(fs::read(record).unwrap(), b"corrupt");
+    }
+
+    #[test]
+    fn tracked_hash_preserves_digest_and_cancellation() {
+        let fixture = TestDir::new("tracked-hash");
+        let bytes: Vec<u8> = (0..140_003).map(|i| (i * 37) as u8).collect();
+        let path = fixture.file("voice.wav", &bytes);
+        let stop = AtomicBool::new(false);
+        let progress = ScanProgress::default();
+        let reference = fingerprint(&path, &stop).unwrap();
+        let mut file = File::open(&path).unwrap();
+        assert_eq!(
+            fingerprint_open(&path, &mut file, &stop, Some(&progress)).unwrap(),
+            reference
+        );
+        assert_eq!(reference.digest, sha256(&bytes));
+        assert!(progress.display().unwrap().label().contains("99%"));
+        stop.store(true, Ordering::Release);
+        let mut file = File::open(&path).unwrap();
+        assert!(fingerprint_open(&path, &mut file, &stop, Some(&progress)).is_err());
+        assert!(progress.display().unwrap().label().contains("0%"));
+        assert_eq!(fs::read(path).unwrap(), bytes);
     }
 
     #[test]

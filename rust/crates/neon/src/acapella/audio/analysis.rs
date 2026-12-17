@@ -11,6 +11,9 @@ const TARGET_RMS: f64 = 4096.0; // about -18 dBFS
 const MAX_BOOST: f64 = 4.0;
 const CANCELLED: &str = "Анализ вокала отменён.";
 const TOO_LONG: &str = "Длительность вокальной дорожки превышает 24 часа.";
+const HASH_TAG: u64 = u32::MAX as u64;
+const UNKNOWN_START_TAG: u64 = HASH_TAG - 1;
+const SCAN_RATE: u64 = pianino_preview::RATE as u64;
 
 /// One lock-free, coherent snapshot of accepted PCM frames. The existing
 /// 24-hour limit fits each count into 32 bits. No PCM or paths cross threads.
@@ -23,10 +26,14 @@ pub struct ScanProgress {
 pub struct ScanDisplay {
     seconds: u64,
     percent: Option<u64>,
+    hashing: bool,
 }
 
 impl ScanDisplay {
     pub fn label(self) -> String {
+        if self.hashing {
+            return format!("Проверка файла · {}% · Esc — отмена", self.percent.unwrap_or(0));
+        }
         let seconds = self.seconds;
         let clock = format!("{:02}:{:02}", seconds / 60, seconds % 60);
         match self.percent {
@@ -38,10 +45,20 @@ impl ScanDisplay {
 
 impl ScanProgress {
     pub(super) fn publish(&self, frames: u64, total: Option<u64>) {
-        debug_assert!(MAX_PERFORMANCE_FRAMES <= u64::from(u32::MAX));
+        debug_assert!(MAX_PERFORMANCE_FRAMES < UNKNOWN_START_TAG);
         let frames = frames.min(MAX_PERFORMANCE_FRAMES);
         let total = total.unwrap_or(0).min(MAX_PERFORMANCE_FRAMES);
-        self.packed.store((total << 32) | frames, Ordering::Release);
+        let packed = if total == 0 && frames == 0 {
+            UNKNOWN_START_TAG << 32
+        } else {
+            (total << 32) | frames
+        };
+        self.packed.store(packed, Ordering::Release);
+    }
+
+    pub(crate) fn publish_hash(&self, percent: u64) {
+        self.packed
+            .store((HASH_TAG << 32) | percent.min(99), Ordering::Release);
     }
 
     pub fn display(&self) -> Option<ScanDisplay> {
@@ -51,12 +68,60 @@ impl ScanProgress {
         }
         let frames = packed & u64::from(u32::MAX);
         let total = packed >> 32;
+        if total == HASH_TAG {
+            return Some(ScanDisplay {
+                seconds: 0,
+                percent: Some(frames),
+                hashing: true,
+            });
+        }
+        let total = if total == UNKNOWN_START_TAG { 0 } else { total };
         Some(ScanDisplay {
-            seconds: frames / u64::from(pianino_preview::RATE),
+            seconds: frames / SCAN_RATE,
             // Completion is reported only by a successful joined result,
             // not merely by reaching the expected frame count.
             percent: (total != 0).then(|| (frames * 100 / total).min(99)),
+            hashing: false,
         })
+    }
+}
+
+/// Worker-local boundary tracker. The hot PCM loop does not publish
+/// another cross-thread write or divide until a visible label can change.
+pub(super) struct ScanObserver<'a> {
+    progress: Option<&'a ScanProgress>,
+    total: Option<u64>,
+    next: u64,
+}
+
+impl<'a> ScanObserver<'a> {
+    pub(super) fn new(progress: Option<&'a ScanProgress>, total: Option<u64>) -> Self {
+        let total = total.filter(|&n| n != 0).map(|n| n.min(MAX_PERFORMANCE_FRAMES));
+        if let Some(progress) = progress {
+            progress.publish(0, total);
+        }
+        Self {
+            progress,
+            total,
+            next: Self::boundary(0, total),
+        }
+    }
+
+    fn boundary(at: u64, total: Option<u64>) -> u64 {
+        let second = (at / SCAN_RATE + 1) * SCAN_RATE;
+        let percent = total
+            .filter(|&n| at * 100 / n < 99)
+            .map_or(u64::MAX, |n| (at * 100 / n + 1).saturating_mul(n).div_ceil(100));
+        second.min(percent)
+    }
+
+    pub(super) fn accepted(&mut self, at: u64) {
+        if at >= self.next
+            && let Some(progress) = self.progress
+        {
+            progress.publish(at, self.total);
+            self.next = Self::boundary(at, self.total);
+        }
     }
 }
 
@@ -262,9 +327,7 @@ fn analyze_vocal_tracked<R: VocalRead + ?Sized>(
     if frames > MAX_PERFORMANCE_FRAMES {
         return Err(TOO_LONG.into());
     }
-    if let Some(progress) = progress {
-        progress.publish(0, Some(frames));
-    }
+    let mut observer = ScanObserver::new(progress, Some(frames));
     while at < frames {
         check(stop)?;
         let n = (frames - at).min(BLOCK as u64) as usize;
@@ -273,9 +336,7 @@ fn analyze_vocal_tracked<R: VocalRead + ?Sized>(
         }
         acc.push(&pcm[..n])?;
         at += n as u64;
-        if let Some(progress) = progress {
-            progress.publish(at, Some(frames));
-        }
+        observer.accepted(at);
     }
     check(stop)?;
     acc.finish()
@@ -470,14 +531,16 @@ impl PreparedVocal {
                 }
                 Err(_) => {
                     check(stop)?;
-                    let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop, progress)?;
+                    let (reader, report) =
+                        super::stream::open_pinned_compressed_report(pin, stop, progress)?;
                     result = Self::from_report(reader, report, normalize);
                     codec = Codec::System;
                 }
             }
         } else {
             check(stop)?;
-            let (reader, report) = super::stream::open_pinned_compressed_report(pin, stop, progress)?;
+            let (reader, report) =
+                super::stream::open_pinned_compressed_report(pin, stop, progress)?;
             result = Self::from_report(reader, report, normalize);
             codec = Codec::System;
         }
@@ -511,10 +574,7 @@ impl<'a> Preparation<'a> {
         }
     }
 
-    pub fn open(
-        &self,
-        binding: super::super::binding::Binding,
-    ) -> Result<PreparedVocal, String> {
+    pub fn open(&self, binding: super::super::binding::Binding) -> Result<PreparedVocal, String> {
         self.open_for_preview(binding, None)
     }
 
@@ -524,7 +584,7 @@ impl<'a> Preparation<'a> {
         cached: Option<&VerifiedReport>,
     ) -> Result<PreparedVocal, String> {
         check(self.stop)?;
-        let pin = binding.pin(self.stop)?;
+        let pin = binding.pin_tracked(self.stop, self.progress)?;
         let cached = cached.filter(|r| r.matches(&binding) && r.codec != Codec::System);
         PreparedVocal::open_pinned(&binding, pin, cached, self.stop, self.progress)
     }
@@ -536,9 +596,8 @@ impl<'a> Preparation<'a> {
         settings: super::super::binding::Settings,
     ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
         let (binding, pin) =
-            super::super::binding::Binding::attach_pinned(song, path, settings, self.stop)?;
-        let reader =
-            PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+            super::super::binding::Binding::attach_pinned(song, path, settings, self.stop, self.progress)?;
+        let reader = PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
         Ok((binding, reader))
     }
 
@@ -548,9 +607,8 @@ impl<'a> Preparation<'a> {
         song: super::super::binding::SongIdentity,
         settings: super::super::binding::Settings,
     ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
-        let (binding, pin) = saved.reuse_pinned(song, settings, self.stop)?;
-        let reader =
-            PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        let (binding, pin) = saved.reuse_pinned(song, settings, self.stop, self.progress)?;
+        let reader = PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
         Ok((binding, reader))
     }
 
@@ -559,9 +617,8 @@ impl<'a> Preparation<'a> {
         saved: super::super::binding::Binding,
         path: std::path::PathBuf,
     ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
-        let (binding, pin) = saved.relocate_pinned(path, self.stop)?;
-        let reader =
-            PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        let (binding, pin) = saved.relocate_pinned(path, self.stop, self.progress)?;
+        let reader = PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
         Ok((binding, reader))
     }
 }
@@ -961,6 +1018,44 @@ mod tests {
         stop.store(true, Ordering::Release);
         assert!(analyze_vocal_tracked(&mut reader, &stop, Some(&progress)).is_err());
         assert_eq!(progress.display().unwrap().percent, Some(0));
+    }
+
+    #[test]
+    fn scan_observer_matches_each_visible_label_without_redundant_writes() {
+        for total in [None, Some(137), Some(600 * SCAN_RATE), Some(MAX_PERFORMANCE_FRAMES)] {
+            let progress = ScanProgress::default();
+            let oracle = ScanProgress::default();
+            let mut observer = ScanObserver::new(Some(&progress), total);
+            oracle.publish(0, total);
+            assert_eq!(progress.display(), oracle.display());
+            let limit = total.unwrap_or(600 * SCAN_RATE).min(600 * SCAN_RATE);
+            let mut at = 0;
+            let mut publications = 1;
+            let mut blocks = 0;
+            while at < limit {
+                at = (at + BLOCK as u64).min(limit);
+                let before = progress.packed.load(Ordering::Relaxed);
+                observer.accepted(at);
+                publications += usize::from(progress.packed.load(Ordering::Relaxed) != before);
+                oracle.publish(at, total);
+                assert_eq!(progress.display(), oracle.display());
+                blocks += 1;
+            }
+            if limit == 600 * SCAN_RATE {
+                assert!(publications <= 701);
+                assert!(publications * 5 < blocks);
+                println!("P09_SCAN_WRITES blocks={blocks} publications={publications}");
+            }
+        }
+        let progress = ScanProgress::default();
+        progress.publish_hash(12);
+        assert!(progress.display().unwrap().hashing);
+        assert!(progress.display().unwrap().label().contains("12%"));
+        let _observer = ScanObserver::new(Some(&progress), None);
+        let pcm = progress.display().unwrap();
+        assert!(!pcm.hashing);
+        assert_eq!(pcm.seconds, 0);
+        assert_eq!(pcm.percent, None);
     }
 
     #[test]

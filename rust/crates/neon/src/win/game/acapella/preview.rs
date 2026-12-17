@@ -62,6 +62,7 @@ fn confirm_cleanup(
 struct Progress {
     status: Option<Status>,
     report: Option<VerifiedReport>,
+    prepared: bool,
     initial: Option<(u64, u64)>,
     pending: Option<u64>,
     in_flight: Option<u64>,
@@ -76,10 +77,11 @@ impl Progress {
             self.pending = self.pending.map(|at| at.min(duration));
         }
         self.report = Some(report);
+        self.prepared = true;
     }
 
-    fn observe(&mut self) -> (Option<Status>, Option<VerifiedReport>) {
-        (self.status, self.report.take())
+    fn observe(&mut self) -> (Option<Status>, Option<VerifiedReport>, bool) {
+        (self.status, self.report.take(), self.prepared)
     }
 
     fn position_and_duration(&self) -> Option<(u64, u64)> {
@@ -166,7 +168,7 @@ impl Control {
             .publish_report(report);
     }
 
-    fn observe(&self) -> (Option<Status>, Option<VerifiedReport>) {
+    fn observe(&self) -> (Option<Status>, Option<VerifiedReport>, bool) {
         self.progress
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -266,7 +268,7 @@ impl Job {
         self.control.scan.display()
     }
 
-    pub(super) fn observe(&self) -> (Option<Status>, Option<VerifiedReport>) {
+    pub(super) fn observe(&self) -> (Option<Status>, Option<VerifiedReport>, bool) {
         self.control.observe()
     }
 
@@ -366,6 +368,9 @@ fn run(
     // Even a previously saved attachment now restores its waveform
     // after successful preparation, before any device is opened.
     c.publish_report(reader.verified_report()?);
+    if c.stop.load(Ordering::Acquire) {
+        return Ok(());
+    }
     let mut output = Audition::new_monitor(
         reader,
         route,
@@ -481,13 +486,18 @@ mod tests {
         let report = reader.verified_report().unwrap();
         let mut p = Progress::default();
         assert!(p.position_and_duration().is_none());
+        assert!(!p.observe().2);
         p.publish_report(report);
         assert_eq!(p.position_and_duration(), Some((0, 3528)));
         p.seek_to(1234);
-        let (status, report) = p.observe();
+        let (status, report, prepared) = p.observe();
         assert!(status.is_none());
         assert!(report.unwrap().matches(&binding));
-        assert!(p.observe().1.is_none());
+        assert!(prepared);
+        let (status, report, prepared) = p.observe();
+        assert!(status.is_none());
+        assert!(report.is_none());
+        assert!(prepared);
         assert_eq!(p.take_seek(), Some(1234));
         assert_eq!(p.position_and_duration(), Some((1234, 3528)));
     }
