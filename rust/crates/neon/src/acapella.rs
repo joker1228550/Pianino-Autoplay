@@ -6,6 +6,8 @@ pub mod binding;
 pub mod input;
 pub mod launch;
 pub mod live_input;
+#[cfg(windows)]
+pub mod live;
 pub mod manual_sync;
 pub mod performance;
 pub mod profile;

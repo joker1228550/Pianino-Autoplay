@@ -1,0 +1,301 @@
+//! B09.3c: one Windows owner for prepared audio, explicit target,
+//! transport commands and cleanup. COM and keyboard ownership stay on this
+//! worker. CI does not activate this path against a real game.
+
+use super::{
+    binding::{Binding, SongIdentity},
+    input::{InputBackend, windows::{Selection, WindowInput}},
+    launch::Stage,
+    live_input::{Command, Controls, Notes, voice_still_down},
+    performance::Monotonic,
+    profile::{Mode, Profile},
+    session_plan::arm_windows,
+};
+use crate::keys::Mapping;
+use pianino_assist::majestic::Review;
+use pianino_output::{StartGate, State};
+use std::{
+    sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}},
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
+
+const POLL: Duration = Duration::from_millis(5);
+const WAIT: Duration = Duration::from_secs(120);
+const RETRY: Duration = Duration::from_millis(250);
+
+pub struct Request {
+    pub expected: SongIdentity,
+    pub binding: Binding,
+    pub profile: Profile,
+    pub review: Arc<Review>,
+    pub mapping: Mapping,
+    pub target: Selection,
+    pub authorized: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase {
+    Preparing,
+    AwaitingStart,
+    Running(Stage),
+    Closed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Snapshot {
+    pub phase: Phase,
+    pub frame: u64,
+    pub duration: u64,
+    pub voice_held: bool,
+    pub midi_done: bool,
+    pub audio: State,
+    pub waiting: bool,
+    pub chord: Option<(usize, usize)>,
+    pub cleanup_confirmed: bool,
+    pub error: Option<String>,
+}
+
+impl Default for Snapshot {
+    fn default() -> Self {
+        Self {
+            phase: Phase::Preparing,
+            frame: 0,
+            duration: 0,
+            voice_held: false,
+            midi_done: false,
+            audio: State::Ready,
+            waiting: false,
+            chord: None,
+            cleanup_confirmed: true, // No resources have been started.
+            error: None,
+        }
+    }
+}
+
+struct Control {
+    gate: Arc<StartGate>,
+    cancel: Arc<AtomicBool>,
+    snapshot: Mutex<Snapshot>,
+}
+
+impl Control {
+    fn publish(&self, snapshot: Snapshot) {
+        *self.snapshot.lock().unwrap_or_else(|e| e.into_inner()) = snapshot;
+    }
+
+    fn read(&self) -> Snapshot {
+        self.snapshot.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Acquire)
+    }
+
+    fn stop(&self) {
+        self.gate.cancel();
+        self.cancel.store(true, Ordering::Release);
+    }
+}
+
+pub struct Job {
+    control: Arc<Control>,
+    thread: Option<JoinHandle<Result<(), String>>>,
+}
+
+impl Job {
+    pub fn start(request: Request) -> Result<Self, String> {
+        if !request.authorized {
+            return Err("Нужен явный допуск выбранной цели и разрешённого режима.".into());
+        }
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let control = Arc::new(Control {
+            gate,
+            cancel: Arc::new(AtomicBool::new(false)),
+            snapshot: Mutex::new(Snapshot::default()),
+        });
+        let owner = Arc::clone(&control);
+        let thread = thread::Builder::new()
+            .name("p09-performance".into())
+            .spawn(move || run(request, session, &owner))
+            .map_err(|_| "Не удалось создать рабочий поток выступления.")?;
+        Ok(Self { control, thread: Some(thread) })
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        self.control.read()
+    }
+
+    pub fn stopping(&self) -> bool {
+        self.control.cancelled()
+    }
+
+    pub fn stop(&self) {
+        self.control.stop();
+    }
+
+    pub fn finished(&self) -> bool {
+        self.thread.as_ref().is_some_and(JoinHandle::is_finished)
+    }
+
+    /// The UI calls this only after finished(). Cleanup failure in the
+    /// active loop keeps its owner alive for retry instead of permitting
+    /// another performance with a possibly held voice.
+    pub fn finish(mut self) -> Result<(), String> {
+        self.thread.take().expect("finished session").join()
+            .unwrap_or_else(|_| Err("Рабочий поток выступления прерван.".into()))
+    }
+}
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn run(request: Request, session: u64, control: &Control) -> Result<(), String> {
+    let target = WindowInput::selected(&request.target)?;
+    if control.cancelled() {
+        return Ok(());
+    }
+    let mut armed = match arm_windows(
+        request.expected, request.binding, &request.profile, &request.review,
+        request.mapping, Arc::clone(&control.gate), session, Arc::clone(&control.cancel),
+    ) {
+        Ok(armed) => armed,
+        Err(_) if control.cancelled() => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    let mut snapshot = Snapshot {
+        phase: Phase::AwaitingStart,
+        duration: armed.timeline().duration(),
+        ..Snapshot::default()
+    };
+    control.publish(snapshot.clone());
+    let commands = armed.commands();
+    let voice = armed.config().voice.physical();
+    let mut controls = Controls::default();
+    let started_wait = Instant::now();
+    // Arming itself does not accept a held F2 or automatically switch focus.
+    let wait = (|| {
+        loop {
+            if control.cancelled() {
+                return Ok(false);
+            }
+            if !target.target_exists() {
+                return Err("Выбранный игровой процесс завершён.".into());
+            }
+            if started_wait.elapsed() >= WAIT {
+                return Err("Время ожидания F2 истекло. Подготовьте выступление снова.".into());
+            }
+            armed.check_health()?;
+            match controls.sample(&target, commands)? {
+                Some(Command::Start) => return Ok(true),
+                Some(Command::Stop) => return Ok(false),
+                _ => {}
+            }
+            thread::sleep(POLL);
+        }
+    })();
+    match wait {
+        Ok(true) if !control.cancelled() => {}
+        other => {
+            let cleanup = armed.stop();
+            snapshot.phase = Phase::Closed;
+            snapshot.audio = State::Stopped;
+            snapshot.error = cleanup.as_ref().err().cloned();
+            snapshot.cleanup_confirmed = cleanup.is_ok();
+            control.publish(snapshot);
+            cleanup?;
+            return other.map(|_| ());
+        }
+    }
+    // Bind only while foreground and after a new observed Start edge.
+    let mut performance = armed.bind(target.clone(), Monotonic::default())?;
+    snapshot.phase = Phase::Running(Stage::Idle);
+    snapshot.cleanup_confirmed = false;
+    control.publish(snapshot.clone());
+    let mut notes = Notes::new(request.mapping);
+    let mut notes_ready = false;
+    let result = (|| {
+        if control.cancelled() {
+            return Ok(());
+        }
+        performance.start(request.authorized)?;
+        loop {
+            snapshot.phase = Phase::Running(performance.stage());
+            snapshot.frame = performance.frame();
+            snapshot.voice_held = performance.voice_held();
+            snapshot.audio = performance.audio_status().state;
+            snapshot.midi_done = performance.midi_done();
+            snapshot.waiting = performance.waiting_for_chord();
+            snapshot.chord = performance.manual_progress();
+            snapshot.cleanup_confirmed = performance.cleanup_confirmed();
+            control.publish(snapshot.clone());
+            if performance.cleanup_confirmed() || control.cancelled() {
+                return Ok(());
+            }
+            if !target.target_current() {
+                return Err("Выбранное окно потеряло фокус. Выступление остановлено.".into());
+            }
+            if performance.voice_held() && !voice_still_down(&target, voice)? {
+                return Err("Удержание голоса прервано. Сядьте за пианино заново.".into());
+            }
+            match controls.sample(&target, commands)? {
+                Some(Command::Stop) => return Ok(()),
+                Some(Command::Start) if performance.stage() == Stage::ManualReady => {
+                    performance.manual_ready(session)?;
+                }
+                Some(Command::Pause) if matches!(performance.stage(), Stage::Playing | Stage::Paused) => {
+                    performance.toggle_pause(session)?;
+                }
+                _ => {}
+            }
+            if request.profile.mode == Mode::Chords
+                && matches!(performance.stage(), Stage::Playing | Stage::Paused)
+            {
+                // First sample seeds held keys; a note from preparation or
+                // a previously held E cannot advance the first chord.
+                let edges = notes.sample(&target)?;
+                if notes_ready {
+                    for (pitch, down) in edges {
+                        performance.manual_note(session, pitch, down, false)?;
+                    }
+                }
+                notes_ready = true;
+            }
+            performance.poll()?;
+            thread::sleep(POLL);
+        }
+    })();
+    control.stop();
+    snapshot.error = result.as_ref().err().cloned();
+    // Retry failed release/reset while retaining the session owner. The
+    // UI may not launch another session or close normally until cleanup.
+    while !performance.cleanup_confirmed() {
+        if let Err(error) = performance.stop(session) {
+            snapshot.phase = Phase::Running(Stage::CleanupFailed);
+            snapshot.voice_held = performance.voice_held();
+            snapshot.audio = performance.audio_status().state;
+            snapshot.error = Some(error);
+            snapshot.cleanup_confirmed = false;
+            control.publish(snapshot.clone());
+            thread::sleep(RETRY);
+        } else if !performance.cleanup_confirmed() {
+            snapshot.error = Some("Очистка не подтверждена.".into());
+            control.publish(snapshot.clone());
+            thread::sleep(RETRY);
+        }
+    }
+    snapshot.phase = Phase::Closed;
+    snapshot.frame = performance.frame();
+    snapshot.voice_held = false;
+    snapshot.waiting = false;
+    snapshot.audio = performance.audio_status().state;
+    snapshot.midi_done = performance.midi_done();
+    snapshot.cleanup_confirmed = true;
+    snapshot.error = result.as_ref().err().cloned();
+    control.publish(snapshot);
+    result
+}

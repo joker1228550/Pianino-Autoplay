@@ -76,6 +76,69 @@ pub fn voice_still_down(
     Ok(target.already_down(voice)? && target.target_current())
 }
 
+/// Chord mode observes only the configured piano positions and Shift.
+/// It cannot prove hardware provenance or recover a press shorter than
+/// the polling interval; no synthetic music edges are generated in this
+/// mode. Initial holds are ignored until their next fresh attack.
+pub struct Notes {
+    mapping: crate::keys::Mapping,
+    relevant: [bool; 54],
+    previous: Option<[bool; 54]>,
+    pitch: [Option<u8>; 54],
+}
+
+impl Notes {
+    pub fn new(mapping: crate::keys::Mapping) -> Self {
+        let mut relevant = [false; 54];
+        for key in mapping.preparation().iter().flatten() {
+            relevant[key.code as usize] = true;
+        }
+        Self { mapping, relevant, previous: None, pitch: [None; 54] }
+    }
+
+    pub fn observe(&mut self, now: [bool; 54], shifted: bool) -> Vec<(u8, bool)> {
+        let Some(previous) = self.previous.replace(now) else {
+            return Vec::new();
+        };
+        let mut edges = Vec::new();
+        // Pair Up with the original pitch, even after Shift changed.
+        for code in 0..now.len() {
+            if self.relevant[code] && previous[code] && !now[code]
+                && let Some(pitch) = self.pitch[code].take()
+            {
+                edges.push((pitch, false));
+            }
+        }
+        for code in 0..now.len() {
+            if self.relevant[code] && !previous[code] && now[code] {
+                self.pitch[code] = self.mapping.pitch((code as isize) << 16, shifted);
+                if let Some(pitch) = self.pitch[code] {
+                    edges.push((pitch, true));
+                }
+            }
+        }
+        edges
+    }
+
+    pub fn sample(&mut self, target: &impl InputBackend) -> Result<Vec<(u8, bool)>, String> {
+        if !target.target_current() {
+            return Err("Игровое окно потеряло фокус.".into());
+        }
+        let shift = target.already_down(PhysicalKey(0x2a))?
+            || target.already_down(PhysicalKey(0x36))?;
+        let mut now = [false; 54];
+        for (code, slot) in now.iter_mut().enumerate() {
+            if self.relevant[code] {
+                *slot = target.already_down(PhysicalKey(code as u16))?;
+            }
+        }
+        if !target.target_current() {
+            return Err("Игровое окно потеряло фокус.".into());
+        }
+        Ok(self.observe(now, shift))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -94,6 +157,23 @@ mod tests {
         assert_eq!(controls.observe([true; 3]), Some(Command::Stop));
         controls.forget();
         assert_eq!(controls.observe([true; 3]), None);
+    }
+
+    #[test]
+    fn observed_notes_ignore_initial_holds_and_pair_release_to_original_pitch() {
+        let mut notes = Notes::new(crate::keys::Mapping::Virtual);
+        let mut keys = [false; 54];
+        keys[2] = true;
+        assert!(notes.observe(keys, false).is_empty());
+        keys[2] = false;
+        assert!(notes.observe(keys, false).is_empty());
+        keys[2] = true;
+        assert_eq!(notes.observe(keys, true), [(37, true)]);
+        assert!(notes.observe(keys, false).is_empty());
+        keys[2] = false;
+        assert_eq!(notes.observe(keys, false), [(37, false)]);
+        keys[2] = true;
+        assert_eq!(notes.observe(keys, false), [(36, true)]);
     }
 
     struct Target {

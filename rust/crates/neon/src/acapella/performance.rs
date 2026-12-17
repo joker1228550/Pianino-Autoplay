@@ -234,6 +234,20 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         }
     }
 
+    /// Local ownership and transport state only, not confirmed in-game
+    /// microphone transmission or seating.
+    pub fn voice_held(&self) -> bool {
+        self.keys.voice_held()
+    }
+
+    pub fn midi_done(&self) -> bool {
+        self.midi_done
+    }
+
+    pub fn audio_status(&self) -> Status {
+        self.audio.status()
+    }
+
     pub fn frame(&self) -> u64 {
         self.last_frame
     }
