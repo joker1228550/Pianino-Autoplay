@@ -94,8 +94,7 @@ impl Snapshot {
             || self.chord != previous.chord
             || self.cleanup_confirmed != previous.cleanup_confirmed
             || self.error != previous.error
-            || self.timing.map(|t| t.deadline_failed)
-                != previous.timing.map(|t| t.deadline_failed)
+            || self.timing.map(|t| t.deadline_failed) != previous.timing.map(|t| t.deadline_failed)
     }
 
     fn publish_due(&self, previous: &Self, elapsed: Duration) -> bool {

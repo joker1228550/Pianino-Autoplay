@@ -470,10 +470,7 @@ mod tests {
         d.advance(10, || 100, |_, _| Ok(())).unwrap();
         assert_eq!(d.stats().delivered, 1);
         assert_eq!(d.stats().max_due_lag_frames, 10);
-        assert!(
-            d.advance(1765, || 140, |_, _| panic!("late edge"))
-                .is_err()
-        );
+        assert!(d.advance(1765, || 140, |_, _| panic!("late edge")).is_err());
         assert_eq!(
             d.stats(),
             TimingStats {
