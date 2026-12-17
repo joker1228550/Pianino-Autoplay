@@ -298,8 +298,12 @@ fn record_identity(path: &Path) -> Option<SongIdentity> {
         return None;
     }
     let (id, digest) = path.file_stem()?.to_str()?.split_once('-')?;
-    if id.len() != 16 || digest.len() != 64
-        || !id.bytes().chain(digest.bytes()).all(|b| b.is_ascii_hexdigit())
+    if id.len() != 16
+        || digest.len() != 64
+        || !id
+            .bytes()
+            .chain(digest.bytes())
+            .all(|b| b.is_ascii_hexdigit())
     {
         return None;
     }
@@ -397,7 +401,11 @@ impl Store {
                 catalog.skipped += 1;
                 continue;
             };
-            if catalog.tracks.iter().any(|old| old.path == binding.path && old.fingerprint == binding.fingerprint) {
+            if catalog
+                .tracks
+                .iter()
+                .any(|old| old.path == binding.path && old.fingerprint == binding.fingerprint)
+            {
                 continue;
             }
             if catalog.tracks.len() == MAX_CATALOG_TRACKS {
@@ -406,7 +414,11 @@ impl Store {
             }
             catalog.tracks.push(binding);
         }
-        catalog.tracks.sort_by(|a, b| a.path.cmp(&b.path).then_with(|| a.fingerprint.digest.cmp(&b.fingerprint.digest)));
+        catalog.tracks.sort_by(|a, b| {
+            a.path
+                .cmp(&b.path)
+                .then_with(|| a.fingerprint.digest.cmp(&b.fingerprint.digest))
+        });
         Ok(catalog)
     }
 
@@ -559,7 +571,11 @@ mod tests {
         assert_eq!(store.load(b.song()).unwrap(), Some(b));
         assert_eq!(fs::read(bad).unwrap(), b"invalid metadata");
         fs::write(&path, b"changed").unwrap();
-        assert!(catalog.tracks[0].reuse_for(song(5, 1), settings, &stop).is_err());
+        assert!(
+            catalog.tracks[0]
+                .reuse_for(song(5, 1), settings, &stop)
+                .is_err()
+        );
         assert_eq!(store.load(song(5, 1)).unwrap(), None);
         stop.store(true, Ordering::Release);
         assert!(store.catalog(&stop).is_err());

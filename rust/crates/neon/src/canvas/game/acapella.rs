@@ -409,25 +409,74 @@ impl Canvas<'_> {
 
     fn acapella_tracks(&mut self, p: &p09::Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((298, 32, w - 332), "Акапелла · Библиотека вокала", 17, 700, WHITE, 0);
+        self.label(
+            (298, 32, w - 332),
+            "Акапелла · Библиотека вокала",
+            17,
+            700,
+            WHITE,
+            0,
+        );
         self.label((34, 86, w - 68), &p.title, 18, 700, WHITE, 0);
         self.round(34, 104, w - 68, 214, 12, 0x171932);
-        self.label((48, 126, w - 96), "Сохранённые аудиодорожки", 15, 700, CYAN, 0);
+        self.label(
+            (48, 126, w - 96),
+            "Сохранённые аудиодорожки",
+            15,
+            700,
+            CYAN,
+            0,
+        );
         let count = p.catalog.tracks.len();
         let track = p.catalog.tracks.get(p.track_cursor);
         let name = track.and_then(|t| t.path().file_name()).map_or_else(
             || "Нет дорожек".into(),
             |s| s.to_string_lossy().into_owned(),
         );
-        self.label((48, 160, w - 96), &format!("{} / {}", if count == 0 { 0 } else { p.track_cursor + 1 }, count), 13, 600, MUTED, 1);
+        self.label(
+            (48, 160, w - 96),
+            &format!(
+                "{} / {}",
+                if count == 0 { 0 } else { p.track_cursor + 1 },
+                count
+            ),
+            13,
+            600,
+            MUTED,
+            1,
+        );
         self.label((128, 216, w - 256), &name, 17, 700, WHITE, 1);
         if let Some(track) = track {
-            let folder = track.path().parent().map_or_else(String::new, |path| path.to_string_lossy().into_owned());
+            let folder = track
+                .path()
+                .parent()
+                .map_or_else(String::new, |path| path.to_string_lossy().into_owned());
             self.label((128, 250, w - 256), &folder, 12, 500, MUTED, 1);
         }
-        self.label((48, 292, w - 96), "Дорожка будет заново проверена по SHA-256 перед привязкой.", 13, 600, MUTED, 1);
-        self.label((34, 350, w - 68), "Громкость, смещение и включение относятся только к текущей композиции.", 13, 600, WHITE, 0);
-        self.label((34, h - 71, w - 68), &p.status, 13, 600, if p.error { PINK } else { WHITE }, 0);
+        self.label(
+            (48, 292, w - 96),
+            "Дорожка будет заново проверена по SHA-256 перед привязкой.",
+            13,
+            600,
+            MUTED,
+            1,
+        );
+        self.label(
+            (34, 350, w - 68),
+            "Громкость, смещение и включение относятся только к текущей композиции.",
+            13,
+            600,
+            WHITE,
+            0,
+        );
+        self.label(
+            (34, h - 71, w - 68),
+            &p.status,
+            13,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
         for Button(key, x, y, bw, bh) in self.layout.track_buttons() {
             let label = match key {
                 p09::TRACK_PREV => "‹",
@@ -441,7 +490,11 @@ impl Canvas<'_> {
             }
             let primary = key == p09::TRACK_USE && track.is_some() && !p.busy();
             self.cta(x, y, bw, bh, primary);
-            self.action_label((x + 3, y + bh / 2, bw - 6), label, if primary { BG } else { WHITE });
+            self.action_label(
+                (x + 3, y + bh / 2, bw - 6),
+                label,
+                if primary { BG } else { WHITE },
+            );
         }
     }
 

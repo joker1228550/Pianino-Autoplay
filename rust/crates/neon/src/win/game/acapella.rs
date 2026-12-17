@@ -629,7 +629,14 @@ impl Panel {
                 let truncated = catalog.truncated;
                 self.catalog = catalog;
                 self.notice(
-                    format!("Дорожек: {count} · пропущено: {skipped}{}", if truncated { " · достигнут предел списка" } else { "" }),
+                    format!(
+                        "Дорожек: {count} · пропущено: {skipped}{}",
+                        if truncated {
+                            " · достигнут предел списка"
+                        } else {
+                            ""
+                        }
+                    ),
                     false,
                 );
             }
@@ -837,7 +844,10 @@ impl Panel {
                 self.track_cursor = 0;
                 let root = self.diagnostic_root.clone();
                 self.worker(move |stop| {
-                    Bindings::new(&root).catalog(stop).map(ResultItem::Catalog).map_err(str::to_owned)
+                    Bindings::new(&root)
+                        .catalog(stop)
+                        .map(ResultItem::Catalog)
+                        .map_err(str::to_owned)
                 })?;
             }
             TRACK_PREV | TRACK_NEXT => {
@@ -851,9 +861,17 @@ impl Panel {
                 }
             }
             TRACK_USE => {
-                let selected = self.catalog.tracks.get(self.track_cursor).cloned().ok_or("Нет выбранной дорожки.")?;
+                let selected = self
+                    .catalog
+                    .tracks
+                    .get(self.track_cursor)
+                    .cloned()
+                    .ok_or("Нет выбранной дорожки.")?;
                 let song = self.song;
-                let settings = self.binding.as_ref().map_or_else(Settings::default, |b| b.settings);
+                let settings = self
+                    .binding
+                    .as_ref()
+                    .map_or_else(Settings::default, |b| b.settings);
                 self.worker(move |stop| {
                     let binding = selected.reuse_for(song, settings, stop)?;
                     let reader = PreparedVocal::open(binding.clone(), stop)?;
