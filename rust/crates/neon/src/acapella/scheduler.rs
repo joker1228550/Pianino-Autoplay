@@ -151,8 +151,26 @@ impl KeyPlan {
             last_attack: None,
             paused: false,
             failed: false,
+            delivered: 0,
+            skipped: 0,
+            restored: 0,
+            max_due_lag_frames: 0,
+            deadline_failed: false,
         })
     }
+}
+
+/// Observed scheduler counters, not a measurement of acoustic latency
+/// or confirmation that the game accepted the keyboard events.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TimingStats {
+    pub total: usize,
+    pub processed: usize,
+    pub delivered: usize,
+    pub skipped: usize,
+    pub restored: usize,
+    pub max_due_lag_frames: u64,
+    pub deadline_failed: bool,
 }
 
 pub struct Driver {
@@ -168,6 +186,11 @@ pub struct Driver {
     last_attack: Option<(u64, u64)>,
     paused: bool,
     failed: bool,
+    delivered: usize,
+    skipped: usize,
+    restored: usize,
+    max_due_lag_frames: u64,
+    deadline_failed: bool,
 }
 
 fn elapsed(now: u64, since: Option<u64>, minimum: u16) -> bool {
@@ -181,6 +204,18 @@ impl Driver {
 
     pub fn timeline(&self) -> Timeline {
         self.plan.timeline
+    }
+
+    pub fn stats(&self) -> TimingStats {
+        TimingStats {
+            total: self.plan.events.len(),
+            processed: self.next,
+            delivered: self.delivered,
+            skipped: self.skipped,
+            restored: self.restored,
+            max_due_lag_frames: self.max_due_lag_frames,
+            deadline_failed: self.deadline_failed,
+        }
     }
 
     pub fn finished(&self) -> bool {
@@ -277,7 +312,10 @@ impl Driver {
             if e.frame > frame {
                 break;
             }
-            if frame - e.frame > self.max_late || count >= MAX_DUE_EDGES {
+            let lag = frame - e.frame;
+            self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
+            if lag > self.max_late || count >= MAX_DUE_EDGES {
+                self.deadline_failed = true;
                 return Err(LATE.into());
             }
             let i = e.code as usize;
@@ -287,6 +325,7 @@ impl Driver {
                 if e.code == SHIFT {
                     self.logical_shift = false;
                 }
+                self.skipped += 1;
                 self.next += 1;
                 count += 1;
                 continue;
@@ -301,6 +340,7 @@ impl Driver {
                     break;
                 }
                 self.deliver(restore, &clock, &mut emit)?;
+                self.restored += 1;
             }
             if !self.ready(e, clock()) {
                 break;
@@ -309,12 +349,14 @@ impl Driver {
                 self.logical_shift = e.down;
             }
             self.deliver(e, &clock, &mut emit)?;
+            self.delivered += 1;
             self.next += 1;
             count += 1;
         }
         // At drain no more consumed frames are available. Any unfinished
         // physical edge is an error rather than a stuck silent session.
         if frame == self.duration() && !self.finished() {
+            self.deadline_failed = true;
             return Err(LATE.into());
         }
         Ok(())
@@ -422,6 +464,37 @@ mod tests {
     }
 
     #[test]
+    fn stats_count_only_accepted_plan_edges_and_keep_rejected_lag() {
+        let edges = [deadline(0, 0x1e, true), deadline(20_000, 0x1e, false)];
+        let mut d = plan(&edges, 0, 0).driver(20).unwrap();
+        d.advance(10, || 100, |_, _| Ok(())).unwrap();
+        assert_eq!(d.stats().delivered, 1);
+        assert_eq!(d.stats().max_due_lag_frames, 10);
+        assert!(
+            d.advance(1765, || 140, |_, _| panic!("late edge"))
+                .is_err()
+        );
+        assert_eq!(
+            d.stats(),
+            TimingStats {
+                total: 2,
+                processed: 1,
+                delivered: 1,
+                skipped: 0,
+                restored: 0,
+                max_due_lag_frames: 883,
+                deadline_failed: true,
+            }
+        );
+        let mut d = plan(&edges, 0, 0).driver(20).unwrap();
+        assert!(d.advance(7, || 100, |_, _| Err("fixture".into())).is_err());
+        assert_eq!(d.stats().delivered, 0);
+        assert_eq!(d.stats().processed, 0);
+        assert_eq!(d.stats().max_due_lag_frames, 7);
+        assert!(!d.stats().deadline_failed);
+    }
+
+    #[test]
     fn late_poll_and_backend_failure_are_terminal_without_catch_up() {
         let edges = [deadline(0, 0x1e, true), deadline(20_000, 0x1e, false)];
         let mut d = plan(&edges, 0, 0).driver(20).unwrap();
@@ -467,6 +540,11 @@ mod tests {
         clock.set(1022);
         d.advance(2205, || clock.get(), &mut send).unwrap();
         assert!(d.finished());
+        assert_eq!(d.stats().processed, 6);
+        assert_eq!(d.stats().delivered, 5);
+        assert_eq!(d.stats().skipped, 1);
+        assert_eq!(d.stats().restored, 1);
+        assert!(!d.stats().deadline_failed);
         assert_eq!(
             sent,
             [

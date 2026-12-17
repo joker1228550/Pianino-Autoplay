@@ -424,7 +424,23 @@ impl Canvas<'_> {
                 Stage::Error => "Ошибка",
             },
         };
-        self.label((48, 236, w - 96), phase, 18, 700, WHITE, 0);
+        if let Some(stats) = s.and_then(|s| s.timing) {
+            self.label((48, 236, (w - 96) / 2), phase, 18, 700, WHITE, 0);
+            let lag = stats.max_due_lag_frames as f64 * 1000.0 / f64::from(RATE);
+            self.label(
+                (w / 2, 236, w / 2 - 48),
+                &format!(
+                    "События {}/{} · Δ max {:.1} мс",
+                    stats.processed, stats.total, lag
+                ),
+                13,
+                600,
+                if stats.deadline_failed { PINK } else { MUTED },
+                2,
+            );
+        } else {
+            self.label((48, 236, w - 96), phase, 18, 700, WHITE, 0);
+        }
         let cells = [
             (
                 "MIC · приложение",
@@ -510,7 +526,11 @@ impl Canvas<'_> {
         self.label((34, 372, w - 68), &hints, 14, 600, CYAN, 0);
         self.label(
             (34, 394, w - 68),
-            "MIC показывает удержание клавиши приложением, а не подтверждение звука в игре.",
+            if s.is_some_and(|s| s.timing.is_some()) {
+                "MIC — удержание клавиши; Δ — опоздание по PCM, не задержка звука в игре."
+            } else {
+                "MIC показывает удержание клавиши приложением, а не подтверждение звука в игре."
+            },
             13,
             600,
             MUTED,

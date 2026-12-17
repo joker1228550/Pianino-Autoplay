@@ -12,6 +12,7 @@ use super::{
     live_input::{Command, Controls, Notes, voice_still_down},
     performance::Monotonic,
     profile::{Mode, Profile},
+    scheduler::TimingStats,
     session_plan::arm_windows,
 };
 use crate::keys::Mapping;
@@ -27,6 +28,7 @@ use std::{
 };
 
 const POLL: Duration = Duration::from_millis(5);
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(30);
 const WAIT: Duration = Duration::from_secs(120);
 const RETRY: Duration = Duration::from_millis(250);
 
@@ -58,6 +60,7 @@ pub struct Snapshot {
     pub audio: State,
     pub waiting: bool,
     pub chord: Option<(usize, usize)>,
+    pub timing: Option<TimingStats>,
     pub cleanup_confirmed: bool,
     pub error: Option<String>,
 }
@@ -73,9 +76,30 @@ impl Default for Snapshot {
             audio: State::Ready,
             waiting: false,
             chord: None,
+            timing: None,
             cleanup_confirmed: true, // No resources have been started.
             error: None,
         }
+    }
+}
+
+impl Snapshot {
+    fn urgent_change(&self, previous: &Self) -> bool {
+        self.phase != previous.phase
+            || self.duration != previous.duration
+            || self.voice_held != previous.voice_held
+            || self.midi_done != previous.midi_done
+            || self.audio != previous.audio
+            || self.waiting != previous.waiting
+            || self.chord != previous.chord
+            || self.cleanup_confirmed != previous.cleanup_confirmed
+            || self.error != previous.error
+            || self.timing.map(|t| t.deadline_failed)
+                != previous.timing.map(|t| t.deadline_failed)
+    }
+
+    fn publish_due(&self, previous: &Self, elapsed: Duration) -> bool {
+        self.urgent_change(previous) || self != previous && elapsed >= PROGRESS_INTERVAL
     }
 }
 
@@ -296,6 +320,8 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     snapshot.phase = Phase::Running(Stage::Idle);
     snapshot.cleanup_confirmed = false;
     control.publish(snapshot.clone());
+    let mut published = snapshot.clone();
+    let mut published_at = Instant::now();
     let mut notes = Notes::new(request.mapping);
     let mut notes_ready = false;
     let result = (|| {
@@ -311,8 +337,15 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
             snapshot.midi_done = performance.midi_done();
             snapshot.waiting = performance.waiting_for_chord();
             snapshot.chord = performance.manual_progress();
+            snapshot.timing = performance.timing_stats();
             snapshot.cleanup_confirmed = performance.cleanup_confirmed();
-            control.publish(snapshot.clone());
+            // The UI samples every 35 ms. Only throttle routine progress,
+            // never state changes, error reporting or safety checks.
+            if snapshot.publish_due(&published, published_at.elapsed()) {
+                control.publish(snapshot.clone());
+                published.clone_from(&snapshot);
+                published_at = Instant::now();
+            }
             if performance.cleanup_confirmed() || control.cancelled() {
                 return Ok(());
             }
@@ -376,6 +409,7 @@ fn run(request: Request, session: u64, control: &Control) -> Result<(), String> 
     snapshot.waiting = false;
     snapshot.audio = performance.audio_status().state;
     snapshot.midi_done = performance.midi_done();
+    snapshot.timing = performance.timing_stats();
     snapshot.cleanup_confirmed = true;
     snapshot.error = result.as_ref().err().cloned();
     control.publish(snapshot);
@@ -435,6 +469,29 @@ mod tests {
         assert!(state.cleanup_confirmed);
         assert_eq!(state.audio, State::Stopped);
         assert_eq!(state.error.as_deref(), Some("fixture wait failed"));
+    }
+
+    #[test]
+    fn progress_cadence_never_delays_critical_state_changes() {
+        let previous = Snapshot {
+            phase: Phase::Running(Stage::Playing),
+            voice_held: true,
+            cleanup_confirmed: false,
+            ..Snapshot::default()
+        };
+        let mut current = previous.clone();
+        assert!(!current.publish_due(&previous, PROGRESS_INTERVAL));
+        current.frame = 220;
+        assert!(!current.publish_due(&previous, Duration::ZERO));
+        assert!(current.publish_due(&previous, PROGRESS_INTERVAL));
+        current.voice_held = false;
+        assert!(current.publish_due(&previous, Duration::ZERO));
+        current = previous.clone();
+        current.phase = Phase::Running(Stage::Paused);
+        assert!(current.publish_due(&previous, Duration::ZERO));
+        current = previous.clone();
+        current.error = Some("fixture failure".into());
+        assert!(current.publish_due(&previous, Duration::ZERO));
     }
 
     #[test]

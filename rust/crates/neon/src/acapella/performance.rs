@@ -8,7 +8,7 @@ use super::{
     input::{InputBackend, Ledger, Phase},
     launch::{Config, Effect, Event, Launch, Stage},
     manual_sync::ManualPlan,
-    scheduler::Driver,
+    scheduler::{Driver, TimingStats},
     voice_key::PhysicalKey,
 };
 use pianino_output::{Sink, State, Status};
@@ -212,6 +212,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn waiting_for_chord(&self) -> bool {
         self.launch.stage() == Stage::Playing && self.manual_step.is_some() && self.audio.at_fence()
+    }
+
+    pub fn timing_stats(&self) -> Option<TimingStats> {
+        self.driver.as_ref().map(Driver::stats)
     }
 
     pub fn manual_progress(&self) -> Option<(usize, usize)> {
