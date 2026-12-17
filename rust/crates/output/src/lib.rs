@@ -280,6 +280,20 @@ impl<R: Source, S: Sink> Engine<R, S> {
         self.clock.observe(sample, Instant::now(), frozen)
     }
 
+    /// Observe a prepared or paused route without submitting audio.
+    /// A disappearing device must be noticed even during a long count-in.
+    pub fn check_quiet_health(&mut self) -> Result<(), String> {
+        if matches!(self.status.state, State::Ready | State::Paused) {
+            if let Err(error) = self.check_frozen().and_then(|()| self.check_clock(true)) {
+                self.clean_failure();
+                return Err(error);
+            }
+        } else if self.status.state == State::Failed {
+            return Err("reopen the failed output".into());
+        }
+        Ok(())
+    }
+
     fn refresh(&mut self) -> Result<(), String> {
         let queued = self.padding()?;
         self.check_clock(false)?;

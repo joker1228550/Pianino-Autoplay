@@ -140,6 +140,16 @@ impl<B: InputBackend> Ledger<B> {
         self.phase
     }
 
+    pub fn session(&self) -> u64 {
+        self.session
+    }
+
+    pub fn matches_config(&self, config: super::launch::Config) -> bool {
+        self.voice == config.voice
+            && self.interaction == config.interaction
+            && self.auto_interaction == config.automatic_interaction
+    }
+
     pub fn voice_held(&self) -> bool {
         self.held[slot(self.voice.physical()).expect("validated key")] == Some(Owner::Voice)
     }

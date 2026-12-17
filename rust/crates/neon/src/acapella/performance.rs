@@ -1,0 +1,710 @@
+//! B07.1: connect Launch, the input ownership ledger and the vocal output
+//! on one serialized session owner. The UI must never invoke raw effects.
+//! MIDI's actual timed edge schedule and physical clock calibration remain
+//! B07.2; this module intentionally does not start from the desktop UI.
+
+use super::{
+    audio::{VocalRead, output::VocalOutput},
+    input::{InputBackend, Ledger, Phase},
+    launch::{Config, Effect, Event, Launch, Stage},
+    voice_key::PhysicalKey,
+};
+use pianino_output::{Sink, State, Status};
+use std::time::Instant;
+
+/// Provisional interaction hold on the worker's monotonic clock. The
+/// mandatory 1000 ms PRECEDES this Down, never includes the hold itself.
+pub const INTERACTION_HOLD_MS: u64 = 30;
+
+pub trait Clock {
+    fn now_ms(&self) -> u64;
+}
+
+pub struct Monotonic(Instant);
+
+impl Default for Monotonic {
+    fn default() -> Self {
+        Self(Instant::now())
+    }
+}
+
+impl Clock for Monotonic {
+    fn now_ms(&self) -> u64 {
+        self.0.elapsed().as_millis().min(u128::from(u64::MAX)) as u64
+    }
+}
+
+pub trait VocalPort {
+    fn session(&self) -> u64;
+    fn current(&self) -> bool;
+    fn status(&self) -> Status;
+    fn quiet_health(&mut self) -> Result<(), String>;
+    fn start(&mut self) -> Result<bool, String>;
+    fn pause(&mut self) -> Result<(), String>;
+    fn resume(&mut self) -> Result<bool, String>;
+    fn pump(&mut self) -> Result<bool, String>;
+    fn stop(&mut self) -> Result<(), String>;
+}
+
+impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
+    fn session(&self) -> u64 {
+        VocalOutput::session(self)
+    }
+
+    fn current(&self) -> bool {
+        VocalOutput::current(self)
+    }
+
+    fn status(&self) -> Status {
+        VocalOutput::status(self)
+    }
+
+    fn quiet_health(&mut self) -> Result<(), String> {
+        self.check_quiet_health()
+    }
+
+    fn start(&mut self) -> Result<bool, String> {
+        VocalOutput::start(self)
+    }
+
+    fn pause(&mut self) -> Result<(), String> {
+        VocalOutput::pause(self)
+    }
+
+    fn resume(&mut self) -> Result<bool, String> {
+        VocalOutput::resume(self)
+    }
+
+    fn pump(&mut self) -> Result<bool, String> {
+        VocalOutput::pump(self)
+    }
+
+    fn stop(&mut self) -> Result<(), String> {
+        VocalOutput::stop(self)
+    }
+}
+
+const UNSAFE: &str = "Сессия, голосовая клавиша или игровая цель недоступны.";
+const CANCELLED: &str = "Запуск или продолжение вокала отменены.";
+const STALE: &str = "Команда относится к другой сессии.";
+
+pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
+    launch: Launch,
+    keys: Ledger<B>,
+    audio: A,
+    clock: C,
+    config: Config,
+    session: u64,
+    e_up_at: Option<u64>,
+    midi_done: bool,
+    closed: bool,
+    cleanup_ok: bool,
+    last_frame: u64,
+    error: Option<String>,
+}
+
+impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
+    pub fn new(keys: Ledger<B>, audio: A, clock: C, config: Config) -> Result<Self, String> {
+        let session = keys.session();
+        if session == 0
+            || session != audio.session()
+            || !keys.matches_config(config)
+            || keys.phase() != Phase::Preparing
+            || keys.held_count() != 0
+            || audio.status().state != State::Ready
+            || !audio.current()
+        {
+            return Err("Несогласованные подготовленные ресурсы выступления.".into());
+        }
+        Ok(Self {
+            launch: Launch::default(),
+            keys,
+            audio,
+            clock,
+            config,
+            session,
+            e_up_at: None,
+            midi_done: false,
+            closed: false,
+            cleanup_ok: false,
+            last_frame: 0,
+            error: None,
+        })
+    }
+
+    pub fn stage(&self) -> Stage {
+        if self.closed && self.launch.stage() == Stage::Idle {
+            if self.cleanup_ok {
+                Stage::Stopped
+            } else {
+                Stage::CleanupFailed
+            }
+        } else {
+            self.launch.stage()
+        }
+    }
+
+    pub fn frame(&self) -> u64 {
+        self.last_frame
+    }
+
+    pub fn last_error(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
+
+    pub fn cleanup_confirmed(&self) -> bool {
+        self.cleanup_ok && self.keys.held_count() == 0
+    }
+
+    fn safe(&self) -> bool {
+        self.keys.target_current() && self.audio.current()
+    }
+
+    fn active(&self) -> bool {
+        matches!(
+            self.launch.stage(),
+            Stage::VoicePending
+                | Stage::VoiceDelay
+                | Stage::Interacting
+                | Stage::ManualReady
+                | Stage::SeatingDelay
+                | Stage::Starting
+                | Stage::Playing
+                | Stage::Paused
+        )
+    }
+
+    fn acknowledge(&mut self, event: Event) -> Option<Effect> {
+        // Sample the clock AFTER the external effect succeeds. This makes
+        // the full voice lead and seating delay relative to accepted edges.
+        self.launch
+            .event(self.session, self.clock.now_ms(), self.safe(), event)
+    }
+
+    fn cleanup(&mut self) -> Result<(), String> {
+        self.closed = true;
+        self.e_up_at = None;
+        self.last_frame = self.last_frame.max(self.audio.status().position);
+        // Stop the audio first, but never skip owned key release if the
+        // endpoint fails. Retain both reasons when cleanup is incomplete.
+        let audio = self.audio.stop();
+        let keys = self.keys.stop(self.session);
+        let result = match (audio, keys) {
+            (Ok(()), Ok(())) => Ok(()),
+            (Err(a), Ok(())) | (Ok(()), Err(a)) => Err(a),
+            (Err(a), Err(b)) => Err(format!("{a}; {b}")),
+        };
+        self.cleanup_ok = result.is_ok() && self.keys.held_count() == 0;
+        self.launch.event(
+            self.session,
+            self.clock.now_ms(),
+            false,
+            Event::Cleaned(self.cleanup_ok),
+        );
+        if let Err(error) = &result {
+            self.error = Some(error.clone());
+        }
+        result
+    }
+
+    fn fail(&mut self, reason: String) -> Result<(), String> {
+        self.error = Some(reason.clone());
+        if self.active() {
+            self.launch
+                .event(self.session, self.clock.now_ms(), false, Event::Failed);
+            if let Err(cleanup) = self.cleanup() {
+                let combined = format!("{reason}; очистка: {cleanup}");
+                self.error = Some(combined.clone());
+                return Err(combined);
+            }
+        }
+        Err(reason)
+    }
+
+    fn effect(&mut self, effect: Effect) -> Result<Option<Effect>, String> {
+        if effect == Effect::StopAndRelease {
+            self.cleanup()?;
+            return Ok(None);
+        }
+        if !self.safe() {
+            return Err(UNSAFE.into());
+        }
+        match effect {
+            Effect::HoldVoice(_) => {
+                self.keys.hold_voice(self.session)?;
+                Ok(self.acknowledge(Event::VoiceHeld))
+            }
+            Effect::Interact(_) => {
+                self.audio.quiet_health()?;
+                self.keys.interaction_down(self.session)?;
+                self.e_up_at = Some(
+                    self.clock
+                        .now_ms()
+                        .checked_add(INTERACTION_HOLD_MS)
+                        .ok_or("Переполнение таймера взаимодействия.")?,
+                );
+                Ok(None)
+            }
+            Effect::StartTransport => {
+                self.audio.quiet_health()?;
+                self.keys.enter_playing(self.session)?;
+                if !self.audio.start()? {
+                    return Err(CANCELLED.into());
+                }
+                Ok(self.acknowledge(Event::TransportStarted))
+            }
+            Effect::PauseTransport => {
+                self.audio.pause()?;
+                self.keys.pause(self.session)?;
+                Ok(None)
+            }
+            Effect::ResumeTransport => {
+                self.audio.quiet_health()?;
+                self.keys.resume(self.session)?;
+                if self.audio.status().state != State::Finished && !self.audio.resume()? {
+                    return Err(CANCELLED.into());
+                }
+                Ok(None)
+            }
+            Effect::StopAndRelease => unreachable!(),
+        }
+    }
+
+    fn dispatch(&mut self, mut effect: Option<Effect>) -> Result<(), String> {
+        while let Some(next) = effect {
+            match self.effect(next) {
+                Ok(followup) => effect = followup,
+                Err(error) if next == Effect::StopAndRelease => return Err(error),
+                Err(error) => return self.fail(error),
+            }
+        }
+        Ok(())
+    }
+
+    /// A caller may authorize only an explicitly selected target under
+    /// confirmed allowed server input rules; never auto-start at UI load.
+    pub fn start(&mut self, authorized: bool) -> Result<(), String> {
+        if !authorized || self.closed || self.launch.stage() != Stage::Idle || !self.safe() {
+            return Err("Нет явного допуска или готового нового выступления.".into());
+        }
+        self.audio.quiet_health()?;
+        let effect = self
+            .launch
+            .begin(self.session, self.config, self.clock.now_ms(), true)
+            .map_err(|e| format!("Не удалось начать выступление: {e:?}"))?;
+        self.dispatch(Some(effect))
+    }
+
+    /// A serialized worker polls this method; no sleeps or accumulated
+    /// timing delays are used here. During preparation and pause the
+    /// output is checked without submitting PCM.
+    pub fn poll(&mut self) -> Result<(), String> {
+        if !self.active() {
+            return Ok(());
+        }
+        if !self.safe() || self.launch.stage() != Stage::VoicePending && !self.keys.voice_held() {
+            return self.fail(UNSAFE.into());
+        }
+        if self.launch.stage() == Stage::Playing {
+            if let Err(error) = self.audio.pump() {
+                return self.fail(error);
+            }
+            self.last_frame = self.audio.status().position;
+            if self.midi_done && self.audio.status().state == State::Finished {
+                let effect = self.acknowledge(Event::Finished);
+                return self.dispatch(effect);
+            }
+        } else if let Err(error) = self.audio.quiet_health() {
+            return self.fail(error);
+        }
+        if self.launch.stage() == Stage::Interacting
+            && self.e_up_at.is_some_and(|at| self.clock.now_ms() >= at)
+        {
+            self.e_up_at = None;
+            if let Err(error) = self.keys.interaction_up(self.session) {
+                return self.fail(error);
+            }
+            let effect = self.acknowledge(Event::InteractionDone);
+            return self.dispatch(effect);
+        }
+        let effect = self.acknowledge(Event::Poll);
+        self.dispatch(effect)
+    }
+
+    pub fn manual_ready(&mut self, session: u64) -> Result<(), String> {
+        self.check_session(session)?;
+        if self.launch.stage() != Stage::ManualReady {
+            return Err("Сначала дождитесь активации голоса.".into());
+        }
+        let effect = self.acknowledge(Event::ManualReady);
+        self.dispatch(effect)
+    }
+
+    pub fn toggle_pause(&mut self, session: u64) -> Result<(), String> {
+        self.check_session(session)?;
+        if !matches!(self.launch.stage(), Stage::Playing | Stage::Paused) {
+            return Err("Пауза недоступна в этой фазе.".into());
+        }
+        let effect = self.acknowledge(Event::TogglePause);
+        self.dispatch(effect)
+    }
+
+    fn check_session(&self, session: u64) -> Result<(), String> {
+        if session != self.session {
+            Err(STALE.into())
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Called only by the planned MIDI scheduler, never from local preview.
+    pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+        self.check_session(session)?;
+        if self.launch.stage() != Stage::Playing || self.midi_done {
+            return Err("Музыкальный ввод сейчас недоступен.".into());
+        }
+        if !self.safe() {
+            return self.fail(UNSAFE.into());
+        }
+        if let Err(error) = self.keys.music_down(session, key) {
+            return self.fail(error);
+        }
+        Ok(())
+    }
+
+    pub fn music_up(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+        self.check_session(session)?;
+        if self.launch.stage() != Stage::Playing || self.midi_done {
+            return Err("Музыкальный ввод сейчас недоступен.".into());
+        }
+        if let Err(error) = self.keys.music_up(session, key) {
+            return self.fail(error);
+        }
+        Ok(())
+    }
+
+    pub fn midi_finished(&mut self, session: u64) -> Result<(), String> {
+        self.check_session(session)?;
+        if self.launch.stage() != Stage::Playing {
+            return Err("Исполнение не активно.".into());
+        }
+        if self.keys.held_count() != 1 || !self.keys.voice_held() {
+            return self.fail("Музыкальные удержания не завершены.".into());
+        }
+        self.midi_done = true;
+        // Do not release the voice if the longer vocal still plays.
+        self.poll()
+    }
+
+    pub fn stop(&mut self, session: u64) -> Result<(), String> {
+        self.check_session(session)?;
+        if self.cleanup_confirmed() {
+            return Ok(());
+        }
+        if self.launch.stage() == Stage::Idle {
+            return self.cleanup();
+        }
+        let effect = self.acknowledge(Event::Stop);
+        self.dispatch(effect)
+    }
+}
+
+impl<B: InputBackend, A: VocalPort, C: Clock> Drop for Performance<B, A, C> {
+    fn drop(&mut self) {
+        let _ = self.stop(self.session);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::acapella::{input::Edge, voice_key::VoiceKey};
+    use pianino_assist::majestic::{Key, Layout};
+    use std::{cell::{Cell, RefCell}, rc::Rc};
+
+    const E: PhysicalKey = PhysicalKey(0x12);
+    const A: PhysicalKey = PhysicalKey(0x1e);
+    const F8: PhysicalKey = PhysicalKey(0x42);
+
+    #[derive(Clone, Default)]
+    struct TestClock(Rc<Cell<u64>>);
+
+    impl Clock for TestClock {
+        fn now_ms(&self) -> u64 {
+            self.0.get()
+        }
+    }
+
+    impl TestClock {
+        fn set(&self, ms: u64) {
+            self.0.set(ms);
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct Fixture {
+        clock: TestClock,
+        events: Rc<RefCell<Vec<String>>>,
+        focus: Rc<Cell<bool>>,
+        finish_audio: Rc<Cell<bool>>,
+        fail_audio_stop: Rc<Cell<bool>>,
+        fail_health: Rc<Cell<bool>>,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let result = Self::default();
+            result.focus.set(true);
+            result
+        }
+
+        fn push(&self, value: &str) {
+            self.events.borrow_mut().push(value.into());
+        }
+    }
+
+    impl InputBackend for Fixture {
+        fn target_current(&self) -> bool {
+            self.focus.get()
+        }
+
+        fn already_down(&self, _: PhysicalKey) -> Result<bool, String> {
+            Ok(false)
+        }
+
+        fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+            self.push(&format!("{:02x}:{edge:?}", key.0));
+            self.clock.set(self.clock.now_ms() + 7);
+            Ok(())
+        }
+    }
+
+    struct Audio {
+        fixture: Fixture,
+        state: State,
+        frame: u64,
+    }
+
+    impl VocalPort for Audio {
+        fn session(&self) -> u64 {
+            1
+        }
+
+        fn current(&self) -> bool {
+            self.state != State::Stopped
+        }
+
+        fn status(&self) -> Status {
+            Status {
+                state: self.state,
+                position: self.frame,
+                duration: 100,
+                queued: 0,
+            }
+        }
+
+        fn quiet_health(&mut self) -> Result<(), String> {
+            if self.fixture.fail_health.get() {
+                Err("audio disconnected".into())
+            } else {
+                Ok(())
+            }
+        }
+
+        fn start(&mut self) -> Result<bool, String> {
+            self.fixture.push("audio:start");
+            self.state = State::Playing;
+            Ok(true)
+        }
+
+        fn pause(&mut self) -> Result<(), String> {
+            self.fixture.push("audio:pause");
+            self.state = State::Paused;
+            Ok(())
+        }
+
+        fn resume(&mut self) -> Result<bool, String> {
+            self.fixture.push("audio:resume");
+            self.state = State::Playing;
+            Ok(true)
+        }
+
+        fn pump(&mut self) -> Result<bool, String> {
+            if self.fixture.finish_audio.get() && self.state == State::Playing {
+                self.frame = 100;
+                self.state = State::Finished;
+                return Ok(true);
+            }
+            Ok(false)
+        }
+
+        fn stop(&mut self) -> Result<(), String> {
+            self.fixture.push("audio:stop");
+            if self.fixture.fail_audio_stop.get() {
+                return Err("fixture reset failed".into());
+            }
+            self.state = State::Stopped;
+            self.frame = 0;
+            Ok(())
+        }
+    }
+
+    type TestPerformance = Performance<Fixture, Audio, TestClock>;
+
+    fn make(f: &Fixture, auto: bool) -> TestPerformance {
+        let voice = VoiceKey::validate(F8, E, &[]).unwrap();
+        let config = Config {
+            voice,
+            interaction: E,
+            automatic_interaction: auto,
+            seating_ms: 250,
+        };
+        let mut layout: Layout = [None; 128];
+        layout[60] = Some(Key { code: 0x1e, shift: false });
+        let keys = Ledger::new(f.clone(), 1, voice, E, auto, &layout, &[]).unwrap();
+        let audio = Audio {
+            fixture: f.clone(),
+            state: State::Ready,
+            frame: 0,
+        };
+        Performance::new(keys, audio, f.clock.clone(), config).unwrap()
+    }
+
+    fn playing(f: &Fixture) -> TestPerformance {
+        let mut p = make(f, true);
+        p.start(true).unwrap();
+        f.clock.set(1007);
+        p.poll().unwrap();
+        f.clock.set(1044);
+        p.poll().unwrap();
+        f.clock.set(1301);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+        p
+    }
+
+    #[test]
+    fn exact_sequence_uses_acknowledged_edges_and_no_early_audio() {
+        let f = Fixture::new();
+        let mut p = make(&f, true);
+        assert!(p.start(false).is_err());
+        assert!(f.events.borrow().is_empty());
+        p.start(true).unwrap();
+        f.clock.set(1006);
+        p.poll().unwrap();
+        assert_eq!(*f.events.borrow(), ["42:Down"]);
+        f.clock.set(1007);
+        p.poll().unwrap();
+        assert_eq!(*f.events.borrow(), ["42:Down", "12:Down"]);
+        f.clock.set(1043);
+        p.poll().unwrap();
+        assert_eq!(f.events.borrow().len(), 2);
+        f.clock.set(1044);
+        p.poll().unwrap();
+        f.clock.set(1300);
+        p.poll().unwrap();
+        assert_eq!(*f.events.borrow(), ["42:Down", "12:Down", "12:Up"]);
+        f.clock.set(1301);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+        assert_eq!(f.events.borrow().last().unwrap(), "audio:start");
+    }
+
+    #[test]
+    fn pause_keeps_voice_and_stop_precedes_voice_release() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        p.music_down(1, A).unwrap();
+        p.toggle_pause(1).unwrap();
+        assert_eq!(p.stage(), Stage::Paused);
+        p.toggle_pause(1).unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+        p.stop(1).unwrap();
+        assert_eq!(p.stage(), Stage::Stopped);
+        assert!(p.cleanup_confirmed());
+        assert_eq!(
+            &f.events.borrow()[4..],
+            ["1e:Down", "audio:pause", "1e:Up", "audio:resume", "audio:stop", "42:Up"]
+        );
+    }
+
+    #[test]
+    fn stop_during_e_hold_clears_owned_keys_and_invalidates_delayed_start() {
+        let f = Fixture::new();
+        let mut p = make(&f, true);
+        p.start(true).unwrap();
+        f.clock.set(1007);
+        p.poll().unwrap();
+        p.stop(1).unwrap();
+        f.clock.set(5000);
+        p.poll().unwrap();
+        assert_eq!(
+            *f.events.borrow(),
+            ["42:Down", "12:Down", "audio:stop", "12:Up", "42:Up"]
+        );
+        assert!(p.start(true).is_err());
+    }
+
+    #[test]
+    fn manual_ready_requires_explicit_ack_and_no_automatic_e() {
+        let f = Fixture::new();
+        let mut p = make(&f, false);
+        p.start(true).unwrap();
+        assert!(p.manual_ready(1).is_err());
+        f.clock.set(1007);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::ManualReady);
+        assert!(p.manual_ready(2).is_err());
+        p.manual_ready(1).unwrap();
+        f.clock.set(1257);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+        assert_eq!(*f.events.borrow(), ["42:Down", "audio:start"]);
+    }
+
+    #[test]
+    fn lost_focus_or_disconnected_audio_during_delay_fails_closed() {
+        for focus in [false, true] {
+            let f = Fixture::new();
+            let mut p = make(&f, true);
+            p.start(true).unwrap();
+            f.focus.set(focus);
+            f.fail_health.set(focus);
+            f.clock.set(1007);
+            assert!(p.poll().is_err());
+            assert_eq!(p.stage(), Stage::Error);
+            assert!(p.cleanup_confirmed());
+            assert_eq!(*f.events.borrow(), ["42:Down", "audio:stop", "42:Up"]);
+        }
+    }
+
+    #[test]
+    fn cleanup_failure_blocks_restart_but_attempts_keys_and_accepts_retry() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        f.fail_audio_stop.set(true);
+        assert!(p.stop(1).is_err());
+        assert_eq!(p.stage(), Stage::CleanupFailed);
+        assert!(!p.cleanup_confirmed());
+        assert_eq!(f.events.borrow().last().unwrap(), "42:Up");
+        assert!(p.start(true).is_err());
+        f.fail_audio_stop.set(false);
+        p.stop(1).unwrap();
+        assert_eq!(p.stage(), Stage::Error);
+        assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn natural_completion_requires_both_tracks_and_keeps_saved_position() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        p.midi_finished(1).unwrap();
+        assert_eq!(p.stage(), Stage::Playing);
+        f.finish_audio.set(true);
+        p.poll().unwrap();
+        assert_eq!(p.stage(), Stage::Completed);
+        assert_eq!(p.frame(), 100);
+        assert!(p.cleanup_confirmed());
+        assert_eq!(f.events.borrow().last().unwrap(), "42:Up");
+    }
+}

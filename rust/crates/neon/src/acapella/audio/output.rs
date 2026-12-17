@@ -215,6 +215,21 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         self.engine.status()
     }
 
+    pub fn session(&self) -> u64 {
+        self.session
+    }
+
+    pub fn current(&self) -> bool {
+        self.live()
+    }
+
+    pub fn check_quiet_health(&mut self) -> Result<(), String> {
+        if !self.live() {
+            return Err(CANCELLED.into());
+        }
+        self.engine.check_quiet_health()
+    }
+
     pub fn set_volume(&mut self, percent: u8) -> Result<(), String> {
         self.engine.set_volume(percent)
     }
