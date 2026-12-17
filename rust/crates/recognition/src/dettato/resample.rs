@@ -80,7 +80,11 @@ impl Kernel {
 
     fn sample(&self, pcm: &[f32], pos: f64) -> f32 {
         let base = pos.floor() as usize;
-        let phase = (pos - base as f64) * PHASES as f64;
+        self.sample_at(pcm, base, pos - base as f64)
+    }
+
+    fn sample_at(&self, pcm: &[f32], base: usize, fraction: f64) -> f32 {
+        let phase = fraction * PHASES as f64;
         let p = (phase.floor() as usize).min(PHASES - 1);
         let frac = phase - p as f64;
         let taps = 2 * self.radius;
@@ -104,6 +108,126 @@ impl Kernel {
             sum += f64::from(x) * w;
         }
         sum as f32
+    }
+}
+
+/// Reuse the measured Dettato low-pass kernel for bounded, seekable PCM.
+/// P09 uses integer-rate pairs and an exact absolute rational clock. The
+/// legacy floating-point recognition clock above is intentionally unchanged.
+pub struct RangeRate {
+    input: u32,
+    output: u32,
+    source_frames: usize,
+    frames: usize,
+    kernel: Kernel,
+}
+
+impl RangeRate {
+    pub const BLOCK: usize = 4096;
+
+    pub fn new(
+        input: u32,
+        output: u32,
+        source_frames: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        check(stop)?;
+        if !(8000..=192_000).contains(&input)
+            || !(8000..=192_000).contains(&output)
+            || input == output
+            || source_frames == 0
+            || source_frames as u128 > 24 * 3600 * u128::from(input)
+        {
+            return Err(INVALID.into());
+        }
+        let n = source_frames as u128 * u128::from(output);
+        let d = u128::from(input);
+        let q = n / d;
+        let remainder = n % d;
+        let rounded = q + u128::from(remainder * 2 > d || (remainder * 2 == d && q % 2 == 1));
+        let frames = usize::try_from(rounded.max(1)).map_err(|_| INVALID)?;
+        let kernel = Kernel::new(f64::from(input) / f64::from(output), stop)?;
+        check(stop)?;
+        Ok(Self {
+            input,
+            output,
+            source_frames,
+            frames,
+            kernel,
+        })
+    }
+
+    pub fn frames(&self) -> usize {
+        self.frames
+    }
+
+    pub fn window_capacity(&self) -> usize {
+        ((Self::BLOCK * self.input as usize).div_ceil(self.output as usize)
+            + 2 * self.kernel.radius)
+            .min(self.source_frames)
+    }
+
+    fn position(&self, index: usize) -> (usize, f64) {
+        let n = index as u128 * u128::from(self.input);
+        let d = u128::from(self.output);
+        ((n / d) as usize, (n % d) as f64 / f64::from(self.output))
+    }
+
+    /// Exact source halo for a bounded output range; padding outside the
+    /// original PCM is implicit zero, exactly like the shared kernel.
+    pub fn source_window(
+        &self,
+        start: usize,
+        count: usize,
+    ) -> Result<std::ops::Range<usize>, String> {
+        let end = start
+            .checked_add(count)
+            .filter(|&end| end <= self.frames)
+            .ok_or(INVALID)?;
+        if count == 0 || count > Self::BLOCK {
+            return Err(INVALID.into());
+        }
+        let first = self.position(start).0;
+        let last = self.position(end - 1).0;
+        let lo = first.saturating_sub(self.kernel.radius - 1);
+        let hi = last
+            .saturating_add(self.kernel.radius + 1)
+            .min(self.source_frames);
+        Ok(lo..hi)
+    }
+
+    /// Caller supplies exactly the required source window and reuses
+    /// both buffers. No allocation, new table, or per-block clock reset.
+    pub fn render(
+        &self,
+        start: usize,
+        pcm: &[f32],
+        dst: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        dst.fill(0.);
+        let result = (|| {
+            check(stop)?;
+            let window = self.source_window(start, dst.len())?;
+            if pcm.len() != window.len() || pcm.iter().any(|s| !s.is_finite()) {
+                return Err(INVALID.into());
+            }
+            for (i, value) in dst.iter_mut().enumerate() {
+                if i % 128 == 0 {
+                    check(stop)?;
+                }
+                let (base, fraction) = self.position(start + i);
+                *value = self.kernel.sample_at(pcm, base - window.start, fraction);
+                if !value.is_finite() {
+                    return Err(INVALID.into());
+                }
+            }
+            check(stop)
+        })();
+        if result.is_err() {
+            dst.fill(0.);
+        }
+        result
     }
 }
 
@@ -442,6 +566,67 @@ mod tests {
                 build_ns[2],
                 plan.kernel.rows.len() * 4
             );
+        }
+    }
+
+    #[test]
+    fn bounded_range_rate_matches_absolute_kernel_across_partitions_and_seeks() {
+        let stop = AtomicBool::new(false);
+        for (input, output) in [(22050, 44100), (48000, 44100), (192000, 44100)] {
+            let pcm: Vec<_> = (0..8231).map(|i| (i % 101) as f32 / 97. - 0.5).collect();
+            let plan = RangeRate::new(input, output, pcm.len(), &stop).unwrap();
+            let expected: Vec<_> = (0..plan.frames())
+                .map(|i| {
+                    let (base, fraction) = plan.position(i);
+                    plan.kernel.sample_at(&pcm, base, fraction)
+                })
+                .collect();
+            let mut result = vec![0.; plan.frames()];
+            for at in (0..result.len()).step_by(137) {
+                let count = 137.min(result.len() - at);
+                let window = plan.source_window(at, count).unwrap();
+                assert!(window.len() <= plan.window_capacity());
+                plan.render(at, &pcm[window], &mut result[at..at + count], &stop)
+                    .unwrap();
+            }
+            assert!(result.iter().map(|v| v.to_bits()).eq(expected.iter().map(|v| v.to_bits())));
+            for at in [plan.frames() - 1, 7, 0] {
+                let mut out = [0.; 1];
+                let window = plan.source_window(at, 1).unwrap();
+                plan.render(at, &pcm[window], &mut out, &stop).unwrap();
+                assert_eq!(out[0].to_bits(), expected[at].to_bits());
+            }
+            let mut out = [1.; 3];
+            assert!(plan.render(0, &[], &mut out, &stop).is_err());
+            assert_eq!(out, [0.; 3]);
+            let window = plan.source_window(0, 3).unwrap();
+            stop.store(true, Ordering::Release);
+            assert!(plan.render(0, &pcm[window], &mut out, &stop).is_err());
+            assert_eq!(out, [0.; 3]);
+            stop.store(false, Ordering::Release);
+        }
+    }
+
+    #[test]
+    fn bounded_range_rate_rejects_aliases_and_uses_exact_rounded_duration() {
+        let stop = AtomicBool::new(false);
+        let plan = RangeRate::new(96000, 44100, 9601, &stop).unwrap();
+        assert_eq!(plan.frames(), 4410);
+        for freq in [1000., 30000.] {
+            let pcm: Vec<_> = (0..9601)
+                .map(|i| (0.5 * (2. * PI * freq * f64::from(i) / 96000.).sin()) as f32)
+                .collect();
+            let mut out = [0.; 2048];
+            let window = plan.source_window(500, out.len()).unwrap();
+            plan.render(500, &pcm[window], &mut out, &stop).unwrap();
+            let rms = (out.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>()
+                / out.len() as f64)
+                .sqrt();
+            if freq < 22050. {
+                assert!((rms - 0.35355).abs() < 0.002, "{rms}");
+            } else {
+                assert!(rms < 0.0005, "{rms}");
+            }
         }
     }
 

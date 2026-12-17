@@ -4,7 +4,7 @@
 //! scheduling and runtime/UI integration remain separate work.
 
 use pianino_preview::RATE;
-use pianino_recognition::audio::SourceWav;
+use pianino_recognition::{audio::SourceWav, dettato::resample::RangeRate};
 use std::{
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
@@ -174,30 +174,43 @@ impl Route {
 
 pub struct WavVocal {
     source: SourceWav,
-    // One reusable pair of PCM/byte buffers; worst-case stereo float32.
-    pcm: Box<[f32; BLOCK]>,
+    // Keep the exact native 44.1 kHz path free of resampling state.
+    rate: Option<RangeRate>,
+    converted: Option<Box<[f32; BLOCK]>>,
+    pcm: Vec<f32>,
     scratch: Box<[u8; BLOCK * 8]>,
 }
 
 impl WavVocal {
-    /// Reuse the existing validated RIFF reader; keep the file read-only.
-    /// This first slice accepts native 44.1 kHz mono/stereo PCM16 or float32.
+    /// Reuse the existing RIFF reader and sinc kernel. Native 44.1 kHz
+    /// preserves its original PCM conversion; other accepted rates use
+    /// bounded absolute source windows, not a full decoded song.
     pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
         let source = SourceWav::open(path, stop)?;
-        if source.rate() != RATE {
-            return Err(
-                "Пока поддерживается WAV 44 100 Гц; преобразование частоты ещё не готово.".into(),
-            );
-        }
+        let rate = if source.rate() == RATE {
+            None
+        } else {
+            Some(RangeRate::new(source.rate(), RATE, source.frames(), stop)?)
+        };
+        let capacity = rate.as_ref().map_or(BLOCK, RangeRate::window_capacity);
+        let mut pcm = Vec::new();
+        pcm.try_reserve_exact(capacity)
+            .map_err(|_| "Недостаточно памяти для WAV")?;
+        pcm.resize(capacity, 0.);
+        let converted = rate.as_ref().map(|_| Box::new([0.; BLOCK]));
         Ok(Self {
             source,
-            pcm: Box::new([0.; BLOCK]),
+            rate,
+            converted,
+            pcm,
             scratch: Box::new([0; BLOCK * 8]),
         })
     }
 
     pub fn frames(&self) -> u64 {
-        self.source.frames() as u64
+        self.rate
+            .as_ref()
+            .map_or_else(|| self.source.frames(), RangeRate::frames) as u64
     }
 
     /// Decode only the requested source range on a worker, never in an audio
@@ -219,11 +232,35 @@ impl WavVocal {
         if count == 0 {
             return Ok(0);
         }
-        let pcm = &mut self.pcm[..count];
-        self.source
-            .read_block_into(start as usize, pcm, self.scratch.as_mut_slice(), stop)?;
+        let pcm = if let Some(rate) = &self.rate {
+            let window = rate.source_window(start as usize, count)?;
+            let pcm = &mut self.pcm[..window.len()];
+            for (i, part) in pcm.chunks_mut(BLOCK).enumerate() {
+                self.source.read_block_into(
+                    window.start + i * BLOCK,
+                    part,
+                    self.scratch.as_mut_slice(),
+                    stop,
+                )?;
+            }
+            let converted = &mut self.converted.as_mut().expect("rate buffer")[..count];
+            rate.render(start as usize, pcm, converted, stop)?;
+            &converted[..]
+        } else {
+            let pcm = &mut self.pcm[..count];
+            self.source
+                .read_block_into(start as usize, pcm, self.scratch.as_mut_slice(), stop)?;
+            &pcm[..]
+        };
+        if stop.load(Ordering::Acquire) {
+            return Err("Воспроизведение вокала отменено.".into());
+        }
         for (out, &sample) in dst.iter_mut().zip(pcm.iter()) {
             *out = (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
+        }
+        if stop.load(Ordering::Acquire) {
+            dst.fill(0);
+            return Err("Воспроизведение вокала отменено.".into());
         }
         Ok(count)
     }
@@ -426,6 +463,46 @@ mod tests {
         stop.store(true, Ordering::Release);
         assert!(wav.read_at(0, &mut out, &stop).is_err());
         assert_eq!(out, [0; BLOCK]);
+    }
+
+    #[test]
+    fn native_rate_conversion_is_exact_between_scan_and_absolute_seek() {
+        let stop = AtomicBool::new(false);
+        for rate in [22050u32, 48000, 96000, 192000] {
+            let frames = rate / 8;
+            let mut bytes = Vec::new();
+            pianino_preview::wav::header(&mut bytes, u64::from(frames)).unwrap();
+            bytes[24..28].copy_from_slice(&rate.to_le_bytes());
+            bytes[28..32].copy_from_slice(&(rate * 2).to_le_bytes());
+            for i in 0..frames {
+                bytes.extend(((i % 101) as i16 * 20 - 1000).to_le_bytes());
+            }
+            let root = TestDir::new("resampled");
+            let path = root.file("native.wav", &bytes);
+            let mut reader = WavVocal::open(&path, &stop).unwrap();
+            assert_eq!(reader.frames(), 5512);
+            let mut whole = vec![0; reader.frames() as usize];
+            for (i, block) in whole.chunks_mut(BLOCK).enumerate() {
+                assert_eq!(
+                    reader.read_at((i * BLOCK) as u64, block, &stop).unwrap(),
+                    block.len()
+                );
+            }
+            assert!(whole.iter().any(|&v| v != 0));
+            for at in [0usize, 137, BLOCK - 3, whole.len() - 2] {
+                let mut out = [99; 137];
+                let n = (whole.len() - at).min(out.len());
+                assert_eq!(reader.read_at(at as u64, &mut out, &stop).unwrap(), n);
+                assert_eq!(&out[..n], &whole[at..at + n]);
+                assert!(out[n..].iter().all(|&v| v == 0));
+            }
+            stop.store(true, Ordering::Release);
+            let mut out = [99; 3];
+            assert!(reader.read_at(0, &mut out, &stop).is_err());
+            assert_eq!(out, [0; 3]);
+            stop.store(false, Ordering::Release);
+            assert_eq!(fs::read(path).unwrap(), bytes);
+        }
     }
 
     #[test]

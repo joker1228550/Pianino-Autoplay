@@ -315,8 +315,8 @@ impl PreparedVocal {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         pin.check_path(stop)?;
-        // Prefer the checked native WAV reader if it accepts this source.
-        // Other encodings/rates must negotiate the existing MF PCM contract.
+        // Prefer validated native WAV at any supported rate. Other
+        // encodings or WAV outside the existing RIFF reader limits use MF.
         if pin
             .path()
             .extension()

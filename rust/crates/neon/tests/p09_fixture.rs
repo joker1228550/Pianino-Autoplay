@@ -135,7 +135,7 @@ mod format_matrix {
     // Missing optional OS codecs are explicit evidence of an open
     // compatibility requirement, never a successful decode. All other
     // failures (including incorrect PCM, EOF or cancellation) fail CI.
-    fn probe(path: &Path, label: &str, expected: u64, tolerance: u64) {
+    fn probe(path: &Path, label: &str, expected: u64, tolerance: u64) -> bool {
         let stop = AtomicBool::new(false);
         let binding = Binding::attach(
             SongIdentity {
@@ -156,7 +156,7 @@ mod format_matrix {
                     || error.contains("0xC00D36B4") =>
             {
                 eprintln!("P09_FORMAT_PROBE {label}=UNAVAILABLE {error}");
-                return;
+                return false;
             }
             Err(error) => panic!("{label}: {error}"),
         };
@@ -183,6 +183,7 @@ mod format_matrix {
         assert!(reader.read_at(0, &mut block, &stop).is_err());
         assert_eq!(block, [0; 137]);
         eprintln!("P09_FORMAT_PROBE {label}=DECODED frames={frames}");
+        true
     }
 
     #[test]
@@ -259,7 +260,7 @@ mod format_matrix {
             let label = format!("wav-{rate}-{channels}");
             let path = root.0.join(format!("{label}.wav"));
             fs::write(&path, &wav).unwrap();
-            probe(&path, &label, 4410, if rate == RATE { 0 } else { 512 });
+            assert!(probe(&path, &label, 4410, 0), "{label}: native WAV unavailable");
             assert_eq!(fs::read(path).unwrap(), wav);
         }
     }
