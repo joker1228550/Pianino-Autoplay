@@ -240,6 +240,17 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         self.engine.primary_position()
     }
 
+    pub fn set_fence(&mut self, frame: u64) -> Result<(), String> {
+        if !self.live() {
+            return Err(CANCELLED.into());
+        }
+        self.engine.set_fence(frame)
+    }
+
+    pub fn at_fence(&self) -> bool {
+        self.engine.at_fence()
+    }
+
     pub fn session(&self) -> u64 {
         self.session
     }
@@ -299,6 +310,9 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
     }
 
     pub fn resume(&mut self) -> Result<bool, String> {
+        if self.at_fence() {
+            return Err("Сначала завершите ожидаемый аккорд.".into());
+        }
         self.play(State::Paused)
     }
 
@@ -550,6 +564,54 @@ mod tests {
         assert_eq!(output.status().position, 256);
         assert_eq!(primary.0.borrow().accepted.len(), 512);
         assert_eq!(monitor.0.borrow().accepted.len(), 512);
+    }
+
+    #[test]
+    fn hard_fences_prevent_both_routes_from_queuing_past_waiting_chord() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+        output.set_fence(0).unwrap();
+        assert!(output.start().unwrap());
+        assert!(output.at_fence());
+        assert_eq!(primary.0.borrow().starts, 0);
+        assert!(output.resume().is_err());
+        assert!(output.set_fence(0).is_err());
+        output.set_fence(300).unwrap();
+        assert!(output.resume().unwrap());
+        assert_eq!(primary.0.borrow().accepted.len(), 256);
+        assert!(output.set_fence(200).is_err());
+        primary.drain();
+        monitor.drain();
+        assert!(!output.pump().unwrap());
+        assert_eq!(primary.0.borrow().accepted.len(), 300);
+        primary.drain();
+        assert!(!output.pump().unwrap());
+        assert!(!output.at_fence());
+        monitor.drain();
+        assert!(!output.pump().unwrap());
+        assert!(output.at_fence());
+        assert_eq!(output.primary_position().unwrap(), 300);
+        for _ in 0..100 {
+            assert!(!output.pump().unwrap());
+            output.check_quiet_health().unwrap();
+        }
+        assert_eq!(primary.0.borrow().accepted.len(), 300);
+        output.set_fence(601).unwrap();
+        assert!(output.resume().unwrap());
+        for _ in 0..4 {
+            primary.drain();
+            monitor.drain();
+            assert!(!output.pump().unwrap());
+        }
+        assert!(output.at_fence());
+        assert_eq!(primary.0.borrow().accepted.len(), 601);
+        assert_eq!(monitor.0.borrow().accepted, primary.0.borrow().accepted);
+        let expected: Vec<i16> = (1..=601).collect();
+        assert_eq!(primary.0.borrow().accepted, expected);
+        output.stop().unwrap();
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert_eq!(monitor.0.borrow().queue, 0);
     }
 
     #[test]

@@ -180,6 +180,7 @@ pub struct Engine<R: Source, S: Sink> {
     capacity: usize,
     status: Status,
     submitted: u64,
+    fence: u64,
     clock: ClockGuard,
     samples: [i16; CHUNK],
     gain: f32,
@@ -209,6 +210,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 queued: 0,
             },
             submitted: 0,
+            fence: duration,
             clock: ClockGuard::default(),
             samples: [0; CHUNK],
             gain: 1.0,
@@ -237,6 +239,29 @@ impl<R: Source, S: Sink> Engine<R, S> {
                     .ok_or_else(|| "invalid primary cursor".into())
             }
         }
+    }
+
+    /// Bound the actual submitted PCM, not just a displayed position.
+    /// A fence at frame zero is valid. Once reached, only a strictly
+    /// later fence can be installed. Ordinary playback uses duration.
+    pub fn set_fence(&mut self, frame: u64) -> Result<(), String> {
+        let ready = self.status.state == State::Ready;
+        if frame > self.status.duration
+            || frame < self.submitted
+            || !(ready || self.at_fence() && frame > self.fence)
+        {
+            return Err("invalid or non-advancing output fence".into());
+        }
+        self.fence = frame;
+        Ok(())
+    }
+
+    pub fn at_fence(&self) -> bool {
+        self.status.state == State::Paused
+            && self.fence < self.status.duration
+            && self.submitted == self.fence
+            && self.status.position == self.fence
+            && self.status.queued == 0
     }
 
     pub fn set_volume(&mut self, percent: u8) -> Result<(), String> {
@@ -330,8 +355,8 @@ impl<R: Source, S: Sink> Engine<R, S> {
     /// Successful rendering and pumping use only the preallocated scratch array.
     fn feed(&mut self, allowed: &impl Fn() -> bool) -> Result<(), String> {
         let mut room = self.capacity.min(MAX_WRITE) - self.status.queued;
-        while room != 0 && self.submitted < self.status.duration && allowed() {
-            let remaining = self.status.duration - self.submitted;
+        while room != 0 && self.submitted < self.fence && allowed() {
+            let remaining = self.fence - self.submitted;
             let count = (room.min(CHUNK) as u64).min(remaining) as usize;
             if self.source.try_fill(&mut self.samples[..count])? != count {
                 return Err("source stopped before the declared end".into());
@@ -402,6 +427,11 @@ impl<R: Source, S: Sink> Engine<R, S> {
             self.stop()?;
             return Ok(false);
         }
+        if self.fence < self.status.duration && self.submitted == self.fence && self.status.queued == 0 {
+            // Start into a wait at frame zero, without starting a device.
+            self.status.state = State::Paused;
+            return Ok(true);
+        }
         // The final buffered frame may have left the device just before pause.
         // In that case let the next pump deliver the single completion event.
         if self.status.queued != 0 {
@@ -432,6 +462,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
     pub fn stop(&mut self) -> Result<(), String> {
         self.source.rewind();
         self.submitted = 0;
+        self.fence = self.status.duration;
         self.status.queued = 0;
         self.status.position = 0;
         if let Err(e) = self.sink.reset() {
@@ -476,6 +507,20 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if !allowed() {
             return Ok(false);
         }
+        if self.fence < self.status.duration && self.submitted == self.fence && self.status.queued == 0 {
+            // Both queues have drained to the boundary. Stop the clocks.
+            if let Err(error) = self.sink.pause().and_then(|()| self.check_frozen()) {
+                self.clean_failure();
+                return Err(error);
+            }
+            self.clock = ClockGuard::default();
+            if let Err(error) = self.check_clock(true) {
+                self.clean_failure();
+                return Err(error);
+            }
+            self.status.state = State::Paused;
+            return Ok(false);
+        }
         if self.submitted == self.status.duration && self.status.queued == 0 {
             if let Err(e) = self.sink.reset() {
                 self.status.state = State::Failed;
@@ -494,7 +539,7 @@ impl<S: Sink> Engine<Preview<'_>, S> {
     pub fn cue(&mut self, position: u64) -> Result<(), String> {
         if self.status.state != State::Ready
             || self.source.monitoring()
-            || position >= self.status.duration
+            || position >= self.fence
         {
             return Err("cannot cue this preview".into());
         }
