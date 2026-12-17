@@ -252,6 +252,7 @@ pub fn arm_windows(
     gate: Arc<StartGate>,
     session: u64,
     cancel: Arc<AtomicBool>,
+    scan: Arc<super::audio::analysis::ScanProgress>,
 ) -> Result<WindowsArmed, String> {
     // Verify cheap metadata before decoding a potentially large file.
     if binding.song() != expected || !binding.settings.enabled {
@@ -271,10 +272,14 @@ pub fn arm_windows(
         return Err("Подготовка отменена.".into());
     }
     let captured = binding.clone();
+    let observed = Arc::clone(&scan);
     let reader = super::audio::prefetch::PrefetchedVocal::prepare(
-        move |stop| super::audio::analysis::PreparedVocal::open(captured, stop),
+        move |stop| super::audio::analysis::Preparation::tracked(stop, &observed).open(captured),
         &cancel,
     )?;
+    // The full PCM scan and initial read-ahead have succeeded. Do not
+    // keep showing a stale scan while planning MIDI or opening devices.
+    scan.clear();
     let plan = Plan::prepare(
         expected,
         &binding,

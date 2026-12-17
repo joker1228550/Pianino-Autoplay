@@ -64,6 +64,10 @@ impl ScanProgress {
             .store((HASH_TAG << 32) | percent.min(99), Ordering::Release);
     }
 
+    pub(crate) fn clear(&self) {
+        self.packed.store(0, Ordering::Release);
+    }
+
     pub fn display(&self) -> Option<ScanDisplay> {
         let packed = self.packed.load(Ordering::Acquire);
         if packed == 0 {

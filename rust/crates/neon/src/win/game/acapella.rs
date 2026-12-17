@@ -616,6 +616,7 @@ impl Panel {
             authorized: approved,
         })?;
         self.live_status = Some(job.snapshot());
+        self.scan_display = None;
         self.live_job = Some(job);
         self.notice("Подготавливаем MIDI, вокал и выбранные устройства…", false);
         Ok(())
@@ -689,9 +690,14 @@ impl Panel {
     pub(super) fn poll(&mut self) -> bool {
         if let Some(job) = &self.live_job {
             let snapshot = job.snapshot();
-            let changed = self.live_status.as_ref() != Some(&snapshot);
+            let scan = job.preparation_progress(&snapshot);
+            let stopping = job.stopping();
+            let changed = self.live_status.as_ref() != Some(&snapshot)
+                || self.scan_display != scan;
+            self.scan_display = scan;
             self.live_status = Some(snapshot.clone());
             if job.finished() {
+                self.scan_display = None;
                 let job = self.live_job.take().expect("finished performance");
                 let snapshot = job.snapshot();
                 self.live_status = Some(snapshot.clone());
@@ -722,9 +728,13 @@ impl Panel {
                 }
                 return true;
             }
-            if changed {
+            if changed && (!stopping || snapshot.error.is_some()) {
+                if let Some(scan) = scan {
+                    self.notice(scan.label(), false);
+                    return true;
+                }
                 let message = match snapshot.phase {
-                    live::Phase::Preparing => "Подготовка файлов и устройств.",
+                    live::Phase::Preparing => "Подготовка MIDI, вокала и устройств.",
                     live::Phase::AwaitingStart => {
                         "Готово. Перейдите в выбранное окно и нажмите клавишу старта."
                     }

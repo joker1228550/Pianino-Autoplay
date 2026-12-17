@@ -3,6 +3,7 @@
 //! worker. CI does not activate this path against a real game.
 
 use super::{
+    audio::analysis::{ScanDisplay, ScanProgress},
     binding::{Binding, SongIdentity},
     input::{
         InputBackend,
@@ -140,6 +141,7 @@ struct Control {
     gate: Arc<StartGate>,
     cancel: Arc<AtomicBool>,
     snapshot: Mutex<Snapshot>,
+    scan: Arc<ScanProgress>,
 }
 
 impl Control {
@@ -199,6 +201,7 @@ impl Job {
             gate,
             cancel: Arc::new(AtomicBool::new(false)),
             snapshot: Mutex::new(Snapshot::default()),
+            scan: Arc::new(ScanProgress::default()),
         });
         let owner = Arc::clone(&control);
         let thread = thread::Builder::new()
@@ -260,6 +263,13 @@ impl Job {
 
     pub fn snapshot(&self) -> Snapshot {
         self.control.read()
+    }
+
+    pub fn preparation_progress(&self, snapshot: &Snapshot) -> Option<ScanDisplay> {
+        if snapshot.phase != Phase::Preparing || self.control.cancelled() {
+            return None;
+        }
+        self.control.scan.display()
     }
 
     pub fn stopping(&self) -> bool {
@@ -346,6 +356,7 @@ fn run(
         Arc::clone(&control.gate),
         session,
         Arc::clone(&control.cancel),
+        Arc::clone(&control.scan),
     ) {
         Ok(armed) => armed,
         Err(_) if control.cancelled() => {
@@ -555,7 +566,30 @@ mod tests {
             gate,
             cancel: Arc::new(AtomicBool::new(false)),
             snapshot: Mutex::new(snapshot),
+            scan: Arc::new(ScanProgress::default()),
         }
+    }
+
+    #[test]
+    fn live_preparation_progress_disappears_on_stop_or_new_phase() {
+        let job = Job {
+            control: Arc::new(control(Snapshot::default())),
+            thread: None,
+        };
+        let preparing = job.snapshot();
+        assert!(job.preparation_progress(&preparing).is_none());
+        job.control.scan.publish_hash(42);
+        assert!(job.preparation_progress(&preparing).is_some());
+        let awaiting = Snapshot {
+            phase: Phase::AwaitingStart,
+            ..preparing.clone()
+        };
+        assert!(job.preparation_progress(&awaiting).is_none());
+        job.control.scan.clear();
+        assert!(job.preparation_progress(&preparing).is_none());
+        job.control.scan.publish_hash(99);
+        job.stop();
+        assert!(job.preparation_progress(&preparing).is_none());
     }
 
     #[test]

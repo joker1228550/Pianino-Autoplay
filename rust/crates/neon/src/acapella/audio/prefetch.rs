@@ -26,18 +26,27 @@ struct Queue {
     frames: Option<u64>,
     samples: VecDeque<i16>,
     error: Option<String>,
+    waiting_for: usize,
 }
 
 impl Queue {
     /// The caller checks availability before consuming. Copy at most two
     /// contiguous ranges, including when the ring wraps.
-    fn pop_into(&mut self, dst: &mut [i16]) {
+    fn pop_into(&mut self, dst: &mut [i16]) -> bool {
         let count = dst.len();
         let (first, second) = self.samples.as_slices();
         let split = first.len().min(count);
         dst[..split].copy_from_slice(&first[..split]);
         dst[split..].copy_from_slice(&second[..count - split]);
         drop(self.samples.drain(..count));
+        // Wake a sleeping producer only when its complete next block
+        // fits. Consumption cannot reduce free space before it wakes.
+        if self.waiting_for != 0 && CAPACITY - self.samples.len() >= self.waiting_for {
+            self.waiting_for = 0;
+            true
+        } else {
+            false
+        }
     }
 }
 
@@ -61,7 +70,11 @@ impl Shared {
 
     fn cancel(&self) {
         self.stop.store(true, Ordering::Release);
-        self.lock().samples.clear();
+        {
+            let mut queue = self.lock();
+            queue.samples.clear();
+            queue.waiting_for = 0;
+        }
         self.changed.notify_all();
     }
 
@@ -93,8 +106,15 @@ fn produce<R: VocalRead>(
             let mut queue = shared.lock();
             while CAPACITY - queue.samples.len() < count {
                 shared.check()?;
-                queue = shared.wait(queue);
+                queue.waiting_for = count;
+                // Consumer and cancel both notify after changing the
+                // predicate under this mutex. No periodic wake while full.
+                queue = shared
+                    .changed
+                    .wait(queue)
+                    .unwrap_or_else(|e| e.into_inner());
             }
+            queue.waiting_for = 0;
         }
         // No shared lock during file access, hash verification or codec I/O.
         shared.check()?;
@@ -148,6 +168,7 @@ impl PrefetchedVocal {
                 if let Err(error) = result {
                     let mut queue = owner.lock();
                     queue.samples.clear();
+                    queue.waiting_for = 0;
                     if !owner.stop.load(Ordering::Acquire) {
                         queue.error = Some(error);
                     }
@@ -216,7 +237,7 @@ impl VocalRead for PrefetchedVocal {
                 return Err(INVALID.into());
             }
             let count = (self.frames - start).min(dst.len() as u64) as usize;
-            {
+            let wake = {
                 let mut queue = self.shared.lock();
                 self.shared.check()?;
                 if let Some(error) = &queue.error {
@@ -225,9 +246,11 @@ impl VocalRead for PrefetchedVocal {
                 if queue.samples.len() < count {
                     return Err(UNDERRUN.into());
                 }
-                queue.pop_into(&mut dst[..count]);
+                queue.pop_into(&mut dst[..count])
+            };
+            if wake {
+                self.shared.changed.notify_all();
             }
-            self.shared.changed.notify_all();
             self.shared.check()?;
             if stop.load(Ordering::Acquire) {
                 return Err(CANCELLED.into());
@@ -334,6 +357,24 @@ mod tests {
         assert!(queue.samples.is_empty());
         queue.pop_into(&mut []);
         assert_eq!(queue.samples.capacity(), capacity);
+    }
+
+    #[test]
+    fn producer_wakeup_requires_space_for_its_actual_next_block() {
+        for needed in [BLOCK, 13] {
+            let mut queue = Queue {
+                samples: VecDeque::from(vec![7; CAPACITY]),
+                waiting_for: needed,
+                ..Queue::default()
+            };
+            let mut pcm = [0; BLOCK];
+            assert!(!queue.pop_into(&mut pcm[..needed - 1]));
+            assert_eq!(queue.waiting_for, needed);
+            assert!(queue.pop_into(&mut pcm[..1]));
+            assert_eq!(queue.waiting_for, 0);
+            assert!(!queue.pop_into(&mut pcm[..1]));
+            assert_eq!(queue.samples.len(), CAPACITY - needed - 1);
+        }
     }
 
     #[test]
