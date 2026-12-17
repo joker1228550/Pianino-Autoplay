@@ -30,6 +30,8 @@ EXPECTED = (
     ("P09 track saved", 138, 0, False),
     ("P09 default interaction", 143, 18, False),
     ("P09 interaction changed to R", 143, 19, False),
+    ("P09 compact settings page", 129, 0, False),
+    ("P09 compact settings offset retained", 133, 1, False),
     ("P09 calibration page", 129, 1, False),
     ("P09 correction step ten", 134, 10, False),
     ("P09 correction step one", 134, 11, False),
@@ -46,6 +48,8 @@ EXPECTED = (
     ("P09 live page", 129, 2, False),
     ("P09 CI explicitly rejects live start", 142, 1, False),
     ("P09 no live worker in CI", 141, 0, False),
+    ("P09 compact live page", 129, 2, False),
+    ("P09 compact live still blocked", 141, 0, False),
     ("P09 live back", 129, 0, False),
     ("P09 settings closed", 129, -1, False),
     ("P09 settings reopened", 129, 0, False),
@@ -86,6 +90,8 @@ EXPECTED = (
     ("P09 vocal catalog page", 129, 3, False),
     ("P09 catalog worker joined", 140, 0, False),
     ("P09 one unique saved vocal", 145, 1, False),
+    ("P09 compact library page", 129, 3, False),
+    ("P09 compact library count retained", 145, 1, False),
     ("P09 reuse returns to settings", 129, 0, False),
     ("P09 reuse decode completed", 140, 0, False),
     ("P09 reuse exact PCM length", 131, 4410, False),
@@ -107,6 +113,9 @@ FRAMES = {
     "p09-live-blocked.png": (880, 520),
     "p09-recovery-blocked.png": (880, 520),
     "p09-vocal-library.png": (880, 520),
+    "p09-settings-compact.png": (864, 515),
+    "p09-live-compact.png": (864, 515),
+    "p09-vocal-library-compact.png": (864, 515),
 }
 PNG = b"\x89PNG\r\n\x1a\n"
 

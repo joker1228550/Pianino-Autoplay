@@ -67,6 +67,11 @@ function Test-P09Window {
     $window.ClickSync(647,293)
     Wait-P09Metric 'P09 interaction changed to R' 143 19
     Save-PianinoFrame p09-settings Ready 880 520
+    Set-PianinoClientSize 864 515
+    Wait-P09Metric 'P09 compact settings page' 129 0
+    Wait-P09Metric 'P09 compact settings offset retained' 133 1
+    Save-PianinoFrame p09-settings-compact Ready 864 515
+    Set-PianinoClientSize 880 520
 
     $window.ClickSync(580,32)
     Wait-P09Metric 'P09 calibration page' 129 1
@@ -104,6 +109,11 @@ function Test-P09Window {
     Wait-P09Metric 'P09 CI explicitly rejects live start' 142 1
     Wait-P09Metric 'P09 no live worker in CI' 141 0
     Save-PianinoFrame p09-live-blocked Ready 880 520
+    Set-PianinoClientSize 864 515
+    Wait-P09Metric 'P09 compact live page' 129 2
+    Wait-P09Metric 'P09 compact live still blocked' 141 0
+    Save-PianinoFrame p09-live-compact Ready 864 515
+    Set-PianinoClientSize 880 520
     $window.Tap(27)
     Wait-P09Metric 'P09 live back' 129 0
     $window.Tap(27)
@@ -231,6 +241,11 @@ function Test-P09Isolated {
         Wait-P09Metric 'P09 catalog worker joined' 140 0
         Wait-P09Metric 'P09 one unique saved vocal' 145 1
         Save-PianinoFrame p09-vocal-library Ready 880 520
+        Set-PianinoClientSize 864 515
+        Wait-P09Metric 'P09 compact library page' 129 3
+        Wait-P09Metric 'P09 compact library count retained' 145 1
+        Save-PianinoFrame p09-vocal-library-compact Ready 864 515
+        Set-PianinoClientSize 880 520
         $window.ClickSync(758,484)
         Wait-P09Metric 'P09 reuse returns to settings' 129 0
         Wait-P09Metric 'P09 reuse decode completed' 140 0

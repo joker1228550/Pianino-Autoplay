@@ -3,6 +3,138 @@
 use super::*;
 use pianino_neon::acapella::profile::key_label;
 
+// Shared logical regions are also projected into exact pixel hit boxes.
+// Text slots reserve vertical space independently of the glyph rasterizer.
+#[derive(Clone, Copy, Debug)]
+struct Region(i32, i32, i32, i32);
+
+impl Region {
+    fn pixels(self, l: &Layout) -> Self {
+        let Self(x, y, w, h) = self;
+        Self(
+            l.px(x),
+            l.px(y),
+            l.px(x + w) - l.px(x),
+            l.px(y + h) - l.px(y),
+        )
+    }
+
+    fn contains(self, x: i32, y: i32) -> bool {
+        (self.0..self.0 + self.2).contains(&x) && (self.1..self.1 + self.3).contains(&y)
+    }
+
+    fn button(Button(_, x, y, w, h): Button, pad: i32) -> Self {
+        Self(x - pad, y - pad, w + 2 * pad, h + 2 * pad)
+    }
+
+    #[cfg(test)]
+    fn intersects(self, other: Self) -> bool {
+        self.0 < other.0 + other.2
+            && other.0 < self.0 + self.2
+            && self.1 < other.1 + other.3
+            && other.1 < self.1 + self.3
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Slot {
+    SettingsTitle,
+    Title,
+    Song,
+    TrackHeading,
+    RouteHeading,
+    Volume,
+    Commands,
+    WaveDuration,
+    WaveEmpty,
+    SettingsStatus,
+    LocalStatus,
+    Route,
+    CalName(i32),
+    CalHint(i32),
+    Seating,
+    Lateness,
+    CalSummary,
+    Status,
+    TracksHeading,
+    TracksCount,
+    TracksName,
+    TracksFolder,
+    TracksCheck,
+    TracksHint,
+    TargetHeading,
+    Phase,
+    Stats,
+    CellLabel(i32),
+    CellValue(i32),
+    Time,
+    Chord,
+    LiveKeys,
+    LiveHint,
+    LiveTiming,
+}
+
+impl Layout {
+    fn p09_slot(&self, slot: Slot) -> ((i32, i32, i32), i32, Region) {
+        use Slot::*;
+        let (w, h) = (self.w, self.h);
+        let col = (w - 84) / 2;
+        let cell = (w - 96) / 4;
+        let (x, y, width, size) = match slot {
+            SettingsTitle => (298, 32, w - 682, 17),
+            Title => (298, 32, w - 332, 17),
+            Song => (34, 86, w - 68, 18),
+            TrackHeading => (46, 118, col - 24, 13),
+            RouteHeading => (62 + col, 118, col - 24, 13),
+            Volume => (104, 245, col - 140, 15),
+            Commands => (62 + col, 366, col - 24, 12),
+            WaveDuration => (2 * col - 26, 341, 58, 11),
+            WaveEmpty => (174 + col + 3, 341, col - 142, 12),
+            SettingsStatus => (34, h - 67, w - 68, 13),
+            LocalStatus => (570, h - 36, w - 604, 13),
+            Route => (34, 86, w - 260, 15),
+            CalName(y) => (48, y + 1, w - 364, 15),
+            CalHint(y) => (48, y + 24, w - 364, 12),
+            Seating => (w - 244, 231, 144, 15),
+            Lateness => (w - 244, 305, 144, 15),
+            CalSummary => (34, 360, w - 68, 13),
+            Status => (34, h - 71, w - 68, 13),
+            TracksHeading => (48, 126, w - 96, 15),
+            TracksCount => (48, 160, w - 96, 13),
+            TracksName => (128, 216, w - 256, 17),
+            TracksFolder => (128, 250, w - 256, 12),
+            TracksCheck => (48, 292, w - 96, 13),
+            TracksHint => (34, 350, w - 68, 13),
+            TargetHeading => (48, 124, w - 96, 14),
+            Phase => (48, 236, (w - 96) / 2 - 8, 18),
+            Stats => (w / 2, 236, w / 2 - 48, 13),
+            CellLabel(i) => (48 + i * cell, 262, cell - 10, 13),
+            CellValue(i) => (48 + i * cell, 282, cell - 10, 15),
+            Time => (48, 332, (w - 96) / 2 - 8, 14),
+            Chord => (w / 2, 332, w / 2 - 48, 14),
+            LiveKeys => (34, 368, w - 68, 14),
+            LiveHint => (34, 388, w - 68, 13),
+            LiveTiming => (34, 408, w - 68, 12),
+        };
+        let height = size + 4;
+        ((x, y, width), size, Region(x, y - height / 2, width, height))
+    }
+
+    fn p09_wave_plot(&self) -> Region {
+        let col = (self.w - 84) / 2;
+        Region(180 + col, 330, col - 216, 22)
+    }
+
+    fn p09_meter(&self) -> Region {
+        let cell = (self.w - 96) / 4;
+        Region(48 + 2 * cell, 295, cell - 18, 3)
+    }
+
+    fn p09_progress(&self) -> Region {
+        Region(48, 306, self.w - 96, 6)
+    }
+}
+
 impl Layout {
     fn acapella_buttons(&self) -> [Button; 28] {
         let w = self.w;
@@ -38,8 +170,8 @@ impl Layout {
                 34,
             ),
             Button(p09::ANALYZE, r + 12, 324, 100, 34),
-            Button(p09::SAVE_TRACK, l + 12, 372, inner, 34),
-            Button(p09::SAVE_PROFILE, r + 12, 372, inner, 34),
+            Button(p09::SAVE_TRACK, l + 12, 377, inner, 34),
+            Button(p09::SAVE_PROFILE, r + 12, 377, inner, 34),
             Button(p09::BACK, 34, h - 54, 130, 36),
             Button(p09::PREVIEW, 176, h - 54, 144, 36),
             Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
@@ -94,18 +226,31 @@ impl Layout {
     }
 
     pub(super) fn acapella_hit(&self, page: p09::Page, x: i32, y: i32) -> Option<usize> {
-        let (x, y) = self.logical_point(x, y);
+        let hit = |b: &Button| Region::button(*b, 0).pixels(self).contains(x, y);
         match page {
-            p09::Page::Live => self.live_buttons().into_iter().find(|b| b.hit(x, y)),
-            p09::Page::Tracks => self.p09_track_buttons().into_iter().find(|b| b.hit(x, y)),
-            p09::Page::Calibration => self.calibration_buttons().into_iter().find(|b| b.hit(x, y)),
-            p09::Page::Settings => self.acapella_buttons().into_iter().find(|b| b.hit(x, y)),
+            p09::Page::Live => self.live_buttons().into_iter().find(hit),
+            p09::Page::Tracks => self.p09_track_buttons().into_iter().find(hit),
+            p09::Page::Calibration => self.calibration_buttons().into_iter().find(hit),
+            p09::Page::Settings => self.acapella_buttons().into_iter().find(hit),
         }
         .map(|b| b.0)
     }
 }
 
 impl Canvas<'_> {
+    fn p09_label(&mut self, slot: Slot, text: &str, weight: i32, color: u32, align: i32) {
+        let (pos, size, region) = self.layout.p09_slot(slot);
+        let Region(_, top, _, height) = region;
+        HudFace {
+            pixels: self.bitmap.pixels_mut(),
+            width: self.layout.width,
+            height: self.layout.height,
+            scale: self.layout.scale,
+            letters: self.letters,
+        }
+        .bounded_text(pos, text, (size, weight), color, align, (top, top + height));
+    }
+
     pub(super) fn acapella(&mut self, p: &p09::Panel) {
         match p.page {
             p09::Page::Live => return self.acapella_live(p),
@@ -113,21 +258,14 @@ impl Canvas<'_> {
             p09::Page::Tracks => return self.acapella_tracks(p),
             p09::Page::Settings => {}
         }
-        let (w, h) = (self.layout.w, self.layout.h);
+        let w = self.layout.w;
         let col = (w - 84) / 2;
-        self.label((298, 32, w - 682), "Акапелла · P09", 17, 700, WHITE, 0);
-        self.label((34, 86, w - 68), &p.title, 18, 700, WHITE, 0);
+        self.p09_label(Slot::SettingsTitle, "Акапелла · P09", 700, WHITE, 0);
+        self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, col, 310, 12, 0x171932);
         self.round(50 + col, 104, col, 310, 12, 0x171932);
-        self.label((46, 118, col - 24), "Вокальная дорожка", 13, 700, CYAN, 0);
-        self.label(
-            (62 + col, 118, col - 24),
-            "Маршрут и исполнение",
-            13,
-            700,
-            CYAN,
-            0,
-        );
+        self.p09_label(Slot::TrackHeading, "Вокальная дорожка", 700, CYAN, 0);
+        self.p09_label(Slot::RouteHeading, "Маршрут и исполнение", 700, CYAN, 0);
         let settings = p.binding.as_ref().map(|b| b.settings);
         let track = p
             .binding
@@ -146,43 +284,42 @@ impl Canvas<'_> {
             key_label(p.profile.commands.pause),
             key_label(p.profile.commands.stop),
         );
-        self.label(
-            (104, 245, col - 140),
+        self.p09_label(
+            Slot::Volume,
             &format!("Громкость  {}%", settings.map_or(100, |s| s.volume)),
-            15,
             600,
             WHITE,
             1,
         );
-        self.label((62 + col, 363, col - 24), &commands, 13, 600, MUTED, 0);
+        self.p09_label(Slot::Commands, &commands, 600, MUTED, 0);
         let wx = 174 + col;
         let ww = col - 136;
         self.round(wx, 324, ww, 34, 8, 0x20233e);
         if let Some(report) = &p.report {
             let bins = report.bins();
-            let columns = (ww - 12).clamp(1, 512) as usize;
+            let Region(plot_x, plot_y, plot_width, plot_height) = self.layout.p09_wave_plot();
+            let columns = plot_width.clamp(1, 512) as usize;
             for i in 0..columns {
                 let lo = i * bins.len() / columns;
                 let hi = ((i + 1) * bins.len()).div_ceil(columns).min(bins.len());
                 let peaks = &bins[lo..hi];
                 let min = peaks.iter().map(|b| b.min).min().unwrap_or(0);
                 let max = peaks.iter().map(|b| b.max).max().unwrap_or(0);
-                let x = wx + 6 + (i as i32 * (ww - 12) / columns as i32);
-                let y = |v: i16| 337 - i32::from(v) * 10 / 32768;
+                let x = plot_x + i as i32 * plot_width / columns as i32;
+                let y = |v: i16| plot_y + plot_height / 2 - i32::from(v) * 10 / 32768;
                 let top = y(max);
                 self.bar(x, top, 1, (y(min) - top + 1).max(1), CYAN);
             }
             let seconds = report.analysis().frames / u64::from(RATE);
-            self.label(
-                (wx + 3, 352, ww - 6),
+            self.p09_label(
+                Slot::WaveDuration,
                 &format!("{:02}:{:02}", seconds / 60, seconds % 60),
-                11,
                 600,
                 WHITE,
                 2,
             );
         } else {
-            self.label((wx, 341, ww), "Нет анализа", 12, 600, MUTED, 1);
+            self.p09_label(Slot::WaveEmpty, "Нет анализа", 600, MUTED, 1);
         }
         for Button(key, x, y, bw, bh) in self.layout.acapella_buttons() {
             let label = match key {
@@ -270,15 +407,7 @@ impl Canvas<'_> {
                 },
             );
         }
-        let status_y = (h - 67).max(429);
-        self.label(
-            (34, status_y, w - 68),
-            &p.status,
-            13,
-            600,
-            if p.error { PINK } else { MUTED },
-            0,
-        );
+        self.p09_label(Slot::SettingsStatus, &p.status, 600, if p.error { PINK } else { MUTED }, 0);
         let local = p.preview_status.map_or_else(
             || {
                 if p.preview_active() {
@@ -295,28 +424,14 @@ impl Canvas<'_> {
                 )
             },
         );
-        self.label((570, h - 36, w - 604), &local, 13, 600, MUTED, 2);
+        self.p09_label(Slot::LocalStatus, &local, 600, MUTED, 2);
     }
 
     fn acapella_calibration(&mut self, p: &p09::Panel) {
-        let (w, h) = (self.layout.w, self.layout.h);
-        self.label(
-            (298, 32, w - 332),
-            "Акапелла · Калибровка",
-            17,
-            700,
-            WHITE,
-            0,
-        );
+        let w = self.layout.w;
+        self.p09_label(Slot::Title, "Акапелла · Калибровка", 700, WHITE, 0);
         let route = p.endpoint_label(p.profile.vocal.as_deref(), false);
-        self.label(
-            (34, 86, w - 260),
-            &format!("Основной выход: {route}"),
-            15,
-            600,
-            WHITE,
-            0,
-        );
+        self.p09_label(Slot::Route, &format!("Основной выход: {route}"), 600, WHITE, 0);
         let rows = [
             (
                 140,
@@ -332,44 +447,28 @@ impl Canvas<'_> {
         ];
         for (y, name, hint) in rows {
             self.round(34, y - 16, w - 68, 66, 12, 0x171932);
-            self.label((48, y + 1, w - 364), name, 15, 700, CYAN, 0);
-            self.label((48, y + 24, w - 364), hint, 12, 600, MUTED, 0);
+            self.p09_label(Slot::CalName(y), name, 700, CYAN, 0);
+            self.p09_label(Slot::CalHint(y), hint, 600, MUTED, 0);
         }
-        self.label(
-            (w - 244, 231, 144),
+        self.p09_label(
+            Slot::Seating,
             &format!("{} мс", p.profile.config.seating_ms),
-            15,
             700,
             WHITE,
             1,
         );
-        self.label(
-            (w - 244, 305, 144),
-            &format!("{} мс", p.profile.max_late_ms),
-            15,
-            700,
-            WHITE,
-            1,
-        );
-        self.label(
-            (34, 360, w - 68),
+        self.p09_label(Slot::Lateness, &format!("{} мс", p.profile.max_late_ms), 700, WHITE, 1);
+        self.p09_label(
+            Slot::CalSummary,
             &format!(
                 "Голос → 1000 мс → {}. Поправка задаётся вручную.",
                 key_label(p.profile.config.interaction)
             ),
-            13,
             600,
             MUTED,
             0,
         );
-        self.label(
-            (34, h - 71, w - 68),
-            &p.status,
-            13,
-            600,
-            if p.error { PINK } else { WHITE },
-            0,
-        );
+        self.p09_label(Slot::Status, &p.status, 600, if p.error { PINK } else { WHITE }, 0);
         for Button(key, x, y, bw, bh) in self.layout.calibration_buttons() {
             let label = match key {
                 p09::CABLE_TEST => if p.cable_test_active() {
@@ -408,75 +507,51 @@ impl Canvas<'_> {
     }
 
     fn acapella_tracks(&mut self, p: &p09::Panel) {
-        let (w, h) = (self.layout.w, self.layout.h);
-        self.label(
-            (298, 32, w - 332),
-            "Акапелла · Библиотека вокала",
-            17,
-            700,
-            WHITE,
-            0,
-        );
-        self.label((34, 86, w - 68), &p.title, 18, 700, WHITE, 0);
+        let w = self.layout.w;
+        self.p09_label(Slot::Title, "Акапелла · Библиотека вокала", 700, WHITE, 0);
+        self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 214, 12, 0x171932);
-        self.label(
-            (48, 126, w - 96),
-            "Сохранённые аудиодорожки",
-            15,
-            700,
-            CYAN,
-            0,
-        );
+        self.p09_label(Slot::TracksHeading, "Сохранённые аудиодорожки", 700, CYAN, 0);
         let count = p.catalog.tracks.len();
         let track = p.catalog.tracks.get(p.track_cursor);
         let name = track.and_then(|t| t.path().file_name()).map_or_else(
             || "Нет дорожек".into(),
             |s| s.to_string_lossy().into_owned(),
         );
-        self.label(
-            (48, 160, w - 96),
+        self.p09_label(
+            Slot::TracksCount,
             &format!(
                 "{} / {}",
                 if count == 0 { 0 } else { p.track_cursor + 1 },
                 count
             ),
-            13,
             600,
             MUTED,
             1,
         );
-        self.label((128, 216, w - 256), &name, 17, 700, WHITE, 1);
+        self.p09_label(Slot::TracksName, &name, 700, WHITE, 1);
         if let Some(track) = track {
             let folder = track
                 .path()
                 .parent()
                 .map_or_else(String::new, |path| path.to_string_lossy().into_owned());
-            self.label((128, 250, w - 256), &folder, 12, 500, MUTED, 1);
+            self.p09_label(Slot::TracksFolder, &folder, 500, MUTED, 1);
         }
-        self.label(
-            (48, 292, w - 96),
+        self.p09_label(
+            Slot::TracksCheck,
             "Дорожка будет заново проверена по SHA-256 перед привязкой.",
-            13,
             600,
             MUTED,
             1,
         );
-        self.label(
-            (34, 350, w - 68),
+        self.p09_label(
+            Slot::TracksHint,
             "Громкость, смещение и включение относятся только к текущей композиции.",
-            13,
             600,
             WHITE,
             0,
         );
-        self.label(
-            (34, h - 71, w - 68),
-            &p.status,
-            13,
-            600,
-            if p.error { PINK } else { WHITE },
-            0,
-        );
+        self.p09_label(Slot::Status, &p.status, 600, if p.error { PINK } else { WHITE }, 0);
         for Button(key, x, y, bw, bh) in self.layout.p09_track_buttons() {
             let label = match key {
                 p09::TRACK_PREV => "‹",
@@ -501,26 +576,12 @@ impl Canvas<'_> {
     fn acapella_live(&mut self, p: &p09::Panel) {
         use pianino_neon::acapella::{launch::Stage, live::Phase};
         use pianino_output::State;
-        let (w, h) = (self.layout.w, self.layout.h);
+        let w = self.layout.w;
         let s = p.live_status.as_ref();
-        self.label(
-            (298, 32, w - 332),
-            "Акапелла · Выступление",
-            17,
-            700,
-            WHITE,
-            0,
-        );
-        self.label((34, 86, w - 68), &p.title, 18, 700, WHITE, 0);
+        self.p09_label(Slot::Title, "Акапелла · Выступление", 700, WHITE, 0);
+        self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 98, 12, 0x171932);
-        self.label(
-            (48, 124, w - 96),
-            "Игровое окно · выберите вручную",
-            14,
-            700,
-            CYAN,
-            0,
-        );
+        self.p09_label(Slot::TargetHeading, "Игровое окно · выберите вручную", 700, CYAN, 0);
         self.round(34, 214, w - 68, 138, 12, 0x171932);
         let phase = match s.map(|s| s.phase) {
             None => "Не подготовлено",
@@ -548,21 +609,20 @@ impl Canvas<'_> {
             },
         };
         if let Some(stats) = s.and_then(|s| s.timing) {
-            self.label((48, 236, (w - 96) / 2), phase, 18, 700, WHITE, 0);
+            self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
             let lag = stats.max_due_lag_frames as f64 * 1000.0 / f64::from(RATE);
-            self.label(
-                (w / 2, 236, w / 2 - 48),
+            self.p09_label(
+                Slot::Stats,
                 &format!(
                     "События {}/{} · Δ max {:.1} мс",
                     stats.processed, stats.total, lag
                 ),
-                13,
                 600,
                 if stats.deadline_failed { PINK } else { MUTED },
                 2,
             );
         } else {
-            self.label((48, 236, w - 96), phase, 18, 700, WHITE, 0);
+            self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
         }
         let cells = [
             (
@@ -606,19 +666,16 @@ impl Canvas<'_> {
                 },
             ),
         ];
-        let col = (w - 96) / 4;
         for (i, (label, value)) in cells.into_iter().enumerate() {
-            let x = 48 + i as i32 * col;
-            self.label((x, 266, col - 10), label, 13, 600, MUTED, 0);
-            self.label((x, 286, col - 10), value, 15, 700, CYAN, 0);
+            self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
+            self.p09_label(Slot::CellValue(i as i32), value, 700, CYAN, 0);
         }
         let signal = s.map_or(0, |s| s.signal_peak);
-        let meter_width = (w - 96) / 4 - 18;
-        let meter_x = 48 + 2 * col;
-        self.round(meter_x, 294, meter_width, 3, 1, 0x343855);
+        let Region(meter_x, meter_y, meter_width, meter_height) = self.layout.p09_meter();
+        self.round(meter_x, meter_y, meter_width, meter_height, 1, 0x343855);
         let filled = (i32::from(signal) * meter_width / 32768).min(meter_width);
         if filled > 0 {
-            self.round(meter_x, 294, filled, 3, 1, CYAN);
+            self.round(meter_x, meter_y, filled, meter_height, 1, CYAN);
         }
         let progress = s.map_or(0, |s| {
             if s.duration == 0 {
@@ -628,9 +685,10 @@ impl Canvas<'_> {
                     as i32
             }
         });
-        self.round(48, 302, w - 96, 6, 3, 0x343855);
+        let Region(px, py, pw, ph) = self.layout.p09_progress();
+        self.round(px, py, pw, ph, 3, 0x343855);
         if progress > 0 {
-            self.round(48, 302, progress, 6, 3, CYAN);
+            self.round(px, py, progress, ph, 3, CYAN);
         }
         let time = s.map_or_else(
             || "00:00 / 00:00".into(),
@@ -642,27 +700,26 @@ impl Canvas<'_> {
                 )
             },
         );
-        self.label((48, 329, (w - 96) / 2), &time, 14, 600, WHITE, 0);
+        self.p09_label(Slot::Time, &time, 600, WHITE, 0);
         let chord = s.and_then(|s| s.chord).map_or_else(
             || p.profile.mode.label().into(),
             |(n, total)| format!("Аккорды {n} / {total}"),
         );
-        self.label((w / 2, 329, w / 2 - 48), &chord, 14, 600, MUTED, 2);
+        self.p09_label(Slot::Chord, &chord, 600, MUTED, 2);
         let hints = format!(
             "{} · старт / ручная посадка     {} · пауза     {} · стоп",
             key_label(p.profile.commands.start),
             key_label(p.profile.commands.pause),
             key_label(p.profile.commands.stop)
         );
-        self.label((34, 372, w - 68), &hints, 14, 600, CYAN, 0);
-        self.label(
-            (34, 394, w - 68),
+        self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
+        self.p09_label(
+            Slot::LiveHint,
             if s.is_some_and(|s| s.timing.is_some()) {
                 "MIC — удержание; шкала VOCAL — отправленный PCM; Δ — сроки, не звук игры."
             } else {
                 "MIC — удержание клавиши; шкала VOCAL — отправленный PCM, не звук игры."
             },
-            13,
             600,
             MUTED,
             0,
@@ -670,8 +727,8 @@ impl Canvas<'_> {
         if let Some(t) = s.map(|s| s.start_timing).filter(|t| t.voice_ms.is_some()) {
             let ms = |at| t.since_voice(at).map_or("—".into(), |v| v.to_string());
             let entry = t.interaction_down_ms.or(t.manual_ready_ms);
-            self.label(
-                (34, 416, w - 68),
+            self.p09_label(
+                Slot::LiveTiming,
                 &format!(
                     "От PTT, мс: вход {} · транспорт {} · MIDI {} · PCM {}",
                     ms(entry),
@@ -679,20 +736,12 @@ impl Canvas<'_> {
                     ms(t.first_midi_ms),
                     ms(t.vocal_observed_ms)
                 ),
-                12,
                 600,
                 MUTED,
                 0,
             );
         }
-        self.label(
-            (34, h - 71, w - 68),
-            &p.status,
-            13,
-            600,
-            if p.error { PINK } else { WHITE },
-            0,
-        );
+        self.p09_label(Slot::Status, &p.status, 600, if p.error { PINK } else { WHITE }, 0);
         for Button(key, x, y, bw, bh) in self.layout.live_buttons() {
             let label = match key {
                 p09::TARGET => p.target_label(),
@@ -739,21 +788,107 @@ impl Canvas<'_> {
 mod tests {
     use super::*;
 
+    fn check_regions(layout: &Layout, regions: &[Region]) {
+        for (i, region) in regions.iter().map(|r| r.pixels(layout)).enumerate() {
+            assert!(region.0 >= 0 && region.1 >= 0 && region.2 > 0 && region.3 > 0);
+            assert!(region.0 + region.2 <= layout.width);
+            assert!(region.1 + region.3 <= layout.height);
+            for other in &regions[..i] {
+                assert!(
+                    !region.intersects(other.pixels(layout)),
+                    "{region:?} intersects {other:?} at {}x{} / {}",
+                    layout.width,
+                    layout.height,
+                    layout.scale
+                );
+            }
+        }
+    }
+
     #[test]
-    fn all_acapella_pages_fit_supported_compact_layouts_without_button_overlap() {
-        for (width, height, dpi) in [(850, 500, 96), (960, 600, 144), (1440, 900, 192)] {
-            let layout = Layout::new(width, height, dpi);
-            for buttons in [
-                layout.acapella_buttons().to_vec(),
-                layout.live_buttons().to_vec(),
-                layout.p09_track_buttons().to_vec(),
-                layout.calibration_buttons().to_vec(),
-            ] {
-                for (i, &Button(_, x, y, w, h)) in buttons.iter().enumerate() {
-                    assert!(x >= 0 && y >= 0 && w > 0 && h > 0);
-                    assert!(x + w <= layout.w && y + h <= layout.h);
-                    for &Button(_, bx, by, bw, bh) in &buttons[..i] {
-                        assert!(x + w <= bx || bx + bw <= x || y + h <= by || by + bh <= y);
+    fn all_p09_pages_fit_text_graphics_and_focus_at_fractional_dpi() {
+        use Slot::*;
+        use p09::Page;
+        for (width, height) in [
+            (850, 500),
+            (864, 515),
+            (880, 520),
+            (931, 561),
+            (1024, 640),
+            (1237, 720),
+            (1366, 768),
+            (1440, 900),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
+            for dpi in [96, 120, 144, 168, 192, 240] {
+                let layout = Layout::new(width, height, dpi);
+                for (page, buttons, slots, graphics) in [
+                    (
+                        Page::Settings,
+                        layout.acapella_buttons().to_vec(),
+                        vec![
+                            SettingsTitle, Song, TrackHeading, RouteHeading, Volume, Commands,
+                            WaveDuration, SettingsStatus, LocalStatus,
+                        ],
+                        vec![layout.p09_wave_plot()],
+                    ),
+                    (
+                        Page::Settings,
+                        layout.acapella_buttons().to_vec(),
+                        vec![
+                            SettingsTitle, Song, TrackHeading, RouteHeading, Volume, Commands,
+                            WaveEmpty, SettingsStatus, LocalStatus,
+                        ],
+                        vec![],
+                    ),
+                    (
+                        Page::Calibration,
+                        layout.calibration_buttons().to_vec(),
+                        vec![
+                            Title, Route, CalName(140), CalHint(140), CalName(214), CalHint(214),
+                            CalName(288), CalHint(288), Seating, Lateness, CalSummary, Status,
+                        ],
+                        vec![],
+                    ),
+                    (
+                        Page::Tracks,
+                        layout.p09_track_buttons().to_vec(),
+                        vec![
+                            Title, Song, TracksHeading, TracksCount, TracksName, TracksFolder,
+                            TracksCheck, TracksHint, Status,
+                        ],
+                        vec![],
+                    ),
+                    (
+                        Page::Live,
+                        layout.live_buttons().to_vec(),
+                        vec![
+                            Title, Song, TargetHeading, Phase, Stats, CellLabel(0), CellLabel(1),
+                            CellLabel(2), CellLabel(3), CellValue(0), CellValue(1), CellValue(2),
+                            CellValue(3), Time, Chord, LiveKeys, LiveHint, LiveTiming, Status,
+                        ],
+                        vec![layout.p09_meter(), layout.p09_progress()],
+                    ),
+                ] {
+                    let mut regions: Vec<_> =
+                        buttons.iter().map(|&b| Region::button(b, 3)).collect();
+                    regions.extend(slots.iter().map(|&slot| layout.p09_slot(slot).2));
+                    regions.extend(graphics);
+                    check_regions(&layout, &regions);
+                    let mut painted: Vec<_> = buttons.iter().map(|b| b.0).collect();
+                    let mut focus = page.focus_order().to_vec();
+                    painted.sort_unstable();
+                    focus.sort_unstable();
+                    assert_eq!(painted, focus);
+                    for &b in &buttons {
+                        let Region(x, y, w, h) = Region::button(b, 0).pixels(&layout);
+                        for (px, py) in [(x, y), (x + w - 1, y + h - 1), (x + w / 2, y + h / 2)] {
+                            assert_eq!(layout.acapella_hit(page, px, py), Some(b.0));
+                        }
+                        for (px, py) in [(x - 1, y), (x + w, y), (x, y - 1), (x, y + h)] {
+                            assert_ne!(layout.acapella_hit(page, px, py), Some(b.0));
+                        }
                     }
                 }
             }

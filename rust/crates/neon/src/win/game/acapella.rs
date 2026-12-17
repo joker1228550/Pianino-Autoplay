@@ -119,6 +119,17 @@ pub enum Page {
     Tracks,
 }
 
+impl Page {
+    pub(crate) fn focus_order(self) -> &'static [usize] {
+        match self {
+            Self::Settings => FOCUS,
+            Self::Calibration => CALIBRATION_FOCUS,
+            Self::Live => LIVE_FOCUS,
+            Self::Tracks => TRACK_FOCUS,
+        }
+    }
+}
+
 enum ResultItem {
     Attachment(Binding, Report),
     Relocated(Binding, Report),
@@ -873,8 +884,7 @@ impl Panel {
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
                 self.worker(move |stop| {
-                    let (binding, reader) =
-                        PreparedVocal::reuse(&selected, song, settings, stop)?;
+                    let (binding, reader) = PreparedVocal::reuse(&selected, song, settings, stop)?;
                     Ok(ResultItem::Attachment(binding, reader.report().clone()))
                 })?;
                 self.page = Page::Settings;
@@ -1022,12 +1032,7 @@ impl Panel {
             return false;
         }
         if command == 9 {
-            let focus = match self.page {
-                Page::Settings => FOCUS,
-                Page::Calibration => CALIBRATION_FOCUS,
-                Page::Live => LIVE_FOCUS,
-                Page::Tracks => TRACK_FOCUS,
-            };
+            let focus = self.page.focus_order();
             let i = focus.iter().position(|&k| k == self.focus).unwrap_or(0);
             self.focus = focus[(i + 1) % focus.len()];
             return false;

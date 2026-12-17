@@ -602,7 +602,10 @@ mod tests {
         assert!(prepared.check_health().is_ok());
         prepared.cancel_pending();
         assert!(closed.load(Ordering::Acquire));
-        assert_eq!(prepared.check_health().unwrap_err(), "fixture reader closed");
+        assert_eq!(
+            prepared.check_health().unwrap_err(),
+            "fixture reader closed"
+        );
         let mut out = [99];
         assert!(prepared.read_at(0, &mut out, &stop).is_err());
         assert_eq!(out, [0]);

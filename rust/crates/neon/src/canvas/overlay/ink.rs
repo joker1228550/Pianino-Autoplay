@@ -105,12 +105,28 @@ impl HudFace<'_> {
         color: u32,
         align: i32,
     ) {
-        self.draw_text(pos, text, (size, weight), color, align, false);
+        self.draw_text(pos, text, (size, weight), color, align, (false, None));
+    }
+
+    /// Clip to the caller's reserved logical vertical slot. Horizontal
+    /// fitting/ellipsis uses the same shared Neon font cache.
+    pub fn bounded_text(
+        &mut self,
+        pos: (i32, i32, i32),
+        text: &str,
+        font: (i32, i32),
+        color: u32,
+        align: i32,
+        bounds: (i32, i32),
+    ) {
+        let px = |y: i32| (y as f32 * self.scale).round() as i32;
+        let clip = (px(bounds.0), px(bounds.1));
+        self.draw_text(pos, text, font, color, align, (false, Some(clip)));
     }
     // The editor has already segmented the text. One cell may contain
     // multiple code points, for example a Cyrillic letter and a breve.
     pub fn cell(&mut self, pos: (i32, i32, i32), text: &str, size: i32, color: u32) {
-        self.draw_text(pos, text, (size, 700), color, 1, true);
+        self.draw_text(pos, text, (size, 700), color, 1, (true, None));
     }
     fn draw_text(
         &mut self,
@@ -119,7 +135,7 @@ impl HudFace<'_> {
         (size, weight): (i32, i32),
         color: u32,
         align: i32,
-        cell: bool,
+        (cell, clip): (bool, Option<(i32, i32)>),
     ) {
         if text.is_empty() || width < 1 {
             return;
@@ -134,7 +150,9 @@ impl HudFace<'_> {
         let top = (y as f32 * s).round() as i32 - mask.h / 2;
         for (row, line) in mask.coverage.chunks_exact(mask.w as usize).enumerate() {
             let yy = top + row as i32;
-            if !(0..self.height).contains(&yy) {
+            if !(0..self.height).contains(&yy)
+                || clip.is_some_and(|(lo, hi)| yy < lo || yy >= hi)
+            {
                 continue;
             }
             for (col, &a) in line.iter().enumerate() {
@@ -308,6 +326,27 @@ impl Letters {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bounded_neon_text_cannot_write_outside_its_reserved_slot() {
+        let mut letters = Letters::default();
+        for scale in [1.0f32, 1.25, 1.5, 2.0] {
+            let mut pixels = vec![0; 320 * 160];
+            let mut face = HudFace {
+                pixels: &mut pixels,
+                width: 320,
+                height: 160,
+                scale,
+                letters: &mut letters,
+            };
+            face.bounded_text((12, 32, 120), "Вокал · Щука", (17, 700), 0xffffff, 0, (29, 35));
+            let top = (29.0 * scale).round() as usize;
+            let bottom = (35.0 * scale).round() as usize;
+            assert!(pixels[top * 320..bottom * 320].iter().any(|&p| p != 0));
+            assert!(pixels[..top * 320].iter().all(|&p| p == 0));
+            assert!(pixels[bottom * 320..].iter().all(|&p| p == 0));
+        }
+    }
 
     #[test]
     fn narrow_keys_keep_the_full_ink_of_every_legend() {
