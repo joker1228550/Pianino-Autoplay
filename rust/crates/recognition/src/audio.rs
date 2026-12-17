@@ -433,6 +433,39 @@ impl SourceWav {
         Ok(())
     }
 
+    /// Read one bounded native-rate block using caller-owned storage.
+    /// Same validated Format::block as read_range; leave the segmented
+    /// recognition and legacy Basic Pitch paths unchanged. No allocation.
+    pub fn read_block_into(
+        &mut self,
+        start: usize,
+        dst: &mut [f32],
+        scratch: &mut [u8],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        dst.fill(0.);
+        let result = (|| {
+            check(stop)?;
+            if dst.is_empty()
+                || dst.len() > BLOCK
+                || start.checked_add(dst.len()).is_none_or(|end| end > self.frames)
+                || scratch.len() < dst.len() * self.format.stride()
+            {
+                return Err(INVALID.into());
+            }
+            self.unchanged()?;
+            let offset = self.start + (start * self.format.stride()) as u64;
+            self.input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
+            self.format.block(&mut self.input, scratch, dst)?;
+            self.unchanged()?;
+            check(stop)
+        })();
+        if result.is_err() {
+            dst.fill(0.);
+        }
+        result
+    }
+
     /// Read real source frames only, with no extra padding, automatic
     /// gain or downsampling. The caller supplies overlapping ranges.
     pub fn read_range(
@@ -688,9 +721,22 @@ mod tests {
         assert_eq!((source.rate(), source.frames()), (48000, 4));
         assert_eq!(source.read_range(0..3, &stop).unwrap(), [0., 0.25, -0.5]);
         assert_eq!(source.read_range(1..4, &stop).unwrap(), [0.25, -0.5, 0.75]);
+        let mut block = [99.; 3];
+        let mut scratch = [0; 24];
+        source.read_block_into(1, &mut block, &mut scratch, &stop).unwrap();
+        assert_eq!(block, [0.25, -0.5, 0.75]);
+        source.read_block_into(0, &mut block, &mut scratch, &stop).unwrap();
+        assert_eq!(block, [0., 0.25, -0.5]);
+        assert!(source.read_block_into(2, &mut block, &mut scratch, &stop).is_err());
+        assert_eq!(block, [0.; 3]);
+        assert!(source.read_block_into(0, &mut block, &mut scratch[..1], &stop).is_err());
+        assert_eq!(block, [0.; 3]);
         assert!(source.read_range(0..5, &stop).is_err());
         stop.store(true, Ordering::Release);
         assert_eq!(source.read_range(0..1, &stop).unwrap_err(), CANCELLED);
+        block.fill(99.);
+        assert_eq!(source.read_block_into(0, &mut block, &mut scratch, &stop).unwrap_err(), CANCELLED);
+        assert_eq!(block, [0.; 3]);
         drop(source);
         fs::remove_file(path).unwrap();
     }

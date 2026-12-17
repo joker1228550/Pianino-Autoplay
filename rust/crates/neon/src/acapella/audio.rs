@@ -174,6 +174,9 @@ impl Route {
 
 pub struct WavVocal {
     source: SourceWav,
+    // One reusable pair of PCM/byte buffers; worst-case stereo float32.
+    pcm: Box<[f32; BLOCK]>,
+    scratch: Box<[u8; BLOCK * 8]>,
 }
 
 impl WavVocal {
@@ -186,7 +189,11 @@ impl WavVocal {
                 "Пока поддерживается WAV 44 100 Гц; преобразование частоты ещё не готово.".into(),
             );
         }
-        Ok(Self { source })
+        Ok(Self {
+            source,
+            pcm: Box::new([0.; BLOCK]),
+            scratch: Box::new([0; BLOCK * 8]),
+        })
     }
 
     pub fn frames(&self) -> u64 {
@@ -212,9 +219,10 @@ impl WavVocal {
         if count == 0 {
             return Ok(0);
         }
-        let first = start as usize;
-        let pcm = self.source.read_range(first..first + count, stop)?;
-        for (out, sample) in dst.iter_mut().zip(pcm) {
+        let pcm = &mut self.pcm[..count];
+        self.source
+            .read_block_into(start as usize, pcm, self.scratch.as_mut_slice(), stop)?;
+        for (out, &sample) in dst.iter_mut().zip(pcm.iter()) {
             *out = (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
         }
         Ok(count)
@@ -397,6 +405,27 @@ mod tests {
         assert!(wav.read_at(8, &mut out, &stop).is_err());
         assert!(wav.read_at(0, &mut [0; BLOCK + 1], &stop).is_err());
         assert_eq!(fs::read(&file).unwrap(), bytes);
+    }
+
+    #[test]
+    fn reusable_wav_buffers_preserve_exact_pcm_across_blocks_and_seeks() {
+        let samples: Vec<i16> = (0..BLOCK * 3 + 17)
+            .map(|i| (i as i32 * 311 - 32768) as i16)
+            .collect();
+        let (_root, file, bytes) = fixture(&samples);
+        let stop = AtomicBool::new(false);
+        let mut wav = WavVocal::open(&file, &stop).unwrap();
+        let mut out = [0; BLOCK];
+        for at in [0, BLOCK, BLOCK * 2, BLOCK * 3, 137, 0] {
+            let count = (samples.len() - at).min(BLOCK);
+            assert_eq!(wav.read_at(at as u64, &mut out, &stop).unwrap(), count);
+            assert_eq!(&out[..count], &samples[at..at + count]);
+            assert!(out[count..].iter().all(|&sample| sample == 0));
+        }
+        assert_eq!(fs::read(file).unwrap(), bytes);
+        stop.store(true, Ordering::Release);
+        assert!(wav.read_at(0, &mut out, &stop).is_err());
+        assert_eq!(out, [0; BLOCK]);
     }
 
     #[test]
