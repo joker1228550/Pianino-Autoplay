@@ -32,8 +32,14 @@ fn check(hr: Hr, operation: &str) -> Result<(), String> {
     if hr >= 0 {
         Ok(())
     } else {
+        let reason = match hr as u32 {
+            0xc00d_36c4 => " · контейнер не поддерживается установленными кодеками",
+            0xc00d_5212 => " · декодер не найден",
+            0xc00d_36b4 => " · требуемый PCM-формат отклонён",
+            _ => "",
+        };
         Err(format!(
-            "Media Foundation · {operation} (0x{:08X})",
+            "Media Foundation · {operation}{reason} (0x{:08X})",
             hr as u32
         ))
     }

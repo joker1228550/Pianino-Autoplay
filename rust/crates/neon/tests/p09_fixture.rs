@@ -117,3 +117,126 @@ fn optional_owner_mp3_decodes_without_output_or_key_injection() {
     assert!(result.peak > 0 && result.square_sum > 0);
     eprintln!("P09_OWNER_MP3=DECODED {result:?}");
 }
+
+#[cfg(windows)]
+mod format_matrix {
+    use super::*;
+    use pianino_neon::acapella::{
+        audio::{VocalRead, analysis::PreparedVocal},
+        binding::{Binding, Settings, SongIdentity},
+    };
+    use std::{
+        fs,
+        path::{Path, PathBuf},
+        sync::atomic::{AtomicBool, Ordering},
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    // Missing optional OS codecs are explicit evidence of an open
+    // compatibility requirement, never a successful decode. All other
+    // failures (including incorrect PCM, EOF or cancellation) fail CI.
+    fn probe(path: &Path, label: &str, expected: u64, tolerance: u64) {
+        let stop = AtomicBool::new(false);
+        let binding = Binding::attach(
+            SongIdentity { id: 1, digest: [2; 32] },
+            path.to_path_buf(),
+            Settings::default(),
+            &stop,
+        )
+        .unwrap();
+        let mut reader = match PreparedVocal::open(binding, &stop) {
+            Ok(reader) => reader,
+            Err(error)
+                if error.contains("системная библиотека недоступна")
+                    || error.contains("0xC00D36C4")
+                    || error.contains("0xC00D5212")
+                    || error.contains("0xC00D36B4") =>
+            {
+                eprintln!("P09_FORMAT_PROBE {label}=UNAVAILABLE {error}");
+                return;
+            }
+            Err(error) => panic!("{label}: {error}"),
+        };
+        let frames = reader.frames();
+        assert!(frames.abs_diff(expected) <= tolerance, "{label}: {frames}");
+        assert!(frames > 274 && frames < u64::from(RATE));
+        let mut block = [0; 137];
+        let mut first = [0; 137];
+        reader.read_at(0, &mut first, &stop).unwrap();
+        let mut at = 0;
+        let mut nonzero = false;
+        while at < frames {
+            let n = reader.read_at(at, &mut block, &stop).unwrap();
+            assert_eq!(n as u64, (frames - at).min(block.len() as u64));
+            nonzero |= block[..n].iter().any(|&s| s != 0);
+            assert!(block[n..].iter().all(|&s| s == 0));
+            at += n as u64;
+        }
+        assert!(nonzero, "{label}: silent fixture");
+        assert_eq!(reader.read_at(frames, &mut block, &stop).unwrap(), 0);
+        reader.read_at(0, &mut block, &stop).unwrap();
+        assert_eq!(block, first, "{label}: backward seek changed PCM");
+        stop.store(true, Ordering::Release);
+        assert!(reader.read_at(0, &mut block, &stop).is_err());
+        assert_eq!(block, [0; 137]);
+        eprintln!("P09_FORMAT_PROBE {label}=DECODED frames={frames}");
+    }
+
+    #[test]
+    fn native_flac_and_ogg_vorbis_matrix() {
+        let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/p09"));
+        for (name, digest, expected, tolerance) in [
+            ("synthetic.flac", [0x64, 0x9d, 0xfe, 0x67, 0x05, 0x54, 0x1e, 0x18, 0x46, 0x16, 0x3f, 0x1b, 0xfa, 0xf8, 0xaf, 0x6a, 0x93, 0x69, 0x35, 0xa9, 0x90, 0x5d, 0x48, 0xe4, 0xe0, 0x43, 0xac, 0x0c, 0xf4, 0x53, 0x10, 0x61], 1764, 0),
+            ("synthetic.ogg", [0xef, 0xcf, 0x0e, 0x54, 0x4a, 0xd0, 0xe4, 0x25, 0x62, 0xa1, 0x17, 0x9b, 0x15, 0x3c, 0x76, 0x87, 0x3e, 0x0f, 0xd9, 0xc4, 0xb6, 0xd6, 0xa1, 0x9b, 0x91, 0x00, 0x71, 0xe4, 0x9c, 0xf6, 0xb9, 0xf8], 3528, 1024),
+        ] {
+            let path = root.join(name);
+            assert_eq!(sha256(&fs::read(&path).unwrap()), digest);
+            probe(&path, name, expected, tolerance);
+        }
+    }
+
+    struct FixtureDir(PathBuf);
+
+    impl Drop for FixtureDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn native_wav_rate_and_channel_matrix() {
+        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("p09-rates-{}-{stamp}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let root = FixtureDir(root);
+        for (rate, channels) in [(22050u32, 1u16), (44100, 2), (48000, 2), (96000, 1)] {
+            let stride = channels * 2;
+            let frames = rate / 10;
+            let size = frames * u32::from(stride);
+            let mut wav = Vec::new();
+            wav.extend(b"RIFF");
+            wav.extend((36 + size).to_le_bytes());
+            wav.extend(b"WAVEfmt ");
+            wav.extend(16u32.to_le_bytes());
+            wav.extend(1u16.to_le_bytes());
+            wav.extend(channels.to_le_bytes());
+            wav.extend(rate.to_le_bytes());
+            wav.extend((rate * u32::from(stride)).to_le_bytes());
+            wav.extend(stride.to_le_bytes());
+            wav.extend(16u16.to_le_bytes());
+            wav.extend(b"data");
+            wav.extend(size.to_le_bytes());
+            for i in 0..frames {
+                let sample = (i % 101) as i16 * 20 - 1000;
+                for _ in 0..channels {
+                    wav.extend(sample.to_le_bytes());
+                }
+            }
+            let label = format!("wav-{rate}-{channels}");
+            let path = root.0.join(format!("{label}.wav"));
+            fs::write(&path, &wav).unwrap();
+            probe(&path, &label, 4410, if rate == RATE { 0 } else { 512 });
+            assert_eq!(fs::read(path).unwrap(), wav);
+        }
+    }
+}

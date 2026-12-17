@@ -88,23 +88,39 @@ struct Control {
 
 impl Control {
     fn publish(&self, status: Status) {
-        self.progress.lock().unwrap_or_else(|e| e.into_inner()).status = Some(status);
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .status = Some(status);
     }
 
     fn status(&self) -> Option<Status> {
-        self.progress.lock().unwrap_or_else(|e| e.into_inner()).status
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .status
     }
 
     fn take_seek(&self) -> Option<u64> {
-        self.progress.lock().unwrap_or_else(|e| e.into_inner()).take_seek()
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take_seek()
     }
 
     fn acknowledge_seek(&self, status: Status) {
-        self.progress.lock().unwrap_or_else(|e| e.into_inner()).acknowledge_seek(status);
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .acknowledge_seek(status);
     }
 
     fn has_seek(&self) -> bool {
-        self.progress.lock().unwrap_or_else(|e| e.into_inner()).pending.is_some()
+        self.progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pending
+            .is_some()
     }
 }
 
@@ -184,7 +200,11 @@ impl Job {
         if self.stopping() {
             return;
         }
-        self.control.progress.lock().unwrap_or_else(|e| e.into_inner()).seek_by(delta);
+        self.control
+            .progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .seek_by(delta);
     }
 
     pub(super) fn stop(&self) {
@@ -316,8 +336,10 @@ mod tests {
             duration: 1000,
             queued: 0,
         };
-        let mut p = Progress::default();
-        p.status = Some(status(100));
+        let mut p = Progress {
+            status: Some(status(100)),
+            ..Progress::default()
+        };
         p.seek_by(200);
         assert_eq!(p.take_seek(), Some(300));
         p.seek_by(50);
