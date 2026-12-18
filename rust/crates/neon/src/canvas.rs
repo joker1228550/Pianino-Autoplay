@@ -700,7 +700,9 @@ impl Canvas<'_> {
             0,
         );
         self.tools(app, y);
-        let meta = if let Some(error) = &app.binding_error {
+        let meta = if let Some(message) = app.loading.status() {
+            message.to_owned()
+        } else if let Some(error) = &app.binding_error {
             error.clone()
         } else if app.staged() && !app.state.busy() {
             "Новая версия прозвучит при следующем запуске".into()

@@ -43,7 +43,11 @@ impl Canvas<'_> {
         self.round(left - 16, top - 116, width + 32, 286, 20, SURFACE);
         self.label(
             (left + 18, top - 80, width - 36),
-            "Нет открытой композиции",
+            if app.loading.active() {
+                "Открываем композицию…"
+            } else {
+                "Нет открытой композиции"
+            },
             26,
             700,
             WHITE,
@@ -67,6 +71,7 @@ impl Canvas<'_> {
             (left, top + 187, width),
             app.hud_error
                 .as_deref()
+                .or_else(|| app.loading.status())
                 .unwrap_or("Ноты и воспроизведение доступны после открытия партии."),
             14,
             500,

@@ -105,6 +105,9 @@ impl Loading {
     pub(crate) fn active(&self) -> bool {
         self.queued_startup || self.pending.is_some()
     }
+    pub(crate) fn status(&self) -> Option<&'static str> {
+        self.active().then_some(OPENING)
+    }
     pub(crate) fn invalidate(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         let was_queued = std::mem::take(&mut self.queued_startup);
