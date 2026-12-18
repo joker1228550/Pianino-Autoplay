@@ -110,6 +110,30 @@ public sealed class PianinoWindowProbe {
         return unchecked((int)result.ToInt64());
     }
     public int RefreshCovers() { return Query(0x8159, new IntPtr(1), 0); }
+    public int Notice(int metric) { return Query(0x8162, new IntPtr(metric), 0); }
+    public int NoticeEvent(int operation, int index = 0) { return Query(0x8163, new IntPtr(operation), index); }
+    public PianinoWindowProbe OwnedNotice(string page) {
+        CheckOwner();
+        if (page != "Center" && page != "Settings" && page != "Toast")
+            throw new ArgumentException("Unknown notification window kind.");
+        IntPtr candidate = IntPtr.Zero;
+        PianinoWindowProbe result = null;
+        while ((candidate = FindWindowExW(IntPtr.Zero, candidate, "Pianino.Neon.Notifications." + page, null)) != IntPtr.Zero) {
+            uint pid;
+            if (GetWindowThreadProcessId(candidate, out pid) == 0 || pid != child.Id || !IsWindowVisible(candidate)) continue;
+            if (GetWindow(candidate, 4) != handle) throw new InvalidOperationException("Notification has unexpected owner.");
+            if (result != null) throw new InvalidOperationException("Duplicate visible notification window.");
+            result = new PianinoWindowProbe(child, candidate);
+        }
+        return result;
+    }
+    public void PrintOwnedClient(IntPtr dc) {
+        CheckOwner();
+        if (dc == IntPtr.Zero) throw new ArgumentException("Missing client DIB.");
+        // WM_PRINTCLIENT runs the production renderer on its own UI thread.
+        // This is neither a desktop screenshot nor a substituted mockup.
+        Query(0x0318, dc, 4);
+    }
     public int Practice(int metric, int pitch = 0) {
         return Query(0x8152, new IntPtr(metric), pitch);
     }
@@ -1062,6 +1086,8 @@ try {
         $evidence.passed=$true
         return
     }
+    . "$PSScriptRoot/notifications_window.ps1"
+    Test-NotificationsIsolated
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
     $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
@@ -3012,7 +3038,7 @@ try {
                 Wait-PianinoState Stopped 'Configured stop F3'
                 $window.ClickSync(900,117)
                 $window.ClickSync(245,675)
-                Assert-Shortcut 123 ($window.Practice(127,0)) 'Extended is opt in'
+                Assert-Shortcut 123 69 'Extended is opt in'
                 $window.ClickSync(414,675)
                 Assert-Shortcut 123 0 'All cleared'
                 $window.ClickSync(1150,675)
@@ -4509,11 +4535,11 @@ Version: 3.2
         Wait-PianinoState Ready "Text settings $scenario"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        Assert-Shortcut 127 69 'Every command is present'
+        Assert-Shortcut 127 71 'Every command is present'
         Assert-Shortcut 129 0 'Accepted keyboard profile'
         if($scenario -eq 'Configure') {
             Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
-            foreach($n in 53..68) {Assert-Shortcut 122 0 'New command off in v1' $n}
+            foreach($n in 53..70) {Assert-Shortcut 122 0 'New command off in v1' $n}
             $window.ClickSync(900,117)
             Assert-Shortcut 120 1 'Open keyboard preferences'
             Set-PianinoClientSize 880 520

@@ -12,6 +12,7 @@ use crate::{
     state, verify,
 };
 use pianino_midi::project_file::sha256;
+use pianino_neon::notifications::{LEGACY_UI_FILE, LEGACY_UI_LIMIT, validate_legacy_preferences};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -97,6 +98,14 @@ fn inspect(
     let review = if reviewed {
         let bytes = read(&path.join(settings_review::NAME), settings_review::LIMIT)?;
         root_files.record(settings_review::NAME, &bytes)?;
+        Some(bytes)
+    } else {
+        None
+    };
+    let ui_preferences = if version >= 4 {
+        let bytes = read(&path.join(LEGACY_UI_FILE), LEGACY_UI_LIMIT as u64)?;
+        validate_legacy_preferences(&bytes)?;
+        root_files.record(LEGACY_UI_FILE, &bytes)?;
         Some(bytes)
     } else {
         None
@@ -263,6 +272,11 @@ fn inspect(
     if let Some(review) = review {
         bytes.extend_from_slice(format!("settings.sha256={}\n", hex(&sha256(&review))).as_bytes());
     }
+    if let Some(ui) = ui_preferences {
+        bytes.extend_from_slice(
+            format!("ui.sha256={}; bytes={}\n", hex(&sha256(&ui)), ui.len()).as_bytes(),
+        );
+    }
     Ok(Inspection {
         bytes,
         lib,
@@ -283,6 +297,7 @@ fn inspect_manifest(path: &Path, bytes: &[u8], marker: bool) -> Result<Inspectio
         Some("PIANINO-NATIVE-LIBRARY-1") => 1,
         Some("PIANINO-NATIVE-LIBRARY-2") => 2,
         Some("PIANINO-NATIVE-LIBRARY-3") => 3,
+        Some("PIANINO-NATIVE-LIBRARY-4") => 4,
         _ => return Err(BAD.into()),
     };
     let source = lines
@@ -470,7 +485,7 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     fs::create_dir(&music).map_err(|_| BAD)?;
     let music_guard = destination::Directory::acquire(&music)?;
     bundle::create(&output.join("shortcuts.v1"), &verified.shortcuts)?;
-    let version = if let Some(review) = &verified.settings_review {
+    let mut version = if let Some(review) = &verified.settings_review {
         let options = settings_review::Review::parse(review)?.queue()?;
         bundle::create(&output.join(settings_review::NAME), review)?;
         if let Some(queue) = options {
@@ -480,6 +495,11 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     } else {
         2
     };
+    if let Some(bytes) = &verified.ui_preferences {
+        validate_legacy_preferences(bytes)?;
+        bundle::create(&output.join(LEGACY_UI_FILE), bytes)?;
+        version = 4;
+    }
     let mut lib = Library::open(music.clone())?;
     let stop = AtomicBool::new(false);
     let plan = bundle::import_verified(&lib, archive, &stop, Some(digest))?;
@@ -530,6 +550,11 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     }
     if let Some(review) = &verified.settings_review {
         if read(&output.join(settings_review::NAME), settings_review::LIMIT)? != *review {
+            return Err(BAD.into());
+        }
+    }
+    if let Some(ui) = &verified.ui_preferences {
+        if read(&output.join(LEGACY_UI_FILE), LEGACY_UI_LIMIT as u64)? != *ui {
             return Err(BAD.into());
         }
     }

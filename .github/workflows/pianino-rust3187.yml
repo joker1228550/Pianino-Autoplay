@@ -33,6 +33,7 @@ jobs:
           python -B baseline/tools/dettato_queue_acceptance.py self-test
           python -B baseline/tools/dettato_projection_lab.py self-test
           python -B baseline/tools/p09_receipt.py
+          python -B baseline/tools/notifications_receipt.py
       - name: Verify formatting and retain exact source-only patch
         working-directory: rust
         shell: bash
@@ -69,6 +70,7 @@ jobs:
       # Native GDI proof from the production P09 strip renderer. These
       # tests never authorize game input or submit physical audio.
       PIANINO_P09_CONTROLS_PROOF_DIR: ${{ github.workspace }}/rust/evidence/p09-controls
+      PIANINO_NOTIFICATIONS_PROOF_DIR: ${{ github.workspace }}/rust/evidence/notifications
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

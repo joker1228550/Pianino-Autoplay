@@ -3,6 +3,7 @@
 use super::{destination, hex, probe, settings_review};
 use crate::{State, checked_path, shortcut_bindings::Bindings, verify};
 use pianino_midi::project_file::sha256;
+use pianino_neon::notifications::{LEGACY_UI_FILE, LEGACY_UI_LIMIT, validate_legacy_preferences};
 use std::{collections::HashSet, path::Path};
 
 const BAD: &str = "Манифест ревизии неполон, неизвестен или повреждён.";
@@ -42,6 +43,7 @@ struct Receipt {
     shortcut: [u8; 32],
     shortcut_size: u64,
     review: Option<(u64, [u8; 32])>,
+    ui_preferences: Option<(u64, [u8; 32])>,
     digests: HashSet<[u8; 32]>,
     library: Option<(u64, [u8; 32])>,
 }
@@ -52,9 +54,10 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         return Err(BAD);
     }
     let mut lines = text.lines().peekable();
-    let reviewed = match lines.next() {
-        Some("PIANINO-INACTIVE-REVISION-2") => false,
-        Some("PIANINO-INACTIVE-REVISION-3") => true,
+    let version = match lines.next() {
+        Some("PIANINO-INACTIVE-REVISION-2") => 2,
+        Some("PIANINO-INACTIVE-REVISION-3") => 3,
+        Some("PIANINO-INACTIVE-REVISION-4") => 4,
         _ => return Err(BAD),
     };
     let plan = hash(field(lines.next(), "plan=")?)?;
@@ -64,13 +67,24 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
     let mut root = destination::Files::default();
     let mut songs = destination::Files::default();
     root.record_hash("shortcuts.v1", shortcut_size, shortcut)?;
-    let review = if reviewed {
+    let review = if version >= 3 {
         let row = field(lines.next(), "settings_review.sha256=")?;
         let (digest, size) = row.split_once("; bytes=").ok_or(BAD)?;
         let size = sized(size, settings_review::LIMIT)?;
         let digest = hash(digest)?;
         budget = budget.checked_sub(size).ok_or(BAD)?;
         root.record_hash(settings_review::NAME, size, digest)?;
+        Some((size, digest))
+    } else {
+        None
+    };
+    let ui_preferences = if version >= 4 {
+        let row = field(lines.next(), "ui.sha256=")?;
+        let (digest, size) = row.split_once("; bytes=").ok_or(BAD)?;
+        let size = sized(size, LEGACY_UI_LIMIT as u64)?;
+        let digest = hash(digest)?;
+        budget = budget.checked_sub(size).ok_or(BAD)?;
+        root.record_hash(LEGACY_UI_FILE, size, digest)?;
         Some((size, digest))
     } else {
         None
@@ -140,6 +154,7 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         shortcut,
         shortcut_size,
         review,
+        ui_preferences,
         digests,
         library,
     })
@@ -149,6 +164,7 @@ pub(super) struct Verified {
     pub plan: [u8; 32],
     pub shortcuts: Vec<u8>,
     pub settings_review: Option<Vec<u8>>,
+    pub ui_preferences: Option<Vec<u8>>,
     pub library: Option<(u64, [u8; 32])>,
     pub digests: HashSet<[u8; 32]>,
 }
@@ -193,6 +209,20 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
     } else {
         None
     };
+    let ui_preferences = if let Some((size, digest)) = receipt.ui_preferences {
+        let entry = probe(path.join(LEGACY_UI_FILE), "ui-preferences");
+        if entry.state != State::File(size) {
+            return Err(BAD);
+        }
+        let bytes = verify::read_stable_limited(&entry, LEGACY_UI_LIMIT as u64)?;
+        if sha256(&bytes) != digest {
+            return Err(BAD);
+        }
+        validate_legacy_preferences(&bytes)?;
+        Some(bytes)
+    } else {
+        None
+    };
     if read_marker()? != bytes {
         return Err(BAD);
     }
@@ -208,6 +238,7 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
         plan: receipt.plan,
         shortcuts: key,
         settings_review: review,
+        ui_preferences,
         library: receipt.library,
         digests: receipt.digests,
     })

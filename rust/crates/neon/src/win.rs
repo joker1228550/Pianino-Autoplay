@@ -10,6 +10,8 @@ pub(crate) mod import;
 mod lesson;
 pub(crate) mod manual;
 pub(crate) mod music;
+mod notice_bridge;
+pub(crate) mod notifications;
 pub(crate) mod playlist;
 mod recognition;
 pub(crate) mod rehearsal;
@@ -166,6 +168,8 @@ pub fn report(s: &str) {
 }
 
 pub struct App {
+    pub notifications: notifications::Service,
+    notice_observer: notice_bridge::Observer,
     pub player: Player,
     pub calibration: calibrate::Panel,
     pub midi: rehearsal::Panel,
@@ -405,6 +409,8 @@ fn open() -> Result<App, String> {
         }
     }
     Ok(App {
+        notifications: notifications::Service::new(ci),
+        notice_observer: notice_bridge::Observer::default(),
         calibration: calibrate::Panel::default(),
         sound: sound::Panel::new(midi_path.clone()),
         game: game::Panel::new(midi_path.clone()),
@@ -911,6 +917,9 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
+    if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
+        return Some(result);
+    }
     if msg == 0x8158 && app.ci {
         return Some(isize::from(app.cache.submitted(&layout).is_some()));
     }
@@ -1623,6 +1632,12 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             versions::edited(hwnd, app);
         }
         observe_diagnostics(hwnd, app);
+        if !matches!(
+            msg,
+            0x0f | 0x14 | 0x317 | 0x318 | 0x200 | 0x8152 | 0x8153 | 0x8158
+        ) {
+            notice_bridge::observe(hwnd, app);
+        }
         if ci_character {
             Some(isize::from(reply.is_some()))
         } else {

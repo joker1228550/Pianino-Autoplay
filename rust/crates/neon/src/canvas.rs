@@ -13,6 +13,7 @@ mod lesson;
 mod manual;
 mod music;
 mod neon;
+pub(crate) mod notifications;
 pub mod overlay;
 pub(crate) mod p09_controls;
 mod playlist;
@@ -135,6 +136,9 @@ impl HeaderAction {
 }
 
 impl Layout {
+    pub fn notification_bell_hit(&self, x: i32, y: i32) -> bool {
+        (self.px(239)..self.px(273)).contains(&x) && (self.px(13)..self.px(51)).contains(&y)
+    }
     pub fn new(w: i32, h: i32, dpi: u32) -> Self {
         let scale = (dpi as f32 / 96.0)
             .min(w as f32 / 850.0)
@@ -421,6 +425,7 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
         letters: &mut surface.letters,
     };
     c.draw(app, &mut surface.lights);
+    c.notification_bell(app);
     // SAFETY: the destination and our memory DC remain live during BitBlt.
     let ok = unsafe {
         BitBlt(
@@ -445,6 +450,27 @@ fn mmss(frame: u64) -> String {
     format!("{:02}:{:02}", s / 60, s % 60)
 }
 impl Canvas<'_> {
+    fn notification_bell(&self, app: &App) {
+        // Restore the legacy bell in the existing brand gap. No transport,
+        // studio command, sidebar or score rectangle changes position.
+        let focused = app.focus == Some(10);
+        self.round(239, 13, 34, 38, 9, if focused { PURPLE } else { BG });
+        self.round(240, 14, 32, 36, 8, BG);
+        let color = if app.notifications.unread() > 0 {
+            CYAN
+        } else {
+            MUTED
+        };
+        self.round(247, 23, 18, 17, 8, color);
+        self.round(250, 26, 12, 12, 5, BG);
+        self.bar(245, 38, 22, 2, color);
+        self.round(254, 19, 4, 4, 2, color);
+        self.round(253, 42, 6, 3, 2, color);
+        if app.notifications.unread() > 0 {
+            self.circle(266, 21, 5, CYAN);
+        }
+    }
+
     fn draw(&mut self, app: &App, lights: &mut neon::Lights) {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;

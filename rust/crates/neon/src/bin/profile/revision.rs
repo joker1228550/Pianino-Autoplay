@@ -1,8 +1,10 @@
 //! Explicit staging only: the source snapshot and active profile stay read-only.
-//! No activation, library index, unknown settings, or jobs are copied.
+//! No activation, active library index, unrecognized files or jobs are copied.
+//! The optional named UI document is validated and preserved byte for byte.
 use super::{Plan, build, comparable, destination, directory_identity, hex, probe, target_check};
 use crate::{Inventory, Roots, State, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
+use pianino_neon::notifications::{LEGACY_UI_FILE, validate_legacy_preferences};
 use std::{collections::BTreeMap, fmt::Write as _, fs, io::Write as _, path::Path};
 
 struct Song {
@@ -14,6 +16,7 @@ struct Song {
 pub(super) struct Payload {
     pub(super) shortcuts: Option<Vec<u8>>,
     pub(super) settings_review: Option<Vec<u8>>,
+    pub(super) ui_preferences: Option<Vec<u8>>,
     pub(super) library: Option<Vec<u8>>,
     pub(super) preserved_index: Option<[u8; 32]>,
     songs: BTreeMap<[u8; 32], Song>,
@@ -113,6 +116,9 @@ pub(super) fn stage_or_verify(
     let shortcuts = payload.shortcuts.ok_or("Нет проверенных назначений.")?;
     let review = payload.settings_review.ok_or("Нет журнала настроек.")?;
     super::settings_review::Review::parse(&review)?;
+    if let Some(bytes) = &payload.ui_preferences {
+        validate_legacy_preferences(bytes)?;
+    }
     drop(plan);
     let identity = isolated(roots, target, destination)?;
     let parent = destination.parent().ok_or("Не указан каталог ревизии.")?;
@@ -149,8 +155,13 @@ pub(super) fn stage_or_verify(
     };
     root_files.record("shortcuts.v1", &shortcuts)?;
     write(destination, &identity, "shortcuts.v1", &shortcuts)?;
+    let version = if payload.ui_preferences.is_some() {
+        4
+    } else {
+        3
+    };
     let mut manifest = format!(
-        "PIANINO-INACTIVE-REVISION-3\nplan={fingerprint}\nshortcuts.sha256={}\nshortcuts.bytes={}\n",
+        "PIANINO-INACTIVE-REVISION-{version}\nplan={fingerprint}\nshortcuts.sha256={}\nshortcuts.bytes={}\n",
         hex(&sha256(&shortcuts)),
         shortcuts.len()
     );
@@ -164,6 +175,17 @@ pub(super) fn stage_or_verify(
         review.len()
     )
     .unwrap();
+    if let Some(bytes) = &payload.ui_preferences {
+        root_files.record(LEGACY_UI_FILE, bytes)?;
+        write(destination, &identity, LEGACY_UI_FILE, bytes)?;
+        writeln!(
+            &mut manifest,
+            "ui.sha256={}; bytes={}",
+            hex(&sha256(bytes)),
+            bytes.len()
+        )
+        .unwrap();
+    }
     if let Some(hash) = payload.preserved_index {
         writeln!(
             &mut manifest,

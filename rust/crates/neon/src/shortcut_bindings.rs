@@ -30,10 +30,13 @@ pub const PAUSE: usize = 0x72;
 pub const STOP: usize = 0x73;
 pub const FILE: usize = 0x801;
 pub const NEW: usize = 0x808;
+pub const NOTIFICATIONS: usize = 0x810;
+pub const NOTIFICATION_SETTINGS: usize = 0x811;
+pub const NOTIFICATION_SCOPE: Scope = 0x1fff & !(TEXT | EDIT);
 pub const EXPORT: usize = 0x802;
 pub const POLICY: usize = 0x803;
 pub const CTRL: u16 = 256;
-pub const GROUPS: [&str; 11] = [
+pub const GROUPS: [&str; 12] = [
     "Воспроизведение",
     "Студия",
     "Сравнение",
@@ -45,8 +48,10 @@ pub const GROUPS: [&str; 11] = [
     "Текст нот",
     "Правка текста",
     "Акапелла",
+    "Уведомления",
 ];
 pub const ACAPELLA_GROUP: usize = 10;
+pub const NOTIFICATION_GROUP: usize = 11;
 #[derive(Clone, Copy)]
 pub struct Action {
     pub name: &'static str,
@@ -72,6 +77,16 @@ const fn acapella(command: usize, key: u16, name: &'static str, aliases: &'stati
         scope: GAME | ACAPELLA,
         command,
         key,
+        name,
+        aliases,
+    }
+}
+const fn notification(command: usize, name: &'static str, aliases: &'static str) -> Action {
+    Action {
+        group: NOTIFICATION_GROUP,
+        scope: NOTIFICATION_SCOPE,
+        command,
+        key: 0,
         name,
         aliases,
     }
@@ -164,7 +179,18 @@ pub const ACTIONS: &[Action] = &[
         "Выступление с вокалом",
         "p09 исполнение старт игра пианино",
     ),
+    notification(
+        NOTIFICATIONS,
+        "Центр уведомлений",
+        "история события результаты сообщения непрочитанные",
+    ),
+    notification(
+        NOTIFICATION_SETTINGS,
+        "Настройки уведомлений",
+        "тихий режим баннеры показы категории разрешения",
+    ),
 ];
+pub(crate) const P09_COUNT: usize = 69;
 pub(crate) const SAVE_AS_COUNT: usize = 66;
 pub(crate) const COMPOSITION_COUNT: usize = 65;
 pub(crate) const TEXT_COUNT: usize = 64;
@@ -317,8 +343,10 @@ impl Bindings {
             (b"PNSHORT3", COMPOSITION_COUNT)
         } else if self.0[SAVE_AS_COUNT..].iter().all(|&k| k == 0) {
             (b"PNSHORT4", SAVE_AS_COUNT)
+        } else if self.0[P09_COUNT..].iter().all(|&k| k == 0) {
+            (b"PNSHORT5", P09_COUNT)
         } else {
-            (b"PNSHORT5", COUNT)
+            (b"PNSHORT6", COUNT)
         };
         let mut data = magic.to_vec();
         for k in &self.0[..count] {
@@ -333,7 +361,8 @@ impl Bindings {
             b"PNSHORT2" => TEXT_COUNT,
             b"PNSHORT3" => COMPOSITION_COUNT,
             b"PNSHORT4" => SAVE_AS_COUNT,
-            b"PNSHORT5" => COUNT,
+            b"PNSHORT5" => P09_COUNT,
+            b"PNSHORT6" => COUNT,
             _ => return None,
         };
         if data.len() != 8 + 2 * count + 32 {

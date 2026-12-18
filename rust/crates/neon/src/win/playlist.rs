@@ -441,6 +441,23 @@ fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// The focused notification window can relay only the user's current Stop
+/// command. It has no authority to start, resume or advance the queue.
+pub(super) fn stop_from_notifications(hwnd: Handle, app: &mut App) {
+    let Some(panel) = app.music.as_ref() else {
+        return;
+    };
+    if panel.deck.active.is_none() && panel.deck.loading.is_none() && !panel.deck.phase.busy() {
+        return;
+    }
+    if let Err(reason) = action(hwnd, app, Action::Stop)
+        && let Some(panel) = &mut app.music
+    {
+        panel.deck.notice(reason, true);
+    }
+    invalidate(hwnd);
+}
 fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     let d = &mut app.music.as_mut().unwrap().deck;
     let mut changed = false;

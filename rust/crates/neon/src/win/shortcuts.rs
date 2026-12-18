@@ -74,11 +74,29 @@ fn select(hwnd: Handle, app: &mut App, c: C) {
                 .ok_or("Папка настроек Windows недоступна")
                 .and_then(|path| sc::save(&path, &p.draft));
             if let Err(e) = res {
-                p.notice = e.into()
+                p.notice = e.into();
+                notice_bridge::emit(
+                    hwnd,
+                    app,
+                    pianino_neon::notifications::Event::new(
+                        pianino_neon::notifications::Category::Errors,
+                        "Управление",
+                        e,
+                    ),
+                );
             } else {
                 app.keys = p.draft;
                 app.binding_error = None;
                 close(hwnd, app);
+                notice_bridge::emit(
+                    hwnd,
+                    app,
+                    pianino_neon::notifications::Event::new(
+                        pianino_neon::notifications::Category::SettingsSaved,
+                        "Управление",
+                        "Сочетания клавиш сохранены",
+                    ),
+                );
             }
         }
         C::Group(g) => p.select(g),
@@ -432,6 +450,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             _ => return Some(0),
         }
     };
+    if matches!(command, sc::NOTIFICATIONS | sc::NOTIFICATION_SETTINGS) {
+        notice_bridge::open(hwnd, app, command == sc::NOTIFICATION_SETTINGS);
+        return Some(0);
+    }
     if view == sc::ACAPELLA {
         if command == 9 && shift {
             game::acapella_tab(hwnd, app, true);
@@ -506,6 +528,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 if !app.state.busy() && app.practice.is_none() {
                     slots.extend([7, 8, 9]);
                 }
+                slots.push(10);
                 let at = app.focus.and_then(|v| slots.iter().position(|&x| x == v));
                 let pos = at.map_or(if shift { slots.len() - 1 } else { 0 }, |i| {
                     (i + if shift { slots.len() - 1 } else { 1 }) % slots.len()
@@ -521,6 +544,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         6 => tool(hwnd, app, 0x48),
                         8 => versions::open(hwnd, app),
                         9 => music::open(hwnd, app),
+                        10 => notice_bridge::open(hwnd, app, false),
                         7 => {
                             tool(hwnd, app, sc::NEW);
                             if let Some(e) = &mut app.book.text {

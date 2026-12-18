@@ -548,6 +548,7 @@ fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer, ci: bool) {
 }
 
 pub(crate) fn tick(hwnd: Handle, app: &mut App, l: &Layout) {
+    let mut saved = false;
     let Some(p) = &mut app.music else {
         stop(hwnd);
         return;
@@ -560,11 +561,23 @@ pub(crate) fn tick(hwnd: Handle, app: &mut App, l: &Layout) {
         let task = p.art.active.take().unwrap();
         let result = task.thread.join().unwrap_or_else(|_| Err(BAD.into()));
         if !task.cancel.load(Ordering::Acquire) {
+            saved = matches!(&result, Ok(Answer::Saved(_))) && p.art.editor.is_some();
             match result {
                 Ok(answer) => receive(hwnd, p, l, answer, app.ci),
                 Err(e) => failed(hwnd, p, e),
             }
         }
+    }
+    if saved {
+        crate::win::notice_bridge::emit(
+            hwnd,
+            app,
+            pianino_neon::notifications::Event::new(
+                pianino_neon::notifications::Category::CoversMetadata,
+                "Моя музыка",
+                "Обложка сохранена. Ноты и название не изменились.",
+            ),
+        );
     }
     sync(hwnd, app, l);
 }

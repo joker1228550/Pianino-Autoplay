@@ -372,9 +372,12 @@ mod tests {
             assert_eq!(editor.draft, original);
         }
         editor.select(0);
-        editor.cycle_group(true);
+        for _ in 0..ACAPELLA_GROUP {
+            editor.cycle_group(false);
+        }
         assert_eq!(editor.group, ACAPELLA_GROUP);
         assert_eq!(editor.visible_groups(), 1..11);
+        editor.select(GROUPS.len() - 1);
         editor.cycle_group(false);
         assert_eq!(editor.group, 0);
         assert_eq!(editor.visible_groups(), 0..10);
@@ -465,11 +468,136 @@ mod tests {
     }
 
     #[test]
+    fn notifications_are_optional_scoped_and_keep_reserved_conflicts() {
+        assert_eq!(COUNT, 71);
+        assert_eq!(NOTIFICATION_SCOPE, 0x17fb);
+        assert_eq!(Bindings::default().count(), 3);
+        assert_eq!(Bindings::extended().count(), 69);
+        for (row, command) in [(69, NOTIFICATIONS), (70, NOTIFICATION_SETTINGS)] {
+            assert_eq!(ACTIONS[row].command, command);
+            for initial in [Bindings::default(), Bindings::extended()] {
+                assert_eq!(initial.0[row], 0);
+                assert!(initial.label(STUDIO, command).is_empty());
+            }
+            let mut bindings = Bindings::default();
+            bindings.set(row, CTRL + 0x7b).unwrap();
+            for scope in [
+                STUDIO, NOTES, GAME, MIDI, SOUND, LESSON, HUD, CAL, REVIEW, ARCHIVE, ACAPELLA,
+            ] {
+                assert_eq!(bindings.resolve(scope, CTRL + 0x7b), Some(command));
+            }
+            for scope in [TEXT, EDIT] {
+                assert_eq!(bindings.resolve(scope, CTRL + 0x7b), None);
+            }
+            let before = bindings;
+            for key in [0x71, 0x72, 0x73, 33, 34, 35, 36, CTRL + 13, 27, 32] {
+                assert!(bindings.set(row, key).is_err(), "row {row}, key {key}");
+                assert_eq!(bindings, before);
+            }
+            assert!(
+                bindings
+                    .set(if row == 69 { 70 } else { 69 }, CTRL + 0x7b)
+                    .is_err()
+            );
+            assert_eq!(bindings, before);
+        }
+        // The excluded text/note-edit views may keep the same key. An
+        // overlapping P09 view must still reject its existing binding.
+        let mut bindings = Bindings::extended();
+        bindings.set(65, CTRL + 0x7b).unwrap();
+        bindings.set(28, CTRL + 0x7b).unwrap();
+        bindings.set(69, CTRL + 0x7b).unwrap();
+        assert_eq!(bindings.resolve(TEXT, CTRL + 0x7b), Some(writing::SAVE_AS));
+        assert_eq!(bindings.resolve(EDIT, CTRL + 0x7b), Some(0x56));
+        assert_eq!(bindings.resolve(STUDIO, CTRL + 0x7b), Some(NOTIFICATIONS));
+        let before = bindings;
+        assert!(bindings.set(69, CTRL + 0x78).is_err());
+        assert_eq!(bindings, before);
+    }
+
+    #[test]
+    fn notification_search_reveals_group_without_assigning_or_running() {
+        let original = Bindings::default();
+        let mut editor = Editor::new(original);
+        assert_eq!(VISIBLE_GROUPS, 10);
+        assert_eq!(GROUPS[NOTIFICATION_GROUP], "Уведомления");
+        for (query, command) in [
+            ("уведомления непрочитанные", NOTIFICATIONS),
+            ("УВЕДОМЛЕНИЯ ТИХИЙ", NOTIFICATION_SETTINGS),
+        ] {
+            assert!(editor.control_key(0x4b));
+            for character in query.chars() {
+                editor.input(character);
+            }
+            assert_eq!(editor.matches.len(), 1, "{query}");
+            let row = editor.matches[0];
+            assert_eq!(ACTIONS[row].command, command);
+            assert_eq!(editor.group, NOTIFICATION_GROUP);
+            assert_eq!(editor.visible_groups(), 2..12);
+            editor.accept_match();
+            assert_eq!(editor.focus, Control::Bind(row));
+            assert_eq!(editor.listening, None);
+            assert_eq!(editor.draft, original);
+        }
+        editor.select(0);
+        editor.cycle_group(true);
+        assert_eq!(editor.group, NOTIFICATION_GROUP);
+        assert_eq!(editor.visible_groups(), 2..12);
+        editor.cycle_group(false);
+        assert_eq!(editor.group, 0);
+        assert_eq!(editor.visible_groups(), 0..10);
+        assert_eq!(editor.draft, original);
+    }
+
+    #[test]
+    fn notification_assignments_preserve_v1_to_v5_and_clear_back_from_v6() {
+        // Fixed pre-T21 keys. In particular PNSHORT5 stays 69 entries;
+        // merely adding optional actions cannot change any old digest.
+        let old_keys: [u16; 69] = [
+            113, 114, 115, 77, 45, 36, 335, 69, 120, 119, 118, 117, 8, 65, 66, 84, 76, 83, 82, 82,
+            83, 73, 85, 90, 89, 82, 71, 81, 86, 76, 68, 79, 88, 70, 116, 68, 80, 82, 83, 72, 87,
+            66, 33, 34, 78, 76, 84, 48, 49, 50, 51, 83, 82, 340, 116, 339, 269, 326, 346, 345, 344,
+            323, 342, 321, 334, 123, 376, 377, 378,
+        ];
+        for (version, count) in [(1, 53), (2, 64), (3, 65), (4, 66), (5, 69)] {
+            let mut previous = format!("PNSHORT{version}").into_bytes();
+            previous.extend(old_keys[..count].iter().flat_map(|key| key.to_le_bytes()));
+            previous.extend_from_slice(&pianino_midi::project_file::sha256(&previous));
+            let mut loaded = Bindings::decode(&previous).unwrap();
+            assert_eq!(&loaded.0[..count], &old_keys[..count]);
+            assert!(loaded.0[count..].iter().all(|&key| key == 0));
+            assert_eq!(loaded.bytes(), previous);
+            if version == 5 {
+                assert_eq!(Bindings::extended().bytes(), previous);
+            }
+            loaded.set(69, CTRL + 0x7b).unwrap();
+            loaded.set(70, CTRL + 0x77).unwrap();
+            let upgraded = loaded.bytes();
+            assert!(upgraded.starts_with(b"PNSHORT6"));
+            assert_eq!(upgraded.len(), 8 + 2 * 71 + 32);
+            assert_eq!(Bindings::decode(&upgraded), Some(loaded));
+            assert_eq!(&loaded.0[..count], &old_keys[..count]);
+            let mut duplicate = loaded;
+            duplicate.0[70] = duplicate.0[69];
+            assert!(Bindings::decode(&duplicate.bytes()).is_none());
+            // A correct checksum cannot conceal a wider profile as v5.
+            let mut mislabeled = upgraded[..upgraded.len() - 32].to_vec();
+            mislabeled[7] = b'5';
+            mislabeled.extend_from_slice(&pianino_midi::project_file::sha256(&mislabeled));
+            assert!(Bindings::decode(&mislabeled).is_none());
+            loaded.set(69, 0).unwrap();
+            assert!(loaded.bytes().starts_with(b"PNSHORT6"));
+            loaded.set(70, 0).unwrap();
+            assert_eq!(loaded.bytes(), previous);
+        }
+    }
+
+    #[test]
     fn extended_text_commands_are_scoped_and_opt_in() {
         let defaults = Bindings::default();
         let mut expanded = Bindings::extended();
         assert_eq!(&GROUPS[8..10], &["Текст нот", "Правка текста"]);
-        assert_eq!(expanded.count(), COUNT);
+        assert_eq!(expanded.count(), P09_COUNT);
         assert_eq!(expanded.resolve(STUDIO, CTRL + 0x4e), Some(NEW));
         assert_eq!(expanded.resolve(TEXT, CTRL + 0x4e), None);
         assert_eq!(defaults.resolve(STUDIO, CTRL + 0x4e), None);
@@ -549,7 +677,7 @@ mod tests {
         e.confirm_swap();
         assert_eq!(e.draft.resolve(TEXT, CTRL + 13), Some(writing::COPY));
         assert_eq!(e.draft.resolve(TEXT, CTRL + 0x43), Some(writing::APPLY));
-        assert_eq!(e.draft.count(), COUNT);
+        assert_eq!(e.draft.count(), P09_COUNT);
         assert_eq!(Bindings::decode(&e.draft.bytes()), Some(e.draft));
     }
 
@@ -575,7 +703,12 @@ mod tests {
         assert!((0..512).all(|k| legacy.resolve(TEXT, k).is_none()));
         for (i, action) in ACTIONS.iter().enumerate().skip(53) {
             let mut changed = legacy;
-            changed.set(i, action.key).unwrap();
+            let key = if action.key == 0 {
+                CTRL + 0x7b
+            } else {
+                action.key
+            };
+            changed.set(i, key).unwrap();
             let upgraded = changed.bytes();
             let (magic, count) = if i < TEXT_COUNT {
                 (b"PNSHORT2", TEXT_COUNT)
@@ -583,8 +716,10 @@ mod tests {
                 (b"PNSHORT3", COMPOSITION_COUNT)
             } else if i < SAVE_AS_COUNT {
                 (b"PNSHORT4", SAVE_AS_COUNT)
+            } else if i < P09_COUNT {
+                (b"PNSHORT5", P09_COUNT)
             } else {
-                (b"PNSHORT5", COUNT)
+                (b"PNSHORT6", COUNT)
             };
             assert!(upgraded.starts_with(magic));
             assert_eq!(upgraded.len(), 8 + count * 2 + 32);
@@ -689,14 +824,14 @@ mod tests {
             assert!(e.draft.set(0, key).is_err());
         }
         let mut b = Bindings::extended();
-        assert_eq!(b.count(), COUNT);
+        assert_eq!(b.count(), P09_COUNT);
         for (i, a) in ACTIONS.iter().enumerate() {
             for scope in [
                 STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE, TEXT,
                 ACAPELLA,
             ] {
                 if a.scope & scope != 0 {
-                    assert_eq!(b.resolve(scope, b.0[i]), Some(a.command));
+                    assert_eq!(b.resolve(scope, b.0[i]), (b.0[i] != 0).then_some(a.command));
                 }
             }
         }

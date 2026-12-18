@@ -175,6 +175,17 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     }
     if app.history.worker.is_some() {
         app.history.finish();
+        if app.history.warning.is_none() {
+            notice_bridge::emit(
+                hwnd,
+                app,
+                pianino_neon::notifications::Event::new(
+                    pianino_neon::notifications::Category::SettingsSaved,
+                    "Версии",
+                    "Автоматическая версия композиции сохранена",
+                ),
+            );
+        }
         invalidate(hwnd);
     }
     if !app.book.dirty() {

@@ -676,6 +676,12 @@ pub(super) fn install(hwnd: Handle, app: &mut App, path: PathBuf, book: Book, ta
     app.hud_error = None;
     take.activate(app);
     refresh_view(hwnd, app, true);
+    let event = pianino_neon::notifications::Event::new(
+        pianino_neon::notifications::Category::LoadSelection,
+        "Студия",
+        format!("Загружена композиция · {}", app.title),
+    );
+    notice_bridge::emit(hwnd, app, event);
 }
 
 pub(super) fn request(hwnd: Handle, app: &mut App, drop: Option<Handle>) {
@@ -689,6 +695,15 @@ fn attempt(hwnd: Handle, app: &mut App, request: Request) {
         if app.ci {
             app.hud_error = Some(e)
         } else {
+            notice_bridge::emit(
+                hwnd,
+                app,
+                pianino_neon::notifications::Event::new(
+                    pianino_neon::notifications::Category::Errors,
+                    "Партия не открыта",
+                    &e,
+                ),
+            );
             // SAFETY: the message and title are NUL-terminated through the call.
             unsafe {
                 MessageBoxW(

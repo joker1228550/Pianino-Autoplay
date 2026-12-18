@@ -53,10 +53,14 @@ mod stock;
 mod storage;
 #[path = "switch_lab.rs"]
 mod switch_lab;
+#[cfg(test)]
+#[path = "ui_preferences_tests.rs"]
+mod ui_preferences_tests;
 
 use super::{Inventory, Probe, Roots, State, checked_path, state, verify};
 use crate::shortcut_bindings::Bindings;
 use pianino_midi::{legacy::JsonReader, project_file::sha256};
+use pianino_neon::notifications::{LEGACY_UI_FILE, LEGACY_UI_LIMIT, validate_legacy_preferences};
 use std::{
     fmt::Write,
     fs,
@@ -482,6 +486,7 @@ fn build_inner(
     let mut selected_settings = None;
     let mut disk_index = None;
     let mut disk_workspace = None;
+    let ui_preferences = roots.settings.join(LEGACY_UI_FILE);
     let mut budget = Budget(TOTAL_LIMIT);
     for entry in inventory.probes.iter().filter(|p| verify::eligible(p)) {
         if entry.path.file_name().is_some_and(|name| {
@@ -495,6 +500,14 @@ fn build_inner(
         }
         if entry.state == State::Missing {
             plan.add(format!("Missing: {:?}", entry.path));
+            continue;
+        }
+        if entry.path == ui_preferences
+            && matches!(entry.state, State::File(size) if size > LEGACY_UI_LIMIT as u64)
+        {
+            plan.block(
+                "Настройки интерфейса превышают предел 8192 байта; исходный файл сохранён.".into(),
+            );
             continue;
         }
         let bytes = match budget.read(entry) {
@@ -530,7 +543,17 @@ fn build_inner(
         ) {
             plan.block("Нужно проверить схему или состояние журнала.".into());
         }
-        if entry.path == index {
+        if entry.path == ui_preferences {
+            match validate_legacy_preferences(&bytes) {
+                Ok(_) => {
+                    plan.add("Проверенный neon-ui3180.json переносится дословно только в новую рабочую копию.".into());
+                    if let Some(payload) = &mut plan.payload {
+                        payload.ui_preferences = Some(bytes);
+                    }
+                }
+                Err(reason) => plan.block(format!("Настройки интерфейса: {reason}")),
+            }
+        } else if entry.path == index {
             disk_index = Some(bytes);
         } else if entry.path == workspace {
             disk_workspace = Some(bytes);
