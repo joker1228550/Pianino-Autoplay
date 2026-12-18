@@ -24,7 +24,7 @@ fn button_at(buttons: &[Button], x: i32, y: i32) -> Option<Action> {
 }
 
 impl Layout {
-    fn music_pos(&self) -> (i32, i32) {
+    pub(super) fn music_pos(&self) -> (i32, i32) {
         (self.w - 316, if self.h < 680 { 158 } else { 179 })
     }
     pub fn music_entry_hit(&self, x: i32, y: i32) -> bool {
@@ -65,7 +65,7 @@ impl Layout {
         }
         buttons
     }
-    fn music_buttons(&self, p: &Panel) -> Vec<Button> {
+    pub(super) fn music_buttons(&self, p: &Panel) -> Vec<Button> {
         let (w, b) = (self.w, self.h - 48);
         if p.name.is_some() {
             return vec![

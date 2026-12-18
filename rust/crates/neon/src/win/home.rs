@@ -27,7 +27,7 @@ fn acknowledge(hwnd: Handle, app: &mut App) {
     }
 }
 
-fn activate(hwnd: Handle, app: &mut App, action: usize) {
+pub(super) fn activate(hwnd: Handle, app: &mut App, action: usize) {
     app.hud_error = None;
     match action {
         0 => document::request(hwnd, app, None),

@@ -122,7 +122,7 @@ fn close(hwnd: Handle, app: &mut App) {
     sync_layer(hwnd, app);
     invalidate(hwnd);
 }
-fn select(hwnd: Handle, app: &mut App, c: C) {
+pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
     let Some(p) = app.preferences.as_mut() else {
         return;
     };
@@ -184,8 +184,29 @@ fn select(hwnd: Handle, app: &mut App, c: C) {
                 open_data(hwnd, app);
             }
         }
+        C::OpenPreparation => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else if let Err(error) = preparation_settings::open(hwnd, app.ci) {
+                p.notice = error;
+            }
+        }
     }
     invalidate(hwnd);
+}
+pub(super) fn quick_action(hwnd: Handle, app: &mut App, k: usize) {
+    if matches!(k, 0x50 | sc::CATALOG) {
+        let Some(panel) = app.preferences.as_mut() else {
+            return;
+        };
+        if panel.draft != app.keys {
+            panel.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            invalidate(hwnd);
+            return;
+        }
+        close(hwnd, app);
+    }
+    tool(hwnd, app, k)
 }
 pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
     match k {
@@ -397,16 +418,7 @@ pub(super) fn panel(
                     && p.group == 0
                     && let Some(k) = layout.quick_hit(app, x, y)
                 {
-                    if matches!(k, 0x50 | sc::CATALOG) {
-                        let p = app.preferences.as_mut().unwrap();
-                        if p.draft != app.keys {
-                            p.notice = "Сначала сохраните или отмените изменения клавиш".into();
-                            invalidate(hwnd);
-                            return true;
-                        }
-                        close(hwnd, app);
-                    }
-                    tool(hwnd, app, k)
+                    quick_action(hwnd, app, k)
                 }
             } else if p.hover != hit {
                 p.hover = hit;

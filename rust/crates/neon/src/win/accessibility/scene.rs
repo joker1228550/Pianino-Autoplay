@@ -1,0 +1,733 @@
+//! Product semantics built from the current screen and shared paint geometry.
+use super::*;
+use crate::accessibility::{Node, Range, Role, Scene};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Command {
+    Home(usize),
+    Transport(usize),
+    Volume,
+    Tool(usize),
+    Entry(usize),
+    Music(music::Action),
+    Song(crate::library::Id),
+    MusicValue,
+    Resume(music::ResumeAction),
+    Source(usize),
+    Velocity,
+    Shortcut(sc::Control),
+    ShortcutValue,
+}
+pub struct Frame {
+    pub(super) scene: Scene,
+    pub(super) commands: BTreeMap<String, Command>,
+    // Retain the immutable archive while its pointer identifies this document.
+    // A replacement allocation therefore cannot reuse the live identity.
+    pub(super) _document: pianino_midi::Project,
+}
+struct Builder<'a> {
+    app: &'a App,
+    layout: canvas::Layout,
+    frame: Frame,
+    origin: [i32; 2],
+}
+impl Builder<'_> {
+    fn add(&mut self, mut node: Node, command: Option<Command>) {
+        node.bounds.x += self.origin[0] as f64;
+        node.bounds.y += self.origin[1] as f64;
+        node.name = node.name.chars().take(4096).collect();
+        node.help = node.help.chars().take(8192).collect();
+        if node.focused {
+            node.focused = self.app.focused;
+        }
+        node.enabled &= !self.app.loading.active();
+        if let Some(command) = command {
+            self.frame.commands.insert(node.id.clone(), command);
+        }
+        self.frame.scene.nodes.push(node);
+    }
+    fn status(&mut self, text: impl Into<String>) {
+        let text = text.into();
+        if text.is_empty() {
+            return;
+        }
+        self.add(
+            Node::new(
+                "screen.status",
+                text,
+                Role::Text,
+                self.layout.accessible_status(self.app),
+            ),
+            None,
+        );
+    }
+    fn home(&mut self) {
+        const IDS: [&str; 7] = [
+            "open",
+            "new",
+            "music",
+            "versions",
+            "controls",
+            "recognition",
+            "import",
+        ];
+        for (index, bounds, name) in self.layout.accessible_home() {
+            let mut n = Node::button(format!("home.{}", IDS[index]), name, bounds);
+            n.focused = self.app.focus == Some(index);
+            self.add(n, Some(Command::Home(index)));
+        }
+        self.status(
+            self.app
+                .loading
+                .status()
+                .or(self.app.hud_error.as_deref())
+                .unwrap_or("Нет открытой композиции"),
+        );
+    }
+    fn studio(&mut self) {
+        for (index, bounds, mut name) in self.layout.accessible_transport() {
+            if index == 3 {
+                let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
+                n.focusable = true;
+                n.focused = self.app.focus == Some(3);
+                n.range = Some(Range {
+                    value: self.app.player.volume() as f64,
+                    min: 0.,
+                    max: 100.,
+                    step: 1.,
+                });
+                self.add(n, Some(Command::Volume));
+                continue;
+            }
+            let state = self.app.state;
+            let enabled = match index {
+                0 => !state.busy() || state == Phase::Stopping,
+                1 => matches!(
+                    state,
+                    Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+                ),
+                _ => {
+                    state.busy() && state != Phase::Stopping
+                        || state == Phase::Ready && self.app.frame > 0
+                }
+            };
+            if index == 0 && state == Phase::Finished {
+                name = "Повторить".into();
+            }
+            if index == 1 && matches!(state, Phase::Paused | Phase::CountPaused) {
+                name = "Продолжить".into();
+            }
+            let mut n = Node::button(
+                ["studio.play", "studio.pause", "studio.stop"][index],
+                name,
+                bounds,
+            );
+            n.enabled = enabled;
+            n.focused = self.app.focus == Some(index);
+            self.add(n, Some(Command::Transport(index)));
+        }
+        if self.app.practice.is_none() && self.app.manual.is_none() {
+            for (key, bounds, name) in self.layout.accessible_entries(self.app) {
+                let id = [
+                    "studio.music",
+                    "studio.source",
+                    "studio.versions",
+                    "studio.new",
+                ][key];
+                let mut n = Node::button(id, name, bounds);
+                n.enabled = source::available(self.app);
+                n.focused = self.app.focus == Some([9, 11, 8, 7][key]);
+                self.add(n, Some(Command::Entry(key)));
+            }
+        }
+        self.tools();
+        self.status(
+            self.app
+                .hud_error
+                .as_deref()
+                .unwrap_or(match self.app.state {
+                    Phase::Ready => "Готово",
+                    Phase::Playing => "Воспроизведение",
+                    Phase::Paused | Phase::CountPaused => "Пауза",
+                    Phase::Finished => "Завершено",
+                    Phase::Error => "Ошибка вывода",
+                    _ => "Подготовка воспроизведения",
+                }),
+        );
+    }
+    fn tools(&mut self) {
+        for (key, bounds, name) in self.layout.accessible_tools(self.app) {
+            let id = match key {
+                0x48 => "studio.hud",
+                0x804 => "studio.controls",
+                sc::FILE => "studio.open",
+                13 => "hud.save",
+                27 => "hud.cancel",
+                0x52 => "hud.motion",
+                _ => continue,
+            };
+            let mut n = Node::button(id, name, bounds);
+            if matches!(key, 0x48 | 0x52) {
+                n.role = Role::CheckBox;
+                n.invoke = false;
+                n.toggle = Some(if key == 0x48 {
+                    self.app.placement.active
+                } else {
+                    !self.app.placement.settings().still
+                });
+            }
+            n.focused = self.app.focus
+                == Some(match key {
+                    0x48 => 6,
+                    0x804 => 4,
+                    sc::FILE => 5,
+                    _ => usize::MAX,
+                });
+            self.add(n, Some(Command::Tool(key)));
+        }
+        if self.app.placement.editing() {
+            for (key, bounds, name) in self.layout.accessible_hud() {
+                let id = match key {
+                    0x25 => "left",
+                    0x27 => "right",
+                    0x26 => "up",
+                    0x28 => "down",
+                    0xbd => "zoom-out",
+                    0xbb => "zoom-in",
+                    0x21 => "opacity-up",
+                    _ => "opacity-down",
+                };
+                let mut n = Node::button(format!("hud.{id}"), name, bounds);
+                n.help = format!(
+                    "Положение и размер HUD: {:?}",
+                    self.app.placement.settings().percentages()
+                );
+                self.add(n, Some(Command::Tool(key)));
+            }
+        }
+    }
+    fn music(&mut self) {
+        use music::Action::*;
+        let p = self.app.music.as_ref().unwrap();
+        if let Some(r) = &p.resume {
+            for (key, bounds, name) in self.layout.accessible_resume() {
+                let id = match key {
+                    music::ResumeAction::Continue => "continue",
+                    music::ResumeAction::Draft => "draft",
+                    music::ResumeAction::Leave => "back",
+                    music::ResumeAction::Refresh => "refresh",
+                };
+                let mut n = Node::button(format!("session.{id}"), name, bounds);
+                n.focused = r.focus == key;
+                n.identity = format!("{:?}:{:?}", r.song, r.pin);
+                n.enabled = match key {
+                    music::ResumeAction::Continue => r.song.is_some() && r.title.is_some(),
+                    music::ResumeAction::Draft => r.pin.is_some() && r.entry.is_some(),
+                    _ => true,
+                };
+                self.add(n, Some(Command::Resume(key)));
+            }
+            self.status(if p.message.is_empty() {
+                r.title.as_deref().unwrap_or("Позиция ещё не сохранена")
+            } else {
+                &p.message
+            });
+            return;
+        }
+        if p.card.is_some()
+            || p.picker.is_some()
+            || p.legacy.is_some()
+            || p.art.editor.is_some()
+            || p.transfer.is_some()
+            || p.deck.open
+            || p.audit.is_some()
+        {
+            self.status("Дополнительная панель библиотеки. Escape возвращает к списку.");
+            return;
+        }
+        let writing = p.accessibility_writing();
+        let selected_bytes: Vec<_> = p
+            .view
+            .marked
+            .iter()
+            .flat_map(|id| id.to_le_bytes())
+            .collect();
+        let selected_digest = pianino_midi::project_file::sha256(&selected_bytes);
+        let visible_bytes: Vec<_> = p
+            .view
+            .visible_ids(&p.lib)
+            .into_iter()
+            .flat_map(|id| id.to_le_bytes())
+            .collect();
+        let visible_digest = pianino_midi::project_file::sha256(&visible_bytes);
+        for (key, bounds, name) in self.layout.accessible_music(p) {
+            let id = music_id(key);
+            let mut n = Node::button(id, name, bounds);
+            n.focused = p.focus == key;
+            n.enabled = !writing;
+            if matches!(
+                key,
+                Open | Name
+                    | Favorite
+                    | Remove
+                    | Details
+                    | Insert
+                    | Append
+                    | Archive
+                    | Locate
+                    | SaveStudio
+                    | Clear
+            ) {
+                n.identity = format!(
+                    "{}:{}:{}:{}:{selected_digest:?}",
+                    p.saving(),
+                    p.removing(),
+                    p.clearing(),
+                    p.changed()
+                );
+                if key == Clear {
+                    n.identity
+                        .push_str(&format!(":{:?}:{visible_digest:?}", p.view.set));
+                }
+            }
+            if key == Search {
+                n.role = Role::Edit;
+                n.invoke = false;
+                n.value = Some(p.view.query.clone());
+                self.add(n, Some(Command::MusicValue));
+                continue;
+            }
+            if matches!(key, Starred | Sort) {
+                n.role = Role::CheckBox;
+                n.invoke = false;
+                n.toggle = Some(if key == Starred {
+                    p.view.favorites
+                } else {
+                    p.view.alphabetical
+                });
+            }
+            if matches!(
+                key,
+                Open | Name | Favorite | Remove | Details | Insert | Append | Archive | Locate
+            ) {
+                n.enabled &= !p.view.marked.is_empty();
+            }
+            if key == Undo || key == Restore {
+                n.enabled &= p.restorable();
+            }
+            if p.busy() && !matches!(key, Back | Search | Sort | Starred | All | Reset) {
+                n.enabled = false;
+            }
+            self.add(n, Some(Command::Music(key)));
+        }
+        if let Some(value) = &p.name {
+            let mut n = Node::new(
+                "library.name",
+                "Название композиции",
+                Role::Edit,
+                self.layout.accessible_rect(36, 160, 500, 48),
+            );
+            n.focusable = true;
+            n.focused = true;
+            n.value = Some(value.clone());
+            n.enabled = !writing;
+            self.add(n, Some(Command::MusicValue));
+        } else {
+            let mut list = Node::new(
+                "library.list",
+                "Композиции",
+                Role::List,
+                self.layout.accessible_music_list(),
+            );
+            list.multiple = true;
+            list.enabled = !writing;
+            self.add(list, None);
+            let count = self.layout.music_count();
+            let first = p.view.current / count * count;
+            // Visible rows and selected rows from other pages form the fragment.
+            // Offscreen selected entries retain identity and correct Selection.
+            for (index, &row) in p.view.rows.iter().enumerate() {
+                let song = &p.lib.songs()[row];
+                let selected = p.view.marked.contains(&song.id);
+                if !(first..first + count).contains(&index) && !selected {
+                    continue;
+                }
+                let bounds = self.layout.accessible_music_row(p, index);
+                let mut n = Node::button(
+                    format!("library.song.{}", song.id),
+                    song.title.clone(),
+                    bounds,
+                );
+                n.parent = "library.list".into();
+                n.role = Role::ListItem;
+                n.selected = Some(selected);
+                n.offscreen = bounds.width == 0.;
+                n.enabled = !writing;
+                n.focused = p.focus == Row(index);
+                let path_digest =
+                    pianino_midi::project_file::sha256(song.path.to_string_lossy().as_bytes());
+                n.identity = format!("{path_digest:?}:{:?}", song.digest);
+                n.help = format!(
+                    "{}; {}",
+                    song.path.display(),
+                    if song.favorite {
+                        "Избранное"
+                    } else {
+                        "Композиция"
+                    }
+                );
+                self.add(n, Some(Command::Song(song.id)));
+            }
+        }
+        self.status(if p.message.is_empty() {
+            format!(
+                "Композиций: {}. Выбрано: {}.",
+                p.view.rows.len(),
+                p.view.marked.len()
+            )
+        } else {
+            p.message.clone()
+        });
+    }
+    fn source(&mut self) {
+        let b = &self.app.book;
+        if b.text.is_some() || b.rack.is_some() || b.selecting() || b.streams {
+            self.status("Дополнительный редактор. Escape возвращает к разбору нот.");
+            return;
+        }
+        let draft = b.draft.is_some();
+        for (key, bounds, mut name) in self.layout.accessible_source(self.app) {
+            if (crate::notes::FIELD..crate::notes::FIELD + 16).contains(&key) {
+                name = format!(
+                    "{}: {}",
+                    crate::notes::FIELDS[(key - crate::notes::FIELD) / 2],
+                    if key % 2 == 0 {
+                        "уменьшить"
+                    } else {
+                        "увеличить"
+                    }
+                );
+            }
+            let id = source_id(key, draft);
+            let mut n = Node::button(id, name, bounds);
+            n.identity = format!("{:?}:{draft}", b.id());
+            n.enabled = source::available(self.app);
+            if key == 0x5a {
+                n.enabled &= b.project.can_undo();
+            }
+            if key == 0x59 {
+                n.enabled &= b.project.can_redo();
+            }
+            self.add(n, Some(Command::Source(key)));
+        }
+        if draft {
+            for i in 0..8 {
+                let mut n = Node::new(
+                    format!(
+                        "source.field.{}",
+                        [
+                            "strength",
+                            "grid",
+                            "velocity",
+                            "length",
+                            "offset",
+                            "transpose",
+                            "included",
+                            "microtiming"
+                        ][i]
+                    ),
+                    crate::notes::FIELDS[i],
+                    if i == 2 && b.batch.is_none() {
+                        Role::Slider
+                    } else {
+                        Role::Text
+                    },
+                    self.layout.accessible_note_field(i),
+                );
+                n.help = b.value(i);
+                n.identity = format!("{:?}", b.id());
+                n.focused = b.field == i;
+                if i == 2 && b.batch.is_none() {
+                    n.focusable = true;
+                    n.range = Some(Range {
+                        value: b.edit().velocity.unwrap_or(b.original().velocity) as f64,
+                        min: 1.,
+                        max: 127.,
+                        step: 1.,
+                    });
+                    self.add(n, Some(Command::Velocity));
+                } else {
+                    self.add(n, None);
+                }
+            }
+        } else {
+            self.add(
+                Node::new(
+                    "source.notes",
+                    "Ноты исходника",
+                    Role::List,
+                    self.layout.accessible_rect(36, 140, 300, 300),
+                ),
+                None,
+            );
+            for (index, bounds, _) in self.layout.accessible_notes(b) {
+                let id = b.project.ids()[index];
+                let info = b.project.info(id).unwrap();
+                let note = &b.project.original().notes[info.original];
+                let mut n = Node::button(
+                    format!("source.note.{}.{}", id.track, id.ordinal),
+                    format!(
+                        "Нота {}, MIDI {}, сила {}, начало {}",
+                        index + 1,
+                        note.pitch,
+                        note.velocity,
+                        note.start_tick
+                    ),
+                    bounds,
+                );
+                n.role = Role::ListItem;
+                n.parent = "source.notes".into();
+                n.selected = Some(b.cursor == index);
+                n.focused = b.cursor == index && !b.pick_focus && !b.text_focus && !b.track_focus;
+                n.identity = format!("{id:?}");
+                self.add(n, Some(Command::Source(crate::notes::SELECT + index)));
+            }
+        }
+        self.status(
+            b.export_note
+                .as_deref()
+                .or(b.message)
+                .unwrap_or(if b.draft.is_some() {
+                    "Черновик правки. Примените или отмените изменения."
+                } else if b.dirty() {
+                    "Есть несохранённые правки"
+                } else {
+                    "Нет несохранённых правок"
+                }),
+        );
+    }
+    fn controls(&mut self) {
+        use sc::Control as C;
+        let p = self.app.preferences.as_ref().unwrap();
+        for (key, bounds) in self.layout.accessible_shortcut_controls(p) {
+            let (id, name) = match key {
+                C::Group(i) => (format!("controls.group.{i}"), sc::GROUPS[i].to_owned()),
+                C::Bind(i) => (
+                    format!("controls.bind.{i}"),
+                    format!(
+                        "Назначить: {}. {}",
+                        sc::ACTIONS[i].name,
+                        sc::name(p.draft.0[i])
+                    ),
+                ),
+                C::Clear(i) => (
+                    format!("controls.clear.{i}"),
+                    format!("Убрать клавишу: {}", sc::ACTIONS[i].name),
+                ),
+                _ => {
+                    let (id, name) = match key {
+                        C::Swap => ("swap", "Обменять"),
+                        C::Keep => ("keep", "Оставить"),
+                        C::Find => ("find", "Поиск команд"),
+                        C::Undo => ("undo", "Шаг назад"),
+                        C::Reset => ("reset", "По умолчанию"),
+                        C::Extended => ("extended", "Расширенные"),
+                        C::Empty => ("empty", "Убрать все"),
+                        C::Cancel => ("cancel", "Отмена"),
+                        C::Save => ("save", "Сохранить"),
+                        C::OpenData => ("open-data", "Открыть данные"),
+                        _ => ("open-preparation", "Параметры подготовки"),
+                    };
+                    (format!("controls.{id}"), name.into())
+                }
+            };
+            let mut n = Node::button(id, name, bounds);
+            n.focused = p.focus == key;
+            if key == C::Undo {
+                n.enabled = p.can_undo();
+            }
+            if key == C::Find && p.focus == C::Find {
+                n.role = Role::Edit;
+                n.invoke = false;
+                n.value = Some(p.query.clone());
+                self.add(n, Some(Command::ShortcutValue));
+            } else {
+                self.add(n, Some(Command::Shortcut(key)));
+            }
+        }
+        if p.group == 0 && p.listening.is_none() && p.swap.is_none() && p.focus != C::Find {
+            for (key, bounds, name) in self.layout.accessible_quick(self.app) {
+                let id = match key {
+                    0x50 => "studio.hud-settings",
+                    0x4d => "studio.count-in",
+                    sc::CATALOG => "studio.catalog",
+                    _ => continue,
+                };
+                let mut n = Node::button(id, name, bounds);
+                if key == 0x4d {
+                    n.role = Role::CheckBox;
+                    n.invoke = false;
+                    n.toggle = Some(self.app.player.rehearse);
+                }
+                self.add(n, Some(Command::Tool(key)));
+            }
+        }
+        self.status(if p.notice.is_empty() {
+            "Назначения клавиш"
+        } else {
+            &p.notice
+        });
+    }
+}
+
+pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
+    let layout = client_layout(hwnd);
+    let mut origin = [0, 0];
+    // SAFETY: local POINT; this capture runs on the owning UI thread.
+    unsafe {
+        ffi::ClientToScreen(hwnd, &mut origin);
+    }
+    let context = if app.data.is_some() {
+        "data"
+    } else if app.catalog.is_some() {
+        "catalog"
+    } else if app.music.is_some() {
+        "music"
+    } else if app.preferences.is_some() {
+        "controls"
+    } else if app.history.panel.is_some() {
+        "versions"
+    } else if app.manual.is_some() {
+        "manual"
+    } else if app.game.open {
+        "game"
+    } else if app.sound.open {
+        "sound"
+    } else if app.midi.step != 0 {
+        "rehearsal"
+    } else if app.calibration.active() {
+        "calibration"
+    } else if app.book.is_home() && !app.book.open {
+        if app.import.is_some() {
+            "import"
+        } else {
+            "home"
+        }
+    } else if app.book.open {
+        "source"
+    } else if app.placement.editing() {
+        "hud"
+    } else {
+        "studio"
+    };
+    let mut root = Node::new(
+        "pianino.studio",
+        "Pianino Studio",
+        Role::Pane,
+        layout.accessible_client(),
+    );
+    root.parent.clear();
+    root.help = app.title.clone();
+    let frame = Frame {
+        scene: Scene {
+            context: format!("{context}:{:p}", app.book.root().bytes().as_ptr()),
+            nodes: vec![],
+        },
+        commands: BTreeMap::new(),
+        _document: app.book.root().clone(),
+    };
+    let mut b = Builder {
+        app,
+        layout,
+        frame,
+        origin,
+    };
+    b.add(root, None);
+    match context {
+        "home" => b.home(),
+        "studio" => b.studio(),
+        "hud" => {
+            b.tools();
+            b.status("Настройка HUD. Сохранить или отменить изменения.");
+        }
+        "music" => b.music(),
+        "source" => b.source(),
+        "controls" => b.controls(),
+        _ => b.status(format!(
+            "{} — дополнительная панель. Escape возвращает к предыдущему экрану.",
+            app.title
+        )),
+    }
+    if let Some(id) = super::focused_id() {
+        if b.frame
+            .scene
+            .node(&id)
+            .is_some_and(|n| n.focusable && n.enabled && !n.offscreen)
+        {
+            for n in &mut b.frame.scene.nodes {
+                n.focused = app.focused && n.id == id;
+            }
+        }
+    }
+    b.frame
+}
+
+fn music_id(a: music::Action) -> String {
+    use music::Action::*;
+    let tail = match a {
+        Back => "back",
+        Insert => "insert",
+        Append => "append",
+        Queue => "queue",
+        Archive => "archive",
+        Duplicates => "duplicates",
+        Locate => "locate",
+        SaveStudio => "save-studio",
+        Session => "session",
+        Preserved => "preserved",
+        Arrange => "arrange",
+        Up => "up",
+        Down => "down",
+        Clear => "clear",
+        Restore => "restore",
+        Add => "add",
+        Folder => "folder",
+        Search => return "library.search".into(),
+        Starred => return "library.favorites".into(),
+        Sort => return "library.sort".into(),
+        Sets => "sets",
+        All => "all",
+        Reset => "reset",
+        Details => "details",
+        Review => "review",
+        Favorite => "favorite",
+        Name => "name",
+        Remove => "remove",
+        Undo => "undo",
+        Open => "open",
+        _ => "other",
+    };
+    format!("library.action.{tail}")
+}
+fn source_id(key: usize, draft: bool) -> String {
+    let tail = match key {
+        27 => "back",
+        13 => {
+            if draft {
+                "apply"
+            } else {
+                "edit"
+            }
+        }
+        0x53 => "save",
+        0x5a => "undo",
+        0x59 => "redo",
+        0x41 => "source",
+        0x42 => "result",
+        0x21 => "previous",
+        0x22 => "next",
+        _ => return format!("source.command.{key}"),
+    };
+    format!("source.action.{tail}")
+}

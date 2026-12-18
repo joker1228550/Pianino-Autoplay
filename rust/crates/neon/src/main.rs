@@ -1,6 +1,9 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 //! Isolated M1 preview. The audible path is activated only by a local command.
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod accessibility;
+#[cfg(any(windows, test))]
 mod audit;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -74,6 +77,9 @@ mod network;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod notes;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod preparation_settings;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod queue;

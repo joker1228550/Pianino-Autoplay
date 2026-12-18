@@ -117,6 +117,21 @@ fn act(hwnd: Handle, app: &mut App, cmd: ResumeAction) -> Result<(), String> {
     close(hwnd, app);
     Ok(())
 }
+pub(super) fn accessible_action(hwnd: Handle, app: &mut App, action: ResumeAction) {
+    if !app
+        .music
+        .as_ref()
+        .is_some_and(|p| p.resume.is_some() && p.writer.is_none())
+    {
+        return;
+    }
+    if let Err(reason) = act(hwnd, app, action)
+        && let Some(p) = app.music.as_mut()
+    {
+        p.notice(reason, true);
+    }
+    invalidate(hwnd);
+}
 
 pub(super) fn route(
     hwnd: Handle,

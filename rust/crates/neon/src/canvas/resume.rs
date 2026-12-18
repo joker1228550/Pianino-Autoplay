@@ -6,7 +6,7 @@ use crate::win::music::{
 const TOP: i32 = 194;
 type Button = (ResumeAction, i32, i32, i32, &'static str);
 impl Layout {
-    fn resume_buttons(&self) -> [Button; 4] {
+    pub(super) fn resume_buttons(&self) -> [Button; 4] {
         let (w, b) = (self.w, self.h - 48);
         [
             (Continue, w - 261, TOP, 195, "Продолжить"),

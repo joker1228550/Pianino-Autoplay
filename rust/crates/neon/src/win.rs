@@ -1,5 +1,6 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
+pub(crate) mod accessibility;
 mod browser;
 mod browser_window;
 pub(crate) mod calibrate;
@@ -18,6 +19,7 @@ pub(crate) mod music;
 mod notice_bridge;
 pub(crate) mod notifications;
 pub(crate) mod playlist;
+mod preparation_settings;
 mod recognition;
 pub(crate) mod rehearsal;
 mod shortcuts;
@@ -981,6 +983,9 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
     canvas::Layout::new(rect.r, rect.b, dpi)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if let Some(result) = accessibility::route(hwnd, app, msg, wp, lp) {
+        return Some(result);
+    }
     if msg == recognition::TRANSFER {
         recognition::receive(hwnd, app);
         return Some(0);
@@ -1691,6 +1696,10 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
 }
 
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    // UIA queries read the published immutable scene, never an APP borrow.
+    if let Some(result) = accessibility::get_object(hwnd, msg, wp, lp) {
+        return result;
+    }
     if msg == 0x815a && wp == 0 && lp == 0 {
         return isize::from(ci_direct_client(hwnd).is_some());
     }
@@ -1717,6 +1726,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
     }
     if msg == 2 {
+        accessibility::closing(hwnd);
         // SAFETY: only the top-level window owns this message loop.
         unsafe {
             PostQuitMessage(0);
@@ -1725,6 +1735,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     }
     let mut deferred = None;
     let mut catalog_link = None;
+    let mut accessible_frame = None;
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
         let app = guard.as_mut()?;
@@ -1753,12 +1764,16 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
         deferred = app.notifications.take_deferred();
         catalog_link = app.catalog.as_mut().and_then(catalog::Panel::take_link);
+        accessible_frame = Some(accessibility::capture(hwnd, app));
         if ci_character {
             Some(isize::from(reply.is_some()))
         } else {
             reply
         }
     });
+    if let Some(frame) = accessible_frame {
+        accessibility::publish(hwnd, frame);
+    }
     if let Some(deferred) = deferred {
         deferred.flush();
     }
@@ -1803,6 +1818,8 @@ pub fn launch() -> Result<(), String> {
     struct AppOwner;
     impl Drop for AppOwner {
         fn drop(&mut self) {
+            accessibility::shutdown();
+            preparation_settings::close_all();
             recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
@@ -1858,6 +1875,14 @@ pub fn launch() -> Result<(), String> {
             return Err("Не удалось создать окно".into());
         }
         document::enable(hwnd);
+        let accessible_frame = APP.with(|slot| {
+            slot.borrow()
+                .as_ref()
+                .map(|app| accessibility::capture(hwnd, app))
+        });
+        if let Some(frame) = accessible_frame {
+            accessibility::attach(hwnd, frame);
+        }
         ShowWindow(hwnd, 5);
         APP.with(|slot| {
             if let Some(app) = slot.borrow_mut().as_mut() {
@@ -1870,6 +1895,9 @@ pub fn launch() -> Result<(), String> {
         });
         let mut m = Msg::default();
         loop {
+            // UIA events/disconnection may call COM. Emit only after all
+            // message callbacks and mutable APP borrows have unwound.
+            accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,
                 -1 => {
@@ -1886,7 +1914,10 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !recognition::translate(&mut m) && !browser_window::translate(&mut m) {
+                    if !preparation_settings::dialog_message(&mut m)
+                        && !recognition::translate(&mut m)
+                        && !browser_window::translate(&mut m)
+                    {
                         TranslateMessage(&m);
                         DispatchMessageW(&m);
                     }

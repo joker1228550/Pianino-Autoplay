@@ -127,6 +127,9 @@ pub struct Panel {
     scan: Option<Scan>,
 }
 impl Panel {
+    pub(super) fn accessibility_writing(&self) -> bool {
+        self.writer.is_some()
+    }
     pub fn saving(&self) -> bool {
         matches!(self.confirm, Some(Confirm::Studio(..)))
     }
@@ -210,6 +213,86 @@ impl Panel {
             self.view.filter(&self.lib, None);
         }
     }
+}
+
+/// UI Automation shares the actual command path, including the two explicit
+/// confirmations, the live writer guard, and source digest checks in Open.
+pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) {
+    let Some(p) = app.music.as_ref() else {
+        return;
+    };
+    if p.writer.is_some()
+        || p.resume.is_some()
+        || p.legacy.is_some()
+        || p.art.editor.is_some()
+        || p.audit.is_some()
+        || p.transfer.is_some()
+        || p.deck.open
+        || p.picker.is_some()
+    {
+        return;
+    }
+    if let Err(reason) = act(hwnd, app, action)
+        && let Some(p) = app.music.as_mut()
+    {
+        p.notice(reason, true);
+    }
+    invalidate(hwnd);
+}
+pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool {
+    let Some(p) = app.music.as_mut() else {
+        return false;
+    };
+    if p.writer.is_some() || p.name.is_some() || p.card.is_some() {
+        return false;
+    }
+    let Some(index) = p.view.rows.iter().position(|&i| p.lib.songs()[i].id == id) else {
+        return false;
+    };
+    match operation {
+        0 => p.focus_row(index, false, false),
+        1 => {
+            p.view.marked.insert(id);
+            p.view.current = index;
+            p.focus = Row(index);
+        }
+        2 => {
+            p.view.marked.remove(&id);
+        }
+        _ => {
+            p.view.current = index;
+            p.focus = Row(index);
+        }
+    }
+    p.confirm = None;
+    true
+}
+pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
+    if value.chars().count() > 96 || value.chars().any(char::is_control) {
+        return false;
+    }
+    let Some(p) = app.music.as_mut() else {
+        return false;
+    };
+    if p.writer.is_some() || p.card.is_some() || p.picker.is_some() {
+        return false;
+    }
+    if let Some(name) = p.name.as_mut() {
+        *name = value.into();
+    } else {
+        p.view.query = value.into();
+        p.view.filter(&p.lib, None);
+        p.focus = Search;
+    }
+    p.confirm = None;
+    p.surrogate = None;
+    p.composing = false;
+    p.notice("", false);
+    true
+}
+
+pub(super) fn accessibility_resume(hwnd: Handle, app: &mut App, action: ResumeAction) {
+    resume::accessible_action(hwnd, app, action);
 }
 pub(super) fn metric(app: &App, k: usize) -> isize {
     if (600..=639).contains(&k) {

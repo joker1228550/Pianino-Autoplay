@@ -241,3 +241,116 @@ fn per_member_and_total_limits_before_decompression() {
     budget.add("library.json", 0).unwrap();
     assert_eq!(budget.finish().unwrap(), MAX_TOTAL);
 }
+
+// Python zipfile: eight ZipInfo entries, ZIP_DEFLATED, regular-file attributes.
+// Deliberately tiny data exercises the production profile without executable fixtures.
+const SOFTWARE_DEFLATED: &str = concat!(
+    "504b030414000000080000002100a5855c571c0000001a000000120000005069616e696e6f5f53747564696f2e6578654bcb",
+    "ac28292d4ab50ac84ccccbcccb8f0f2e294dc9ccd74bad480500504b03041400000008000000210031d65fc01d0000001b00",
+    "0000130000007069616e696e6f2d70726f66696c652e6578654bcbac28292d4ab52ac84ccccbcccbd72d28ca4fcbcc49d54b",
+    "ad480500504b030414000000080000002100664db2f112000000100000000800000062616e6b2e62696e4bcbac28292d4ab5",
+    "4a4acccbd64bcacc0300504b0304140000000800000021003c6ed2c61c0000001a0000001200000057656256696577324c6f",
+    "616465722e646c6c4bcbac28292d4ab50a4f4d0acb4c2d37f2c94f4c492dd24bc9c90100504b030414000000080000002100",
+    "07be11b817000000150000000d000000524541444d455f52552e7478744bcbac28292d4ab50a727574f1758d0f0ad52ba928",
+    "0100504b030414000000080000002100130eb93914000000120000000a0000006275696c642e6a736f6e4bcbac28292d4ab5",
+    "4a2acdcc49d1cb2acecf0300504b030414000000080000002100f69f80e6210000001f0000001700000054484952445f5041",
+    "5254595f4e4f54494345532e7478744bcbac28292d4ab50af1f00c72890f700c0a898cf7f30ff174760dd62ba9280100504b",
+    "030414000000080000002100962b628618000000160000000e00000053484132353653554d532e7478744bcbac28292d4ab5",
+    "0af6703432350b0ef50dd62ba9280100504b0102140314000000080000002100a5855c571c0000001a000000120000000000",
+    "000000000000a481000000005069616e696e6f5f53747564696f2e657865504b010214031400000008000000210031d65fc0",
+    "1d0000001b000000130000000000000000000000a4814c0000007069616e696e6f2d70726f66696c652e657865504b010214",
+    "0314000000080000002100664db2f11200000010000000080000000000000000000000a4819a00000062616e6b2e62696e50",
+    "4b01021403140000000800000021003c6ed2c61c0000001a000000120000000000000000000000a481d20000005765625669",
+    "6577324c6f616465722e646c6c504b010214031400000008000000210007be11b817000000150000000d0000000000000000",
+    "000000a4811e010000524541444d455f52552e747874504b0102140314000000080000002100130eb9391400000012000000",
+    "0a0000000000000000000000a481600100006275696c642e6a736f6e504b0102140314000000080000002100f69f80e62100",
+    "00001f000000170000000000000000000000a4819c01000054484952445f50415254595f4e4f54494345532e747874504b01",
+    "02140314000000080000002100962b628618000000160000000e0000000000000000000000a481f201000053484132353653",
+    "554d532e747874504b05060000000008000800eb010000360200000000",
+);
+
+fn software_files() -> BTreeMap<String, Vec<u8>> {
+    SOFTWARE
+        .iter()
+        .map(|(name, _)| ((*name).to_owned(), format!("fixture:{name}").into_bytes()))
+        .collect()
+}
+
+#[test]
+fn software_reads_store_and_deflate_without_relaxing_other_profiles() {
+    let files = software_files();
+    let stored = write_as(&files, Format::Software).unwrap();
+    let deflated = hex(SOFTWARE_DEFLATED);
+    for archive in [&stored, &deflated] {
+        assert_eq!(read_software(archive).unwrap(), files);
+        assert!(read(archive).is_err());
+        assert!(read_diagnostics(archive).is_err());
+        assert!(read_audio_evidence(archive).is_err());
+        assert!(read_preservation(archive).is_err());
+    }
+    assert!(read_software(&hex(FIXED)).is_err());
+    assert_eq!(Format::Software.file_limit(), 8);
+    assert_eq!(Format::Software.archive_limit(), 512 * MIB);
+}
+
+#[test]
+fn software_requires_complete_nonempty_inventory_with_own_limits() {
+    let mut files = software_files();
+    files.remove("build.json");
+    assert!(write_as(&files, Format::Software).is_err());
+    for name in [
+        "BUILD.JSON",
+        "../build.json",
+        "build.json:stream",
+        "extra.exe",
+    ] {
+        files.insert(name.into(), vec![1]);
+        assert_eq!(write_as(&files, Format::Software).unwrap_err(), NAME);
+        files.remove(name);
+    }
+    files.insert("build.json".into(), vec![]);
+    assert_eq!(write_as(&files, Format::Software).unwrap_err(), LIMIT);
+    for (name, limit) in SOFTWARE {
+        let mut budget = Budget::default();
+        assert_eq!(budget.add_as(name, limit + 1, Format::Software), Err(LIMIT));
+        budget.add_as(name, limit, Format::Software).unwrap();
+    }
+    let mut budget = Budget::default();
+    for name in ["Pianino_Studio.exe", "pianino-profile.exe", "bank.bin"] {
+        let limit = Format::Software.member_limit(name).unwrap();
+        budget.add_as(name, limit, Format::Software).unwrap();
+    }
+    assert_eq!(budget.add_as("build.json", 1, Format::Software), Err(LIMIT));
+    assert!(budget.finish_as(Format::Software).is_err());
+}
+
+#[test]
+fn software_rejects_untrusted_zip_structure_before_returning_files() {
+    let zip = hex(SOFTWARE_DEFLATED);
+    let c = central(&zip);
+    for at in [0, 6, 8, 30, 48, c + 8, c + 10, c + 46] {
+        let mut bad = zip.clone();
+        bad[at] ^= 1;
+        assert!(read_software(&bad).is_err(), "byte {at}");
+    }
+    let mut bad = zip.clone();
+    bad[30] = b'p';
+    bad[c + 46] = b'p';
+    assert_eq!(read_software(&bad).unwrap_err(), NAME);
+    for attrs in [0x10, 0x400, 0xa1ff0000] {
+        let mut bad = zip.clone();
+        put(&mut bad, c + 38, attrs);
+        assert_eq!(read_software(&bad).unwrap_err(), NAME);
+    }
+    for size in [0, 64 * MIB as u32 + 1, u32::MAX] {
+        let mut bad = zip.clone();
+        put(&mut bad, 22, size);
+        put(&mut bad, c + 24, size);
+        assert_eq!(read_software(&bad).unwrap_err(), LIMIT);
+    }
+    let mut bad = zip;
+    let n = bad.len();
+    bad[n - 14] = 9;
+    bad[n - 12] = 9;
+    assert_eq!(read_software(&bad).unwrap_err(), LIMIT);
+}

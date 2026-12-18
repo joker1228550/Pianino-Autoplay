@@ -40,6 +40,7 @@ impl Layout {
         }
         if p.group == sc::DATA_GROUP {
             v.push(Area(C::OpenData, 275, 118 + 2 * step, 210, 38));
+            v.push(Area(C::OpenPreparation, 275, 118 + 4 * step, 280, 38));
         }
         v.extend([
             Area(C::Reset, 32, h - 63, 142, 40),
@@ -258,6 +259,11 @@ impl Canvas<'_> {
                     ink = CYAN;
                     fill = 0x15303d;
                     "Открыть данные".into()
+                }
+                C::OpenPreparation => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    "Параметры подготовки…".into()
                 }
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),

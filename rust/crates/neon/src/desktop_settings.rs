@@ -1,11 +1,10 @@
 //! Local device and HUD choices. No document, playback or activation flags.
 //! Independent section comparisons prevent a HUD save from losing newer audio
 //! choices (and vice versa); unknown versions are retained without overwrite.
-use std::{
-    fs::{self, File, OpenOptions},
-    io::{Read, Write},
-    path::{Path, PathBuf},
-};
+pub(crate) mod disk;
+#[cfg(test)]
+use std::fs;
+use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"PNDESK1\0";
 const LIMIT: usize = 4096;
@@ -116,32 +115,14 @@ impl Settings {
     }
 }
 
+const ERRORS: disk::Errors = disk::Errors {
+    bad: BAD,
+    io: IO,
+    changed: CHANGED,
+    busy: BUSY,
+};
 fn read(path: &Path) -> Result<Option<Vec<u8>>, &'static str> {
-    let metadata = match fs::symlink_metadata(path) {
-        Ok(value) => value,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(_) => return Err(IO),
-    };
-    if !metadata.is_file() || metadata.len() > LIMIT as u64 {
-        return Err(BAD);
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        if metadata.file_attributes() & 0x400 != 0 {
-            return Err(BAD);
-        }
-    }
-    let mut bytes = Vec::new();
-    File::open(path)
-        .map_err(|_| IO)?
-        .take(LIMIT as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| IO)?;
-    if bytes.len() > LIMIT {
-        return Err(BAD);
-    }
-    Ok(Some(bytes))
+    disk::read(path, LIMIT, ERRORS)
 }
 
 #[derive(Clone, Debug)]
@@ -202,56 +183,31 @@ impl Store {
         if expected.path != self.path {
             return Err(CHANGED);
         }
-        let parent = self
-            .path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .ok_or(IO)?;
-        fs::create_dir_all(parent).map_err(|_| IO)?;
-        let mut stage = self.path.as_os_str().to_owned();
-        stage.push(".writing");
-        let stage = PathBuf::from(stage);
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&stage)
-            .map_err(|e| {
-                if e.kind() == std::io::ErrorKind::AlreadyExists {
-                    BUSY
-                } else {
-                    IO
+        disk::publish(
+            &self.path,
+            LIMIT,
+            ERRORS,
+            |before| {
+                if expected.exists && before.is_none() {
+                    return Err(CHANGED);
                 }
-            })?;
-        let result = (|| {
-            let before = read(&self.path)?;
-            if expected.exists && before.is_none() {
-                return Err(CHANGED);
-            }
-            let mut settings = before
-                .as_deref()
-                .map(Settings::decode)
-                .transpose()?
-                .unwrap_or_default();
-            change(&mut settings)?;
-            let bytes = settings.encode()?;
-            file.write_all(&bytes)
-                .and_then(|()| file.sync_all())
-                .map_err(|_| IO)?;
-            drop(file);
-            if read(&self.path)? != before {
-                return Err(CHANGED);
-            }
-            fs::rename(&stage, &self.path).map_err(|_| IO)?;
-            Ok(Snapshot {
-                path: self.path.clone(),
-                settings,
-                exists: true,
-            })
-        })();
-        if result.is_err() {
-            let _ = fs::remove_file(stage);
-        }
-        result
+                let mut settings = before
+                    .map(Settings::decode)
+                    .transpose()?
+                    .unwrap_or_default();
+                change(&mut settings)?;
+                let bytes = settings.encode()?;
+                Ok((
+                    bytes,
+                    Snapshot {
+                        path: self.path.clone(),
+                        settings,
+                        exists: true,
+                    },
+                ))
+            },
+            || Ok(()),
+        )
     }
 }
 

@@ -22,13 +22,13 @@ fn millis(us: u64) -> String {
         (us / 1000) % 1000
     )
 }
-struct Button(usize, i32, i32, i32, &'static str);
+pub(super) struct Button(pub usize, pub i32, pub i32, pub i32, pub &'static str);
 
 impl Layout {
-    fn source_top(&self) -> i32 {
+    pub(super) fn source_top(&self) -> i32 {
         if self.h < 600 { 129 } else { 155 }
     }
-    fn source_button_half(&self, y: i32, width: i32) -> i32 {
+    pub(super) fn source_button_half(&self, y: i32, width: i32) -> i32 {
         if y == self.h - 49 {
             20
         } else if width <= 34 {
@@ -37,7 +37,7 @@ impl Layout {
             16
         }
     }
-    fn source_list(&self, b: &Book) -> (usize, usize, i32) {
+    pub(super) fn source_list(&self, b: &Book) -> (usize, usize, i32) {
         let height = self.h - 150 - self.source_top();
         let rows = ((height - 43) / 42).clamp(3, 8) as usize;
         let first = b
@@ -50,7 +50,7 @@ impl Layout {
             ((height - 43) / rows as i32).min(64),
         )
     }
-    fn source_column(&self) -> i32 {
+    pub(super) fn source_column(&self) -> i32 {
         (self.w * 29 / 100).clamp(267, 395)
     }
     fn tracks_left(&self) -> i32 {
@@ -64,7 +64,7 @@ impl Layout {
                 543
             }
     }
-    fn source_buttons(&self, app: &App) -> Vec<Button> {
+    pub(super) fn source_buttons(&self, app: &App) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
         let b = &app.book;
         let y = (64 + self.source_top()) / 2;
@@ -272,7 +272,7 @@ impl Layout {
         }
         out
     }
-    fn field_y(&self, i: usize) -> i32 {
+    pub(super) fn field_y(&self, i: usize) -> i32 {
         let top = self.source_top() + 54;
         top + (2 * (i as i32 / 2) + 1) * (self.h - 139 - top) / 8
     }

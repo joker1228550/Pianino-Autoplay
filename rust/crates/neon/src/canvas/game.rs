@@ -45,7 +45,7 @@ fn repeat_note(project: &Project, restored: usize) -> Option<(String, u32)> {
 }
 
 #[derive(Clone, Copy)]
-struct Button(usize, i32, i32, i32, i32);
+pub(super) struct Button(pub usize, pub i32, pub i32, pub i32, pub i32);
 impl Button {
     fn hit(self, x: i32, y: i32) -> bool {
         (self.1..self.1 + self.3).contains(&x) && (self.2..self.2 + self.4).contains(&y)
@@ -69,7 +69,7 @@ impl Layout {
         let top = if self.h < 680 { 149 } else { 170 };
         Button(0x78, x, top + 9, width, 34)
     }
-    fn compose_button(&self, app: &App) -> Button {
+    pub(super) fn compose_button(&self, app: &App) -> Button {
         let Button(_, right, y, _, _) = self.game_entry(app);
         let left = if right >= 406 { 176 } else { 48 };
         Button(sc::NEW, left, y, (right - left - 10).min(221), 34)

@@ -79,6 +79,7 @@ pub enum Control {
     Cancel,
     Save,
     OpenData,
+    OpenPreparation,
 }
 pub struct Editor {
     pub draft: Bindings,

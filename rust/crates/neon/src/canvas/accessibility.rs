@@ -1,0 +1,228 @@
+//! Accessibility uses the same rectangles as painting and hit testing.
+use super::*;
+use crate::accessibility::Bounds;
+use crate::win;
+
+pub type Area<T> = (T, Bounds, String);
+impl Layout {
+    pub fn accessible_rect(&self, x: i32, y: i32, w: i32, h: i32) -> Bounds {
+        Bounds {
+            x: self.px(x) as f64,
+            y: self.px(y) as f64,
+            width: (self.px(x + w) - self.px(x)).max(0) as f64,
+            height: (self.px(y + h) - self.px(y)).max(0) as f64,
+        }
+    }
+    pub fn accessible_client(&self) -> Bounds {
+        Bounds {
+            x: 0.,
+            y: 0.,
+            width: self.width as f64,
+            height: self.height as f64,
+        }
+    }
+    pub fn accessible_home(&self) -> Vec<Area<usize>> {
+        self.home_buttons()
+            .into_iter()
+            .enumerate()
+            .map(|(id, (x, y, w, h, name))| (id, self.accessible_rect(x, y, w, h), name.into()))
+            .collect()
+    }
+    pub fn accessible_transport(&self) -> Vec<Area<usize>> {
+        let mut v: Vec<_> = BUTTONS
+            .into_iter()
+            .enumerate()
+            .map(|(i, (x, w))| {
+                (
+                    i,
+                    self.accessible_rect(x, self.h - 80, w, 46),
+                    ["Слушать", "Пауза", "Стоп"][i].into(),
+                )
+            })
+            .collect();
+        let (l, r) = self.slider();
+        v.push((
+            3,
+            self.accessible_rect(l - 8, self.h - 80, r - l + 16, 46),
+            "Громкость".into(),
+        ));
+        v
+    }
+    pub fn accessible_tools(&self, app: &App) -> Vec<Area<usize>> {
+        let y = if self.h < 680 { 106 } else { 117 };
+        self.tools(app)
+            .into_iter()
+            .map(|(key, x, w, name)| (key, self.accessible_rect(x, y - 18, w, 36), name.into()))
+            .collect()
+    }
+    pub fn accessible_entries(&self, app: &App) -> Vec<Area<usize>> {
+        let (x, y) = self.music_pos();
+        let top = if self.h < 680 { 149 } else { 170 };
+        let (vx, vy) = self.versions_button();
+        let game::Button(_, nx, ny, nw, nh) = self.compose_button(app);
+        vec![
+            (0, self.accessible_rect(x, y, 132, 34), "Моя музыка".into()),
+            (
+                1,
+                self.accessible_rect(self.w - 547, top + 8, 106, 36),
+                "Разбор нот".into(),
+            ),
+            (2, self.accessible_rect(vx, vy, 100, 34), "Версии".into()),
+            (
+                3,
+                self.accessible_rect(nx, ny, nw, nh),
+                "Новая партия".into(),
+            ),
+        ]
+    }
+    pub fn accessible_music(&self, p: &win::music::Panel) -> Vec<Area<win::music::Action>> {
+        use win::music::Action::*;
+        self.music_buttons(p)
+            .into_iter()
+            .map(|(key, x, y, w, name)| {
+                let half = if matches!(key, All | Reset | Details | Review | Preserved | Arrange) {
+                    12
+                } else {
+                    18
+                };
+                (
+                    key,
+                    self.accessible_rect(x, y - half, w, half * 2),
+                    name.into(),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_music_row(&self, p: &win::music::Panel, index: usize) -> Bounds {
+        let count = self.music_count();
+        let first = p.view.current / count * count;
+        if !(first..first + count).contains(&index) {
+            return Bounds::default();
+        }
+        self.accessible_rect(36, 150 + (index - first) as i32 * 40, self.w - 72, 40)
+    }
+    pub fn accessible_music_list(&self) -> Bounds {
+        self.accessible_rect(36, 150, self.w - 72, self.music_count() as i32 * 40)
+    }
+    pub fn accessible_resume(&self) -> Vec<Area<win::music::ResumeAction>> {
+        self.resume_buttons()
+            .into_iter()
+            .map(|(key, x, y, w, name)| (key, self.accessible_rect(x, y - 18, w, 36), name.into()))
+            .collect()
+    }
+    pub fn accessible_source(&self, app: &App) -> Vec<Area<usize>> {
+        self.source_buttons(app)
+            .into_iter()
+            .map(|source::Button(key, x, y, w, name)| {
+                let half = self.source_button_half(y, w);
+                (
+                    key,
+                    self.accessible_rect(x, y - half, w, half * 2),
+                    name.into(),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_notes(&self, b: &crate::notes::Book) -> Vec<Area<usize>> {
+        let (start, end, stride) = self.source_list(b);
+        (start..end)
+            .map(|index| {
+                (
+                    index,
+                    self.accessible_rect(
+                        36,
+                        self.source_top() + 41 + (index - start) as i32 * stride,
+                        self.source_column() - 48,
+                        stride,
+                    ),
+                    String::new(),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_note_field(&self, field: usize) -> Bounds {
+        let span = (self.w - 84) / 2;
+        self.accessible_rect(
+            36 + (field as i32 % 2) * (span + 12),
+            self.field_y(field) - 25,
+            span,
+            50,
+        )
+    }
+    pub fn accessible_hud(&self) -> Vec<Area<usize>> {
+        hud_controls::GROUPS
+            .iter()
+            .enumerate()
+            .flat_map(|(i, (group, pair))| {
+                pair.iter()
+                    .zip([22, 168])
+                    .map(move |((key, glyph), offset)| {
+                        (
+                            *key,
+                            self.accessible_rect(self.hud_left(i) + offset - 18, 13, 36, 38),
+                            format!("{group}: {glyph}"),
+                        )
+                    })
+            })
+            .collect()
+    }
+    pub fn accessible_quick(&self, app: &App) -> Vec<Area<usize>> {
+        let y = 118 + 6 * ((self.h - 211) / 7).clamp(40, 66);
+        self.quick(app)
+            .into_iter()
+            .map(|(key, x, w, name)| (key, self.accessible_rect(x, y, w, 34), name))
+            .collect()
+    }
+    pub fn accessible_shortcut_controls(&self, p: &sc::Editor) -> Vec<(sc::Control, Bounds)> {
+        self.shortcut_controls(p)
+            .into_iter()
+            .map(|shortcuts::Area(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
+            .collect()
+    }
+    pub fn accessible_status(&self, app: &App) -> Bounds {
+        if app.music.is_some() {
+            self.accessible_rect(36, self.h - 105, self.w - 72, 28)
+        } else if app.preferences.is_some() {
+            self.accessible_rect(36, self.h - 102, self.w - 72, 28)
+        } else if app.book.open {
+            self.accessible_rect(37, self.h - 97, self.w - 74, 26)
+        } else if app.book.is_home() {
+            let width = (self.w - 80).min(720);
+            self.accessible_rect((self.w - width) / 2, self.h / 2 + 170, width, 26)
+        } else {
+            let y = if self.h < 680 { 106 } else { 117 };
+            self.accessible_rect(112, y + 5, self.w - 362, 26)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn semantic_targets_match_native_hit_testing_at_fractional_dpi() {
+        for (w, h) in [(880, 554), (1024, 640), (1366, 768), (1920, 1080)] {
+            for dpi in [96, 120, 144, 168, 192] {
+                let layout = Layout::new(w, h, dpi);
+                for (key, r, _) in layout.accessible_home() {
+                    assert_eq!(
+                        layout.home_hit((r.x + r.width / 2.) as i32, (r.y + r.height / 2.) as i32),
+                        Some(key)
+                    );
+                }
+                for (key, r, _) in layout.accessible_transport() {
+                    assert_eq!(
+                        layout.hit((r.x + r.width / 2.) as i32, (r.y + r.height / 2.) as i32),
+                        Some(key)
+                    );
+                }
+                for (key, r, _) in layout.accessible_hud() {
+                    assert_eq!(
+                        layout.hud_hit((r.x + r.width / 2.) as i32, (r.y + r.height / 2.) as i32),
+                        Some(key)
+                    );
+                }
+            }
+        }
+    }
+}

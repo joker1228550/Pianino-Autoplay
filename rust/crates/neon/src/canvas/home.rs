@@ -2,7 +2,7 @@
 use super::*;
 
 impl Layout {
-    fn home_buttons(&self) -> [(i32, i32, i32, i32, &'static str); 7] {
+    pub(super) fn home_buttons(&self) -> [(i32, i32, i32, i32, &'static str); 7] {
         let width = (self.w - 80).min(720);
         let left = (self.w - width) / 2;
         let top = self.h / 2 - 4;

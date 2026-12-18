@@ -41,6 +41,10 @@ use pianino_preview::RATE;
 use std::collections::BTreeMap;
 
 type H = usize;
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn DrawFocusRect(dc: H, rect: *const Rect) -> i32;
+}
 #[link(name = "gdi32")]
 unsafe extern "system" {
     fn DeleteObject(obj: H) -> i32;
@@ -119,6 +123,7 @@ pub struct Layout {
     h: i32,
     scale: f32,
 }
+mod accessibility;
 
 /// Data management may temporarily cover an open HUD draft without discarding it.
 /// The notification position follows the visible toolbar, not the retained draft.
@@ -442,6 +447,13 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     };
     c.draw(app, &mut surface.lights);
     c.notification_bell(app);
+    if let Some(rect) = crate::win::accessibility::focus_rect() {
+        // SAFETY: the UIA focus uses the same physical client rectangle as
+        // hit testing. DrawFocusRect reads this local RECT without retaining it.
+        unsafe {
+            DrawFocusRect(c.dc, &rect);
+        }
+    }
     // SAFETY: the destination and our memory DC remain live during BitBlt.
     let ok = unsafe {
         BitBlt(

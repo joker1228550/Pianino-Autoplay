@@ -10,6 +10,7 @@ from browser_receipt import png_pixels
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE_FILES = (
     "rust/crates/neon/src/desktop_settings.rs",
+    "rust/crates/neon/src/desktop_settings/disk.rs",
     "rust/crates/neon/src/desktop_settings/tests.rs",
     "rust/crates/neon/src/hud.rs",
     "rust/crates/neon/src/main.rs",

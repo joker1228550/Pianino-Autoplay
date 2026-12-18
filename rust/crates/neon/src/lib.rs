@@ -5,6 +5,7 @@ pub mod catalog_queue;
 pub mod catalog_sequence;
 pub mod catalog_virtual;
 pub mod keys;
+pub mod legacy_settings;
 pub mod maintenance;
 pub mod manual;
 pub mod notifications;

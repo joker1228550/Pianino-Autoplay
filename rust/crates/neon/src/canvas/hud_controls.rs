@@ -1,7 +1,7 @@
 //! Draft HUD controls in the studio header. The popup stays click-through.
 use super::*;
 
-const GROUPS: [(&str, [(usize, &str); 2]); 4] = [
+pub(super) const GROUPS: [(&str, [(usize, &str); 2]); 4] = [
     ("Горизонталь", [(0x25, "←"), (0x27, "→")]),
     ("Вертикаль", [(0x26, "↑"), (0x28, "↓")]),
     ("Масштаб", [(0xbd, "−"), (0xbb, "+")]),
@@ -9,7 +9,7 @@ const GROUPS: [(&str, [(usize, &str); 2]); 4] = [
 ];
 
 impl Layout {
-    fn hud_left(&self, group: usize) -> i32 {
+    pub(super) fn hud_left(&self, group: usize) -> i32 {
         (self.w - 760) / 2 + group as i32 * 190
     }
     pub fn hud_toolbar_bottom(&self) -> i32 {

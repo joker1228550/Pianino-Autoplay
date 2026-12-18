@@ -40,7 +40,7 @@ const ROSE: u32 = 0xff92a5;
 const FIRST: i32 = 149;
 const STRIDE: i32 = 45;
 impl Layout {
-    fn versions_button(&self) -> (i32, i32) {
+    pub(super) fn versions_button(&self) -> (i32, i32) {
         (self.w - 427, if self.h < 680 { 158 } else { 179 })
     }
     pub fn versions_hit(&self, x: i32, y: i32) -> bool {

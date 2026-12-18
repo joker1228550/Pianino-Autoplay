@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Bounded cross-process UI Automation proof on two isolated native windows.
+
+The managed client is CI instrumentation only. Every action under test uses a
+real UIA pattern. Native messages only read state, size/close the owned window,
+or capture its actual submitted pixels; they cannot perform these UIA actions.
+"""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import queue
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+from browser_window import Win32
+from desktop_settings_window import Proof as NativeProof
+from accessibility_receipt import (SCHEMA, SOURCE_FILES, frames, parse_json,
+                                   require, tree, verify)
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / ".github/scripts"))
+from rust_candidate_receipt import PROFILE, fixture_files  # noqa: E402
+
+
+class Client:
+    def __init__(self, output, evidence):
+        self.evidence = evidence
+        self.path = output / "accessibility-client-transcript.jsonl"
+        self.log = self.path.open("xb")
+        self.errors = (output / "accessibility-client-stderr.txt").open("xb")
+        self.lines = queue.Queue(maxsize=2)
+        self.process = subprocess.Popen(
+            ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
+             "-File", str(Path(__file__).with_name("accessibility_client.ps1"))],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
+        try:
+            ready = self.receive()
+            require(ready == dict(ready=True, apartment="MTA", api="System.Windows.Automation"),
+                    "real MTA UIA client did not initialize")
+            self.evidence["client"] = ready
+        except BaseException:
+            self.cleanup()
+            raise
+
+    def _read(self):
+        try:
+            while True:
+                raw = self.process.stdout.readline(1024 * 1024 + 1)
+                self.lines.put(raw, timeout=12)
+                if not raw or len(raw) > 1024 * 1024:
+                    return
+        except Exception as error:
+            self.lines.put(error, timeout=12)
+
+    def receive(self):
+        try:
+            raw = self.lines.get(timeout=12)
+        except queue.Empty as error:
+            raise ValueError("UIA cross-process call timed out") from error
+        require(isinstance(raw, bytes) and 0 < len(raw) <= 1024 * 1024
+                and raw.endswith(b"\n"), "UIA client closed or exceeded line bound")
+        self.log.write(raw)
+        self.log.flush()
+        self.raw = raw
+        return parse_json(raw)
+
+    def call(self, label, op, allow_error=False, **args):
+        commands = self.evidence["commands"]
+        require(len(commands) < 256, "UIA command limit")
+        request = dict(op=op, **args)
+        if op in ("focus", "invoke", "toggle", "select", "add-selection",
+                  "remove-selection", "set-value", "range"):
+            request.setdefault("text", "")
+            request.setdefault("number", 0)
+        data = (json.dumps(request, ensure_ascii=False) + "\n").encode("utf-8")
+        require(len(data) <= 4096, "UIA request limit")
+        self.process.stdin.write(data)
+        self.process.stdin.flush()
+        response = self.receive()
+        commands.append(dict(ordinal=len(commands) + 1, label=label, request=request,
+                             response_bytes=len(self.raw),
+                             response_sha256=sha256(self.raw).hexdigest()))
+        if not allow_error:
+            require(response.get("ok") is True, f"UIA {label}: {response}")
+        return response
+
+    def finish(self):
+        self.call("client_quit", "quit")
+        self.process.stdin.close()
+        code = self.process.wait(timeout=10)
+        require(code == 0, "UIA client exit failed")
+        self.evidence["client_exit"] = code
+        self.cleanup()
+
+    def cleanup(self):
+        if self.process.poll() is None:
+            self.process.kill()
+            self.process.wait(timeout=10)
+        self.log.close()
+        self.errors.close()
+        data = self.path.read_bytes()
+        self.evidence["transcript"] = dict(file=self.path.name, bytes=len(data),
+                                           sha256=sha256(data).hexdigest())
+
+
+class Proof(NativeProof):
+    def __init__(self, exe, bank, midi, output, commit):
+        self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
+        self.output = Path(output).resolve(strict=True)
+        require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
+        self.ui, self.process, self.hwnd = Win32(), None, None
+        self.client = None
+        self.waiting_for, self.expected = "initialization", {}
+        self.started = time.monotonic()
+        self.evidence = dict(schema=SCHEMA, commit=commit,
+            exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
+            bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
+            midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
+            physical_input=False, physical_sound=False, physical_game=False,
+            narrator_manual=False, shipped_managed_client=False,
+            passed=False, clean_exits=0, processes=[], source_files=[],
+            commands=[], observations=[], captures=[], protected_files=[])
+        main = parse_json((self.output / "window-check.json").read_bytes())
+        for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
+            require(main[key] == self.evidence[key], f"main proof {key} differs")
+        for name in SOURCE_FILES:
+            data = (ROOT / name).read_bytes()
+            pinned = subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)
+            require(data == pinned, f"uncommitted UIA proof source: {name}")
+            self.evidence["source_files"].append(dict(file=name, sha256=sha256(data).hexdigest()))
+
+    def key(self, *args):
+        raise AssertionError("This proof must use UIA patterns")
+
+    def click(self, *args):
+        raise AssertionError("This proof must use UIA patterns")
+
+    def call(self, label, op, **args):
+        self.waiting_for = label
+        return self.client.call(label, op, **args)
+
+    def observe(self, step, check, expected=None):
+        latest = None
+        def matches():
+            nonlocal latest
+            response = self.call(step, "snapshot", allow_error=True)
+            if response.get("ok") is not True:
+                return False
+            latest = response["result"]
+            nodes = tree(latest, self.process.pid)
+            return check(nodes) and all(self.metric(k) == v for k, v in (expected or {}).items())
+        self.wait(matches, step, seconds=8)
+        values = {str(k): self.metric(k) for k in (0, 43, 70, 190, 192, 710, 712, 716, 717)}
+        require(values["0"] == 0 and values["43"] == 0, "UIA unexpectedly started playback")
+        self.evidence["observations"].append(dict(step=step,
+            command=len(self.evidence["commands"]), values=values))
+        return {n["automation_id"]: n for n in latest["nodes"]}
+
+    def bind(self):
+        self.resize(960, 600)
+        self.ui.foreground(self.hwnd)
+        self.evidence["processes"].append(self.process.pid)
+        self.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+        self.call("watch", "watch")
+
+    def negative(self, label, op, error, **args):
+        result = self.call(label, op, allow_error=True, **args)
+        require(result.get("ok") is False and result.get("error") in error,
+                f"wrong UIA refusal at {label}: {result}")
+
+    def events(self, label):
+        def complete():
+            value = self.call(label, "events")["result"]
+            require(value.get("overflow") is False, "UIA event flood")
+            return {r["kind"] for r in value["records"]} >= {"focus", "structure", "property"}
+        self.wait(complete, label, seconds=5)
+
+    def protect(self, path, name, original):
+        require(path.read_bytes() == original, f"UIA changed protected bytes: {name}")
+        (self.output / name).write_bytes(original)
+        digest = sha256(original).hexdigest()
+        self.evidence["protected_files"].append(dict(file=name, bytes=len(original),
+            sha256=digest, before_sha256=digest, after_sha256=digest))
+
+    def run(self, work):
+        index = None
+        score = None
+        for name, data in fixture_files().items():
+            if name.startswith(PROFILE + "/Music/"):
+                path = work / "Music" / name.removeprefix(PROFILE + "/Music/")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+                if path.name == "music.pnlib":
+                    index = (path, data)
+                else:
+                    score = (path, data)
+        require(index and score, "synthetic one-song library missing")
+        midi_bytes = self.midi.read_bytes()
+        self.midi = work / "owned-input.mid"
+        self.midi.write_bytes(midi_bytes)
+        profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        self.client = Client(self.output, self.evidence)
+        stale = ("System.Windows.Automation.ElementNotAvailableException",)
+        self.launch(work, profile, song=False)
+        self.bind()
+        self.call("retain_first_root", "keep", id="pianino.studio", key="first-root")
+        self.call("retain_home", "keep", id="home.music", key="home-control")
+        self.call("focus_home", "focus", id="home.music")
+        home = self.observe("home_focus", lambda n: "home.music" in n and n["home.music"]["focused"])
+        x, y, width, height = home["home.music"]["bounds"]
+        point = self.call("home_hit_test", "point", x=x + width / 2, y=y + height / 2)
+        require(point["result"]["automation_id"] == "home.music", "UIA hit test differs")
+        self.capture(frames[0])
+        self.call("open_library", "invoke", id="home.music")
+        self.observe("library_open", lambda n: "library.song.1" in n, {190:1, 192:1})
+        self.negative("stale_home", "retained", stale, key="home-control")
+        self.call("search_empty", "set-value", id="library.search", text="неттакойкомпозиции")
+        self.observe("library_empty_search", lambda n: n.get("library.search", {}).get("value") == "неттакойкомпозиции"
+                     and not any(k.startswith("library.song.") for k in n), {192:0})
+        self.call("search_clear", "set-value", id="library.search", text="")
+        self.observe("library_search_restored", lambda n: "library.song.1" in n, {192:1})
+        self.call("select_song", "select", id="library.song.1")
+        self.observe("library_selection", lambda n: n["library.song.1"].get("selected") is True
+                     and n["library.list"].get("selection") == ["library.song.1"])
+        self.capture(frames[1])
+        self.call("retain_song", "keep", id="library.song.1", key="library-song")
+        self.call("open_song", "invoke", id="library.song.1")
+        self.observe("library_document_loaded", lambda n: "studio.play" in n and "library.list" not in n,
+                     {190:0})
+        require(self.metric(70) > 0, "UIA song invoke did not load notes")
+        self.negative("stale_song", "retained", stale, key="library-song")
+        self.events("first_events")
+        self.close()
+        self.negative("closed_first_root", "retained", stale, key="first-root")
+        self.call("first_unwatch", "unwatch")
+
+        self.launch(work, profile)
+        self.bind()
+        self.call("retain_second_root", "keep", id="pianino.studio", key="second-root")
+        self.call("focus_volume", "focus", id="studio.volume")
+        self.observe("studio_ready", lambda n: "studio.volume" in n and n["studio.volume"]["focused"])
+        self.call("set_volume", "range", id="studio.volume", number=55)
+        self.observe("volume_changed", lambda n: n["studio.volume"]["range"][0] == 55, {717:55})
+        self.negative("volume_out_of_range", "range",
+            ("System.ArgumentException", "System.ArgumentOutOfRangeException"), id="studio.volume", number=101)
+        self.negative("disabled_pause", "invoke",
+            ("System.Windows.Automation.ElementNotEnabledException",), id="studio.pause")
+        self.observe("invalid_actions_unchanged", lambda n: n["studio.volume"]["range"][0] == 55
+                     and n["studio.pause"]["enabled"] is False, {717:55})
+        self.call("open_source", "invoke", id="studio.source")
+        notes = self.observe("source_open", lambda n: "source.notes" in n)
+        first_note = next(k for k in notes if k.startswith("source.note."))
+        self.call("select_note", "select", id=first_note)
+        self.call("edit_note", "invoke", id="source.action.edit")
+        draft = self.observe("source_draft", lambda n: "source.field.velocity" in n)
+        old = draft["source.field.velocity"]["range"][0]
+        value = 64 if old != 64 else 65
+        self.call("set_velocity", "range", id="source.field.velocity", number=value)
+        self.observe("source_velocity_changed", lambda n: n["source.field.velocity"]["range"][0] == value)
+        self.capture(frames[2])
+        self.call("cancel_note", "invoke", id="source.action.back")
+        self.observe("source_cancelled", lambda n: "source.notes" in n and "source.field.velocity" not in n)
+        self.call("reopen_note", "invoke", id="source.action.edit")
+        self.observe("source_original_restored", lambda n: n.get("source.field.velocity", {}).get("range", [None])[0] == old)
+        self.call("cancel_reopened_note", "invoke", id="source.action.back")
+        self.observe("source_second_cancel", lambda n: "source.notes" in n)
+        self.call("close_source", "invoke", id="source.action.back")
+        self.observe("studio_after_source", lambda n: "studio.controls" in n and "source.notes" not in n)
+        self.call("open_controls", "invoke", id="studio.controls")
+        self.observe("controls_open", lambda n: "studio.hud-settings" in n)
+        self.call("open_hud", "invoke", id="studio.hud-settings")
+        self.observe("hud_open", lambda n: "hud.right" in n, {710:1, 712:50, 716:0})
+        self.call("retain_hud", "keep", id="hud.right", key="hud-control")
+        self.call("move_hud", "invoke", id="hud.right")
+        self.call("toggle_motion", "toggle", id="hud.motion")
+        self.observe("hud_draft", lambda n: n.get("hud.motion", {}).get("toggle") == 0,
+                     {710:1, 712:55, 716:1})
+        self.capture(frames[3])
+        self.call("cancel_hud", "invoke", id="hud.cancel")
+        self.observe("hud_cancelled", lambda n: "hud.right" not in n, {710:0, 712:50, 716:0, 717:55})
+        self.negative("stale_hud", "retained", stale, key="hud-control")
+        self.events("second_events")
+        self.close()
+        self.negative("closed_second_root", "retained", stale, key="second-root")
+        self.client.finish()
+        self.protect(index[0], "accessibility-library-index.pnlib", index[1])
+        self.protect(score[0], "accessibility-score.autoplay", score[1])
+        self.protect(self.midi, "accessibility-input.mid", midi_bytes)
+        self.evidence["passed"] = True
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    for name in ("exe", "bank", "midi", "output", "commit"):
+        parser.add_argument(name)
+    args = parser.parse_args()
+    proof = Proof(args.exe, args.bank, args.midi, args.output, args.commit)
+    work = tempfile.TemporaryDirectory(prefix="pianino-accessibility-")
+    try:
+        proof.run(Path(work.name))
+    except BaseException as error:
+        proof.evidence["failure"] = f"{type(error).__name__}: {error}"
+        proof.evidence["failure_state"] = proof.failure_state()
+        raise
+    finally:
+        if proof.process is not None and proof.process.poll() is None:
+            proof.process.kill()
+            proof.process.wait(timeout=10)
+        if proof.client is not None:
+            proof.client.cleanup()
+        proof.evidence["duration_ms"] = round((time.monotonic() - proof.started) * 1000)
+        (proof.output / "accessibility-check.json").write_text(
+            json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        work.cleanup()
+    verify(proof.output, proof.exe, args.commit)
+
+
+if __name__ == "__main__":
+    main()

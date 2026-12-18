@@ -166,6 +166,9 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
         116 => r.map_or(-1, |v| v.report.after.hold_ms as isize),
         117 => r.map_or(-1, |v| v.report.after.dispatch_checked as isize),
         118 => r.map_or(-1, |v| v.report.after.worst_us() as isize),
+        150 => r.or(p.active.as_ref()).map_or(-1, |v| {
+            isize::from(v.report.after.mode == majestic::Profile::Reliable)
+        }),
         _ => -1,
     }
 }
@@ -231,7 +234,25 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         .active
         .as_ref()
         .map(|r| r.report.clock == majestic::Clock::Tails);
-    p.slower = p.active.as_ref().is_some_and(|x| x.report.speed != 100);
+    if let Some(active) = &p.active {
+        p.slower = active.report.speed != 100;
+    } else {
+        // Explicit profile choices initialize only a new preparation. The
+        // existing ready party and the source document are never rewritten.
+        match preparation_settings::defaults(app.ci) {
+            Ok(settings) => {
+                p.reliable = settings.reliable;
+                p.slower = settings.allow_slower;
+            }
+            Err(error) => {
+                p.draft = None;
+                p.changes = None;
+                p.error(error);
+                invalidate(hwnd);
+                return;
+            }
+        }
+    }
     // SAFETY: this timer only polls the owned preparation and A/B players.
     if unsafe { SetTimer(hwnd, TIMER, 35, 0) } == 0 {
         p.error("Не удалось запустить таймер окна");
