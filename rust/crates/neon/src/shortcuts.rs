@@ -469,7 +469,8 @@ mod tests {
 
     #[test]
     fn notifications_are_optional_scoped_and_keep_reserved_conflicts() {
-        assert_eq!(COUNT, 71);
+        assert_eq!(NOTIFICATION_COUNT, 71);
+        assert_eq!(COUNT, 72);
         assert_eq!(NOTIFICATION_SCOPE, 0x17fb);
         assert_eq!(Bindings::default().count(), 3);
         assert_eq!(Bindings::extended().count(), 69);
@@ -541,12 +542,30 @@ mod tests {
         }
         editor.select(0);
         editor.cycle_group(true);
-        assert_eq!(editor.group, NOTIFICATION_GROUP);
-        assert_eq!(editor.visible_groups(), 2..12);
+        assert_eq!(editor.group, CATALOG_GROUP);
+        assert_eq!(editor.visible_groups(), 3..13);
         editor.cycle_group(false);
         assert_eq!(editor.group, 0);
         assert_eq!(editor.visible_groups(), 0..10);
         assert_eq!(editor.draft, original);
+    }
+
+    #[test]
+    fn catalog_binding_appends_v7_and_preserves_notification_v6_bytes() {
+        let mut old = Bindings::default();
+        old.set(69, CTRL + 0x7b).unwrap();
+        let bytes = old.bytes();
+        assert_eq!(&bytes[..8], b"PNSHORT6");
+        let mut restored = Bindings::decode(&bytes).unwrap();
+        assert_eq!(restored.0[NOTIFICATION_COUNT], 0);
+        restored.set(NOTIFICATION_COUNT, CTRL + 0x7a).unwrap();
+        assert_eq!(restored.resolve(STUDIO, CTRL + 0x7a), Some(CATALOG));
+        assert_eq!(restored.resolve(GAME, CTRL + 0x7a), None);
+        let newer = restored.bytes();
+        assert_eq!(&newer[..8], b"PNSHORT7");
+        assert_eq!(Bindings::decode(&newer).unwrap(), restored);
+        restored.set(NOTIFICATION_COUNT, 0).unwrap();
+        assert_eq!(restored.bytes(), bytes);
     }
 
     #[test]
@@ -718,8 +737,10 @@ mod tests {
                 (b"PNSHORT4", SAVE_AS_COUNT)
             } else if i < P09_COUNT {
                 (b"PNSHORT5", P09_COUNT)
+            } else if i < NOTIFICATION_COUNT {
+                (b"PNSHORT6", NOTIFICATION_COUNT)
             } else {
-                (b"PNSHORT6", COUNT)
+                (b"PNSHORT7", COUNT)
             };
             assert!(upgraded.starts_with(magic));
             assert_eq!(upgraded.len(), 8 + count * 2 + 32);

@@ -10,6 +10,13 @@ mod calibration;
 #[cfg(windows)]
 mod canvas;
 #[cfg(any(windows, test))]
+use pianino_neon::catalog;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod catalog_fetch;
+#[cfg(windows)]
+use pianino_neon::catalog_queue;
+#[cfg(any(windows, test))]
 mod changes;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]

@@ -112,6 +112,7 @@ fn select(hwnd: Handle, app: &mut App, c: C) {
 }
 pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
     match k {
+        sc::CATALOG => catalog::open(hwnd, app),
         0x804 => editor(hwnd, app),
         sc::FILE => document::request(hwnd, app, None),
         sc::NEW => document::create(hwnd, app),
@@ -170,6 +171,25 @@ fn panel_key(
 ) {
     let p = app.preferences.as_mut().unwrap();
     if matches!(wp, 16..=18 | 0x5b | 0x5c) {
+        return;
+    }
+    let selected = match p.focus {
+        C::Find => p.matches.get(p.cursor).copied(),
+        C::Bind(i) | C::Clear(i) => Some(i),
+        _ => None,
+    };
+    if ctrl
+        && !shift
+        && wp == 13
+        && p.listening.is_none()
+        && selected.is_some_and(|i| ACTIONS[i].command == sc::CATALOG)
+    {
+        if p.draft != app.keys {
+            p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+        } else {
+            close(hwnd, app);
+            catalog::open(hwnd, app);
+        }
         return;
     }
     if p.focus == C::Find {
@@ -299,7 +319,7 @@ pub(super) fn panel(
                     && p.group == 0
                     && let Some(k) = layout.quick_hit(app, x, y)
                 {
-                    if k == 0x50 {
+                    if matches!(k, 0x50 | sc::CATALOG) {
                         let p = app.preferences.as_mut().unwrap();
                         if p.draft != app.keys {
                             p.notice = "Сначала сохраните или отмените изменения клавиш".into();
@@ -452,6 +472,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     };
     if matches!(command, sc::NOTIFICATIONS | sc::NOTIFICATION_SETTINGS) {
         notice_bridge::open(hwnd, app, command == sc::NOTIFICATION_SETTINGS);
+        return Some(0);
+    }
+    if command == sc::CATALOG {
+        catalog::open(hwnd, app);
         return Some(0);
     }
     if view == sc::ACAPELLA {

@@ -69,6 +69,7 @@ pub(super) fn route(
             match app.keys.resolve(sc::STUDIO, key) {
                 Some(sc::FILE) => activate(hwnd, app, 0),
                 Some(sc::NEW) => activate(hwnd, app, 1),
+                Some(sc::CATALOG) => catalog::open(hwnd, app),
                 _ if !ctrl && wp == 9 => {
                     let at = app.focus.unwrap_or(if shift { 0 } else { 6 });
                     app.focus = Some((at + if shift { 6 } else { 1 }) % 7);

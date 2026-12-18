@@ -113,6 +113,9 @@ impl Layout {
             .into(),
         );
         add(0x50, 138, "Настроить HUD".into());
+        if app.practice.is_none() {
+            add(sc::CATALOG, 140, "Источники нот".into());
+        }
         if let Some(t) = &app.practice {
             add(0x22, 40, "−".into());
             add(0x21, 40, "+".into());
@@ -339,7 +342,9 @@ impl Canvas<'_> {
                 0,
             );
         }
-        let info = if searching {
+        let info = if p.group == sc::CATALOG_GROUP && p.listening.is_none() && p.notice.is_empty() {
+            "Ctrl+Enter — открыть каталог     ·     Enter — назначить клавишу     ·     Esc — назад"
+        } else if searching {
             "↑ ↓ — результаты     ·     Enter — перейти к команде     ·     Esc — выйти из поиска"
         } else if !p.notice.is_empty() {
             p.notice.as_str()

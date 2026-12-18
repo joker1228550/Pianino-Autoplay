@@ -1,0 +1,26 @@
+{
+  "schema": "pianino-catalog-fixture-provenance-v1",
+  "observed_utc": "2026-12-18T09:37:17.893581+00:00",
+  "endpoint": "https://virtualpiano.net/wp-json/wp/v2/search?search=moonlight&subtype=music_sheet&per_page=100",
+  "status": 200,
+  "response_bytes": 4381,
+  "response_sha256": "0d1ba723e5219b214ce74d8246d8a07204620bb27e3074943871a5114dd380ad",
+  "original_rows": 9,
+  "retained_rows": 2,
+  "fixture_sha256": "19a8b638d68e69f243ced8f5ce7e4a0a9f3436964c558a47f4a5cb31ad86d1a9",
+  "anonymized_fields": [
+    "id",
+    "title",
+    "url",
+    "_links"
+  ],
+  "notes": "Two-row shape derived from the public REST response; no original title, identity or music is retained. _links is intentionally ignored by the reader. Online Sequencer direct access returned HTTP 403; its fixture is synthetic and derives from the C# regression grammar, not from a live successful request. The archive parser is the base source; the Release3182 overlay adds independent Downloads/HasDownloads metadata and produces the final digest in sources.sha256. This reader keeps downloads independently optional. The regression-test file digest matches sources.sha256.",
+  "online_reference_file": "Source/Tower Unite Instrument Autoplayer/Core/OnlineSequencerCatalog.cs",
+  "online_reference_sha256": "b3b0448ef1b8f915e1c10e5d185344501718c8b66fbf4cc50a7d6687cb9ecf45",
+  "online_reference_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
+  "online_reference_overlay_manifest": "Release3182/Overlay/manifest.json",
+  "online_final_reference_sha256": "fad58ca6e795b87f6029ddecf464ed8b519bd4c422584ed14e37e36e8c0e5691",
+  "online_regression_file": "Source/Tests/OnlineSequencerRegressionTests.cs",
+  "online_regression_sha256": "66ae8e323413f1c45d735bbe96308db86615e7ee8a5899361ac02495aa2b9378",
+  "probe_transport": "Python urllib in development environment; not a native Windows Schannel acceptance run"
+}

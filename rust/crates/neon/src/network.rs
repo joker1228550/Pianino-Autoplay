@@ -1,6 +1,8 @@
-//! Metadata is requested only from the explicit cover editor, never while
-//! enumerating the library. No cookies, proxy credentials or profile URLs.
+//! Cover metadata is requested only from the explicit cover editor, never
+//! while enumerating the library. Catalog search has its separate entry.
+//! No cookies, proxy credentials or profile URLs are imported by either path.
 mod address;
+pub(crate) mod catalog;
 mod http;
 mod page;
 #[cfg(test)]
@@ -42,6 +44,7 @@ enum Kind {
     Search,
     Page,
     Image,
+    Catalog,
 }
 pub(crate) enum Picture {
     Page(String),

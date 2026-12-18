@@ -32,11 +32,12 @@ pub const FILE: usize = 0x801;
 pub const NEW: usize = 0x808;
 pub const NOTIFICATIONS: usize = 0x810;
 pub const NOTIFICATION_SETTINGS: usize = 0x811;
+pub const CATALOG: usize = 0x812;
 pub const NOTIFICATION_SCOPE: Scope = 0x1fff & !(TEXT | EDIT);
 pub const EXPORT: usize = 0x802;
 pub const POLICY: usize = 0x803;
 pub const CTRL: u16 = 256;
-pub const GROUPS: [&str; 12] = [
+pub const GROUPS: [&str; 13] = [
     "Воспроизведение",
     "Студия",
     "Сравнение",
@@ -49,9 +50,11 @@ pub const GROUPS: [&str; 12] = [
     "Правка текста",
     "Акапелла",
     "Уведомления",
+    "Каталоги",
 ];
 pub const ACAPELLA_GROUP: usize = 10;
 pub const NOTIFICATION_GROUP: usize = 11;
+pub const CATALOG_GROUP: usize = 12;
 #[derive(Clone, Copy)]
 pub struct Action {
     pub name: &'static str,
@@ -189,7 +192,16 @@ pub const ACTIONS: &[Action] = &[
         "Настройки уведомлений",
         "тихий режим баннеры показы категории разрешения",
     ),
+    Action {
+        name: "Источники и каталоги",
+        group: CATALOG_GROUP,
+        scope: STUDIO,
+        command: CATALOG,
+        key: 0,
+        aliases: "поиск каталог MIDI ноты источники сайты online sequencer virtual piano",
+    },
 ];
+pub(crate) const NOTIFICATION_COUNT: usize = 71;
 pub(crate) const P09_COUNT: usize = 69;
 pub(crate) const SAVE_AS_COUNT: usize = 66;
 pub(crate) const COMPOSITION_COUNT: usize = 65;
@@ -345,8 +357,10 @@ impl Bindings {
             (b"PNSHORT4", SAVE_AS_COUNT)
         } else if self.0[P09_COUNT..].iter().all(|&k| k == 0) {
             (b"PNSHORT5", P09_COUNT)
+        } else if self.0[NOTIFICATION_COUNT..].iter().all(|&k| k == 0) {
+            (b"PNSHORT6", NOTIFICATION_COUNT)
         } else {
-            (b"PNSHORT6", COUNT)
+            (b"PNSHORT7", COUNT)
         };
         let mut data = magic.to_vec();
         for k in &self.0[..count] {
@@ -362,7 +376,8 @@ impl Bindings {
             b"PNSHORT3" => COMPOSITION_COUNT,
             b"PNSHORT4" => SAVE_AS_COUNT,
             b"PNSHORT5" => P09_COUNT,
-            b"PNSHORT6" => COUNT,
+            b"PNSHORT6" => NOTIFICATION_COUNT,
+            b"PNSHORT7" => COUNT,
             _ => return None,
         };
         if data.len() != 8 + 2 * count + 32 {

@@ -1,0 +1,17 @@
+{
+  "schema": "pianino-catalog-public-probe-v1",
+  "observed_utc": "2026-12-18T09:39:51.599827+00:00",
+  "endpoint": "https://onlinesequencer.net/sequences?search=piano&sort=1&date=4&type=3&page=1",
+  "status": 403,
+  "response_prefix_sha256": "3f9a1c4227f1f6aaea68923bbf9115128760bd96786d20c0f032c1cc312f0c3d",
+  "read_limit_bytes": 65536,
+  "observed_prefix_bytes": 5428,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "cf-mitigated": "challenge",
+    "server": "envoy"
+  },
+  "is_successful_catalog_read": false,
+  "note": "Observed status on this development environment. This probe neither authenticates nor bypasses access checks. It does not establish availability on the owner PC.",
+  "probe_transport": "Python urllib in development environment; not a native Windows Schannel acceptance run"
+}

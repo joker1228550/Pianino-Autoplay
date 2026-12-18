@@ -401,7 +401,7 @@ function Test-P09Isolated {
         Set-PianinoClientSize 1280 720
         $window.ClickSync(900,117)
         Wait-P09Metric 'P09 shortcut editor opened' 120 1 -Library
-        Wait-P09Metric 'P09 all shortcut actions present' 127 71 -Library
+        Wait-P09Metric 'P09 all shortcut actions present' 127 72 -Library
         # Select P09 by its stable group index, independent of later groups.
         for($group=0;$group -lt 10;$group++){$window.Tap(0x27)}
         $window.ClickSync(137,589)

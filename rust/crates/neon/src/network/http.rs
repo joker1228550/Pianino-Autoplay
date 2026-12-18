@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub(super) const INVALID: &str = "Сервер вернул некорректный ответ.";
 const LOST: &str = "Не удалось полностью получить данные.";
-const BIG: &str = "Размер ответа превышает допустимый предел.";
+pub(super) const BIG: &str = "Размер ответа превышает допустимый предел.";
 const HEADER: usize = 32768;
 
 #[derive(Debug)]

@@ -10,6 +10,9 @@ on:
       - "rust/baseline/tools/check_window.ps1"
       - "rust/baseline/tools/p09_window.ps1"
       - "rust/baseline/tools/p09_receipt.py"
+      - "rust/baseline/tools/catalog_window.ps1"
+      - "rust/baseline/tools/catalog_receipt.py"
+      - "rust/baseline/tools/catalog_fixture*.json"
       - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/library_scale_fixture.py"
       - "rust/baseline/tools/package_portable.py"
@@ -179,3 +182,4 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/recognition-*.png
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json
+            ${{ runner.temp }}/reference3187/proof/window/catalog-*.html

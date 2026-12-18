@@ -1,6 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod calibrate;
+pub(crate) mod catalog;
 mod clipboard;
 mod document;
 pub(crate) mod game;
@@ -187,6 +188,7 @@ pub struct App {
     pub overlay: canvas::overlay::Storage,
     pub hud_error: Option<String>,
     pub import: Option<import::Panel>,
+    pub catalog: Option<catalog::Panel>,
     pub countdown: u8,
     pub cache: canvas::Cache,
     pub chart: Chart,
@@ -434,6 +436,7 @@ fn open() -> Result<App, String> {
         overlay: canvas::overlay::Storage::default(),
         hud_error: None,
         import: None,
+        catalog: None,
         countdown: 0,
         cache: canvas::Cache::default(),
         duration,
@@ -925,6 +928,25 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     let layout = client_layout(hwnd);
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
+    }
+    if let Some(result) = catalog::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(result);
+    }
+    if app.catalog.is_some()
+        && matches!(
+            msg,
+            0x100
+                ..=0x109
+                    | ime::START
+                    | ime::END
+                    | ime::UPDATE
+                    | ime::CHARACTER
+                    | ime::LAYOUT_CHANGED
+        )
+    {
+        // Unconsumed composition/system keys belong to Windows, never the
+        // hidden score editor or the permanent studio shortcuts.
+        return None;
     }
     if msg == 0x8158 && app.ci {
         return Some(isize::from(app.cache.submitted(&layout).is_some()));
@@ -1622,13 +1644,14 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         return 0;
     }
     let mut deferred = None;
+    let mut catalog_link = None;
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
         let app = guard.as_mut()?;
         if ci_character && !app.ci {
             return Some(0);
         }
-        let was_modal = app.history.panel.is_some() || app.music.is_some();
+        let was_modal = app.history.panel.is_some() || app.music.is_some() || app.catalog.is_some();
         let reply = route(hwnd, msg, wp, lp, app);
         if !was_modal
             && matches!(
@@ -1646,6 +1669,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             notice_bridge::observe(hwnd, app);
         }
         deferred = app.notifications.take_deferred();
+        catalog_link = app.catalog.as_mut().and_then(catalog::Panel::take_link);
         if ci_character {
             Some(isize::from(reply.is_some()))
         } else {
@@ -1654,6 +1678,9 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     });
     if let Some(deferred) = deferred {
         deferred.flush();
+    }
+    if let Some(link) = catalog_link {
+        catalog::flush_link(hwnd, link);
     }
     if ci_character {
         // Never pass a synthetic test request to the operating system's

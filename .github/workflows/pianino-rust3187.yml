@@ -34,6 +34,7 @@ jobs:
           python -B baseline/tools/dettato_projection_lab.py self-test
           python -B baseline/tools/p09_receipt.py
           python -B baseline/tools/notifications_receipt.py
+          python -B baseline/tools/catalog_receipt.py
       - name: Verify formatting and retain exact source-only patch
         working-directory: rust
         shell: bash

@@ -8,11 +8,13 @@ param(
     [Parameter(Mandatory)][string]$OutputDir,
     [string]$RecognizedMidi,
     [string]$FirstStart,
-    [switch]$P09Only
+    [switch]$P09Only,
+    [switch]$CatalogOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw 'Run in PowerShell 7 on Windows.' }
+if ($P09Only -and $CatalogOnly) { throw 'Choose one isolated window probe.' }
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
@@ -111,6 +113,8 @@ public sealed class PianinoWindowProbe {
     }
     public int RefreshCovers() { return Query(0x8159, new IntPtr(1), 0); }
     public int Notice(int metric) { return Query(0x8162, new IntPtr(metric), 0); }
+    public int Catalog(int metric) { return Query(0x8165, new IntPtr(metric), 0); }
+    public int CatalogEvent(int operation) { return Query(0x8164, new IntPtr(operation), 0); }
     public int NoticeEvent(int operation, int index = 0) { return Query(0x8163, new IntPtr(operation), index); }
     public PianinoWindowProbe OwnedNotice(string page) {
         CheckOwner();
@@ -1084,6 +1088,17 @@ try {
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $fixtureDir = Split-Path -Parent $Midi
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    if (-not $P09Only) {
+        . "$PSScriptRoot/catalog_window.ps1"
+        Test-CatalogIsolated
+        if ($CatalogOnly) {
+            # A focused catalog proof cannot be presented as full M1 acceptance.
+            $evidence.schema='pianino.catalog.window.v1'
+            $evidence.closed_cleanly=$true
+            $evidence.passed=$true
+            return
+        }
+    }
     . "$PSScriptRoot/p09_window.ps1"
     Test-P09Isolated
     if ($P09Only) {
@@ -4542,11 +4557,11 @@ Version: 3.2
         Wait-PianinoState Ready "Text settings $scenario"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        Assert-Shortcut 127 71 'Every command is present'
+        Assert-Shortcut 127 72 'Every command is present'
         Assert-Shortcut 129 0 'Accepted keyboard profile'
         if($scenario -eq 'Configure') {
             Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
-            foreach($n in 53..70) {Assert-Shortcut 122 0 'New command off in v1' $n}
+            foreach($n in 53..71) {Assert-Shortcut 122 0 'New command off in v1' $n}
             $window.ClickSync(900,117)
             Assert-Shortcut 120 1 'Open keyboard preferences'
             Set-PianinoClientSize 880 520

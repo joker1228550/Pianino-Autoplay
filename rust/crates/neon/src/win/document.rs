@@ -451,6 +451,13 @@ pub(super) fn music_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
     Ok(paths)
 }
 
+pub(super) fn discard_drop(handle: Handle) {
+    if handle != 0 {
+        // SAFETY: WM_DROPFILES transfers this owned handle exactly once.
+        unsafe { DragFinish(handle) }
+    }
+}
+
 pub(super) fn dropped(handle: Handle) -> Result<Option<PathBuf>, String> {
     // SAFETY: WM_DROPFILES transfers the HDROP to the recipient. Query the
     // count and exact capacity first. Release the handle on every path.
