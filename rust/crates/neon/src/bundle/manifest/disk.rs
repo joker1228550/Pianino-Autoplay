@@ -7,6 +7,16 @@ pub(crate) struct DiskTrack {
     pub track: Track,
     // Only used to select an existing stable metadata identity. Not exported.
     pub source: String,
+    pub removal: Option<Removal>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Removal {
+    pub position: usize,
+    pub batch_id: String,
+    pub removed_at_utc_ms: i64,
+    pub before_id: String,
+    pub after_id: String,
 }
 
 pub(crate) struct DiskIndex {
@@ -28,40 +38,60 @@ fn disk_track(r: &mut Reader<'_>, ids: &mut HashSet<String>) -> Read<DiskTrack> 
     {
         return Err(BAD_TRACK);
     }
-    Ok(DiskTrack { track, source })
+    Ok(DiskTrack {
+        track,
+        source,
+        removal: None,
+    })
 }
 
 fn removed_track(r: &mut Reader<'_>, ids: &mut HashSet<String>) -> Read<DiskTrack> {
     let mut row = None;
+    let mut removal = Removal {
+        position: 0,
+        batch_id: String::new(),
+        removed_at_utc_ms: 0,
+        before_id: String::new(),
+        after_id: String::new(),
+    };
     r.object(
         &["Entry", "Position", "BatchId", "RemovedAtUtc"],
         |r, key| {
             match key {
                 "Entry" => row = Some(disk_track(r, ids)?),
                 "Position" => {
-                    uint(r, 9_999)?;
+                    removal.position = uint(r, 9_999)? as usize;
                 }
                 "BatchId" => {
-                    if !valid_id(&string(r, 32)?) {
+                    removal.batch_id = string(r, 32)?;
+                    if !valid_id(&removal.batch_id) {
                         return Err(BAD_TRACK);
                     }
                 }
                 "RemovedAtUtc" => {
-                    if date(r)?.is_none_or(|n| n == MIN_DATE) {
+                    removal.removed_at_utc_ms = date(r)?.ok_or(BAD_TRACK)?;
+                    if removal.removed_at_utc_ms == MIN_DATE {
                         return Err(BAD_TRACK);
                     }
                 }
                 "BeforeId" | "AfterId" => {
                     // The legacy validator bounds these inert positioning hints
                     // but does not require a currently known/valid identity.
-                    optional(r, 32)?;
+                    let value = optional(r, 32)?;
+                    if key == "BeforeId" {
+                        removal.before_id = value;
+                    } else {
+                        removal.after_id = value;
+                    }
                 }
                 _ => r.skip(2)?,
             }
             Ok(())
         },
     )?;
-    row.ok_or(BAD_TRACK)
+    let mut row = row.ok_or(BAD_TRACK)?;
+    row.removal = Some(removal);
+    Ok(row)
 }
 
 fn reader(data: &[u8], limit: usize) -> Read<Reader<'_>> {

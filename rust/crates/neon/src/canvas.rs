@@ -11,6 +11,7 @@ mod game;
 mod home;
 mod hud_controls;
 mod import;
+mod legacy;
 mod lesson;
 mod manual;
 mod music;

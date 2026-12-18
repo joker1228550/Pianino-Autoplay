@@ -4,7 +4,7 @@ use super::mapping::{Digest, digest};
 
 type Result<T> = std::result::Result<T, ()>;
 
-pub(super) struct Native {
+pub(crate) struct Native {
     pub source: Digest,
     pub tracks: usize,
     pub collections: usize,
@@ -12,6 +12,15 @@ pub(super) struct Native {
     pub map: Digest,
     pub index: Digest,
     pub preferences: bool,
+    pub preservation: Option<Preservation>,
+}
+
+pub(crate) struct Preservation {
+    pub digest: Digest,
+    pub bytes: u64,
+    pub trash: usize,
+    pub queue: usize,
+    pub unavailable: usize,
 }
 
 fn lines(bytes: &[u8], limit: usize) -> Result<std::str::Lines<'_>> {
@@ -38,12 +47,13 @@ fn number<T: std::str::FromStr + ToString>(value: &str) -> Result<T> {
     Ok(n)
 }
 
-pub(super) fn native(bytes: &[u8]) -> Result<Native> {
-    let mut lines = lines(bytes, 4096)?;
+pub(crate) fn native(bytes: &[u8]) -> Result<Native> {
+    let mut lines = lines(bytes, 4096)?.peekable();
     let version = match lines.next() {
         Some("PIANINO-NATIVE-LIBRARY-2") => 2,
         Some("PIANINO-NATIVE-LIBRARY-3") => 3,
         Some("PIANINO-NATIVE-LIBRARY-4") => 4,
+        Some("PIANINO-NATIVE-LIBRARY-5") => 5,
         _ => return Err(()),
     };
     let source = hash(field(&mut lines, "source=")?)?;
@@ -79,7 +89,7 @@ pub(super) fn native(bytes: &[u8]) -> Result<Native> {
     if version >= 3 {
         hash(field(&mut lines, "settings.sha256=")?)?;
     }
-    if version >= 4 {
+    if version == 4 || version >= 5 && lines.peek().is_some_and(|s| s.starts_with("ui.sha256=")) {
         let (digest, bytes) = field(&mut lines, "ui.sha256=")?
             .split_once("; bytes=")
             .ok_or(())?;
@@ -89,6 +99,31 @@ pub(super) fn native(bytes: &[u8]) -> Result<Native> {
             return Err(());
         }
     }
+    let preservation = if version >= 5 {
+        let value = field(&mut lines, "preservation.sha256=")?;
+        let (digest, value) = value.split_once("; bytes=").ok_or(())?;
+        let (bytes, value) = value.split_once("; trash=").ok_or(())?;
+        let (trash, value) = value.split_once("; pending_queue=").ok_or(())?;
+        let (queue, unavailable) = value.split_once("; unavailable_queue=").ok_or(())?;
+        let value = Preservation {
+            digest: hash(digest)?,
+            bytes: number(bytes)?,
+            trash: number(trash)?,
+            queue: number(queue)?,
+            unavailable: number(unavailable)?,
+        };
+        if value.bytes == 0
+            || value.bytes > crate::legacy_restore::archive::LIMIT
+            || !(1..=10_000).contains(&value.trash)
+            || value.queue > 20_000
+            || value.unavailable > value.queue
+        {
+            return Err(());
+        }
+        Some(value)
+    } else {
+        None
+    };
     if lines.next().is_some() {
         return Err(());
     }
@@ -100,6 +135,7 @@ pub(super) fn native(bytes: &[u8]) -> Result<Native> {
         map,
         index,
         preferences: version >= 3,
+        preservation,
     })
 }
 

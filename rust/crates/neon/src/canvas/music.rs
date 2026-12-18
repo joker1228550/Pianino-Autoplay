@@ -103,6 +103,9 @@ impl Layout {
         ];
         if p.arranging && !p.busy() {
             buttons.retain(|btn| btn.2 != b && !matches!(btn.0, Insert | Append | Archive | Queue));
+            if let Some(button) = buttons.iter_mut().find(|b| b.0 == Review) {
+                *button = (Preserved, 572, 130, 153, "Сохранённое…");
+            }
             buttons.extend([
                 (Duplicates, 299, 32, 210, "Одинаковые партии"),
                 (Locate, 519, 32, 145, "Найти файл…"),
@@ -143,7 +146,7 @@ impl Layout {
         if let Some(b) = self.music_buttons(p).into_iter().find(|&(a, l, t, w, _)| {
             (l..l + w).contains(&x)
                 && (y - t).abs()
-                    <= if matches!(a, All | Reset | Details | Review | Arrange) {
+                    <= if matches!(a, All | Reset | Details | Review | Preserved | Arrange) {
                         12
                     } else {
                         18
@@ -302,6 +305,10 @@ impl Canvas<'_> {
         }
     }
     pub(super) fn music(&mut self, p: &Panel) {
+        if let Some(pane) = &p.legacy {
+            self.legacy(pane);
+            return;
+        }
         if let Some(e) = &p.art.editor {
             self.cover_editor(p, e);
             return;
@@ -424,12 +431,12 @@ impl Canvas<'_> {
         };
         self.label((36, h - 91, w - 72), tip, 14, 600, ink, 0);
         for (a, x, y, width, label) in self.layout.music_buttons(p) {
-            if matches!(a, All | Reset | Details | Review | Arrange) {
+            if matches!(a, All | Reset | Details | Review | Preserved | Arrange) {
                 let enabled = match a {
                     All => !p.view.rows.is_empty(),
                     Details => !p.view.marked.is_empty(),
                     Review => !p.lib.songs().is_empty(),
-                    Arrange => true,
+                    Arrange | Preserved => true,
                     _ => {
                         p.view.set.is_some()
                             || p.view.favorites

@@ -15,6 +15,8 @@ use std::{
 #[allow(dead_code)]
 #[path = "library/migration.rs"]
 pub(crate) mod migration;
+#[path = "library/restore.rs"]
+pub(crate) mod restore;
 
 #[cfg(test)]
 #[path = "library/tests.rs"]

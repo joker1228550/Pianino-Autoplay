@@ -3,6 +3,9 @@
 #[path = "../bundle.rs"]
 #[allow(dead_code)]
 mod bundle;
+#[path = "../catalog_destination.rs"]
+#[allow(dead_code)]
+mod catalog_destination;
 #[path = "../catalog_project.rs"]
 #[allow(dead_code)]
 mod catalog_project;
@@ -13,6 +16,9 @@ mod diagnostics;
 #[path = "../keys.rs"]
 #[allow(dead_code)]
 mod keys;
+#[path = "../legacy_restore.rs"]
+#[allow(dead_code)]
+mod legacy_restore;
 #[path = "../library.rs"]
 #[allow(dead_code)]
 mod library;

@@ -365,6 +365,7 @@ impl Art {
 
 pub(crate) fn list(p: &Panel) -> bool {
     p.resume.is_none()
+        && p.legacy.is_none()
         && p.audit.is_none()
         && p.transfer.is_none()
         && p.picker.is_none()

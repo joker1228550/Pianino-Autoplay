@@ -18,6 +18,7 @@ use std::{
 mod audit;
 pub(crate) mod codec;
 pub(crate) mod covers;
+pub(crate) mod legacy;
 mod resume;
 pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
@@ -41,6 +42,7 @@ pub enum Action {
     Locate,
     SaveStudio,
     Session,
+    Preserved,
     Arrange,
     Up,
     Down,
@@ -103,6 +105,7 @@ pub struct Card {
 pub struct Panel {
     pub art: covers::Art,
     pub resume: Option<Pane>,
+    pub legacy: Option<legacy::Pane>,
     writer: Option<storage::Writer>,
     saves: usize,
     pub audit: Option<Audit>,
@@ -209,6 +212,9 @@ impl Panel {
     }
 }
 pub(super) fn metric(app: &App, k: usize) -> isize {
+    if (600..=639).contains(&k) {
+        return legacy::metric(app.music.as_ref(), k);
+    }
     let Some(p) = &app.music else {
         return if k == 190 { 0 } else { -1 };
     };
@@ -329,6 +335,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     let mut p = Panel {
         art: covers::Art::default(),
         resume: None,
+        legacy: None,
         writer: None,
         saves: 0,
         audit: None,
@@ -484,6 +491,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         stop_timer(hwnd);
         return;
     };
+    if p.legacy.is_some() {
+        legacy::tick(hwnd, app);
+        return;
+    }
     if p.writer.is_some() {
         storage::finish(hwnd, app);
         return;
@@ -639,6 +650,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     }
     let selected = p.view.selected(&p.lib);
     match a {
+        Preserved => legacy::show(hwnd, p)?,
         Back if p.busy() => {
             stop_timer(hwnd);
             let task = p.scan.take().unwrap();
@@ -926,7 +938,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 All,
                 Reset,
                 Details,
-                Review,
+                Preserved,
                 Arrange,
                 Row(p.view.current),
                 Session,
@@ -1018,6 +1030,9 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if app.music.as_ref().is_some_and(|p| p.legacy.is_some()) {
+        return legacy::route(hwnd, app, l, msg, wp, lp);
+    }
     if let Some(p) = app.music.as_mut()
         && p.art.editor.is_some()
     {

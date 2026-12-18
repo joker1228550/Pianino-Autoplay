@@ -3,11 +3,11 @@
 //! reuse a deleted last set ID, so changed legacy indices need an explicit new
 //! native assignment. This never rejects the library itself or undoes edits.
 #[path = "catalog_destination/files.rs"]
-mod files;
+pub(crate) mod files;
 #[path = "catalog_destination/manifest.rs"]
 mod manifest;
 #[path = "catalog_destination/mapping.rs"]
-mod mapping;
+pub(crate) mod mapping;
 #[cfg(test)]
 #[path = "catalog_destination/tests.rs"]
 mod tests;
@@ -94,6 +94,87 @@ fn initial_manifest(root: &Path, files: &mut ReadSet) -> Result<Vec<u8>, String>
             .map_err(|_| BAD_PROVENANCE)?
             .ok_or_else(|| NO_MAP.into())
     }
+}
+
+/// The mutable copy keeps the original seal outside its live profile. A
+/// neighbouring native.manifest permits inspection, never restoration writes.
+pub(crate) struct Preserved {
+    pub archive: crate::legacy_restore::archive::Contents,
+    pub archive_digest: [u8; 32],
+    pub mapping: Mapping,
+    pub writable: bool,
+}
+
+pub(crate) fn preserved(music: &Path, files: &mut ReadSet) -> Result<Preserved, String> {
+    preserved_inner(music, files).map_err(|reason| {
+        if reason == NO_MAP {
+            "Сохранённый архив не найден.".into()
+        } else if reason == "В этой копии нет сохранённой прежней корзины."
+        {
+            reason
+        } else {
+            "Подтверждение переноса повреждено или недоступно. Обновите просмотр прежней корзины."
+                .into()
+        }
+    })
+}
+
+fn preserved_inner(music: &Path, files: &mut ReadSet) -> Result<Preserved, String> {
+    use crate::legacy_restore::archive;
+    if !named(music, "Music") {
+        return Err(NO_MAP.into());
+    }
+    let root = music.parent().ok_or(NO_MAP)?;
+    files.directory(music).map_err(|_| BAD_PROVENANCE)?;
+    files.directory(root).map_err(|_| BAD_PROVENANCE)?;
+    let bytes = initial_manifest(root, files)?;
+    let seal = manifest::native(&bytes).map_err(|_| BAD_PROVENANCE)?;
+    let retained = seal
+        .preservation
+        .ok_or("В этой копии нет сохранённой прежней корзины.")?;
+    let map_bytes = files
+        .read(&root.join(mapping::NAME), mapping::LIMIT)
+        .map_err(|_| BAD_PROVENANCE)?;
+    if sha256(&map_bytes) != seal.map {
+        return Err(BAD_PROVENANCE.into());
+    }
+    let mapping = Mapping::parse(&map_bytes).map_err(|_| BAD_PROVENANCE)?;
+    if mapping.source != seal.source
+        || mapping.songs.len() != seal.tracks
+        || mapping.groups.len() != seal.collections
+        || mapping.deferred.len() != seal.deferred
+    {
+        return Err(BAD_PROVENANCE.into());
+    }
+    let archive = files
+        .read(&root.join(archive::NAME), archive::LIMIT)
+        .map_err(|_| BAD_PROVENANCE)?;
+    if archive.len() as u64 != retained.bytes || sha256(&archive) != retained.digest {
+        return Err(BAD_PROVENANCE.into());
+    }
+    let archive = archive::Contents::read(&archive).map_err(|_| BAD_PROVENANCE)?;
+    let summary = &archive.summary;
+    if summary.active != seal.tracks
+        || summary.trash != retained.trash
+        || summary.queue != retained.queue
+        || summary.unavailable != retained.unavailable
+    {
+        return Err(BAD_PROVENANCE.into());
+    }
+    let active = mapping
+        .songs
+        .iter()
+        .map(|song| (song.legacy.clone(), song.digest))
+        .collect();
+    archive.verify_active(&active).map_err(|_| BAD_PROVENANCE)?;
+    files.verify().map_err(|_| CHANGED)?;
+    Ok(Preserved {
+        archive,
+        archive_digest: retained.digest,
+        mapping,
+        writable: named(root, "NeonPreview")
+            && root.parent().is_some_and(|p| named(p, "PianinoStudio")),
+    })
 }
 
 fn legacy(id: &str, music: &Path, files: &mut ReadSet) -> Result<(Id, manifest::Native), String> {

@@ -13,6 +13,8 @@ on:
       - "rust/baseline/tools/document_loading_receipt.py"
       - "rust/baseline/tools/data_window.ps1"
       - "rust/baseline/tools/data_receipt.py"
+      - "rust/baseline/tools/legacy_recovery_*.py"
+      - "rust/baseline/tools/legacy_recovery_window.ps1"
       - "rust/baseline/tools/p09_window.ps1"
       - "rust/baseline/tools/p09_receipt.py"
       - "rust/baseline/tools/catalog_window.ps1"
@@ -238,6 +240,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/loading-*.autoplay
             ${{ runner.temp }}/reference3187/proof/window/loading-*.pns
             ${{ runner.temp }}/reference3187/proof/window/loading-*.pnlib
+            ${{ runner.temp }}/reference3187/proof/window/legacy-recovery-*
             ${{ runner.temp }}/reference3187/proof/window/catalog-*.html
             ${{ runner.temp }}/reference3187/proof/window/browser-*.html
             ${{ runner.temp }}/reference3187/proof/window/browser-*.sequence

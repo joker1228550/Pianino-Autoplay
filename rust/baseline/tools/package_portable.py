@@ -23,6 +23,7 @@ from catalog_virtual_download_receipt import verify_native_receipt as verify_vir
 from data_receipt import verify_native_receipt as verify_data_receipt
 from browser_receipt import verify_native_receipt as verify_browser_receipt
 from document_loading_receipt import verify_native_receipt as verify_loading_receipt
+from legacy_recovery_receipt import verify_native_receipt as verify_legacy_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
@@ -67,6 +68,11 @@ Online Sequencer и Virtual Piano доступны в общей панели о
 и автоматических обложек требует расчёта и отдельного подтверждения.
 Занятые или изменившиеся файлы остаются на месте; повтор требует нового расчёта.
 Показан логический объём файлов, а не прирост свободного места на диске.
+В перенесённой рабочей копии откройте «Моя музыка → Действия… → Сохранённое…».
+Отметьте записи прежней корзины и отдельно подтвердите восстановление.
+Сохранённая очередь показывается в соседней вкладке и заменяет текущую
+только после подтверждения. Режим «Доступные: да» явно пропускает недоступные
+ссылки. Перенос не запускает воспроизведение; прежний архив сохраняется.
 P09: выберите MIDI в «Моя музыка», откройте Majestic и «Акапелла».
 Включите привязку, выберите дорожку и отдельный виртуальный аудиовыход,
 проверьте голосовую клавишу и настройки игры вручную, сохраните профиль.
@@ -166,6 +172,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     data = verify_data_receipt(proof, receipt.parent)
     browser = verify_browser_receipt(proof, receipt.parent)
     document_loading = verify_loading_receipt(proof, receipt.parent)
+    legacy_recovery = verify_legacy_receipt(proof, receipt.parent)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
         raise ValueError("tested executable directory contains a different WebView2 loader")
@@ -174,6 +181,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     worker = worker_path.read_bytes()
     if digest(worker) != data["companion_sha256"]:
         raise ValueError("maintenance companion differs from the exact T22 window proof")
+    if digest(worker) != legacy_recovery["companion_sha256"]:
+        raise ValueError("maintenance companion differs from the legacy restoration window proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -194,6 +203,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "webview2_loader_sha256": LOADER_SHA256,
             "local_loading": proof["drops"]["loading"],
             "document_loading": document_loading,
+            "legacy_recovery": legacy_recovery,
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,

@@ -148,7 +148,7 @@ fn read(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
 }
 
 #[derive(Default)]
-pub(super) struct ReadSet {
+pub(crate) struct ReadSet {
     directories: Vec<Directory>,
     files: Vec<(PathBuf, u64, Option<[u8; 32]>)>,
 }

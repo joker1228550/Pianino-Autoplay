@@ -1177,6 +1177,8 @@ try {
     Test-NotificationsIsolated
     . "$PSScriptRoot/data_window.ps1"
     Test-DataIsolated
+    . "$PSScriptRoot/legacy_recovery_window.ps1"
+    Test-LegacyRecoveryIsolated
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
     Test-PianinoLoadingStartup

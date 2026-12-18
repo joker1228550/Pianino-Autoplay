@@ -76,6 +76,12 @@ impl Deck {
             Ok((s, q)) => (Ok(s), q),
             Err(e) => (Err(e), Queue::default()),
         };
+        Self::with_store(queue, store)
+    }
+    pub(super) fn from_saved(queue: Queue, store: Store) -> Self {
+        Self::with_store(queue, Ok(store))
+    }
+    fn with_store(queue: Queue, store: Result<Store, String>) -> Self {
         Self {
             store,
             queue,

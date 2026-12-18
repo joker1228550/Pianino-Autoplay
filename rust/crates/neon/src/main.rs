@@ -52,6 +52,9 @@ use pianino_neon::keys;
 mod layer;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod legacy_restore;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod library;
 #[cfg(windows)]
 use pianino_neon::manual;

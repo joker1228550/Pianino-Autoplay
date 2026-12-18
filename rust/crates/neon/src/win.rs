@@ -1051,7 +1051,8 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         && ((190..=200).contains(&wp)
             || (230..=237).contains(&wp)
             || (240..=285).contains(&wp)
-            || (287..=314).contains(&wp))
+            || (287..=314).contains(&wp)
+            || (600..=639).contains(&wp))
     {
         return Some(music::metric(app, wp));
     }
@@ -1789,6 +1790,7 @@ pub fn launch() -> Result<(), String> {
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
                 data::drain_on_shutdown(&mut app);
+                music::legacy::drain_on_shutdown(&mut app);
                 if let Some(t) = &mut app.practice {
                     t.close_history();
                 }

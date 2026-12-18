@@ -1,10 +1,9 @@
 //! Immutable legacy ID provenance. The shared grammar is also read by the
 //! runtime destination adapter; these CLI checks still validate the full sealed
 //! snapshot, sidecars, ordered membership and source hash before activation.
-#[path = "../../catalog_destination/mapping.rs"]
-mod mapping;
 #[cfg(test)]
 use super::hex;
+use crate::catalog_destination::mapping;
 use crate::{
     library::{Id, Library},
     profile_manifest::Manifest,
