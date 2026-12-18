@@ -7831,7 +7831,7 @@ Version: 3.2
                 throw 'Session close did not preserve a second distinct version'
             }
         }else{
-            $window.ClickSync(232,32)
+            $window.ClickSync(319,32)
             Test-PianinoSessionChoice $stage 2 $sessionCue
             if($stage -eq 'Draft'){
                 Save-PianinoFrame resume-choices Ready 880 520

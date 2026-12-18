@@ -135,7 +135,7 @@ function Test-PianinoMigratedStartup {
                 Wait-PianinoText 'Migrated open selected ID' 263 $firstId
                 $window.ClickSync(755,472)
             } else {
-                $window.ClickSync(232,32)
+                $window.ClickSync(319,32)
                 Wait-PianinoText 'Migrated explicit session dialog' 281 1
                 Wait-PianinoText 'Migrated new session only' 282 $firstId
                 Wait-PianinoText 'Migrated session zero cue' 283 0
@@ -219,7 +219,7 @@ function Test-PianinoMigratedStartup {
         Wait-PianinoText 'Applied recovery history closed' 180 0
         $window.ClickSync(165,347)
         Wait-PianinoText 'Applied recovery real library' 190 1
-        $window.ClickSync(232,32)
+        $window.ClickSync(319,32)
         Wait-PianinoText 'Applied recovery explicit choice' 281 1
         Wait-PianinoText 'Applied recovery mapped ID' 282 $firstId
         Wait-PianinoText 'Applied recovery mapped frame' 283 ([int]$disk.proposed_frame)
