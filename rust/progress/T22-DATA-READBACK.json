@@ -1,0 +1,794 @@
+{
+  "schema": "pianino.t22-data-and-playlist.readback.v1",
+  "date": "2026-12-18",
+  "source": {
+    "commit": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+    "tree": "59a8a239d22c1429d0cc7909b4f17049c43dc07a",
+    "implementation_commit": "8cda0a7976e5d1103e44fe64fefa3ce4bf551910",
+    "integration_base": "22e2d157a7ac67ef966b84dc3442ba064a6bcea6"
+  },
+  "scope": "Native storage overview and confirmed cache cleanup; preservation and explicit reverse export of legacy playlist and trash",
+  "rust_ci": {
+    "run": {
+      "id": 50331869734,
+      "head_sha": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50331869734",
+      "event": "push",
+      "head_branch": "implementation/neon-studio-20261207"
+    },
+    "source_identity_verified": true,
+    "log_hash_basis": "SHA-256 of UTF-8 encoding of full decoded log text returned by GitHub connector, including BOM when returned; not a hash of the original zipped Actions logs.",
+    "jobs": [
+      {
+        "job_id": 155261354523,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50331869734/job/155261354523",
+        "log_sha256_utf8_decoded_tool_text": "35e36a64eba104fe09b9cd20dacdb5da3c2bdb38a4abd8c43139fe4a389d795c",
+        "workspace": {},
+        "rustfmt_patch_empty": true
+      },
+      {
+        "job_id": 155261354841,
+        "name": "rust (windows-2022)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50331869734/job/155261354841",
+        "log_sha256_utf8_decoded_tool_text": "eb4ad5db854135b651296dc6dbf45fe642c747d0ff9da91462685a9db2a1171e",
+        "workspace": {
+          "debug": {
+            "passed": 1638,
+            "failed": 0,
+            "ignored": 31,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 47,
+            "targeted": {
+              "preservation": {
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 9,
+                "note": "Unix-only symlink-rejection test accounts for the platform difference."
+              },
+              "maintenance": {
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 11
+              },
+              "shortcuts": {
+                "passed": 44,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 22,
+                "note": "22 unique cases compiled into Neon main and profile utility; 44 logged passes per build profile when all pass.",
+                "compatibility_cases": [
+                  "shortcuts::tests::data_assignment_preserves_v1_to_v7_and_clears_back_from_v8",
+                  "shortcuts::tests::data_command_is_optional_scoped_and_respects_existing_bindings",
+                  "shortcuts::tests::data_search_reveals_its_group_without_assigning_or_starting_cleanup",
+                  "shortcuts::tests::legacy_profile_keeps_hash_and_never_enables_text_implicitly"
+                ]
+              },
+              "data_native_process": {
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 7,
+                "substantive_assertion_count": 3,
+                "fixture_entry_points": 4,
+                "note": "Four fixture entry points return early in the ordinary runner; two lifecycle regressions invoke gated subprocess fixtures, and the third assertion tests argv quoting.",
+                "assertions": [
+                  {
+                    "name": "win::data::process::tests::argv_quotes_empty_unicode_quotes_and_trailing_backslashes",
+                    "result": "ok"
+                  },
+                  {
+                    "name": "win::data::process::tests::companion_exit_closes_job_before_joining_output_readers",
+                    "result": "ok"
+                  },
+                  {
+                    "name": "win::data::process::tests::hard_parent_exit_ends_child_before_timeout",
+                    "result": "ok"
+                  }
+                ]
+              },
+              "data_cancelled_writer": {
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 1,
+                "assertions": [
+                  {
+                    "name": "win::data::worker::tests::cancelled_writer_is_not_spawned_or_reported_as_a_failed_cleanup",
+                    "result": "ok"
+                  }
+                ]
+              },
+              "data_ui": {
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 5
+              }
+            },
+            "neon_suites": [
+              {
+                "suite": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_neon-25234859673e7391.exe)",
+                "passed": 326,
+                "failed": 0,
+                "ignored": 3,
+                "elapsed_seconds": 10.39
+              },
+              {
+                "suite": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-239ca33b2a749760.exe)",
+                "passed": 499,
+                "failed": 0,
+                "ignored": 5,
+                "elapsed_seconds": 14.82
+              },
+              {
+                "suite": "Running unittests src\\bin\\pianino-profile.rs (target\\debug\\deps\\pianino_profile-6fe4e8b095687085.exe)",
+                "passed": 325,
+                "failed": 0,
+                "ignored": 5,
+                "elapsed_seconds": 42.84
+              }
+            ]
+          },
+          "release": {
+            "passed": 1638,
+            "failed": 0,
+            "ignored": 31,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 47,
+            "targeted": {
+              "preservation": {
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 9,
+                "note": "Unix-only symlink-rejection test accounts for the platform difference."
+              },
+              "maintenance": {
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 11
+              },
+              "shortcuts": {
+                "passed": 44,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 22,
+                "note": "22 unique cases compiled into Neon main and profile utility; 44 logged passes per build profile when all pass.",
+                "compatibility_cases": [
+                  "shortcuts::tests::data_assignment_preserves_v1_to_v7_and_clears_back_from_v8",
+                  "shortcuts::tests::data_command_is_optional_scoped_and_respects_existing_bindings",
+                  "shortcuts::tests::data_search_reveals_its_group_without_assigning_or_starting_cleanup",
+                  "shortcuts::tests::legacy_profile_keeps_hash_and_never_enables_text_implicitly"
+                ]
+              },
+              "data_native_process": {
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 7,
+                "substantive_assertion_count": 3,
+                "fixture_entry_points": 4,
+                "note": "Four fixture entry points return early in the ordinary runner; two lifecycle regressions invoke gated subprocess fixtures, and the third assertion tests argv quoting.",
+                "assertions": [
+                  {
+                    "name": "win::data::process::tests::argv_quotes_empty_unicode_quotes_and_trailing_backslashes",
+                    "result": "ok"
+                  },
+                  {
+                    "name": "win::data::process::tests::companion_exit_closes_job_before_joining_output_readers",
+                    "result": "ok"
+                  },
+                  {
+                    "name": "win::data::process::tests::hard_parent_exit_ends_child_before_timeout",
+                    "result": "ok"
+                  }
+                ]
+              },
+              "data_cancelled_writer": {
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 1,
+                "assertions": [
+                  {
+                    "name": "win::data::worker::tests::cancelled_writer_is_not_spawned_or_reported_as_a_failed_cleanup",
+                    "result": "ok"
+                  }
+                ]
+              },
+              "data_ui": {
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 5
+              }
+            },
+            "neon_suites": [
+              {
+                "suite": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_neon-f1bf2fcf69014003.exe)",
+                "passed": 326,
+                "failed": 0,
+                "ignored": 3,
+                "elapsed_seconds": 9.68
+              },
+              {
+                "suite": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-6fdde7c769f45426.exe)",
+                "passed": 499,
+                "failed": 0,
+                "ignored": 5,
+                "elapsed_seconds": 11.37
+              },
+              {
+                "suite": "Running unittests src\\bin\\pianino-profile.rs (target\\release\\deps\\pianino_profile-63fbdfbd57ee6f6a.exe)",
+                "passed": 325,
+                "failed": 0,
+                "ignored": 5,
+                "elapsed_seconds": 41.55
+              }
+            ]
+          }
+        }
+      },
+      {
+        "job_id": 155261355016,
+        "name": "rust (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50331869734/job/155261355016",
+        "log_sha256_utf8_decoded_tool_text": "ab45caeca7d57f655942a9c6795c97be63e29cdbe25508af78f8f045990d616c",
+        "workspace": {
+          "debug": {
+            "passed": 1461,
+            "failed": 0,
+            "ignored": 27,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 47,
+            "targeted": {
+              "preservation": {
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 10,
+                "note": "Unix-only symlink-rejection test accounts for the platform difference."
+              },
+              "maintenance": {
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 11
+              },
+              "shortcuts": {
+                "passed": 44,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 22,
+                "note": "22 unique cases compiled into Neon main and profile utility; 44 logged passes per build profile when all pass.",
+                "compatibility_cases": [
+                  "shortcuts::tests::data_assignment_preserves_v1_to_v7_and_clears_back_from_v8",
+                  "shortcuts::tests::data_command_is_optional_scoped_and_respects_existing_bindings",
+                  "shortcuts::tests::data_search_reveals_its_group_without_assigning_or_starting_cleanup",
+                  "shortcuts::tests::legacy_profile_keeps_hash_and_never_enables_text_implicitly"
+                ]
+              },
+              "data_native_process": {
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 0
+              },
+              "data_cancelled_writer": {
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 0
+              },
+              "data_ui": {
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 0
+              }
+            },
+            "neon_suites": [
+              {
+                "suite": "Running unittests src/lib.rs (target/debug/deps/pianino_neon-e0ae3d3df468f479)",
+                "passed": 290,
+                "failed": 0,
+                "ignored": 2,
+                "elapsed_seconds": 0.93
+              },
+              {
+                "suite": "Running unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+                "passed": 372,
+                "failed": 0,
+                "ignored": 2,
+                "elapsed_seconds": 6.3
+              },
+              {
+                "suite": "Running unittests src/bin/pianino-profile.rs (target/debug/deps/pianino_profile-ced71bd66901c529)",
+                "passed": 324,
+                "failed": 0,
+                "ignored": 5,
+                "elapsed_seconds": 4.67
+              }
+            ]
+          },
+          "release": {
+            "passed": 1461,
+            "failed": 0,
+            "ignored": 27,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 47,
+            "targeted": {
+              "preservation": {
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 10,
+                "note": "Unix-only symlink-rejection test accounts for the platform difference."
+              },
+              "maintenance": {
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 11
+              },
+              "shortcuts": {
+                "passed": 44,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 22,
+                "note": "22 unique cases compiled into Neon main and profile utility; 44 logged passes per build profile when all pass.",
+                "compatibility_cases": [
+                  "shortcuts::tests::data_assignment_preserves_v1_to_v7_and_clears_back_from_v8",
+                  "shortcuts::tests::data_command_is_optional_scoped_and_respects_existing_bindings",
+                  "shortcuts::tests::data_search_reveals_its_group_without_assigning_or_starting_cleanup",
+                  "shortcuts::tests::legacy_profile_keeps_hash_and_never_enables_text_implicitly"
+                ]
+              },
+              "data_native_process": {
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 0
+              },
+              "data_cancelled_writer": {
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 0
+              },
+              "data_ui": {
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "unique_test_names": 0
+              }
+            },
+            "neon_suites": [
+              {
+                "suite": "Running unittests src/lib.rs (target/release/deps/pianino_neon-a734982ecb61a977)",
+                "passed": 290,
+                "failed": 0,
+                "ignored": 2,
+                "elapsed_seconds": 0.13
+              },
+              {
+                "suite": "Running unittests src/main.rs (target/release/deps/pianino_neon-dec2f66b1b5b5658)",
+                "passed": 372,
+                "failed": 0,
+                "ignored": 2,
+                "elapsed_seconds": 1.85
+              },
+              {
+                "suite": "Running unittests src/bin/pianino-profile.rs (target/release/deps/pianino_profile-02e0bb6436c3a218)",
+                "passed": 324,
+                "failed": 0,
+                "ignored": 5,
+                "elapsed_seconds": 1.09
+              }
+            ]
+          }
+        }
+      },
+      {
+        "job_id": 155268427330,
+        "name": "numeric-review",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50331869734/job/155268427330",
+        "log_sha256_utf8_decoded_tool_text": "f20cc129cb2be56dd4836f6290546cb9bfb8c29af5a3ba4284ceba1dbd4f5661",
+        "workspace": {},
+        "review_commit_identity_verified": true,
+        "interpretation": "Review scripts succeeded and native historical controls remain exact. Existing cross-OS arithmetic differences are reported; neither neural inference nor release acceptance nor candidate promotion is claimed.",
+        "review_records": {
+          "M1_NUMERIC_REVIEW": {
+            "schema": "pianino-dettato-numeric-review-v2",
+            "commit": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+            "inputs_exact": true,
+            "root_cause_proven": false,
+            "historical_gate_changed": false,
+            "production_dispatch_changed": false,
+            "promoted": false,
+            "release_accepted": false,
+            "same_components": 21,
+            "differing_components": 21
+          },
+          "M1_FRONTEND_MATH_REVIEW": {
+            "schema": "pianino-dettato-frontend-math-review-v1",
+            "commit": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+            "production_dispatch_changed": false,
+            "promoted": false,
+            "release_accepted": false,
+            "inference": false,
+            "candidate_cross_os_exact": [
+              "all_portable"
+            ]
+          },
+          "M1_TUNING_REVIEW": {
+            "schema": "pianino-dettato-tuning-review-v1",
+            "commit": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+            "production_math_changed": false,
+            "promoted": false,
+            "release_accepted": false,
+            "inference": false,
+            "historical_midi_verified": false,
+            "portable_all_exact": true,
+            "native_historical_controls_exact": true,
+            "prior_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe"
+          },
+          "M1_ARITHMETIC_REVIEW": {
+            "schema": "pianino-dettato-arithmetic-review-v1",
+            "commit": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+            "production_math_changed": false,
+            "promoted": false,
+            "release_accepted": false,
+            "inference": false,
+            "historical_midi_verified": false
+          }
+        }
+      }
+    ]
+  },
+  "native_windows": {
+    "run_id": 50331869668,
+    "job_id": 155261361635,
+    "attempt": 1,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50331869668",
+    "conclusion": "success",
+    "job_log_sha256_utf8": "0e3d5b67c284071374daa0c00468a5a5100dc949a84c730e4c43d7d2bb1a80dc",
+    "data": {
+      "native_ui_verified": true,
+      "native_checks": 107,
+      "rendered_windows": 7,
+      "cache_plan_confirm_verified": true,
+      "stale_plan_refusal_verified": true,
+      "protected_files_preserved": true,
+      "synthetic_cache_files_removed": 3,
+      "partial_apply_verified": true,
+      "locked_candidate_preserved": true,
+      "fresh_retry_verified": true,
+      "synthetic_removal_events": 6,
+      "synthetic_logical_bytes_removed": 746,
+      "companion_sha256": "7708a9e972b97e3756033bb4f8521227b0c6eb3e09274658f55c7ea98e199bf8",
+      "physical_input_verified": false,
+      "physical_disk_reclaim_verified": false
+    },
+    "inventories": [
+      {
+        "file": "data-fixture-before.json",
+        "sha256": "bfdf090ddd559366587fc38ef3405380610efe8c9cbead7c1c2e303582f7bb78"
+      },
+      {
+        "file": "data-fixture-stale.json",
+        "sha256": "40176bd86b36807d7716fa3f08ed80508bfb2e2ce672edf87bdf4fa88bad8bff"
+      },
+      {
+        "file": "data-fixture-after.json",
+        "sha256": "871dfdca5d71e04d7002449d484955d32655e787a0afee5df3e145163ca377fe"
+      },
+      {
+        "file": "data-fixture-partial.json",
+        "sha256": "a5d925278c1985e524b51121aab515f05da15bc0e25e680e47e8ac5aa696698d"
+      },
+      {
+        "file": "data-fixture-retried.json",
+        "sha256": "73967568ad3f767499de469bc554736bfe674ab70ba28de01b7c4edefd914546"
+      }
+    ],
+    "main_client_frames": 295,
+    "hud_frames": 13,
+    "clean_exits": 153,
+    "all_png_format_and_crc_verified": 355,
+    "png_receipt_hashes_verified": 354,
+    "window_receipt_sha256": "fffda5ecc9aaf256e4c0b5576d2196a621ce54a33b158920006226e4a179a536",
+    "source_manifest_sha256": "d9db4a38094ed9f5794ff823eae6c43529a9c0ee99d938f0cba741502d1cf199",
+    "frozen_source_files": 80,
+    "regression_gates": {
+      "catalog": {
+        "native_ui_verified": true,
+        "native_checks": 103,
+        "rendered_windows": 8,
+        "fixture_search_verified": true,
+        "query_history_restart_verified": true,
+        "legacy_queue_copy_verified": true,
+        "queue_cancel_retry_clear_verified": true,
+        "queue_stale_corrupt_refusal_verified": true,
+        "live_network_verified": false,
+        "download_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_material": {
+        "native_ui_verified": true,
+        "native_checks": 119,
+        "rendered_windows": 7,
+        "exact_identity_observations": 10,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "dirty_open_refusal_verified": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_virtual": {
+        "native_ui_verified": true,
+        "native_checks": 101,
+        "rendered_windows": 6,
+        "exact_identity_observations": 9,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "challenge_refusal_verified": true,
+        "exact_html_recovery_verified": true,
+        "estimated_notation_timing": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "browser_session_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_download": {
+        "native_ui_verified": true,
+        "native_checks": 184,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_virtual_download": {
+        "native_ui_verified": true,
+        "native_checks": 218,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "provider_isolation_verified": true,
+        "os_store_unchanged_verified": true,
+        "receipt_retry_without_html_verified": true,
+        "timing_is_estimated": true,
+        "browser_session_verified": false,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "notifications": {
+        "native_ui_verified": true,
+        "native_checks": 72,
+        "rendered_windows": 6,
+        "profile_save_restart_verified": true,
+        "legacy_values_preserved": true,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "p09": {
+        "native_ui_verified": true,
+        "native_checks": 156,
+        "typed_report_export_verified": true,
+        "focused_shortcuts_verified": true,
+        "physical_audio_verified": false,
+        "physical_game_verified": false,
+        "t43_accepted": false
+      }
+    }
+  },
+  "artifact": {
+    "id": 17243391844,
+    "name": "windows-piano-proof-50331869668-1",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50331869668/artifacts/17243391844",
+    "bytes": 52542288,
+    "sha256": "b7aa0256285efa36045d07c2cdf4b4f64368ef01161147bb865dd066d7c47f47",
+    "files": 478
+  },
+  "portable": {
+    "portable_bytes": 26900239,
+    "portable_sha256": "5d5042701fe104184c46230dffcc6f1369b4258e34d16e5a31fcbe3481b48253",
+    "portable_members": 7,
+    "verified_manifest_members": 6,
+    "complete_offline_package_gate": true,
+    "exact_member_repack_match": true,
+    "exe_sha256": "5c6ef8c65b17656e53ae104ea5e6f32739d5d2161803a4492a8f5da32a2ac2c6",
+    "worker_sha256": "7708a9e972b97e3756033bb4f8521227b0c6eb3e09274658f55c7ea98e199bf8",
+    "build_sha256": "086e3e5e23e8cb6726bcce420cad0fa62443c75c64ceb568bf882673ec22e8eb"
+  },
+  "visual_review": {
+    "source_commit": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+    "source_tree": "59a8a239d22c1429d0cc7909b4f17049c43dc07a",
+    "workflow_run": 50331869668,
+    "artifact_id": 17243391844,
+    "reviewer": "root",
+    "method": "Direct view_image inspection of all seven unmodified native PNG files after exact-source artifact readback",
+    "frames": [
+      {
+        "file": "window/data-initial-compact.png",
+        "sha256": "a2b212ae4314bb6c1fc0c080af06f9e781b0b9373080d96a6e72cad1d10624d5",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/data-native-compact.png",
+        "sha256": "fc1cfbe711d5c1f8b170fa14e41ad0fa5559f27bc37488795134a8991b906127",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/data-review-compact.png",
+        "sha256": "13d78c674933d611dd3ddc8085f5173fd9eaa680aef7b472f79e4fd8296f3912",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/data-confirm-compact.png",
+        "sha256": "b14bd4b473122b12421d76224f512103e68641faf6008ac9280c003c7c4b3177",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/data-stale-refused.png",
+        "sha256": "09e628a93115a772c05201c0d1ff7dd94571c4189b6cb33ec42a668016cb6e38",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/data-result-wide.png",
+        "sha256": "baf38be5ab62acab9494e9dd915ff7bc5189d3ffb680d095570d5774df54959c",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/data-partial-compact.png",
+        "sha256": "e2ac21eccd6b5e0daf0291cc4935300e33c6f11f71c8e774b5512dea2b59ad64",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      }
+    ],
+    "result": "pass",
+    "observations": [
+      "Initial scope, read-only native profile, plan review, separate confirmation, stale-plan refusal, completed plan and actual partial cleanup were reviewed.",
+      "At captured 880×520 and 1280×720 sizes at 96 DPI, action buttons, category rows and result/error text are readable; no overlapping controls or clipped action buttons observed.",
+      "When all three planned files are removed, the panel reads «Очистка по плану завершена» and still displays three preflight exclusions.",
+      "Actual partial cleanup still reads «Очистка выполнена частично», with two removed pages and one changed or busy candidate.",
+      "Stale-plan refusal preserves its substantive reason without the internal «Стенд переключения» prefix; the full recovery instruction remains visible."
+    ],
+    "physical_dpi_acceptance": false,
+    "full_visual_acceptance": false
+  },
+  "corrected_findings": [
+    {
+      "source": "8cda0a7976e5d1103e44fe64fefa3ce4bf551910",
+      "run": 50328561867,
+      "finding": "Native wrapping assertion compared normalized text with an unnormalized double space",
+      "fixed_in": "a24ca719bbe36b2ace8d0c6a070bb259218081d3",
+      "content_and_line_limit_preserved": true
+    },
+    {
+      "source": "8cda0a7976e5d1103e44fe64fefa3ce4bf551910",
+      "run": 50328561896,
+      "finding": "Visual QA: preflight exclusions incorrectly classified a fully applied plan as partial; internal CLI prefix leaked into user-facing refusal",
+      "fixed_in": "c8ffa7adf1536f3ad63845d07884328a09adcff6",
+      "deletion_scope_and_counters_unchanged": true
+    }
+  ],
+  "intermediate_checks": [
+    {
+      "commit": "a24ca719bbe36b2ace8d0c6a070bb259218081d3",
+      "rust_run": 50329428182,
+      "native_run": 50329428150,
+      "conclusions": "success",
+      "purpose": "Intermediate checks before visual wording fix; final acceptance uses current source"
+    }
+  ],
+  "boundaries": {
+    "t02_fully_accepted": false,
+    "t22_fully_accepted": false,
+    "release_accepted": false,
+    "physical_input_verified": false,
+    "physical_audio_verified": false,
+    "physical_disk_reclaim_verified": false,
+    "current_user_playlist_verified": false,
+    "current_playlist": {
+      "active": 65,
+      "trash": 90,
+      "combined": 155
+    },
+    "historical_128_is_compatibility_fixture_only": true,
+    "legacy_trash_restore_native_ui_implemented": false,
+    "preserved_playback_queue_activated": false,
+    "whole_legacy_profile_recovery_verified": false,
+    "browser_runtime_approved": false
+  }
+}
