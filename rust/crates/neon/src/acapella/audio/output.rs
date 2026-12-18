@@ -6,6 +6,7 @@ use super::{Timeline, VocalRead, render_vocal_at};
 use pianino_output::{DeviceClock, Engine, Sink, Source, StartGate, State, Status};
 use std::{
     cell::Cell,
+    panic::{AssertUnwindSafe, catch_unwind},
     rc::Rc,
     sync::{
         Arc,
@@ -77,6 +78,15 @@ fn both_results(primary: Result<(), String>, monitor: Result<(), String>) -> Res
         (Err(error), Ok(())) | (Ok(()), Err(error)) => Err(error),
         (Err(primary), Err(monitor)) => Err(format!("{primary}; {monitor}")),
     }
+}
+
+fn cleanup_result(
+    operation: impl FnOnce() -> Result<(), String>,
+    failure: &'static str,
+) -> Result<(), String> {
+    // Isolate the endpoints individually: unwinding from one must not
+    // skip the other's Stop/Reset. Never expose an arbitrary panic payload.
+    catch_unwind(AssertUnwindSafe(operation)).unwrap_or_else(|_| Err(failure.into()))
 }
 
 /// Both endpoints receive exactly the same bounded PCM blocks. Use the
@@ -238,9 +248,21 @@ impl<S: Sink> Sink for RoutedSink<S> {
         self.running = false;
         self.peak.set(0);
         self.clear_watches();
-        let vocal = self.vocal.pause();
-        let monitor = self.monitor.as_mut().map(Sink::pause).transpose();
-        both_results(vocal, monitor.map(|_| ()))
+        let vocal = cleanup_result(
+            || self.vocal.pause(),
+            "Авария при приостановке аудиовыхода.",
+        );
+        let monitor = cleanup_result(
+            || {
+                self.monitor
+                    .as_mut()
+                    .map(Sink::pause)
+                    .transpose()
+                    .map(|_| ())
+            },
+            "Авария при приостановке аудиовыхода.",
+        );
+        both_results(vocal, monitor)
     }
 
     fn reset(&mut self) -> Result<(), String> {
@@ -253,16 +275,25 @@ impl<S: Sink> Sink for RoutedSink<S> {
         let vocal = if self.vocal_reset {
             Ok(())
         } else {
-            let result = self.vocal.reset();
+            let result = cleanup_result(|| self.vocal.reset(), "Авария при очистке аудиовыхода.");
             self.vocal_reset = result.is_ok();
             result
         };
         let monitor = if self.monitor_reset {
             Ok(())
         } else {
-            let result = self.monitor.as_mut().map(Sink::reset).transpose();
+            let result = cleanup_result(
+                || {
+                    self.monitor
+                        .as_mut()
+                        .map(Sink::reset)
+                        .transpose()
+                        .map(|_| ())
+                },
+                "Авария при очистке аудиовыхода.",
+            );
             self.monitor_reset = result.is_ok();
-            result.map(|_| ())
+            result
         };
         both_results(vocal, monitor)?;
         self.submitted = 0;
@@ -618,10 +649,13 @@ mod tests {
         accepted: Vec<i16>,
         running: bool,
         starts: usize,
+        pauses: usize,
         resets: usize,
         fail_submit: bool,
         fail_reset: bool,
         fail_start: bool,
+        panic_pause: bool,
+        panic_reset: bool,
         padding_reads: usize,
         observed: Vec<usize>,
     }
@@ -685,13 +719,17 @@ mod tests {
         }
 
         fn pause(&mut self) -> Result<(), String> {
-            self.0.borrow_mut().running = false;
+            let mut d = self.0.borrow_mut();
+            d.pauses += 1;
+            assert!(!d.panic_pause, "fixture private pause payload");
+            d.running = false;
             Ok(())
         }
 
         fn reset(&mut self) -> Result<(), String> {
             let mut d = self.0.borrow_mut();
             d.resets += 1;
+            assert!(!d.panic_reset, "fixture private reset payload");
             if d.fail_reset {
                 return Err("fixture reset failed".into());
             }
@@ -1030,6 +1068,114 @@ mod tests {
         assert_eq!(primary.0.borrow().queue, 0);
         assert_eq!(monitor.0.borrow().queue, 0);
         assert!(!output.start().unwrap());
+    }
+
+    #[test]
+    fn reset_unwind_cleans_other_output_and_retries_only_unconfirmed_route() {
+        for panic_primary in [false, true] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+            output.start().unwrap();
+            let (failed, clean, prefix) = if panic_primary {
+                (&primary, &monitor, "Основной выход:")
+            } else {
+                (&monitor, &primary, "Локальный монитор:")
+            };
+            failed.0.borrow_mut().panic_reset = true;
+            let error = output.stop().unwrap_err();
+            assert_eq!(error, format!("{prefix} Авария при очистке аудиовыхода."));
+            assert_eq!(output.status().state, State::Failed);
+            assert_eq!(failed.0.borrow().resets, 1);
+            assert_eq!(clean.0.borrow().resets, 1);
+            assert_eq!(clean.0.borrow().queue, 0);
+            assert!(!clean.0.borrow().running);
+            // A panic is never confirmation, even if it happened after a
+            // partial native operation. Only that route needs a retry.
+            failed.0.borrow_mut().panic_reset = false;
+            clean.0.borrow_mut().fail_reset = true;
+            output.stop().unwrap();
+            output.stop().unwrap();
+            assert!(!output.resume().unwrap());
+            drop(output);
+            assert_eq!(failed.0.borrow().resets, 2);
+            assert_eq!(clean.0.borrow().resets, 1);
+            assert_eq!(failed.0.borrow().queue, 0);
+            assert!(!failed.0.borrow().running);
+            assert_eq!(primary.0.borrow().starts, 1);
+            assert_eq!(monitor.0.borrow().starts, 1);
+        }
+    }
+
+    #[test]
+    fn pause_unwind_stops_both_routes_and_never_resumes_partial_pause() {
+        for panic_primary in [false, true] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+            output.start().unwrap();
+            let (failed, prefix) = if panic_primary {
+                (&primary, "Основной выход:")
+            } else {
+                (&monitor, "Локальный монитор:")
+            };
+            failed.0.borrow_mut().panic_pause = true;
+            let error = output.pause().unwrap_err();
+            assert_eq!(
+                error,
+                format!("{prefix} Авария при приостановке аудиовыхода.")
+            );
+            assert_eq!(output.status().state, State::Failed);
+            assert!(output.resume().is_err());
+            drop(output);
+            for device in [&primary, &monitor] {
+                let device = device.0.borrow();
+                assert_eq!(device.pauses, 1);
+                assert_eq!(device.resets, 1);
+                assert_eq!(device.starts, 1);
+                assert_eq!(device.queue, 0);
+                assert!(!device.running);
+            }
+        }
+    }
+
+    #[test]
+    fn reset_error_and_unwind_keep_both_reasons_and_drop_retries_cleanup() {
+        for panic_primary in [false, true] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+            output.start().unwrap();
+            let (panicking, failing) = if panic_primary {
+                (&primary, &monitor)
+            } else {
+                (&monitor, &primary)
+            };
+            panicking.0.borrow_mut().panic_reset = true;
+            failing.0.borrow_mut().fail_reset = true;
+            let error = output.stop().unwrap_err();
+            let panic_reason = "Авария при очистке аудиовыхода.";
+            let failure_reason = "fixture reset failed";
+            let (primary_reason, monitor_reason) = if panic_primary {
+                (panic_reason, failure_reason)
+            } else {
+                (failure_reason, panic_reason)
+            };
+            assert_eq!(
+                error,
+                format!("Основной выход: {primary_reason}; Локальный монитор: {monitor_reason}")
+            );
+            assert_eq!(primary.0.borrow().resets, 1);
+            assert_eq!(monitor.0.borrow().resets, 1);
+            // Drop uses the same guarded retry path. A second unwind must
+            // still allow the now healthy independent output to be reset.
+            failing.0.borrow_mut().fail_reset = false;
+            drop(output);
+            assert_eq!(primary.0.borrow().resets, 2);
+            assert_eq!(monitor.0.borrow().resets, 2);
+            assert_eq!(failing.0.borrow().queue, 0);
+            assert!(!failing.0.borrow().running);
+        }
     }
 
     #[test]
