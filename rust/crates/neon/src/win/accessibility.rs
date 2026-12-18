@@ -6,7 +6,7 @@ mod ffi;
 mod provider;
 mod scene;
 use super::*;
-use crate::accessibility::{Node, Published, Ticket};
+use crate::accessibility::{CaptureKind, CapturePolicy, Node, PollStamp, Published, Ticket};
 use std::{
     collections::{BTreeMap, VecDeque},
     ptr::null_mut,
@@ -45,20 +45,42 @@ struct Runtime {
     pending: VecDeque<Request>,
     events: Vec<Event>,
     focus: Option<Ticket>,
-    skip_capture: bool,
-    poll_stamp: String,
+    capture: CapturePolicy,
 }
 thread_local! {static RUNTIME:RefCell<Option<Runtime>>=const{RefCell::new(None)};}
 /// A skipped paint/hover/CI read has no new semantic data to publish.
 pub struct Frame(Option<scene::Frame>);
 
+fn poll_stamp(hwnd: Handle, app: &App) -> PollStamp {
+    PollStamp {
+        phase: app.state as u8,
+        volume: app.player.volume(),
+        focused: app.focused,
+        // SAFETY: both queries read window ownership on the current UI thread.
+        native_focused: unsafe { ffi::GetFocus() == hwnd && ffi::GetForegroundWindow() == hwnd },
+        loading: app.loading.active(),
+        hud_error: app.hud_error.clone(),
+        audition: app
+            .audition
+            .as_ref()
+            .map(|(which, player)| (*which, player.read().0 as u8)),
+        source_message: app.book.message,
+        source_error: app.book.error,
+        source_export_note: app.book.export_note.clone(),
+        ready_has_position: app.state == Phase::Ready && app.frame > 0,
+    }
+}
+
 pub fn capture(hwnd: Handle, app: &App) -> Frame {
-    let skip = RUNTIME.with(|slot| {
-        slot.try_borrow()
-            .ok()
-            .is_some_and(|r| r.as_ref().is_some_and(|r| r.skip_capture))
+    let capture = RUNTIME.with(|slot| {
+        let Ok(mut owner) = slot.try_borrow_mut() else {
+            return true;
+        };
+        owner
+            .as_mut()
+            .is_none_or(|r| r.capture.after_dispatch(|| poll_stamp(hwnd, app)))
     });
-    Frame((!skip).then(|| scene::build(hwnd, app)))
+    Frame(capture.then(|| scene::build(hwnd, app)))
 }
 pub fn attach(hwnd: Handle, frame: Frame) {
     let Some(frame) = frame.0 else {
@@ -88,8 +110,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
             pending: VecDeque::new(),
             events: vec![],
             focus: None,
-            skip_capture: false,
-            poll_stamp: String::new(),
+            capture: CapturePolicy::default(),
         });
     });
 }
@@ -367,22 +388,17 @@ pub fn focus_rect() -> Option<Rect> {
 pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
     RUNTIME.with(|slot| {
         if let Some(r) = slot.borrow_mut().as_mut() {
-            r.skip_capture = matches!(
+            let kind = if matches!(
                 msg,
                 0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318
-            );
-            if msg == 0x113 && wp == 1 {
-                let stamp = format!(
-                    "{:?}:{}:{}:{}:{:?}",
-                    app.state,
-                    app.player.volume(),
-                    app.focused,
-                    app.loading.active(),
-                    app.hud_error
-                );
-                r.skip_capture = stamp == r.poll_stamp;
-                r.poll_stamp = stamp;
-            }
+            ) {
+                CaptureKind::Transient
+            } else if msg == 0x113 && wp == 1 {
+                CaptureKind::TransportPoll
+            } else {
+                CaptureKind::Ordinary
+            };
+            r.capture.begin(kind);
             if msg == 0x201 || msg == 0x08 {
                 r.focus = None;
             }

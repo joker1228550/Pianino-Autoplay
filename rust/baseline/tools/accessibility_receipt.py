@@ -35,6 +35,7 @@ STEPS = (
     "invalid_actions_unchanged", "source_open", "source_draft", "source_velocity_changed",
     "source_cancelled", "source_original_restored", "source_second_cancel",
     "studio_after_source", "controls_open", "hud_open", "hud_draft", "hud_cancelled",
+    "transport_playing", "transport_finished",
 )
 ACTIONS = (
     ("focus_home", "focus", "home.music"), ("open_library", "invoke", "home.music"),
@@ -49,6 +50,7 @@ ACTIONS = (
     ("open_controls", "invoke", "studio.controls"), ("open_hud", "invoke", "studio.hud-settings"),
     ("move_hud", "invoke", "hud.right"), ("toggle_motion", "toggle", "hud.motion"),
     ("cancel_hud", "invoke", "hud.cancel"),
+    ("play_clocked_transport", "invoke", "studio.play"),
 )
 ACTION_OPS = {"focus", "invoke", "toggle", "select", "add-selection",
               "remove-selection", "set-value", "range"}
@@ -187,7 +189,9 @@ def observations(report, responses):
         values = row.get("values", {})
         require(set(values) == {str(k) for k in (0,43,70,190,192,710,712,716,717)}
                 and all(type(v) is int for v in values.values())
-                and values["0"] == 0 and values["43"] == 0, "UIA unexpectedly played or changed metrics")
+                and values["0"] >= 0 and values["43"] == 0
+                and (row["step"] in ("transport_playing", "transport_finished") or values["0"] == 0),
+                "UIA unexpectedly played or changed metrics")
     def node(step, name, role, pattern):
         row = views[step].get(name, {})
         require(row.get("control_type") == role and pattern in row.get("patterns", []),
@@ -241,6 +245,19 @@ def observations(report, responses):
         actual = next(r["values"] for r in stages if r["step"] == step)
         require(all(actual[str(k)] == v for k,v in expected.items()), "native state differs: " + step)
     require("hud.right" not in views["hud_cancelled"], "HUD Cancel remained active")
+    require(views["transport_playing"]["studio.pause"]["enabled"] is True
+            and views["transport_playing"]["screen.status"]["name"] == "Воспроизведение"
+            and views["transport_finished"]["studio.play"]["name"] == "Повторить"
+            and views["transport_finished"]["studio.pause"]["enabled"] is False
+            and views["transport_finished"]["screen.status"]["name"] == "Завершено",
+            "last timer did not publish real UIA transport completion")
+    transport = report.get("clocked_transport", {})
+    require(set(transport) == {"duration_frames", "completed_frames"}
+            and type(transport["duration_frames"]) is int
+            and 0 < transport["duration_frames"] <= 4_800_000
+            and type(transport["completed_frames"]) is int
+            and transport["completed_frames"] == transport["duration_frames"] == stages[-1]["values"]["0"],
+            "clocked transport did not reach the native duration")
     return views
 
 
@@ -390,4 +407,5 @@ def verify(path, exe, commit):
                 commands=len(commands), observations=len(STEPS), semantic_events=events_count,
                 patterns=["Invoke","Toggle","Value","RangeValue","Selection","SelectionItem"],
                 negative_checks=len(NEGATIVE), captures=len(captures), clean_exits=2,
-                narrator_manual=False, passed=True, receipt_sha256=sha256(data).hexdigest())
+                clocked_transport=True, narrator_manual=False, passed=True,
+                receipt_sha256=sha256(data).hexdigest())

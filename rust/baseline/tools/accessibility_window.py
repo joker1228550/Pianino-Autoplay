@@ -147,7 +147,7 @@ class Proof(NativeProof):
         self.waiting_for = label
         return self.client.call(label, op, **args)
 
-    def observe(self, step, check, expected=None):
+    def observe(self, step, check, expected=None, playback=False, seconds=8):
         latest = None
         def matches():
             nonlocal latest
@@ -157,9 +157,10 @@ class Proof(NativeProof):
             latest = response["result"]
             nodes = tree(latest, self.process.pid)
             return check(nodes) and all(self.metric(k) == v for k, v in (expected or {}).items())
-        self.wait(matches, step, seconds=8)
+        self.wait(matches, step, seconds=seconds)
         values = {str(k): self.metric(k) for k in (0, 43, 70, 190, 192, 710, 712, 716, 717)}
-        require(values["0"] == 0 and values["43"] == 0, "UIA unexpectedly started playback")
+        require(values["0"] >= 0 and values["43"] == 0 and (playback or values["0"] == 0),
+                "UIA unexpectedly started playback")
         self.evidence["observations"].append(dict(step=step,
             command=len(self.evidence["commands"]), values=values))
         return {n["automation_id"]: n for n in latest["nodes"]}
@@ -287,6 +288,21 @@ class Proof(NativeProof):
         self.call("cancel_hud", "invoke", id="hud.cancel")
         self.observe("hud_cancelled", lambda n: "hud.right" not in n, {710:0, 712:50, 716:0, 717:55})
         self.negative("stale_hud", "retained", stale, key="hud-control")
+        # The existing --ci clocked output never opens a physical audio device.
+        # No click, resize or capture may refresh the provider after Play. The
+        # read-only frame metric is excluded from semantic publication, so the
+        # final timer itself must publish Finished even when it then stops.
+        duration = self.metric(316)
+        require(0 < duration <= 4_800_000, "unbounded clocked transport fixture")
+        self.call("play_clocked_transport", "invoke", id="studio.play")
+        self.observe("transport_playing", lambda n: n.get("studio.pause", {}).get("enabled") is True
+                     and n.get("screen.status", {}).get("name") == "Воспроизведение",
+                     playback=True, seconds=20)
+        self.wait(lambda: self.metric(0) >= duration, "natural clocked transport completion", seconds=45)
+        self.observe("transport_finished", lambda n: n.get("studio.play", {}).get("name") == "Повторить"
+                     and n.get("studio.pause", {}).get("enabled") is False
+                     and n.get("screen.status", {}).get("name") == "Завершено", playback=True)
+        self.evidence["clocked_transport"] = dict(duration_frames=duration, completed_frames=self.metric(0))
         self.events("second_events")
         self.close()
         self.negative("closed_second_root", "retained", stale, key="second-root")

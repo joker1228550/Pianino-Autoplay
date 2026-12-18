@@ -2,6 +2,60 @@
 //! while its value changes; removal or a different document invalidates it.
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Only properties that the transport timer can change in the exposed tree.
+/// Playback frames are intentionally absent; reaching Ready with a nonzero
+/// position matters only because it enables the Stop button.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PollStamp {
+    pub phase: u8,
+    pub volume: u8,
+    pub focused: bool,
+    pub native_focused: bool,
+    pub loading: bool,
+    pub hud_error: Option<String>,
+    pub audition: Option<(u8, u8)>,
+    pub source_message: Option<&'static str>,
+    pub source_error: bool,
+    pub source_export_note: Option<String>,
+    pub ready_has_position: bool,
+}
+
+#[derive(Clone, Copy, Default)]
+pub enum CaptureKind {
+    #[default]
+    Ordinary,
+    Transient,
+    TransportPoll,
+}
+
+/// Classify before dispatch; compare semantic state only after the handler.
+/// In particular, the final timer may both change a control and stop itself.
+#[derive(Default)]
+pub struct CapturePolicy {
+    kind: CaptureKind,
+    poll_stamp: Option<PollStamp>,
+}
+impl CapturePolicy {
+    pub fn begin(&mut self, kind: CaptureKind) {
+        self.kind = kind;
+    }
+    pub fn after_dispatch(&mut self, stamp: impl FnOnce() -> PollStamp) -> bool {
+        match self.kind {
+            CaptureKind::Transient => false,
+            CaptureKind::Ordinary => true,
+            CaptureKind::TransportPoll => {
+                let next = stamp();
+                if self.poll_stamp.as_ref() == Some(&next) {
+                    false
+                } else {
+                    self.poll_stamp = Some(next);
+                    true
+                }
+            }
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(C)]
 pub struct Bounds {
@@ -251,6 +305,81 @@ mod tests {
                 ),
             ],
         }
+    }
+    #[test]
+    fn final_transport_tick_publishes_before_the_timer_stops() {
+        let mut policy = CapturePolicy::default();
+        let mut state = PollStamp {
+            phase: 2,
+            volume: 55,
+            ..PollStamp::default()
+        };
+        let mut tree = Published::default();
+        let mut playing = scene("studio");
+        playing.nodes[1].id = "studio.play".into();
+        playing.nodes[1].name = "Слушать".into();
+        playing.nodes[1].enabled = false;
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| state.clone()));
+        tree.publish(playing.clone());
+        let play = tree.ticket("studio.play").unwrap();
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(!policy.after_dispatch(|| state.clone()));
+
+        // Dispatch starts with the old Playing state. The handler finishes
+        // playback and removes its timer, so no subsequent tick can repair it.
+        policy.begin(CaptureKind::TransportPoll);
+        state.phase = 5;
+        let mut finished = playing;
+        finished.nodes[1].name = "Повторить".into();
+        finished.nodes[1].enabled = true;
+        if policy.after_dispatch(|| state.clone()) {
+            tree.publish(finished);
+        }
+        let current = tree.resolve(&play).unwrap();
+        assert_eq!(current.name, "Повторить");
+        assert!(current.enabled);
+        policy.begin(CaptureKind::Transient);
+        assert!(!policy.after_dispatch(|| panic!("paint must not repair stale semantics")));
+        // Library/writer/import completion must not share the transport cache.
+        policy.begin(CaptureKind::Ordinary);
+        assert!(policy.after_dispatch(|| panic!("ordinary messages always capture")));
+    }
+    #[test]
+    fn final_audition_tick_invalidates_stop_without_changing_main_phase() {
+        let mut policy = CapturePolicy::default();
+        let mut state = PollStamp {
+            audition: Some((1, 2)),
+            ..PollStamp::default()
+        };
+        let mut tree = Published::default();
+        let mut hearing = scene("source");
+        hearing.nodes[1].id = "source.command.stop".into();
+        hearing.nodes[1].name = "Стоп".into();
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| state.clone()));
+        tree.publish(hearing.clone());
+        let stop = tree.ticket("source.command.stop").unwrap();
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(!policy.after_dispatch(|| state.clone()));
+
+        policy.begin(CaptureKind::TransportPoll);
+        state.audition = None;
+        assert_eq!(state.phase, 0);
+        let mut ready = hearing;
+        ready.nodes[1].id = "source.action.source".into();
+        ready.nodes[1].name = "Исходник".into();
+        if policy.after_dispatch(|| state.clone()) {
+            tree.publish(ready);
+        }
+        assert!(tree.resolve(&stop).is_none());
+        assert!(tree.ticket("source.action.source").is_some());
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(!policy.after_dispatch(|| state.clone()));
+        state.source_message = Some("Прослушивание прервано");
+        state.source_error = true;
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| state.clone()));
     }
     #[test]
     fn changed_value_keeps_identity_but_document_replacement_does_not() {
