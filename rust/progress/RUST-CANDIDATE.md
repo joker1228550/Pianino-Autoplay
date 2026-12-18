@@ -1,5 +1,18 @@
 # Rust Full/Update · программный кандидат и восстановление запуска
 
+## Актуальная проверка · 19 декабря 2026
+
+Новый результат описан в [Studio-3187-20261219.md](Studio-3187-20261219.md)
+и [сводной проверке байтов и доказательств](Studio-3187-20261219-READBACK.json).
+Приложение C — [`3f3ffe4`](https://github.com/joker1228550/Pianino-Autoplay/commit/3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a),
+исходник проверок — [`5fe8e75`](https://github.com/joker1228550/Pianino-Autoplay/commit/5fe8e750485102bedaa3c27e78d6e88f42a4defd).
+[Full/Update 50406425837](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50406425837)
+и [последовательные обновления с откатом 50406425526](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50406425526)
+завершились **SUCCESS**.
+
+Ниже сохранён исторический отчёт о сборках A=`2670d91` и B=`4d6ca9e`
+с исходником проверки `2a2115f`, его доказательствами и ограничениями.
+
 ## Объём блока
 
 Продолжение после `c1a1446`. Этот блок согласует нынешний восьмифайловый Rust
@@ -15,7 +28,7 @@ Portable с отдельными пакетами Full/Update и нативно�
 В этом блоке приложение пересобрано после исправления перекрытия шапки библиотеки.
 Сам упаковщик повторно приложение не компилирует: он использует точный уже
 проверенный Portable. Коммиты, Windows-прогоны и байты закреплены в
-[rust_inputs.json](../../Release3187Package/rust_inputs.json). Исходник приложения
+[rust_inputs.json](https://github.com/joker1228550/Pianino-Autoplay/blob/2a2115fadc9bce8243d90763293d9e07ffe00c67/Release3187Package/rust_inputs.json). Исходник приложения
 отделён от исходника упаковщика, помощника и контроллеров.
 
 Старый .NET-сборщик Full/Update и шестифайловый PNUP3 остаются историческими

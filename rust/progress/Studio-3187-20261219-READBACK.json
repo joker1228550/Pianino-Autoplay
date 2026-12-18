@@ -1,0 +1,1474 @@
+{
+  "schema": "pianino.studio-continuation.readback.v1",
+  "date": "2026-12-19",
+  "timezone": "Europe/Moscow",
+  "passed_for_stated_scope": true,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "branch": "implementation/neon-studio-20261207",
+  "base_commit": "e5a47c3b4f12e7c7601f41cea8e0e5cb69aa2257",
+  "sources": {
+    "application_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+    "application_tree": "15f88c9c78033ba145bb1cbe62ea386b8e6a0d6c",
+    "delivery_commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+    "delivery_tree": "5da8b118f882b125699af5160afb9e615f40691a",
+    "documentation_is_not_a_new_application_build": true
+  },
+  "scope": "implemented T18 result/open/save/resume, T21 desktop settings, T23 sequential deployment and exact Full/Update candidate; no full-release acceptance",
+  "application": {
+    "schema": "pianino.studio-continuation.app-readback.v1",
+    "passed": true,
+    "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+    "tree": "15f88c9c78033ba145bb1cbe62ea386b8e6a0d6c",
+    "native_run": 50404046599,
+    "native_attempt": 1,
+    "native_job": 155513541766,
+    "artifact": {
+      "artifact_id": 17274937036,
+      "run_id": 50404046599,
+      "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+      "bytes": 54148705,
+      "sha256": "bf1d9f572c1ce2b480536bbb34fdaf165841f3e8f855cdd4d5ef96da9b06eb0a",
+      "members": 535,
+      "downloaded_and_verified": true,
+      "executed_pe": false
+    },
+    "portable_bytes": 27256336,
+    "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+    "inventory_sha256": "5c8c1f1682a2626059a3bd664ca5b4c6d45430a5a84800fa2632885c473c307f",
+    "members": 8,
+    "verified_checksums": 7,
+    "exact_member_repack": 8,
+    "files": [
+      {
+        "path": "Pianino_Studio.exe",
+        "length": 8291840,
+        "sha256": "d0d6a013fe7ecabd0203757e4a7985ae1eeadae4032040cb5b9beff55a456c44"
+      },
+      {
+        "path": "pianino-profile.exe",
+        "length": 4684800,
+        "sha256": "ea89780f60a36989040165db6ec733879e430d1841d6c1aad80464e9b965a33f"
+      },
+      {
+        "path": "bank.bin",
+        "length": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "path": "WebView2Loader.dll",
+        "length": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "path": "README_RU.txt",
+        "length": 10264,
+        "sha256": "2521d17c4e55202050b743f5373eaebafedb3fe11bc3274ac8d5dd0aac612432"
+      },
+      {
+        "path": "build.json",
+        "length": 10885,
+        "sha256": "7cf7ad469d919e10a1225e42ce903a03a8ac8b3e84a242e4b04373a86c7542a5"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "length": 49140,
+        "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+      },
+      {
+        "path": "SHA256SUMS.txt",
+        "length": 578,
+        "sha256": "20a3bbcab691b95fd388ebe89e700a3068b7c95482ae56f0b9b021ded40bb811"
+      }
+    ],
+    "desktop_settings": {
+      "schema": "pianino.desktop-settings.native.v1",
+      "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+      "exe_sha256": "d0d6a013fe7ecabd0203757e4a7985ae1eeadae4032040cb5b9beff55a456c44",
+      "observations": 15,
+      "checked_values": 85,
+      "captures": 4,
+      "profiles": 3,
+      "clean_exits": 5,
+      "passed": true,
+      "receipt_sha256": "f3e722a1b1a65f9318a97f832d33b73b76ef8c38711ce3983c16125d14b2b608"
+    },
+    "recognition_studio": {
+      "schema": "pianino.recognition-studio.v1",
+      "explicit_open_verified": true,
+      "same_process": true,
+      "no_extra_inference": true,
+      "no_autoplay": true,
+      "dirty_score_preserved": true,
+      "independent_project_saves_verified": true,
+      "result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "source_files": {
+        "job.manifest": "cd20d01f1d3e37744ae2f5b1b9cff4ffbc48bc9f08d9c70e92d25e71739790cc",
+        "recognition-result.manifest": "5a9169c67cf61696a8198300c9750b347c28c402b18cf9ed29728c5fa26948b3",
+        "transcription.mid": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+      },
+      "project_files": {
+        "recognition-studio-project-first.pianino": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+        "recognition-studio-project-second.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88"
+      },
+      "session_continuation_verified": true,
+      "prior_session_pin_preserved": true,
+      "session_files": {
+        "recognition-studio-library.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+        "recognition-studio-session.pns": "984e50b0d7488715f2434363a94a3beb6f00b99abdc352a7c12c0141cf8de60a"
+      },
+      "musical_quality_accepted": false
+    },
+    "exe_sha256": "d0d6a013fe7ecabd0203757e4a7985ae1eeadae4032040cb5b9beff55a456c44",
+    "companion_sha256": "ea89780f60a36989040165db6ec733879e430d1841d6c1aad80464e9b965a33f",
+    "window_receipt_sha256": "1ab3fb78502a2961b0b0acd38a1d44c9a366068e017bdfcf7fc7c185fd3ef542",
+    "recognition_receipt_sha256": "e18c89f6a5617d14fc65e6adddb0850c03a393df12cb02841353cf46e56d102e",
+    "artifact_programs_executed": false,
+    "extra_inference": false,
+    "user_data_used": false,
+    "visual_review_completed": true,
+    "release_accepted": false,
+    "visual_review_basis": "13 saved native PNGs reviewed by the primary and independent reviewers; application subset has 8 PNGs. See visual_review."
+  },
+  "application_raw_readback_before_visual_review": {
+    "bytes": 4415,
+    "sha256": "4e174ee93b5cda27ea9f6b596dce4dcd3f616b9bde25c6474e753f5e4564bc9f",
+    "visual_review_completed_at_creation": false
+  },
+  "ci": {
+    "rust": {
+      "schema": "pianino.studio-continuation.rust-ci.v1",
+      "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+      "tree": "15f88c9c78033ba145bb1cbe62ea386b8e6a0d6c",
+      "run_id": 50404046578,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 155513541686,
+          "name": "format",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 155513542058,
+          "name": "rust (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 155513542077,
+          "name": "rust (windows-2022)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 155519049334,
+          "name": "numeric-review",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "counts": {
+        "final-app-linux-ci.log": {
+          "debug": {
+            "passed": 1556,
+            "failed": 0,
+            "ignored": 28,
+            "suites": 47
+          },
+          "release": {
+            "passed": 1556,
+            "failed": 0,
+            "ignored": 28,
+            "suites": 47
+          },
+          "focused": {
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "suites": 10
+          }
+        },
+        "final-app-windows-ci.log": {
+          "debug": {
+            "passed": 1739,
+            "failed": 0,
+            "ignored": 32,
+            "suites": 47
+          },
+          "release": {
+            "passed": 1739,
+            "failed": 0,
+            "ignored": 32,
+            "suites": 47
+          },
+          "focused": {
+            "passed": 13,
+            "failed": 0,
+            "ignored": 0,
+            "suites": 15
+          }
+        }
+      },
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50404046578"
+    },
+    "native": {
+      "id": 50404046599,
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50404046599",
+      "jobs": [
+        {
+          "id": 155513541766,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "sequential_deployment": {
+      "id": 50406425526,
+      "name": "Pianino Rust successive updates and rollback",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+      "path": ".github/workflows/pianino-rust-deployment.yml",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50406425526",
+      "jobs": [
+        {
+          "id": 155521751445,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 155522234969,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "full_update": {
+      "id": 50406425837,
+      "name": "Pianino Rust Full Update candidate and native recovery",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+      "path": ".github/workflows/pianino-rust-candidate.yml",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50406425837",
+      "jobs": [
+        {
+          "id": 155521752877,
+          "name": "contract",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 155521828817,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 155522770875,
+          "name": "delivery",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "sequential_deployment": {
+    "summary": {
+      "passed": true,
+      "commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+      "real_releases": 3,
+      "native_launches": 9,
+      "commands": 20,
+      "durable_snapshots": 40,
+      "profile_snapshots": 10,
+      "native_pngs": 2,
+      "sequential_updates": 2,
+      "rollback_preserves_high_water": true,
+      "production_installer": false,
+      "publisher_trust": false,
+      "release_accepted": false
+    },
+    "artifact": {
+      "artifact_id": 17273504232,
+      "run_id": 50406425526,
+      "commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+      "bytes": 84392635,
+      "sha256": "ad334face6e57b79e0f65e14f9f1634aaa812a41b561ed74fd70d8f7f20c36e8",
+      "members": 612,
+      "downloaded_and_verified": true,
+      "executed_pe": false,
+      "extraction_retried_after_build_cache_cleanup": true
+    },
+    "raw_receipt": {
+      "bytes": 206503,
+      "sha256": "6e9fb16a6f202f71d9adc1bc1a746a27d20f057e02aee9fde5c415e03945c92b"
+    },
+    "strict_reader_replayed_after_download": true,
+    "reader_source_commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+    "source_manifest": [
+      {
+        "path": ".github/scripts/rust_deployment_receipt.py",
+        "file": "source/.github/scripts/rust_deployment_receipt.py",
+        "bytes": 30569,
+        "sha256": "1f03a5aff7eff00d26985a16de10c969cc909895f4d007d9f7e6f54006f0837c"
+      },
+      {
+        "path": ".github/scripts/rust_deployment_trial.py",
+        "file": "source/.github/scripts/rust_deployment_trial.py",
+        "bytes": 12996,
+        "sha256": "64be5a5296ff3ffa56e1d73f7aa89984321c873bcc525441be223630b2248b49"
+      },
+      {
+        "path": ".github/scripts/rust_deployment_signatures.ps1",
+        "file": "source/.github/scripts/rust_deployment_signatures.ps1",
+        "bytes": 4362,
+        "sha256": "f03973bc54eae22f41da0315c032b333f8a620ac6154ecb1db74c3b004bd163a"
+      },
+      {
+        "path": ".github/workflows/pianino-rust-deployment.yml",
+        "file": "source/.github/workflows/pianino-rust-deployment.yml",
+        "bytes": 8947,
+        "sha256": "516cae10e5f7c0c5df8cbc64308ce74d5967f5b9af155c081a1b067faa656d0f"
+      },
+      {
+        "path": "Release3187Package/rust_deployment_inputs.json",
+        "file": "source/Release3187Package/rust_deployment_inputs.json",
+        "bytes": 801,
+        "sha256": "00580bc5a701a81b58354114a6c2ff75969cf3c863c65a630cfb1b77654a16be"
+      },
+      {
+        "path": ".github/scripts/rust_candidate_receipt.py",
+        "file": "source/.github/scripts/rust_candidate_receipt.py",
+        "bytes": 58539,
+        "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+      },
+      {
+        "path": ".github/scripts/rust_candidate_trial.py",
+        "file": "source/.github/scripts/rust_candidate_trial.py",
+        "bytes": 49551,
+        "sha256": "fcd85b4b8862f79f98d13905222baf95a7cb023658f61ef92d3ab7c834fd2f68"
+      },
+      {
+        "path": ".github/scripts/rust_candidate_capture.py",
+        "file": "source/.github/scripts/rust_candidate_capture.py",
+        "bytes": 9734,
+        "sha256": "d30a6cc70d5d8c4e8bda260382ac178561b7d70499045e7311be0c435f18ef3a"
+      },
+      {
+        "path": ".github/scripts/rust_candidate_signatures.ps1",
+        "file": "source/.github/scripts/rust_candidate_signatures.ps1",
+        "bytes": 4882,
+        "sha256": "0996bfb34caa89547d1479a17731f7c0da9c4bc2fd4e78873943710853e35b8e"
+      },
+      {
+        "path": ".github/workflows/pianino-rust-candidate.yml",
+        "file": "source/.github/workflows/pianino-rust-candidate.yml",
+        "bytes": 10207,
+        "sha256": "7ca67697d7ecdbe7fc111c31a3e857838cc791703be47a4ea73d906e92d92092"
+      },
+      {
+        "path": "Release3187Package/rust_contract.py",
+        "file": "source/Release3187Package/rust_contract.py",
+        "bytes": 14908,
+        "sha256": "62a90d853e571347305e92d4d44d01a1a23f66c6eb243f1d784f7f96c793a3d1"
+      },
+      {
+        "path": "Release3187Package/rust_candidate.py",
+        "file": "source/Release3187Package/rust_candidate.py",
+        "bytes": 11227,
+        "sha256": "850b653930b09565fd35938bccbfb2aadaa86d87334a873b724b4c88c45196fd"
+      },
+      {
+        "path": "Release3187Package/rust_inputs.json",
+        "file": "source/Release3187Package/rust_inputs.json",
+        "bytes": 1283,
+        "sha256": "cc8f07be2e829642bca6838e1cdb3cc80dee41b16de97f56d07216dd208ec249"
+      },
+      {
+        "path": "Release3187Upgrade/Current/manifest.rs",
+        "file": "source/Release3187Upgrade/Current/manifest.rs",
+        "bytes": 4604,
+        "sha256": "bdc57567cb0ec4462a6af4e6091a8390e759a2fdf760f8af798516fc65da1e2c"
+      },
+      {
+        "path": "Release3187Upgrade/Current/signed.rs",
+        "file": "source/Release3187Upgrade/Current/signed.rs",
+        "bytes": 8761,
+        "sha256": "31c1c7a67ced8f46e43bad2cc5577c4132b574392c5f9eed4ed7091da84ecf5e"
+      },
+      {
+        "path": "Release3187Upgrade/Current/trial.rs",
+        "file": "source/Release3187Upgrade/Current/trial.rs",
+        "bytes": 10183,
+        "sha256": "fe609c489ef6a880ce16fc5a978f3f2b39ecdb49b387c151d50d6b0168c6170b"
+      },
+      {
+        "path": "Release3187Upgrade/Current/journal.rs",
+        "file": "source/Release3187Upgrade/Current/journal.rs",
+        "bytes": 8075,
+        "sha256": "ce1c038b879b991d4804f0dfd40cff7da62a23f8e1f9074930415f4c97975a04"
+      },
+      {
+        "path": "Release3187Upgrade/Current/process.rs",
+        "file": "source/Release3187Upgrade/Current/process.rs",
+        "bytes": 24185,
+        "sha256": "8a371fb31770522df69246d748dffa553b77b35a2f833a2d45a76e1f52d1cbea"
+      },
+      {
+        "path": "Release3187Upgrade/Current/supervisor.rs",
+        "file": "source/Release3187Upgrade/Current/supervisor.rs",
+        "bytes": 15976,
+        "sha256": "96fab5d673ee7a865e9a71ce7db7f7cbfe21bc0fde66635332c1a703b6d20d31"
+      },
+      {
+        "path": "Release3187Upgrade/Current/deployment.rs",
+        "file": "source/Release3187Upgrade/Current/deployment.rs",
+        "bytes": 11963,
+        "sha256": "5b20e540226671679d0199162c0326e042a02df9bb31eb9b7cea69400c94ebd1"
+      },
+      {
+        "path": "Release3187Upgrade/Current/deployment_tests.rs",
+        "file": "source/Release3187Upgrade/Current/deployment_tests.rs",
+        "bytes": 9732,
+        "sha256": "1db2f3ed122b7616762b4e63555931688114b5300d0a10a5c24ffa95c8560ea5"
+      },
+      {
+        "path": "Release3187Upgrade/Rust/selector.rs",
+        "file": "source/Release3187Upgrade/Rust/selector.rs",
+        "bytes": 9748,
+        "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+      },
+      {
+        "path": "Release3187Upgrade/Rust/liveness.rs",
+        "file": "source/Release3187Upgrade/Rust/liveness.rs",
+        "bytes": 1680,
+        "sha256": "61d38f2d5d87990efe18024afc031b32d8369b6b7c9eab04cbc977f1b55d932f"
+      },
+      {
+        "path": "rust/crates/neon/src/trial_receipt.rs",
+        "file": "source/rust/crates/neon/src/trial_receipt.rs",
+        "bytes": 1664,
+        "sha256": "1c2f4571b25e533c834dc1eff2ca417e8f6ba60a8f82ace5e3b20b3de899f57a"
+      },
+      {
+        "path": "rust/baseline/tools/recognition_window.py",
+        "file": "source/rust/baseline/tools/recognition_window.py",
+        "bytes": 21724,
+        "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+      },
+      {
+        "path": "rust/baseline/tools/diagnostic_disk.py",
+        "file": "source/rust/baseline/tools/diagnostic_disk.py",
+        "bytes": 7429,
+        "sha256": "5441f98c40c7f2bbae43279dd2c239b43fc3cd5eeedaf371d63c2143578c9ca7"
+      },
+      {
+        "path": "rust/baseline/tools/profile_plan.py",
+        "file": "source/rust/baseline/tools/profile_plan.py",
+        "bytes": 15470,
+        "sha256": "7b085935df4a7d9516d6d49e3699affb00094dbf76c105713c44b8423488efeb"
+      },
+      {
+        "path": "rust/fixtures/t08-tail.autoplay",
+        "file": "source/rust/fixtures/t08-tail.autoplay",
+        "bytes": 748,
+        "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+      },
+      {
+        "path": "rust/rust-toolchain.toml",
+        "file": "source/rust/rust-toolchain.toml",
+        "bytes": 86,
+        "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+      }
+    ],
+    "inputs": {
+      "A": {
+        "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+        "sha256": "1b293a8146c8799464db64a606a1c95fc7cc2b237e8c2d65a3afd45570f9ec30",
+        "bytes": 27126847,
+        "inventory_sha256": "1c84c4c5411c95572d88ce81c7cd3bafa638a34a12354c4ca0d4325e651788f1"
+      },
+      "B": {
+        "commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+        "sha256": "a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
+        "bytes": 27236478,
+        "inventory_sha256": "f163205f97ceb9ebc1df2ab37171d46bff4d7222ce2d9f00839fdd4449a5bdde"
+      },
+      "C": {
+        "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+        "bytes": 27256336,
+        "inventory_sha256": "5c8c1f1682a2626059a3bd664ca5b4c6d45430a5a84800fa2632885c473c307f"
+      }
+    },
+    "pins": {
+      "schema": "pianino.rust-deployment.inputs.v1",
+      "slots": {
+        "A": {
+          "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+          "portable_sha256": "1b293a8146c8799464db64a606a1c95fc7cc2b237e8c2d65a3afd45570f9ec30",
+          "run_id": 50361634536,
+          "run_attempt": 1,
+          "sequence": 1
+        },
+        "B": {
+          "commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+          "portable_sha256": "a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
+          "run_id": 50390247911,
+          "run_attempt": 1,
+          "sequence": 2
+        },
+        "C": {
+          "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+          "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+          "run_id": 50404046599,
+          "run_attempt": 1,
+          "sequence": 3
+        }
+      }
+    },
+    "helper": {
+      "file": "deployment-supervisor.exe",
+      "bytes": 579584,
+      "sha256": "e0c51d19b042746a1ecbcf3168ff69208576068ce9c3f4d49c2c54e09eb2a6c3"
+    },
+    "compiler": {
+      "file": "deployment-rustc.txt",
+      "bytes": 201,
+      "sha256": "220e39acf207c30321661751011500541abb9d3eae20f66c59d9874975465517"
+    },
+    "compiler_version": "1.88.0",
+    "compiler_host": "x86_64-pc-windows-msvc",
+    "native_helper_tests": {
+      "passed": 19,
+      "failed": 0,
+      "ignored": 1,
+      "ignored_test": "selector::tests::child"
+    },
+    "observations": 16,
+    "clean_exits": 7,
+    "independent_raw_evidence_review": {
+      "passed": true,
+      "new_accepted_launches": 5,
+      "previously_accepted_launches": 2,
+      "early_exits": 2,
+      "early_exit_code": 91,
+      "successful_commands": 10,
+      "rejected_commands": 10,
+      "rejected_exit_code": 3,
+      "rejection_journals_exactly_unchanged": true,
+      "protected_profile_files": 5,
+      "profile_snapshots_byte_identical": 10,
+      "final_immutable_records_each_chain": 6,
+      "accepted_route": [
+        "A",
+        "B",
+        "C",
+        "B"
+      ],
+      "failure_route": [
+        "A",
+        "B early exit",
+        "B early exit",
+        "reject B",
+        "C",
+        "A"
+      ],
+      "high_water_each_final_state": 3,
+      "PNFILES2_and_build_commits_independently_verified": true,
+      "process_failures_present": false
+    }
+  },
+  "full_update": {
+    "summary": {
+      "schema": "pianino.rust-candidate.summary.v1",
+      "commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+      "passed": true,
+      "candidate_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+      "previous_commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+      "candidate_portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+      "native_commands": 75,
+      "native_trials": 13,
+      "observations": 21,
+      "native_frames": 3,
+      "raw_states": 37,
+      "profile_inventories": 9,
+      "profile_songs": 1,
+      "clean_exits": 10,
+      "protected_profile_files": 5,
+      "ordinary_runtime_journals": 1,
+      "job_crash_boundaries": 3,
+      "signed_envelopes": 22,
+      "staged_file_mutations": 10,
+      "actual_read_lease_denials": 9,
+      "ordinary_helper_verified": true,
+      "source_files": 24,
+      "internal_anchor_sha256": "b58dc6faf9c885fd272dc8da2a1b4250ee0f005aacd4b1b0283f13ce73b80199",
+      "inner_signature": "ephemeral-PNUP4-only",
+      "outer_packages_signed": false,
+      "production_installer": false,
+      "release_accepted": false,
+      "user_playlist_used": false,
+      "receipt_sha256": "84763031632ce01fe518c19accc53b488d97c7c2b1f46eb36be7da193076b2fa"
+    },
+    "proof_artifact": {
+      "artifact_id": 17273584169,
+      "run_id": 50406425837,
+      "commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+      "bytes": 4286831,
+      "sha256": "bfc2cbdad27d779964b538c99f396b39ae1f83a8b6023391a0a5bbed0e20dcbb",
+      "members": 510,
+      "downloaded_and_verified": true,
+      "executed_pe": false
+    },
+    "package_artifact": {
+      "artifact_id": 17274747791,
+      "run_id": 50406425837,
+      "commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+      "bytes": 81756125,
+      "sha256": "b8e2010f722b9f45ccdf88b34ff7b3d641180bfec78a46c18adf3c0fac996201",
+      "members": 4,
+      "downloaded_and_verified": true,
+      "executed_pe": false
+    },
+    "raw_receipt": {
+      "bytes": 210261,
+      "sha256": "84763031632ce01fe518c19accc53b488d97c7c2b1f46eb36be7da193076b2fa"
+    },
+    "strict_reader_replayed_after_download": true,
+    "reader_source_commit": "5fe8e750485102bedaa3c27e78d6e88f42a4defd",
+    "source_manifest": [
+      {
+        "path": ".github/scripts/rust_candidate_receipt.py",
+        "file": "source/.github/scripts/rust_candidate_receipt.py",
+        "bytes": 58539,
+        "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+      },
+      {
+        "path": ".github/scripts/rust_candidate_trial.py",
+        "file": "source/.github/scripts/rust_candidate_trial.py",
+        "bytes": 49551,
+        "sha256": "fcd85b4b8862f79f98d13905222baf95a7cb023658f61ef92d3ab7c834fd2f68"
+      },
+      {
+        "path": ".github/scripts/rust_candidate_capture.py",
+        "file": "source/.github/scripts/rust_candidate_capture.py",
+        "bytes": 9734,
+        "sha256": "d30a6cc70d5d8c4e8bda260382ac178561b7d70499045e7311be0c435f18ef3a"
+      },
+      {
+        "path": ".github/scripts/rust_candidate_signatures.ps1",
+        "file": "source/.github/scripts/rust_candidate_signatures.ps1",
+        "bytes": 4882,
+        "sha256": "0996bfb34caa89547d1479a17731f7c0da9c4bc2fd4e78873943710853e35b8e"
+      },
+      {
+        "path": ".github/workflows/pianino-rust-candidate.yml",
+        "file": "source/.github/workflows/pianino-rust-candidate.yml",
+        "bytes": 10207,
+        "sha256": "7ca67697d7ecdbe7fc111c31a3e857838cc791703be47a4ea73d906e92d92092"
+      },
+      {
+        "path": "Release3187Package/rust_contract.py",
+        "file": "source/Release3187Package/rust_contract.py",
+        "bytes": 14908,
+        "sha256": "62a90d853e571347305e92d4d44d01a1a23f66c6eb243f1d784f7f96c793a3d1"
+      },
+      {
+        "path": "Release3187Package/rust_candidate.py",
+        "file": "source/Release3187Package/rust_candidate.py",
+        "bytes": 11227,
+        "sha256": "850b653930b09565fd35938bccbfb2aadaa86d87334a873b724b4c88c45196fd"
+      },
+      {
+        "path": "Release3187Package/rust_inputs.json",
+        "file": "source/Release3187Package/rust_inputs.json",
+        "bytes": 1283,
+        "sha256": "cc8f07be2e829642bca6838e1cdb3cc80dee41b16de97f56d07216dd208ec249"
+      },
+      {
+        "path": "Release3187Upgrade/Current/manifest.rs",
+        "file": "source/Release3187Upgrade/Current/manifest.rs",
+        "bytes": 4604,
+        "sha256": "bdc57567cb0ec4462a6af4e6091a8390e759a2fdf760f8af798516fc65da1e2c"
+      },
+      {
+        "path": "Release3187Upgrade/Current/signed.rs",
+        "file": "source/Release3187Upgrade/Current/signed.rs",
+        "bytes": 8761,
+        "sha256": "31c1c7a67ced8f46e43bad2cc5577c4132b574392c5f9eed4ed7091da84ecf5e"
+      },
+      {
+        "path": "Release3187Upgrade/Current/trial.rs",
+        "file": "source/Release3187Upgrade/Current/trial.rs",
+        "bytes": 10183,
+        "sha256": "fe609c489ef6a880ce16fc5a978f3f2b39ecdb49b387c151d50d6b0168c6170b"
+      },
+      {
+        "path": "Release3187Upgrade/Current/journal.rs",
+        "file": "source/Release3187Upgrade/Current/journal.rs",
+        "bytes": 8075,
+        "sha256": "ce1c038b879b991d4804f0dfd40cff7da62a23f8e1f9074930415f4c97975a04"
+      },
+      {
+        "path": "Release3187Upgrade/Current/process.rs",
+        "file": "source/Release3187Upgrade/Current/process.rs",
+        "bytes": 24185,
+        "sha256": "8a371fb31770522df69246d748dffa553b77b35a2f833a2d45a76e1f52d1cbea"
+      },
+      {
+        "path": "Release3187Upgrade/Current/supervisor.rs",
+        "file": "source/Release3187Upgrade/Current/supervisor.rs",
+        "bytes": 15976,
+        "sha256": "96fab5d673ee7a865e9a71ce7db7f7cbfe21bc0fde66635332c1a703b6d20d31"
+      },
+      {
+        "path": "Release3187Upgrade/Current/deployment.rs",
+        "file": "source/Release3187Upgrade/Current/deployment.rs",
+        "bytes": 11963,
+        "sha256": "5b20e540226671679d0199162c0326e042a02df9bb31eb9b7cea69400c94ebd1"
+      },
+      {
+        "path": "Release3187Upgrade/Current/deployment_tests.rs",
+        "file": "source/Release3187Upgrade/Current/deployment_tests.rs",
+        "bytes": 9732,
+        "sha256": "1db2f3ed122b7616762b4e63555931688114b5300d0a10a5c24ffa95c8560ea5"
+      },
+      {
+        "path": "Release3187Upgrade/Rust/selector.rs",
+        "file": "source/Release3187Upgrade/Rust/selector.rs",
+        "bytes": 9748,
+        "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+      },
+      {
+        "path": "Release3187Upgrade/Rust/liveness.rs",
+        "file": "source/Release3187Upgrade/Rust/liveness.rs",
+        "bytes": 1680,
+        "sha256": "61d38f2d5d87990efe18024afc031b32d8369b6b7c9eab04cbc977f1b55d932f"
+      },
+      {
+        "path": "rust/crates/neon/src/trial_receipt.rs",
+        "file": "source/rust/crates/neon/src/trial_receipt.rs",
+        "bytes": 1664,
+        "sha256": "1c2f4571b25e533c834dc1eff2ca417e8f6ba60a8f82ace5e3b20b3de899f57a"
+      },
+      {
+        "path": "rust/baseline/tools/recognition_window.py",
+        "file": "source/rust/baseline/tools/recognition_window.py",
+        "bytes": 21724,
+        "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+      },
+      {
+        "path": "rust/baseline/tools/diagnostic_disk.py",
+        "file": "source/rust/baseline/tools/diagnostic_disk.py",
+        "bytes": 7429,
+        "sha256": "5441f98c40c7f2bbae43279dd2c239b43fc3cd5eeedaf371d63c2143578c9ca7"
+      },
+      {
+        "path": "rust/baseline/tools/profile_plan.py",
+        "file": "source/rust/baseline/tools/profile_plan.py",
+        "bytes": 15470,
+        "sha256": "7b085935df4a7d9516d6d49e3699affb00094dbf76c105713c44b8423488efeb"
+      },
+      {
+        "path": "rust/fixtures/t08-tail.autoplay",
+        "file": "source/rust/fixtures/t08-tail.autoplay",
+        "bytes": 748,
+        "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+      },
+      {
+        "path": "rust/rust-toolchain.toml",
+        "file": "source/rust/rust-toolchain.toml",
+        "bytes": 86,
+        "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+      }
+    ],
+    "outer_byte_comparison": {
+      "passed": true,
+      "outer_packet_bytes_equal_local": true,
+      "packages": {
+        "previous_full": {
+          "file": "Previous_Full_CANDIDATE.zip",
+          "bytes": 27240289,
+          "sha256": "0f0e986927eadaefd05652a176001b96473a3b2963167b56165bc581508d0fef",
+          "full_bytes_compared_equal": true
+        },
+        "full": {
+          "file": "Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip",
+          "bytes": 27260149,
+          "sha256": "94ab53b1155573f26f3c49513e04174337c7cfec174b63047169d09b5b08291e",
+          "full_bytes_compared_equal": true
+        },
+        "update": {
+          "file": "Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip",
+          "bytes": 27260550,
+          "sha256": "ac9531af8909e8fec86c0a859822882f1db7daca3257cfded791e99478e68501",
+          "full_bytes_compared_equal": true
+        }
+      }
+    },
+    "package_contract_readback": {
+      "previous_full": {
+        "file": "Previous_Full_CANDIDATE.zip",
+        "bytes": 27240289,
+        "sha256": "0f0e986927eadaefd05652a176001b96473a3b2963167b56165bc581508d0fef",
+        "kind": "full",
+        "sequence": 2,
+        "target": {
+          "files": [
+            {
+              "length": 8249856,
+              "path": "Pianino_Studio.exe",
+              "sha256": "e0ea22e2a330f0b58ef7ad31a81b396a4f88385a45997b5d54a1bc87e6fbef7a"
+            },
+            {
+              "length": 4682752,
+              "path": "pianino-profile.exe",
+              "sha256": "ef30e536d232fe57ed08a1688cfb2e4dcc11c142c5a52eb47e60273bf1641a6f"
+            },
+            {
+              "length": 28681288,
+              "path": "bank.bin",
+              "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+            },
+            {
+              "length": 195424,
+              "path": "WebView2Loader.dll",
+              "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+            },
+            {
+              "length": 8893,
+              "path": "README_RU.txt",
+              "sha256": "8154b4fb333099dc6c1a014501f47b11a4c53468ca08749e8c2f99820ce30b09"
+            },
+            {
+              "length": 9117,
+              "path": "build.json",
+              "sha256": "eaf4716126712ff1e23aeb98b740d181a05db100b38dee6f7910c98c19de22ce"
+            },
+            {
+              "length": 49140,
+              "path": "THIRD_PARTY_NOTICES.txt",
+              "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+            },
+            {
+              "length": 578,
+              "path": "SHA256SUMS.txt",
+              "sha256": "41d5295874dd972017295470d5fb3a530d7e4909a174c7ea18a81f15b18f11b2"
+            }
+          ],
+          "inventory_sha256": "f163205f97ceb9ebc1df2ab37171d46bff4d7222ce2d9f00839fdd4449a5bdde",
+          "portable_bytes": 27236478,
+          "portable_schema": "pianino-rust-portable-8-v1",
+          "portable_sha256": "a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
+          "source_commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6"
+        },
+        "previous": null
+      },
+      "full": {
+        "file": "Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip",
+        "bytes": 27260149,
+        "sha256": "94ab53b1155573f26f3c49513e04174337c7cfec174b63047169d09b5b08291e",
+        "kind": "full",
+        "sequence": 3,
+        "target": {
+          "files": [
+            {
+              "length": 8291840,
+              "path": "Pianino_Studio.exe",
+              "sha256": "d0d6a013fe7ecabd0203757e4a7985ae1eeadae4032040cb5b9beff55a456c44"
+            },
+            {
+              "length": 4684800,
+              "path": "pianino-profile.exe",
+              "sha256": "ea89780f60a36989040165db6ec733879e430d1841d6c1aad80464e9b965a33f"
+            },
+            {
+              "length": 28681288,
+              "path": "bank.bin",
+              "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+            },
+            {
+              "length": 195424,
+              "path": "WebView2Loader.dll",
+              "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+            },
+            {
+              "length": 10264,
+              "path": "README_RU.txt",
+              "sha256": "2521d17c4e55202050b743f5373eaebafedb3fe11bc3274ac8d5dd0aac612432"
+            },
+            {
+              "length": 10885,
+              "path": "build.json",
+              "sha256": "7cf7ad469d919e10a1225e42ce903a03a8ac8b3e84a242e4b04373a86c7542a5"
+            },
+            {
+              "length": 49140,
+              "path": "THIRD_PARTY_NOTICES.txt",
+              "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+            },
+            {
+              "length": 578,
+              "path": "SHA256SUMS.txt",
+              "sha256": "20a3bbcab691b95fd388ebe89e700a3068b7c95482ae56f0b9b021ded40bb811"
+            }
+          ],
+          "inventory_sha256": "5c8c1f1682a2626059a3bd664ca5b4c6d45430a5a84800fa2632885c473c307f",
+          "portable_bytes": 27256336,
+          "portable_schema": "pianino-rust-portable-8-v1",
+          "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+          "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a"
+        },
+        "previous": null
+      },
+      "update": {
+        "file": "Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip",
+        "bytes": 27260550,
+        "sha256": "ac9531af8909e8fec86c0a859822882f1db7daca3257cfded791e99478e68501",
+        "kind": "update",
+        "sequence": 3,
+        "target": {
+          "files": [
+            {
+              "length": 8291840,
+              "path": "Pianino_Studio.exe",
+              "sha256": "d0d6a013fe7ecabd0203757e4a7985ae1eeadae4032040cb5b9beff55a456c44"
+            },
+            {
+              "length": 4684800,
+              "path": "pianino-profile.exe",
+              "sha256": "ea89780f60a36989040165db6ec733879e430d1841d6c1aad80464e9b965a33f"
+            },
+            {
+              "length": 28681288,
+              "path": "bank.bin",
+              "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+            },
+            {
+              "length": 195424,
+              "path": "WebView2Loader.dll",
+              "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+            },
+            {
+              "length": 10264,
+              "path": "README_RU.txt",
+              "sha256": "2521d17c4e55202050b743f5373eaebafedb3fe11bc3274ac8d5dd0aac612432"
+            },
+            {
+              "length": 10885,
+              "path": "build.json",
+              "sha256": "7cf7ad469d919e10a1225e42ce903a03a8ac8b3e84a242e4b04373a86c7542a5"
+            },
+            {
+              "length": 49140,
+              "path": "THIRD_PARTY_NOTICES.txt",
+              "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+            },
+            {
+              "length": 578,
+              "path": "SHA256SUMS.txt",
+              "sha256": "20a3bbcab691b95fd388ebe89e700a3068b7c95482ae56f0b9b021ded40bb811"
+            }
+          ],
+          "inventory_sha256": "5c8c1f1682a2626059a3bd664ca5b4c6d45430a5a84800fa2632885c473c307f",
+          "portable_bytes": 27256336,
+          "portable_schema": "pianino-rust-portable-8-v1",
+          "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+          "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a"
+        },
+        "previous": {
+          "inventory_sha256": "f163205f97ceb9ebc1df2ab37171d46bff4d7222ce2d9f00839fdd4449a5bdde",
+          "portable_bytes": 27236478,
+          "portable_schema": "pianino-rust-portable-8-v1",
+          "portable_sha256": "a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
+          "release_sequence": 2,
+          "source_commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6"
+        }
+      }
+    },
+    "local_stages": {
+      "full": {
+        "schema": "pianino-rust-candidate-stage-v1",
+        "passed": true,
+        "candidate_sha256": "94ab53b1155573f26f3c49513e04174337c7cfec174b63047169d09b5b08291e",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+        "inventory_sha256": "5c8c1f1682a2626059a3bd664ca5b4c6d45430a5a84800fa2632885c473c307f",
+        "release_sequence": 3,
+        "kind": "full",
+        "previous": null,
+        "files": [
+          {
+            "length": 8291840,
+            "path": "Pianino_Studio.exe",
+            "sha256": "d0d6a013fe7ecabd0203757e4a7985ae1eeadae4032040cb5b9beff55a456c44"
+          },
+          {
+            "length": 4684800,
+            "path": "pianino-profile.exe",
+            "sha256": "ea89780f60a36989040165db6ec733879e430d1841d6c1aad80464e9b965a33f"
+          },
+          {
+            "length": 28681288,
+            "path": "bank.bin",
+            "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+          },
+          {
+            "length": 195424,
+            "path": "WebView2Loader.dll",
+            "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+          },
+          {
+            "length": 10264,
+            "path": "README_RU.txt",
+            "sha256": "2521d17c4e55202050b743f5373eaebafedb3fe11bc3274ac8d5dd0aac612432"
+          },
+          {
+            "length": 10885,
+            "path": "build.json",
+            "sha256": "7cf7ad469d919e10a1225e42ce903a03a8ac8b3e84a242e4b04373a86c7542a5"
+          },
+          {
+            "length": 49140,
+            "path": "THIRD_PARTY_NOTICES.txt",
+            "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+          },
+          {
+            "length": 578,
+            "path": "SHA256SUMS.txt",
+            "sha256": "20a3bbcab691b95fd388ebe89e700a3068b7c95482ae56f0b9b021ded40bb811"
+          }
+        ],
+        "new_directory_only": true,
+        "installed": false,
+        "activated": false,
+        "execution_started": false
+      },
+      "update": {
+        "schema": "pianino-rust-candidate-stage-v1",
+        "passed": true,
+        "candidate_sha256": "ac9531af8909e8fec86c0a859822882f1db7daca3257cfded791e99478e68501",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+        "inventory_sha256": "5c8c1f1682a2626059a3bd664ca5b4c6d45430a5a84800fa2632885c473c307f",
+        "release_sequence": 3,
+        "kind": "update",
+        "previous": {
+          "inventory_sha256": "f163205f97ceb9ebc1df2ab37171d46bff4d7222ce2d9f00839fdd4449a5bdde",
+          "portable_bytes": 27236478,
+          "portable_schema": "pianino-rust-portable-8-v1",
+          "portable_sha256": "a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
+          "release_sequence": 2,
+          "source_commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6"
+        },
+        "files": [
+          {
+            "length": 8291840,
+            "path": "Pianino_Studio.exe",
+            "sha256": "d0d6a013fe7ecabd0203757e4a7985ae1eeadae4032040cb5b9beff55a456c44"
+          },
+          {
+            "length": 4684800,
+            "path": "pianino-profile.exe",
+            "sha256": "ea89780f60a36989040165db6ec733879e430d1841d6c1aad80464e9b965a33f"
+          },
+          {
+            "length": 28681288,
+            "path": "bank.bin",
+            "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+          },
+          {
+            "length": 195424,
+            "path": "WebView2Loader.dll",
+            "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+          },
+          {
+            "length": 10264,
+            "path": "README_RU.txt",
+            "sha256": "2521d17c4e55202050b743f5373eaebafedb3fe11bc3274ac8d5dd0aac612432"
+          },
+          {
+            "length": 10885,
+            "path": "build.json",
+            "sha256": "7cf7ad469d919e10a1225e42ce903a03a8ac8b3e84a242e4b04373a86c7542a5"
+          },
+          {
+            "length": 49140,
+            "path": "THIRD_PARTY_NOTICES.txt",
+            "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+          },
+          {
+            "length": 578,
+            "path": "SHA256SUMS.txt",
+            "sha256": "20a3bbcab691b95fd388ebe89e700a3068b7c95482ae56f0b9b021ded40bb811"
+          }
+        ],
+        "new_directory_only": true,
+        "installed": false,
+        "activated": false,
+        "execution_started": false
+      }
+    },
+    "local_stage_limits": {
+      "pe_executed": false,
+      "models_executed": false,
+      "installed": false,
+      "activated": false
+    },
+    "native_evidence_from_ci_only": true
+  },
+  "focused_local_contract_checks": {
+    "candidate_packaging": 16,
+    "candidate_receipt_negative_controls": 31,
+    "deployment_receipt_negative_controls": 11,
+    "recognition_studio_receipt_negative_controls": 33,
+    "all_passed": true
+  },
+  "visual_review": {
+    "completed": true,
+    "images": [
+      {
+        "file": "rust/progress/studio-3187-20261219/recognition-studio-ready.png",
+        "bytes": 22551,
+        "sha256": "ae6db2e2b0c410a50e65abb830946537b0e1d0618ca552996ed671ec1ef4da9e",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 764,
+        "height": 570,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/recognition-studio-opened.png",
+        "bytes": 61588,
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 1144,
+        "height": 691,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/recognition-studio-edits-preserved.png",
+        "bytes": 21702,
+        "sha256": "a1e95e4f3bfe4a27b0637e4961ae90e1cae0a4444b3d9ea38039c41fbb242218",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 764,
+        "height": 570,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/recognition-studio-resumed.png",
+        "bytes": 61588,
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 1144,
+        "height": 691,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/desktop-hud-draft.png",
+        "bytes": 31945,
+        "sha256": "0eeb8c150e2e2da744f151010ea8913989c77697653cc385ef9a7225220f7dbb",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/desktop-output-remember.png",
+        "bytes": 31050,
+        "sha256": "8ebbbd19362ccdc341bec099d086a393c14ebabf3303c2ce6bc17098117ad90e",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/desktop-output-disconnected.png",
+        "bytes": 31697,
+        "sha256": "5bbfe2a0a300265920b387842f575640ed044127fb089a5efc8ab79001b09eb7",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/desktop-settings-invalid-profile.png",
+        "bytes": 30590,
+        "sha256": "6e57c4e4d39b8be93c6b397b0a1f438dc437a46f83020680e5df70bbddcf1348",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50404046599,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/deployment-C-library.png",
+        "bytes": 39874,
+        "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50406425526,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "scene": "sequential-current-C",
+        "width": 960,
+        "height": 600,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/deployment-rollback-B-library.png",
+        "bytes": 39874,
+        "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+        "source_commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+        "native_run": 50406425526,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "scene": "sequential-rollback-B",
+        "width": 960,
+        "height": 600,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/rust-candidate-full-home.png",
+        "bytes": 31337,
+        "sha256": "2a9e1551aadc605fb21f9a9f14ab261254341f80fb68f5128e2742fc91b83f98",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50406425837,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "scene": "full-C-home",
+        "width": 960,
+        "height": 600,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/rust-candidate-update-library.png",
+        "bytes": 39874,
+        "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+        "source_commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+        "native_run": 50406425837,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "scene": "update-C-library",
+        "width": 960,
+        "height": 600,
+        "dpi": 96
+      },
+      {
+        "file": "rust/progress/studio-3187-20261219/rust-candidate-rollback-library.png",
+        "bytes": 39874,
+        "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+        "source_commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+        "native_run": 50406425837,
+        "root_visual_review": true,
+        "independent_visual_review": true,
+        "scene": "candidate-rollback-B",
+        "width": 960,
+        "height": 600,
+        "dpi": 96
+      }
+    ],
+    "root_and_independent_review": true,
+    "native_dpi": 96,
+    "real_monitors_and_accessibility_accepted": false,
+    "note": "Repeated identical PNGs prove the displayed scene only; version identity comes from executable/archive hashes, PID/nonce and raw journals. Velocity 82 comes from project bytes and actual resumed metrics."
+  },
+  "intermediate_native_failures": [
+    {
+      "run_id": 50398084753,
+      "commit": "455fe44af8f2aafee9f9c6188a1d853232e57309",
+      "conclusion": "failure",
+      "kind": "new-probe-capture-defect",
+      "fixed_by": "483ab95116dc90b83b93585498115b1b416cbf0b",
+      "artifact": {
+        "id": 17271732202,
+        "bytes": 4191055,
+        "sha256": "a6e105664277bb7d13b65df81a21e57b5d6a8680f3f87356d858f59b7a757667"
+      },
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50398084753"
+    },
+    {
+      "run_id": 50399417651,
+      "commit": "483ab95116dc90b83b93585498115b1b416cbf0b",
+      "conclusion": "failure",
+      "kind": "actual-HUD-write-error-cleared-by-redraw",
+      "fixed_by": "de1e3d3a50dbbfb102f34c2f84af76170d5f99ce",
+      "artifact": {
+        "id": 17271749388,
+        "bytes": 26594006,
+        "sha256": "eba1dc65309cc088bf8147392322e888065faf054ac5868ab76c3cb5494e345e"
+      },
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50399417651"
+    }
+  ],
+  "intermediate_HUD_fixed_point": {
+    "commit": "de1e3d3a50dbbfb102f34c2f84af76170d5f99ce",
+    "rust_run": 50402255086,
+    "native_run": 50402255066,
+    "both_success": true,
+    "artifact": {
+      "id": 17274805901,
+      "bytes": 54090959,
+      "sha256": "b72868b17d7cf49a598727cd1af3a6c210a41f69e58da342e8f037a98655f3dd"
+    },
+    "receipt_sha256": "9b739fd1fb6a3c58b0308817cf4d00c6566beef3d378aabcb006e9192b2e2db0"
+  },
+  "separate_historical_quality_gate": {
+    "run_id": 50398084841,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50398084841",
+    "commit": "455fe44af8f2aafee9f9c6188a1d853232e57309",
+    "conclusion": "failure",
+    "historical_quality_accepted": false,
+    "algorithms_thresholds_and_historical_references_unchanged": true,
+    "artifact": {
+      "id": 17272613408,
+      "bytes": 31004,
+      "sha256": "ef1413390ac90089f5eef3cde7b01a87b6fcade03c7199ffb6e6906485ad3c78",
+      "members": 64,
+      "downloaded_and_verified": true
+    },
+    "report": {
+      "path_in_artifact": "cpu-research/avx2-comparison.json",
+      "bytes": 66693,
+      "sha256": "78aa92078466483b65473686309564b291098246da2dafb8a12fc3c6fb9b7e56"
+    },
+    "input": "MusicNet 2628-10718-1249246",
+    "source_sha256": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+    "native_midi_sha256": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+    "historical_midi_sha256": "6d3916024685452d3170a48fe376f29f480c4fa488096efa64f684304a1d9322",
+    "same_machine_exact": true,
+    "historical_midi_exact": false,
+    "overall_exact": false,
+    "native_notes": 407,
+    "native_segments": 2,
+    "generic_trace_sha256": null,
+    "avx2_trace_sha256": null,
+    "full_pre_midi_trace_verified": false,
+    "trace_note": "The reported exact_trace compares two null values; this is not evidence of equal neural traces.",
+    "synthetic_queue_midi_sha256": "f6d3dc5845378eb8ef02be0086d2814aa42c6d82d5fe662f4cb7e0e9efe96127",
+    "quality_2382_open": true,
+    "quality_2628_open": true,
+    "extra_local_inference": false
+  },
+  "readiness": {
+    "engineering_estimate_percent": 87,
+    "previous_estimate_percent": 85,
+    "estimate_for": "software readiness for combined manual test",
+    "is_accepted_requirements_percentage": false,
+    "is_remaining_time_estimate": false,
+    "main_matrix_rows": 43,
+    "active_routes": 42,
+    "fully_accepted_routes": 0,
+    "main_statuses": {
+      "T01": "Частично",
+      "T02": "Частично",
+      "T03": "Частично",
+      "T04": "Частично",
+      "T05": "Частично",
+      "T06": "Частично",
+      "T07": "Частично",
+      "T08": "Частично",
+      "T09": "Частично",
+      "T10": "Частично",
+      "T11": "Частично",
+      "T12": "Частично",
+      "T13": "Частично",
+      "T14": "Частично",
+      "T15": "Частично",
+      "T16": "Частично",
+      "T17": "Частично",
+      "T18": "Частично",
+      "T19": "Частично",
+      "T20": "Частично",
+      "T21": "Частично",
+      "T22": "Частично",
+      "T23": "Частично",
+      "T24": "Открыт",
+      "T25": "Частично",
+      "T26": "Частично",
+      "T27": "Частично",
+      "T28": "Частично",
+      "T29": "Частично",
+      "T30": "Частично",
+      "T31": "Снят",
+      "T32": "Частично",
+      "T33": "Частично",
+      "T34": "Частично",
+      "T35": "Частично",
+      "T36": "Частично",
+      "T37": "Частично",
+      "T38": "Частично",
+      "T39": "Частично",
+      "T40": "Частично",
+      "T41": "Частично",
+      "T42": "Частично",
+      "T43": "Частично, не принят"
+    },
+    "T43_scenarios_separate": 46,
+    "next_software": [
+      "production installer/updater, publisher trust, complete Full payload",
+      "UI Automation/Narrator provider, text scaling and high contrast",
+      "remaining settings and semantic legacy profile/document migration",
+      "T18 historical MIDI 2382/2628 and independent musical quality"
+    ],
+    "physical_acceptance_open": true
+  },
+  "limits": {
+    "release_accepted": false,
+    "production_installer": false,
+    "publisher_trust": false,
+    "outer_packages_signed": false,
+    "musical_quality_accepted": false,
+    "real_user_playlist_used": false,
+    "private_active_songs": 65,
+    "private_deleted_songs": 90,
+    "private_songs_touched": false,
+    "local_downloaded_PE_executed": false,
+    "extra_local_inference": false,
+    "physical_audio_or_input_tested": false,
+    "Majestic_tested": false,
+    "full_size_tests_run": false
+  }
+}
