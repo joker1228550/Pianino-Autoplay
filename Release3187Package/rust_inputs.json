@@ -13,19 +13,19 @@
     "release_sequence": 1
   },
   "candidate": {
-    "commit": "67ad31ed6163c0b8be4cde6c3e751eabd0672965",
-    "workflow_run": 50375534500,
-    "artifact_id": 17263760282,
-    "artifact_name": "windows-piano-proof-50375534500-1",
-    "artifact_bytes": 53849336,
-    "artifact_sha256": "74ee89e536383b2d176ac6e373be0e521f28335605f32c0382607b924c560121",
-    "portable_sha256": "9041de4d57bf20974391ef4d19f3ce54a8d72b980d67d8b513a299b62a0fa2d6",
-    "portable_bytes": 27231580,
+    "commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+    "workflow_run": 50390247911,
+    "artifact_id": 17269086886,
+    "artifact_name": "windows-piano-proof-50390247911-1",
+    "artifact_bytes": 53840011,
+    "artifact_sha256": "fcf2ce329a7438d47fa3349ba4b90aa27703620eae64fe25022e4e1adac972df",
+    "portable_sha256": "a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
+    "portable_bytes": 27236478,
     "release_sequence": 2
   },
-  "application_recompiled": false,
   "real_user_playlist_used": false,
-  "models_executed": false,
   "publisher_signature": false,
-  "release_accepted": false
+  "release_accepted": false,
+  "application_recompiled_by_packaging": false,
+  "models_executed_by_candidate_workflow": false
 }

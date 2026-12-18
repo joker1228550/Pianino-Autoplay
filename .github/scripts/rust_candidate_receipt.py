@@ -23,9 +23,9 @@ APP_PINS = {
     "A": dict(commit="2670d91fbe5db3ff18abe0ccd808af7310f23068",
               portable_sha256="1b293a8146c8799464db64a606a1c95fc7cc2b237e8c2d65a3afd45570f9ec30",
               run_id=50361634536, sequence=1),
-    "B": dict(commit="67ad31ed6163c0b8be4cde6c3e751eabd0672965",
-              portable_sha256="9041de4d57bf20974391ef4d19f3ce54a8d72b980d67d8b513a299b62a0fa2d6",
-              run_id=50375534500, sequence=2),
+    "B": dict(commit="4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+              portable_sha256="a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
+              run_id=50390247911, sequence=2),
 }
 PACKAGE_NAMES = {
     "previous_full": "Previous_Full_CANDIDATE.zip",
