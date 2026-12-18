@@ -85,7 +85,10 @@ fn native_data_renderer_covers_long_paths_review_partial_and_error_without_overl
                     wrapped.len() <= 4,
                     "bounded error must be readable without a hidden tail"
                 );
-                assert_eq!(wrapped.join(" "), text);
+                // Wrapping normalizes whitespace; every word, including the
+                // final recovery instruction, must remain in the same order.
+                let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                assert_eq!(wrapped.join(" "), normalized);
             }
         }
         let pixels = surface.bitmap.pixels_mut();
