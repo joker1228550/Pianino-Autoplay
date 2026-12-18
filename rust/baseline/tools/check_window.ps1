@@ -9,12 +9,15 @@ param(
     [string]$RecognizedMidi,
     [string]$FirstStart,
     [switch]$P09Only,
-    [switch]$CatalogOnly
+    [switch]$CatalogOnly,
+    [switch]$CatalogMaterialOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw 'Run in PowerShell 7 on Windows.' }
-if ($P09Only -and $CatalogOnly) { throw 'Choose one isolated window probe.' }
+if (@($P09Only,$CatalogOnly,$CatalogMaterialOnly | Where-Object { $_ }).Count -gt 1) {
+    throw 'Choose one isolated window probe.'
+}
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
@@ -1088,6 +1091,17 @@ try {
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $fixtureDir = Split-Path -Parent $Midi
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    if (-not $P09Only -and -not $CatalogOnly) {
+        . "$PSScriptRoot/catalog_material_window.ps1"
+        Test-CatalogMaterialIsolated
+        if ($CatalogMaterialOnly) {
+            # The focused preparation probe never satisfies the full package gate.
+            $evidence.schema='pianino.catalog-material.window.v1'
+            $evidence.closed_cleanly=$true
+            $evidence.passed=$true
+            return
+        }
+    }
     if (-not $P09Only) {
         . "$PSScriptRoot/catalog_window.ps1"
         Test-CatalogIsolated

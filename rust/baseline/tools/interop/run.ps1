@@ -12,6 +12,7 @@ $work = [IO.Directory]::CreateTempSubdirectory('pn-exchange-').FullName
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $oldDir = $env:PIANINO_INTEROP_DIR
 $oldPhase = $env:PIANINO_INTEROP_PHASE
+$oldCatalogOracle = $env:PIANINO_CATALOG_SEQUENCE_ORACLE_DIR
 function Invoke-PianinoExchange([string]$Phase) {
     $env:PIANINO_INTEROP_PHASE = $Phase
     $test = 'bundle::attachments::interop::legacy_exchange'
@@ -33,6 +34,33 @@ Push-Location (Join-Path $PSScriptRoot '../../..')
 try {
     $env:PIANINO_INTEROP_DIR = $work
     & "$PSScriptRoot/compile.ps1" -SourceRoot $SourceRoot -OutputDir "$work/bin"
+    # Reuse this exact compiled CLR assembly for two pure 46-byte cases.
+    # 110 BPM exercises non-integer clocks. Neither initializes a profile.
+    $oracle=[IO.Directory]::CreateDirectory((Join-Path $work 'catalog-oracle')).FullName
+    foreach($bpm in 120,110){
+        $case=[IO.Directory]::CreateDirectory((Join-Path $oracle "$bpm")).FullName
+        $oracleInput=Join-Path $case 'original.sequence'
+        $sequence=[IO.File]::ReadAllBytes((Join-Path (Get-Location) 'crates/neon/src/catalog_material/fixtures/online-sequencer-318701-r7.sequence'))
+        $sequence[3]=[byte]$bpm
+        [IO.File]::WriteAllBytes($oracleInput,$sequence)
+        & "$work/bin/LegacyProbe.exe" --catalog-sequence $oracleInput (Join-Path $case 'catalog-sequence-legacy.json') 'https://onlinesequencer.net/318701'
+        if ($LASTEXITCODE -ne 0) { throw "Original catalog parser oracle failed at $bpm BPM" }
+    }
+    $env:PIANINO_CATALOG_SEQUENCE_ORACLE_DIR=$oracle
+    cargo test --release --frozen -p pianino-neon --test catalog_sequence_legacy -- --exact catalog_sequence_native_oracle --ignored --nocapture
+    if ($LASTEXITCODE -ne 0) { throw 'Native catalog parser oracle failed' }
+    $reports=Split-Path -Parent $Receipt
+    foreach($bpm in 120,110){
+        $case=Join-Path $oracle "$bpm"
+        $oracleInput=Join-Path $case 'original.sequence'
+        $oracleLegacy=Join-Path $case 'catalog-sequence-legacy.json'
+        $oracleNative=Join-Path $case 'catalog-sequence-native.json'
+        python -B "$PSScriptRoot/../catalog_sequence_oracle.py" --legacy $oracleLegacy --native $oracleNative --source-root $SourceRoot --source $oracleInput --probe "$work/bin/LegacyProbe.exe" --output (Join-Path $reports "catalog-sequence-$bpm-comparison.json")
+        if ($LASTEXITCODE -ne 0) { throw "Original and native catalog parser results differ at $bpm BPM" }
+        [IO.File]::Copy($oracleLegacy,(Join-Path $reports "catalog-sequence-$bpm-legacy.json"))
+        [IO.File]::Copy($oracleNative,(Join-Path $reports "catalog-sequence-$bpm-native.json"))
+        [IO.File]::Copy($oracleInput,(Join-Path $reports "catalog-sequence-$bpm.sequence"))
+    }
     Invoke-PianinoExchange 'send'
     $v1 = Get-ExchangeDigest 'rust.zip'
     $v2 = Get-ExchangeDigest 'neon2.zip'
@@ -74,5 +102,6 @@ try {
     Pop-Location
     $env:PIANINO_INTEROP_DIR = $oldDir
     $env:PIANINO_INTEROP_PHASE = $oldPhase
+    $env:PIANINO_CATALOG_SEQUENCE_ORACLE_DIR = $oldCatalogOracle
     [IO.Directory]::Delete($work, $true)
 }

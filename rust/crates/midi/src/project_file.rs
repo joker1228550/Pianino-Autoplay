@@ -350,6 +350,15 @@ pub fn export_original(path: &Path, project: &Project) -> Result<(), &'static st
     publish(path, project.bytes(), None)
 }
 
+/// Save an opaque provider source at a new path using the same atomic
+/// publication as ordinary original export. Never replace an existing file.
+pub fn export_source_bytes(path: &Path, bytes: &[u8]) -> Result<(), &'static str> {
+    if bytes.is_empty() || bytes.len() > MAX_FILE_BYTES {
+        return Err("Исходный файл пуст или превышает 32 МБ");
+    }
+    publish(path, bytes, None)
+}
+
 /// SHA-256 for file identity and corruption checks. No authentication implied.
 const SHA256_INITIAL: [u32; 8] = [
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,

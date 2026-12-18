@@ -65,6 +65,7 @@ enum Dialog {
     ExportZip,
     Report,
     P09Report,
+    Sequence,
     Open,
     Create,
     SaveAs,
@@ -86,6 +87,20 @@ pub(super) fn pick_vocal(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, Stri
         return Ok(std::env::var_os("PIANINO_P09_VOCAL").map(PathBuf::from));
     }
     pick(hwnd, Dialog::Vocal)
+}
+
+pub(super) fn pick_sequence_export(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    let chosen = if ci {
+        std::env::var_os("PIANINO_CATALOG_ORIGINAL_OUTPUT").map(PathBuf::from)
+    } else {
+        pick(hwnd, Dialog::Sequence)?
+    };
+    chosen
+        .map(|path| {
+            let units = wide(path.to_str().ok_or(BAD_PATH)?);
+            music_path(&units[..units.len() - 1]).map_err(str::to_owned)
+        })
+        .transpose()
 }
 
 pub(super) fn pick_p09_report(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
@@ -174,6 +189,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Технический отчёт P09\0*.txt\0"),
             wide("Отчёт выступления · выберите свободное имя"),
         ),
+        Dialog::Sequence => (
+            wide("Исходник Online Sequencer\0*.sequence\0"),
+            wide("Сохранить исходник · выберите свободное имя"),
+        ),
         Dialog::Open => (
             wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0"),
             wide("Открыть партию"),
@@ -190,6 +209,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
     let extension = wide(match mode {
         Dialog::ExportZip => "pianino.zip",
         Dialog::Report | Dialog::P09Report => "txt",
+        Dialog::Sequence => "sequence",
         _ => "pianino",
     });
     let mut buf = vec![0u16; 32768];
@@ -219,7 +239,8 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::SaveAs
         | Dialog::ExportZip
         | Dialog::Report
-        | Dialog::P09Report => {
+        | Dialog::P09Report
+        | Dialog::Sequence => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
             // SAFETY: same buffers and a live NUL-terminated default extension.
@@ -596,12 +617,7 @@ enum Request {
     Browse,
     Drop(Handle),
 }
-fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
-    // A drop transfers a handle, including when a dirty editor refuses it.
-    let input = match request {
-        Request::Drop(handle) => dropped(handle)?,
-        _ => None,
-    };
+fn ready_to_change(app: &App) -> Result<(), String> {
     if app.preferences.is_some()
         || !source::available(app)
         || app.book.open
@@ -622,6 +638,15 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
             "Остались правки. Откройте «Ноты», сохраните проект или отмените изменения.".into(),
         );
     }
+    Ok(())
+}
+fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
+    // A drop transfers a handle, including when a dirty editor refuses it.
+    let input = match request {
+        Request::Drop(handle) => dropped(handle)?,
+        _ => None,
+    };
+    ready_to_change(app)?;
     let editor = match request {
         Request::New => Editor::blank(),
         _ => {
@@ -651,6 +676,36 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
     Ok(())
 }
 
+/// Only an explicit catalog action can call this. Read and verify one saved
+/// snapshot before preparing the player; a failed guard leaves the studio as-is.
+pub(super) fn open_saved(
+    hwnd: Handle,
+    app: &mut App,
+    song: &crate::library::Song,
+) -> Result<(), String> {
+    ready_to_change(app)?;
+    let directory = music::directory(app.ci).ok_or("Папка «Моя музыка» недоступна.")?;
+    let library = crate::library::Library::open(directory)?;
+    if !library.songs().iter().any(|current| current == song) {
+        return Err("Запись библиотеки изменилась. Откройте её из «Моей музыки».".into());
+    }
+    let bytes = read_file(&song.path, pianino_midi::project_file::writing::MAX_BYTES)?;
+    if pianino_midi::project_file::sha256(&bytes) != song.digest {
+        return Err("Сохранённый проект изменён. Текущая партия осталась в студии.".into());
+    }
+    let Input::Score(book) = Input::read(&song.path, &bytes)? else {
+        return Err("В сохранённой записи нет готовой партии.".into());
+    };
+    let take = source::Take::for_document(app, &book.project)?;
+    versions::protect(app, crate::recovery::Reason::Switch)?;
+    if let Some(catalog) = &mut app.catalog {
+        catalog.material.stop();
+    }
+    install_with_title(hwnd, app, song.path.clone(), *book, take, Some(&song.title));
+    app.music_link = Some((song.id, song.digest));
+    Ok(())
+}
+
 /// Saving under a different name keeps the player, practice, history
 /// and current settings. Future exports follow the newly selected file.
 pub(super) fn retarget(app: &mut App, path: PathBuf) {
@@ -666,11 +721,21 @@ pub(super) fn retarget(app: &mut App, path: PathBuf) {
 }
 
 pub(super) fn install(hwnd: Handle, app: &mut App, path: PathBuf, book: Book, take: source::Take) {
+    install_with_title(hwnd, app, path, book, take, None);
+}
+fn install_with_title(
+    hwnd: Handle,
+    app: &mut App,
+    path: PathBuf,
+    book: Book,
+    take: source::Take,
+    name: Option<&str>,
+) {
     let mut sound = sound::Panel::new(path.clone());
     sound.applied = app.sound.applied;
     // No fallible work below this line. The new song starts from Ready.
     app.music_link = None;
-    app.title = title(&path, &book);
+    app.title = name.map_or_else(|| title(&path, &book), str::to_owned);
     app.midi = rehearsal::Panel::new(path.clone(), app.ci);
     app.game = game::Panel::new(path);
     app.sound = sound;

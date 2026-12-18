@@ -12,6 +12,9 @@ on:
       - "rust/baseline/tools/p09_receipt.py"
       - "rust/baseline/tools/catalog_window.ps1"
       - "rust/baseline/tools/catalog_receipt.py"
+      - "rust/baseline/tools/catalog_material_window.ps1"
+      - "rust/baseline/tools/catalog_material_receipt.py"
+      - "rust/baseline/tools/catalog_sequence_oracle.py"
       - "rust/baseline/tools/catalog_fixture*.json"
       - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/library_scale_fixture.py"
@@ -179,7 +182,13 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/*.mid
             ${{ runner.temp }}/reference3187/proof/*.zip
+            ${{ runner.temp }}/reference3187/proof/catalog-sequence-*.sequence
             ${{ runner.temp }}/reference3187/proof/recognition-*.png
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json
             ${{ runner.temp }}/reference3187/proof/window/catalog-*.html
+            ${{ runner.temp }}/reference3187/proof/window/catalog-material-*.sequence
+            ${{ runner.temp }}/reference3187/proof/window/catalog-material-saved.pianino
+            ${{ runner.temp }}/reference3187/proof/window/catalog-material-library.pnlib
+            ${{ runner.temp }}/reference3187/proof/window/p09-report.txt
+            ${{ runner.temp }}/reference3187/proof/window/p09-shortcuts.bin

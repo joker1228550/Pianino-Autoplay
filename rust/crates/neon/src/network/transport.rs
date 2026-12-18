@@ -88,6 +88,7 @@ pub(super) fn get(
         Kind::Page => ("text/html", LIMIT),
         Kind::Image => ("image/png, image/jpeg, image/gif, image/bmp", MAX_IMAGE),
         Kind::Catalog => ("application/json, text/html;q=0.9", 6 * 1024 * 1024),
+        Kind::Sequence => ("application/octet-stream", 32 * 1024 * 1024),
     };
     let request = format!(
         "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: {USER_AGENT}\r\nAccept: {accept}\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",

@@ -149,7 +149,8 @@ pub(super) fn read(r: impl Read, max: usize) -> Result<Reply, &'static str> {
                 chunked = true
             }
             "location" if result.location.is_none() => result.location = Some(value.to_owned()),
-            "retry-after" => result.retry = retry(value),
+            // Repeated hints must never shorten a valid server cooldown.
+            "retry-after" => result.retry = result.retry.max(retry(value)),
             "content-encoding" if status == 200 && !value.eq_ignore_ascii_case("identity") => {
                 return Err(INVALID);
             }
@@ -232,6 +233,18 @@ mod tests {
         .unwrap();
         assert_eq!(s.retry, Some(Duration::from_secs(7)));
         assert!(s.body.is_empty());
+        for values in [
+            "120\r\nRetry-After: 0",
+            "120\r\nRetry-After: malformed",
+            "120\r\nRetry-After: 0\r\nRetry-After: malformed",
+            "malformed\r\nRetry-After: 120\r\nRetry-After: 0",
+        ] {
+            let wire = format!("HTTP/1.1 429 Limited\r\nRetry-After: {values}\r\n\r\n");
+            assert_eq!(
+                read(wire.as_bytes(), 1).unwrap().retry,
+                Some(Duration::from_secs(120))
+            );
+        }
         assert_eq!(date("Sun, 06 Nov 1994 08:49:37 GMT"), Some(784111777));
         assert!(date("Mon, 29 Feb 2021 12:00:00 GMT").is_none());
         assert_eq!(

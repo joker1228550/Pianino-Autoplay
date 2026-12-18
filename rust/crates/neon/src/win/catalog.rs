@@ -1,5 +1,6 @@
 //! Catalog browsing owns no musical document, transport or input target.
 //! Results are accepted only by the request generation that created them.
+pub(crate) mod material;
 #[cfg(test)]
 mod tests;
 mod worker;
@@ -34,7 +35,6 @@ pub enum Hit {
     Reset,
     Previous,
     Next,
-    Refresh,
     Row(usize),
     Up,
     Down,
@@ -47,6 +47,19 @@ pub enum Hit {
     QueueRetry,
     QueueClear,
     Stop,
+    Prepare,
+    MaterialBack,
+    MaterialCancel,
+    MaterialPreview,
+    MaterialStop,
+    MaterialDestination,
+    MaterialSave,
+    MaterialOpen,
+    MaterialOriginal,
+    MaterialSite,
+    MaterialResume,
+    MaterialUp,
+    MaterialDown,
 }
 
 pub struct Panel {
@@ -62,6 +75,7 @@ pub struct Panel {
     pub note: String,
     pub error: bool,
     pub queue: Option<Queue>,
+    pub material: material::State,
     root: Option<PathBuf>,
     history_store: Option<domain::Store>,
     epoch: Instant,
@@ -121,6 +135,7 @@ impl Panel {
             note: warning.clone(),
             error: !warning.is_empty(),
             queue: None,
+            material: material::State::default(),
             root,
             history_store,
             epoch: Instant::now(),
@@ -143,6 +158,18 @@ impl Panel {
     }
     pub fn queue_busy(&self) -> bool {
         self.queue_work.is_some()
+    }
+    pub fn writing(&self) -> bool {
+        self.queue_busy() || self.material.writing()
+    }
+    pub fn polls(&self) -> bool {
+        self.busy() || self.queue_busy() || self.material.polls()
+    }
+    pub fn can_prepare(&self) -> bool {
+        self.tab == 1
+            && self.session.view().query.source == SourceId::OnlineSequencer
+            && self.session.view().selected_item().is_some()
+            && !self.material.writing()
     }
     fn now(&self) -> u64 {
         self.epoch.elapsed().as_millis().min(u128::from(u64::MAX)) as u64
@@ -316,6 +343,9 @@ impl Panel {
         }
     }
     fn type_text(&mut self, text: &str) {
+        if self.material.open {
+            return;
+        }
         if self.focus != Hit::Search
             || self.tab > 1
             || text.is_empty()
@@ -349,7 +379,7 @@ impl Panel {
         }
     }
     fn char_unit(&mut self, unit: u16) {
-        if self.focus != Hit::Search || self.tab > 1 {
+        if self.material.open || self.focus != Hit::Search || self.tab > 1 {
             return;
         }
         let previous = self.surrogate.take();
@@ -431,8 +461,8 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
 
 fn close(hwnd: Handle, app: &mut App) {
     if let Some(panel) = &mut app.catalog {
-        if panel.queue_busy() {
-            panel.message("Сохраняем очередь…", false);
+        if panel.writing() {
+            panel.message("Дождитесь завершения сохранения…", false);
             return;
         }
         panel.save_history();
@@ -462,8 +492,29 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
         return;
     }
     if hit == Hit::Stop {
+        app.catalog.as_mut().unwrap().material.stop();
         action(hwnd, app, 2);
+        arm(hwnd, app);
         invalidate(hwnd);
+        return;
+    }
+    if matches!(
+        hit,
+        Hit::Prepare
+            | Hit::MaterialBack
+            | Hit::MaterialCancel
+            | Hit::MaterialPreview
+            | Hit::MaterialStop
+            | Hit::MaterialDestination
+            | Hit::MaterialSave
+            | Hit::MaterialOpen
+            | Hit::MaterialOriginal
+            | Hit::MaterialSite
+            | Hit::MaterialResume
+            | Hit::MaterialUp
+            | Hit::MaterialDown
+    ) {
+        material::activate(hwnd, app, hit);
         return;
     }
     if hit == Hit::Back {
@@ -471,7 +522,7 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
         return;
     }
     if hit == Hit::Import {
-        if app.catalog.as_ref().is_some_and(Panel::queue_busy) {
+        if app.catalog.as_ref().is_some_and(Panel::writing) {
             return;
         }
         close(hwnd, app);
@@ -541,7 +592,7 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
                 panel.restore_position();
             }
         }
-        Hit::Go | Hit::Refresh => {
+        Hit::Go => {
             if panel.tab == 2 {
                 if let Some(query) = panel.session.history().get(panel.row).cloned() {
                     panel.change_tab(1);
@@ -595,11 +646,7 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
 }
 
 fn arm(hwnd: Handle, app: &App) {
-    if app
-        .catalog
-        .as_ref()
-        .is_some_and(|p| p.busy() || p.queue_busy())
-    {
+    if app.catalog.as_ref().is_some_and(Panel::polls) {
         unsafe {
             SetTimer(hwnd, TIMER, 50, 0);
         }
@@ -640,6 +687,19 @@ pub(super) fn route(
             21 => Hit::Period,
             22 => Hit::Filter,
             23 => Hit::Stop,
+            24 => Hit::Prepare,
+            25 => Hit::MaterialBack,
+            26 => Hit::MaterialCancel,
+            27 => Hit::MaterialPreview,
+            28 => Hit::MaterialStop,
+            29 => Hit::MaterialDestination,
+            30 => Hit::MaterialSave,
+            31 => Hit::MaterialOpen,
+            32 => Hit::MaterialOriginal,
+            33 => Hit::MaterialSite,
+            34 => Hit::MaterialResume,
+            35 => Hit::MaterialUp,
+            36 => Hit::MaterialDown,
             100..=599 => Hit::Row(wp - 100),
             _ => return Some(-1),
         };
@@ -673,18 +733,62 @@ pub(super) fn route(
             16 => isize::from(panel.session.view().page.is_some()),
             17 => panel.format.index() as isize,
             18 => panel.session.view().failure.as_ref().map_or(0, |_| 1),
+            20 => isize::from(panel.material.open),
+            21 => isize::from(panel.material.loading()),
+            22 => isize::from(panel.material.playable().is_some()),
+            23 => isize::from(panel.material.error),
+            24 => panel
+                .material
+                .playable()
+                .map_or(-1, |p| p.native_notes as isize),
+            25 => panel
+                .material
+                .playable()
+                .map_or(-1, |p| p.keyboard_notes as isize),
+            26 => panel
+                .material
+                .listening
+                .as_ref()
+                .map_or(-1, |p| p.player.read().0 as isize),
+            27 => panel
+                .material
+                .library
+                .as_ref()
+                .map_or(-1, |l| l.songs().len() as isize),
+            28 => panel.material.destination.map_or(0, |id| id as isize),
+            29 => isize::from(panel.material.writing()),
+            30 => panel.material.saved.as_ref().map_or(0, |s| s.id as isize),
+            31 => panel.material.saves as isize,
+            32 => item_number(panel.material.item.as_ref()),
+            33 => item_number(panel.material.listening.as_ref().map(|p| &p.item)),
+            34 => app.book.project.original().notes.len() as isize,
+            35 => app.book.project.bytes().len() as isize,
+            36 => isize::from(app.book.dirty()),
+            37 => app.player.read().0 as isize,
+            38 => panel
+                .material
+                .data
+                .as_ref()
+                .map_or(-1, |d| d.original.len() as isize),
+            39 => item_number(panel.session.view().selected_item()),
+            40..=47 => panel
+                .material
+                .data
+                .as_ref()
+                .map_or(-1, |d| digest_word(d.digest, wp - 40)),
+            48..=55 => digest_word(
+                pianino_midi::project_file::sha256(app.book.project.bytes()),
+                wp - 48,
+            ),
             _ => -1,
         });
     }
     if msg == 0x113 && wp == TIMER {
         if let Some(panel) = app.catalog.as_mut() {
             panel.tick();
+            panel.material.tick();
         }
-        if app
-            .catalog
-            .as_ref()
-            .is_none_or(|p| !p.busy() && !p.queue_busy())
-        {
+        if app.catalog.as_ref().is_none_or(|p| !p.polls()) {
             unsafe {
                 KillTimer(hwnd, TIMER);
             }
@@ -719,12 +823,14 @@ pub(super) fn route(
             // Stop keeps its existing owner and never starts a catalog task.
             let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
             if !shift && app.keys.0[2] != 0 && key == app.keys.0[2] {
+                panel.material.stop();
                 action(hwnd, app, 2);
+                arm(hwnd, app);
                 return Some(0);
             }
             if ctrl && wp == 0x41 && panel.focus == Hit::Search {
                 panel.select_all = true;
-            } else if ctrl && matches!(wp, 0x46 | 0x4b) && panel.tab < 2 {
+            } else if ctrl && matches!(wp, 0x46 | 0x4b) && panel.tab < 2 && !panel.material.open {
                 panel.focus = Hit::Search;
                 panel.select_all = true;
             } else if ctrl && wp == 0x56 && panel.focus == Hit::Search {
@@ -735,7 +841,14 @@ pub(super) fn route(
             } else if !ctrl {
                 match wp {
                     27 => {
-                        if panel.tab == 1 && panel.session.view().loading {
+                        if panel.material.open {
+                            let hit = if panel.material.loading() {
+                                Hit::MaterialCancel
+                            } else {
+                                Hit::MaterialBack
+                            };
+                            activate(hwnd, app, layout, hit);
+                        } else if panel.tab == 1 && panel.session.view().loading {
                             activate(hwnd, app, layout, Hit::Cancel);
                         } else {
                             close(hwnd, app);
@@ -759,7 +872,17 @@ pub(super) fn route(
                         let hit = panel.focus;
                         activate(hwnd, app, layout, hit);
                     }
-                    13 if panel.tab == 1 => activate(hwnd, app, layout, Hit::Go),
+                    13 if panel.tab == 1 && !panel.material.open => {
+                        activate(hwnd, app, layout, Hit::Go)
+                    }
+                    0x26 | 0x28 | 0x21 | 0x22 | 0x23 | 0x24 if panel.material.open => {
+                        let hit = if matches!(wp, 0x26 | 0x21 | 0x24) {
+                            Hit::MaterialUp
+                        } else {
+                            Hit::MaterialDown
+                        };
+                        activate(hwnd, app, layout, hit);
+                    }
                     0x26 | 0x28 | 0x21 | 0x22 | 0x23 | 0x24
                         if panel.focus != Hit::Search || wp == 0x28 =>
                     {
@@ -792,6 +915,9 @@ pub(super) fn route(
             return Some(0);
         }
         ime::START => {
+            if panel.material.open {
+                return Some(0);
+            }
             panel.composing = true;
             panel.surrogate = None;
             panel.pressed = None;
@@ -844,6 +970,15 @@ pub(super) fn route(
         }
         0x20a => {
             let down = ((wp >> 16) as i16) < 0;
+            if panel.material.open {
+                let hit = if down {
+                    Hit::MaterialDown
+                } else {
+                    Hit::MaterialUp
+                };
+                activate(hwnd, app, layout, hit);
+                return Some(0);
+            }
             panel.position(
                 if down {
                     panel.row + 1
@@ -856,22 +991,30 @@ pub(super) fn route(
             return Some(0);
         }
         0x215 | 0x08 | 0x05 => {
+            if msg == 0x08 {
+                panel.material.pause_for_focus();
+                unsafe {
+                    SetTimer(hwnd, TIMER, 50, 0);
+                }
+            }
             panel.pressed = None;
             panel.surrogate = None;
             panel.composing = false;
         }
-        0x10 if panel.queue_busy() => {
-            panel.message("Сохраняем очередь…", false);
+        0x10 if panel.writing() => {
+            panel.message("Дождитесь завершения сохранения…", false);
             invalidate(hwnd);
             return Some(0);
         }
         0x10 => panel.save_history(),
         0x233 => {
             document::discard_drop(wp as Handle);
-            panel.message(
-                "Для открытия файла нажмите «Открыть локальный файл» или закройте каталог.",
-                false,
-            );
+            let text = "Для открытия файла вернитесь в список и нажмите «Открыть локальный файл».";
+            if panel.material.open {
+                panel.material.message(text, false);
+            } else {
+                panel.message(text, false);
+            }
             invalidate(hwnd);
             return Some(0);
         }
@@ -880,11 +1023,20 @@ pub(super) fn route(
     None
 }
 
+fn item_number(item: Option<&domain::Item>) -> isize {
+    item.and_then(|i| i.id.rsplit('/').next()?.parse().ok())
+        .unwrap_or(-1)
+}
+fn digest_word(digest: [u8; 32], index: usize) -> isize {
+    u32::from_le_bytes(digest[index * 4..index * 4 + 4].try_into().unwrap()) as isize
+}
+
 /// Opening a browser may synchronously change focus. Execute only after
 /// releasing App, as for the existing deferred notification activation.
 pub(super) struct Link {
     url: String,
     ci: bool,
+    material: bool,
 }
 
 impl Panel {
@@ -917,7 +1069,11 @@ impl Panel {
                 self.message("Ссылка каталога не прошла проверку.", true);
                 return;
             }
-            self.link = Some(Link { url, ci: self.ci });
+            self.link = Some(Link {
+                url,
+                ci: self.ci,
+                material: false,
+            });
         }
     }
     pub(super) fn take_link(&mut self) -> Option<Link> {
@@ -975,8 +1131,8 @@ pub(super) fn flush_link(hwnd: Handle, link: Link) {
             && let Some(app) = slot.as_mut()
             && let Some(panel) = app.catalog.as_mut()
         {
-            match result {
-                Ok(()) => panel.message(
+            let (text, error) = match result {
+                Ok(()) => (
                     if link.ci {
                         "Переход проверен; внешний браузер на стенде не открывается."
                     } else {
@@ -984,7 +1140,19 @@ pub(super) fn flush_link(hwnd: Handle, link: Link) {
                     },
                     false,
                 ),
-                Err(error) => panel.message(error, true),
+                Err(error) => (error, true),
+            };
+            if link.material {
+                if panel
+                    .material
+                    .item
+                    .as_ref()
+                    .is_some_and(|item| item.id == link.url)
+                {
+                    panel.material.message(text, error);
+                }
+            } else {
+                panel.message(text, error);
             }
         }
     });

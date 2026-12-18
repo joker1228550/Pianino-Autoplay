@@ -6,7 +6,7 @@ const MAX_NODES: usize = 32_768;
 const MAX_DEPTH: usize = 128;
 const MAX_ATTRIBUTES: usize = 128;
 
-pub(super) struct Node<'a> {
+pub(crate) struct Node<'a> {
     pub name: &'a str,
     pub attributes: Vec<(&'a str, &'a str)>,
     pub start: usize,
@@ -53,7 +53,7 @@ impl Node<'_> {
     }
 }
 
-pub(super) struct Document<'a> {
+pub(crate) struct Document<'a> {
     pub raw: &'a str,
     pub nodes: Vec<Node<'a>>,
 }

@@ -1,7 +1,7 @@
 //! Explicit, bounded catalog reads. Independent of document, playback and covers.
 //! Only Online Sequencer and Virtual Piano have native search adapters; the
 //! remaining directory entries retain their explicit browser/manual workflow.
-mod html;
+pub(crate) mod html;
 mod online;
 #[cfg(test)]
 mod tests;

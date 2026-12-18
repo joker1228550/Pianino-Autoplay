@@ -14,6 +14,12 @@ use pianino_neon::catalog;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod catalog_fetch;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod catalog_material;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod catalog_project;
 #[cfg(windows)]
 use pianino_neon::catalog_queue;
 #[cfg(any(windows, test))]

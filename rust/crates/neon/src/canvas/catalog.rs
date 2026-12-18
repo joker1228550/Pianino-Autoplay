@@ -4,6 +4,7 @@ use crate::{
     catalog::SourceId,
     win::catalog::{Hit, Panel},
 };
+mod material;
 
 pub(crate) struct Control {
     pub hit: Hit,
@@ -31,6 +32,9 @@ impl Layout {
     }
 
     pub(crate) fn catalog_controls(&self, p: &Panel) -> Vec<Control> {
+        if p.material.open {
+            return self.catalog_material_controls(p);
+        }
         let mut controls = Vec::with_capacity(32);
         let mut add = |hit, rect, enabled| controls.push(Control { hit, rect, enabled });
         let w = self.w;
@@ -95,7 +99,7 @@ impl Layout {
             p.row + 1 < p.rows(),
         );
         let y = self.h - 48;
-        add(Hit::Back, [PAD, y, 96, 32], !p.queue_busy());
+        add(Hit::Back, [PAD, y, 96, 32], !p.writing());
         match p.tab {
             0 => {
                 add(Hit::Site, [142, y, 164, 32], p.rows() != 0);
@@ -104,7 +108,7 @@ impl Layout {
                     [314, y, 180, 32],
                     p.selected_source().is_some_and(SourceId::supports_search),
                 );
-                add(Hit::Import, [w - 238, y, 202, 32], true);
+                add(Hit::Import, [w - 238, y, 202, 32], !p.writing());
             }
             1 => {
                 let pager = !p.busy() && p.query == p.session.view().query;
@@ -124,8 +128,8 @@ impl Layout {
                             .as_ref()
                             .is_some_and(|page| page.has_more),
                 );
-                add(Hit::Refresh, [430, y, 118, 32], p.can_search());
-                add(Hit::Import, [w - 238, y, 202, 32], true);
+                add(Hit::Prepare, [430, y, w - 676, 32], p.can_prepare());
+                add(Hit::Import, [w - 238, y, 202, 32], !p.writing());
             }
             2 => {
                 add(Hit::Go, [142, y, 226, 32], p.rows() != 0);
@@ -159,6 +163,10 @@ impl Layout {
                 );
                 add(Hit::Site, [w - 182, y, 146, 32], job.is_some());
             }
+        }
+        if p.material.item.is_some() {
+            // A prepared card remains reachable after returning to any list.
+            add(Hit::MaterialResume, [w - 300, 20, 144, 32], true);
         }
         controls
     }
@@ -218,10 +226,18 @@ impl Canvas<'_> {
         }
     }
     pub(super) fn catalog(&mut self, p: &Panel) {
+        if p.material.open {
+            self.catalog_material(p);
+            return;
+        }
         let w = self.layout.w;
         let h = self.layout.h;
         self.label(
-            (300, 32, w - 464),
+            (
+                300,
+                32,
+                w - if p.material.item.is_some() { 616 } else { 464 },
+            ),
             "Источники и каталоги",
             17,
             700,
@@ -293,7 +309,8 @@ impl Canvas<'_> {
                 Hit::Cancel => "Отменить".into(),
                 Hit::Previous => "←".into(),
                 Hit::Next => "→".into(),
-                Hit::Refresh => "Обновить".into(),
+                Hit::Prepare => "Подготовить".into(),
+                Hit::MaterialResume => "Композиция".into(),
                 Hit::Up => "↑".into(),
                 Hit::Down => "↓".into(),
                 Hit::Site => "Открыть сайт".into(),
@@ -360,6 +377,7 @@ impl Canvas<'_> {
                     );
                     continue;
                 }
+                _ => continue,
             };
             self.label(
                 (x + 8, y + ch / 2, cw - 16),
@@ -419,20 +437,23 @@ impl Canvas<'_> {
                         0,
                     );
                     let m = &item.metadata;
-                    self.label(
-                        (PAD + 10, detail + 34, w - 2 * PAD - 20),
-                        &format!(
-                            "Длительность: {}    Нот: {}    Прослушиваний: {}    Скачиваний: {}",
-                            m.duration.as_deref().unwrap_or("—"),
-                            number(m.notes),
-                            number(m.plays),
-                            number(m.downloads)
+                    let cell = (w - 2 * PAD - 20) / 4;
+                    for (i, (label, value)) in [
+                        (
+                            "Длительность",
+                            m.duration.clone().unwrap_or_else(|| "—".into()),
                         ),
-                        13,
-                        500,
-                        WHITE,
-                        0,
-                    );
+                        ("Нот", number(m.notes)),
+                        ("Прослушиваний", number(m.plays)),
+                        ("Скачиваний", number(m.downloads)),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        let x = PAD + 10 + cell * i as i32;
+                        self.label((x, detail + 32, cell - 8), label, 11, 500, MUTED, 0);
+                        self.label((x, detail + 50, cell - 8), &value, 13, 600, WHITE, 0);
+                    }
                 } else {
                     self.catalog_lines("Выбор результата сохраняет текущую композицию. Страница откроется в вашем браузере; скачанный MIDI можно открыть отдельно.",detail+12,2,MUTED);
                 }
@@ -449,7 +470,7 @@ impl Canvas<'_> {
                     ""
                 };
                 self.label(
-                    (PAD + 10, detail + 62, w - 2 * PAD - 20),
+                    (PAD + 10, detail + 76, w - 2 * PAD - 20),
                     &format!(
                         "Страница {} · {} композиций{}",
                         view.query.page,

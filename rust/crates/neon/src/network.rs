@@ -45,6 +45,7 @@ enum Kind {
     Page,
     Image,
     Catalog,
+    Sequence,
 }
 pub(crate) enum Picture {
     Page(String),

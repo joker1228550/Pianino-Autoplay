@@ -274,6 +274,18 @@ impl Book {
         if self.home {
             return Err("Сначала откройте или создайте композицию.");
         }
+        if let Some(original) = crate::catalog_project::original(self.original_book().root())
+            .map_err(
+                |_| "Встроенный исходник .sequence повреждён. Проект сохранён без изменений.",
+            )?
+        {
+            project_file::export_source_bytes(
+                &self.path.with_extension("original.sequence"),
+                &original.bytes,
+            )?;
+            self.message = Some("Сохранён исходный .original.sequence без изменений.");
+            return Ok(());
+        }
         let ext = if self.original_book().root().sheet().is_none() {
             "original.mid"
         } else if Path::new(&self.name)

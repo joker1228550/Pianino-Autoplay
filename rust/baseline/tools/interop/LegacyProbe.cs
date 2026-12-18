@@ -350,6 +350,72 @@ internal static class LegacyProbe
         Console.WriteLine("PASS MetadataCase scoped automatic cover and legacy manual cover");
     }
 
+    private static string DoubleBits(double value)
+    {
+        return unchecked((ulong)BitConverter.DoubleToInt64Bits(value))
+            .ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    // Pure catalog oracle: only the pinned parser and keyboard adapter run.
+    // No WorkspaceStorage initialization, browser, profile, playback or device.
+    private static void CatalogSequenceCase(string input, string receipt, string sourceUrl)
+    {
+        Check(sourceUrl == "https://onlinesequencer.net/318701", "Unexpected catalog oracle URL");
+        Check(!File.Exists(receipt) && !Directory.Exists(receipt), "Catalog oracle output already exists");
+        byte[] bytes = File.ReadAllBytes(input);
+        DateTime modified = File.GetLastWriteTimeUtc(input);
+        string sourceHash;
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            sourceHash = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+        Check(bytes.Length == 46 && (
+            sourceHash == "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9" ||
+            sourceHash == "3a24eaab9fb1337c283605afa3677371f9a70ffa61f397e9688cb439e4812db1"),
+            "Unexpected tiny sequence fixture");
+        var parsed = OnlineSequencerImporter.Parse(bytes, "Fixture material", sourceUrl, Token);
+        bool canceled = false, malformed = false;
+        using (var stop = new CancellationTokenSource())
+        {
+            stop.Cancel();
+            try { OnlineSequencerImporter.Parse(bytes, "Fixture material", sourceUrl, stop.Token); }
+            catch (OperationCanceledException) { canceled = true; }
+        }
+        try { OnlineSequencerImporter.Parse(new byte[] { 0x12, 0x40, 0x08 }, "", "", Token); }
+        catch (InvalidDataException) { malformed = true; }
+        Check(canceled && malformed, "Catalog oracle failed to refuse canceled or malformed input");
+        Check(bytes.SequenceEqual(File.ReadAllBytes(input)) && File.GetLastWriteTimeUtc(input) == modified,
+            "Catalog oracle changed its source");
+        var proof = new {
+            schema = "pianino.catalog-sequence.legacy.v1",
+            assembly_version = typeof(LegacyProbe).Assembly.GetName().Version.ToString(),
+            source_sha256 = sourceHash, original_bytes = bytes.Length,
+            source_url = parsed.SourceUrl, base_bpm = parsed.SuggestedBpm,
+            native_notes = parsed.NativeNoteCount, duration_ms = parsed.DurationMs,
+            duration_ms_bits = DoubleBits(parsed.DurationMs),
+            raw_events = parsed.MidiEvents.Select(m => new {
+                time_ms = m.TimeMs, time_ms_bits = DoubleBits(m.TimeMs),
+                status = m.Status, data1 = m.Data1, data2 = m.Data2
+            }).ToArray(),
+            // Keep this projection separately. Native source attacks must
+            // never be compared to folded/merged keyboard TimedNotes.
+            keyboard = new {
+                notation = parsed.ConvertedNotation, octave = parsed.KeyboardOctaveOffset,
+                notes = parsed.TimedNotes.Select(n => new {
+                    start_ms = n.StartMs, duration_ms = n.DurationMs,
+                    start_ms_bits = DoubleBits(n.StartMs), duration_ms_bits = DoubleBits(n.DurationMs),
+                    pitch = n.MidiNoteNumber, velocity = n.Velocity
+                }).ToArray()
+            },
+            warnings = parsed.Warnings,
+            canceled_refused = canceled, malformed_refused = malformed,
+            source_unchanged = true, profile_opened = false,
+            live_network = false, physical_audio = false, physical_input = false
+        };
+        using (var output = new FileStream(receipt, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        using (var writer = new StreamWriter(output, new UTF8Encoding(false)))
+            writer.Write(new JavaScriptSerializer().Serialize(proof));
+        Console.WriteLine("PASS CatalogSequenceCase 46 bytes, BPM " + parsed.SuggestedBpm + ", exact f64 raw clocks and separate keyboard projection");
+    }
+
     public static int Main(string[] args)
     {
         try
@@ -368,6 +434,11 @@ internal static class LegacyProbe
             if (args[0] == "--metadata")
             {
                 MetadataCase(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
+                return 0;
+            }
+            if (args[0] == "--catalog-sequence")
+            {
+                CatalogSequenceCase(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), args[3]);
                 return 0;
             }
             Run(Path.GetFullPath(args[0]), Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));

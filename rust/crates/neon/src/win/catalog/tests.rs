@@ -135,8 +135,9 @@ fn compact_catalog_controls_keep_disjoint_hit_rectangles_at_supported_scales() {
     ] {
         let layout = canvas::Layout::new(w, h, dpi);
         let (logical_width, logical_height) = layout.logical_point(w, h);
-        for tab in 0..4 {
-            panel.tab = tab;
+        for tab in 0..5 {
+            panel.tab = tab.min(3);
+            panel.material.open = tab == 4;
             let controls = layout.catalog_controls(&panel);
             for (i, a) in controls.iter().enumerate() {
                 let [x, y, width, height] = a.rect;

@@ -3,6 +3,9 @@
 #[path = "../bundle.rs"]
 #[allow(dead_code)]
 mod bundle;
+#[path = "../catalog_project.rs"]
+#[allow(dead_code)]
+mod catalog_project;
 #[path = "../diagnostics.rs"]
 #[allow(dead_code)]
 mod diagnostics;

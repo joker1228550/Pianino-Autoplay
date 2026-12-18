@@ -1,0 +1,29 @@
+{
+  "schema": "pianino-material-fixtures-v1",
+  "synthetic": true,
+  "reference_file": "Tests/OnlineSequencerRegressionTests.cs",
+  "reference_sha256": "66ae8e323413f1c45d735bbe96308db86615e7ee8a5899361ac02495aa2b9378",
+  "importer_sha256": "4903b658b548b7de1f1aa01605b189580686e7bf0cbda7ffddcb95d31618aa80",
+  "client_sha256": "d6198e54b434e8f461631bf5dbe115274ed4aab246e6516b2bbd5b424974a4c8",
+  "retry_sha256": "8946228973df92a4f08f791ef5ef2f8957d464733964b1e07f3a47b7c901cb42",
+  "sequence_sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9",
+  "sequence_bytes": 46,
+  "base_bpm": 120,
+  "notes": [
+    {
+      "pitch": 48,
+      "start_ms": 0,
+      "duration_ms": 125,
+      "velocity": 100
+    },
+    {
+      "pitch": 60,
+      "start_ms": 500,
+      "duration_ms": 250,
+      "velocity": 100
+    }
+  ],
+  "duration_ms": 750,
+  "events": 4,
+  "notes_on_provenance": "Synthetic binary matches the pinned basic regression builder. Source identity and revision exist only in the synthetic page fixtures, not inside protobuf. No successful live download or native Windows acceptance is claimed."
+}
