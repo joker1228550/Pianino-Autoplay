@@ -76,10 +76,10 @@ impl Plan {
                     .checked_sub(profile.correction_ms)
                     .ok_or("Слишком большое смещение вокала.")?;
                 let timeline = Timeline::from_midi(&review.song, vocal_frames, corrected)?;
-                let manual = ManualPlan::prepare(&review.song, mapping, timeline)?;
                 let mode = if profile.mode == Mode::Chords {
-                    Execution::Chords(manual)
+                    Execution::Chords(ManualPlan::prepare(&review.song, mapping, timeline)?)
                 } else {
+                    ManualPlan::validate_continuous(&review.song, mapping, timeline)?;
                     Execution::Continuous
                 };
                 (timeline, mode)

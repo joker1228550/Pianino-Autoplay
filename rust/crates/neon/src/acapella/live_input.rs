@@ -92,31 +92,39 @@ pub fn voice_still_down(target: &impl InputBackend, voice: PhysicalKey) -> Resul
 /// the polling interval; no synthetic music edges are generated in this
 /// mode. Initial holds are ignored until their next fresh attack.
 pub struct Notes {
-    mapping: crate::keys::Mapping,
     relevant: [bool; 54],
+    pitches: [[Option<u8>; 54]; 2],
     previous: Option<[bool; 54]>,
     pitch: [Option<u8>; 54],
 }
 
 impl Notes {
     pub fn new(mapping: crate::keys::Mapping) -> Self {
-        let mut relevant = [false; 54];
-        for key in mapping.preparation().iter().flatten() {
-            relevant[key.code as usize] = true;
-        }
+        let pitches: [[Option<u8>; 54]; 2] = std::array::from_fn(|shift| {
+            std::array::from_fn(|code| mapping.pitch((code as isize) << 16, shift != 0))
+        });
+        let relevant = std::array::from_fn(|code| {
+            pitches[0][code].is_some() || pitches[1][code].is_some()
+        });
         Self {
-            mapping,
             relevant,
+            pitches,
             previous: None,
             pitch: [None; 54],
         }
     }
 
     pub fn observe(&mut self, now: [bool; 54], shifted: bool) -> Vec<(u8, bool)> {
-        let Some(previous) = self.previous.replace(now) else {
-            return Vec::new();
-        };
         let mut edges = Vec::new();
+        self.observe_into(now, shifted, &mut edges);
+        edges
+    }
+
+    pub fn observe_into(&mut self, now: [bool; 54], shifted: bool, edges: &mut Vec<(u8, bool)>) {
+        edges.clear();
+        let Some(previous) = self.previous.replace(now) else {
+            return;
+        };
         // Pair Up with the original pitch, even after Shift changed.
         for code in 0..now.len() {
             if self.relevant[code]
@@ -129,16 +137,26 @@ impl Notes {
         }
         for code in 0..now.len() {
             if self.relevant[code] && !previous[code] && now[code] {
-                self.pitch[code] = self.mapping.pitch((code as isize) << 16, shifted);
+                self.pitch[code] = self.pitches[usize::from(shifted)][code];
                 if let Some(pitch) = self.pitch[code] {
                     edges.push((pitch, true));
                 }
             }
         }
-        edges
     }
 
     pub fn sample(&mut self, target: &impl InputBackend) -> Result<Vec<(u8, bool)>, String> {
+        let mut edges = Vec::new();
+        self.sample_into(target, &mut edges)?;
+        Ok(edges)
+    }
+
+    pub fn sample_into(
+        &mut self,
+        target: &impl InputBackend,
+        edges: &mut Vec<(u8, bool)>,
+    ) -> Result<(), String> {
+        edges.clear();
         if !target.target_current() {
             return Err("Игровое окно потеряло фокус.".into());
         }
@@ -162,7 +180,8 @@ impl Notes {
         if !target.target_current() {
             return Err("Игровое окно потеряло фокус.".into());
         }
-        Ok(self.observe(now, shift))
+        self.observe_into(now, shift, edges);
+        Ok(())
     }
 }
 
@@ -201,6 +220,41 @@ mod tests {
         assert_eq!(notes.observe(keys, false), [(37, false)]);
         keys[2] = true;
         assert_eq!(notes.observe(keys, false), [(36, true)]);
+    }
+
+    #[test]
+    fn reusable_note_buffer_preserves_mapping_and_release_before_attack() {
+        for mapping in [crate::keys::Mapping::Virtual, crate::keys::Mapping::Studio] {
+            let mut notes = Notes::new(mapping);
+            let mut edges = Vec::with_capacity(54);
+            let capacity = edges.capacity();
+            notes.observe_into([false; 54], false, &mut edges);
+            assert!(edges.is_empty());
+            for shifted in [false, true] {
+                notes.observe_into([true; 54], shifted, &mut edges);
+                let expected: Vec<_> = (0..54)
+                    .filter_map(|code| mapping.pitch((code as isize) << 16, shifted))
+                    .map(|pitch| (pitch, true))
+                    .collect();
+                assert_eq!(edges, expected);
+                notes.observe_into([false; 54], !shifted, &mut edges);
+                assert_eq!(
+                    edges,
+                    expected.iter().map(|&(p, _)| (p, false)).collect::<Vec<_>>()
+                );
+                assert_eq!(edges.capacity(), capacity);
+            }
+        }
+        let mut notes = Notes::new(crate::keys::Mapping::Virtual);
+        let mut edges = Vec::with_capacity(54);
+        let mut keys = [false; 54];
+        notes.observe_into(keys, false, &mut edges);
+        keys[3] = true;
+        notes.observe_into(keys, false, &mut edges);
+        keys[3] = false;
+        keys[2] = true;
+        notes.observe_into(keys, true, &mut edges);
+        assert_eq!(edges, [(38, false), (37, true)]);
     }
 
     struct Target {

@@ -12,11 +12,7 @@ pub struct ManualPlan {
 }
 
 impl ManualPlan {
-    pub fn prepare(
-        song: &Song,
-        mapping: Mapping,
-        timeline: Timeline,
-    ) -> Result<Self, &'static str> {
+    fn validate_timeline(song: &Song, timeline: Timeline) -> Result<(), &'static str> {
         let midi_frames = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
@@ -41,6 +37,24 @@ impl ManualPlan {
         if last_frame >= midi_frames {
             return Err("Последний аккорд должен предшествовать концу MIDI.");
         }
+        Ok(())
+    }
+
+    pub(super) fn validate_continuous(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+    ) -> Result<(), &'static str> {
+        Self::validate_timeline(song, timeline)?;
+        Guide::validate(song, mapping)
+    }
+
+    pub fn prepare(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+    ) -> Result<Self, &'static str> {
+        Self::validate_timeline(song, timeline)?;
         Ok(Self {
             guide: Guide::new(song, mapping)?,
             timeline,
@@ -115,5 +129,10 @@ mod tests {
         let project = Project::open(include_bytes!("../../../../fixtures/t10-chords.mid")).unwrap();
         let timeline = Timeline::new(1, 44_100, 0).unwrap();
         assert!(ManualPlan::prepare(project.song(), Mapping::Virtual, timeline).is_err());
+        assert!(
+            ManualPlan::validate_continuous(project.song(), Mapping::Virtual, timeline).is_err()
+        );
+        let timeline = Timeline::from_midi(project.song(), 44_100, -100).unwrap();
+        assert!(ManualPlan::validate_continuous(project.song(), Mapping::Virtual, timeline).is_ok());
     }
 }

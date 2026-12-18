@@ -436,8 +436,11 @@ fn run(
     control.publish(snapshot.clone());
     let mut published = snapshot.clone();
     let mut published_at = Instant::now();
-    let mut notes = Notes::new(request.mapping);
-    let mut notes_ready = false;
+    let mut notes = (request.profile.mode == Mode::Chords).then(|| Notes::new(request.mapping));
+    let mut edges = Vec::new();
+    if notes.is_some() {
+        edges.reserve_exact(54);
+    }
     reason.set(EndReason::TransportFailure);
     let result = observe_unwind(reason, || {
         if control.cancelled() {
@@ -498,18 +501,15 @@ fn run(
                 }
                 _ => {}
             }
-            if request.profile.mode == Mode::Chords
+            if let Some(notes) = &mut notes
                 && matches!(performance.stage(), Stage::Playing | Stage::Paused)
             {
                 // First sample seeds held keys; a note from preparation or
                 // a previously held E cannot advance the first chord.
-                let edges = notes.sample(&target)?;
-                if notes_ready {
-                    for (pitch, down) in edges {
-                        performance.manual_note(session, pitch, down, false)?;
-                    }
+                notes.sample_into(&target, &mut edges)?;
+                for &(pitch, down) in &edges {
+                    performance.manual_note(session, pitch, down, false)?;
                 }
-                notes_ready = true;
             }
             performance.poll()?;
             thread::sleep(POLL);

@@ -54,6 +54,7 @@ struct Shared {
     queue: Mutex<Queue>,
     changed: Condvar,
     stop: AtomicBool,
+    producer_failed: AtomicBool,
 }
 
 impl Shared {
@@ -158,6 +159,7 @@ impl PrefetchedVocal {
             }),
             changed: Condvar::new(),
             stop: AtomicBool::new(false),
+            producer_failed: AtomicBool::new(false),
         });
         let owner = Arc::clone(&shared);
         let worker = thread::Builder::new()
@@ -171,6 +173,7 @@ impl PrefetchedVocal {
                     queue.waiting_for = 0;
                     if !owner.stop.load(Ordering::Acquire) {
                         queue.error = Some(error);
+                        owner.producer_failed.store(true, Ordering::Release);
                     }
                 }
                 owner.changed.notify_all();
@@ -216,9 +219,14 @@ impl VocalRead for PrefetchedVocal {
             return Err(INVALID.into());
         }
         self.shared.check()?;
+        // The producer publishes a terminal error exactly once. A normal
+        // health poll never contends with the producer's PCM copy.
+        if !self.shared.producer_failed.load(Ordering::Acquire) {
+            return Ok(());
+        }
         match &self.shared.lock().error {
             Some(error) => Err(error.clone()),
-            None => Ok(()),
+            None => Err(INVALID.into()),
         }
     }
 
@@ -433,6 +441,24 @@ mod tests {
     }
 
     #[test]
+    fn healthy_poll_does_not_wait_for_queue_mutex() {
+        let source = fixture(BLOCK as u64, false, false);
+        let shared = Arc::clone(&source.shared);
+        let guard = shared.lock();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let worker = thread::spawn(move || {
+            tx.send(source.check_health()).unwrap();
+            source
+        });
+        let result = rx.recv_timeout(Duration::from_secs(3));
+        // Always release the guard before joining, including on failure.
+        drop(guard);
+        let source = worker.join().unwrap();
+        assert!(result.unwrap().is_ok());
+        assert!(source.check_health().is_ok());
+    }
+
+    #[test]
     fn producer_failure_is_visible_without_waiting_for_another_read() {
         let stop = AtomicBool::new(false);
         let mut source = fixture(CAPACITY as u64 + BLOCK as u64, false, true);
@@ -447,6 +473,7 @@ mod tests {
             }
             assert!(queue.samples.is_empty());
         }
+        assert!(source.shared.producer_failed.load(Ordering::Acquire));
         assert_eq!(source.check_health().unwrap_err(), "fixture decoder failed");
         assert!(!stop.load(Ordering::Acquire));
     }

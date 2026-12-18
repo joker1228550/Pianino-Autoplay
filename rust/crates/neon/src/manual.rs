@@ -30,9 +30,14 @@ fn bit(pitch: u8) -> u64 {
 }
 
 impl Guide {
-    pub fn new(song: &Song, mapping: Mapping) -> Result<Self, &'static str> {
-        let mut steps = Vec::new();
-        let mut total = 0;
+    fn visit_steps(
+        song: &Song,
+        mapping: Mapping,
+        mut visit: impl FnMut(Step),
+    ) -> Result<(), &'static str> {
+        if song.notes.is_empty() {
+            return Err("В партии нет нот для ручной игры");
+        }
         for group in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
             let mut chord = 0u64;
             for n in group {
@@ -45,12 +50,23 @@ impl Guide {
                 .tempo_map
                 .tick_to_frame(group[0].start_tick, RATE)
                 .ok_or("Проверьте время начала аккорда")?;
-            total += chord.count_ones() as usize;
-            steps.push(Step { frame, chord });
+            visit(Step { frame, chord });
         }
-        if steps.is_empty() {
-            return Err("В партии нет нот для ручной игры");
-        }
+        Ok(())
+    }
+
+    /// Continuous play needs the same validation but never stores steps.
+    pub(crate) fn validate(song: &Song, mapping: Mapping) -> Result<(), &'static str> {
+        Self::visit_steps(song, mapping, |_| {})
+    }
+
+    pub fn new(song: &Song, mapping: Mapping) -> Result<Self, &'static str> {
+        let mut steps = Vec::new();
+        let mut total = 0;
+        Self::visit_steps(song, mapping, |step| {
+            total += step.chord.count_ones() as usize;
+            steps.push(step);
+        })?;
         Ok(Self {
             steps,
             total,
@@ -135,6 +151,27 @@ mod tests {
             .song()
             .clone()
     }
+    #[test]
+    fn validation_without_steps_accepts_and_rejects_the_same_scores() {
+        let mut song = plan();
+        for mapping in [Mapping::Virtual, Mapping::Studio] {
+            assert_eq!(
+                Guide::validate(&song, mapping),
+                Guide::new(&song, mapping).map(|_| ())
+            );
+        }
+        song.notes[0].pitch = 127;
+        assert_eq!(
+            Guide::validate(&song, Mapping::Virtual),
+            Guide::new(&song, Mapping::Virtual).map(|_| ())
+        );
+        song.notes.clear();
+        assert_eq!(
+            Guide::validate(&song, Mapping::Virtual),
+            Guide::new(&song, Mapping::Virtual).map(|_| ())
+        );
+    }
+
     #[test]
     fn step_waits_for_last_pitch_through_a_long_hold_and_pause() {
         let mut g = Guide::new(&plan(), Mapping::Virtual).unwrap();
