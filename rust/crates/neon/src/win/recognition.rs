@@ -37,6 +37,8 @@ const CHECK_CACHE: usize = 120;
 const SAVE_WINDOWS: usize = 121;
 const RESUME: usize = 122;
 const INIT_DETTATO: usize = 123;
+const OPEN_STUDIO: usize = 124;
+pub(super) const TRANSFER: u32 = 0x8078;
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -53,6 +55,9 @@ unsafe extern "system" {
     fn IsDialogMessageW(hwnd: Handle, msg: *mut Msg) -> i32;
     fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
     fn AdjustWindowRectExForDpi(rect: *mut Rect, style: u32, menu: i32, ex: u32, dpi: u32) -> i32;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
+    fn SetForegroundWindow(hwnd: Handle) -> i32;
+    fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
@@ -87,6 +92,11 @@ enum Task {
     Verify(Job),
     Checkpoints(Job),
     Export,
+    Open {
+        root: PathBuf,
+        job: Job,
+        hash: String,
+    },
 }
 
 struct Pending {
@@ -106,6 +116,8 @@ struct Worker {
 }
 
 struct Panel {
+    hwnd: Handle,
+    owner: Handle,
     exe: PathBuf,
     root: Option<PathBuf>,
     engine: Option<Engine>,
@@ -122,9 +134,21 @@ struct Panel {
     last_poll: Instant,
 }
 
+struct Transfer {
+    owner: Handle,
+    window: Handle,
+    root: PathBuf,
+    job: Job,
+    hash: String,
+    path: PathBuf,
+    digest: [u8; 32],
+}
+
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static PREVIEW_DPI: Cell<Option<u32>> = const { Cell::new(None) };
+    static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    static HANDOFF: RefCell<Option<Transfer>> = const { RefCell::new(None) };
 }
 
 pub(super) fn companion() -> Result<PathBuf> {
@@ -137,14 +161,16 @@ pub(super) fn companion() -> Result<PathBuf> {
     Ok(exe)
 }
 
-pub(super) fn open(app: &mut App) {
+pub(super) fn open(hwnd: Handle, app: &mut App) {
     let result = (|| {
-        companion()?;
-        let exe = std::env::current_exe().map_err(|_| "Не удалось найти Студию.")?;
-        Command::new(exe)
-            .arg("--recognition-queue")
-            .spawn()
-            .map_err(|_| "Не удалось открыть очередь распознавания.")?;
+        if let Some(window) = PANEL.with(|slot| slot.borrow().as_ref().map(|p| p.hwnd)) {
+            unsafe {
+                ShowWindow(window, 9); // Restore a minimized queue before focus.
+                SetForegroundWindow(window);
+            }
+            return Ok(());
+        }
+        create_window(&[], hwnd)?;
         Ok::<(), String>(())
     })();
     app.hud_error = result.err();
@@ -427,6 +453,15 @@ impl Panel {
             EXPORT,
             usable && stopped && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
         );
+        enabled(
+            hwnd,
+            OPEN_STUDIO,
+            self.owner != 0
+                && usable
+                && stopped
+                && !HANDOFF.with(|pending| pending.borrow().is_some())
+                && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
+        );
         let detail = match row {
             Some(j) => format!(
                 "{} · попытка {} · {}",
@@ -574,7 +609,7 @@ impl Panel {
         }
         let engine = self.engine.ok_or("Движок очереди не подтверждён.")?;
         let root = self.root()?.to_owned();
-        if id == PLAN || id == ADD || id == EXPORT {
+        if id == PLAN || id == ADD || id == EXPORT || id == OPEN_STUDIO {
             if self.worker.is_some() {
                 return Err("Сначала завершите фоновое распознавание.".into());
             }
@@ -632,6 +667,20 @@ impl Panel {
                         work,
                     });
                     notice(hwnd, "Экспорт MIDI и независимая проверка…");
+                }
+                OPEN_STUDIO => {
+                    if self.owner == 0 || HANDOFF.with(|pending| pending.borrow().is_some()) {
+                        return Err("Откройте очередь из главного окна Студии.".into());
+                    }
+                    let job = self.row(hwnd).cloned().ok_or("Выберите задачу.")?;
+                    let (checked, hash) = self.verified.clone().ok_or("Проверьте результат.")?;
+                    if checked != job {
+                        return Err("Выбрана другая попытка. Повторите проверку.".into());
+                    }
+                    let mut a = job_args("--recognition-stage-result", &root, &job)?;
+                    a.push(hash.clone().into());
+                    self.submit(Task::Open { root, job, hash }, a)?;
+                    notice(hwnd, "Подготовка проверенного MIDI для Студии…");
                 }
                 _ => unreachable!(),
             }
@@ -774,6 +823,37 @@ impl Panel {
                         "Экспорт проверен. MIDI сохранён, воспроизведение не запущено.",
                     );
                 }
+                (Task::Open { root, job, hash }, Ok(text)) => {
+                    let result = (|| {
+                        if self.root.as_ref() != Some(&root)
+                            || self.row(hwnd) != Some(&job)
+                            || self.verified.as_ref() != Some(&(job.clone(), hash.clone()))
+                            || path(hwnd, ROOT).ok().as_ref() != Some(&root)
+                        {
+                            return Err("Выбор изменился. Повторите открытие результата.".into());
+                        }
+                        let staged = protocol::StagedResult::parse(&text, &job, &hash)?;
+                        let transfer = Transfer {
+                            owner: self.owner,
+                            window: hwnd,
+                            path: staged.working_directory(&root).join("transcription.mid"),
+                            digest: staged.digest,
+                            root,
+                            job,
+                            hash,
+                        };
+                        HANDOFF.with(|pending| pending.replace(Some(transfer)));
+                        // No pointer, path or data is accepted from a message.
+                        if unsafe { PostMessageW(self.owner, TRANSFER, 0, 0) } == 0 {
+                            HANDOFF.with(|pending| pending.take());
+                            return Err("Главное окно Студии недоступно.".into());
+                        }
+                        Ok::<(), String>(())
+                    })();
+                    if let Err(error) = result {
+                        notice(hwnd, &error);
+                    }
+                }
                 (Task::Change, Ok(_)) => {
                     self.fresh = false;
                     notice(hwnd, "Команда принята. Обновляется состояние.");
@@ -839,7 +919,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 28] {
+fn controls() -> [Control; 29] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -933,17 +1013,24 @@ fn controls() -> [Control; 28] {
         c(
             205,
             "STATIC",
-            "Экспорт в новый каталог (без исходного аудио):",
+            "Каталог экспорта (для открытия в Студии не нужен):",
             0,
             [16, 397, 732, 23],
         ),
-        c(OUTPUT, "EDIT", "", EDIT, [16, 421, 609, 26]),
+        c(OUTPUT, "EDIT", "", EDIT, [16, 421, 450, 26]),
         c(
             EXPORT,
             "BUTTON",
             "Экспорт MIDI",
             BUTTON,
-            [636, 421, 112, 26],
+            [476, 421, 120, 26],
+        ),
+        c(
+            OPEN_STUDIO,
+            "BUTTON",
+            "В Студию",
+            BUTTON,
+            [606, 421, 142, 26],
         ),
         c(DETAIL, "STATIC", "", 0, [16, 458, 732, 22]),
         c(PROGRESS, "STATIC", "", 0, [16, 482, 732, 22]),
@@ -1120,6 +1207,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                         | RETRY
                         | VERIFY
                         | EXPORT
+                        | OPEN_STUDIO
                         | CHECK_CACHE
                         | SAVE_WINDOWS
                         | RESUME
@@ -1175,12 +1263,25 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x2 => {
-            // SAFETY: quit only the independent recognition window's pump.
+            let standalone =
+                PANEL.with(|slot| slot.borrow().as_ref().is_some_and(|p| p.owner == 0));
+            // Hosted windows never quit the Studio message pump.
             unsafe {
                 KillTimer(hwnd, 1);
-                PostQuitMessage(0);
+                if standalone {
+                    PostQuitMessage(0);
+                }
             }
             return 0;
+        }
+        0x82 => {
+            HANDOFF.with(|pending| pending.take());
+            let panel = PANEL.with(|slot| slot.take());
+            if let Some(panel) = panel {
+                if panel.font != 0 {
+                    unsafe { DeleteObject(panel.font) };
+                }
+            }
         }
         _ => {}
     }
@@ -1189,6 +1290,25 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn launch(values: &[OsString]) -> Result<()> {
+    let hwnd = create_window(values, 0)?;
+    let mut message = Msg::default();
+    unsafe {
+        loop {
+            match GetMessageW(&mut message, 0, 0, 0) {
+                -1 => return Err("Ошибка сообщений окна распознавания.".into()),
+                0 => break,
+                _ => {}
+            }
+            if IsDialogMessageW(hwnd, &mut message) == 0 {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn create_window(values: &[OsString], owner: Handle) -> Result<Handle> {
     let values = if let [ci, flag, dpi] = values
         && ci == "--ci"
         && flag == "--layout-dpi"
@@ -1209,6 +1329,8 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
     let exe = companion()?;
     PANEL.with(|p| {
         p.replace(Some(Panel {
+            hwnd: 0,
+            owner,
             exe,
             root: None,
             engine: None,
@@ -1245,8 +1367,12 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             name: class.as_ptr(),
             small: 0,
         };
-        if RegisterClassExW(&window_class) == 0 {
-            return Err("Не удалось зарегистрировать окно распознавания.".into());
+        if !REGISTERED.get() {
+            if RegisterClassExW(&window_class) == 0 {
+                PANEL.with(|slot| slot.take());
+                return Err("Не удалось зарегистрировать окно распознавания.".into());
+            }
+            REGISTERED.set(true);
         }
         let hwnd = CreateWindowExW(
             WINDOW_EX,
@@ -1268,8 +1394,14 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             0,
         );
         if hwnd == 0 {
+            PANEL.with(|slot| slot.take());
             return Err("Не удалось создать окно распознавания.".into());
         }
+        PANEL.with(|slot| {
+            if let Some(panel) = slot.borrow_mut().as_mut() {
+                panel.hwnd = hwnd;
+            }
+        });
         let dpi = resize_client(hwnd, GetDpiForWindow(hwnd).max(96));
         for c in controls() {
             let child = CreateWindowExW(
@@ -1318,26 +1450,81 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             return Err("Таймер обновления очереди недоступен.".into());
         }
         ShowWindow(hwnd, 5);
-        let mut message = Msg::default();
-        loop {
-            match GetMessageW(&mut message, 0, 0, 0) {
-                -1 => return Err("Ошибка сообщений окна распознавания.".into()),
-                0 => break,
-                _ => {}
-            }
-            if IsDialogMessageW(hwnd, &mut message) == 0 {
-                TranslateMessage(&message);
-                DispatchMessageW(&message);
-            }
+        Ok(hwnd)
+    }
+}
+
+pub(super) fn translate(message: &mut Msg) -> bool {
+    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
+    // Dialog navigation belongs only to this window and its real children.
+    hwnd != 0
+        && unsafe { GetAncestor(message.hwnd, 2) } == hwnd
+        && unsafe { IsDialogMessageW(hwnd, message) } != 0
+}
+
+pub(super) fn close_guard(owner: Handle) -> bool {
+    let busy = PANEL.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .filter(|p| p.owner == owner && (p.pending.is_some() || p.worker.is_some()))
+            .map(|p| p.hwnd)
+    });
+    if let Some(hwnd) = busy {
+        notice(
+            hwnd,
+            "Сначала завершите команду или отмените распознавание.",
+        );
+        unsafe { SetForegroundWindow(hwnd) };
+        false
+    } else {
+        true
+    }
+}
+
+pub(super) fn close_all() {
+    HANDOFF.with(|pending| pending.take());
+    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
+    if hwnd != 0 {
+        unsafe { DestroyWindow(hwnd) };
+    }
+}
+
+pub(super) fn receive(owner: Handle, app: &mut App) {
+    let Some(transfer) = HANDOFF.with(|pending| pending.take()) else {
+        return;
+    };
+    let current = PANEL.with(|slot| {
+        slot.borrow().as_ref().is_some_and(|panel| {
+            transfer.owner == owner
+                && panel.owner == owner
+                && panel.hwnd == transfer.window
+                && panel.root.as_ref() == Some(&transfer.root)
+                && path(panel.hwnd, ROOT).ok().as_ref() == Some(&transfer.root)
+                && panel.row(panel.hwnd) == Some(&transfer.job)
+                && panel.verified.as_ref() == Some(&(transfer.job.clone(), transfer.hash.clone()))
+                && panel.pending.is_none()
+                && panel.worker.is_none()
+                && panel.fresh
+        })
+    });
+    if !current {
+        return;
+    }
+    match document::open_verified(owner, app, transfer.path, transfer.digest) {
+        Ok(()) => {
+            notice(
+                transfer.window,
+                "MIDI передан в Студию. Воспроизведение запускается отдельно.",
+            );
+            unsafe { SetForegroundWindow(owner) };
+        }
+        Err(error) => {
+            notice(transfer.window, &error);
         }
     }
-    PANEL.with(|p| {
-        if let Some(panel) = p.replace(None) {
-            if panel.font != 0 {
-                // SAFETY: the window and all child controls have been destroyed.
-                unsafe { DeleteObject(panel.font) };
-            }
+    PANEL.with(|slot| {
+        if let Some(panel) = slot.borrow().as_ref() {
+            panel.update(panel.hwnd);
         }
     });
-    Ok(())
 }

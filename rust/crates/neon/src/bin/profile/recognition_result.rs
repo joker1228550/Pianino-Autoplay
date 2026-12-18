@@ -6,6 +6,8 @@ use super::*;
 
 const MARKER: &str = "recognition-result.manifest";
 const MIDI: &str = "transcription.mid";
+const STUDIO: &str = "studio-results";
+const MAX_STUDIO_COPIES: u32 = 4096;
 
 fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome> {
     let guard = Directory::acquire(output)?;
@@ -61,32 +63,130 @@ pub(super) fn export(root: &Path, id: &str, n: u32, expected: &str, output: &Pat
     if revision_check::hash(expected)? != result.result {
         return Err("Выбранный результат изменился; повторите проверку.".into());
     }
+    let receipt = publish(&queue, &job, &attempt, n, &result, output, false)?;
+    println!(
+        "status=exported\nreceipt.sha256={}\nresult.sha256={}\ninput-audio=excluded\nactivation=none",
+        hex(&sha256(&receipt)),
+        hex(&result.result)
+    );
+    Ok(())
+}
+
+// An opening owns an immutable detached image, never the queue's live result
+// path. A retry reuses only the exact fully verified publication; a partial,
+// altered or foreign directory is retained and refused rather than replaced.
+fn publish(
+    queue: &Queue,
+    job: &Job,
+    attempt: &Attempt,
+    n: u32,
+    result: &Outcome,
+    output: &Path,
+    reuse: bool,
+) -> Result<Vec<u8>> {
     job.input()?;
     let midi = read(&attempt.path.join(MIDI), MAX_MIDI)?;
     if sha256(&midi) != result.result {
         return Err(BAD.into());
     }
     let receipt = result.encode(job.hash, n);
+    if reuse && state(output) != State::Missing {
+        if read(&output.join(MARKER), 4096)? != receipt
+            || read(&output.join("job.manifest"), 4096)? != job.spec.encode()
+            || verified_files(output, &receipt, true)? != *result
+        {
+            return Err(BAD.into());
+        }
+        queue.check()?;
+        job.input()?;
+        if attempt.ready()? != *result {
+            return Err(BAD.into());
+        }
+        return Ok(receipt);
+    }
     let parent = Directory::acquire(output.parent().ok_or(BAD)?)?;
     fs::create_dir(output).map_err(|_| BAD)?;
     let guard = Directory::acquire(output)?;
     bundle::create(&output.join(MIDI), &midi)?;
     bundle::create(&output.join("job.manifest"), &job.spec.encode())?;
-    if verified_files(output, &receipt, false)? != result {
+    if verified_files(output, &receipt, false)? != *result {
         return Err(BAD.into());
     }
     queue.check()?;
     job.input()?;
-    if attempt.ready()? != result {
+    if attempt.ready()? != *result {
         return Err(BAD.into());
     }
     parent.check()?;
     publication::ready(&guard, output, MARKER, &receipt)?;
     verified_files(output, &receipt, true)?;
+    Ok(receipt)
+}
+
+pub(super) fn stage(root: &Path, id: &str, n: u32, expected: &str) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let _lock = queue.lock()?;
+    let job = queue.job(id)?;
+    let attempt = job.current(n)?;
+    let _transition = attempt.lock()?;
+    let result = attempt.ready()?;
+    if revision_check::hash(expected)? != result.result {
+        return Err("Выбранный результат изменился; повторите проверку.".into());
+    }
+    job.input()?;
+    let parent = root.join(STUDIO);
+    if state(&parent) == State::Missing {
+        fs::create_dir(&parent).map_err(|_| BAD)?;
+    }
+    let guard = Directory::acquire(&parent)?;
+    let output = parent.join(format!("{id}-{n}-{expected}"));
+    let receipt = publish(&queue, &job, &attempt, n, &result, &output, true)?;
+    // Each explicit Open owns a new editable source. Its real MIDI path is
+    // safe for recent/session reopening, and Save cannot adopt or replace a
+    // previously edited .pianino. The immutable publication above is reused.
+    let projects = root.join("studio-projects");
+    if state(&projects) == State::Missing {
+        fs::create_dir(&projects).map_err(|_| BAD)?;
+    }
+    let projects_guard = Directory::acquire(&projects)?;
+    let sessions = projects.join(format!("{id}-{n}-{expected}"));
+    if state(&sessions) == State::Missing {
+        fs::create_dir(&sessions).map_err(|_| BAD)?;
+    }
+    let sessions_guard = Directory::acquire(&sessions)?;
+    let midi = read(&output.join(MIDI), MAX_MIDI)?;
+    if sha256(&midi) != result.result {
+        return Err(BAD.into());
+    }
+    let mut copy = None;
+    for number in 1..=MAX_STUDIO_COPIES {
+        let working = sessions.join(format!("open-{number:08}"));
+        match fs::create_dir(&working) {
+            Ok(()) => {
+                let working_guard = Directory::acquire(&working)?;
+                bundle::create(&working.join(MIDI), &midi)?;
+                let mut inventory = super::super::destination::Files::default();
+                inventory.record(MIDI, &midi)?;
+                inventory.confirm_with(&working_guard, None, None)?;
+                copy = Some(number);
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(_) => return Err(BAD.into()),
+        }
+    }
+    let copy =
+        copy.ok_or("Достигнут предел рабочих копий результата. Экспортируйте MIDI отдельно.")?;
+    sessions_guard.check()?;
+    projects_guard.check()?;
+    guard.check()?;
+    queue.check()?;
+    if attempt.ready()? != result {
+        return Err(BAD.into());
+    }
     println!(
-        "status=exported\nreceipt.sha256={}\nresult.sha256={}\ninput-audio=excluded\nactivation=none",
-        hex(&sha256(&receipt)),
-        hex(&result.result)
+        "status=studio-result-ready\njob={id}\nattempt={n}\nresult.sha256={expected}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy={copy}\nactivation=none",
+        hex(&sha256(&receipt))
     );
     Ok(())
 }

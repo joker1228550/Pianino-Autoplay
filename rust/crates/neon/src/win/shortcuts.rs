@@ -229,7 +229,7 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
             }
         }
         _ => {
-            if app.placement.key(k, false) {
+            if desktop_settings::hud_command(hwnd, app, k, false) {
                 if app.placement.editing() {
                     pause_practice(hwnd, app);
                 }
@@ -599,7 +599,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 action(hwnd, app, command - sc::START)
             }
             _ if view == sc::HUD => {
-                app.placement.key(command, repeat);
+                desktop_settings::hud_command(hwnd, app, command, repeat);
                 sync_layer(hwnd, app);
                 invalidate(hwnd);
             }

@@ -430,6 +430,53 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
+/// The queue publishes a fixed, path-free receipt for the selected immutable
+/// result. The caller constructs the path under its captured queue root.
+pub struct StagedResult {
+    pub digest: [u8; 32],
+    directory: String,
+    copy: u32,
+}
+
+impl StagedResult {
+    pub fn parse(text: &str, job: &Job, expected: &str) -> Result<Self, &'static str> {
+        let attempt = job.attempt.filter(|n| (1..=64).contains(n)).ok_or(BAD)?;
+        if job.phase != Phase::Ready || !hex(&job.id, 32) || !hex(expected, 64) {
+            return Err(BAD);
+        }
+        let receipt = hash(text, "receipt.sha256")?;
+        let copy = text
+            .lines()
+            .find_map(|line| line.strip_prefix("project-copy="))
+            .and_then(|value| value.parse::<u32>().ok())
+            .filter(|number| (1..=4096).contains(number))
+            .ok_or(BAD)?;
+        let canonical = format!(
+            "status=studio-result-ready\njob={}\nattempt={attempt}\nresult.sha256={expected}\nreceipt.sha256={receipt}\ninput-audio=excluded\nproject-copy={copy}\nactivation=none\n",
+            job.id
+        );
+        if text != canonical {
+            return Err(BAD);
+        }
+        let mut digest = [0; 32];
+        for (n, byte) in digest.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&expected[n * 2..n * 2 + 2], 16).map_err(|_| BAD)?;
+        }
+        Ok(Self {
+            digest,
+            directory: format!("{}-{attempt}-{expected}", job.id),
+            copy,
+        })
+    }
+
+    pub fn working_directory(&self, queue: &std::path::Path) -> std::path::PathBuf {
+        queue
+            .join("studio-projects")
+            .join(&self.directory)
+            .join(format!("open-{:08}", self.copy))
+    }
+}
+
 pub fn parse(s: &str) -> Result<(Engine, Vec<Job>), &'static str> {
     let mut lines = s.lines().peekable();
     if lines.next() != Some("PIANINO-NATIVE-RECOGNITION-QUEUE-1")
@@ -501,6 +548,47 @@ pub fn parse(s: &str) -> Result<(Engine, Vec<Job>), &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn staged_result_is_bound_to_selected_job_attempt_and_hash() {
+        let job = Job {
+            id: "1".repeat(32),
+            attempt: Some(2),
+            phase: Phase::Ready,
+        };
+        let hash = "ab".repeat(32);
+        let text = format!(
+            "status=studio-result-ready\njob={}\nattempt=2\nresult.sha256={hash}\nreceipt.sha256={}\ninput-audio=excluded\nproject-copy=3\nactivation=none\n",
+            job.id,
+            "c".repeat(64)
+        );
+        let staged = StagedResult::parse(&text, &job, &hash).unwrap();
+        assert_eq!(staged.digest, [0xab; 32]);
+        assert_eq!(
+            staged.working_directory(std::path::Path::new("queue")),
+            std::path::Path::new("queue")
+                .join("studio-projects")
+                .join(format!("{}-2-{hash}", job.id))
+                .join("open-00000003")
+        );
+        for altered in [
+            text.replace(&job.id, &"2".repeat(32)),
+            text.replace("attempt=2", "attempt=1"),
+            text.replace(&hash, &"0".repeat(64)),
+            text.replace("activation=none", "activation=play"),
+            text.replace("project-copy=3", "project-copy=0"),
+            text.replace("project-copy=3", "project-copy=4097"),
+            text.replace("project-copy=3", "project-copy=03"),
+            text.replace("project-copy=3", "project-copy=../3"),
+            format!("{text}result.sha256={hash}\n"),
+            text.trim_end().to_owned(),
+        ] {
+            assert!(StagedResult::parse(&altered, &job, &hash).is_err());
+        }
+        let mut changed = job.clone();
+        changed.phase = Phase::Queued;
+        assert!(StagedResult::parse(&text, &changed, &hash).is_err());
+    }
 
     const HEAD: &str = "PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result\n";
     const ID: &str = "0123456789abcdef0123456789abcdef";

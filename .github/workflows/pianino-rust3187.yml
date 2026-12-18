@@ -38,6 +38,7 @@ jobs:
           python -B baseline/tools/catalog_receipt.py
           python -B baseline/tools/browser_receipt.py --self-test
           python -B baseline/tools/document_loading_receipt.py --self-test
+          python -B baseline/tools/recognition_studio_receipt.py --self-test
           python -B baseline/tools/legacy_recovery_receipt.py
           python -B baseline/tools/catalog_material_receipt.py --self-test
           python -B baseline/tools/catalog_virtual_receipt.py --self-test

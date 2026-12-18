@@ -132,6 +132,20 @@ pub(super) fn document(hwnd: Handle, app: &mut App, path: PathBuf) -> Result<(),
         None,
     )
 }
+pub(in crate::win) fn verified(
+    hwnd: Handle,
+    app: &mut App,
+    path: PathBuf,
+    digest: [u8; 32],
+) -> Result<(), String> {
+    start(
+        hwnd,
+        app,
+        selection::Request::VerifiedFile { path, digest },
+        Destination::Document,
+        None,
+    )
+}
 pub(in crate::win) fn startup(hwnd: Handle, app: &mut App, request: Startup) {
     // CreateWindow/ShowWindow can dispatch messages before the normal pump.
     // A close/cancel in that interval must not restart the queued request.

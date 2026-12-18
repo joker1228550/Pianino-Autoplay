@@ -67,6 +67,26 @@ impl Default for Options {
 }
 
 impl Options {
+    pub fn stored(self) -> crate::desktop_settings::Hud {
+        crate::desktop_settings::Hud {
+            x: self.x as u8,
+            y: self.y as u8,
+            zoom: self.zoom as u8,
+            opacity: self.opacity,
+            still: self.still,
+        }
+    }
+
+    pub fn from_stored(value: crate::desktop_settings::Hud) -> Self {
+        Self {
+            x: i32::from(value.x),
+            y: i32::from(value.y),
+            zoom: i32::from(value.zoom),
+            opacity: value.opacity,
+            still: value.still,
+        }
+    }
+
     #[cfg(any(windows, test))]
     pub fn percentages(self) -> [i32; 4] {
         [
@@ -101,6 +121,16 @@ pub struct Placement {
 }
 
 impl Placement {
+    pub fn from_stored(value: crate::desktop_settings::Hud) -> Self {
+        Self {
+            saved: Options::from_stored(value),
+            ..Self::default()
+        }
+    }
+
+    pub fn draft(&mut self, value: crate::desktop_settings::Hud) {
+        self.draft = Some(Options::from_stored(value));
+    }
     pub fn visible(&self) -> bool {
         self.active || self.editing()
     }
@@ -170,6 +200,27 @@ pub fn over(dst: u32, rgb: u32, a: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restored_settings_never_activate_hud_and_cancel_keeps_them() {
+        let stored = crate::desktop_settings::Hud {
+            x: 15,
+            y: 90,
+            zoom: 75,
+            opacity: 155,
+            still: true,
+        };
+        let mut placement = Placement::from_stored(stored);
+        assert!(!placement.active);
+        assert!(!placement.editing());
+        assert_eq!(placement.saved.stored(), stored);
+        placement.draft(crate::desktop_settings::Hud::default());
+        placement.key(0x27, false);
+        placement.key(27, false);
+        assert!(!placement.active);
+        assert_eq!(placement.saved.stored(), stored);
+        assert_eq!(placement.settings().stored(), stored);
+    }
 
     #[test]
     fn exact_three_seconds_and_arbitrarily_long_pause() {

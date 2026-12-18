@@ -42,6 +42,9 @@ mod collection;
 #[cfg(windows)]
 mod desk;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod desktop_settings;
+#[cfg(any(windows, test))]
 #[allow(dead_code)]
 mod diagnostics;
 #[cfg(any(windows, test))]

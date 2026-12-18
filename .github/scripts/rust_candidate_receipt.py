@@ -48,7 +48,7 @@ SOURCE_FILES = (
     "Release3187Package/rust_contract.py", "Release3187Package/rust_candidate.py",
     "Release3187Package/rust_inputs.json",
     *("Release3187Upgrade/Current/" + name + ".rs" for name in
-      ("manifest", "signed", "trial", "journal", "process", "supervisor")),
+      ("manifest", "signed", "trial", "journal", "process", "supervisor", "deployment", "deployment_tests")),
     "Release3187Upgrade/Rust/selector.rs", "Release3187Upgrade/Rust/liveness.rs",
     "rust/crates/neon/src/trial_receipt.rs", "rust/baseline/tools/recognition_window.py",
     "rust/baseline/tools/diagnostic_disk.py", "rust/baseline/tools/profile_plan.py",

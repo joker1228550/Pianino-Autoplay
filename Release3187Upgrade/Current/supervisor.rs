@@ -7,11 +7,17 @@
 //! Pair: select|rollback|launch-selected JOURNAL PROFILE PUBLIC
 //!       A_SLOT A_MANIFEST A_SIGNATURE A_PORTABLE
 //!       B_SLOT B_MANIFEST B_SIGNATURE B_PORTABLE
+//! Installed single: install-init|install-first|install-retry|launch-installed|
+//!                   recover-installed (same arguments as Single)
+//! Installed pair: offer-installed|select-installed|rollback-installed
+//!                 (same arguments as Pair; A is prior, B is newer)
 //!
 //! Only an explicit Home -> My Music action in the real app emits PNREADY1.
 //! current_native_proof adds --ci solely to a separate instrumented helper;
 //! current_trial_fault adds owned-process interruption points, never shipped.
 
+#[cfg_attr(not(windows), allow(dead_code))]
+mod deployment;
 #[cfg(windows)]
 mod journal;
 #[cfg(windows)]
@@ -34,7 +40,7 @@ mod trial_receipt;
 
 #[cfg(windows)]
 mod native {
-    use super::{journal, process, selector, signed, trial, trial_receipt};
+    use super::{deployment, journal, process, selector, signed, trial, trial_receipt};
     use std::{
         fs::File,
         io::{self, Write},
@@ -130,6 +136,7 @@ mod native {
         slot: &Path,
         verified: &signed::Verified,
         trial_start: bool,
+        installed_trial: bool,
     ) -> io::Result<()> {
         let package = &verified.package;
         let nonce = nonce()?;
@@ -168,6 +175,9 @@ mod native {
                 require(
                     trial::route(root, package, Some((attempt, Event::Ready)))? == Route::Accepted,
                 )?;
+                if installed_trial {
+                    require(deployment::settle(root)?.current == *verified)?;
+                }
                 // Echo the actual pipe bytes, not an expected/generated frame.
                 let mut out = io::stdout().lock();
                 out.write_all(&frame)?;
@@ -189,7 +199,36 @@ mod native {
             status
         };
         completed(root, package)?;
+        if installed_trial {
+            deployment::settle(root)?;
+        }
         report(&format!("EXIT {}", status.code().unwrap_or(-1)))
+    }
+
+    fn installed_report(selection: &deployment::Selection) -> io::Result<()> {
+        report(&format!(
+            "INSTALLED {} {} {} {} {}",
+            selection.current.package,
+            selection.current.sequence,
+            selection.high_water,
+            selection.previous.as_ref().map_or("-", |v| &v.package),
+            selection.pending.as_ref().map_or("-", |v| &v.package),
+        ))
+    }
+
+    fn recover_installation(root: &Path) -> io::Result<deployment::Selection> {
+        let state = deployment::selection(root)?.ok_or_else(bad)?;
+        if let Some(pending) = journal::pending(root)? {
+            require(
+                pending.package == state.current.package
+                    || state
+                        .pending
+                        .as_ref()
+                        .is_some_and(|r| r.package == pending.package),
+            )?;
+            require(journal::recover(root, &pending.package)? != Route::Waiting)?;
+        }
+        deployment::settle(root)
     }
 
     fn single(args: &[String]) -> io::Result<()> {
@@ -209,13 +248,65 @@ mod native {
         };
         require(matches!(
             mode.as_str(),
-            "first" | "manual-retry" | "run-accepted" | "recover"
+            "first"
+                | "manual-retry"
+                | "run-accepted"
+                | "recover"
+                | "install-init"
+                | "install-first"
+                | "install-retry"
+                | "launch-installed"
+                | "recover-installed"
         ))?;
         let (verified, _pins) = verify(public, slot, manifest, signature, portable, floor)?;
         let (root, profile, slot) = (Path::new(journal), Path::new(profile), Path::new(slot));
         separate(slot, root, profile)?;
         let _lease = journal::lease(root, profile)?;
         report(&verified.receipt())?;
+        if mode == "install-init" {
+            require(journal::recover(root, &verified.package)? == Route::Accepted)?;
+            let resumed = deployment::initialization_pending(root)?;
+            let selected = deployment::initialize(root, &verified)?;
+            report(&format!(
+                "INITIALIZATION {} {}",
+                if resumed { "RESUMED" } else { "READY" },
+                verified.package
+            ))?;
+            return installed_report(&selected);
+        }
+        if matches!(
+            mode.as_str(),
+            "install-first" | "install-retry" | "launch-installed" | "recover-installed"
+        ) {
+            if deployment::initialization_pending(root)? {
+                return Err(io::Error::other(
+                    "initialization pending; repeat install-init with the same signed accepted release",
+                ));
+            }
+            let selected = recover_installation(root)?;
+            if mode == "recover-installed" {
+                require(
+                    selected.current == verified || selected.pending.as_ref() == Some(&verified),
+                )?;
+                return installed_report(&selected);
+            }
+            if mode == "launch-installed" {
+                require(selected.current == verified)?;
+                require(trial::route(root, &verified.package, None)? == Route::Accepted)?;
+                installed_report(&selected)?;
+                return launch(root, profile, slot, &verified, false, false);
+            }
+            require(selected.pending.as_ref() == Some(&verified))?;
+            let state = trial::route(root, &verified.package, None)?;
+            require(matches!(
+                (mode.as_str(), state),
+                ("install-first", Route::Trial) | ("install-retry", Route::RetryManually)
+            ))?;
+            return launch(root, profile, slot, &verified, true, true);
+        }
+        // The old one-pair API cannot bypass a durable current selection or
+        // restart a consumed/reverted release under a manually reduced floor.
+        require(mode == "recover" || !deployment::present(root)?)?;
         let state = journal::recover(root, &verified.package)?;
         if mode == "recover" {
             return report(&format!("{state:?}"));
@@ -237,7 +328,14 @@ mod native {
                 | ("manual-retry", Route::RetryManually)
                 | ("run-accepted", Route::Accepted)
         ))?;
-        launch(root, profile, slot, &verified, mode != "run-accepted")
+        launch(
+            root,
+            profile,
+            slot,
+            &verified,
+            mode != "run-accepted",
+            false,
+        )
     }
 
     fn pair(args: &[String]) -> io::Result<()> {
@@ -260,7 +358,12 @@ mod native {
         };
         require(matches!(
             mode.as_str(),
-            "select" | "rollback" | "launch-selected"
+            "select"
+                | "rollback"
+                | "launch-selected"
+                | "offer-installed"
+                | "select-installed"
+                | "rollback-installed"
         ))?;
         let (a, _a_pins) = verify(public, a_slot, a_manifest, a_signature, a_zip, "0")?;
         let (b, _b_pins) = verify(
@@ -278,6 +381,26 @@ mod native {
         let _lease = journal::lease(root, profile)?;
         report(&a.receipt())?;
         report(&b.receipt())?;
+        if matches!(
+            mode.as_str(),
+            "offer-installed" | "select-installed" | "rollback-installed"
+        ) {
+            let selected = recover_installation(root)?;
+            let selected = match mode.as_str() {
+                "offer-installed" => deployment::offer(root, &a, &b)?,
+                "rollback-installed" => deployment::rollback(root, &b, &a)?,
+                "select-installed" => {
+                    require(
+                        (selected.current == a && selected.pending.as_ref() == Some(&b))
+                            || (selected.current == b && selected.previous.as_ref() == Some(&a)),
+                    )?;
+                    selected
+                }
+                _ => return Err(bad()),
+            };
+            return installed_report(&selected);
+        }
+        require(!deployment::present(root)?)?;
         if let Some(pending) = journal::pending(root)? {
             require(pending.package == a.package || pending.package == b.package)?;
             if journal::recover(root, &pending.package)? == Route::Waiting {
@@ -294,7 +417,7 @@ mod native {
         };
         report(&format!("SELECTED {selection} {}", verified.package))?;
         if mode == "launch-selected" {
-            launch(root, profile, Path::new(slot), verified, false)?;
+            launch(root, profile, Path::new(slot), verified, false, false)?;
         }
         Ok(())
     }

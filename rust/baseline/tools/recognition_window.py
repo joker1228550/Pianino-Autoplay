@@ -7,6 +7,7 @@ import ctypes as C
 from ctypes import wintypes as W
 from collections import Counter
 import hashlib
+import os
 import struct
 import subprocess
 import time
@@ -32,6 +33,7 @@ class_name = api("GetClassNameW", C.c_int, W.HWND, W.LPWSTR, C.c_int)
 child = api("GetDlgItem", W.HWND, W.HWND, C.c_int)
 is_enabled = api("IsWindowEnabled", W.BOOL, W.HWND)
 is_visible = api("IsWindowVisible", W.BOOL, W.HWND)
+foreground_window = api("GetForegroundWindow", W.HWND)
 send = api("SendMessageTimeoutW", P, W.HWND, W.UINT, P, I, W.UINT,
            W.UINT, C.POINTER(P))
 post = api("PostMessageW", W.BOOL, W.HWND, W.UINT, P, I)
@@ -79,6 +81,7 @@ def png_bytes(width, height, rgb):
 ROOT, CONNECT, INIT, MODEL, WAV, PLAN, ADD, LIST = range(101, 109)
 REFRESH, RUN, CANCEL, RECOVER, RETRY, VERIFY, OUTPUT, EXPORT, STATUS, DETAIL, PROGRESS = range(109, 120)
 CHECK_CACHE, SAVE_WINDOWS, RESUME, INIT_DETTATO = range(120, 124)
+OPEN_STUDIO = 124
 
 
 def check(condition, message):
@@ -198,7 +201,7 @@ class Window:
         check(get_client(self.hwnd, C.byref(client)), "Missing client geometry")
         check(client_to_screen(self.hwnd, C.byref(origin)), "Missing client origin")
         rects = []
-        for id in list(range(101, 124)) + list(range(201, 206)):
+        for id in list(range(101, 125)) + list(range(201, 206)):
             rect = W.RECT()
             check(get_rect(self.control(id), C.byref(rect)), f"Missing rectangle {id}")
             x, y = rect.left - origin.x, rect.top - origin.y
@@ -218,7 +221,7 @@ class Window:
         check(len(scales) == 1 and dpi > 0, "Unexpected DPI-aware client area")
         layout_dpi = scales[0]
         labels = {CONNECT, INIT, INIT_DETTATO, PLAN, ADD, REFRESH, RUN, CANCEL, RECOVER,
-                  RETRY, VERIFY, EXPORT, CHECK_CACHE, SAVE_WINDOWS, RESUME,
+                  RETRY, VERIFY, EXPORT, OPEN_STUDIO, CHECK_CACHE, SAVE_WINDOWS, RESUME,
                   201, 202, 203, 204, 205}
         for id, x, y, r, b in rects:
             hwnd = self.control(id)
@@ -333,3 +336,117 @@ class Window:
             finally:
                 self.abort()
         return False
+
+
+class HostedWindow(Window):
+    """Open the ordinary Home command in one real Studio process/profile."""
+    def __init__(self, exe, bank, profile):
+        check(set_dpi(C.c_void_p(-4)), "Cannot use physical pixel coordinates")
+        self.layout_dpi = None
+        self.hwnd = None
+        self.main = None
+        self.clicks = 0
+        env = os.environ.copy()
+        for key in list(env):
+            if key.startswith("PIANINO_"):
+                env.pop(key)
+        env.update(LOCALAPPDATA=str(profile), PIANINO_OFFLINE_METADATA="1")
+        self.process = subprocess.Popen([str(exe), "--ci", "--extended-keys", str(bank)], env=env)
+        try:
+            self.wait(self.locate_main, "ordinary Studio home", 15)
+            self.wait(lambda: self.metric(315) == 1, "empty Studio home")
+            self.open_queue()
+        except BaseException:
+            self.abort()
+            raise
+
+    def locate_main(self):
+        found = []
+
+        @ENUM
+        def inspect(hwnd, _):
+            pid = W.DWORD()
+            window_pid(hwnd, C.byref(pid))
+            name = C.create_unicode_buffer(128)
+            class_name(hwnd, name, len(name))
+            if pid.value == self.process.pid and is_visible(hwnd) and name.value == "Pianino.Neon.Preview.M1":
+                found.append(hwnd)
+            return True
+
+        enum_windows(inspect, 0)
+        if found:
+            self.main = found[0]
+            return True
+        return False
+
+    def metric(self, key):
+        return self.message(self.main, 0x8152, key)
+
+    def source_hash(self):
+        return b"".join(struct.pack("<I", self.message(self.main, 0x8165, 48 + i) & 0xffffffff)
+                        for i in range(8)).hex()
+
+    def tap(self, key):
+        self.message(self.main, 0x100, key, 1)
+        self.message(self.main, 0x101, key, (1 << 30) | (1 << 31) | 1)
+
+    def open_queue(self):
+        rect = W.RECT()
+        check(get_client(self.main, C.byref(rect)), "Missing Studio client")
+        dpi = get_dpi(self.main)
+        width, height = rect.right * 96 // dpi, rect.bottom * 96 // dpi
+        span = min(width - 80, 720)
+        x = ((width - span) // 2 + (span - 12) // 4) * dpi // 96
+        y = (height // 2 - 4 + 126 + 18) * dpi // 96
+        point = (y << 16) | x
+        self.message(self.main, 0x201, 1, point)
+        self.message(self.main, 0x202, 0, point)
+        self.wait(self.locate, "hosted recognition window")
+        pid = W.DWORD()
+        window_pid(self.hwnd, C.byref(pid))
+        check(pid.value == self.process.pid, "Recognition left the selected Studio process")
+
+    def close_queue(self):
+        if self.hwnd and is_visible(self.hwnd):
+            hwnd = self.hwnd
+            post(hwnd, 0x10, 0, 0)
+            self.wait(lambda: not is_visible(hwnd), "hosted queue closed")
+            self.hwnd = None
+            check(self.process.poll() is None, "Hosted queue quit the Studio message pump")
+
+    def capture_studio(self, path):
+        rect = W.RECT()
+        check(get_client(self.main, C.byref(rect)), "Missing result client")
+        width, height = rect.right, rect.bottom
+        check(400 <= width <= 4096 and 300 <= height <= 2160, "Invalid result frame")
+        dc = create_dc(None)
+        bits = C.c_void_p()
+        header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32,
+                                                    0, width * height * 4, 0, 0, 0, 0))
+        bitmap = create_dib(dc, C.addressof(header), 0, C.byref(bits), None, 0)
+        check(dc and bitmap and bits.value, "Cannot capture result client")
+        old = select_object(dc, bitmap)
+        try:
+            # WM_PRINTCLIENT reads only the owned application's real submitted raster.
+            self.message(self.main, 0x318, dc, 4)
+            raw = C.string_at(bits, width * height * 4)
+            rgb = bytearray(width * height * 3)
+            rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
+            colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+            check(len(colors) >= 16 and colors[(8, 9, 20)] > 1000, "Blank or incorrect result raster")
+            data = png_bytes(width, height, rgb)
+            with path.open("xb") as file:
+                file.write(data)
+            return dict(file=path.name, sha256=hashlib.sha256(data).hexdigest(), width=width,
+                        height=height, colors=len(colors), theme="neon", capture="WM_PRINTCLIENT/owned-client")
+        finally:
+            select_object(dc, old)
+            delete_object(bitmap)
+            delete_dc(dc)
+
+    def close(self):
+        if self.process.poll() is None:
+            self.close_queue()
+            post(self.main, 0x10, 0, 0)
+            self.process.wait(timeout=8)
+        check(self.process.returncode == 0, "Hosted Studio did not close cleanly")

@@ -38,7 +38,7 @@ fn activate(hwnd: Handle, app: &mut App, action: usize) {
         }
         3 => versions::open(hwnd, app),
         4 => shortcuts::editor(hwnd, app),
-        5 => recognition::open(app),
+        5 => recognition::open(hwnd, app),
         6 => import::open(app),
         _ => {}
     }

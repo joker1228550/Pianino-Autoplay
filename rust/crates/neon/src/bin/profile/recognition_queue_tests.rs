@@ -261,6 +261,77 @@ fn real_second_process_cancel_and_forced_exit_recover_only_by_explicit_request()
 }
 
 #[test]
+fn studio_result_is_exact_reusable_and_never_replaces_damaged_or_stale_data() {
+    let f = Fixture::new();
+    assert!(result_export::stage(&f.queue, ID, 1, &"0".repeat(64)).is_err());
+    assert!(!f.queue.join("studio-results").exists());
+    run_with(&f.queue, ID, 1, |_, _| recognized()).unwrap();
+    let midi = fs::read(f.attempt(1).join("transcription.mid")).unwrap();
+    let hash = hex(&sha256(&midi));
+    for (id, n, expected) in [
+        (OTHER, 1, hash.clone()),
+        (ID, 2, hash.clone()),
+        (ID, 1, "0".repeat(64)),
+    ] {
+        assert!(result_export::stage(&f.queue, id, n, &expected).is_err());
+    }
+    assert!(!f.queue.join("studio-results").exists());
+    let terminal = fs::read(f.attempt(1).join("outcome.manifest")).unwrap();
+    result_export::stage(&f.queue, ID, 1, &hash).unwrap();
+    let out = f
+        .queue
+        .join("studio-results")
+        .join(format!("{ID}-1-{hash}"));
+    let receipt = fs::read(out.join("recognition-result.manifest")).unwrap();
+    let timestamp = fs::metadata(out.join("transcription.mid"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    assert_eq!(fs::read(out.join("transcription.mid")).unwrap(), midi);
+    assert_eq!(fs::read_dir(&out).unwrap().count(), 3);
+    assert!(!out.join("input.wav").exists());
+    let projects = f
+        .queue
+        .join("studio-projects")
+        .join(format!("{ID}-1-{hash}"));
+    let first = projects.join("open-00000001");
+    assert_eq!(fs::read(first.join("transcription.mid")).unwrap(), midi);
+    fs::write(first.join("transcription.pianino"), b"preserved user edits").unwrap();
+    result_export::stage(&f.queue, ID, 1, &hash).unwrap();
+    let second = projects.join("open-00000002");
+    assert_eq!(fs::read(second.join("transcription.mid")).unwrap(), midi);
+    assert!(!second.join("transcription.pianino").exists());
+    assert_eq!(
+        fs::read(first.join("transcription.pianino")).unwrap(),
+        b"preserved user edits"
+    );
+    assert_eq!(
+        fs::metadata(out.join("transcription.mid"))
+            .unwrap()
+            .modified()
+            .unwrap(),
+        timestamp
+    );
+    assert_eq!(
+        fs::read(out.join("recognition-result.manifest")).unwrap(),
+        receipt
+    );
+    fs::write(out.join("transcription.mid"), b"damaged").unwrap();
+    assert!(result_export::stage(&f.queue, ID, 1, &hash).is_err());
+    assert!(!projects.join("open-00000003").exists());
+    assert_eq!(fs::read(out.join("transcription.mid")).unwrap(), b"damaged");
+    assert_eq!(
+        fs::read(f.attempt(1).join("outcome.manifest")).unwrap(),
+        terminal
+    );
+    assert_eq!(
+        fs::read(f.attempt(1).join("transcription.mid")).unwrap(),
+        midi
+    );
+    assert_eq!(f.phase(1), Phase::Ready);
+}
+
+#[test]
 fn interrupted_publication_and_failed_model_keep_old_attempts() {
     let f = Fixture::new();
     // Simulate an ordinary process interruption after a short write.

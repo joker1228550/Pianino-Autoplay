@@ -177,7 +177,7 @@ def png_bytes(width, height, rgb):
             + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 
-def png_pixels(data):
+def png_pixels(data, frame_size=FRAME_SIZE):
     """Decode our bounded RGB/filter-0 screenshots; verify every chunk/scanline."""
     require(data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) <= MAX_FILE, "invalid browser PNG")
     at, parts, width, height, ended = 8, [], 0, 0, False
@@ -191,7 +191,7 @@ def png_pixels(data):
         if kind == b"IHDR":
             require(width == 0 and len(body) == 13, "browser PNG header differs")
             width, height, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", body)
-            require((width, height) == FRAME_SIZE and (depth, color, compression, filtering, interlace) == (8, 2, 0, 0, 0),
+            require((width, height) == frame_size and (depth, color, compression, filtering, interlace) == (8, 2, 0, 0, 0),
                     "browser PNG format differs")
         elif kind == b"IDAT":
             require(width > 0 and not ended, "browser PNG data order differs")

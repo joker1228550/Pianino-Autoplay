@@ -5,6 +5,7 @@ the existing Windows window suite. Compare its bytes, not just note counts.
 import hashlib
 import io
 import json
+import shutil
 import subprocess
 import struct
 import sys
@@ -471,12 +472,158 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     return proof
 
 
+def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
+    """Reuse the exact already-computed result; never launch inference here."""
+    from recognition_window import HostedWindow
+    import recognition_window as rw
+    original = expected.read_bytes()
+    result_hash = digest(original)
+    immutable = snapshot(queue / "jobs")
+    profile = queue.with_name("Native-recognition-studio-profile")
+    staged = queue / "studio-results" / f"{job_id}-{attempt}-{result_hash}"
+    observations = []
+    projects = queue / "studio-projects" / staged.name
+    working = []
+
+    def collect_copy():
+        copies = sorted(projects.glob("open-*/transcription.mid"))
+        require(len(copies) == len(working) + 1 and copies[:-1] == working,
+                "Open did not create one new independent working source")
+        require(all(path.read_bytes() == original for path in copies),
+                "Working source differs from the exact recognized MIDI")
+        working.append(copies[-1])
+    with HostedWindow(neon, bank, profile) as ui:
+        first = ui.hwnd
+        ui.open_queue()
+        require(ui.hwnd == first, "Repeated Home command created a second queue")
+        ui.close_queue()
+        require(ui.metric(315) == 1, "Closing the queue replaced the empty Studio")
+        ui.open_queue()
+        ui.set(rw.ROOT, queue)
+        ui.click(rw.CONNECT)
+        ui.expect_row(job_id, attempt, "Готово · нужна проверка")
+        require(not ui.enabled(rw.OPEN_STUDIO), "Opening enabled before exact result verification")
+        ui.click(rw.VERIFY)
+        ui.wait(lambda: ui.enabled(rw.OPEN_STUDIO) and result_hash in ui.text(rw.STATUS),
+                "verified result may open")
+        geometry = ui.geometry()
+        captures = [ui.capture(frames / "recognition-studio-ready.png")]
+        for count in (1, 2):
+            before = snapshot(staged) if staged.exists() else None
+            ui.click(rw.OPEN_STUDIO)
+            ui.wait(lambda: ui.metric(692) == count and ui.metric(697) == 1
+                    and ui.source_hash() == result_hash, "exact result installed in current Studio")
+            state = dict(installed=ui.metric(692), active=ui.metric(690), worker=ui.metric(691),
+                         kind=ui.metric(695), terminal=ui.metric(697), home=ui.metric(315),
+                         notes=ui.metric(70), frame=ui.metric(0), audition=ui.metric(43))
+            require(state == dict(installed=count, active=0, worker=0, kind=1, terminal=1,
+                                  home=0, notes=53, frame=0, audition=0),
+                    "Result opening changed playback or document identity")
+            observations.append(state)
+            collect_copy()
+            require((staged / "transcription.mid").read_bytes() == original,
+                    "Studio staging changed the recognized MIDI")
+            require(set(p.name for p in staged.iterdir()) ==
+                    {"job.manifest", "transcription.mid", "recognition-result.manifest"},
+                    "Studio staging attached unrelated data")
+            if before is not None:
+                require(snapshot(staged) == before, "Repeated opening rewrote the immutable staging")
+        staged_before = snapshot(staged)
+        ui.wait(lambda: ui.message(ui.main, 0x8158) == 1
+                and rw.foreground_window() == ui.main and rw.is_visible(ui.main),
+                "visible foreground Studio result raster")
+        captures.append(ui.capture_studio(frames / "recognition-studio-opened.png"))
+        # Real ordinary editor commands create a dirty note, not an injected
+        # state. Opening another result must not discard it or start a loader.
+        ui.tap(0x45)
+        ui.wait(lambda: ui.metric(30) == 1, "notes view opened")
+        ui.tap(13)
+        ui.wait(lambda: ui.metric(30) == 2, "note editor opened")
+        ui.tap(0x56)
+        ui.tap(13)
+        ui.wait(lambda: ui.metric(30) == 1 and ui.metric(42) > 0, "real note edit applied")
+        ui.tap(27)
+        ui.wait(lambda: ui.metric(30) == 0, "dirty score returned to Studio")
+        edits = ui.metric(42)
+        velocity = ui.metric(33)
+        ui.click(rw.OPEN_STUDIO)
+        ui.wait(lambda: "Остались правки" in ui.text(rw.STATUS), "dirty score replacement refused")
+        collect_copy()
+        require(ui.metric(692) == 2 and ui.metric(42) == edits and ui.metric(33) == velocity
+                and ui.metric(690) == 0 and ui.metric(0) == 0,
+                "Refused opening changed the existing edits or playback")
+        captures.append(ui.capture(frames / "recognition-studio-edits-preserved.png"))
+        # Explicit ordinary Save writes beside the editable project target,
+        # leaving the detached source inventory and all queue attempts intact.
+        ui.tap(0x45)
+        ui.wait(lambda: ui.metric(30) == 1, "notes reopened for Save")
+        project = working[1].with_suffix(".pianino")
+        ui.tap(0x53)
+        ui.wait(lambda: ui.metric(37) == 1 and project.exists(), "edited project saved separately")
+        saved_project = project.read_bytes()
+        ui.tap(27)
+        ui.click(rw.OPEN_STUDIO)
+        ui.wait(lambda: ui.metric(692) == 3 and ui.metric(697) == 1
+                and ui.source_hash() == result_hash, "original reopened after separate Save")
+        state = dict(installed=ui.metric(692), active=ui.metric(690), worker=ui.metric(691),
+                     kind=ui.metric(695), terminal=ui.metric(697), home=ui.metric(315),
+                     notes=ui.metric(70), frame=ui.metric(0), audition=ui.metric(43))
+        require(state == dict(installed=3, active=0, worker=0, kind=1, terminal=1,
+                              home=0, notes=53, frame=0, audition=0)
+                and ui.metric(42) == 0 and project.read_bytes() == saved_project,
+                "Opening overwrote the saved edit or changed playback")
+        observations.append(state)
+        collect_copy()
+        # The next explicit Open owns another real source file. It can be
+        # edited and saved again without overwriting the earlier .pianino.
+        second_project = working[-1].with_suffix(".pianino")
+        ui.tap(0x45)
+        ui.wait(lambda: ui.metric(30) == 1, "second notes view opened")
+        ui.tap(13)
+        ui.wait(lambda: ui.metric(30) == 2, "second note editor opened")
+        ui.tap(0x56)
+        ui.tap(0x56)
+        ui.tap(13)
+        ui.wait(lambda: ui.metric(30) == 1 and ui.metric(42) > 0, "second real edit applied")
+        ui.tap(0x53)
+        ui.wait(lambda: ui.metric(37) == 1 and second_project.exists(), "reopened result saved separately again")
+        require(second_project != project and second_project.read_bytes() != saved_project
+                and project.read_bytes() == saved_project,
+                "Second Save overwrote the first edit or reused its target")
+        ui.tap(27)
+        ui.close_queue()
+        require(ui.metric(692) == 3, "Closing the queue replaced the parent document")
+    require(snapshot(queue / "jobs") == immutable, "Opening or repeating changed queue attempts")
+    require(snapshot(staged) == staged_before,
+            "Editing in Studio rewrote the immutable recognition result")
+    source_proof = frames / "recognition-studio-source"
+    source_proof.mkdir()
+    for name in ("job.manifest", "transcription.mid", "recognition-result.manifest"):
+        shutil.copyfile(staged / name, source_proof / name)
+    project_files = {}
+    for name, source in (("recognition-studio-project-first.pianino", project),
+                         ("recognition-studio-project-second.pianino", second_project)):
+        shutil.copyfile(source, frames / name)
+        project_files[name] = digest((frames / name).read_bytes())
+    print("T18_RESULT_STUDIO_PASS exact owned result, same process/profile, repeat without inference, dirty-score refusal, no autoplay")
+    return dict(schema="pianino.recognition-studio.v1", passed=True, additional_inference=0, same_process=True, isolated_profile=True,
+                neon_sha256=digest(neon.read_bytes()), bank_sha256=digest(bank.read_bytes()),
+                worker_sha256=digest(neon.with_name("pianino-profile.exe").read_bytes()),
+                project_files=project_files, saved_project_preserved=True, repeated_save=True,
+                working_copies=len(working), working_midi_sha256=[digest(path.read_bytes()) for path in working],
+                foreground_result=True, source_files={p.name: digest(p.read_bytes()) for p in source_proof.iterdir()},
+                result_sha256=result_hash, attempts_preserved=True, staging_preserved=True,
+                repeat_reused=True, dirty_score_preserved=True, auto_playback=False,
+                queue_close_kept_studio=True, clean_exit=True, geometry=geometry,
+                snapshots=observations, captures=captures)
+
+
 if __name__ == "__main__":
     paths = [Path(p).resolve() for p in sys.argv[1:]]
-    if len(paths) not in (7, 8):
-        raise SystemExit("profile model wav expected queue output proof [neon]")
+    if len(paths) not in (7, 8, 9):
+        raise SystemExit("profile model wav expected queue output proof [neon [bank]]")
     exe, model, wav, expected, queue, output, proof = paths[:7]
-    if len(paths) == 8:
+    if len(paths) >= 8:
         from recognition_window import Window
         neon = paths[7]
         # Fail on geometry before running the expensive model. These are
@@ -495,6 +642,10 @@ if __name__ == "__main__":
         with Window(neon) as ui:
             result = run(exe, model, wav, expected, queue, output, ui, neon)
         result["native_ui"]["layout_previews"] = previews
+        if len(paths) == 9:
+            result["studio_result"] = studio_result_probe(
+                neon, paths[8], queue, digest(wav.read_bytes())[:32],
+                result["attempts"], expected, proof.parent)
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
         result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
         result["dettato_ui_probe"] = dettato_ui_probe(exe, queue, neon, proof.parent)

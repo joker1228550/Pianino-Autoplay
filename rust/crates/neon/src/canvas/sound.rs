@@ -2,7 +2,7 @@
 //! pointer input. The blind view never derives text or colour from a voice.
 use super::*;
 use crate::desk::time;
-use crate::win::sound::OUTPUT;
+use crate::win::sound::{OUTPUT, REMEMBER};
 
 const A: usize = 0x41;
 const B: usize = 0x42;
@@ -46,12 +46,13 @@ impl Area {
     fn heading(self) -> i32 {
         (64 + self.top) / 2
     }
-    fn picker(self) -> [Button; 4] {
+    fn picker(self) -> [Button; 5] {
         let y = self.row(48) - 22;
         [
             Button(LEFT, 58, y, 54, 44),
             Button(RIGHT, self.w - 112, y, 54, 44),
             Button(BACK, 36, self.foot - 21, 154, 42),
+            Button(REMEMBER, 202, self.foot - 21, self.w - 466, 42),
             Button(APPLY, self.w - 252, self.foot - 21, 216, 42),
         ]
     }
@@ -167,7 +168,7 @@ impl Canvas<'_> {
             2,
         );
         if let Some(p) = &s.picker {
-            self.output_picker(a, p);
+            self.output_picker(a, p, p.remember);
             return;
         }
         let room = if summary { w - 72 } else { w - 448 };
@@ -254,7 +255,7 @@ impl Canvas<'_> {
         }
     }
 
-    fn output_picker(&mut self, a: Area, picker: &crate::win::sound::Picker) {
+    fn output_picker(&mut self, a: Area, picker: &crate::win::sound::Picker, remember: bool) {
         let w = a.w;
         self.label((36, a.heading(), w - 72), "Аудиовыход", 23, 600, WHITE, 0);
         self.panel(36, a.top, w - 72, a.height, PURPLE);
@@ -278,7 +279,7 @@ impl Canvas<'_> {
         );
         self.label(
             (36, a.foot - 49, w - 72),
-            "Выберите выход стрелками. Для сохранения до закрытия программы нажмите «Применить».",
+            "Выберите выход. Выход и громкость сохранятся только после «Применить» в разделе «Звучание».",
             14,
             500,
             MUTED,
@@ -288,6 +289,8 @@ impl Canvas<'_> {
             let label = match key {
                 BACK => "Назад   Esc",
                 APPLY => "Выбрать   Enter",
+                REMEMBER if remember => "Запомнить при применении: да  R",
+                REMEMBER => "Запомнить при применении: нет  R",
                 LEFT => "←",
                 _ => "→",
             };
@@ -456,19 +459,22 @@ mod tests {
         ] {
             for dpi in [96, 120, 144, 168, 192] {
                 let l = Layout::new(width, height, dpi);
-                let buttons = Area::new(l.w, l.h).buttons();
-                for (i, &Button(key, x, y, w, h)) in buttons.iter().enumerate() {
-                    let (left, top, right, bottom) = (l.px(x), l.px(y), l.px(x + w), l.px(y + h));
-                    assert!(left >= 0 && top >= 64 && right <= width && bottom <= height);
-                    assert!(right > left && bottom > top);
-                    for &Button(other, bx, by, bw, bh) in &buttons[..i] {
-                        assert_ne!(key, other);
-                        assert!(
-                            right <= l.px(bx)
-                                || left >= l.px(bx + bw)
-                                || bottom <= l.px(by)
-                                || top >= l.px(by + bh)
-                        );
+                let area = Area::new(l.w, l.h);
+                for buttons in [area.buttons().to_vec(), area.picker().to_vec()] {
+                    for (i, &Button(key, x, y, w, h)) in buttons.iter().enumerate() {
+                        let (left, top, right, bottom) =
+                            (l.px(x), l.px(y), l.px(x + w), l.px(y + h));
+                        assert!(left >= 0 && top >= 64 && right <= width && bottom <= height);
+                        assert!(right > left && bottom > top);
+                        for &Button(other, bx, by, bw, bh) in &buttons[..i] {
+                            assert_ne!(key, other);
+                            assert!(
+                                right <= l.px(bx)
+                                    || left >= l.px(bx + bw)
+                                    || bottom <= l.px(by)
+                                    || top >= l.px(by + bh)
+                            );
+                        }
                     }
                 }
             }

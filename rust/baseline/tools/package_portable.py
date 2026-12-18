@@ -24,6 +24,8 @@ from data_receipt import verify_native_receipt as verify_data_receipt
 from browser_receipt import verify_native_receipt as verify_browser_receipt
 from document_loading_receipt import verify_native_receipt as verify_loading_receipt
 from legacy_recovery_receipt import verify_native_receipt as verify_legacy_receipt
+from desktop_settings_receipt import verify as verify_desktop_receipt
+from recognition_studio_receipt import verify as verify_recognition_studio_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
@@ -49,6 +51,12 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 Колокольчик открывает историю уведомлений; правая кнопка мыши — настройки.
 Обе команды также доступны через поиск Ctrl+K и редактор сочетаний.
 Всплывающий показ и история настраиваются отдельно; звук по умолчанию выключен.
+Настройка HUD сохраняет положение, масштаб, прозрачность и уменьшение движения
+по команде «Сохранить»; Esc отменяет черновик. После перезапуска HUD выключен.
+В «Звучание → Аудиовыход» выберите «Запомнить при применении: да», подтвердите
+выход и нажмите «Применить» в «Звучании», чтобы запомнить выход и громкость.
+Без этого выбора изменение действует только до закрытия программы.
+Недоступный сохранённый выход показывается отдельно и не заменяется другим.
 В «Каталогах» выберите результат Online Sequencer или Virtual Piano и нажмите «Подготовить».
 Прослушивание карточки работает отдельно от текущей партии Studio.
 Сохраните подготовленную композицию в нужную подборку, затем откройте её
@@ -173,6 +181,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     browser = verify_browser_receipt(proof, receipt.parent)
     document_loading = verify_loading_receipt(proof, receipt.parent)
     legacy_recovery = verify_legacy_receipt(proof, receipt.parent)
+    desktop_settings = verify_desktop_receipt(receipt.parent / "desktop-settings-check.json", exe_path, commit)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
         raise ValueError("tested executable directory contains a different WebView2 loader")
@@ -204,6 +213,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "local_loading": proof["drops"]["loading"],
             "document_loading": document_loading,
             "legacy_recovery": legacy_recovery,
+            "desktop_settings": desktop_settings,
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,
@@ -224,10 +234,10 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or ui.get("external_recovery") is not True
                 or not 1 <= ui.get("inference_windows", 0) <= 1100
                 or native.get("attempts") != 3
-                or ui.get("geometry", {}).get("controls") != 28
+                or ui.get("geometry", {}).get("controls") != 29
                 or ui.get("geometry", {}).get("overlaps") != 0
-                or ui.get("geometry", {}).get("labels_fitted") != 20
-                or ui.get("geometry", {}).get("fonts_checked") != 28
+                or ui.get("geometry", {}).get("labels_fitted") != 21
+                or ui.get("geometry", {}).get("fonts_checked") != 29
                 or ui.get("clicks", 0) < 14
                 or ui.get("neon_sha256") != digest(exe)
                 or ui.get("worker_sha256") != digest(worker)):
@@ -246,9 +256,9 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             raise ValueError("missing exact interrupted musical checkpoint evidence")
         previews = ui.get("layout_previews", [])
         if ([p.get("layout_dpi") for p in previews] != [96, 120, 144]
-                or any(p.get("preview_only") is not True or p.get("controls") != 28
-                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 20
-                       or p.get("fonts_checked") != 28
+                or any(p.get("preview_only") is not True or p.get("controls") != 29
+                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 21
+                       or p.get("fonts_checked") != 29
                        or p.get("client") != [764 * p["layout_dpi"] // 96,
                                                570 * p["layout_dpi"] // 96]
                        for p in previews)):
@@ -264,8 +274,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or dettato.get("closed_cleanly") is not True
                 or dettato.get("neon_sha256") != digest(exe)
                 or dettato.get("worker_sha256") != digest(worker)
-                or geometry.get("controls") != 28 or geometry.get("overlaps") != 0
-                or geometry.get("labels_fitted") != 20 or geometry.get("fonts_checked") != 28
+                or geometry.get("controls") != 29 or geometry.get("overlaps") != 0
+                or geometry.get("labels_fitted") != 21 or geometry.get("fonts_checked") != 29
                 or not re.fullmatch(r"[0-9a-f]{64}", dettato.get("source_sha256", ""))
                 or not re.fullmatch(r"[0-9a-f]{64}", dettato.get("checkpoint_sha256", ""))):
             raise ValueError("missing exact experimental Dettato window and refusal evidence")
@@ -314,6 +324,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         build = json.loads(files["build.json"])
         build["recognition_worker_sha256"] = digest(worker)
         build["recognition_receipt_sha256"] = digest(worker_receipt.read_bytes())
+        build["recognition_studio"] = verify_recognition_studio_receipt(
+            native, worker_receipt.parent, digest(exe), digest(worker), digest(bank))
         build["dettato_experimental_ui_verified"] = True
         build["dettato_real_model_accepted"] = False
         files["build.json"] = (json.dumps(build, indent=2, ensure_ascii=False) + "\n").encode("utf-8")

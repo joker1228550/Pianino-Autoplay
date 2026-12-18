@@ -84,6 +84,9 @@ fn phase_event(phase: Phase, source: &'static str) -> Option<Event> {
 
 pub(super) fn observe(hwnd: Handle, app: &mut App) {
     let mut pending = Vec::new();
+    if let Some(error) = app.desktop.warning.take() {
+        pending.push(Event::new(Category::Errors, "Настройки HUD и звука", error));
+    }
     let music = app.music.as_ref();
     let p09 = app.game.acapella.as_ref();
     let candidates = [

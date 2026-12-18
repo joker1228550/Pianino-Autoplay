@@ -22,10 +22,12 @@ const AGAIN: &str = "Проверьте композицию и число од�
 const BUSY: &str = "Не удалось запустить обработку звука";
 
 pub(crate) const OUTPUT: usize = 0x701;
+pub(crate) const REMEMBER: usize = 0x702;
 
 pub(crate) struct Picker {
     pub rows: Vec<(Option<String>, String)>,
     pub cursor: usize,
+    pub remember: bool,
 }
 
 impl Picker {
@@ -39,7 +41,11 @@ impl Picker {
                 rows.push((selected.clone(), "Выбранный выход недоступен".into()));
                 rows.len() - 1
             });
-        Self { rows, cursor }
+        Self {
+            rows,
+            cursor,
+            remember: false,
+        }
     }
 }
 
@@ -77,6 +83,8 @@ pub struct Panel {
     pub applied: Tone,
     pub(crate) picker: Option<Picker>,
     pub(crate) endpoint: Option<String>,
+    pub(crate) remember: bool,
+    settings_snapshot: Option<crate::desktop_settings::Snapshot>,
     pub(crate) play_version: bool,
     game: Option<Arc<pianino_assist::majestic::Review>>,
     pub(super) base: PathBuf,
@@ -108,6 +116,8 @@ impl Panel {
             frame: 0,
             phase: Phase::Ready,
             volume: 65,
+            remember: false,
+            settings_snapshot: None,
             applied: Tone::Classic,
             play_version: true,
             game: None,
@@ -148,6 +158,8 @@ impl Panel {
         self.second = self.applied == Tone::Expressive;
         self.edited = self.play_version;
         self.volume = volume;
+        self.remember = false;
+        self.settings_snapshot = None;
         self.phase = Phase::Ready;
         self.anchor = 0;
         self.frame = 0;
@@ -323,7 +335,9 @@ impl Panel {
                     self.phase = Phase::Ready;
                 }
                 Ok(Done::Outputs(items)) => {
-                    self.picker = Some(Picker::new(items, &self.endpoint));
+                    let mut picker = Picker::new(items, &self.endpoint);
+                    picker.remember = self.remember;
+                    self.picker = Some(picker);
                 }
                 Ok(Done::Saved) => {
                     self.exports += 1;
@@ -407,11 +421,16 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.layer.hide();
     app.hover = None;
     app.shifts = 0;
+    let settings = app.desktop.snapshot();
     let s = &mut app.sound;
     s.game = app.game.active.clone();
     s.restore(app.player.volume());
     if let Err(e) = s.choose(&app.book.project, &app.bank) {
         s.fail(e);
+    }
+    match settings {
+        Ok(snapshot) => s.settings_snapshot = snapshot,
+        Err(error) => s.fail(error),
     }
     schedule(hwnd, s);
     invalidate(hwnd);
@@ -451,28 +470,46 @@ fn close(hwnd: Handle, app: &mut App) {
 // The training chart and played score stay attached to the edited notes.
 // Switching sound must not erase a review or silently accept a pending edit.
 fn apply(app: &mut App) -> Result<(), String> {
-    let s = &mut app.sound;
+    let s = &app.sound;
     let levels = s.levels.ok_or(AGAIN)?;
     let tone = s.tone();
     let i = usize::from(tone == Tone::Expressive);
-    if let Some(t) = &mut app.practice {
+    // Complete every fallible preparation before committing settings or
+    // mutating the active score/player. A refused save retains both drafts.
+    enum Prepared {
+        Training {
+            frames: u64,
+            pending_frames: Option<u64>,
+            gain: f32,
+        },
+        Ordinary {
+            next: Box<Player>,
+            chart: Chart,
+            frames: u64,
+        },
+    }
+    let prepared = if let Some(t) = &app.practice {
         let length = |song: &Song| {
             Preview::prepare_tone(song, &app.bank, 100, None, None, tone)
                 .map(|p| p.status().duration)
                 .map_err(|_| AGAIN)
         };
         let frames = length(&t.song)?;
-        if let Some(take) = &mut app.pending {
-            take.retone(tone, length(app.book.project.song())?);
-        }
-        t.length = frames;
+        let pending_frames = app
+            .pending
+            .as_ref()
+            .map(|_| length(app.book.project.song()))
+            .transpose()?;
         let gain = if s.edited && app.pending.is_none() {
             levels.gains[i]
         } else {
             1.
         };
-        app.player.set_sound(tone, gain, 0, frames);
-        app.duration = scaled_frame(frames, t.session.speed());
+        Prepared::Training {
+            frames,
+            pending_frames,
+            gain,
+        }
     } else {
         let frames = levels.frames[i];
         let song = s.song(&app.book.project);
@@ -486,13 +523,54 @@ fn apply(app: &mut App) -> Result<(), String> {
         .map_err(|_| BUSY)?;
         next.rehearse = app.player.rehearse;
         next.set_sound(tone, levels.gains[i], 0, frames);
-        app.chart = Chart::new(&song);
-        app.player = next;
-        app.duration = frames;
-        app.frame = 0;
-        app.state = Phase::Ready;
-        app.overlay = canvas::overlay::Storage::default();
+        Prepared::Ordinary {
+            next: Box::new(next),
+            chart: Chart::new(&song),
+            frames,
+        }
+    };
+    if s.remember {
+        app.desktop.save_preview(
+            crate::desktop_settings::Preview {
+                endpoint: s.endpoint.clone(),
+                volume: s.volume,
+            },
+            s.settings_snapshot.as_ref(),
+        )?;
     }
+    match prepared {
+        Prepared::Training {
+            frames,
+            pending_frames,
+            gain,
+        } => {
+            if let Some(frames) = pending_frames
+                && let Some(take) = &mut app.pending
+            {
+                take.retone(tone, frames);
+            }
+            let t = app
+                .practice
+                .as_mut()
+                .expect("prepared training remains owned by this thread");
+            t.length = frames;
+            app.player.set_sound(tone, gain, 0, frames);
+            app.duration = scaled_frame(frames, t.session.speed());
+        }
+        Prepared::Ordinary {
+            next,
+            chart,
+            frames,
+        } => {
+            app.chart = chart;
+            app.player = *next;
+            app.duration = frames;
+            app.frame = 0;
+            app.state = Phase::Ready;
+            app.overlay = canvas::overlay::Storage::default();
+        }
+    }
+    let s = &mut app.sound;
     crate::runtime::select_output(s.endpoint.clone());
     app.player.set_volume(s.volume);
     s.applied = tone;
@@ -507,12 +585,18 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     if let Some(p) = &mut s.picker {
         match key {
             27 => s.picker = None,
+            REMEMBER | 0x52 => p.remember = !p.remember,
             0x25 | 0x26 => p.cursor = p.cursor.saturating_sub(1),
             0x27 | 0x28 => p.cursor = (p.cursor + 1).min(p.rows.len() - 1),
             13 => {
                 let (id, label) = &p.rows[p.cursor];
                 s.endpoint = id.clone();
-                s.status = format!("Черновик · {label} · «Применить» для этого сеанса");
+                s.remember = p.remember;
+                s.status = if s.remember {
+                    format!("Черновик · {label} · «Применить» сохранит выход и громкость")
+                } else {
+                    format!("Черновик · {label} · «Применить» для этого сеанса")
+                };
                 s.picker = None;
             }
             _ => {}

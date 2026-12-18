@@ -6,6 +6,7 @@ pub(crate) mod calibrate;
 pub(crate) mod catalog;
 mod clipboard;
 pub(crate) mod data;
+mod desktop_settings;
 mod document;
 pub(crate) mod game;
 mod home;
@@ -202,6 +203,7 @@ pub struct App {
     pub title: String,
     pub keys: sc::Bindings,
     pub preferences: Option<sc::Editor>,
+    desktop: desktop_settings::State,
     pub binding_error: Option<String>,
     trial: Option<crate::trial_receipt::Challenge>,
     pub history: versions::History,
@@ -431,7 +433,10 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
         t.attach_history(&title, ci, book.project.bytes());
     }
     let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
+    let desktop = desktop_settings::State::new(ci);
+    crate::runtime::select_output(desktop.initial.preview.endpoint.clone());
     let mut player = Player::new(song, bank.clone(), ci, duration, mask)?;
+    player.set_volume(desktop.initial.preview.volume);
     let duration = match practice.as_mut() {
         Some(t) => t.apply(&mut chart, &mut player)?,
         None => duration,
@@ -472,9 +477,9 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             manual: None,
             focused: false,
             layer: layer::Layer::default(),
-            placement: Placement::default(),
+            placement: Placement::from_stored(desktop.initial.hud),
             overlay: canvas::overlay::Storage::default(),
-            hud_error: None,
+            hud_error: desktop.warning.clone(),
             import: None,
             catalog: None,
             catalog_download: None,
@@ -487,6 +492,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             title,
             keys,
             preferences: None,
+            desktop,
             trial: std::env::var("PIANINO_TRIAL")
                 .ok()
                 .and_then(|input| crate::trial_receipt::Challenge::parse(&input)),
@@ -971,6 +977,10 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
     canvas::Layout::new(rect.r, rect.b, dpi)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if msg == recognition::TRANSFER {
+        recognition::receive(hwnd, app);
+        return Some(0);
+    }
     if msg == browser_window::TRANSFER {
         browser_window::receive(hwnd, app);
         return Some(0);
@@ -982,7 +992,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
     }
-    if msg == 0x10 && !data::close_guard(hwnd, app) {
+    if msg == 0x10 && (!data::close_guard(hwnd, app) || !recognition::close_guard(hwnd)) {
         return Some(0);
     }
     if app.data.is_some() && shortcuts::modal_stop(hwnd, app, msg, wp, lp) {
@@ -1015,6 +1025,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152 && app.ci {
         match wp {
+            710..=723 => return Some(desktop_settings::metric(app, wp, lp)),
             0 => return Some(app.player.read().1 as isize),
             410..=412 => return Some(app.practice.as_ref()?.clear_times[wp - 410] as isize),
             400..=405 => return Some(calibrate::exercise::metric(app, wp)),
@@ -1150,7 +1161,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     if msg == 0x100 && app.sound.open && app.sound.picker.is_some() {
-        if matches!(wp, 13 | 27 | 0x25..=0x28) && (wp != 13 || lp & (1 << 30) == 0) {
+        if matches!(wp, 13 | 27 | 0x25..=0x28 | 0x52)
+            && (!matches!(wp, 13 | 0x52) || lp & (1 << 30) == 0)
+        {
             sound::command(hwnd, app, wp);
         }
         return Some(0);
@@ -1786,6 +1799,7 @@ pub fn launch() -> Result<(), String> {
     struct AppOwner;
     impl Drop for AppOwner {
         fn drop(&mut self) {
+            recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
@@ -1868,7 +1882,7 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !browser_window::translate(&mut m) {
+                    if !recognition::translate(&mut m) && !browser_window::translate(&mut m) {
                         TranslateMessage(&m);
                         DispatchMessageW(&m);
                     }

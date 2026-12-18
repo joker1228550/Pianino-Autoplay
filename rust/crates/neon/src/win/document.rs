@@ -13,7 +13,7 @@ mod folder;
 mod loading;
 pub(super) use loading::{
     Loading, Startup, catalog as open_saved, library as open_library, route as loading_route,
-    session as open_session, startup as start_loading,
+    session as open_session, startup as start_loading, verified as open_verified,
 };
 
 #[repr(C)]

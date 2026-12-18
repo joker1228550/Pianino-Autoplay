@@ -18,6 +18,7 @@ const DRAFT: &str = "Сначала примените текст и созда�
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum Request {
     File { path: PathBuf, library: bool },
+    VerifiedFile { path: PathBuf, digest: [u8; 32] },
     Saved { library: Library, song: Song },
     Session { directory: PathBuf, choice: Choice },
 }
@@ -49,6 +50,22 @@ impl Request {
                 song: None,
                 frame: 0,
             },
+            Self::VerifiedFile { path, digest } => {
+                // An explicit recognition Open publishes a new exact working
+                // MIDI. Read that actual path, retaining ordinary Save/reopen
+                // behavior without ever adopting a previous edited project.
+                let loaded = read(&path, false, cancel)?;
+                if loaded.digest != digest || !matches!(loaded.input, Input::Score(_)) {
+                    return Err(CONTENT.into());
+                }
+                Snapshot {
+                    path,
+                    loaded,
+                    library: None,
+                    song: None,
+                    frame: 0,
+                }
+            }
             Self::Saved { library, song } => {
                 let verified = verify_song(&library, &song);
                 check(cancel)?;
@@ -186,6 +203,94 @@ mod tests {
 
     fn error(request: Request) -> String {
         request.read(&RUN).err().expect("request must fail")
+    }
+
+    #[test]
+    fn verified_result_refuses_a_changed_file_and_keeps_the_exact_loaded_image() {
+        let fixture = Fixture::new();
+        let path = fixture.0.join("transcription.mid");
+        fs::write(&path, SCORE).unwrap();
+        let request = Request::VerifiedFile {
+            path: path.clone(),
+            digest: sha256(SCORE),
+        };
+        fs::write(&path, OTHER).unwrap();
+        assert_eq!(error(request), CONTENT);
+        fs::write(&path, SCORE).unwrap();
+        let mut snapshot = Request::VerifiedFile {
+            path: path.clone(),
+            digest: sha256(SCORE),
+        }
+        .read(&RUN)
+        .unwrap();
+        fs::write(&path, OTHER).unwrap();
+        assert_eq!(bytes(&snapshot), SCORE);
+        assert_eq!(snapshot.loaded.digest, sha256(SCORE));
+        assert!(snapshot.song.is_none() && snapshot.library.is_none());
+        snapshot.verify().unwrap();
+        let Input::Score(book) = &mut snapshot.loaded.input else {
+            unreachable!()
+        };
+        book.save().unwrap();
+        let saved = fs::read(path.with_extension("pianino")).unwrap();
+        assert!(!saved.is_empty());
+        assert_eq!(fs::read(&path).unwrap(), OTHER);
+        assert!(
+            Request::VerifiedFile {
+                path,
+                digest: sha256(OTHER)
+            }
+            .read(&AtomicBool::new(true))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn independent_result_copies_save_reopen_and_preserve_previous_edits() {
+        let fixture = Fixture::new();
+        let mut first_save = None;
+        for number in 1..=2 {
+            let directory = fixture.0.join(format!("open-{number:08}"));
+            fs::create_dir(&directory).unwrap();
+            let path = directory.join("transcription.mid");
+            fs::write(&path, SCORE).unwrap();
+            let mut snapshot = Request::VerifiedFile {
+                path: path.clone(),
+                digest: sha256(SCORE),
+            }
+            .read(&RUN)
+            .unwrap();
+            assert_eq!(snapshot.path, path);
+            let Input::Score(book) = &mut snapshot.loaded.input else {
+                unreachable!()
+            };
+            book.begin();
+            for _ in 0..number {
+                book.adjust(0x56);
+            }
+            book.project = book.candidate(13).unwrap();
+            book.draft = None;
+            book.changed();
+            book.save().unwrap();
+            let saved_path = path.with_extension("pianino");
+            let saved = fs::read(&saved_path).unwrap();
+            let reopened = Request::File {
+                path: saved_path.clone(),
+                library: false,
+            }
+            .read(&RUN)
+            .unwrap();
+            let Input::Score(reopened) = reopened.loaded.input else {
+                unreachable!()
+            };
+            assert_eq!(reopened.project.edits(), book.project.edits());
+            assert_eq!(fs::read(&path).unwrap(), SCORE);
+            if let Some((first_path, first_bytes)) = &first_save {
+                assert_eq!(fs::read(first_path).unwrap(), *first_bytes);
+            } else {
+                first_save = Some((saved_path, saved));
+            }
+        }
     }
 
     #[test]

@@ -1067,7 +1067,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         | "--recognition-resume"
         | "--recognition-dettato-run"
         | "--recognition-dettato-run-checkpoint"
-        | "--recognition-dettato-resume" => 5,
+        | "--recognition-dettato-resume"
+        | "--recognition-stage-result" => 5,
         "--recognition-export-result" => 6,
         "--recognition-dettato-cpu-plan" => 7,
         "--recognition-check-export" => 3,
@@ -1131,6 +1132,7 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-export-result" => {
             result_export::export(root, text(2)?, n()?, text(4)?, Path::new(&args[5]))
         }
+        "--recognition-stage-result" => result_export::stage(root, text(2)?, n()?, text(4)?),
         "--recognition-check-export" => result_export::check(root, text(2)?),
         _ => unreachable!(),
     })())
