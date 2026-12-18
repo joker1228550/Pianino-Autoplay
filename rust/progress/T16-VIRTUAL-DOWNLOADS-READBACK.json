@@ -1,0 +1,721 @@
+{
+  "schema": "pianino.t16-virtual-downloads.readback.v1",
+  "date": "2026-12-18",
+  "source": {
+    "commit": "db35b57af9db0f7139bf9550d1387dfe98726943",
+    "tree": "0f92678c995170495dc53220d327815316f5787a",
+    "implementation_commit": "6b26e421a0c1b31be16f6d6c7944af80d3859b66",
+    "base_commit": "15bc0813b5beeb601e8ac929f798396f3c68d4f9"
+  },
+  "scope": "Durable Virtual Piano queue, provider-isolated storage, common owner, immutable prepared recovery, native UI and Portable readback",
+  "local_checks": {
+    "catalog_passed": 149,
+    "catalog_failed": 0,
+    "catalog_ignored": 3,
+    "clippy_linux_all_targets": true,
+    "clippy_windows_gnu_all_targets": true,
+    "windows_gnu_is_compile_only": true,
+    "fmt_check": true
+  },
+  "rust_ci": {
+    "run_id": 50321458884,
+    "run_attempt": 1,
+    "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50321458884",
+    "source_bound": true,
+    "jobs": [
+      {
+        "id": 155225147839,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155225148279,
+        "name": "rust (windows-2022)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155225148334,
+        "name": "rust (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155232563923,
+        "name": "numeric-review",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "linux": {
+      "debug": {
+        "result_summaries": 47,
+        "passed": 1433,
+        "failed": 0,
+        "ignored": 27,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "release": {
+        "result_summaries": 47,
+        "passed": 1433,
+        "failed": 0,
+        "ignored": 27,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "catalog_filter_passed": {
+        "debug": 149,
+        "release": 149
+      },
+      "new_queue_groups": {
+        "debug": {
+          "queue_store_lifecycle": 12,
+          "queue_transactions": 3,
+          "execution_snapshot": 8,
+          "intent_recovery": 9,
+          "actor_integration": 3,
+          "actor_partial_result": 4
+        },
+        "release": {
+          "queue_store_lifecycle": 12,
+          "queue_transactions": 3,
+          "execution_snapshot": 8,
+          "intent_recovery": 9,
+          "actor_integration": 3,
+          "actor_partial_result": 4
+        }
+      },
+      "related_test_names_added": {
+        "debug": 39,
+        "release": 39
+      },
+      "related_test_names_removed": {
+        "debug": 0,
+        "release": 0
+      },
+      "passed_delta_from_d6e3587": {
+        "debug": 39,
+        "release": 39
+      },
+      "python_diagnostic_tests": [
+        181
+      ],
+      "clippy_all_targets": true,
+      "log_sha256": "cd9d590fd3d03f2898d0e79a1302924392e47887aa6f452cd76cea7b668be068"
+    },
+    "windows": {
+      "debug": {
+        "result_summaries": 47,
+        "passed": 1595,
+        "failed": 0,
+        "ignored": 31,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "release": {
+        "result_summaries": 47,
+        "passed": 1595,
+        "failed": 0,
+        "ignored": 31,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "catalog_filter_passed": {
+        "debug": 151,
+        "release": 151
+      },
+      "new_queue_groups": {
+        "debug": {
+          "queue_store_lifecycle": 12,
+          "queue_transactions": 3,
+          "execution_snapshot": 8,
+          "intent_recovery": 9,
+          "actor_integration": 3,
+          "actor_partial_result": 4
+        },
+        "release": {
+          "queue_store_lifecycle": 12,
+          "queue_transactions": 3,
+          "execution_snapshot": 8,
+          "intent_recovery": 9,
+          "actor_integration": 3,
+          "actor_partial_result": 4
+        }
+      },
+      "related_test_names_added": {
+        "debug": 41,
+        "release": 41
+      },
+      "related_test_names_removed": {
+        "debug": 1,
+        "release": 1
+      },
+      "passed_delta_from_d6e3587": {
+        "debug": 40,
+        "release": 40
+      },
+      "python_diagnostic_tests": [
+        181
+      ],
+      "clippy_all_targets": true,
+      "log_sha256": "b777d0f938e8b9033f23b3e82766e0576043ff01ca3fe9d0bcb1706ed177546e"
+    },
+    "formatter_patch_empty": true,
+    "formatter_log_sha256": "2dd8e5c3af3fa9e907d487aa50e4cdd98f93113db0b220b3da90da7bcbe41c34",
+    "validator_self_tests": [
+      "M1_DETTATO_EVALUATOR_SELF_TEST_PASS",
+      "M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS",
+      "M1_DETTATO_QUEUE_HARNESS_SELF_TEST_PASS",
+      "M1_PANEL_LAB_SELF_TEST_PASS",
+      "P09_RECEIPT_SELF_TEST_PASS",
+      "NOTIFICATIONS_RECEIPT_SELF_TEST_PASS",
+      "CATALOG_RECEIPT_SELF_TEST_PASS 103 observations, 8 frames; rejects scoped packaging and altered evidence",
+      "CATALOG_MATERIAL_RECEIPT_SELF_TEST_PASS 119 checks, 7 frames; 36 altered receipts rejected; synthetic fixtures only",
+      "CATALOG_VIRTUAL_RECEIPT_SELF_TEST_PASS 101 checks, 6 frames; 42 altered receipts rejected; synthetic fixtures only",
+      "CATALOG_VIRTUAL_ORACLE_SELF_TEST_PASS 24 cases; 38 altered receipts refused; validator fixtures only",
+      "CATALOG_DOWNLOAD_RECEIPT_SELFTEST_PASS 184 checks, 7 frames, 63 rejected mutations; validator fixtures only",
+      "CATALOG_VIRTUAL_DOWNLOAD_RECEIPT_SELFTEST_PASS 218 checks, 7 frames, 91 rejected mutations; validator fixtures only",
+      "CATALOG_SEQUENCE_ORACLE_SELF_TEST_PASS 120/110 BPM; 44 altered receipts refused"
+    ],
+    "conclusion": "success"
+  },
+  "numeric_regression": {
+    "inputs_exact": true,
+    "same_components": [
+      "fft_first_magnitude",
+      "fft_periodic_window",
+      "fft_symmetric_window",
+      "fixed_hcqt_power",
+      "fixed_log_input",
+      "fixed_pcen_exp",
+      "fixed_pcen_long_input",
+      "fixed_pcen_mean",
+      "fixed_ratio_pcm",
+      "fixed_short_bands",
+      "fixed_standardise",
+      "math_exp32",
+      "math_harmonic_ordered_candidate",
+      "math_harmonic_powi",
+      "math_hypot_ordered_candidate",
+      "math_pcen_tail",
+      "pcm_input",
+      "tuning_grid",
+      "tuning_peak_indices",
+      "tuning_spectra",
+      "tuning_tap_indices"
+    ],
+    "differing_components": [
+      "fft_first_frame",
+      "fft_roots",
+      "fixed_grouper_log",
+      "fixed_hcqt_log",
+      "fixed_pcen",
+      "fixed_pcen_denom",
+      "fixed_pcen_long",
+      "fixed_pcen_prelog",
+      "math_atan2",
+      "math_hypot",
+      "math_ln32",
+      "math_log2",
+      "math_powf32",
+      "math_powf64",
+      "math_sin_cos",
+      "tuning_accumulator",
+      "tuning_circular_vectors",
+      "tuning_peak_values",
+      "tuning_result",
+      "tuning_salience",
+      "tuning_tap_weights"
+    ],
+    "component_lists_unchanged_from_d6e3587": true,
+    "portable_all_exact": true,
+    "native_historical_controls_exact": true,
+    "native_regression": {
+      "linux": {
+        "changed_components": [],
+        "frontend": [
+          {
+            "rate": 16000,
+            "frames": 272000,
+            "exact": true,
+            "contexts": [
+              {
+                "core": [
+                  0,
+                  256000
+                ],
+                "context": [
+                  0,
+                  272000
+                ],
+                "exact": true,
+                "first_different_stage": null,
+                "differing_stages": []
+              },
+              {
+                "core": [
+                  256000,
+                  272000
+                ],
+                "context": [
+                  192000,
+                  272000
+                ],
+                "exact": true,
+                "first_different_stage": null,
+                "differing_stages": []
+              }
+            ],
+            "scope": "unpadded-context-frontend-not-neural-trace"
+          },
+          {
+            "rate": 44100,
+            "frames": 88200,
+            "exact": true,
+            "contexts": [
+              {
+                "core": [
+                  0,
+                  88200
+                ],
+                "context": [
+                  0,
+                  88200
+                ],
+                "exact": true,
+                "first_different_stage": null,
+                "differing_stages": []
+              }
+            ],
+            "scope": "unpadded-context-frontend-not-neural-trace"
+          }
+        ],
+        "exact": true
+      },
+      "windows": {
+        "changed_components": [],
+        "frontend": [
+          {
+            "rate": 16000,
+            "frames": 272000,
+            "exact": true,
+            "contexts": [
+              {
+                "core": [
+                  0,
+                  256000
+                ],
+                "context": [
+                  0,
+                  272000
+                ],
+                "exact": true,
+                "first_different_stage": null,
+                "differing_stages": []
+              },
+              {
+                "core": [
+                  256000,
+                  272000
+                ],
+                "context": [
+                  192000,
+                  272000
+                ],
+                "exact": true,
+                "first_different_stage": null,
+                "differing_stages": []
+              }
+            ],
+            "scope": "unpadded-context-frontend-not-neural-trace"
+          },
+          {
+            "rate": 44100,
+            "frames": 88200,
+            "exact": true,
+            "contexts": [
+              {
+                "core": [
+                  0,
+                  88200
+                ],
+                "context": [
+                  0,
+                  88200
+                ],
+                "exact": true,
+                "first_different_stage": null,
+                "differing_stages": []
+              }
+            ],
+            "scope": "unpadded-context-frontend-not-neural-trace"
+          }
+        ],
+        "exact": true
+      }
+    },
+    "log_sha256": "5dad7d28219cb688a76f168d980eee0d9675237373fef4803041c82a622129a1",
+    "production_dispatch_changed": false,
+    "production_math_changed": false,
+    "promoted": false,
+    "release_accepted": false,
+    "component_lists_unchanged_from_6b26e42": true
+  },
+  "native_windows": {
+    "run_id": 50321458901,
+    "job_id": 155225147937,
+    "attempt": 1,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50321458901",
+    "conclusion": "success",
+    "state": "complete_readback_pass",
+    "job_log_sha256": "1dea194312adc29bdd4d8f61b935c147382755f2428296c78274c776b606feba",
+    "gates": {
+      "catalog_virtual_download": {
+        "native_ui_verified": true,
+        "native_checks": 218,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "provider_isolation_verified": true,
+        "os_store_unchanged_verified": true,
+        "receipt_retry_without_html_verified": true,
+        "timing_is_estimated": true,
+        "browser_session_verified": false,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_virtual": {
+        "native_ui_verified": true,
+        "native_checks": 101,
+        "rendered_windows": 6,
+        "exact_identity_observations": 9,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "challenge_refusal_verified": true,
+        "exact_html_recovery_verified": true,
+        "estimated_notation_timing": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "browser_session_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_download": {
+        "native_ui_verified": true,
+        "native_checks": 184,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_material": {
+        "native_ui_verified": true,
+        "native_checks": 119,
+        "rendered_windows": 7,
+        "exact_identity_observations": 10,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "dirty_open_refusal_verified": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog": {
+        "native_ui_verified": true,
+        "native_checks": 103,
+        "rendered_windows": 8,
+        "fixture_search_verified": true,
+        "query_history_restart_verified": true,
+        "legacy_queue_copy_verified": true,
+        "queue_cancel_retry_clear_verified": true,
+        "queue_stale_corrupt_refusal_verified": true,
+        "live_network_verified": false,
+        "download_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "notifications": {
+        "native_ui_verified": true,
+        "native_checks": 72,
+        "rendered_windows": 6,
+        "profile_save_restart_verified": true,
+        "legacy_values_preserved": true,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "p09": {
+        "native_ui_verified": true,
+        "native_checks": 156,
+        "typed_report_export_verified": true,
+        "focused_shortcuts_verified": true,
+        "physical_audio_verified": false,
+        "physical_game_verified": false,
+        "t43_accepted": false
+      }
+    },
+    "vp_queue_evidence": {
+      "files": 27,
+      "captures": 7,
+      "checks": 218,
+      "clean_exits": 2,
+      "held_attempts": 7,
+      "released_attempts": 5,
+      "os_observations": 4,
+      "library_observations": 11,
+      "receipt_retry_without_html": true
+    },
+    "virtual_oracle_case_count": 24,
+    "main_client_frames": 288,
+    "hud_frames": 13,
+    "full_clean_exits": 152,
+    "elapsed_ms": 328325,
+    "all_png_format_and_crc_verified": 348,
+    "png_receipt_hashes_verified": 347,
+    "one_direct_frame_without_receipt_digest": "playing-direct.png: same-owner submitted RGB verification",
+    "window_receipt_sha256": "11a5fb216e7779ec0ea89b19fb776f16f7a625decec3d933aa7687b9eb1e1db1",
+    "validators_from_exact_commit": true,
+    "frozen_source_files": 78,
+    "source_manifest_sha256": "0939825a1cdba5b9cf519b9acd183006afa745c3e01f215ceb8d3fd361de72d4",
+    "raw_receipts": {
+      "window/window-check.json": {
+        "artifact_path": "window/window-check.json",
+        "sha256": "11a5fb216e7779ec0ea89b19fb776f16f7a625decec3d933aa7687b9eb1e1db1"
+      },
+      "catalog-virtual-comparison.json": {
+        "artifact_path": "catalog-virtual-comparison.json",
+        "sha256": "d0a22531614c5f8cfe3e5fdd6fe314868348ab841933fff50b94eb94aa08c6fc"
+      },
+      "catalog-virtual-legacy.json": {
+        "artifact_path": "catalog-virtual-legacy.json",
+        "sha256": "b2470adb2f0944210c2230805cfefe6f7b08e1003d8959c055e706a204e8aaea"
+      },
+      "catalog-virtual-native.json": {
+        "artifact_path": "catalog-virtual-native.json",
+        "sha256": "58913ff511665112165690d25072924f671ddd9d82ea056df83535ed7c34ecdc"
+      },
+      "native-recognition.json": {
+        "artifact_path": "native-recognition.json",
+        "sha256": "a73f8dd18ce54174bc007f541264be4a61fff9a1424c7230f45c7e80006d1a23"
+      }
+    }
+  },
+  "artifact": {
+    "id": 17239137318,
+    "name": "windows-piano-proof-50321458901-1",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50321458901/artifacts/17239137318",
+    "bytes": 52064789,
+    "sha256": "c82e28d431b0a413c874c497bff9819618ecf9dbc79bfc90741433b5f86f13ae",
+    "files": 466
+  },
+  "portable": {
+    "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 26804197,
+    "sha256": "ca025efc05f75b67967c0645a671136a444beb2783f1215c1164cc9b1cbc65fa",
+    "members": 7,
+    "verified_manifest_members": 6,
+    "complete_offline_package_gate": true,
+    "exact_member_repack_match": true,
+    "exe_sha256": "a3df5bb789b081b4e29e407f6e8d5c18d7dbe6c2f0d0a1ca24c30d7ad4cd2fa5",
+    "worker_sha256": "b5313f612dc4fe974868b1d259830d532fbee97043077ee1fc4ed78bed5a27b7",
+    "build_sha256": "4e7bf61b92ec5eae1c9c19b88bc9d068de79bfff14978ff755a01ca464762a2c",
+    "unsigned": true
+  },
+  "visual_review": {
+    "source_commit": "db35b57af9db0f7139bf9550d1387dfe98726943",
+    "source_tree": "0f92678c995170495dc53220d327815316f5787a",
+    "workflow_run": 50321458901,
+    "reviewer": "root",
+    "method": "Direct view_image inspection of unmodified native PNGs",
+    "frames": [
+      {
+        "file": "window/catalog-virtual-download-draft.png",
+        "group": "catalog_virtual_download",
+        "state": "draft",
+        "sha256": "e47f08b1074ed56da530c1e0aaf4be3ff6b7b0dc10485e287c136a4ca3725409",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-download-waiting.png",
+        "group": "catalog_virtual_download",
+        "state": "waiting",
+        "sha256": "49ab2b9562e9f1cca778401e5cd074e3cb5d6854f57230bf07a4dd61503f28e5",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-download-paused.png",
+        "group": "catalog_virtual_download",
+        "state": "paused",
+        "sha256": "c27d79506c34c7cfa9898ecf09c4ef688981952e1b5ff8905048f6828c2c0bd2",
+        "width": 1040,
+        "height": 640,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-download-canceled.png",
+        "group": "catalog_virtual_download",
+        "state": "canceled",
+        "sha256": "9bc745c1dd5dbef092d65bdf51f405c2e035ba8fb3a48a0b043103cb6c242684",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-download-receipt.png",
+        "group": "catalog_virtual_download",
+        "state": "receipt",
+        "sha256": "c17006cdbd2673087a03530d893801dce59bd8f79d928da904febd3dca52b103",
+        "width": 1040,
+        "height": 640,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-download-failed.png",
+        "group": "catalog_virtual_download",
+        "state": "failed",
+        "sha256": "8b9ab1cbe874145c377226cff34ed39a9f365e021e12ef72a684b180fa42e1ff",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-download-recovered.png",
+        "group": "catalog_virtual_download",
+        "state": "recovered",
+        "sha256": "26f0de18af7a4cb39e14416b2e9245ae872802d95366826d6d365c8465589477",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-ready.png",
+        "group": "catalog_virtual",
+        "state": "ready",
+        "sha256": "f8612b625119f5fa81debf362b108ae45445062cfc021880990566893a8abefd",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-virtual-saved.png",
+        "group": "catalog_virtual",
+        "state": "saved",
+        "sha256": "11813fdb6b661d8fff4cc2596dba331c1a8435c4a17d0d2ef4d8916a96a0362a",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-download-waiting.png",
+        "group": "catalog_download",
+        "state": "waiting",
+        "sha256": "0d6195c11b928a976e75474adbd53f9db2ea9a03acc3986bfe7006e6b6a1f899",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "reviewed": true
+      },
+      {
+        "file": "window/catalog-download-receipt.png",
+        "group": "catalog_download",
+        "state": "receipt",
+        "sha256": "28fd93ac058adbc0f806e5359f3b57845b33bcb67c96b6aae3613e3a8e90dd01",
+        "width": 1040,
+        "height": 640,
+        "dpi": 96,
+        "reviewed": true
+      }
+    ],
+    "frame_count": 11,
+    "result": "pass",
+    "observations": [
+      "Seven VP queue states reviewed: draft, waiting, paused, canceled, receipt pending, invalid notation and recovered waiting.",
+      "Two VP material states reviewed: ready and saved; queue action visible alongside existing material actions.",
+      "Two OS queue regression states reviewed: waiting and receipt pending.",
+      "At captured 880x520 and 1040x640 sizes, controls, destination, selected row, status and footer are readable; no overlapping elements or clipped action buttons observed."
+    ],
+    "physical_dpi_acceptance": false,
+    "full_visual_acceptance": false
+  },
+  "boundaries": {
+    "t16_fully_accepted": false,
+    "release_accepted": false,
+    "browser_session_verified": false,
+    "live_network_verified": false,
+    "live_download_queue_execution_verified": false,
+    "physical_input_verified": false,
+    "physical_audio_verified": false,
+    "current_user_playlist_verified": false,
+    "current_playlist": {
+      "active": 65,
+      "trash": 90,
+      "combined": 155,
+      "live_playlist_accepted": false
+    },
+    "historical_128_is_compatibility_fixture_only": true,
+    "virtual_notation_timing_is_estimated": true,
+    "pncdl002_requires_versioned_validation_if_deterministic_project_bytes_change": true
+  }
+}
