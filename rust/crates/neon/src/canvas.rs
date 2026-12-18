@@ -139,8 +139,13 @@ impl HeaderAction {
 }
 
 impl Layout {
+    fn notification_bell_rect(&self) -> (i32, i32, i32, i32) {
+        (239, 13, 34, 38)
+    }
     pub fn notification_bell_hit(&self, x: i32, y: i32) -> bool {
-        (self.px(239)..self.px(273)).contains(&x) && (self.px(13)..self.px(51)).contains(&y)
+        let (left, top, width, height) = self.notification_bell_rect();
+        (self.px(left)..self.px(left + width)).contains(&x)
+            && (self.px(top)..self.px(top + height)).contains(&y)
     }
     pub fn new(w: i32, h: i32, dpi: u32) -> Self {
         let scale = (dpi as f32 / 96.0)
@@ -454,23 +459,24 @@ fn mmss(frame: u64) -> String {
 }
 impl Canvas<'_> {
     fn notification_bell(&self, app: &App) {
-        // Restore the legacy bell in the existing brand gap. No transport,
-        // studio command, sidebar or score rectangle changes position.
+        // Every page reserves this brand gap. Painting and pointer routing
+        // use the same rectangle, including fractional DPI scaling.
+        let (x, y, width, height) = self.layout.notification_bell_rect();
         let focused = app.focus == Some(10);
-        self.round(239, 13, 34, 38, 9, if focused { PURPLE } else { BG });
-        self.round(240, 14, 32, 36, 8, BG);
+        self.round(x, y, width, height, 9, if focused { PURPLE } else { BG });
+        self.round(x + 1, y + 1, width - 2, height - 2, 8, BG);
         let color = if app.notifications.unread() > 0 {
             CYAN
         } else {
             MUTED
         };
-        self.round(247, 23, 18, 17, 8, color);
-        self.round(250, 26, 12, 12, 5, BG);
-        self.bar(245, 38, 22, 2, color);
-        self.round(254, 19, 4, 4, 2, color);
-        self.round(253, 42, 6, 3, 2, color);
+        self.round(x + 8, y + 10, 18, 17, 8, color);
+        self.round(x + 11, y + 13, 12, 12, 5, BG);
+        self.bar(x + 6, y + 25, 22, 2, color);
+        self.round(x + 15, y + 6, 4, 4, 2, color);
+        self.round(x + 14, y + 29, 6, 3, 2, color);
         if app.notifications.unread() > 0 {
-            self.circle(266, 21, 5, CYAN);
+            self.circle(x + 27, y + 8, 5, CYAN);
         }
     }
 

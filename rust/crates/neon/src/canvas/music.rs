@@ -7,6 +7,22 @@ use crate::win::music::{
 const TOP: i32 = 150;
 const HEIGHT: i32 = 40;
 type Button = (Action, i32, i32, i32, &'static str);
+
+fn button_at(buttons: &[Button], x: i32, y: i32) -> Option<Action> {
+    buttons
+        .iter()
+        .find(|&&(a, left, cy, width, _)| {
+            (left..left + width).contains(&x)
+                && (y - cy).abs()
+                    <= if matches!(a, All | Reset | Details | Review | Preserved | Arrange) {
+                        12
+                    } else {
+                        18
+                    }
+        })
+        .map(|b| b.0)
+}
+
 impl Layout {
     fn music_pos(&self) -> (i32, i32) {
         (self.w - 316, if self.h < 680 { 158 } else { 179 })
@@ -19,6 +35,36 @@ impl Layout {
     pub fn music_count(&self) -> usize {
         ((self.h - TOP - 118) / HEIGHT).max(1) as usize
     }
+    fn music_header_buttons(&self, arranging: bool, saving: bool) -> Vec<Button> {
+        // Keep every header action beyond the shared brand/bell/divider.
+        // Both rows fit the 850 px logical minimum, with room for focus rings.
+        let mut buttons = vec![(Session, 284, 32, 71, "Сеанс")];
+        if arranging {
+            buttons.extend([
+                (Duplicates, 365, 32, 183, "Одинаковые партии"),
+                (Locate, 558, 32, 120, "Найти файл…"),
+                (
+                    SaveStudio,
+                    688,
+                    32,
+                    self.w - 724,
+                    if saving {
+                        "Подтвердить"
+                    } else {
+                        "Из студии…"
+                    },
+                ),
+            ]);
+        } else {
+            buttons.extend([
+                (Insert, 365, 32, 118, "Следующими"),
+                (Append, 493, 32, 86, "В конец"),
+                (Archive, 589, 32, 65, "ZIP…"),
+                (Queue, self.w - 186, 32, 150, "Очередь"),
+            ]);
+        }
+        buttons
+    }
     fn music_buttons(&self, p: &Panel) -> Vec<Button> {
         let (w, b) = (self.w, self.h - 48);
         if p.name.is_some() {
@@ -27,12 +73,9 @@ impl Layout {
                 (Name, 269, b, 122, "Сохранить"),
             ];
         }
-        let mut buttons = vec![
-            (Session, 200, 32, 71, "Сеанс"),
-            (Insert, 299, 32, 133, "Следующими"),
-            (Append, 442, 32, 111, "В конец"),
-            (Archive, 563, 32, 90, "ZIP…"),
-            (Queue, w - 186, 32, 150, "Очередь"),
+        let arranging = p.arranging && !p.busy();
+        let mut buttons = self.music_header_buttons(arranging, p.saving());
+        buttons.extend([
             (Add, 36, 94, 94, "Файлы…"),
             (Folder, 140, 94, 94, "Папка…"),
             (
@@ -100,27 +143,12 @@ impl Layout {
                     "Открыть"
                 },
             ),
-        ];
-        if p.arranging && !p.busy() {
-            buttons.retain(|btn| btn.2 != b && !matches!(btn.0, Insert | Append | Archive | Queue));
+        ]);
+        if arranging {
+            buttons.retain(|btn| btn.2 != b);
             if let Some(button) = buttons.iter_mut().find(|b| b.0 == Review) {
                 *button = (Preserved, 572, 130, 153, "Сохранённое…");
             }
-            buttons.extend([
-                (Duplicates, 299, 32, 210, "Одинаковые партии"),
-                (Locate, 519, 32, 145, "Найти файл…"),
-                (
-                    SaveStudio,
-                    674,
-                    32,
-                    w - 710,
-                    if p.saving() {
-                        "Подтвердить"
-                    } else {
-                        "Из студии…"
-                    },
-                ),
-            ]);
             buttons.extend([
                 (Back, 36, b, 126, "К списку"),
                 (Up, 172, b, 118, "Выше"),
@@ -143,16 +171,8 @@ impl Layout {
     }
     pub fn music_hit(&self, p: &Panel, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
-        if let Some(b) = self.music_buttons(p).into_iter().find(|&(a, l, t, w, _)| {
-            (l..l + w).contains(&x)
-                && (y - t).abs()
-                    <= if matches!(a, All | Reset | Details | Review | Preserved | Arrange) {
-                        12
-                    } else {
-                        18
-                    }
-        }) {
-            return Some(b.0);
+        if let Some(action) = button_at(&self.music_buttons(p), x, y) {
+            return Some(action);
         }
         if p.name.is_some() || y < TOP || !(36..self.w - 36).contains(&x) {
             return None;
@@ -766,6 +786,71 @@ impl Canvas<'_> {
                 if primary { BG } else { WHITE },
                 1,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn library_header_actions_and_notifications_remain_separate_at_each_scale() {
+        for (width, height) in [
+            (850, 500),
+            (880, 554),
+            (960, 600),
+            (1024, 640),
+            (1280, 720),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
+            for dpi in [96, 120, 144, 168, 192, 240] {
+                let layout = Layout::new(width, height, dpi);
+                let (bell_x, bell_y, bell_w, bell_h) = layout.notification_bell_rect();
+                for arranging in [false, true] {
+                    for saving in [false, true] {
+                        let buttons = layout.music_header_buttons(arranging, saving);
+                        let expected: &[_] = if arranging {
+                            &[Session, Duplicates, Locate, SaveStudio]
+                        } else {
+                            &[Session, Insert, Append, Archive, Queue]
+                        };
+                        assert_eq!(buttons.iter().map(|b| b.0).collect::<Vec<_>>(), expected);
+                        let hit = |x, y| {
+                            let (x, y) = layout.logical_point(x, y);
+                            button_at(&buttons, x, y)
+                        };
+                        for (i, &(action, x, y, span, _)) in buttons.iter().enumerate() {
+                            assert!(x - 2 >= bell_x + bell_w + 4);
+                            assert!(x + span + 2 <= layout.w - 34 && span >= 65);
+                            assert!(y - 20 >= 0 && y + 20 < 63);
+                            for &(_, other_x, _, other_w, _) in buttons.iter().skip(i + 1) {
+                                assert!(
+                                    x + span + 4 <= other_x || other_x + other_w + 4 <= x,
+                                    "{action:?} overlaps another header focus ring"
+                                );
+                            }
+                            let (cx, cy) = (layout.px(x + span / 2), layout.px(y));
+                            assert_eq!(hit(cx, cy), Some(action));
+                            assert!(!layout.notification_bell_hit(cx, cy));
+                        }
+                        let bell_center = (
+                            layout.px(bell_x + bell_w / 2),
+                            layout.px(bell_y + bell_h / 2),
+                        );
+                        assert!(layout.notification_bell_hit(bell_center.0, bell_center.1));
+                        assert_eq!(hit(bell_center.0, bell_center.1), None);
+                        for x in 0..width {
+                            let y = layout.px(32);
+                            assert!(
+                                !layout.notification_bell_hit(x, y) || hit(x, y).is_none(),
+                                "header click is intercepted at {width}x{height}, DPI {dpi}"
+                            );
+                        }
+                    }
+                }
+            }
         }
     }
 }
