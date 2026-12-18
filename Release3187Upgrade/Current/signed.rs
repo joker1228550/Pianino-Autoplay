@@ -155,7 +155,7 @@ fn bounded(path: &str, limit: u64) -> Option<Vec<u8>> {
     (data.len() as u64 == meta.len()).then_some(data)
 }
 
-fn inspect(args: &[String]) -> Option<Verified> {
+pub(crate) fn inspect(args: &[String]) -> Option<Verified> {
     let [trusted, key_file, document, signature, zip, floor] = args else {
         return None;
     };

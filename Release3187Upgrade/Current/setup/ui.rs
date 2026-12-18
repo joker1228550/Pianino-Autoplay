@@ -1,0 +1,825 @@
+//! Standard native controls: keyboard navigation and native accessibility are
+//! provided by Windows. All verification, unpacking and child waits run away
+//! from the UI thread; no callback from a worker may mutate controls.
+use super::{archive, model, store};
+use std::{
+    cell::RefCell,
+    collections::BTreeMap,
+    ffi::c_void,
+    io,
+    os::windows::ffi::OsStringExt,
+    path::PathBuf,
+    ptr::{null, null_mut},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender},
+    },
+};
+
+type Handle = usize;
+const SOURCE: usize = 101;
+const ROOT: usize = 102;
+const PROFILE: usize = 103;
+const BROWSE: usize = 201;
+const PLAN: usize = 202;
+const APPLY: usize = 203;
+const LAUNCH: usize = 204;
+const ROLLBACK: usize = 205;
+const REFRESH: usize = 206;
+const RECOVER: usize = 207;
+const CLOSE: usize = 208;
+const CANCEL: usize = 209;
+const BODY: usize = 302;
+const CLASS: &str = "PianinoNativeSetup1";
+const TITLE: &str = "Pianino Studio — установка и запуск";
+
+#[repr(C)]
+struct Class {
+    style: u32,
+    procedure: unsafe extern "system" fn(Handle, u32, usize, isize) -> isize,
+    class_extra: i32,
+    window_extra: i32,
+    instance: Handle,
+    icon: Handle,
+    cursor: Handle,
+    brush: Handle,
+    menu: *const u16,
+    name: *const u16,
+}
+#[repr(C)]
+#[derive(Default)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+#[repr(C)]
+#[derive(Default)]
+struct Rect {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+}
+#[repr(C)]
+#[derive(Default)]
+struct Message {
+    window: Handle,
+    message: u32,
+    wp: usize,
+    lp: isize,
+    time: u32,
+    point: Point,
+    private: u32,
+}
+#[repr(C)]
+struct Minimum {
+    reserved: Point,
+    maximum_size: Point,
+    maximum_position: Point,
+    minimum: Point,
+    maximum: Point,
+}
+#[repr(C)]
+struct OpenFile {
+    size: u32,
+    owner: Handle,
+    instance: Handle,
+    filter: *const u16,
+    custom: *mut u16,
+    max_custom: u32,
+    selected: u32,
+    file: *mut u16,
+    max_file: u32,
+    file_title: *mut u16,
+    max_title: u32,
+    folder: *const u16,
+    title: *const u16,
+    flags: u32,
+    offset: u16,
+    extension: u16,
+    default_ext: *const u16,
+    data: isize,
+    hook: usize,
+    template: *const u16,
+    reserved: usize,
+    reserved32: u32,
+    flags_ex: u32,
+}
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn RegisterClassW(class: *const Class) -> u16;
+    fn CreateWindowExW(
+        ex: u32,
+        class: *const u16,
+        title: *const u16,
+        style: u32,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        parent: Handle,
+        menu: Handle,
+        instance: Handle,
+        data: *mut c_void,
+    ) -> Handle;
+    fn DefWindowProcW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize;
+    fn DestroyWindow(hwnd: Handle) -> i32;
+    fn ShowWindow(hwnd: Handle, command: i32) -> i32;
+    fn SetWindowTextW(hwnd: Handle, text: *const u16) -> i32;
+    fn GetWindowTextLengthW(hwnd: Handle) -> i32;
+    fn GetWindowTextW(hwnd: Handle, text: *mut u16, limit: i32) -> i32;
+    fn SendMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize;
+    fn SetWindowLongPtrW(hwnd: Handle, index: i32, value: isize) -> isize;
+    fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
+    fn SetTimer(hwnd: Handle, id: usize, ms: u32, callback: usize) -> usize;
+    fn KillTimer(hwnd: Handle, id: usize) -> i32;
+    fn GetMessageW(message: *mut Message, hwnd: Handle, low: u32, high: u32) -> i32;
+    fn IsDialogMessageW(hwnd: Handle, message: *mut Message) -> i32;
+    fn TranslateMessage(message: *const Message) -> i32;
+    fn DispatchMessageW(message: *const Message) -> isize;
+    fn PostQuitMessage(code: i32);
+    fn GetClientRect(hwnd: Handle, rect: *mut Rect) -> i32;
+    fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
+    fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
+    fn SetFocus(hwnd: Handle) -> Handle;
+    fn LoadCursorW(instance: Handle, name: *const u16) -> Handle;
+    fn MessageBoxW(hwnd: Handle, text: *const u16, title: *const u16, kind: u32) -> i32;
+    fn GetDpiForWindow(hwnd: Handle) -> u32;
+    fn GetDpiForSystem() -> u32;
+    fn GetSystemMetrics(index: i32) -> i32;
+    fn SetProcessDpiAwarenessContext(value: isize) -> i32;
+}
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetModuleHandleW(name: *const u16) -> Handle;
+}
+#[link(name = "gdi32")]
+unsafe extern "system" {
+    fn GetStockObject(index: i32) -> Handle;
+    fn CreateFontW(
+        height: i32,
+        width: i32,
+        escapement: i32,
+        orientation: i32,
+        weight: i32,
+        italic: u32,
+        underline: u32,
+        strikeout: u32,
+        charset: u32,
+        output: u32,
+        clip: u32,
+        quality: u32,
+        pitch: u32,
+        face: *const u16,
+    ) -> Handle;
+    fn DeleteObject(object: Handle) -> i32;
+}
+#[link(name = "comdlg32")]
+unsafe extern "system" {
+    fn GetOpenFileNameW(file: *mut OpenFile) -> i32;
+}
+
+fn wide(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain(Some(0)).collect()
+}
+
+struct Window {
+    hwnd: Handle,
+    controls: BTreeMap<usize, Handle>,
+    tx: Sender<store::Event>,
+    rx: Receiver<store::Event>,
+    cancel: Arc<AtomicBool>,
+    busy: bool,
+    closing: bool,
+    plan: Option<store::Plan>,
+    snapshot: Option<model::Snapshot>,
+    automatic: bool,
+    fonts: [Handle; 2],
+    automatic_profile: bool,
+}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::Release);
+        for font in self.fonts {
+            if font != 0 {
+                unsafe {
+                    DeleteObject(font);
+                }
+            }
+        }
+    }
+}
+
+impl Window {
+    fn fonts(&mut self) {
+        let dpi = unsafe { GetDpiForWindow(self.hwnd) }.max(96) as i32;
+        let face = wide("Segoe UI");
+        let fonts = [(15, 400), (22, 600)].map(|(height, weight)| unsafe {
+            CreateFontW(
+                -height * dpi / 96,
+                0,
+                0,
+                0,
+                weight,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                5,
+                0,
+                face.as_ptr(),
+            )
+        });
+        if fonts.contains(&0) {
+            for font in fonts {
+                if font != 0 {
+                    unsafe {
+                        DeleteObject(font);
+                    }
+                }
+            }
+            return;
+        }
+        for (&id, &control) in &self.controls {
+            unsafe {
+                SendMessageW(control, 0x30, fonts[usize::from(id == 300)], 1);
+            }
+        }
+        for font in std::mem::replace(&mut self.fonts, fonts) {
+            if font != 0 {
+                unsafe {
+                    DeleteObject(font);
+                }
+            }
+        }
+    }
+    fn control(&self, id: usize) -> Handle {
+        self.controls[&id]
+    }
+    fn set(&self, id: usize, text: &str) {
+        unsafe {
+            SetWindowTextW(self.control(id), wide(text).as_ptr());
+        }
+    }
+    fn get(&self, id: usize) -> String {
+        let handle = self.control(id);
+        let size = unsafe { GetWindowTextLengthW(handle) }.clamp(0, 32767) as usize;
+        let mut data = vec![0; size + 1];
+        let count =
+            unsafe { GetWindowTextW(handle, data.as_mut_ptr(), data.len() as i32) }.max(0) as usize;
+        String::from_utf16_lossy(&data[..count.min(size)])
+    }
+    fn enable(&self, id: usize, yes: bool) {
+        unsafe {
+            EnableWindow(self.control(id), i32::from(yes));
+        }
+    }
+    fn body(&self, text: &str) {
+        self.set(BODY, text);
+    }
+
+    fn buttons(&self) {
+        let configured = !crate::native::ANCHOR.is_empty();
+        for id in [SOURCE, ROOT, BROWSE, PLAN, REFRESH, CLOSE] {
+            self.enable(id, !self.busy);
+        }
+        self.enable(
+            PROFILE,
+            !self.busy && self.snapshot.as_ref().is_none_or(|s| s.identity.is_none()),
+        );
+        self.enable(APPLY, !self.busy && configured && self.plan.is_some());
+        let selected = self.snapshot.as_ref().and_then(|s| s.selection.as_ref());
+        self.enable(
+            LAUNCH,
+            !self.busy && configured && selected.is_some_and(|s| s.pending.is_none()),
+        );
+        self.enable(
+            ROLLBACK,
+            !self.busy
+                && configured
+                && selected.is_some_and(|s| s.pending.is_none() && s.previous.is_some()),
+        );
+        self.enable(
+            RECOVER,
+            !self.busy && configured && self.snapshot.as_ref().is_some_and(|s| s.committed),
+        );
+        self.enable(CANCEL, self.busy);
+    }
+
+    fn start(&mut self) {
+        self.cancel = Arc::new(AtomicBool::new(false));
+        self.busy = true;
+        self.buttons();
+    }
+
+    fn confirm(&self, title: &str, text: &str) -> bool {
+        unsafe { MessageBoxW(self.hwnd, wide(text).as_ptr(), wide(title).as_ptr(), 0x124) == 6 }
+    }
+
+    fn refresh(&mut self) {
+        self.plan = None;
+        self.start();
+        let root = PathBuf::from(self.get(ROOT));
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(store::Event::Refreshed(
+                store::refresh(&root).map_err(|e| e.to_string()),
+            ));
+        });
+    }
+
+    fn manage(&mut self, action: store::Manage) {
+        let Some(before) = self.snapshot.clone() else {
+            return;
+        };
+        if matches!(action, store::Manage::Rollback) {
+            let Some(s) = &before.selection else {
+                return;
+            };
+            let Some(previous) = &s.previous else {
+                return;
+            };
+            if !self.confirm("Подтверждение возврата", &format!("Вернуть ранее принятую версию {} (номер {}) вместо {} (номер {})?\n\nПрофиль сохраняется. Номер уже использованного обновления остаётся занятым. Приложение автоматически не запускается.", previous.build, previous.sequence, s.current.build, s.current.sequence)) { return; }
+        }
+        if matches!(action, store::Manage::Recover) && !self.confirm("Восстановление установки", "Проверить, завершился ли принадлежащий установке процесс, и продолжить сохранённое решение?\n\nЖивой процесс не будет принят за завершённый. Другая версия или другой профиль не будут подставлены.") { return; }
+        self.plan = None;
+        self.start();
+        let root = PathBuf::from(self.get(ROOT));
+        let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
+        self.body("Проверяю подпись сохранённой версии и журнал установки…");
+        std::thread::spawn(move || {
+            let result =
+                store::manage(&root, action, &before, &tx, &cancel).map_err(|e| e.to_string());
+            let _ = tx.send(store::Event::Finished(result));
+        });
+    }
+
+    fn clicked(&mut self, id: usize) {
+        if self.busy {
+            if id == CANCEL {
+                self.cancel.store(true, Ordering::Release);
+                self.body("Останавливаю только процесс, запущенный этим мастером. Журнал и подготовленные файлы сохраняются для проверки и явного продолжения…");
+            }
+            return;
+        }
+        match id {
+            BROWSE => {
+                if let Some(path) = choose(self.hwnd) {
+                    self.set(SOURCE, &path.to_string_lossy());
+                    self.plan = None;
+                    self.buttons();
+                }
+            }
+            PLAN => {
+                let (root, profile, source) = (
+                    PathBuf::from(self.get(ROOT)),
+                    PathBuf::from(self.get(PROFILE)),
+                    PathBuf::from(self.get(SOURCE)),
+                );
+                self.plan = None;
+                self.start();
+                self.body("Шаг 1 из 3 — проверяю доверие, подпись, исходный ZIP, состав файлов и сохранённое состояние. Каталог установки ещё не изменяется…");
+                let tx = self.tx.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(store::Event::Planned(
+                        store::plan(&root, &profile, &source).map_err(|e| e.to_string()),
+                    ));
+                });
+            }
+            APPLY => {
+                if self.plan.is_none() || !self.confirm("Подтверждение плана", "Выполнить показанный проверенный план?\n\nБудут созданы каталог версии, сохранённый подписанный пакет и launcher. Pianino Studio запустится для фактической проверки готовности; сначала откройте «Моя музыка», затем штатно закройте приложение. Профиль и предыдущая принятая версия сохраняются.") { return; }
+                let plan = self.plan.take().unwrap();
+                self.start();
+                let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
+                std::thread::spawn(move || {
+                    let result = store::apply(plan, &tx, &cancel).map_err(|e| e.to_string());
+                    let _ = tx.send(store::Event::Finished(result));
+                });
+            }
+            REFRESH => self.refresh(),
+            LAUNCH => self.manage(store::Manage::Launch),
+            ROLLBACK => self.manage(store::Manage::Rollback),
+            RECOVER => self.manage(store::Manage::Recover),
+            CLOSE => unsafe {
+                DestroyWindow(self.hwnd);
+            },
+            _ => {}
+        }
+    }
+
+    fn poll(&mut self) {
+        for _ in 0..64 {
+            let Ok(event) = self.rx.try_recv() else {
+                break;
+            };
+            match event {
+                store::Event::Text(text) => self.body(&text),
+                store::Event::Planned(result) => {
+                    self.busy = false;
+                    match result {
+                        Ok(plan) if !self.cancel.load(Ordering::Acquire) => {
+                            self.snapshot = Some(plan.before.clone());
+                            self.body(&plan.describe());
+                            self.plan = Some(plan);
+                        }
+                        Ok(_) => self.body("Проверка отменена. Файлы установки не изменялись."),
+                        Err(error) => self.body(&format!("План не разрешён\r\n\r\n{error}")),
+                    }
+                }
+                store::Event::Refreshed(result) => {
+                    self.busy = false;
+                    match result {
+                        Ok((text, snapshot, profile, source)) => {
+                            if let Some(path) = profile {
+                                self.set(PROFILE, &path.to_string_lossy());
+                                self.automatic_profile = false;
+                            }
+                            if let Some(path) = source {
+                                self.set(SOURCE, &path.to_string_lossy());
+                            }
+                            self.body(&text);
+                            self.snapshot = Some(snapshot);
+                        }
+                        Err(error) => {
+                            self.snapshot = None;
+                            self.body(&format!("Состояние не подтверждено\r\n\r\n{error}"));
+                        }
+                    }
+                }
+                store::Event::Finished(result) => {
+                    self.busy = false;
+                    self.plan = None;
+                    self.snapshot = store::snapshot(&PathBuf::from(self.get(ROOT))).ok();
+                    match result {
+                        Ok(text) => self.body(&format!("Действие завершено\r\n\r\n{text}")),
+                        Err(error) => self.body(&format!("Действие не завершено\r\n\r\n{error}\r\n\r\nВыберите «Обновить состояние». Для незавершённого процесса используйте «Восстановить», затем проверьте сохранённый пакет и подтвердите новый план.")),
+                    }
+                }
+            }
+            if !self.busy && self.closing {
+                unsafe {
+                    DestroyWindow(self.hwnd);
+                }
+                return;
+            }
+            self.buttons();
+            if !self.busy && self.automatic {
+                self.automatic = false;
+                if self
+                    .snapshot
+                    .as_ref()
+                    .and_then(|s| s.selection.as_ref())
+                    .is_some_and(|s| s.pending.is_none())
+                {
+                    self.manage(store::Manage::Launch);
+                }
+            }
+        }
+    }
+
+    fn layout(&self) {
+        let mut rect = Rect::default();
+        unsafe {
+            GetClientRect(self.hwnd, &mut rect);
+        }
+        let dpi = unsafe { GetDpiForWindow(self.hwnd) }.max(96) as i32;
+        let s = |v: i32| v * dpi / 96;
+        let width = rect.right * 96 / dpi;
+        let height = rect.bottom * 96 / dpi;
+        let place = |id, x, y, w, h| {
+            if let Some(&window) = self.controls.get(&id) {
+                unsafe {
+                    MoveWindow(window, s(x), s(y), s(w), s(h), 1);
+                }
+            }
+        };
+        place(300, 24, 16, width - 48, 28);
+        place(301, 24, 50, width - 48, 50);
+        place(310, 24, 106, width - 48, 20);
+        place(SOURCE, 24, 128, width - 164, 28);
+        place(BROWSE, width - 128, 127, 104, 30);
+        place(311, 24, 166, width - 48, 20);
+        place(ROOT, 24, 188, width - 48, 28);
+        place(312, 24, 226, width - 48, 20);
+        place(PROFILE, 24, 248, width - 48, 28);
+        place(PLAN, 24, 292, 176, 34);
+        place(APPLY, 210, 292, 188, 34);
+        place(REFRESH, 408, 292, 184, 34);
+        place(RECOVER, 602, 292, width - 626, 34);
+        place(BODY, 24, 342, width - 48, (height - 422).max(100));
+        place(LAUNCH, 24, height - 58, 164, 34);
+        place(ROLLBACK, 198, height - 58, 184, 34);
+        place(CANCEL, 392, height - 58, 152, 34);
+        place(CLOSE, width - 140, height - 58, 116, 34);
+    }
+
+    fn controls(&mut self, root: &std::path::Path) -> io::Result<()> {
+        let ordinary = "Канал: не настроен. Подписи издателя и адреса обновления пока нет.";
+        let channel = if crate::native::ANCHOR.is_empty() {
+            ordinary
+        } else {
+            model::INTERNAL
+        };
+        for (id, class, text, style) in [
+            (
+                300,
+                "STATIC",
+                "Pianino Studio · локальная установка и управление",
+                0x80,
+            ),
+            (301, "STATIC", channel, 0x80),
+            (
+                310,
+                "STATIC",
+                "Подписанный &Portable ZIP (.key, .pnup4 и .sig рядом)",
+                0,
+            ),
+            (SOURCE, "EDIT", "", 0x10000 | 0x80),
+            (BROWSE, "BUTTON", "&Обзор…", 0x10000),
+            (311, "STATIC", "Отдельный &каталог приложения", 0),
+            (ROOT, "EDIT", "", 0x10000 | 0x80),
+            (
+                312,
+                "STATIC",
+                "&Профиль: каталог данных, который останется привязан к этой установке",
+                0,
+            ),
+            (PROFILE, "EDIT", "", 0x10000 | 0x80),
+            (PLAN, "BUTTON", "&Проверить план", 0x10000),
+            (APPLY, "BUTTON", "Под&твердить план…", 0x10000),
+            (REFRESH, "BUTTON", "Обновить &состояние", 0x10000),
+            (RECOVER, "BUTTON", "&Восстановить…", 0x10000),
+            (BODY, "EDIT", "", 0x10000 | 0x200000 | 0x800 | 0x40 | 4),
+            (LAUNCH, "BUTTON", "&Запустить Studio", 0x10000),
+            (ROLLBACK, "BUTTON", "Ве&рнуть предыдущую…", 0x10000),
+            (CANCEL, "BUTTON", "&Остановить", 0x10000),
+            (CLOSE, "BUTTON", "З&акрыть", 0x10000),
+        ] {
+            let ex = if class == "EDIT" { 0x200 } else { 0 };
+            let control = unsafe {
+                CreateWindowExW(
+                    ex,
+                    wide(class).as_ptr(),
+                    wide(text).as_ptr(),
+                    0x5000_0000 | style,
+                    0,
+                    0,
+                    1,
+                    1,
+                    self.hwnd,
+                    id,
+                    GetModuleHandleW(null()),
+                    null_mut(),
+                )
+            };
+            if control == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            self.controls.insert(id, control);
+            unsafe {
+                SendMessageW(control, 0x30, GetStockObject(17), 1);
+            }
+            if class == "EDIT" {
+                unsafe {
+                    SendMessageW(control, 0xc5, 32767, 0);
+                }
+            }
+        }
+        self.set(ROOT, &root.to_string_lossy());
+        self.set(PROFILE, &root.join("Profile").to_string_lossy());
+        self.fonts();
+        self.layout();
+        self.buttons();
+        if crate::native::ANCHOR.is_empty() {
+            self.body(model::UNCONFIGURED);
+        } else {
+            self.refresh();
+        }
+        unsafe {
+            SetFocus(self.control(SOURCE));
+        }
+        Ok(())
+    }
+}
+
+fn choose(owner: Handle) -> Option<PathBuf> {
+    let mut name = vec![0_u16; 32768];
+    let filter = wide("Portable ZIP\0*.zip\0\0");
+    let title = wide("Выберите исходный подписанный Portable");
+    let mut file: OpenFile = unsafe { std::mem::zeroed() };
+    file.size = std::mem::size_of::<OpenFile>() as u32;
+    file.owner = owner;
+    file.filter = filter.as_ptr();
+    file.selected = 1;
+    file.file = name.as_mut_ptr();
+    file.max_file = name.len() as u32;
+    file.title = title.as_ptr();
+    file.flags = 0x80000 | 0x1000 | 0x800 | 8;
+    if unsafe { GetOpenFileNameW(&mut file) } == 0 {
+        return None;
+    }
+    let end = name.iter().position(|&c| c == 0)?;
+    Some(PathBuf::from(std::ffi::OsString::from_wide(&name[..end])))
+}
+
+unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize {
+    // DestroyWindow can synchronously reenter while a button/close action
+    // holds the RefCell borrow. Final lifecycle messages do not borrow state.
+    if message == 2 {
+        unsafe {
+            KillTimer(hwnd, 1);
+            PostQuitMessage(0);
+        }
+        return 0;
+    }
+    let raw = unsafe { GetWindowLongPtrW(hwnd, -21) } as *const RefCell<Window>;
+    if !raw.is_null()
+        && let Ok(mut window) = unsafe { &*raw }.try_borrow_mut()
+    {
+        match message {
+            0x111 => {
+                let id = wp & 0xffff;
+                if [SOURCE, ROOT, PROFILE].contains(&id) && wp >> 16 == 0x300 && !window.busy {
+                    window.plan = None;
+                    if id == ROOT {
+                        window.snapshot = None;
+                        if window.automatic_profile {
+                            window.set(
+                                PROFILE,
+                                &PathBuf::from(window.get(ROOT))
+                                    .join("Profile")
+                                    .to_string_lossy(),
+                            );
+                        }
+                    }
+                    if id == PROFILE {
+                        window.automatic_profile = false;
+                    }
+                    window.body("Поля изменены. Нажмите «Проверить план»; подтверждение прежнего плана отменено.");
+                    window.buttons();
+                } else if wp >> 16 == 0 {
+                    window.clicked(id);
+                }
+                return 0;
+            }
+            0x113 => {
+                window.poll();
+                return 0;
+            }
+            5 => {
+                window.layout();
+                return 0;
+            }
+            0x2e0 => {
+                if lp != 0 {
+                    let rect = unsafe { &*(lp as *const Rect) };
+                    unsafe {
+                        MoveWindow(
+                            hwnd,
+                            rect.left,
+                            rect.top,
+                            rect.right - rect.left,
+                            rect.bottom - rect.top,
+                            1,
+                        );
+                    }
+                    window.fonts();
+                    window.layout();
+                }
+                return 0;
+            }
+            0x24 => {
+                if lp != 0 {
+                    let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96) as i32;
+                    let limits = unsafe { &mut *(lp as *mut Minimum) };
+                    limits.minimum = Point {
+                        x: 840 * dpi / 96,
+                        y: 650 * dpi / 96,
+                    };
+                }
+                return 0;
+            }
+            0x10 => {
+                if window.busy {
+                    if window.confirm("Остановить действие", "Остановить только запуск, принадлежащий этому мастеру, и закрыть мастер после сохранения состояния? Подготовленные данные останутся для явного продолжения.") {
+                        window.closing = true;
+                        window.cancel.store(true, Ordering::Release);
+                    }
+                } else {
+                    unsafe {
+                        DestroyWindow(hwnd);
+                    }
+                }
+                return 0;
+            }
+            _ => {}
+        }
+    }
+    unsafe { DefWindowProcW(hwnd, message, wp, lp) }
+}
+
+pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
+    let executable = std::env::current_exe()?;
+    let parent = executable
+        .parent()
+        .ok_or_else(|| archive::bad("Нет каталога мастера."))?;
+    let automatic = chosen.is_none() && parent.join("setup.identity").is_file();
+    let root = chosen.unwrap_or_else(|| {
+        if automatic {
+            parent.to_path_buf()
+        } else {
+            std::env::var_os("LOCALAPPDATA")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| parent.to_path_buf())
+                .join("PianinoStudio-Installed")
+        }
+    });
+    unsafe {
+        SetProcessDpiAwarenessContext(-4);
+    }
+    let instance = unsafe { GetModuleHandleW(null()) };
+    let dpi = unsafe { GetDpiForSystem() }.max(96) as i32;
+    let width = (940 * dpi / 96).min(unsafe { GetSystemMetrics(0) } - 32 * dpi / 96);
+    let height = (780 * dpi / 96).min(unsafe { GetSystemMetrics(1) } - 64 * dpi / 96);
+    let name = wide(CLASS);
+    let class = Class {
+        style: 3,
+        procedure,
+        class_extra: 0,
+        window_extra: 0,
+        instance,
+        icon: 0,
+        cursor: unsafe { LoadCursorW(0, 32512_usize as *const u16) },
+        brush: 16,
+        menu: null(),
+        name: name.as_ptr(),
+    };
+    if unsafe { RegisterClassW(&class) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let hwnd = unsafe {
+        CreateWindowExW(
+            0x10000,
+            name.as_ptr(),
+            wide(TITLE).as_ptr(),
+            0x00cf_0000,
+            i32::MIN,
+            i32::MIN,
+            width,
+            height,
+            0,
+            0,
+            instance,
+            null_mut(),
+        )
+    };
+    if hwnd == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let (tx, rx) = mpsc::channel();
+    let state = Box::new(RefCell::new(Window {
+        hwnd,
+        controls: BTreeMap::new(),
+        tx,
+        rx,
+        cancel: Arc::new(AtomicBool::new(false)),
+        busy: false,
+        closing: false,
+        plan: None,
+        snapshot: None,
+        automatic,
+        fonts: [0, 0],
+        automatic_profile: true,
+    }));
+    unsafe {
+        SetWindowLongPtrW(hwnd, -21, (&*state as *const RefCell<Window>) as isize);
+    }
+    state.borrow_mut().controls(&root)?;
+    if unsafe { SetTimer(hwnd, 1, 50, 0) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    unsafe {
+        ShowWindow(hwnd, 5);
+    }
+    let mut message = Message::default();
+    loop {
+        match unsafe { GetMessageW(&mut message, 0, 0, 0) } {
+            -1 => return Err(io::Error::last_os_error()),
+            0 => break,
+            _ => {
+                if unsafe { IsDialogMessageW(hwnd, &mut message) } == 0 {
+                    unsafe {
+                        TranslateMessage(&message);
+                        DispatchMessageW(&message);
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}

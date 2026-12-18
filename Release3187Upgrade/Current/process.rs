@@ -496,6 +496,35 @@ impl Process {
         let args = [OsString::from("--ci")];
         #[cfg(not(current_native_proof))]
         let args = [];
+        Self::create(exe, profile, token, package, nonce, &args, 0)
+    }
+
+    /// The wizard owns a second, outer Job before the helper can execute.
+    /// The existing helper still owns the application's inner Job. Neither
+    /// child can survive an abrupt wizard exit by inheriting a Job handle.
+    #[cfg(current_setup)]
+    pub fn supervisor(
+        exe: &Path,
+        profile: &Path,
+        args: &[String],
+        package: &str,
+        nonce: u128,
+    ) -> io::Result<Self> {
+        let args: Vec<OsString> = std::iter::once(OsString::from("--supervise"))
+            .chain(args.iter().map(OsString::from))
+            .collect();
+        Self::create(exe, profile, None, package, nonce, &args, 0x0800_0000)
+    }
+
+    fn create(
+        exe: &Path,
+        profile: &Path,
+        token: Option<&str>,
+        package: &str,
+        nonce: u128,
+        args: &[OsString],
+        additional_flags: u32,
+    ) -> io::Result<Self> {
         let (application, mut command) = command_line(exe, &args)?;
         let directory = wide(exe.parent().ok_or(io::ErrorKind::InvalidInput)?.as_os_str())?;
         let environment = environment(profile, token)?;
@@ -560,7 +589,7 @@ impl Process {
                 null(),
                 null(),
                 1,
-                0x0008_0000 | 0x0000_0400 | 0x0000_0004,
+                0x0008_0000 | 0x0000_0400 | 0x0000_0004 | additional_flags,
                 environment.as_ptr().cast(),
                 directory.as_ptr(),
                 &mut startup.basic,
@@ -616,6 +645,41 @@ impl Process {
 
     pub fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
         self.observe(0)
+    }
+
+    /// Non-blocking, bounded helper output for the responsive wizard. The
+    /// caller also bounds the entire transcript and observes this owned
+    /// process; an empty read is never a readiness or completion decision.
+    #[cfg(current_setup)]
+    pub fn supervisor_output(&mut self) -> io::Result<Vec<u8>> {
+        let mut available = 0;
+        // SAFETY: live owned pipe and a writable output length; no buffer is
+        // passed to the sizing query. ERROR_BROKEN_PIPE means no bytes remain.
+        if unsafe {
+            PeekNamedPipe(
+                self.stdout.as_raw_handle(),
+                null_mut(),
+                0,
+                null_mut(),
+                &mut available,
+                null_mut(),
+            )
+        } == 0
+        {
+            let error = io::Error::last_os_error();
+            return if error.raw_os_error() == Some(109) {
+                Ok(Vec::new())
+            } else {
+                Err(error)
+            };
+        }
+        let count = usize::min(available as usize, 4096);
+        let mut bytes = vec![0_u8; count];
+        if count != 0 {
+            let read = self.stdout.read(&mut bytes)?;
+            bytes.truncate(read);
+        }
+        Ok(bytes)
     }
 
     fn read_available(&mut self, frame: &mut Vec<u8>) -> io::Result<bool> {
@@ -733,5 +797,61 @@ mod tests {
         );
         assert!(job_name(&"a".repeat(64), 0).is_err());
         assert!(job_name(&"A".repeat(64), 1).is_err());
+    }
+
+    #[cfg(current_setup)]
+    #[test]
+    #[ignore = "bounded subprocess fixture, started only by setup_owned_job_closes_on_drop"]
+    fn setup_owned_wait_child() {
+        if std::env::var("PIANINO_TRIAL").as_deref() == Ok("setup-owned-job-fixture") {
+            println!("SETUP-OWNED-ALIVE");
+            std::thread::sleep(std::time::Duration::from_secs(30));
+        }
+    }
+
+    #[cfg(current_setup)]
+    #[test]
+    fn setup_owned_job_closes_on_drop() {
+        use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let package = "a".repeat(64);
+        let profile =
+            std::env::temp_dir().join(format!("pianino-setup-job-{}-{nonce}", std::process::id()));
+        std::fs::create_dir(&profile).unwrap();
+        let args = [
+            "--ignored",
+            "--exact",
+            "process::tests::setup_owned_wait_child",
+            "--nocapture",
+        ]
+        .map(OsString::from);
+        let mut child = Process::create(
+            &std::env::current_exe().unwrap(),
+            &profile,
+            Some("setup-owned-job-fixture"),
+            &package,
+            nonce,
+            &args,
+            0x0800_0000,
+        )
+        .unwrap();
+        assert!(job_active(&package, nonce).unwrap());
+        child.resume().unwrap();
+        let until = Instant::now() + Duration::from_secs(4);
+        let mut observed = Vec::new();
+        while !String::from_utf8_lossy(&observed).contains("SETUP-OWNED-ALIVE") {
+            observed.extend(child.supervisor_output().unwrap());
+            assert!(observed.len() <= 4096 && Instant::now() < until);
+            assert!(child.try_wait().unwrap().is_none());
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let stopped = Instant::now();
+        drop(child);
+        assert!(stopped.elapsed() < Duration::from_secs(3));
+        assert!(!job_active(&package, nonce).unwrap());
+        std::fs::remove_dir(profile).unwrap();
     }
 }

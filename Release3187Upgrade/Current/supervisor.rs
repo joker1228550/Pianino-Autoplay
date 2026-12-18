@@ -16,6 +16,19 @@
 //! current_native_proof adds --ci solely to a separate instrumented helper;
 //! current_trial_fault adds owned-process interruption points, never shipped.
 
+#![cfg_attr(all(windows, current_setup, not(test)), windows_subsystem = "windows")]
+
+#[cfg(all(current_setup_test, not(current_setup)))]
+compile_error!("current_setup_test requires the explicit setup build");
+#[cfg(current_setup)]
+extern crate self as pianino_midi;
+#[cfg(current_setup)]
+#[allow(dead_code)]
+#[path = "../../rust/crates/midi/src/deflate.rs"]
+pub mod deflate;
+#[cfg(current_setup)]
+mod setup;
+
 #[cfg_attr(not(windows), allow(dead_code))]
 mod deployment;
 #[cfg(windows)]
@@ -48,7 +61,12 @@ mod native {
         time::{Duration, Instant},
     };
     use trial::{Attempt, Event, Route};
-    const ANCHOR: &str = env!("PN_CURRENT_ANCHOR");
+    // An ordinary setup kit has no publisher configured. Neither a selected
+    // package nor a runtime flag can provide its own replacement trust anchor.
+    #[cfg(all(current_setup, not(current_setup_test)))]
+    pub(crate) const ANCHOR: &str = "";
+    #[cfg(any(not(current_setup), current_setup_test))]
+    pub(crate) const ANCHOR: &str = env!("PN_CURRENT_ANCHOR");
 
     #[link(name = "bcrypt")]
     unsafe extern "system" {
@@ -431,11 +449,19 @@ mod native {
     }
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, not(current_setup)))]
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if let Err(error) = native::run(&args) {
         eprintln!("PNUP4 refused: {error}");
+        std::process::exit(3);
+    }
+}
+
+#[cfg(all(windows, current_setup))]
+fn main() {
+    if let Err(error) = setup::run() {
+        eprintln!("Pianino setup refused: {error}");
         std::process::exit(3);
     }
 }
