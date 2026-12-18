@@ -48,7 +48,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App, settings: bool) {
     let busy = performing(app);
     app.notifications.set_stop_binding(app.keys.0[2]);
     app.notifications.sync(hwnd, busy);
-    if let Err(reason) = app.notifications.open(hwnd, page) {
+    if let Err(reason) = app.notifications.open_deferred(hwnd, page) {
         // The existing inline error remains available even if notifications
         // cannot allocate a native window or their display is disabled.
         app.hud_error = Some(reason);
@@ -238,6 +238,9 @@ pub(super) fn route(
         return Some(0);
     }
     if msg == CI_METRIC && app.ci {
+        if wp == 44 {
+            return Some(isize::from(app.focused));
+        }
         return Some(app.notifications.metric(wp));
     }
     if msg == CI_EVENT && app.ci {
@@ -335,6 +338,17 @@ fn fixture(hwnd: Handle, app: &mut App, operation: usize, index: isize) -> isize
         7 => open(hwnd, app, true),
         8 => app.notifications.ci_foreground(Some(true)),
         9 => app.notifications.ci_foreground(Some(false)),
+        10 => {
+            #[link(name = "user32")]
+            unsafe extern "system" {
+                fn SetFocus(hwnd: Handle) -> Handle;
+            }
+            // CI seeds only this process's owned window; no physical key
+            // or foreground override is used. The next loss of focus must
+            // still run through the real owner message handler.
+            unsafe { SetFocus(hwnd) };
+            app.focused = true;
+        }
         _ => return -1,
     }
     1

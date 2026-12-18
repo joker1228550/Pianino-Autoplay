@@ -55,13 +55,15 @@ function Save-NoticeFrame([string]$Name,$Panel,[int]$Width,[int]$Height) {
         try {
             $colors,$nonblack,$bright,$sampled=[PianinoWindowProbe]::SampleRgb($data.Scan0,$data.Stride,$Width,$Height)
         } finally {$bitmap.UnlockBits($data)}
-        if($colors -lt 8 -or $nonblack -lt 100 -or $bright -lt 10){throw "Blank notification frame: $Name"}
         $file=Join-Path $OutputDir "$Name.png"
         if([IO.File]::Exists($file)){throw "Duplicate notification frame: $Name"}
         $bitmap.Save($file,[Drawing.Imaging.ImageFormat]::Png)
+        if($colors -lt 8 -or $nonblack -lt 100 -or $bright -lt 10){
+            throw "Blank notification frame: $Name colors=$colors nonblack=$nonblack bright=$bright sampled=$sampled"
+        }
         $evidence.notifications.captures.Add([ordered]@{
             file="$Name.png";width=$Width;height=$Height;dpi=$size[2];state='Ready'
-            capture='WM_PRINTCLIENT';sha256=(Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
+            capture='PrintWindow/PW_CLIENTONLY';sha256=(Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
             colors=$colors;nonblack=$nonblack;bright=$bright;sampled=$sampled
         })
     } finally {$bitmap.Dispose()}
@@ -147,8 +149,11 @@ function Test-NotificationsIsolated {
         Wait-NoticeMetric 'Notifications background context hides popup' 5 0
         Invoke-NoticeFixture 8
         # The existing visible bell opens the real center.
+        Invoke-NoticeFixture 10
+        Wait-NoticeMetric 'Notifications owner focus is ready before center' 44 1
         $window.ClickSync(256,32)
         Wait-NoticeMetric 'Notifications bell opens center' 6 1
+        Wait-NoticeMetric 'Notifications center delivers owner focus loss' 44 0
         Wait-NoticeMetric 'Notifications opening center marks entries read' 1 0
         $center=Get-NoticePanel 'Center'
         Set-NoticeSize $center 560 490

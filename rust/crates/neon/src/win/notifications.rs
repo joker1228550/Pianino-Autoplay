@@ -135,6 +135,21 @@ struct State {
 pub struct Service {
     state: Rc<RefCell<State>>,
     unread_cache: Rc<Cell<usize>>,
+    pending: Vec<Effect>,
+}
+
+/// Owns no App borrow. Activation must run after the caller has released
+/// the main-window state, because Win32 sends focus messages synchronously.
+pub(super) struct Deferred {
+    state: Rc<RefCell<State>>,
+    owner: Handle,
+    effects: Vec<Effect>,
+}
+
+impl Deferred {
+    pub(super) fn flush(self) {
+        native::flush_effects(&self.state, self.owner, self.effects);
+    }
 }
 
 impl Service {
@@ -187,6 +202,7 @@ impl Service {
                 effects: Vec::new(),
             })),
             unread_cache,
+            pending: Vec::new(),
         }
     }
 
@@ -223,15 +239,36 @@ impl Service {
         }
     }
 
-    pub fn open(&mut self, owner: Handle, page: Page) -> Result<(), String> {
+    pub fn open_deferred(&mut self, owner: Handle, page: Page) -> Result<(), String> {
         let mut state = self.state.borrow_mut();
         let performing = state.performing;
         if !state.bind(owner, performing) {
             return Err("Окно уведомлений принадлежит другой студии.".into());
         }
         let result = state.open(page, &self.state);
-        drop(state);
-        native::flush(&self.state);
+        // Native callbacks must not flush these owner-originated effects
+        // while the caller still owns the main App borrow.
+        self.pending.append(&mut state.effects);
+        result
+    }
+
+    pub(super) fn take_deferred(&mut self) -> Option<Deferred> {
+        if self.pending.is_empty() {
+            return None;
+        }
+        Some(Deferred {
+            state: Rc::clone(&self.state),
+            owner: self.state.borrow().owner,
+            effects: std::mem::take(&mut self.pending),
+        })
+    }
+
+    #[cfg(test)]
+    pub fn open(&mut self, owner: Handle, page: Page) -> Result<(), String> {
+        let result = self.open_deferred(owner, page);
+        if let Some(deferred) = self.take_deferred() {
+            deferred.flush();
+        }
         result
     }
 

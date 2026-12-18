@@ -130,9 +130,16 @@ public sealed class PianinoWindowProbe {
     public void PrintOwnedClient(IntPtr dc) {
         CheckOwner();
         if (dc == IntPtr.Zero) throw new ArgumentException("Missing client DIB.");
-        // WM_PRINTCLIENT runs the production renderer on its own UI thread.
+        // PrintWindow marshals the cross-process drawing request to the
+        // owner's WM_PRINTCLIENT renderer. A caller-owned HDC is not sent
+        // as an unmediated cross-process scalar.
         // This is neither a desktop screenshot nor a substituted mockup.
-        Query(0x0318, dc, 4);
+        using (var guard = new Timer(_ => {
+            try { if (!child.HasExited) child.Kill(); } catch (InvalidOperationException) {}
+        }, null, 5000, Timeout.Infinite)) {
+            if (!PrintWindow(handle, dc, 1))
+                throw new InvalidOperationException("Notification PrintWindow failed.");
+        }
     }
     public int Practice(int metric, int pitch = 0) {
         return Query(0x8152, new IntPtr(metric), pitch);

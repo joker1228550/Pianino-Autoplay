@@ -624,6 +624,9 @@ mod tests {
 
     #[test]
     fn native_popup_keeps_own_window_activation_and_remains_mouse_reachable() {
+        let _activation_guard = crate::win::NATIVE_HWND_TEST_GUARD
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         // Establish a known active/focused host on this thread. This
         // fixture never selects, activates or sends input to a game.
         let host = OwnWindow(unsafe {

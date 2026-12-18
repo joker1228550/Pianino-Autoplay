@@ -24,7 +24,9 @@ EXPECTED = (
     ("Notifications error popup visible", 5, 1),
     ("Notifications fixture emits no physical beep", 17, 0),
     ("Notifications background context hides popup", 5, 0),
+    ("Notifications owner focus is ready before center", 44, 1),
     ("Notifications bell opens center", 6, 1),
+    ("Notifications center delivers owner focus loss", 44, 0),
     ("Notifications opening center marks entries read", 1, 0),
     ("Notifications center searches source and message", 29, 1),
     ("Notifications update joins ordinary history", 0, 2),
@@ -196,7 +198,7 @@ def verify_native_receipt(proof, frame_root):
         if not isinstance(row, dict) or set(row) != fields:
             raise ValueError("notification capture schema differs")
         if (row["file"] != name or row["state"] != "Ready"
-                or row["capture"] != "WM_PRINTCLIENT"
+                or row["capture"] != "PrintWindow/PW_CLIENTONLY"
                 or any(type(row[key]) is not int for key in
                        ("width", "height", "dpi", "colors", "nonblack", "bright", "sampled"))
                 or (row["width"], row["height"]) != dimensions or row["dpi"] != 96
@@ -245,11 +247,11 @@ def self_test():
             (root / name).write_bytes(data)
             notice["captures"].append(dict(
                 file=name, width=width, height=height, dpi=96, state="Ready",
-                capture="WM_PRINTCLIENT", sha256=sha256(data).hexdigest(),
+                capture="PrintWindow/PW_CLIENTONLY", sha256=sha256(data).hexdigest(),
                 colors=9, nonblack=101, bright=11, sampled=200,
             ))
         result = verify_native_receipt(proof, root)
-        assert result["native_checks"] == 70
+        assert result["native_checks"] == 72
         assert result["physical_input_verified"] is False
         mutations = (
             lambda p: p.update(schema="pianino.p09.window.v1"),

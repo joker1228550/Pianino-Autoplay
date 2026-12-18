@@ -21,9 +21,15 @@ unsafe extern "system" {
     fn SetWindowLongPtrW(hwnd: Handle, index: i32, value: isize) -> isize;
 }
 
-struct Host(Handle);
+struct Host {
+    hwnd: Handle,
+    _activation_guard: std::sync::MutexGuard<'static, ()>,
+}
 impl Host {
     fn new() -> Self {
+        let activation_guard = crate::win::NATIVE_HWND_TEST_GUARD
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let hwnd = unsafe {
             CreateWindowExW(
                 0,
@@ -46,12 +52,16 @@ impl Host {
             SetActiveWindow(hwnd);
             SetFocus(hwnd);
         }
-        Self(hwnd)
+        Self {
+            hwnd,
+            _activation_guard: activation_guard,
+        }
     }
 }
 impl Drop for Host {
     fn drop(&mut self) {
-        unsafe { DestroyWindow(self.0) };
+        // The guard field drops only after this destructor returns.
+        unsafe { DestroyWindow(self.hwnd) };
     }
 }
 
@@ -124,12 +134,12 @@ fn native_notification_toast_is_owned_noactivate_single_deadline_and_raii() {
     let mut service = profile.service();
     service.ci_foreground(Some(true));
     let before = activation();
-    service.record(host.0, event(), false);
+    service.record(host.hwnd, event(), false);
     let toast = service.toast_window();
     assert_ne!(toast, 0);
     assert_eq!(activation(), before);
     unsafe {
-        assert_eq!(GetWindow(toast, 4), host.0);
+        assert_eq!(GetWindow(toast, 4), host.hwnd);
         assert_eq!(
             GetWindowLongPtrW(toast, -20) as u32 & native::TOAST_EX,
             native::TOAST_EX
@@ -139,12 +149,12 @@ fn native_notification_toast_is_owned_noactivate_single_deadline_and_raii() {
             0,
             "must not be global topmost"
         );
-        assert_eq!(SendMessageW(toast, 0x21, host.0, (0x201 << 16) | 1), 3);
+        assert_eq!(SendMessageW(toast, 0x21, host.hwnd, (0x201 << 16) | 1), 3);
         assert_eq!(SendMessageW(toast, 0x84, 0, 0), 1);
         assert_eq!(SendMessageW(toast, 0x8162, 14, 0), 1);
     }
     let deadline = service.state.borrow().toast.as_ref().unwrap().deadline;
-    service.record(host.0, event(), false);
+    service.record(host.hwnd, event(), false);
     assert_eq!(service.toast_window(), toast);
     assert_eq!(service.metric(35), 2);
     assert_eq!(service.metric(42), 2);
@@ -154,10 +164,10 @@ fn native_notification_toast_is_owned_noactivate_single_deadline_and_raii() {
         deadline
     );
     service.ci_foreground(Some(false));
-    service.sync(host.0, false);
+    service.sync(host.hwnd, false);
     assert_eq!((service.metric(5), service.metric(14)), (0, 1));
     service.ci_foreground(Some(true));
-    service.sync(host.0, false);
+    service.sync(host.hwnd, false);
     assert_eq!(
         (service.metric(5), service.metric(18), service.metric(17)),
         (1, 1, 0)
@@ -178,14 +188,14 @@ fn native_notification_draft_cancel_save_corrupt_refusal_and_stop_relay() {
     let mut service = profile.service();
     service.ci_foreground(Some(true));
     service.set_stop_binding(0x7a);
-    service.open(host.0, Page::Settings).unwrap();
+    service.open(host.hwnd, Page::Settings).unwrap();
     let settings = service.window(Page::Settings);
-    assert_eq!(unsafe { GetWindow(settings, 4) }, host.0);
+    assert_eq!(unsafe { GetWindow(settings, 4) }, host.hwnd);
     click(&service, Page::Settings, Hit::Popup(Category::Errors));
     assert_eq!((service.metric(8), service.metric(21)), (7, 6));
     unsafe { ShowWindow(settings, 6) };
     assert_ne!(unsafe { IsIconic(settings) }, 0);
-    service.open(host.0, Page::Settings).unwrap();
+    service.open(host.hwnd, Page::Settings).unwrap();
     assert_eq!(unsafe { IsIconic(settings) }, 0);
     assert_eq!((service.metric(7), service.metric(21)), (1, 6));
     unsafe { SendMessageW(settings, 0x100, 0x7a, 0) };
@@ -205,7 +215,7 @@ fn native_notification_draft_cancel_save_corrupt_refusal_and_stop_relay() {
     unsafe { SendMessageW(settings, 0x100, 27, 0) };
     assert_eq!((service.metric(7), service.metric(12)), (0, 0));
     assert!(!profile.0.exists());
-    service.open(host.0, Page::Settings).unwrap();
+    service.open(host.hwnd, Page::Settings).unwrap();
     assert_eq!(service.metric(25), 0);
     click(&service, Page::Settings, Hit::Sound);
     click(&service, Page::Settings, Hit::Save);
@@ -221,7 +231,7 @@ fn native_notification_draft_cancel_save_corrupt_refusal_and_stop_relay() {
             .sound
     );
     std::fs::write(&profile.0, b"{broken fixture}").unwrap();
-    service.open(host.0, Page::Settings).unwrap();
+    service.open(host.hwnd, Page::Settings).unwrap();
     assert_eq!(
         (service.metric(19), service.metric(33), service.metric(34)),
         (1, 1, 0)
@@ -234,13 +244,13 @@ fn native_notification_draft_cancel_save_corrupt_refusal_and_stop_relay() {
 
     let mut corrupt = profile.service();
     corrupt.ci_foreground(Some(true));
-    corrupt.sync(host.0, false);
+    corrupt.sync(host.hwnd, false);
     assert_eq!(
         (corrupt.metric(0), corrupt.metric(1), corrupt.metric(19)),
         (1, 1, 1)
     );
     for _ in 0..3 {
-        corrupt.sync(host.0, false);
+        corrupt.sync(host.hwnd, false);
     }
     assert_eq!((corrupt.metric(0), corrupt.metric(35)), (1, 1));
 }
@@ -250,13 +260,14 @@ fn native_notification_cookie_protects_recycled_handle_and_unwind_cleanup() {
     let host = Host::new();
     let hwnd = Cell::new(0);
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let popup = native::Window::new(host.0, WindowKind::Toast, std::rc::Weak::new()).unwrap();
+        let popup =
+            native::Window::new(host.hwnd, WindowKind::Toast, std::rc::Weak::new()).unwrap();
         hwnd.set(popup.hwnd);
         panic!("fixture unwind");
     }));
     assert!(result.is_err());
     assert_eq!(unsafe { IsWindow(hwnd.get()) }, 0);
-    let popup = native::Window::new(host.0, WindowKind::Toast, std::rc::Weak::new()).unwrap();
+    let popup = native::Window::new(host.hwnd, WindowKind::Toast, std::rc::Weak::new()).unwrap();
     let hwnd = popup.hwnd;
     unsafe { SetWindowLongPtrW(hwnd, 0, 0) };
     drop(popup);

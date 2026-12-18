@@ -255,6 +255,10 @@ pub(super) fn flush(shared: &Rc<RefCell<State>>) {
     else {
         return;
     };
+    flush_effects(shared, owner, effects);
+}
+
+pub(super) fn flush_effects(shared: &Rc<RefCell<State>>, owner: Handle, effects: Vec<Effect>) {
     for effect in effects {
         let hwnd = match effect {
             Effect::Show(hwnd) | Effect::Hide(hwnd, _) => hwnd,

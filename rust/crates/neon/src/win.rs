@@ -217,6 +217,12 @@ pub struct App {
 }
 thread_local! { static APP:RefCell<Option<App>>=const {RefCell::new(None)}; }
 
+// Foreground belongs to the desktop, not to one Rust test thread. Only
+// fixtures that activate a native host acquire this guard; DIB and pure
+// tests stay parallel. Keep it until their windows have been destroyed.
+#[cfg(test)]
+pub(crate) static NATIVE_HWND_TEST_GUARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn read_file(p: &Path, limit: usize) -> Result<Vec<u8>, String> {
     let f = File::open(p).map_err(|e| format!("Не удалось открыть файл. {e}"))?;
     if !f
@@ -1615,6 +1621,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
         return 0;
     }
+    let mut deferred = None;
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
         let app = guard.as_mut()?;
@@ -1638,12 +1645,16 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         ) {
             notice_bridge::observe(hwnd, app);
         }
+        deferred = app.notifications.take_deferred();
         if ci_character {
             Some(isize::from(reply.is_some()))
         } else {
             reply
         }
     });
+    if let Some(deferred) = deferred {
+        deferred.flush();
+    }
     if ci_character {
         // Never pass a synthetic test request to the operating system's
         // IME handler. A failed borrow or unconsumed character is rejected.
