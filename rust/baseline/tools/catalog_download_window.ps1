@@ -42,8 +42,14 @@ function Start-DownloadChild([string]$Stage) {
        $launch.ArgumentList[1] -ne '--extended-keys'){
         throw 'Queue probe requires the explicit extended shortcut preset'
     }
+    if($launch.Environment['PIANINO_CATALOG_DOWNLOAD_GATE'] -ne $gates -or
+       -not [IO.Path]::IsPathFullyQualified($gates) -or
+       $launch.Environment['PIANINO_CATALOG_MATERIAL_DELAY_MS'] -ne '0'){
+        throw 'Queue probe requires its owned per-attempt release gate'
+    }
     $evidence.catalog_download.launches.Add([ordered]@{
         stage=$Stage;ci=$true;shortcut_profile='extended'
+        fixture_gate='owned-per-attempt-release-v1';material_delay_ms=0
         input_sha256=(Get-FileHash -LiteralPath $launch.ArgumentList[3]).Hash.ToLowerInvariant()
     })
     return [Diagnostics.Process]::Start($launch)
@@ -110,6 +116,91 @@ function Remove-DownloadBlocker {
     $script:downloadBlockerOwned=$false
 }
 
+function Get-DownloadGate([int]$Row,[int]$Attempt) {
+    $snapshot=[IO.File]::ReadAllText($queue) | ConvertFrom-Json -AsHashtable
+    if($snapshot.Version -ne 1 -or $Row -ge $snapshot.Jobs.Count){throw 'Gate cannot identify the durable queue job'}
+    $job=$snapshot.Jobs[$Row]
+    if($job.State -ne 1 -or $job.Attempts -ne $Attempt -or $job.Id -cnotmatch '^[0-9a-f]{64}$'){
+        throw 'Gate requires the exact durable Downloading attempt'
+    }
+    $keyText='pianino-catalog-download-release-v1'+[char]0+$job.Id+[char]0+$Attempt.ToString([Globalization.CultureInfo]::InvariantCulture)
+    $key=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($keyText))).ToLowerInvariant()
+    $bytes=[Text.Encoding]::UTF8.GetBytes("pianino-catalog-download-release-v1`n$key`n")
+    return [ordered]@{row=$Row;job_id=$job.Id;attempt=$Attempt;key_sha256=$key
+        marker="$key.release";bytes=$bytes;path=(Join-Path $gates "$key.release")
+        marker_sha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()}
+}
+
+function Assert-DownloadHeld([string]$Stage,[int]$Row,[int]$Attempt) {
+    $gate=Get-DownloadGate $Row $Attempt
+    if([IO.File]::Exists($gate.path) -or [IO.Directory]::Exists($gate.path)){
+        throw "Queue attempt was already released before $Stage"
+    }
+    $evidence.catalog_download.gate_holds.Add([ordered]@{
+        stage=$Stage;row=$Row;job_id=$gate.job_id;attempt=$Attempt
+        marker=$gate.marker;key_sha256=$gate.key_sha256;marker_sha256=$gate.marker_sha256
+    })
+    return $gate
+}
+
+function Release-DownloadGate([string]$Stage,[int]$Row,[int]$Attempt) {
+    $gate=Assert-DownloadHeld $Stage $Row $Attempt
+    $stagePath="$($gate.path).writing"
+    $owned=[IO.File]::Open($stagePath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try {$owned.Write($gate.bytes,0,$gate.bytes.Length);$owned.Flush($true)} finally {$owned.Dispose()}
+    # Same-directory atomic publication; an existing release is never replaced.
+    [IO.File]::Move($stagePath,$gate.path)
+    if((Get-FileHash -LiteralPath $gate.path).Hash.ToLowerInvariant() -ne $gate.marker_sha256){
+        throw 'Published queue release marker differs from the owned bytes'
+    }
+    $evidence.catalog_download.gate_releases.Add([ordered]@{
+        stage=$Stage;row=$Row;job_id=$gate.job_id;attempt=$Attempt
+        marker=$gate.marker;key_sha256=$gate.key_sha256;marker_sha256=$gate.marker_sha256
+    })
+}
+
+function Save-DownloadFailure([string]$Reason) {
+    # Capture before child shutdown and private-profile cleanup. This evidence
+    # never converts a failed run into a passing receipt.
+    $diagnostic=[ordered]@{schema='pianino.catalog-download.failure.v1';reason=$Reason
+        elapsed_ms=$clock.ElapsedMilliseconds;completed_checks=$proof.checks.Count
+        metrics=[Collections.Generic.List[object]]::new();files=[Collections.Generic.List[object]]::new()
+        library=[Collections.Generic.List[object]]::new();errors=[Collections.Generic.List[string]]::new()}
+    if($null -ne $window){
+        foreach($metric in (@(0)+@(60..77))){
+            try {$diagnostic.metrics.Add([ordered]@{metric=$metric;value=$window.Catalog($metric)})}
+            catch {$diagnostic.errors.Add("metric ${metric}: $($_.Exception.Message)");break}
+        }
+    }
+    foreach($source in @(
+        @($queue,'catalog-download-failure-queue.json'),
+        @($intent,'catalog-download-failure-intent.bin'),
+        @((Join-Path (Split-Path -Parent $intent) 'catalog-download-prepared.writing'),'catalog-download-failure-intent-writing.bin')
+    )){
+        try {
+            if([IO.File]::Exists($source[0])){
+                $dest=Join-Path $OutputDir $source[1]
+                [IO.File]::Copy($source[0],$dest)
+                $diagnostic.files.Add([ordered]@{file=$source[1];bytes=([IO.FileInfo]$dest).Length
+                    sha256=(Get-FileHash -LiteralPath $dest).Hash.ToLowerInvariant()})
+            }
+        } catch {$diagnostic.errors.Add("snapshot $($source[1]): $($_.Exception.Message)")}
+    }
+    try {
+        foreach($file in @(Get-ChildItem -LiteralPath $library -File | Where-Object {$_.Name -eq 'music.pnlib' -or $_.Extension -eq '.pianino'} | Sort-Object Name)){
+            $diagnostic.library.Add([ordered]@{file=$file.Name;bytes=$file.Length;ticks=$file.LastWriteTimeUtc.Ticks
+                sha256=(Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant()})
+        }
+    } catch {$diagnostic.errors.Add("library: $($_.Exception.Message)")}
+    $proof['failure_diagnostics']=$diagnostic
+    $json=ConvertTo-Json -InputObject $diagnostic -Depth 6
+    $path=Join-Path $OutputDir 'catalog-download-failure.json'
+    $bytes=[Text.Encoding]::UTF8.GetBytes($json+"`n")
+    $owned=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try {$owned.Write($bytes,0,$bytes.Length);$owned.Flush($true)} finally {$owned.Dispose()}
+    Write-Host "CATALOG_DOWNLOAD_FAILURE_DIAGNOSTICS $($json -replace '[\r\n]+',' ')"
+}
+
 function Test-CatalogDownloadIsolated {
     $root=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'CatalogDownloadProof')).FullName
     $local=[IO.Directory]::CreateDirectory((Join-Path $root 'Local')).FullName
@@ -117,6 +208,7 @@ function Test-CatalogDownloadIsolated {
     $profile=[IO.Directory]::CreateDirectory((Join-Path $root 'NeonPreview')).FullName
     $fetch=[IO.Directory]::CreateDirectory((Join-Path $root 'Fetch')).FullName
     $material=[IO.Directory]::CreateDirectory((Join-Path $root 'Material')).FullName
+    $gates=[IO.Directory]::CreateDirectory((Join-Path $root 'Gates')).FullName
     $fetchSource=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../crates/neon/src/catalog_fetch/fixtures')).ProviderPath
     $materialSource=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../crates/neon/src/catalog_material/fixtures')).ProviderPath
     [IO.File]::Copy((Join-Path $fetchSource 'online-sequencer.html'),(Join-Path $fetch 'online-sequencer.html'))
@@ -135,11 +227,13 @@ function Test-CatalogDownloadIsolated {
     $beforeRuns=$evidence.closed_runs.Count
     $proof=[ordered]@{
         schema='pianino.catalog-download.native.v1';fixture_download_queue=$true
+        gate_mode='owned-per-attempt-release-v1'
         physical_input=$false;physical_sound=$false;physical_game=$false;physical_audio=$false
         live_network_verified=$false;current_user_playlist_verified=$false
         checks=[Collections.Generic.List[object]]::new();captures=[Collections.Generic.List[object]]::new()
         files=[Collections.Generic.List[object]]::new();hashes=[Collections.Generic.List[object]]::new()
         stamps=[Collections.Generic.List[object]]::new();launches=[Collections.Generic.List[object]]::new()
+        gate_holds=[Collections.Generic.List[object]]::new();gate_releases=[Collections.Generic.List[object]]::new()
         enqueue_no_autostart=$false;pause_finishes_current=$false;panel_close_keeps_owner=$false
         waiting_cancel_retry=$false;fetch_cancel_no_publication=$false;receipt_retry_without_refetch=$false
         destination_pinned=$false;duplicate_library_unchanged=$false;corrupt_source_failed=$false
@@ -161,7 +255,8 @@ function Test-CatalogDownloadIsolated {
     $launch.Environment['PIANINO_CATALOG_FIXTURE']=$fetch
     $launch.Environment['PIANINO_CATALOG_PROFILE']=$profile
     $launch.Environment['PIANINO_CATALOG_MATERIAL_FIXTURE']=$material
-    $launch.Environment['PIANINO_CATALOG_MATERIAL_DELAY_MS']='1500'
+    $launch.Environment['PIANINO_CATALOG_MATERIAL_DELAY_MS']='0'
+    $launch.Environment['PIANINO_CATALOG_DOWNLOAD_GATE']=$gates
     [void]$launch.Environment.Remove('PIANINO_CATALOG_OFFLINE')
     [void]$launch.Environment.Remove('PIANINO_CATALOG_QUEUE_SOURCE')
     $child=Start-DownloadChild 'initial'
@@ -256,11 +351,15 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 37
         Wait-DownloadMetric 'Queue explicit Start begins A fetch' 62 1
         Wait-DownloadMetric 'Queue A first fetch increments attempt' 70 1
+        # Only metric15 reads panel.jobs(); Runner metrics62/70 cannot prove
+        # that the visible Pause control has received its enabled snapshot.
+        Wait-DownloadMetric 'Queue A Downloading reaches Pause controls' 15 1
         Invoke-Download 38
         Wait-DownloadMetric 'Queue Pause stops taking new jobs' 60 0
         Invoke-Download 13
         Wait-DownloadMetric 'Queue closes panel during acquisition' 0 0
         Wait-DownloadMetric 'Queue closed panel still owns active work' 61 1
+        Release-DownloadGate 'panel-close' 0 1
         Wait-DownloadMetric 'Queue A completes with panel closed' 72 1
         Wait-DownloadMetric 'Queue paused worker finishes' 61 0
         Wait-DownloadMetric 'Queue closed owner remains paused' 60 0
@@ -302,6 +401,8 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 37
         Wait-DownloadMetric 'Queue B starts first fetch explicitly' 62 1
         Wait-DownloadMetric 'Queue B first attempt is durable' 70 1
+        Wait-DownloadMetric 'Queue B first Downloading reaches Pause controls' 15 1
+        [void](Assert-DownloadHeld 'fetch-cancel' 1 1)
         Invoke-Download 38
         Invoke-Download 15
         Wait-DownloadMetric 'Queue active cancel commands settle' 74 0
@@ -320,11 +421,13 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 37
         Wait-DownloadMetric 'Queue B explicit retry starts second fetch' 62 1
         Wait-DownloadMetric 'Queue B retry has second durable attempt' 70 2
+        Wait-DownloadMetric 'Queue B retry Downloading reaches Pause controls' 15 1
         Invoke-Download 38
         # Only this exact newly-created sentinel may be deleted by this probe.
         $owned=[IO.File]::Open($blocker,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
         try {$owned.Write($blockerBytes,0,$blockerBytes.Length);$owned.Flush($true)} finally {$owned.Dispose()}
         $script:downloadBlockerOwned=$true
+        Release-DownloadGate 'receipt-pending' 1 2
         Wait-DownloadMetric 'Queue published result waits for receipt' 62 5
         Wait-DownloadMetric 'Queue receipt refusal is visible' 66 1
         Wait-DownloadMetric 'Queue receipt failure reaches panel controls' 4 1
@@ -376,6 +479,7 @@ function Test-CatalogDownloadIsolated {
         Wait-DownloadMetric 'Queue duplicate explicitly fetches' 62 1
         Wait-DownloadMetric 'Queue duplicate publishes Downloading to panel' 15 1
         Invoke-Download 38
+        Release-DownloadGate 'duplicate' 2 1
         Wait-DownloadMetric 'Queue duplicate completes successfully' 15 2
         Wait-DownloadMetric 'Queue duplicate worker retires' 61 0
         Wait-DownloadMetric 'Queue duplicate resolves existing song one' 75 1
@@ -397,8 +501,10 @@ function Test-CatalogDownloadIsolated {
         Save-DownloadFile $sourceB 'catalog-download-rejected.sequence'
         Invoke-Download 37
         Wait-DownloadMetric 'Queue damaged-source starts bounded fetch' 62 1
-        Wait-DownloadMetric 'Queue damaged-source attempt reaches panel' 70 1
+        Wait-DownloadMetric 'Queue damaged-source has durable first attempt' 70 1
+        Wait-DownloadMetric 'Queue damaged-source Downloading reaches Pause controls' 15 1
         Invoke-Download 38
+        Release-DownloadGate 'corrupt-source' 3 1
         Wait-DownloadMetric 'Queue damaged-source becomes Failed' 15 3
         Wait-DownloadMetric 'Queue damaged-source worker retires' 61 0
         Wait-DownloadMetric 'Queue damaged-source failure is visible' 66 1
@@ -416,6 +522,7 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 37
         Wait-DownloadMetric 'Queue shutdown scenario reaches Fetch' 62 1
         Wait-DownloadMetric 'Queue shutdown scenario persists second attempt' 70 2
+        [void](Assert-DownloadHeld 'process-close' 3 2)
         Save-DownloadFile $queue 'catalog-download-before-close.json'
         # Closing the application cancels acquisition, retaining Downloading
         # for Queue::open recovery. Closing only its panel was tested above.
@@ -452,6 +559,7 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 37
         Wait-DownloadMetric 'Queue recovered job starts only explicitly' 62 1
         Wait-DownloadMetric 'Queue resumed Fetch increments third attempt' 70 3
+        Release-DownloadGate 'recovery' 3 3
         Wait-DownloadMetric 'Queue recovered job completes' 15 2
         Wait-DownloadMetric 'Queue recovered worker retires' 61 0
         Wait-DownloadMetric 'Queue drained owner stops automatically' 60 0
@@ -473,6 +581,11 @@ function Test-CatalogDownloadIsolated {
         if($proof.clean_exits -ne 2){throw 'Queue probe did not complete two clean owned-process exits'}
         $proof.passed=$true
         Write-Host "CATALOG_DOWNLOAD_WINDOW_PASS $($proof.checks.Count) native checks, $($proof.captures.Count) owned-client frames, two clean exits; local source fixtures, no live HTTP or physical audio"
+    } catch {
+        $failure=$_
+        try {Save-DownloadFailure $failure.Exception.Message}
+        catch {Write-Warning "Queue failure diagnostics unavailable: $($_.Exception.Message)"}
+        throw $failure
     } finally {
         if($null -ne $child){
             if(!$child.HasExited){

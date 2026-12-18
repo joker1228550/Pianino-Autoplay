@@ -10,7 +10,11 @@ use std::{
     sync::{Arc, atomic::Ordering},
 };
 
+#[path = "test_gate.rs"]
+mod test_gate;
+
 pub(super) fn prepare(job: &Job, signal: &Signal, ci: bool) -> Result<Arc<[u8]>, String> {
+    test_gate::wait(job, &signal.cancel, ci)?;
     let material = catalog_material::fetch(&job.url, &signal.cancel, ci)
         .map_err(|error| error.label().to_owned())?;
     signal

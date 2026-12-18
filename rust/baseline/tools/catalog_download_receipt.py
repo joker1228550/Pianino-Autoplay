@@ -63,6 +63,7 @@ EXPECTED = (
     ('Queue active duplicate keeps two jobs', 'catalog', 65, 2),
     ('Queue explicit Start begins A fetch', 'catalog', 62, 1),
     ('Queue A first fetch increments attempt', 'catalog', 70, 1),
+    ('Queue A Downloading reaches Pause controls', 'catalog', 15, 1),
     ('Queue Pause stops taking new jobs', 'catalog', 60, 0),
     ('Queue closes panel during acquisition', 'catalog', 0, 0),
     ('Queue closed panel still owns active work', 'catalog', 61, 1),
@@ -86,6 +87,7 @@ EXPECTED = (
     ('Queue Waiting retry preserves attempts', 'catalog', 70, 0),
     ('Queue B starts first fetch explicitly', 'catalog', 62, 1),
     ('Queue B first attempt is durable', 'catalog', 70, 1),
+    ('Queue B first Downloading reaches Pause controls', 'catalog', 15, 1),
     ('Queue active cancel commands settle', 'catalog', 74, 0),
     ('Queue active cancellation reaches Canceled', 'catalog', 15, 4),
     ('Queue active canceled worker retires', 'catalog', 61, 0),
@@ -96,6 +98,7 @@ EXPECTED = (
     ('Queue canceled Fetch retry returns Waiting', 'catalog', 15, 0),
     ('Queue B explicit retry starts second fetch', 'catalog', 62, 1),
     ('Queue B retry has second durable attempt', 'catalog', 70, 2),
+    ('Queue B retry Downloading reaches Pause controls', 'catalog', 15, 1),
     ('Queue published result waits for receipt', 'catalog', 62, 5),
     ('Queue receipt refusal is visible', 'catalog', 66, 1),
     ('Queue receipt failure reaches panel controls', 'catalog', 4, 1),
@@ -132,7 +135,8 @@ EXPECTED = (
     ('Queue damaged-source enqueue settles', 'catalog', 74, 0),
     ('Queue damaged-source creates fourth job', 'catalog', 65, 4),
     ('Queue damaged-source starts bounded fetch', 'catalog', 62, 1),
-    ('Queue damaged-source attempt reaches panel', 'catalog', 70, 1),
+    ('Queue damaged-source has durable first attempt', 'catalog', 70, 1),
+    ('Queue damaged-source Downloading reaches Pause controls', 'catalog', 15, 1),
     ('Queue damaged-source becomes Failed', 'catalog', 15, 3),
     ('Queue damaged-source worker retires', 'catalog', 61, 0),
     ('Queue damaged-source failure is visible', 'catalog', 66, 1),
@@ -202,6 +206,14 @@ FIXTURE_HASHES = {
     "catalog-download-source-318702.html": "0f0351484e7111740d3ee42c9c3284597c4b507804dd4eea7200986ce6d645df",
 }
 HASH_STEPS = ("initial", "after-panel-close", "after-recovery", "final")
+GATE_MODE = "owned-per-attempt-release-v1"
+GATE_MAGIC = "pianino-catalog-download-release-v1"
+GATE_HOLDS = (
+    ("panel-close", 0, 1), ("fetch-cancel", 1, 1), ("receipt-pending", 1, 2),
+    ("duplicate", 2, 1), ("corrupt-source", 3, 1), ("process-close", 3, 2),
+    ("recovery", 3, 3),
+)
+GATE_RELEASES = tuple(row for row in GATE_HOLDS if row[0] not in {"fetch-cancel", "process-close"})
 STAMP_STEPS = (
     ("empty", "empty"), ("enqueued", "empty"), ("after-a", "a"),
     ("fetch-canceled", "a"), ("published-before-receipt", "b"),
@@ -243,6 +255,7 @@ TICK_MIN, TICK_MAX = 621_355_968_000_000_000, 3_155_378_975_999_999_999
 def fixed_evidence():
     return {
         "schema": "pianino.catalog-download.native.v1", "fixture_download_queue": True,
+        "gate_mode": GATE_MODE,
         "physical_input": False, "physical_sound": False, "physical_game": False,
         "physical_audio": False, "live_network_verified": False,
         "current_user_playlist_verified": False,
@@ -415,6 +428,22 @@ def _intent(data, job, project):
         raise ValueError("queue journal snapshot differs from the already published project")
 
 
+def _gate_record(stage, row, attempt, job):
+    key = sha256((GATE_MAGIC + "\0" + job["Id"] + "\0" + str(attempt)).encode("utf-8")).hexdigest()
+    marker = (GATE_MAGIC + "\n" + key + "\n").encode("utf-8")
+    return dict(stage=stage, row=row, job_id=job["Id"], attempt=attempt,
+                marker=key + ".release", key_sha256=key, marker_sha256=sha256(marker).hexdigest())
+
+
+def _gates(queue, jobs):
+    holds = [_gate_record(stage, row, attempt, jobs[row]) for stage, row, attempt in GATE_HOLDS]
+    releases = [_gate_record(stage, row, attempt, jobs[row]) for stage, row, attempt in GATE_RELEASES]
+    if not _equal(queue["gate_holds"], holds) or not _equal(queue["gate_releases"], releases):
+        raise ValueError("queue fixture handoff job, attempt, order or exact release bytes differ")
+    if len({row["key_sha256"] for row in holds}) != 7:
+        raise ValueError("queue fixture release key was reused for another attempt")
+
+
 def _stamps(queue, files, projects, paths):
     rows = queue["stamps"]
     if not isinstance(rows, list) or len(rows) != len(STAMP_STEPS):
@@ -483,14 +512,15 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
         raise ValueError("missing successful exact-source queue window receipt")
     queue = proof.get("catalog_download")
     fixed = fixed_evidence()
-    if (not isinstance(queue, dict) or set(queue) != set(fixed) | {"checks", "captures", "files", "hashes", "stamps", "launches"}
+    if (not isinstance(queue, dict) or set(queue) != set(fixed) | {"checks", "captures", "files", "hashes", "stamps", "launches", "gate_holds", "gate_releases"}
             or any(type(queue[k]) is not type(v) or queue[k] != v for k, v in fixed.items())):
         raise ValueError("queue evidence is incomplete or overclaims acceptance")
     if not _equal(queue["checks"], [dict(step=s, surface=f, metric=m, value=v) for s, f, m, v in EXPECTED]):
         raise ValueError("queue native controller transcript differs")
     if not _equal(queue["hashes"], [dict(step=s, sha256=proof["midi_sha256"]) for s in HASH_STEPS]):
         raise ValueError("queue changed Studio source identity")
-    if not _equal(queue["launches"], [dict(stage=s, ci=True, shortcut_profile="extended", input_sha256=proof["midi_sha256"])
+    if not _equal(queue["launches"], [dict(stage=s, ci=True, shortcut_profile="extended", fixture_gate=GATE_MODE,
+                                          material_delay_ms=0, input_sha256=proof["midi_sha256"])
                                      for s in ("initial", "recovery")]):
         raise ValueError("queue process identity or explicit shortcut profile differs")
     # This mandatory block runs first; its two actual WM_CLOSE receipts must
@@ -517,6 +547,7 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
     paths = {stage: _library(files[f"catalog-download-library-{stage}.pnlib"], projects, count)
              for stage, count in (("empty", 0), ("a", 1), ("b", 2), ("final", 2))}
     queues = _queues(files)
+    _gates(queue, queues["final"]["Jobs"])
     _intent(files["catalog-download-published-intent.bin"], queues["receipt-pending"]["Jobs"][1], projects[2])
     _stamps(queue, files, projects, paths)
     _captures(queue, proof, root)
@@ -524,6 +555,8 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
         "native_ui_verified": True, "native_checks": len(EXPECTED), "rendered_windows": len(FRAMES),
         "exact_identity_observations": len(HASH_STEPS), "clean_exits": 2,
         "fixture_queue_execution_verified": True, "no_autostart_verified": True,
+        "fixture_gate_mode": GATE_MODE, "held_attempts": 7, "released_attempts": 5,
+        "canceled_attempt_not_released": True, "interrupted_attempt_not_released": True,
         "pause_and_panel_close_verified": True, "cancel_retry_verified": True,
         "receipt_retry_without_refetch_verified": True, "pinned_destination_verified": True,
         "deduplicated_library_verified": True, "corrupt_source_refused": True,
@@ -597,12 +630,25 @@ def self_test():
     assert "@('--ci','--extended-keys',$Bank,$Midi)" in controller
     assert controller.count("$child=Start-DownloadChild '") == 2
     assert "[IO.FileMode]::CreateNew" in controller
+    assert "[IO.File]::Move($stagePath,$gate.path)" in controller
+    assert "$launch.Environment['PIANINO_CATALOG_MATERIAL_DELAY_MS']='0'" in controller
+    releases = re.findall(r"^\s*Release-DownloadGate '([^']+)' (\d+) (\d+)\s*$", controller, re.MULTILINE)
+    assert tuple((s, int(r), int(a)) for s, r, a in releases) == GATE_RELEASES
+    held = re.findall(r"^\s*\[void\]\(Assert-DownloadHeld '([^']+)' (\d+) (\d+)\)\s*$", controller, re.MULTILINE)
+    assert tuple((s, int(r), int(a)) for s, r, a in held) == tuple(row for row in GATE_HOLDS if row not in GATE_RELEASES)
+    paused = 0
+    for started in re.split(r"^\s*Invoke-Download 37\s*$", controller, flags=re.MULTILINE)[1:]:
+        if "Invoke-Download 38" in started:
+            before_pause = started.split("Invoke-Download 38", 1)[0]
+            assert re.search(r"^\s*Wait-DownloadMetric '[^']+' 15 1\s*$", before_pause, re.MULTILINE)
+            paused += 1
+    assert paused == 5
     assert sha256(ORIGINAL).hexdigest() == SOURCE_SHA
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         queue = fixed_evidence()
         queue.update(checks=[dict(step=s, surface=f, metric=m, value=v) for s, f, m, v in EXPECTED],
-                     captures=[], files=[], hashes=[], stamps=[], launches=[])
+                     captures=[], files=[], hashes=[], stamps=[], launches=[], gate_holds=[], gate_releases=[])
         proof = dict(schema="pianino.m1.window.v1", passed=True, closed_cleanly=True,
                      physical_input=False, physical_sound=False, commit="a" * 40,
                      exe_sha256="b" * 64, midi_sha256="c" * 64,
@@ -610,10 +656,13 @@ def self_test():
                      closed_runs=[dict(ms=ms, keys="F2,F3,F4", state="Ready", exit_code=0)
                                   for ms in (10000, 15000)])
         queue["hashes"] = [dict(step=s, sha256=proof["midi_sha256"]) for s in HASH_STEPS]
-        queue["launches"] = [dict(stage=s, ci=True, shortcut_profile="extended", input_sha256=proof["midi_sha256"])
+        queue["launches"] = [dict(stage=s, ci=True, shortcut_profile="extended", fixture_gate=GATE_MODE,
+                                  material_delay_ms=0, input_sha256=proof["midi_sha256"])
                              for s in ("initial", "recovery")]
         projects = {1: _project_fixture(318701), 2: _project_fixture(318702)}
         documents = _queue_fixtures()
+        queue["gate_holds"] = [_gate_record(s, r, a, documents["final"]["Jobs"][r]) for s, r, a in GATE_HOLDS]
+        queue["gate_releases"] = [_gate_record(s, r, a, documents["final"]["Jobs"][r]) for s, r, a in GATE_RELEASES]
         crate = Path(__file__).resolve().parents[2] / "crates/neon/src"
         files = {
             "catalog-download-search.html": (crate / "catalog_fetch/fixtures/online-sequencer.html").read_bytes(),
@@ -661,11 +710,20 @@ def self_test():
             changed = copy.deepcopy(proof); changed["catalog_download"][key] = True; rejected(changed)
         for key in ("enqueue_no_autostart", "receipt_retry_without_refetch", "restart_waiting_no_autostart", "destination_pinned"):
             changed = copy.deepcopy(proof); changed["catalog_download"][key] = False; rejected(changed)
-        for key in ("checks", "captures", "files", "hashes", "stamps", "launches"):
+        for key in ("checks", "captures", "files", "hashes", "stamps", "launches", "gate_holds", "gate_releases"):
             changed = copy.deepcopy(proof); changed["catalog_download"][key].pop(); rejected(changed)
         for field, value in (("metric", True), ("value", True), ("surface", "invented")):
             changed = copy.deepcopy(proof); changed["catalog_download"]["checks"][0][field] = value; rejected(changed)
         changed = copy.deepcopy(proof); changed["catalog_download"]["launches"][0]["shortcut_profile"] = "default"; rejected(changed)
+        changed = copy.deepcopy(proof); changed["catalog_download"]["launches"][0]["fixture_gate"] = "off"; rejected(changed)
+        changed = copy.deepcopy(proof); changed["catalog_download"]["launches"][0]["material_delay_ms"] = 1500; rejected(changed)
+        changed = copy.deepcopy(proof); changed["catalog_download"]["gate_mode"] = "uncontrolled-delay"; rejected(changed)
+        changed = copy.deepcopy(proof); changed["catalog_download"]["gate_releases"].append(queue["gate_holds"][1]); rejected(changed)
+        for field, value in (("attempt", 1), ("key_sha256", queue["gate_holds"][1]["key_sha256"]),
+                             ("marker_sha256", "0" * 64), ("job_id", "0" * 64)):
+            changed = copy.deepcopy(proof); changed["catalog_download"]["gate_releases"][1][field] = value; rejected(changed)
+        changed = copy.deepcopy(proof); changed["catalog_download"]["gate_releases"].reverse(); rejected(changed)
+        changed = copy.deepcopy(proof); changed["catalog_download"]["failure_diagnostics"] = {}; rejected(changed)
         changed = copy.deepcopy(proof); changed["catalog_download"]["stamps"][-1]["files"][0]["ticks"] += 1; rejected(changed)
         changed = copy.deepcopy(proof); changed["closed_runs"][0]["exit_code"] = 1; rejected(changed)
         changed = copy.deepcopy(proof); changed["closed_runs"].pop(); rejected(changed)

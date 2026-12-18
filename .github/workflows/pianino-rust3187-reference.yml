@@ -196,5 +196,6 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-song-*.pianino
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-library-*.pnlib
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-published-intent.bin
+            ${{ runner.temp }}/reference3187/proof/window/catalog-download-failure-*.bin
             ${{ runner.temp }}/reference3187/proof/window/p09-report.txt
             ${{ runner.temp }}/reference3187/proof/window/p09-shortcuts.bin
