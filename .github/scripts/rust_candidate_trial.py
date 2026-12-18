@@ -96,8 +96,27 @@ def windows_api():
     exit_code = win.api("GetExitCodeProcess", W.BOOL, W.HANDLE, C.POINTER(W.DWORD), dll=kernel)
     terminate = win.api("TerminateProcess", W.BOOL, W.HANDLE, W.UINT, dll=kernel)
     close = win.api("CloseHandle", W.BOOL, W.HANDLE, dll=kernel)
+    create_file = win.api("CreateFileW", W.HANDLE, W.LPCWSTR, W.DWORD, W.DWORD,
+                          C.c_void_p, W.DWORD, W.DWORD, W.HANDLE, dll=kernel)
     query_path = win.api("QueryFullProcessImageNameW", W.BOOL, W.HANDLE, W.DWORD,
                          W.LPWSTR, C.POINTER(W.DWORD), dll=kernel)
+
+    def sharing_denial(path):
+        # Allow every sharing mode ourselves: a refusal must come from the
+        # verifier's retained read lease denying our requested write access.
+        # CRT fopen maps the Win32 failure to errno and loses this raw code.
+        access, sharing, disposition = 0xC0000000, 7, 3
+        C.set_last_error(0)
+        handle = create_file(str(path), access, sharing, None, disposition, 0x80, None)
+        error = C.get_last_error()
+        invalid = C.c_void_p(-1).value
+        if handle not in (None, invalid):
+            proof.require(close(handle), "cannot close unexpected successful write probe")
+            raise ValueError("staged bytes can change while verified: " + path.name)
+        proof.require(handle == invalid and error == 32,
+                      f"CreateFileW sharing denial differs for {path.name}: Win32 {error}")
+        return dict(file=path.name, proof_api="CreateFileW", desired_access=access,
+                    share_mode=sharing, creation_disposition=disposition, winerror=error)
 
     class Owned:
         def __init__(self, pid, expected):
@@ -184,7 +203,7 @@ def windows_api():
                 self.process.wait(timeout=8)
             proof.require(self.process.returncode == 0, "main window did not close cleanly")
 
-    return Owned, View
+    return Owned, View, sharing_denial
 
 
 class NativeProof:
@@ -216,7 +235,7 @@ class NativeProof:
         for name, raw in proof.fixture_files().items():
             write_new(self.profile / name, raw)
         self.initial_profile = inventory(self.profile)
-        self.Owned, self.View = windows_api()
+        self.Owned, self.View, self.sharing_denial = windows_api()
         self.record = dict(schema="pianino.rust-candidate.native.v1", commit=args.commit,
                            application_inputs=proof.APP_PINS, packages=proof.package_rows(self.packages),
                            observations=[], commands=[], trials=[], captures=[], states=[], clean_exits=[],
@@ -363,12 +382,7 @@ class NativeProof:
             try:
                 proof.require(lines.next() == expected, "native read lease unavailable")
                 for target in [self.portables["B"], *(self.slots["B"] / n for n in proof.PAYLOAD_ORDER)]:
-                    try:
-                        with target.open("r+b"):
-                            raise ValueError("staged bytes can change while verified: " + target.name)
-                    except PermissionError as error:
-                        proof.require(error.winerror == 32, "read lease failure is not a sharing violation")
-                        self.record["lease_denials"].append(dict(file=target.name, winerror=error.winerror))
+                    self.record["lease_denials"].append(self.sharing_denial(target))
                 guard.stdin.write(b"\1")
                 guard.stdin.flush()
                 proof.require(guard.wait(timeout=5) == 0, "read lease helper did not close")

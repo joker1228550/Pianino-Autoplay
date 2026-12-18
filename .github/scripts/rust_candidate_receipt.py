@@ -602,7 +602,9 @@ def _verify_stage_controls(document, parsed):
         expected.append(dict(label="stage-missing-" + name.replace(".", "-"), file=name,
                              operation="remove", before_sha256=digest(files[name]), after_sha256=None))
     exact(document["mutations"], expected, "exact eight-member stage mutation controls")
-    exact(document["lease_denials"], [dict(file=name, winerror=32) for name in ("portable-B.zip", *PAYLOAD_ORDER)],
+    exact(document["lease_denials"], [dict(file=name, proof_api="CreateFileW", desired_access=0xC0000000,
+                                         share_mode=7, creation_disposition=3, winerror=32)
+                                     for name in ("portable-B.zip", *PAYLOAD_ORDER)],
           "actual protected Portable and eight-file sharing violations")
 
 
