@@ -167,7 +167,7 @@ function Save-DownloadFailure([string]$Reason) {
         metrics=[Collections.Generic.List[object]]::new();files=[Collections.Generic.List[object]]::new()
         library=[Collections.Generic.List[object]]::new();errors=[Collections.Generic.List[string]]::new()}
     if($null -ne $window){
-        foreach($metric in (@(0)+@(60..77))){
+        foreach($metric in (@(0,2,12,13)+@(60..77))){
             try {$diagnostic.metrics.Add([ordered]@{metric=$metric;value=$window.Catalog($metric)})}
             catch {$diagnostic.errors.Add("metric ${metric}: $($_.Exception.Message)");break}
         }
@@ -303,6 +303,7 @@ function Test-CatalogDownloadIsolated {
         Wait-DownloadMetric 'Queue search finishes' 3 0
         Wait-DownloadMetric 'Queue search has two cards' 2 2
         Invoke-Download 100
+        Wait-DownloadMetric 'Queue source A row selection is visible' 12 0
         Wait-DownloadMetric 'Queue selects source A' 39 318701
         Invoke-Download 39
         Wait-DownloadMetric 'Queue draft opens explicitly' 68 1
@@ -320,11 +321,14 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 41
         Wait-DownloadMetric 'Queue first enqueue settles' 74 0
         Wait-DownloadMetric 'Queue first enqueue publishes one job' 65 1
+        Wait-DownloadMetric 'Queue first enqueue closes its draft' 68 0
+        Wait-DownloadMetric 'Queue first enqueue reaches panel rows' 2 1
         Wait-DownloadMetric 'Queue first enqueue opens queue tab' 1 3
         Wait-DownloadMetric 'Queue first job waits' 15 0
         Wait-DownloadMetric 'Queue first job has no attempt' 70 0
         Invoke-Download 2
         Invoke-Download 101
+        Wait-DownloadMetric 'Queue source B row selection is visible' 12 1
         Wait-DownloadMetric 'Queue selects source B' 39 318702
         Invoke-Download 39
         Wait-DownloadMetric 'Queue B draft captures second source' 77 318702
@@ -332,22 +336,28 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 41
         Wait-DownloadMetric 'Queue second enqueue settles' 74 0
         Wait-DownloadMetric 'Queue second enqueue publishes two jobs' 65 2
+        Wait-DownloadMetric 'Queue second enqueue closes its draft' 68 0
+        Wait-DownloadMetric 'Queue second enqueue reaches panel rows' 2 2
         Wait-DownloadMetric 'Queue enqueuing does not start owner' 60 0
         Wait-DownloadMetric 'Queue enqueuing does not start worker' 61 0
         Wait-DownloadMetric 'Queue enqueuing publishes no song' 73 0
         Save-DownloadFile $queue 'catalog-download-waiting.json'
         $waitingHash=(Get-FileHash -LiteralPath $queue).Hash
         Invoke-Download 100
+        Wait-DownloadMetric 'Queue active duplicate selects A row' 12 0
         Invoke-Download 39
         Invoke-Download 40
         Invoke-Download 41
         Wait-DownloadMetric 'Queue active duplicate enqueue settles' 74 0
         Wait-DownloadMetric 'Queue active duplicate keeps two jobs' 65 2
+        Wait-DownloadMetric 'Queue active duplicate closes its draft' 68 0
+        Wait-DownloadMetric 'Queue active duplicate reaches panel rows' 2 2
         if((Get-FileHash -LiteralPath $queue).Hash -ne $waitingHash){throw 'Active duplicate rewrote the durable queue'}
         if((Read-DownloadStamp 'enqueued') -ne $emptyStamp){throw 'Draft or enqueue changed the Library'}
         $proof.enqueue_no_autostart=$true
         Save-DownloadFrame 'catalog-download-waiting'
         Invoke-Download 100
+        Wait-DownloadMetric 'Queue first Start selects A row' 12 0
         Invoke-Download 37
         Wait-DownloadMetric 'Queue explicit Start begins A fetch' 62 1
         Wait-DownloadMetric 'Queue A first fetch increments attempt' 70 1
@@ -368,9 +378,11 @@ function Test-CatalogDownloadIsolated {
         Invoke-Download 4
         Wait-DownloadMetric 'Queue reopen has exact two jobs' 65 2
         Invoke-Download 100
+        Wait-DownloadMetric 'Queue reopen selects completed A row' 12 0
         Wait-DownloadMetric 'Queue A has durable Complete state' 15 2
         Wait-DownloadMetric 'Queue A exposes result song one' 75 1
         Invoke-Download 101
+        Wait-DownloadMetric 'Queue paused list selects Waiting B row' 12 1
         Wait-DownloadMetric 'Queue Pause leaves B Waiting' 15 0
         Wait-DownloadMetric 'Queue Pause leaves B unattempted' 70 0
         Wait-DownloadMetric 'Queue A leaves Studio notes intact' 34 83
@@ -467,13 +479,17 @@ function Test-CatalogDownloadIsolated {
         Save-DownloadFile $queue 'catalog-download-receipt-complete.json'
         $proof.receipt_retry_without_refetch=$true;$proof.destination_pinned=$true
         Invoke-Download 100
+        Wait-DownloadMetric 'Queue completed duplicate selects original A row' 12 0
         Invoke-Download 39
         Invoke-Download 40
         Wait-DownloadMetric 'Queue duplicate draft retains target Set1' 69 1
         Invoke-Download 41
         Wait-DownloadMetric 'Queue completed source enqueue settles' 74 0
         Wait-DownloadMetric 'Queue completed source creates third job' 65 3
+        Wait-DownloadMetric 'Queue completed source closes its draft' 68 0
+        Wait-DownloadMetric 'Queue completed source reaches panel rows' 2 3
         Invoke-Download 102
+        Wait-DownloadMetric 'Queue duplicate selects the new third row' 12 2
         Wait-DownloadMetric 'Queue new duplicate job starts Waiting' 15 0
         Invoke-Download 37
         Wait-DownloadMetric 'Queue duplicate explicitly fetches' 62 1
@@ -490,13 +506,23 @@ function Test-CatalogDownloadIsolated {
         Save-DownloadFile $queue 'catalog-download-duplicate-complete.json'
         $proof.duplicate_library_unchanged=$true
         Invoke-Download 101
+        Wait-DownloadMetric 'Queue damaged-source draft selects original B row' 12 1
         Invoke-Download 39
         Wait-DownloadMetric 'Queue damaged-source draft captures B' 77 318702
         Wait-DownloadMetric 'Queue damaged-source destination stays All' 69 0
         Invoke-Download 41
         Wait-DownloadMetric 'Queue damaged-source enqueue settles' 74 0
         Wait-DownloadMetric 'Queue damaged-source creates fourth job' 65 4
-        Invoke-Download 103
+        Wait-DownloadMetric 'Queue damaged-source closes its draft' 68 0
+        Wait-DownloadMetric 'Queue damaged-source reaches four panel rows' 2 4
+        # At 880x520 only three queue rows are visible. End follows the real
+        # owned-window keyboard path and scrolls to the fourth row.
+        Send-PianinoKey 0x23
+        Wait-DownloadMetric 'Queue End selects the new fourth row' 12 3
+        Wait-DownloadMetric 'Queue End scrolls the fourth row into view' 13 1
+        Wait-DownloadMetric 'Queue new fourth row is Waiting before corruption' 15 0
+        Wait-DownloadMetric 'Queue new fourth row is unattempted before corruption' 70 0
+        Wait-DownloadMetric 'Queue new fourth row has no prior result' 75 0
         [IO.File]::WriteAllBytes($sourceB,$broken)
         Save-DownloadFile $sourceB 'catalog-download-rejected.sequence'
         Invoke-Download 37
@@ -539,11 +565,14 @@ function Test-CatalogDownloadIsolated {
         Wait-DownloadMetric 'Queue recovery read finishes' 63 0
         Wait-DownloadMetric 'Queue recovery commands settle' 74 0
         Wait-DownloadMetric 'Queue recovery retains all four jobs' 65 4
+        Wait-DownloadMetric 'Queue recovery reaches four panel rows' 2 4
         Wait-DownloadMetric 'Queue recovery does not start owner' 60 0
         Wait-DownloadMetric 'Queue recovery does not acquire worker' 61 0
         Wait-DownloadMetric 'Queue recovery has three completed jobs' 72 3
         Wait-DownloadMetric 'Queue recovery has no new save call' 73 0
-        Invoke-Download 103
+        Send-PianinoKey 0x23
+        Wait-DownloadMetric 'Queue recovery End selects fourth row' 12 3
+        Wait-DownloadMetric 'Queue recovery End restores visible last row' 13 1
         Wait-DownloadMetric 'Queue recovery turns Downloading into Waiting' 15 0
         Wait-DownloadMetric 'Queue recovery retains second attempt' 70 2
         Wait-DownloadMetric 'Queue recovery has no fabricated result' 75 0

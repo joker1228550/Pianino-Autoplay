@@ -38,6 +38,7 @@ EXPECTED = (
     ('Queue initial private preview is absent', 'catalog', 26, -1),
     ('Queue search finishes', 'catalog', 3, 0),
     ('Queue search has two cards', 'catalog', 2, 2),
+    ('Queue source A row selection is visible', 'catalog', 12, 0),
     ('Queue selects source A', 'catalog', 39, 318701),
     ('Queue draft opens explicitly', 'catalog', 68, 1),
     ('Queue draft captures source A', 'catalog', 77, 318701),
@@ -48,19 +49,28 @@ EXPECTED = (
     ('Queue confirmed A captures collection one', 'catalog', 69, 1),
     ('Queue first enqueue settles', 'catalog', 74, 0),
     ('Queue first enqueue publishes one job', 'catalog', 65, 1),
+    ('Queue first enqueue closes its draft', 'catalog', 68, 0),
+    ('Queue first enqueue reaches panel rows', 'catalog', 2, 1),
     ('Queue first enqueue opens queue tab', 'catalog', 1, 3),
     ('Queue first job waits', 'catalog', 15, 0),
     ('Queue first job has no attempt', 'catalog', 70, 0),
+    ('Queue source B row selection is visible', 'catalog', 12, 1),
     ('Queue selects source B', 'catalog', 39, 318702),
     ('Queue B draft captures second source', 'catalog', 77, 318702),
     ('Queue B destination is explicitly All', 'catalog', 69, 0),
     ('Queue second enqueue settles', 'catalog', 74, 0),
     ('Queue second enqueue publishes two jobs', 'catalog', 65, 2),
+    ('Queue second enqueue closes its draft', 'catalog', 68, 0),
+    ('Queue second enqueue reaches panel rows', 'catalog', 2, 2),
     ('Queue enqueuing does not start owner', 'catalog', 60, 0),
     ('Queue enqueuing does not start worker', 'catalog', 61, 0),
     ('Queue enqueuing publishes no song', 'catalog', 73, 0),
+    ('Queue active duplicate selects A row', 'catalog', 12, 0),
     ('Queue active duplicate enqueue settles', 'catalog', 74, 0),
     ('Queue active duplicate keeps two jobs', 'catalog', 65, 2),
+    ('Queue active duplicate closes its draft', 'catalog', 68, 0),
+    ('Queue active duplicate reaches panel rows', 'catalog', 2, 2),
+    ('Queue first Start selects A row', 'catalog', 12, 0),
     ('Queue explicit Start begins A fetch', 'catalog', 62, 1),
     ('Queue A first fetch increments attempt', 'catalog', 70, 1),
     ('Queue A Downloading reaches Pause controls', 'catalog', 15, 1),
@@ -72,8 +82,10 @@ EXPECTED = (
     ('Queue closed owner remains paused', 'catalog', 60, 0),
     ('Queue A publishes first library result', 'catalog', 73, 1),
     ('Queue reopen has exact two jobs', 'catalog', 65, 2),
+    ('Queue reopen selects completed A row', 'catalog', 12, 0),
     ('Queue A has durable Complete state', 'catalog', 15, 2),
     ('Queue A exposes result song one', 'catalog', 75, 1),
+    ('Queue paused list selects Waiting B row', 'catalog', 12, 1),
     ('Queue Pause leaves B Waiting', 'catalog', 15, 0),
     ('Queue Pause leaves B unattempted', 'catalog', 70, 0),
     ('Queue A leaves Studio notes intact', 'catalog', 34, 83),
@@ -118,9 +130,13 @@ EXPECTED = (
     ('Queue receipt retry keeps publication count', 'catalog', 73, 2),
     ('Queue receipt retry has two completions', 'catalog', 72, 2),
     ('Queue receipt retry clears error', 'catalog', 66, 0),
+    ('Queue completed duplicate selects original A row', 'catalog', 12, 0),
     ('Queue duplicate draft retains target Set1', 'catalog', 69, 1),
     ('Queue completed source enqueue settles', 'catalog', 74, 0),
     ('Queue completed source creates third job', 'catalog', 65, 3),
+    ('Queue completed source closes its draft', 'catalog', 68, 0),
+    ('Queue completed source reaches panel rows', 'catalog', 2, 3),
+    ('Queue duplicate selects the new third row', 'catalog', 12, 2),
     ('Queue new duplicate job starts Waiting', 'catalog', 15, 0),
     ('Queue duplicate explicitly fetches', 'catalog', 62, 1),
     ('Queue duplicate publishes Downloading to panel', 'catalog', 15, 1),
@@ -130,10 +146,18 @@ EXPECTED = (
     ('Queue duplicate uses one attempt', 'catalog', 70, 1),
     ('Queue duplicate records one save call', 'catalog', 73, 3),
     ('Queue duplicate has three completed jobs', 'catalog', 72, 3),
+    ('Queue damaged-source draft selects original B row', 'catalog', 12, 1),
     ('Queue damaged-source draft captures B', 'catalog', 77, 318702),
     ('Queue damaged-source destination stays All', 'catalog', 69, 0),
     ('Queue damaged-source enqueue settles', 'catalog', 74, 0),
     ('Queue damaged-source creates fourth job', 'catalog', 65, 4),
+    ('Queue damaged-source closes its draft', 'catalog', 68, 0),
+    ('Queue damaged-source reaches four panel rows', 'catalog', 2, 4),
+    ('Queue End selects the new fourth row', 'catalog', 12, 3),
+    ('Queue End scrolls the fourth row into view', 'catalog', 13, 1),
+    ('Queue new fourth row is Waiting before corruption', 'catalog', 15, 0),
+    ('Queue new fourth row is unattempted before corruption', 'catalog', 70, 0),
+    ('Queue new fourth row has no prior result', 'catalog', 75, 0),
     ('Queue damaged-source starts bounded fetch', 'catalog', 62, 1),
     ('Queue damaged-source has durable first attempt', 'catalog', 70, 1),
     ('Queue damaged-source Downloading reaches Pause controls', 'catalog', 15, 1),
@@ -150,10 +174,13 @@ EXPECTED = (
     ('Queue recovery read finishes', 'catalog', 63, 0),
     ('Queue recovery commands settle', 'catalog', 74, 0),
     ('Queue recovery retains all four jobs', 'catalog', 65, 4),
+    ('Queue recovery reaches four panel rows', 'catalog', 2, 4),
     ('Queue recovery does not start owner', 'catalog', 60, 0),
     ('Queue recovery does not acquire worker', 'catalog', 61, 0),
     ('Queue recovery has three completed jobs', 'catalog', 72, 3),
     ('Queue recovery has no new save call', 'catalog', 73, 0),
+    ('Queue recovery End selects fourth row', 'catalog', 12, 3),
+    ('Queue recovery End restores visible last row', 'catalog', 13, 1),
     ('Queue recovery turns Downloading into Waiting', 'catalog', 15, 0),
     ('Queue recovery retains second attempt', 'catalog', 70, 2),
     ('Queue recovery has no fabricated result', 'catalog', 75, 0),
@@ -174,6 +201,7 @@ EXPECTED = (
     ('Queue final Studio stays clean', 'catalog', 36, 0),
     ('Queue final Studio stays Ready', 'catalog', 37, 0),
 )
+
 
 CAPTURE = "WM_PRINTCLIENT/owned-client; submitted RGB verified"
 FRAMES = {
@@ -621,6 +649,33 @@ def _intent_fixture(job, project, *, published=2, canceled=0):
     return data + sha256(data).digest()
 
 
+def _controller_navigation(controller):
+    """Keep the fourth-row proof on the actual viewport/keyboard path."""
+    if re.search(r"^\s*Invoke-Download 103\s*$", controller, re.MULTILINE):
+        raise ValueError("offscreen fourth-row action bypasses owned End navigation")
+    ends = list(re.finditer(r"^\s*Send-PianinoKey 0x23\s*$", controller, re.MULTILINE))
+    if len(ends) != 2:
+        raise ValueError("queue controller must navigate both fourth rows with End")
+    previous = 0
+    for end in ends:
+        if not re.search(r"^\s*Wait-DownloadMetric '[^']+' 2 4\s*$", controller[previous:end.start()], re.MULTILINE):
+            raise ValueError("End has no actual four-row panel acknowledgement")
+        if not re.match(r"\s*Wait-DownloadMetric '[^']+' 12 3\s*\n\s*Wait-DownloadMetric '[^']+' 13 1\s*\n", controller[end.end():]):
+            raise ValueError("End selection and viewport are not acknowledged")
+        previous = end.end()
+    direct = list(re.finditer(r"^\s*Invoke-Download (10[012])\s*$", controller, re.MULTILINE))
+    if len(direct) != 9:
+        raise ValueError("queue direct row actions differ")
+    for selected in direct:
+        row = int(selected.group(1)) - 100
+        if not re.match(rf"\s*Wait-DownloadMetric '[^']+' 12 {row}\s*\n", controller[selected.end():]):
+            raise ValueError("direct row action has no explicit selection acknowledgement")
+    confirmed = re.split(r"^\s*Invoke-Download 41\s*$", controller, flags=re.MULTILINE)[1:]
+    if len(confirmed) != 5 or any(not re.search(r"^\s*Wait-DownloadMetric '[^']+' 68 0\s*$", block, re.MULTILINE)
+                                   for block in confirmed):
+        raise ValueError("queue enqueue acknowledgement does not close its draft")
+
+
 def self_test():
     # Synthetic envelopes and PNGs below exercise only this validator. They
     # are never emitted as native evidence or fed to the Portable packager.
@@ -643,6 +698,21 @@ def self_test():
             assert re.search(r"^\s*Wait-DownloadMetric '[^']+' 15 1\s*$", before_pause, re.MULTILINE)
             paused += 1
     assert paused == 5
+    _controller_navigation(controller)
+    navigation_failures = 0
+    for original, replacement in (
+            ("Send-PianinoKey 0x23", ""),
+            ("Send-PianinoKey 0x23", "Invoke-Download 103"),
+            ("Wait-DownloadMetric 'Queue recovery reaches four panel rows' 2 4", ""),
+            ("Wait-DownloadMetric 'Queue duplicate selects the new third row' 12 2", ""),
+            ("Wait-DownloadMetric 'Queue active duplicate closes its draft' 68 0", "")):
+        try:
+            _controller_navigation(controller.replace(original, replacement, 1))
+        except ValueError:
+            navigation_failures += 1
+        else:
+            raise AssertionError("changed queue controller navigation was accepted")
+    assert navigation_failures == 5
     assert sha256(ORIGINAL).hexdigest() == SOURCE_SHA
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
@@ -695,7 +765,7 @@ def self_test():
             proof["client_surfaces"].append(dict(name=name[:-4], width=width, height=height, matched=width * height,
                                                  recovered=False, direct=True, same_owner_capture=True))
         assert verify_native_receipt(proof, root)["native_checks"] == len(EXPECTED)
-        failures = 0
+        failures = navigation_failures
 
         def rejected(changed, *, scoped=False):
             nonlocal failures
