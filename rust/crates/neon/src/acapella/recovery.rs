@@ -126,6 +126,11 @@ impl Lease {
         Self::begin_with(root, SessionOwner::acquire)
     }
 
+    #[cfg(test)]
+    pub(crate) fn for_test(root: &Path, name: &str) -> Result<Self, &'static str> {
+        Self::begin_with(root, || SessionOwner::for_test(name))
+    }
+
     fn begin_with(
         root: &Path,
         acquire: impl FnOnce() -> Result<SessionOwner, &'static str>,

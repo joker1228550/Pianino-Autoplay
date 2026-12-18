@@ -14,6 +14,7 @@ mod manual;
 mod music;
 mod neon;
 pub mod overlay;
+pub(crate) mod p09_controls;
 mod playlist;
 mod rehearsal;
 mod resume;

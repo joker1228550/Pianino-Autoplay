@@ -1,7 +1,7 @@
 //! Compact configuration view with shared Neon drawing primitives.
 //! Hit testing and painting use the same geometry at every DPI.
 use super::*;
-use pianino_neon::acapella::profile::key_label;
+use pianino_neon::acapella::profile::{command_label, key_label};
 
 // Shared logical regions are also projected into exact pixel hit boxes.
 // Text slots reserve vertical space independently of the glyph rasterizer.
@@ -324,9 +324,9 @@ impl Canvas<'_> {
         let voice = key_label(p.profile.config.voice.physical());
         let commands = format!(
             "Старт {}   ·   Пауза {}   ·   Stop {}",
-            key_label(p.profile.commands.start),
-            key_label(p.profile.commands.pause),
-            key_label(p.profile.commands.stop),
+            command_label(p.profile.commands.start),
+            command_label(p.profile.commands.pause),
+            command_label(p.profile.commands.stop),
         );
         self.p09_label(
             Slot::Volume,
@@ -545,9 +545,9 @@ impl Canvas<'_> {
                     p.profile.correction_ms,
                     p.correction_step.milliseconds()
                 ),
-                p09::COMMAND_START => format!("Старт: {}", key_label(p.profile.commands.start)),
-                p09::COMMAND_PAUSE => format!("Пауза: {}", key_label(p.profile.commands.pause)),
-                p09::COMMAND_STOP => format!("Стоп: {}", key_label(p.profile.commands.stop)),
+                p09::COMMAND_START => format!("Старт: {}", command_label(p.profile.commands.start)),
+                p09::COMMAND_PAUSE => format!("Пауза: {}", command_label(p.profile.commands.pause)),
+                p09::COMMAND_STOP => format!("Стоп: {}", command_label(p.profile.commands.stop)),
                 p09::RESET_TIMING => "Сбросить задержки".into(),
                 p09::SAVE_PROFILE if p.profile_changed() => "Сохранить *".into(),
                 p09::SAVE_PROFILE => "Сохранить профиль".into(),
@@ -789,10 +789,10 @@ impl Canvas<'_> {
         );
         self.p09_label(Slot::Chord, &chord, 600, MUTED, 2);
         let hints = format!(
-            "{} · старт / ручная посадка     {} · пауза     {} · стоп",
-            key_label(p.profile.commands.start),
-            key_label(p.profile.commands.pause),
-            key_label(p.profile.commands.stop)
+            "Панель мышью · клавиши: старт {} · пауза {} · стоп {}",
+            command_label(p.profile.commands.start),
+            command_label(p.profile.commands.pause),
+            command_label(p.profile.commands.stop)
         );
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
         if let Some((state, chord)) = s.and_then(|s| s.chord_keys.map(|keys| (s, keys))) {

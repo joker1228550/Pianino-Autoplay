@@ -59,6 +59,7 @@ unsafe extern "system" {
 unsafe extern "system" {
     fn OpenProcess(access: u32, inherit: i32, process: u32) -> Handle;
     fn GetCurrentProcessId() -> u32;
+    fn GetProcessId(process: Handle) -> u32;
     fn WaitForSingleObject(handle: Handle, timeout: u32) -> u32;
     fn CloseHandle(handle: Handle) -> i32;
 }
@@ -163,7 +164,53 @@ pub struct WindowInput {
     thread: u32,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct TargetToken {
+    pub hwnd: u64,
+    pub pid: u32,
+    pub thread: u32,
+}
+
 impl WindowInput {
+    pub fn window_id(&self) -> isize {
+        self.window.as_ptr() as isize
+    }
+
+    pub(super) fn token(&self) -> TargetToken {
+        TargetToken {
+            hwnd: self.window.as_ptr() as u64,
+            pid: self.pid,
+            thread: self.thread,
+        }
+    }
+
+    pub(super) fn process_handle(&self) -> usize {
+        self.process.0.as_ptr() as usize
+    }
+
+    /// The process handle was duplicated by the launcher into this helper,
+    /// never reopened by PID. It identifies the selected process instance.
+    pub(super) fn from_retained(token: TargetToken, process: usize) -> Result<Self, String> {
+        // SAFETY: identity query only; never reopen a supplied PID or read
+        // the target's memory. Reject wrong-type capabilities before use.
+        if unsafe { GetProcessId(process as Handle) } != token.pid {
+            return Err("Удержанный процесс не соответствует выбранной цели.".into());
+        }
+        let process = Rc::new(Process(
+            NonNull::new(process as Handle).ok_or("Нет удержанного процесса цели.")?,
+        ));
+        let result = Self {
+            window: NonNull::new(token.hwnd as Handle).ok_or("Нет выбранного окна.")?,
+            process,
+            pid: token.pid,
+            thread: token.thread,
+        };
+        if !result.target_exists() {
+            return Err("Выбранный процесс или окно изменились.".into());
+        }
+        Ok(result)
+    }
+
     /// Retain the selected process on the worker before lengthy audio
     /// preparation. Foreground is required later, not during arming.
     pub fn selected(selection: &Selection) -> Result<Self, String> {
@@ -179,8 +226,9 @@ impl WindowInput {
     }
 
     fn retain(window: NonNull<c_void>, thread: u32, pid: u32) -> Result<Self, String> {
-        // SAFETY: SYNCHRONIZE only; no game memory or privileged access.
-        let process = unsafe { OpenProcess(0x0010_0000, 0, pid) };
+        // SAFETY: wait + limited identity query only; no game memory,
+        // process modification, debug privilege or elevated access.
+        let process = unsafe { OpenProcess(0x0010_1000, 0, pid) };
         let process = Rc::new(Process(
             NonNull::new(process).ok_or("Не удалось проверить процесс игры.")?,
         ));
@@ -209,6 +257,20 @@ impl WindowInput {
             WaitForSingleObject(self.process.0.as_ptr(), 0) == 258
                 && identity(self.window.as_ptr()) == Some((self.thread, self.pid))
         }
+    }
+
+    pub(super) fn send_owned(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+        let input = packet(key, edge)?;
+        if edge == Edge::Down && !self.target_current() {
+            return Err("Ввод отменён: изменилось активное игровое окно.".into());
+        }
+        // SAFETY: only the independent P09 input owner calls this method.
+        // Windows acceptance is not proof of delivery to the game.
+        let accepted = unsafe { SendInput(1, &input, std::mem::size_of::<Input>() as i32) };
+        if accepted != 1 {
+            return Err("Windows не приняла клавиатурное событие.".into());
+        }
+        Ok(())
     }
 }
 
@@ -260,19 +322,8 @@ impl InputBackend for WindowInput {
         Ok(unsafe { GetAsyncKeyState(vk as i32) } < 0)
     }
 
-    fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
-        let input = packet(key, edge)?;
-        if edge == Edge::Down && !self.target_current() {
-            return Err("Ввод отменён: изменилось активное игровое окно.".into());
-        }
-        // SAFETY: one correctly sized INPUT. Success means Windows accepted
-        // an event, not that the game processed it. No retry or fallback on
-        // denied input, including UIPI or a protected game.
-        let accepted = unsafe { SendInput(1, &input, std::mem::size_of::<Input>() as i32) };
-        if accepted != 1 {
-            return Err("Windows не приняла клавиатурное событие.".into());
-        }
-        Ok(())
+    fn send(&mut self, _key: PhysicalKey, _edge: Edge) -> Result<(), String> {
+        Err("Ввод P09 требует независимого владельца клавиш.".into())
     }
 }
 

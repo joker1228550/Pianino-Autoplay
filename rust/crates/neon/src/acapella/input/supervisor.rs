@@ -1,0 +1,537 @@
+//! Independent, same-executable P09 input owner. Private bounded pipes
+//! carry acknowledged commands; only the helper may emit SendInput. The
+//! helper owns the recovery lease until its accepted keys are released.
+use super::{
+    Edge, InputBackend, PhysicalKey, slot,
+    windows::{Selection, WindowInput},
+};
+use crate::acapella::launch::Config;
+use pianino_assist::majestic::Layout;
+use std::{
+    io::{Read, Write},
+    os::windows::{io::AsRawHandle, process::CommandExt},
+    path::Path,
+    process::{Command, Stdio},
+    sync::{
+        Arc, Condvar, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, SyncSender},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+mod hello;
+mod os;
+mod protocol;
+mod worker;
+use hello::Hello;
+use protocol::{ACK, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, UP};
+
+pub(super) const FLAG: &str = "--p09-input-owner-v1";
+const START_TIMEOUT: Duration = Duration::from_secs(5);
+const ACK_TIMEOUT: Duration = Duration::from_millis(250);
+pub(super) const CLEAN_EXIT: i32 = 0;
+pub(super) const INTERRUPTED_CLEAN_EXIT: i32 = 72;
+pub(super) const UNCERTAIN_EXIT: i32 = 73;
+const FAILED: &str = "Связь с независимым владельцем P09 прервана. Новые нажатия запрещены.";
+
+#[derive(Clone)]
+pub struct CancelHandle {
+    event: Arc<os::Handle>,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl CancelHandle {
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Release);
+        self.event.signal();
+    }
+}
+
+#[derive(Default)]
+struct State {
+    ready: bool,
+    pending: Option<Frame>,
+    reply: Option<Frame>,
+    keys_clean: bool,
+    failed: bool,
+    exit: Option<i32>,
+}
+
+struct Shared {
+    state: Mutex<State>,
+    changed: Condvar,
+    cancel: CancelHandle,
+    session: u64,
+}
+
+impl Shared {
+    fn fail(&self) {
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).failed = true;
+        self.cancel.cancel();
+        self.changed.notify_all();
+    }
+
+    fn response(&self, reply: Frame) -> bool {
+        if reply.session != self.session {
+            return false;
+        }
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        match reply.kind {
+            READY if reply == Frame::signal(self.session, READY) && !state.ready => {
+                state.ready = true;
+            }
+            KEYS_CLEAN
+                if state.ready
+                    && !state.keys_clean
+                    && reply == Frame::signal(self.session, KEYS_CLEAN) =>
+            {
+                state.keys_clean = true;
+                self.cancel.cancelled.store(true, Ordering::Release);
+            }
+            ACK | FINAL
+                if state.ready
+                    && state.pending.is_some_and(|request| {
+                        reply.sequence == request.sequence
+                            && reply.key == request.key
+                            && reply.kind == if request.kind == FINISH { FINAL } else { ACK }
+                            && if reply.kind == FINAL {
+                                reply.value == 0
+                            } else {
+                                reply.value <= 256
+                            }
+                    }) =>
+            {
+                state.reply = Some(reply)
+            }
+            _ => return false,
+        }
+        self.changed.notify_all();
+        true
+    }
+
+    fn keys_clean(&self) -> bool {
+        let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.keys_clean
+            || matches!(state.exit, Some(CLEAN_EXIT | INTERRUPTED_CLEAN_EXIT)) && state.ready
+    }
+
+    fn cleanup_unavailable(&self) -> bool {
+        let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        !state.keys_clean
+            && state
+                .exit
+                .is_some_and(|code| !matches!(code, CLEAN_EXIT | INTERRUPTED_CLEAN_EXIT))
+    }
+}
+
+struct Client {
+    shared: Arc<Shared>,
+    outgoing: SyncSender<Frame>,
+    sequence: Mutex<u64>,
+}
+
+impl Client {
+    fn request(&self, kind: u8, key: u16, value: u64) -> Result<(), String> {
+        if kind == UP && self.shared.keys_clean() {
+            return Ok(());
+        }
+        if kind == DOWN && self.shared.cancel.cancelled.load(Ordering::Acquire) {
+            return Err(FAILED.into());
+        }
+        let mut sequence = self.sequence.lock().unwrap_or_else(|e| e.into_inner());
+        *sequence = sequence.checked_add(1).ok_or(FAILED)?;
+        let request = Frame {
+            kind,
+            status: 0,
+            key,
+            session: self.shared.session,
+            sequence: *sequence,
+            value,
+        };
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        if state.failed || state.exit.is_some() {
+            return Err(FAILED.into());
+        }
+        state.reply = None;
+        state.pending = Some(request);
+        if self.outgoing.try_send(request).is_err() {
+            drop(state);
+            self.shared.fail();
+            return Err(FAILED.into());
+        }
+        let until = Instant::now() + ACK_TIMEOUT;
+        loop {
+            if let Some(reply) = state.reply
+                && reply.sequence == request.sequence
+            {
+                if reply.key != request.key
+                    || reply.kind != if kind == FINISH { FINAL } else { ACK }
+                    || reply.status != 0
+                {
+                    drop(state);
+                    self.shared.fail();
+                    return Err("Владелец P09 отклонил клавиатурную команду.".into());
+                }
+                state.pending = None;
+                return Ok(());
+            }
+            if kind == UP && state.keys_clean {
+                return Ok(());
+            }
+            if state.failed || state.exit.is_some() || Instant::now() >= until {
+                drop(state);
+                self.shared.fail();
+                return Err(FAILED.into());
+            }
+            let wait = until.saturating_duration_since(Instant::now());
+            state = self
+                .shared
+                .changed
+                .wait_timeout(state, wait)
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct BrokerInput {
+    target: WindowInput,
+    client: Arc<Client>,
+}
+
+impl BrokerInput {
+    pub fn cleanup_unavailable(&self) -> bool {
+        self.client.shared.cleanup_unavailable()
+    }
+
+    pub fn target_exists(&self) -> bool {
+        self.target.target_exists()
+    }
+
+    pub fn helper_available(&self) -> bool {
+        let state = self
+            .client
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        state.ready
+            && !state.failed
+            && state.exit.is_none()
+            && !self.client.shared.cancel.cancelled.load(Ordering::Acquire)
+    }
+
+    pub fn window_id(&self) -> isize {
+        self.target.window_id()
+    }
+}
+
+impl InputBackend for BrokerInput {
+    fn target_current(&self) -> bool {
+        self.helper_available() && self.target.target_current()
+    }
+
+    fn already_down(&self, key: PhysicalKey) -> Result<bool, String> {
+        if !self.target_current() {
+            return Err(FAILED.into());
+        }
+        self.target.already_down(key)
+    }
+
+    fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+        self.client
+            .request(if edge == Edge::Down { DOWN } else { UP }, key.0, 0)
+    }
+}
+
+pub struct Supervisor {
+    backend: BrokerInput,
+}
+
+impl Supervisor {
+    #[allow(clippy::too_many_arguments)]
+    pub fn start(
+        root: &Path,
+        selection: &Selection,
+        config: Config,
+        layout: &Layout,
+        session: u64,
+        authorized: bool,
+    ) -> Result<Self, String> {
+        if !authorized || session == 0 || !root.is_absolute() {
+            return Err("Нужен явный допуск сеанса P09.".into());
+        }
+        let target = WindowInput::selected(selection)?;
+        let cancel = CancelHandle {
+            event: os::Handle::event(true)?,
+            cancelled: Arc::new(AtomicBool::new(false)),
+        };
+        let mut child = Command::new(std::env::current_exe().map_err(|_| FAILED)?)
+            .arg(FLAG)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW; no focus change.
+            .spawn()
+            .map_err(|_| "Не удалось запустить независимого владельца P09.")?;
+        let handshake = (|| {
+            let process = child.as_raw_handle() as usize;
+            let mut music = [0u64; 4];
+            for key in layout.iter().flatten() {
+                let index = slot(PhysicalKey(u16::from(key.code))).ok_or(FAILED)?;
+                music[index / 64] |= 1 << (index % 64);
+                if key.shift {
+                    music[0] |= (1 << 0x2a) | (1 << 0x36);
+                }
+            }
+            Hello {
+                session,
+                parent: os::duplicate_parent(process)?,
+                target: os::duplicate_process(target.process_handle(), process)?,
+                cancel: os::duplicate_event(cancel.event.raw(), process)?,
+                token: target.token(),
+                parent_pid: std::process::id(),
+                voice: config.voice.physical().0,
+                interaction: config.interaction.0,
+                music,
+                root: root.to_path_buf(),
+            }
+            .encode()
+            .ok_or_else(|| "Недопустимый профиль владельца P09.".to_owned())
+        })();
+        let handshake = match handshake {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                // No Hello and no keyboard request was sent; this child
+                // cannot own keys or a profile. Close its startup pipes.
+                drop(child.stdin.take());
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        };
+        let shared = Arc::new(Shared {
+            state: Mutex::new(State::default()),
+            changed: Condvar::new(),
+            cancel,
+            session,
+        });
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let mut stdin = child.stdin.take().ok_or(FAILED)?;
+        let mut stdout = child.stdout.take().ok_or(FAILED)?;
+        let writer = Arc::clone(&shared);
+        thread::Builder::new()
+            .name("p09-owner-write".into())
+            .spawn(move || {
+                if stdin.write_all(&handshake).is_err() {
+                    writer.fail();
+                    return;
+                }
+                while let Ok(frame) = requests.recv() {
+                    if stdin.write_all(&frame.encode()).is_err() {
+                        writer.fail();
+                        return;
+                    }
+                }
+            })
+            .map_err(|_| FAILED)?;
+        let reader = Arc::clone(&shared);
+        thread::Builder::new()
+            .name("p09-owner-read".into())
+            .spawn(move || {
+                loop {
+                    let mut bytes = [0; FRAME];
+                    if stdout.read_exact(&mut bytes).is_err() {
+                        reader.fail();
+                        return;
+                    }
+                    if !Frame::decode(bytes).is_some_and(|frame| reader.response(frame)) {
+                        reader.fail();
+                        return;
+                    }
+                }
+            })
+            .map_err(|_| FAILED)?;
+        let watcher = Arc::clone(&shared);
+        thread::Builder::new()
+            .name("p09-owner-exit".into())
+            .spawn(move || {
+                let code = child.wait().ok().and_then(|status| status.code());
+                let mut state = watcher.state.lock().unwrap_or_else(|e| e.into_inner());
+                state.exit = Some(code.unwrap_or(UNCERTAIN_EXIT));
+                watcher.cancel.cancelled.store(true, Ordering::Release);
+                watcher.changed.notify_all();
+            })
+            .map_err(|_| FAILED)?;
+        let client = Arc::new(Client {
+            shared,
+            outgoing,
+            sequence: Mutex::new(0),
+        });
+        let supervisor = Self {
+            backend: BrokerInput { target, client },
+        };
+        let shared = &supervisor.backend.client.shared;
+        let until = Instant::now() + START_TIMEOUT;
+        let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        while !state.ready {
+            if state.failed || state.exit.is_some() || Instant::now() >= until {
+                drop(state);
+                supervisor.cancel();
+                return Err("Независимый владелец P09 не подтвердил подготовку.".into());
+            }
+            state = shared
+                .changed
+                .wait_timeout(state, until.saturating_duration_since(Instant::now()))
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
+        }
+        if state.failed || state.exit.is_some() || shared.cancel.cancelled.load(Ordering::Acquire) {
+            drop(state);
+            supervisor.cancel();
+            return Err("Независимый владелец P09 прервал подготовку.".into());
+        }
+        drop(state);
+        Ok(supervisor)
+    }
+
+    pub fn backend(&self) -> BrokerInput {
+        self.backend.clone()
+    }
+
+    pub fn cancellation(&self) -> CancelHandle {
+        self.backend.client.shared.cancel.clone()
+    }
+
+    pub fn cancel(&self) {
+        self.backend.client.shared.cancel.cancel();
+    }
+
+    pub fn keys_clean(&self) -> bool {
+        self.backend.client.shared.keys_clean()
+    }
+
+    /// An exact child exit is observed without an accepted-key cleanup
+    /// proof. No retry can reach that owner; this never means keys clean.
+    pub fn cleanup_unavailable(&self) -> bool {
+        self.backend.client.shared.cleanup_unavailable()
+    }
+
+    pub fn finish(&mut self, audio_clean: bool) -> Result<(), String> {
+        if !audio_clean || !self.keys_clean() {
+            return Err("Очистка P09 ещё не подтверждена.".into());
+        }
+        self.backend.client.request(FINISH, 0, 1)?;
+        let shared = &self.backend.client.shared;
+        let until = Instant::now() + START_TIMEOUT;
+        let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if let Some(code) = state.exit {
+                return if code == CLEAN_EXIT {
+                    Ok(())
+                } else {
+                    Err("Клавиши очищены, но маркер сеанса P09 не подтверждён.".into())
+                };
+            }
+            if Instant::now() >= until {
+                return Err("Владелец P09 не подтвердил завершение.".into());
+            }
+            state = shared
+                .changed
+                .wait_timeout(state, until.saturating_duration_since(Instant::now()))
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
+        }
+    }
+}
+
+impl Drop for Supervisor {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
+/// Must run before GUI startup, profile selection, single-copy handshakes
+/// or error dialogs. A malformed helper request can never fall into UI.
+pub fn dispatch_helper() -> Option<i32> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if !args.iter().any(|arg| arg == FLAG) {
+        return None;
+    }
+    if args.len() != 1 {
+        return Some(2);
+    }
+    Some(worker::run_stdio())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shared() -> Arc<Shared> {
+        Arc::new(Shared {
+            state: Mutex::new(State::default()),
+            changed: Condvar::new(),
+            cancel: CancelHandle {
+                event: os::Handle::event(true).unwrap(),
+                cancelled: Arc::new(AtomicBool::new(false)),
+            },
+            session: 5,
+        })
+    }
+
+    #[test]
+    fn uncertain_ack_cancels_and_only_confirmed_empty_owner_reconciles_up() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        let (outgoing, requests) = mpsc::sync_channel(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = thread::spawn(move || {
+            let request = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(request.kind, DOWN);
+            // The helper accepted it but its ACK never reached the parent.
+            // No second input command is needed for independent cleanup.
+        });
+        assert!(client.request(DOWN, 0x1e, 0).is_err());
+        reader.join().unwrap();
+        assert_eq!(shared.cancel.event.wait(0), 0);
+        assert!(!shared.keys_clean());
+        assert!(client.request(UP, 0x1e, 0).is_err());
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        assert!(client.request(UP, 0x1e, 0).is_ok());
+        assert!(client.request(DOWN, 0x1e, 0).is_err());
+    }
+
+    #[test]
+    fn exact_child_terminal_requires_ready_and_unknown_exit_is_never_clean() {
+        let shared = shared();
+        assert!(!shared.response(Frame::signal(5, KEYS_CLEAN)));
+        shared.state.lock().unwrap().exit = Some(INTERRUPTED_CLEAN_EXIT);
+        assert!(!shared.keys_clean());
+        assert!(!shared.cleanup_unavailable());
+        assert!(shared.response(Frame::signal(5, READY)));
+        assert!(shared.keys_clean());
+        shared.state.lock().unwrap().exit = Some(UNCERTAIN_EXIT);
+        assert!(!shared.keys_clean());
+        assert!(shared.cleanup_unavailable());
+        shared.state.lock().unwrap().exit = Some(1);
+        assert!(!shared.keys_clean());
+        let stray = Frame {
+            kind: ACK,
+            status: 0,
+            key: 0x1e,
+            session: 5,
+            sequence: 1,
+            value: 0,
+        };
+        assert!(!shared.response(stray));
+        assert!(!shared.response(Frame::signal(6, READY)));
+    }
+}

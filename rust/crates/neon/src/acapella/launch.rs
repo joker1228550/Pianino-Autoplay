@@ -29,9 +29,9 @@ impl Default for Config {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TransportKeys {
-    pub start: PhysicalKey,
-    pub pause: PhysicalKey,
-    pub stop: PhysicalKey,
+    pub start: Option<PhysicalKey>,
+    pub pause: Option<PhysicalKey>,
+    pub stop: Option<PhysicalKey>,
 }
 
 /// Shared by validation and the configuration picker. No text keys,
@@ -46,21 +46,32 @@ impl TransportKeys {
     /// Alt+F4, so use F6. Ordinary Neon defaults are not changed.
     pub fn for_voice(voice: VoiceKey) -> Self {
         Self {
-            start: PhysicalKey(0x3c),
-            pause: PhysicalKey(0x3d),
-            stop: PhysicalKey(if voice.is_left_alt() { 0x40 } else { 0x3e }),
+            start: Some(PhysicalKey(0x3c)),
+            pause: Some(PhysicalKey(0x3d)),
+            stop: Some(PhysicalKey(if voice.is_left_alt() { 0x40 } else { 0x3e })),
         }
     }
 
+    pub fn keys(self) -> [Option<PhysicalKey>; 3] {
+        [self.start, self.pause, self.stop]
+    }
+
+    pub fn active(self) -> impl Iterator<Item = PhysicalKey> {
+        self.keys().into_iter().flatten()
+    }
+
     pub fn validate(self, config: Config, occupied: &[PhysicalKey]) -> Result<(), &'static str> {
-        let keys = [self.start, self.pause, self.stop];
+        let keys = self.keys();
         for (i, &key) in keys.iter().enumerate() {
+            let Some(key) = key else {
+                continue;
+            };
             if !TRANSPORT_CHOICES.contains(&key.0)
                 || key == config.voice.physical()
                 || key == config.interaction
                 || !config.voice.allows_action_key(key)
                 || occupied.contains(&key)
-                || keys[..i].contains(&key)
+                || keys[..i].contains(&Some(key))
             {
                 return Err("Команда P09 конфликтует с удерживаемым голосом или другой клавишей.");
             }
@@ -296,18 +307,55 @@ mod tests {
         let commands = TransportKeys::for_voice(config.voice);
         assert_eq!(config.voice.physical(), PhysicalKey(0x38));
         assert_eq!(config.interaction, PhysicalKey(0x12));
-        assert_eq!(commands.stop, PhysicalKey(0x40));
+        assert_eq!(commands.stop, Some(PhysicalKey(0x40)));
         assert!(commands.validate(config, &[]).is_ok());
         let bad = TransportKeys {
-            stop: PhysicalKey(0x3e),
+            stop: Some(PhysicalKey(0x3e)),
             ..commands
         };
         assert!(bad.validate(config, &[]).is_err());
-        assert!(commands.validate(config, &[commands.stop]).is_err());
+        assert!(commands.validate(config, &[PhysicalKey(0x40)]).is_err());
         let other = self::config(true);
         assert_eq!(
             TransportKeys::for_voice(other.voice).stop,
-            PhysicalKey(0x3e)
+            Some(PhysicalKey(0x3e))
+        );
+    }
+
+    #[test]
+    fn removing_commands_does_not_reserve_a_key_or_weaken_assigned_validation() {
+        let config = Config::default();
+        let none = TransportKeys {
+            start: None,
+            pause: None,
+            stop: None,
+        };
+        assert_eq!(none.active().count(), 0);
+        assert!(none.validate(config, &[PhysicalKey(0)]).is_ok());
+        for code in [0, 0x38, 0x12, 0x3e, 0x58] {
+            assert!(
+                TransportKeys {
+                    start: Some(PhysicalKey(code)),
+                    ..none
+                }
+                .validate(config, &[])
+                .is_err()
+            );
+        }
+        let one = TransportKeys {
+            pause: Some(PhysicalKey(0x3d)),
+            ..none
+        };
+        assert_eq!(one.active().collect::<Vec<_>>(), [PhysicalKey(0x3d)]);
+        assert!(one.validate(config, &[]).is_ok());
+        assert!(one.validate(config, &[PhysicalKey(0x3d)]).is_err());
+        assert!(
+            TransportKeys {
+                start: one.pause,
+                ..one
+            }
+            .validate(config, &[])
+            .is_err()
         );
     }
 

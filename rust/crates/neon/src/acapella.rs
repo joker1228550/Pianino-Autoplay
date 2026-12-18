@@ -3,6 +3,7 @@
 //! integrate them before the game mode can be enabled.
 pub mod audio;
 pub mod binding;
+pub mod commands;
 pub mod input;
 pub mod launch;
 #[cfg(windows)]

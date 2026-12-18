@@ -6,6 +6,8 @@ use super::voice_key::{PhysicalKey, VoiceKey, interaction_allowed};
 use pianino_assist::majestic::Layout;
 
 #[cfg(windows)]
+pub mod supervisor;
+#[cfg(windows)]
 pub mod windows;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -562,7 +564,7 @@ mod tests {
             E,
             true,
             &layout(),
-            &[commands.start, commands.pause, commands.stop],
+            &commands.active().collect::<Vec<_>>(),
         )
         .unwrap();
         ledger.hold_voice(1).unwrap();

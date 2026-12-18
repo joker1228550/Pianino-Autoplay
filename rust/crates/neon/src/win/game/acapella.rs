@@ -1,6 +1,7 @@
 //! P09 configuration, isolated audition and explicitly armed performance.
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
+mod controls;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
@@ -247,6 +248,7 @@ pub struct Panel {
     review: Arc<pianino_assist::majestic::Review>,
     mapping: keys::Mapping,
     live_job: Option<live::Job>,
+    live_controls: Option<controls::Strip>,
     uncertain_cleanup: bool,
     pub recovery_state: RecoveryState,
     pub catalog: Catalog,
@@ -303,6 +305,7 @@ impl Panel {
             review,
             mapping,
             live_job: None,
+            live_controls: None,
             uncertain_cleanup: false,
             recovery_state,
             catalog: Catalog::default(),
@@ -336,7 +339,7 @@ impl Panel {
             134 => self.profile.correction_ms as isize,
             135 => self.profile.config.seating_ms as isize,
             136 => self.profile.max_late_ms as isize,
-            137 => self.profile.commands.start.0 as isize,
+            137 => self.profile.commands.start.map_or(0, |key| key.0 as isize),
             138 => self.track_changed() as isize,
             139 => self.profile_changed() as isize,
             140 => self.busy() as isize,
@@ -595,9 +598,9 @@ impl Panel {
             return Err("Исполнение с вокалом требует исходного темпа 100%.".into());
         }
         let prompt = format!(
-            "Выбранное окно: {}\n\nПроверьте голосовую клавишу и виртуальный микрофон в игре. Подтвердите, что правила вашего сервера разрешают выбранный способ исполнения.\n\nПосле подготовки перейдите в это окно и нажмите {}. Голос будет удержан до посадки и конца исполнения. Разрешить только этот сеанс?",
+            "Выбранное окно: {}\n\nПроверьте голосовую клавишу и виртуальный микрофон в игре. Подтвердите, что правила вашего сервера разрешают выбранный способ исполнения.\n\nПосле подготовки перейдите в это окно. Нажмите «Старт» на компактной панели в правом верхнем углу или используйте назначенную клавишу: {}. Для панели нужен доступный курсор и оконный либо безрамочный режим. Голос будет удержан до посадки и конца исполнения. Разрешить только этот сеанс?",
             target.label(),
-            pianino_neon::acapella::profile::key_label(self.profile.commands.start),
+            pianino_neon::acapella::profile::command_label(self.profile.commands.start),
         );
         // SAFETY: explicit user confirmation; default is No. No focus
         // switching or input takes place inside the dialog.
@@ -612,6 +615,7 @@ impl Panel {
         if !approved {
             return Ok(());
         }
+        let mut live_controls = controls::Strip::new(&target)?;
         let job = live::Job::start(live::Request {
             diagnostic_root: self.diagnostic_root.clone(),
             expected: self.song,
@@ -622,8 +626,10 @@ impl Panel {
             target,
             authorized: approved,
         })?;
+        live_controls.attach(job.ui_handle());
         self.live_status = Some(job.snapshot());
         self.scan_display = None;
+        self.live_controls = Some(live_controls);
         self.live_job = Some(job);
         self.notice("Подготавливаем MIDI, вокал и выбранные устройства…", false);
         Ok(())
@@ -697,12 +703,20 @@ impl Panel {
     pub(super) fn poll(&mut self) -> bool {
         if let Some(job) = &self.live_job {
             let snapshot = job.snapshot();
+            if let Some(controls) = &mut self.live_controls
+                && let Err(error) = controls.sync(&snapshot)
+            {
+                job.fail(error);
+                self.status = error.into();
+                self.error = true;
+            }
             let scan = job.preparation_progress(&snapshot);
             let stopping = job.stopping();
             let changed = self.live_status.as_ref() != Some(&snapshot) || self.scan_display != scan;
             self.scan_display = scan;
             self.live_status = Some(snapshot.clone());
             if job.finished() {
+                self.live_controls = None;
                 self.scan_display = None;
                 let job = self.live_job.take().expect("finished performance");
                 let snapshot = job.snapshot();
@@ -742,10 +756,10 @@ impl Panel {
                 let message = match snapshot.phase {
                     live::Phase::Preparing => "Подготовка MIDI, вокала и устройств.",
                     live::Phase::AwaitingStart => {
-                        "Готово. Перейдите в выбранное окно и нажмите клавишу старта."
+                        "Готово. Перейдите в выбранное окно: «Старт» на панели или назначенная клавиша."
                     }
                     live::Phase::Running(pianino_neon::acapella::launch::Stage::ManualReady) => {
-                        "Голос удерживается. Сядьте за пианино и нажмите клавишу старта повторно."
+                        "Голос удерживается. Сядьте за пианино: «Сел за пианино» на панели или клавиша старта."
                     }
                     live::Phase::Running(pianino_neon::acapella::launch::Stage::CleanupFailed) => {
                         "Очистка не подтверждена · повторяем Stop."
@@ -1235,7 +1249,7 @@ impl Panel {
                     _ => TransportAction::Stop,
                 };
                 self.profile.cycle_command(action, &[])?;
-                self.notice("Назначение изменено в черновике. Сохраните профиль.", false);
+                self.notice("Назначение изменено. Вариант «Нет» отключает клавишу; панель мышью остаётся. Сохраните профиль.", false);
             }
             RESET_TIMING => {
                 let defaults = Profile::default();

@@ -48,7 +48,10 @@ impl Controls {
             return Ok(None);
         }
         let mut now = [false; 3];
-        for (slot, key) in now.iter_mut().zip([keys.start, keys.pause, keys.stop]) {
+        for (slot, key) in now.iter_mut().zip(keys.keys()) {
+            let Some(key) = key else {
+                continue;
+            };
             if !target.target_current() {
                 self.forget();
                 return Ok(None);
@@ -202,6 +205,55 @@ mod tests {
         assert_eq!(controls.observe([true; 3]), Some(Command::Stop));
         controls.forget();
         assert_eq!(controls.observe([true; 3]), None);
+    }
+
+    #[test]
+    fn disabled_commands_are_never_read_and_remaining_commands_keep_edge_priority() {
+        struct Keyboard {
+            down: Cell<bool>,
+            reads: std::cell::RefCell<Vec<PhysicalKey>>,
+        }
+        impl InputBackend for Keyboard {
+            fn target_current(&self) -> bool {
+                true
+            }
+            fn already_down(&self, key: PhysicalKey) -> Result<bool, String> {
+                self.reads.borrow_mut().push(key);
+                Ok(self.down.get())
+            }
+            fn send(&mut self, _: PhysicalKey, _: Edge) -> Result<(), String> {
+                panic!("observation must not send input")
+            }
+        }
+
+        let defaults = TransportKeys::for_voice(Config::default().voice);
+        for disabled in 0..8 {
+            let keys = TransportKeys {
+                start: defaults.start.filter(|_| disabled & 1 == 0),
+                pause: defaults.pause.filter(|_| disabled & 2 == 0),
+                stop: defaults.stop.filter(|_| disabled & 4 == 0),
+            };
+            let keyboard = Keyboard {
+                down: Cell::new(false),
+                reads: Default::default(),
+            };
+            let mut controls = Controls::default();
+            assert_eq!(controls.sample(&keyboard, keys).unwrap(), None);
+            assert_eq!(*keyboard.reads.borrow(), keys.active().collect::<Vec<_>>());
+            keyboard.down.set(true);
+            let expected = if keys.stop.is_some() {
+                Some(Command::Stop)
+            } else if keys.pause.is_some() {
+                Some(Command::Pause)
+            } else if keys.start.is_some() {
+                Some(Command::Start)
+            } else {
+                None
+            };
+            assert_eq!(controls.sample(&keyboard, keys).unwrap(), expected);
+            assert_eq!(controls.sample(&keyboard, keys).unwrap(), None);
+            assert_eq!(keyboard.reads.borrow().len(), keys.active().count() * 3);
+        }
     }
 
     #[test]

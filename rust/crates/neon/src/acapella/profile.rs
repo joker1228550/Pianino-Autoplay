@@ -14,6 +14,7 @@ use std::{
 };
 
 const MAGIC: &[u8; 8] = b"PNACAP01";
+const OPTIONAL_MAGIC: &[u8; 8] = b"PNACAP02";
 const LIMIT: usize = 32 * 1024;
 const BAD: &str = "Повреждён или несовместим профиль акапеллы.";
 const IO: &str = "Не удалось прочитать или сохранить профиль акапеллы.";
@@ -90,6 +91,10 @@ pub fn key_label(key: PhysicalKey) -> String {
     }
 }
 
+pub fn command_label(key: Option<PhysicalKey>) -> String {
+    key.map_or_else(|| "Нет".into(), key_label)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TimingAdjustment {
     Correction(i64),
@@ -137,7 +142,7 @@ impl Profile {
     pub fn set_command(
         &mut self,
         action: TransportAction,
-        key: PhysicalKey,
+        key: Option<PhysicalKey>,
         occupied: &[PhysicalKey],
     ) -> Result<(), &'static str> {
         let mut draft = self.clone();
@@ -151,8 +156,8 @@ impl Profile {
         Ok(())
     }
 
-    /// Cycle only through the same narrow whitelist used by preflight.
-    /// Skip conflicts; if no alternative exists, preserve the profile.
+    /// Cycle through the same narrow whitelist and an explicit disabled
+    /// binding. Removing a shortcut does not remove the UI action.
     pub fn cycle_command(
         &mut self,
         action: TransportAction,
@@ -163,12 +168,19 @@ impl Profile {
             TransportAction::Pause => self.commands.pause,
             TransportAction::Stop => self.commands.stop,
         };
-        let start = TRANSPORT_CHOICES
-            .iter()
-            .position(|&code| code == current.0)
-            .ok_or("Текущая команда не поддерживается.")?;
-        for i in 1..TRANSPORT_CHOICES.len() {
-            let key = PhysicalKey(TRANSPORT_CHOICES[(start + i) % TRANSPORT_CHOICES.len()]);
+        let count = TRANSPORT_CHOICES.len() + 1;
+        let start = match current {
+            None => TRANSPORT_CHOICES.len(),
+            Some(key) => TRANSPORT_CHOICES
+                .iter()
+                .position(|&code| code == key.0)
+                .ok_or("Текущая команда не поддерживается.")?,
+        };
+        for i in 1..count {
+            let key = TRANSPORT_CHOICES
+                .get((start + i) % count)
+                .copied()
+                .map(PhysicalKey);
             if self.set_command(action, key, occupied).is_ok() {
                 return Ok(());
             }
@@ -273,15 +285,20 @@ impl Profile {
 
     fn encode(&self) -> Result<Vec<u8>, &'static str> {
         self.validate(&[])?;
-        let mut bytes = MAGIC.to_vec();
-        for key in [
-            self.config.voice.physical(),
-            self.config.interaction,
-            self.commands.start,
-            self.commands.pause,
-            self.commands.stop,
-        ] {
+        // Keep fully assigned profiles byte-compatible with v1. Disabled
+        // commands use an explicit version: old readers must not mistake
+        // a removed shortcut for a physical scan code or a fresh default.
+        let mut bytes = if self.commands.keys().iter().any(Option::is_none) {
+            OPTIONAL_MAGIC
+        } else {
+            MAGIC
+        }
+        .to_vec();
+        for key in [self.config.voice.physical(), self.config.interaction] {
             bytes.extend(key.0.to_le_bytes());
+        }
+        for key in self.commands.keys() {
+            bytes.extend(key.map_or(0, |key| key.0).to_le_bytes());
         }
         bytes.push(u8::from(self.config.automatic_interaction));
         bytes.extend(self.config.seating_ms.to_le_bytes());
@@ -317,6 +334,14 @@ impl Profile {
         fn key(raw: &mut &[u8]) -> Option<PhysicalKey> {
             Some(PhysicalKey(u16::from_le_bytes(take(raw)?)))
         }
+        fn command(raw: &mut &[u8], optional: bool) -> Option<Option<PhysicalKey>> {
+            let key = key(raw)?;
+            if key.0 == 0 {
+                optional.then_some(None)
+            } else {
+                Some(Some(key))
+            }
+        }
         fn id(raw: &mut &[u8]) -> Option<Option<String>> {
             let count = u32::from_le_bytes(take(raw)?) as usize;
             if count == 0 {
@@ -333,13 +358,17 @@ impl Profile {
         if sha256(body) != *checksum {
             return None;
         }
-        let mut raw = body.strip_prefix(MAGIC)?;
+        let (mut raw, optional) = if let Some(raw) = body.strip_prefix(MAGIC) {
+            (raw, false)
+        } else {
+            (body.strip_prefix(OPTIONAL_MAGIC)?, true)
+        };
         let voice = key(&mut raw)?;
         let interaction = key(&mut raw)?;
         let commands = TransportKeys {
-            start: key(&mut raw)?,
-            pause: key(&mut raw)?,
-            stop: key(&mut raw)?,
+            start: command(&mut raw, optional)?,
+            pause: command(&mut raw, optional)?,
+            stop: command(&mut raw, optional)?,
         };
         let automatic_interaction = match take::<1>(&mut raw)?[0] {
             0 => false,
@@ -455,12 +484,74 @@ mod tests {
     fn fresh_profile_has_alt_and_f6_without_choosing_any_device() {
         let profile = Profile::default();
         assert_eq!(profile.config.voice.physical(), PhysicalKey(0x38));
-        assert_eq!(profile.commands.stop, PhysicalKey(0x40));
+        assert_eq!(profile.commands.stop, Some(PhysicalKey(0x40)));
         assert_eq!(profile.correction_ms, 0);
         assert!(profile.validate(&[]).is_ok());
         assert!(profile.route().is_err());
         assert_eq!(key_label(profile.config.voice.physical()), "Левый Alt");
-        assert_eq!(key_label(profile.commands.stop), "F6");
+        assert_eq!(command_label(profile.commands.stop), "F6");
+        assert_eq!(command_label(None), "Нет");
+    }
+
+    #[test]
+    fn legacy_profile_bytes_remain_compatible_and_do_not_accept_disabled_sentinel() {
+        // Existing PNACAP01 default, including its persisted checksum.
+        const LEGACY: &[u8] = &[
+            0x50, 0x4e, 0x41, 0x43, 0x41, 0x50, 0x30, 0x31, 0x38, 0x00, 0x12, 0x00, 0x3c, 0x00,
+            0x3d, 0x00, 0x40, 0x00, 0x01, 0xfa, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x1c, 0xeb, 0xd4, 0x03, 0x6f, 0x96, 0x36, 0xbd, 0xfb, 0x3f,
+            0x88, 0x1d, 0xd7, 0x8a, 0xd4, 0x02, 0x20, 0xe3, 0x97, 0x22, 0xa3, 0x25, 0x90, 0x66,
+            0x68, 0xc6, 0x38, 0x29, 0xee, 0xa1, 0xc4, 0x7f,
+        ];
+        assert_eq!(Profile::decode(LEGACY), Some(Profile::default()));
+        assert_eq!(Profile::default().encode().unwrap(), LEGACY);
+        for command_offset in [12, 14, 16] {
+            let mut body = LEGACY[..LEGACY.len() - 32].to_vec();
+            body[command_offset..command_offset + 2].fill(0);
+            body.extend(sha256(&body));
+            assert_eq!(Profile::decode(&body), None);
+        }
+    }
+
+    #[test]
+    fn every_disabled_combination_persists_without_changing_unrelated_settings() {
+        let fixture = TestDir::new("optional-profile");
+        let store = Store::new(&fixture.0);
+        let mut previous = None;
+        let initial = Profile::default();
+        for disabled in 0u8..8 {
+            let mut profile = initial.clone();
+            for (bit, action) in [
+                TransportAction::Start,
+                TransportAction::Pause,
+                TransportAction::Stop,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if disabled & (1 << bit) != 0 {
+                    profile.set_command(action, None, &[]).unwrap();
+                }
+            }
+            assert_eq!(profile.config, initial.config);
+            assert_eq!(profile.mode, initial.mode);
+            assert_eq!(
+                profile.commands.active().count(),
+                3 - disabled.count_ones() as usize
+            );
+            let encoded = profile.encode().unwrap();
+            assert!(encoded.starts_with(if disabled == 0 { MAGIC } else { OPTIONAL_MAGIC }));
+            assert_eq!(Profile::decode(&encoded), Some(profile.clone()));
+            store.save(&profile, previous.as_ref()).unwrap();
+            assert_eq!(store.load().unwrap(), Some(profile.clone()));
+            previous = Some(profile);
+        }
+        let mut profile = previous.unwrap();
+        profile.set_voice(PhysicalKey(0x42), &[]).unwrap();
+        profile.adjust_timing(TimingAdjustment::Correction(23));
+        assert_eq!(profile.commands.keys(), [None; 3]);
+        assert_eq!(Profile::decode(&profile.encode().unwrap()), Some(profile));
     }
 
     #[test]
@@ -476,7 +567,7 @@ mod tests {
             ..Profile::default()
         };
         profile.set_voice(PhysicalKey(0x42), &[]).unwrap();
-        profile.commands.stop = PhysicalKey(0x3e);
+        profile.commands.stop = Some(PhysicalKey(0x3e));
         store.save(&profile, None).unwrap();
         let loaded = store.load().unwrap().unwrap();
         assert_eq!(loaded, profile);
@@ -498,7 +589,7 @@ mod tests {
             assert_eq!(profile, initial);
         }
         profile.set_voice(PhysicalKey(0x42), &[]).unwrap();
-        profile.commands.stop = PhysicalKey(0x3e);
+        profile.commands.stop = Some(PhysicalKey(0x3e));
         let before = profile.clone();
         assert!(profile.set_voice(PhysicalKey(0x38), &[]).is_err());
         assert_eq!(profile, before);
@@ -546,13 +637,8 @@ mod tests {
             .copied()
             .map(PhysicalKey)
             .filter(|key| {
-                ![
-                    p.config.interaction,
-                    p.commands.start,
-                    p.commands.pause,
-                    p.commands.stop,
-                ]
-                .contains(key)
+                *key != p.config.interaction
+                    && !p.commands.active().any(|assigned| assigned == *key)
                     && p.config.voice.allows_action_key(*key)
             })
             .collect();
@@ -564,17 +650,17 @@ mod tests {
     fn command_picker_skips_conflicts_and_preserves_other_assignments() {
         let mut profile = Profile::default();
         let initial = profile.clone();
-        for key in [0x32, 0x02, 0x3d, 0x3e, 0x40, 0x38, 0x12, 0x58] {
+        for key in [0, 0x32, 0x02, 0x3d, 0x3e, 0x40, 0x38, 0x12, 0x58] {
             assert!(
                 profile
-                    .set_command(TransportAction::Start, PhysicalKey(key), &[])
+                    .set_command(TransportAction::Start, Some(PhysicalKey(key)), &[])
                     .is_err()
             );
             assert_eq!(profile, initial);
         }
         // F3 is Pause, Alt+F4 is forbidden, so the next Start is F5.
         profile.cycle_command(TransportAction::Start, &[]).unwrap();
-        assert_eq!(profile.commands.start, PhysicalKey(0x3f));
+        assert_eq!(profile.commands.start, Some(PhysicalKey(0x3f)));
         assert_eq!(profile.commands.pause, initial.commands.pause);
         assert_eq!(profile.commands.stop, initial.commands.stop);
         assert_eq!(profile.config, initial.config);
@@ -588,21 +674,29 @@ mod tests {
             .copied()
             .map(PhysicalKey)
             .filter(|key| {
-                ![
-                    profile.commands.start,
-                    profile.commands.pause,
-                    profile.commands.stop,
-                ]
-                .contains(key)
+                !profile.commands.active().any(|assigned| assigned == *key)
+                    && profile.config.voice.allows_action_key(*key)
             })
             .collect();
         let before = profile.clone();
+        profile
+            .cycle_command(TransportAction::Start, &occupied)
+            .unwrap();
+        assert_eq!(profile.commands.start, None);
+        assert_eq!(profile.commands.pause, before.commands.pause);
+        assert_eq!(profile.commands.stop, before.commands.stop);
+        assert_eq!(profile.config, before.config);
+        let disabled = profile.clone();
+        let mut all_occupied = occupied;
+        all_occupied.extend(before.commands.start);
         assert!(
             profile
-                .cycle_command(TransportAction::Start, &occupied)
+                .cycle_command(TransportAction::Start, &all_occupied)
                 .is_err()
         );
-        assert_eq!(profile, before);
+        assert_eq!(profile, disabled);
+        profile.cycle_command(TransportAction::Start, &[]).unwrap();
+        assert_eq!(profile.commands.start, Some(PhysicalKey(0x3b)));
     }
 
     #[test]

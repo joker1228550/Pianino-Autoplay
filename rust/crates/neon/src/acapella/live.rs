@@ -1,13 +1,15 @@
-//! B09.3c: one Windows owner for prepared audio, explicit target,
-//! transport commands and cleanup. COM and keyboard ownership stay on this
-//! worker. CI does not activate this path against a real game.
+//! Serialized Windows transport and audio owner. The independent input
+//! helper owns accepted keyboard edges and the recovery lease; this worker
+//! owns COM, prepared PCM and explicit commands. No CI game activation.
 
 use super::{
     audio::analysis::{ScanDisplay, ScanProgress},
     binding::{Binding, SongIdentity},
+    commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
     input::{
         InputBackend,
-        windows::{Selection, WindowInput},
+        supervisor::{BrokerInput, CancelHandle, Supervisor},
+        windows::Selection,
     },
     launch::Stage,
     live_input::{Command, Controls, Notes, voice_still_down},
@@ -15,7 +17,6 @@ use super::{
     performance::{Monotonic, StartTiming},
     profile::{Mode, Profile},
     receipt::{EndReason, Receipt},
-    recovery::Lease,
     scheduler::TimingStats,
     session_plan::arm_windows,
 };
@@ -39,6 +40,8 @@ const ARMED_HEALTH_INTERVAL: Duration = Duration::from_millis(50);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(30);
 const WAIT: Duration = Duration::from_secs(120);
 const RETRY: Duration = Duration::from_millis(250);
+const INPUT_OWNER_LOST: &str = "Независимый владелец P09 завершён без подтверждения освобождения клавиш. Новые сеансы заблокированы. Проверьте клавиши и звук перед перезапуском приложения.";
+const INPUT_OWNER_STOPPED: &str = "Независимый владелец клавиш P09 прервал сеанс. Останавливаем звук и проверяем освобождение клавиш.";
 
 fn armed_health_due(last: Option<Instant>, now: Instant) -> bool {
     last.is_none_or(|last| now.saturating_duration_since(last) >= ARMED_HEALTH_INTERVAL)
@@ -149,12 +152,25 @@ impl Snapshot {
 struct Control {
     gate: Arc<StartGate>,
     cancel: Arc<AtomicBool>,
+    commands: CommandGate,
+    input_cancel: Mutex<Option<CancelHandle>>,
+    failure: Mutex<Option<&'static str>>,
+    parent_clean: AtomicBool,
+    input_clean: AtomicBool,
     snapshot: Mutex<Snapshot>,
     scan: Arc<ScanProgress>,
 }
 
 impl Control {
-    fn publish(&self, snapshot: Snapshot) {
+    fn publish(&self, mut snapshot: Snapshot) {
+        // Parent-side cleanup cannot certify a Down whose helper ACK
+        // was lost. Never expose aggregate success before both owners.
+        snapshot.cleanup_confirmed &= self.input_clean.load(Ordering::Acquire);
+        self.commands.publish_phase(match snapshot.phase {
+            Phase::AwaitingStart => ControlPhase::AwaitingStart,
+            Phase::Running(stage) => ControlPhase::from_stage(stage),
+            _ => ControlPhase::Unavailable,
+        });
         *self.snapshot.lock().unwrap_or_else(|e| e.into_inner()) = snapshot;
     }
 
@@ -170,8 +186,29 @@ impl Control {
     }
 
     fn stop(&self) {
+        self.commands.stop();
         self.gate.cancel();
         self.cancel.store(true, Ordering::Release);
+        if let Some(cancel) = &*self.input_cancel.lock().unwrap_or_else(|e| e.into_inner()) {
+            cancel.cancel();
+        }
+    }
+
+    fn install_input_cancel(&self, cancel: CancelHandle) {
+        self.input_clean.store(false, Ordering::Release);
+        let mut slot = self.input_cancel.lock().unwrap_or_else(|e| e.into_inner());
+        if self.cancelled() {
+            cancel.cancel();
+        }
+        *slot = Some(cancel);
+    }
+
+    fn fail(&self, reason: &'static str) {
+        self.failure
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert(reason);
+        self.stop();
     }
 
     // Even preparation errors and cancellation before arm must publish
@@ -185,7 +222,7 @@ impl Control {
         snapshot.phase = Phase::Closed;
         snapshot.waiting = false;
         snapshot.chord_keys = None;
-        snapshot.audio = if snapshot.cleanup_confirmed {
+        snapshot.audio = if self.parent_clean.load(Ordering::Acquire) {
             State::Stopped
         } else {
             State::Failed
@@ -200,6 +237,44 @@ pub struct Job {
     thread: Option<JoinHandle<Result<(), String>>>,
 }
 
+/// A session-bound UI endpoint. It carries no device or input authority;
+/// every request is checked again by the live resource owner. The native
+/// nonactivating controls may retain this handle, never the whole Job.
+#[derive(Clone)]
+pub struct UiHandle {
+    control: Arc<Control>,
+    worker: thread::Thread,
+}
+
+impl UiHandle {
+    pub fn state(&self) -> CommandState {
+        self.control.commands.state()
+    }
+
+    pub fn request(&self, ticket: CommandTicket, command: UiCommand) -> Result<(), &'static str> {
+        if self.control.cancelled() {
+            return Err("Выступление уже останавливается.");
+        }
+        self.control.commands.request(ticket, command)?;
+        self.worker.unpark();
+        Ok(())
+    }
+
+    pub fn stop(&self) {
+        self.control.stop();
+        self.worker.unpark();
+    }
+
+    pub fn stopping(&self) -> bool {
+        self.control.cancelled()
+    }
+
+    pub fn fail(&self, reason: &'static str) {
+        self.control.fail(reason);
+        self.worker.unpark();
+    }
+}
+
 impl Job {
     pub fn start(request: Request) -> Result<Self, String> {
         if !request.authorized {
@@ -210,6 +285,11 @@ impl Job {
         let control = Arc::new(Control {
             gate,
             cancel: Arc::new(AtomicBool::new(false)),
+            commands: CommandGate::new()?,
+            input_cancel: Mutex::new(None),
+            failure: Mutex::new(None),
+            parent_clean: AtomicBool::new(true),
+            input_clean: AtomicBool::new(true),
             snapshot: Mutex::new(Snapshot::default()),
             scan: Arc::new(ScanProgress::default()),
         });
@@ -219,22 +299,75 @@ impl Job {
             .spawn(move || {
                 let reason = Cell::new(EndReason::PreparationFailure);
                 let root = request.diagnostic_root.clone();
-                // Acquire on the worker, before opening any endpoint.
-                let mut lease = match Lease::begin(&root) {
-                    Ok(lease) => lease,
+                // The child owns both accepted input and the interlock.
+                // Its Ready reply must precede opening any audio endpoint.
+                let mut supervisor = match Supervisor::start(
+                    &root,
+                    &request.target,
+                    request.profile.config,
+                    &request.mapping.preparation(),
+                    session,
+                    request.authorized,
+                ) {
+                    Ok(supervisor) => supervisor,
                     Err(error) => {
-                        let result = Err(error.into());
+                        let result = Err(error);
                         owner.complete_if_open(&result);
                         return result;
                     }
                 };
+                owner.install_input_cancel(supervisor.cancellation());
                 let mode = request.profile.mode;
                 let monitor = request.profile.monitor.is_some();
                 let offset_ms = request.binding.settings.offset_ms;
                 let correction_ms = request.profile.correction_ms;
-                let result = observe_unwind(&reason, || run(request, session, &owner, &reason));
+                let result = observe_unwind(&reason, || {
+                    run(request, session, &owner, &reason, supervisor.backend())
+                });
+                let mut result = match (
+                    result,
+                    *owner.failure.lock().unwrap_or_else(|e| e.into_inner()),
+                ) {
+                    (Ok(()), Some(error)) => {
+                        reason.set(EndReason::TransportFailure);
+                        Err(error.into())
+                    }
+                    (result, _) => result,
+                };
                 owner.complete_if_open(&result);
                 let mut snapshot = owner.read();
+                let audio_clean = owner.parent_clean.load(Ordering::Acquire);
+                supervisor.cancel();
+                // A lost Down ACK can leave the parent's ledger empty.
+                // Only the actual writer can certify the helper's ledger;
+                // retain the live Job while that independent cleanup runs.
+                let key_wait = Instant::now();
+                while !supervisor.keys_clean() {
+                    if supervisor.cleanup_unavailable() {
+                        reason.set(EndReason::TransportFailure);
+                        result = Err(INPUT_OWNER_LOST.into());
+                        break;
+                    }
+                    let delayed = key_wait.elapsed() >= Duration::from_secs(2);
+                    snapshot.phase = Phase::Running(if delayed {
+                        Stage::CleanupFailed
+                    } else {
+                        Stage::Stopping
+                    });
+                    snapshot.cleanup_confirmed = false;
+                    snapshot.error = if delayed {
+                        Some("Ожидаем подтверждения освобождения клавиш помощником P09.".into())
+                    } else {
+                        result.as_ref().err().cloned()
+                    };
+                    owner.publish(snapshot.clone());
+                    thread::sleep(if delayed { RETRY } else { POLL });
+                }
+                let input_clean = supervisor.keys_clean();
+                owner.input_clean.store(input_clean, Ordering::Release);
+                snapshot.phase = Phase::Closed;
+                snapshot.cleanup_confirmed = audio_clean && input_clean;
+                snapshot.error = result.as_ref().err().cloned();
                 // Do not mark an error or unconfirmed cleanup as a completed
                 // performance, even if a final frame was reached.
                 let end = if result.is_err() && reason.get() == EndReason::Completed {
@@ -256,13 +389,12 @@ impl Job {
                     timing: snapshot.timing,
                 };
                 snapshot.receipt_saved = Some(receipt.save(&root).is_ok());
-                let marker = lease.finish(snapshot.cleanup_confirmed);
+                let marker = supervisor.finish(snapshot.cleanup_confirmed);
                 if snapshot.cleanup_confirmed && marker.is_err() {
-                    snapshot.error =
-                        Some("Очистка подтверждена, но маркер P09 не обновлён.".into());
+                    snapshot.error = marker.as_ref().err().cloned();
                 }
                 owner.publish(snapshot);
-                result.and_then(|()| marker.map_err(str::to_owned))
+                result.and(marker)
             })
             .map_err(|_| "Не удалось создать рабочий поток выступления.")?;
         Ok(Self {
@@ -273,6 +405,13 @@ impl Job {
 
     pub fn snapshot(&self) -> Snapshot {
         self.control.read()
+    }
+
+    pub fn ui_handle(&self) -> UiHandle {
+        UiHandle {
+            control: Arc::clone(&self.control),
+            worker: self.thread.as_ref().expect("live worker").thread().clone(),
+        }
     }
 
     pub fn preparation_progress(&self, snapshot: &Snapshot) -> Option<ScanDisplay> {
@@ -290,6 +429,13 @@ impl Job {
         self.control.stop();
         if let Some(worker) = &self.thread {
             // A token also covers Stop arriving immediately before park.
+            worker.thread().unpark();
+        }
+    }
+
+    pub fn fail(&self, reason: &'static str) {
+        self.control.fail(reason);
+        if let Some(worker) = &self.thread {
             worker.thread().unpark();
         }
     }
@@ -331,6 +477,7 @@ fn close_armed(
     loop {
         match guarded(&mut stop) {
             Ok(()) => {
+                control.parent_clean.store(true, Ordering::Release);
                 snapshot.phase = Phase::Closed;
                 snapshot.audio = State::Stopped;
                 snapshot.cleanup_confirmed = true;
@@ -356,8 +503,8 @@ fn run(
     session: u64,
     control: &Control,
     reason: &Cell<EndReason>,
+    target: BrokerInput,
 ) -> Result<(), String> {
-    let target = WindowInput::selected(&request.target)?;
     if control.cancelled() {
         reason.set(EndReason::Cancelled);
         return Ok(());
@@ -386,6 +533,7 @@ fn run(
         cleanup_confirmed: false,
         ..Snapshot::default()
     };
+    control.parent_clean.store(false, Ordering::Release);
     control.publish(snapshot.clone());
     let commands = armed.commands();
     let voice = armed.config().voice.physical();
@@ -404,26 +552,39 @@ fn run(
                 reason.set(EndReason::TargetLost);
                 return Err("Выбранный игровой процесс завершён.".into());
             }
+            if !target.helper_available() {
+                reason.set(EndReason::TransportFailure);
+                return Err(INPUT_OWNER_STOPPED.into());
+            }
             if started_wait.elapsed() >= WAIT {
                 reason.set(EndReason::WaitTimeout);
-                return Err(format!(
-                    "Время ожидания {} истекло. Подготовьте выступление снова.",
-                    super::profile::key_label(commands.start)
-                ));
+                return Err("Время ожидания старта истекло. Подготовьте выступление снова.".into());
             }
             if armed_health_due(last_health, Instant::now()) {
                 armed.check_health()?;
                 last_health = Some(Instant::now());
             }
-            match controls.sample(&target, commands)? {
+            let keyboard = controls.sample(&target, commands)?;
+            let ui = control.commands.take(ControlPhase::AwaitingStart);
+            if keyboard == Some(Command::Stop) {
+                reason.set(EndReason::StopKey);
+                return Ok(false);
+            }
+            // A UI ticket does not grant foreground authority. Discard
+            // a request made before a focus change, including during arm.
+            if control.cancelled() {
+                reason.set(EndReason::Cancelled);
+                return Ok(false);
+            }
+            match keyboard {
                 Some(Command::Start) => {
                     // Never use the idle health cache to authorize Start.
                     armed.check_health()?;
                     return Ok(true);
                 }
-                Some(Command::Stop) => {
-                    reason.set(EndReason::StopKey);
-                    return Ok(false);
+                _ if ui == Some(UiCommand::Start) && target.target_current() => {
+                    armed.check_health()?;
+                    return Ok(true);
                 }
                 _ => {}
             }
@@ -493,6 +654,9 @@ fn run(
             snapshot.timing = performance.timing_stats();
             snapshot.start_timing = performance.start_timing();
             snapshot.cleanup_confirmed = performance.cleanup_confirmed();
+            if snapshot.cleanup_confirmed {
+                control.parent_clean.store(true, Ordering::Release);
+            }
             // The UI samples every 35 ms. Only throttle routine progress,
             // never state changes, error reporting or safety checks.
             if snapshot.publish_due(&published, published_at.elapsed()) {
@@ -511,6 +675,10 @@ fn run(
                 reason.set(EndReason::Cancelled);
                 return Ok(());
             }
+            if !target.helper_available() {
+                reason.set(EndReason::TransportFailure);
+                return Err(INPUT_OWNER_STOPPED.into());
+            }
             if !target.target_current() {
                 reason.set(EndReason::TargetLost);
                 return Err("Выбранное окно потеряло фокус. Выступление остановлено.".into());
@@ -519,7 +687,17 @@ fn run(
                 reason.set(EndReason::VoiceLost);
                 return Err("Удержание голоса прервано. Сядьте за пианино заново.".into());
             }
-            match controls.sample(&target, commands)? {
+            let keyboard = controls.sample(&target, commands)?;
+            let ui = control
+                .commands
+                .take(ControlPhase::from_stage(performance.stage()));
+            if control.cancelled() {
+                reason.set(EndReason::Cancelled);
+                return Ok(());
+            }
+            // Keyboard Stop wins over a queued mouse request. Explicit
+            // Pause and Resume are not replayable toggle commands.
+            match keyboard {
                 Some(Command::Stop) => {
                     reason.set(EndReason::StopKey);
                     return Ok(());
@@ -532,7 +710,16 @@ fn run(
                 {
                     performance.toggle_pause(session)?;
                 }
-                _ => {}
+                _ => match (ui, performance.stage()) {
+                    (Some(UiCommand::ConfirmReady), Stage::ManualReady) => {
+                        performance.manual_ready(session)?;
+                    }
+                    (Some(UiCommand::Pause), Stage::Playing)
+                    | (Some(UiCommand::Resume), Stage::Paused) => {
+                        performance.toggle_pause(session)?;
+                    }
+                    _ => {}
+                },
             }
             if let Some(notes) = &mut notes
                 && matches!(performance.stage(), Stage::Playing | Stage::Paused)
@@ -564,6 +751,15 @@ fn run(
             snapshot.error = Some(error);
             snapshot.cleanup_confirmed = false;
             snapshot.cleanup_failures = snapshot.cleanup_failures.saturating_add(1);
+            if target.cleanup_unavailable() {
+                // A terminated helper cannot retry its accepted ledger.
+                // Do not invent successful Up or trap the UI forever;
+                // terminate unconfirmed and let it block further sessions.
+                snapshot.phase = Phase::Closed;
+                snapshot.error = Some(INPUT_OWNER_LOST.into());
+                control.publish(snapshot);
+                return Err(INPUT_OWNER_LOST.into());
+            }
             control.publish(snapshot.clone());
             thread::sleep(RETRY);
         } else if !performance.cleanup_confirmed() {
@@ -574,6 +770,7 @@ fn run(
         }
     }
     snapshot.phase = Phase::Closed;
+    control.parent_clean.store(true, Ordering::Release);
     snapshot.frame = performance.frame();
     snapshot.voice_held = false;
     snapshot.waiting = false;
@@ -601,9 +798,35 @@ mod tests {
         Control {
             gate,
             cancel: Arc::new(AtomicBool::new(false)),
+            commands: CommandGate::new().unwrap(),
+            input_cancel: Mutex::new(None),
+            failure: Mutex::new(None),
+            parent_clean: AtomicBool::new(snapshot.cleanup_confirmed),
+            input_clean: AtomicBool::new(true),
             snapshot: Mutex::new(snapshot),
             scan: Arc::new(ScanProgress::default()),
         }
+    }
+
+    #[test]
+    fn parent_cleanup_is_not_reported_until_independent_input_is_confirmed() {
+        let control = control(Snapshot::default());
+        control.input_clean.store(false, Ordering::Release);
+        control.publish(Snapshot {
+            phase: Phase::Running(Stage::Completed),
+            audio: State::Stopped,
+            cleanup_confirmed: true,
+            ..Snapshot::default()
+        });
+        assert!(!control.read().cleanup_confirmed);
+        control.complete_if_open(&Ok(()));
+        let mut closed = control.read();
+        assert_eq!(closed.audio, State::Stopped);
+        assert!(!closed.cleanup_confirmed);
+        control.input_clean.store(true, Ordering::Release);
+        closed.cleanup_confirmed = true;
+        control.publish(closed);
+        assert!(control.read().cleanup_confirmed);
     }
 
     #[test]

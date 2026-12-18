@@ -92,11 +92,7 @@ impl Plan {
             return Err("Общая длительность выступления превышает 24 часа.");
         }
         let mut shortcuts = occupied.to_vec();
-        shortcuts.extend([
-            profile.commands.start,
-            profile.commands.pause,
-            profile.commands.stop,
-        ]);
+        shortcuts.extend(profile.commands.active());
         Ok(Self {
             config: profile.config,
             commands: profile.commands,
@@ -424,6 +420,34 @@ mod tests {
     }
 
     #[test]
+    fn disabled_commands_do_not_reserve_shortcuts_in_prepared_session() {
+        let mut fixture = Fixture::new();
+        fixture.profile.commands = TransportKeys {
+            start: None,
+            pause: Some(PhysicalKey(0x3d)),
+            stop: None,
+        };
+        let occupied = [PhysicalKey(0x3c), PhysicalKey(0x40)];
+        let plan = Plan::prepare(
+            fixture.binding.song(),
+            &fixture.binding,
+            &fixture.profile,
+            &fixture.review,
+            Mapping::Virtual,
+            44_100,
+            &occupied,
+        )
+        .unwrap();
+        assert_eq!(
+            plan.shortcuts,
+            [PhysicalKey(0x3c), PhysicalKey(0x40), PhysicalKey(0x3d)]
+        );
+        assert_eq!(plan.commands(), fixture.profile.commands);
+        fixture.profile.commands.pause = None;
+        assert!(fixture.plan().unwrap().shortcuts.is_empty());
+    }
+
+    #[test]
     fn all_modes_share_one_prepared_route_and_cannot_send_before_explicit_start() {
         let mut fixture = Fixture::new();
         for mode in [Mode::Automatic, Mode::Continuous, Mode::Chords] {
@@ -447,7 +471,7 @@ mod tests {
                 .unwrap();
             assert_eq!(opened, ["cable", "monitor"]);
             armed.check_health().unwrap();
-            assert_eq!(armed.commands().stop, PhysicalKey(0x40));
+            assert_eq!(armed.commands().stop, Some(PhysicalKey(0x40)));
             let backend = Backend::default();
             let mut performance = armed.bind(backend.clone(), Time).unwrap();
             assert!(backend.0.borrow().is_empty());

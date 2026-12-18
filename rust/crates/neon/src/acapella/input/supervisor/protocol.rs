@@ -1,0 +1,349 @@
+use super::super::{Edge, InputBackend, PhysicalKey, from_slot, shift, slot};
+use crate::acapella::voice_key::{VoiceKey, interaction_allowed};
+
+pub(super) const DOWN: u8 = 1;
+pub(super) const UP: u8 = 2;
+pub(super) const FINISH: u8 = 3;
+pub(super) const READY: u8 = 128;
+pub(super) const ACK: u8 = 129;
+pub(super) const KEYS_CLEAN: u8 = 130;
+pub(super) const FINAL: u8 = 131;
+pub(super) const FRAME: usize = 32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Frame {
+    pub kind: u8,
+    pub status: u8,
+    pub key: u16,
+    pub session: u64,
+    pub sequence: u64,
+    pub value: u64,
+}
+
+impl Frame {
+    pub fn encode(self) -> [u8; FRAME] {
+        let mut bytes = [0; FRAME];
+        bytes[..4].copy_from_slice(b"P9I1");
+        bytes[4] = self.kind;
+        bytes[5] = self.status;
+        bytes[6..8].copy_from_slice(&self.key.to_le_bytes());
+        bytes[8..16].copy_from_slice(&self.session.to_le_bytes());
+        bytes[16..24].copy_from_slice(&self.sequence.to_le_bytes());
+        bytes[24..].copy_from_slice(&self.value.to_le_bytes());
+        bytes
+    }
+
+    pub fn decode(bytes: [u8; FRAME]) -> Option<Self> {
+        if &bytes[..4] != b"P9I1" || bytes[5] > 1 {
+            return None;
+        }
+        Some(Self {
+            kind: bytes[4],
+            status: bytes[5],
+            key: u16::from_le_bytes(bytes[6..8].try_into().ok()?),
+            session: u64::from_le_bytes(bytes[8..16].try_into().ok()?),
+            sequence: u64::from_le_bytes(bytes[16..24].try_into().ok()?),
+            value: u64::from_le_bytes(bytes[24..].try_into().ok()?),
+        })
+    }
+
+    pub fn response(self, kind: u8, ok: bool, value: u64) -> Self {
+        Self {
+            kind,
+            status: u8::from(!ok),
+            value,
+            ..self
+        }
+    }
+
+    pub fn signal(session: u64, kind: u8) -> Self {
+        Self {
+            kind,
+            status: 0,
+            key: 0,
+            session,
+            sequence: 0,
+            value: 0,
+        }
+    }
+}
+
+/// The helper's accepted input ledger. It is not a transport or a mirror
+/// of acknowledgments observed by the parent. Only this owner sends input.
+pub(super) struct Accepted<B: InputBackend> {
+    backend: B,
+    allowed: [bool; 256],
+    held: [bool; 256],
+    voice: PhysicalKey,
+    stopped: bool,
+    session: u64,
+    sequence: u64,
+}
+
+impl<B: InputBackend> Accepted<B> {
+    pub fn new(
+        backend: B,
+        session: u64,
+        voice: PhysicalKey,
+        interaction: PhysicalKey,
+        music: [u64; 4],
+    ) -> Option<Self> {
+        if session == 0 || !interaction_allowed(interaction) {
+            return None;
+        }
+        let voice_key = VoiceKey::validate(voice, interaction, &[]).ok()?;
+        let mut allowed = [false; 256];
+        for (i, value) in allowed.iter_mut().enumerate() {
+            if music[i / 64] & (1u64 << (i % 64)) != 0 {
+                let code = from_slot(i).0;
+                if !matches!(code, 2..=13 | 16..=27 | 30..=54)
+                    || !voice_key.allows_action_key(PhysicalKey(code))
+                {
+                    return None;
+                }
+                *value = true;
+            }
+        }
+        let voice_index = slot(voice)?;
+        if allowed[voice_index] {
+            return None;
+        }
+        allowed[voice_index] = true;
+        allowed[slot(interaction)?] = true;
+        Some(Self {
+            backend,
+            allowed,
+            held: [false; 256],
+            voice,
+            stopped: false,
+            session,
+            sequence: 0,
+        })
+    }
+
+    pub fn count(&self) -> u64 {
+        self.held.iter().filter(|&&held| held).count() as u64
+    }
+
+    pub fn stopped(&self) -> bool {
+        self.stopped
+    }
+
+    pub fn target_current(&self) -> bool {
+        self.backend.target_current()
+    }
+
+    pub fn stop(&mut self) -> bool {
+        self.stopped = true;
+        // Notes/interactions, modifiers, then voice. A failed Up remains
+        // owned; attempt every other accepted key and retry later.
+        for phase in 0..3 {
+            for i in 0..self.held.len() {
+                let key = from_slot(i);
+                let order = if key == self.voice {
+                    2
+                } else if shift(key) {
+                    1
+                } else {
+                    0
+                };
+                if self.held[i] && order == phase && self.backend.send(key, Edge::Up).is_ok() {
+                    self.held[i] = false;
+                }
+            }
+        }
+        self.count() == 0
+    }
+
+    /// A missing/duplicate/out-of-order request is never replayed.
+    pub fn accept_sequence(&mut self, frame: Frame) -> bool {
+        if frame.session != self.session
+            || frame.status != 0
+            || self.sequence.checked_add(1) != Some(frame.sequence)
+            || !matches!(frame.kind, DOWN | UP | FINISH)
+        {
+            self.stopped = true;
+            return false;
+        }
+        self.sequence = frame.sequence;
+        true
+    }
+
+    pub fn edge(&mut self, frame: Frame) -> bool {
+        let key = PhysicalKey(frame.key);
+        let Some(index) = slot(key) else {
+            self.stopped = true;
+            return false;
+        };
+        if !self.allowed[index] || frame.value != 0 {
+            self.stopped = true;
+            return false;
+        }
+        match frame.kind {
+            DOWN => {
+                if self.stopped
+                    || self.held[index]
+                    || !self.backend.target_current()
+                    || self.backend.already_down(key) != Ok(false)
+                    || self.backend.send(key, Edge::Down).is_err()
+                {
+                    self.stopped = true;
+                    return false;
+                }
+                // No pipe operation, ACK or parent check before ownership
+                // is recorded. Parent death cannot lose this accepted Down.
+                self.held[index] = true;
+                if !self.backend.target_current() {
+                    self.stopped = true;
+                    return false;
+                }
+                true
+            }
+            UP if self.held[index] => {
+                if self.backend.send(key, Edge::Up).is_ok() {
+                    self.held[index] = false;
+                    true
+                } else {
+                    self.stopped = true;
+                    false
+                }
+            }
+            // Reconcile an outer ledger after an ACK was lost or an
+            // independent Stop already released the same accepted key.
+            UP if self.stopped => true,
+            _ => {
+                self.stopped = true;
+                false
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{cell::RefCell, rc::Rc};
+
+    #[derive(Default)]
+    struct State {
+        edges: Vec<(PhysicalKey, Edge)>,
+        fail: Option<PhysicalKey>,
+        lost_focus: bool,
+        lose_focus_after_down: bool,
+        physically_held: bool,
+    }
+    struct Backend(Rc<RefCell<State>>);
+    impl InputBackend for Backend {
+        fn target_current(&self) -> bool {
+            !self.0.borrow().lost_focus
+        }
+        fn already_down(&self, _: PhysicalKey) -> Result<bool, String> {
+            Ok(self.0.borrow().physically_held)
+        }
+        fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+            let mut state = self.0.borrow_mut();
+            if edge == Edge::Up && state.fail == Some(key) {
+                return Err("fixture release failure".into());
+            }
+            state.edges.push((key, edge));
+            if edge == Edge::Down && state.lose_focus_after_down {
+                state.lost_focus = true;
+            }
+            Ok(())
+        }
+    }
+    fn fixture() -> (Accepted<Backend>, Rc<RefCell<State>>) {
+        let state = Rc::new(RefCell::new(State::default()));
+        let owner = Accepted::new(
+            Backend(Rc::clone(&state)),
+            1,
+            PhysicalKey(0x38),
+            PhysicalKey(0x12),
+            [(1 << 0x1e) | (1 << 0x2a), 0, 0, 0],
+        )
+        .unwrap();
+        (owner, state)
+    }
+    fn down(key: u16, sequence: u64) -> Frame {
+        Frame {
+            kind: DOWN,
+            status: 0,
+            key,
+            session: 1,
+            sequence,
+            value: 0,
+        }
+    }
+
+    #[test]
+    fn unacknowledged_down_remains_owned_and_cleanup_orders_voice_last() {
+        let (mut owner, state) = fixture();
+        for (i, key) in [0x38, 0x2a, 0x1e].into_iter().enumerate() {
+            let request = down(key, i as u64 + 1);
+            assert!(owner.accept_sequence(request));
+            assert!(owner.edge(request));
+            // No ACK has been delivered to any parent.
+        }
+        assert_eq!(owner.count(), 3);
+        state.borrow_mut().fail = Some(PhysicalKey(0x1e));
+        assert!(!owner.stop());
+        assert_eq!(owner.count(), 1);
+        state.borrow_mut().fail = None;
+        assert!(owner.stop());
+        let edges = &state.borrow().edges;
+        assert_eq!(edges[3], (PhysicalKey(0x2a), Edge::Up));
+        assert_eq!(edges[4], (PhysicalKey(0x38), Edge::Up));
+        assert_eq!(edges[5], (PhysicalKey(0x1e), Edge::Up));
+        assert!(!owner.edge(down(0x1e, 4)));
+    }
+
+    #[test]
+    fn malformed_replayed_and_unowned_requests_never_send_extra_input() {
+        let (mut owner, state) = fixture();
+        let first = down(0x38, 1);
+        assert!(owner.accept_sequence(first));
+        assert!(owner.edge(first));
+        assert!(!owner.accept_sequence(first));
+        assert!(!owner.edge(down(0x1e, 2)));
+        assert!(owner.stop());
+        assert_eq!(state.borrow().edges.len(), 2);
+        assert!(owner.edge(Frame { kind: UP, ..first }));
+        assert_eq!(state.borrow().edges.len(), 2);
+        let bytes = first.encode();
+        assert_eq!(Frame::decode(bytes), Some(first));
+        let mut bad = bytes;
+        bad[0] = 0;
+        assert!(Frame::decode(bad).is_none());
+        bad = bytes;
+        bad[5] = 2;
+        assert!(Frame::decode(bad).is_none());
+    }
+
+    #[test]
+    fn post_send_focus_loss_keeps_accepted_down_but_preexisting_hold_is_never_owned() {
+        let (mut owner, state) = fixture();
+        state.borrow_mut().lose_focus_after_down = true;
+        let request = down(0x1e, 1);
+        assert!(owner.accept_sequence(request));
+        assert!(!owner.edge(request));
+        assert_eq!(owner.count(), 1);
+        assert!(owner.stop());
+        assert_eq!(
+            state.borrow().edges,
+            [
+                (PhysicalKey(0x1e), Edge::Down),
+                (PhysicalKey(0x1e), Edge::Up)
+            ]
+        );
+
+        let (mut owner, state) = fixture();
+        state.borrow_mut().physically_held = true;
+        assert!(owner.accept_sequence(request));
+        assert!(!owner.edge(request));
+        assert!(owner.stop());
+        assert!(
+            state.borrow().edges.is_empty(),
+            "never release a pre-existing user key"
+        );
+    }
+}
