@@ -128,6 +128,21 @@ fn virtual_piano_address(url: &str) -> Result<Address, Failure> {
     Ok(address)
 }
 
+/// A redirect may add a provider-owned query to a sheet's transport URL. Check
+/// the complete address first; only then omit the query from the portable page
+/// identity. The actual request continues to use the complete validated URL.
+pub(crate) fn virtual_piano_page_identity(url: &str) -> Result<String, Failure> {
+    let address = virtual_piano_address(url)?;
+    let path = address
+        .path
+        .split('?')
+        .next()
+        .expect("validated address path");
+    SourceId::VirtualPiano
+        .page_url(&format!("https://{}{path}", address.host))
+        .map_err(|_| Failure::InvalidRequest)
+}
+
 /// Virtual Piano may rename a sheet's slug. Keep this independent from the
 /// stricter Online Sequencer item identity: every hop still stays on the exact
 /// provider, uses HTTPS and passes the common public-DNS/TLS transport checks.

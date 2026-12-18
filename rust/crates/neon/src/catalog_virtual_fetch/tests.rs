@@ -304,6 +304,48 @@ fn redirects_keep_provider_allow_renamed_slug_and_share_one_deadline() {
 }
 
 #[test]
+fn redirected_page_query_is_retained_in_transport_but_not_portable_identity() {
+    const FINAL: &str =
+        "https://www.virtualpiano.net/music-sheet/fixture-vp-two/?check=1&next=%2Fmusic-sheet%2F";
+    let flag = AtomicBool::new(false);
+    let mut seen = Vec::new();
+    let (final_url, bytes) = transfer(ONE, &flag, until(), &mut |url, _| {
+        seen.push(url.to_owned());
+        Ok(if seen.len() == 1 {
+            response(302, Some(FINAL), &[])
+        } else {
+            response(200, None, TWO_HTML)
+        })
+    })
+    .unwrap();
+    assert_eq!(seen, [ONE, FINAL]);
+    assert_eq!(final_url, FINAL);
+    let material = parse(bytes.into(), ONE, &final_url, &flag).unwrap();
+    assert_eq!(material.requested_url, ONE);
+    assert_eq!(material.url, TWO);
+    assert_eq!(material.raw_notation, "[a s d] !@# | e");
+    assert_eq!(material.bytes.as_ref(), TWO_HTML);
+    assert!(parse(TWO_HTML.into(), &format!("{ONE}?check=1"), FINAL, &flag).is_err());
+    for invalid in [
+        "https://evil.example/music-sheet/fixture-vp-two/?check=1",
+        "https://user@virtualpiano.net/music-sheet/fixture-vp-two/?check=1",
+        "https://virtualpiano.net:444/music-sheet/fixture-vp-two/?check=1",
+        "http://virtualpiano.net/music-sheet/fixture-vp-two/?check=1",
+        "https://virtualpiano.net/music-sheet/fixture-vp-two/?check=\r\nInjected:header",
+        "https://virtualpiano.net/music-sheet/fixture-vp-two/?check=with space",
+        "https://virtualpiano.net/music-sheet/fixture-vp-two/?check=\"quoted\"",
+        "https://virtualpiano.net/music-sheet/fixture-vp-two/?check=%xy",
+        "https://virtualpiano.net/music-sheet/fixture-vp-two/?check=1#fragment",
+        "https://virtualpiano.net/search/?check=1",
+    ] {
+        assert!(
+            parse(TWO_HTML.into(), ONE, invalid, &flag).is_err(),
+            "{invalid}"
+        );
+    }
+}
+
+#[test]
 fn transfer_does_not_retry_denial_limit_or_error_and_checks_after_io() {
     for status in [401, 403, 404, 429, 500, 503] {
         let mut count = 0;

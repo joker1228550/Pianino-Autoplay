@@ -205,8 +205,12 @@ pub(crate) fn parse(
     if bytes.len() > MAX_BYTES {
         return Err(TOO_LARGE.into());
     }
-    let requested_url = canonical(requested_url)?;
-    let url = canonical(final_url)?;
+    if canonical(requested_url)? != requested_url {
+        return Err("Нужна каноническая ссылка на композицию Virtual Piano.".into());
+    }
+    let requested_url = requested_url.to_owned();
+    let url = net::virtual_piano_page_identity(final_url)
+        .map_err(|_| "Конечный адрес Virtual Piano не соответствует странице композиции.")?;
     let text = std::str::from_utf8(&bytes)
         .map_err(|_| "Virtual Piano вернул страницу с неподдерживаемой кодировкой UTF-8.")?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
