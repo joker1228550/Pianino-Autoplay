@@ -1,0 +1,599 @@
+{
+  "schema": "pianino.t16-browser.readback.v1",
+  "date": "2026-12-18",
+  "source": {
+    "commit": "5896134afe9acb3c9a58e322b67edb404b096966",
+    "tree": "cb52e34b9b47f524dbea60ea59f21736e3176394",
+    "implementation_commit": "7ff75761b9a40ffcb074424b68bfff2c1117360c",
+    "base_commit": "edf462195b9c7d6f1b2da6efb0c6cfe87fdfec8c",
+    "repository": "joker1228550/Pianino-Autoplay",
+    "branch": "implementation/neon-studio-20261207"
+  },
+  "scope": "Installed WebView2, isolated provider profiles, bounded explicit material transfer, fresh catalog navigation and cancellable local document preparation",
+  "authorization": {
+    "runtime_approved": true,
+    "date": "2026-12-18",
+    "installed_runtime_only": true,
+    "runtime_auto_install": false,
+    "separate_provider_profiles": true
+  },
+  "rust_ci": {
+    "run_id": 50346585693,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50346585693",
+    "attempt": 1,
+    "conclusion": "success",
+    "source_bound": true,
+    "jobs": [
+      {
+        "id": 155312671615,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155312672126,
+        "name": "rust (windows-2022)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155312672174,
+        "name": "rust (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155320450362,
+        "name": "numeric-review",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "profiles": [
+      {
+        "os": "windows",
+        "profile": "Debug",
+        "passed": 1668,
+        "failed": 0,
+        "ignored": 32,
+        "suites": 47,
+        "doc_test_suites": 6,
+        "job_id": 155312672126
+      },
+      {
+        "os": "windows",
+        "profile": "Release",
+        "passed": 1668,
+        "failed": 0,
+        "ignored": 32,
+        "suites": 47,
+        "doc_test_suites": 6,
+        "job_id": 155312672126
+      },
+      {
+        "os": "linux",
+        "profile": "Debug",
+        "passed": 1488,
+        "failed": 0,
+        "ignored": 28,
+        "suites": 47,
+        "doc_test_suites": 6,
+        "job_id": 155312672174
+      },
+      {
+        "os": "linux",
+        "profile": "Release",
+        "passed": 1488,
+        "failed": 0,
+        "ignored": 28,
+        "suites": 47,
+        "doc_test_suites": 6,
+        "job_id": 155312672174
+      }
+    ],
+    "logs": [
+      {
+        "platform": "windows",
+        "sha256": "38f9fc7e460623575c4a663e2bf0f80c674da36e570088268a99b5da174a14e9"
+      },
+      {
+        "platform": "linux",
+        "sha256": "82daa0c21fb7a2766a3b0392087dd7a708409528d3f5765673b85830b88da89b"
+      }
+    ],
+    "format_and_all_target_clippy": "pass",
+    "browser_receipt_rejected_mutations": 1241
+  },
+  "native_windows": {
+    "run_id": 50346585440,
+    "job_id": 155312672524,
+    "attempt": 1,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50346585440",
+    "conclusion": "success",
+    "job_log_sha256": "fc142488745e138229d12a9991858830c1bd09511cc7a88ff986f18be83a58ce",
+    "state": "complete_readback_pass",
+    "browser": {
+      "native_ui_verified": true,
+      "native_snapshots": 25,
+      "main_snapshots": 8,
+      "rendered_windows": 6,
+      "receipt_files": 5,
+      "clean_exits": 3,
+      "installed_runtime_version": "131.0.2903.86",
+      "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "loopback_navigation_verified": true,
+      "explicit_transfer_verified": true,
+      "cookie_profile_isolation_verified": true,
+      "challenge_http_redirect_refusal_verified": true,
+      "pending_stop_close_verified": true,
+      "loader_failure_isolated_verified": true,
+      "live_provider_verified": false,
+      "runtime_auto_installed": false,
+      "physical_input_verified": false,
+      "physical_sound_verified": false
+    },
+    "browser_receipt_sha256": "851ce84a64e80788ccfec26968f477b974c51910f7d8830b714853c5b07bcfe9",
+    "browser_duration_ms": 12407,
+    "browser_http": {
+      "requests": 29,
+      "forbidden_requests": 0,
+      "first_os_cookie_empty": true,
+      "first_vp_cookie_empty": true,
+      "reopened_os_cookie_restored": true
+    },
+    "local_loading": {
+      "bounded_real_read": true,
+      "held_after_decode": true,
+      "responsive_roundtrips_ms": [
+        0.1101,
+        0.092,
+        0.058,
+        0.0569,
+        0.0555,
+        0.0557
+      ],
+      "cancelled_without_install": true,
+      "current_notes_after_cancel": 21,
+      "opened_after_cancel": true,
+      "roundtrip_min_ms": 0.0555,
+      "roundtrip_median_ms": 0.05745,
+      "roundtrip_max_ms": 0.1101,
+      "scope": "Six UI message roundtrips while a small real decode is deliberately held; not file throughput or live-device latency"
+    },
+    "gates": {
+      "catalog": {
+        "native_ui_verified": true,
+        "native_checks": 107,
+        "rendered_windows": 8,
+        "fixture_search_verified": true,
+        "query_history_restart_verified": true,
+        "legacy_queue_copy_verified": true,
+        "fresh_cache_navigation_verified": true,
+        "cache_fixture_restored_verified": true,
+        "queue_cancel_retry_clear_verified": true,
+        "queue_stale_corrupt_refusal_verified": true,
+        "live_network_verified": false,
+        "download_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_material": {
+        "native_ui_verified": true,
+        "native_checks": 119,
+        "rendered_windows": 7,
+        "exact_identity_observations": 10,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "dirty_open_refusal_verified": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_download": {
+        "native_ui_verified": true,
+        "native_checks": 184,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_virtual": {
+        "native_ui_verified": true,
+        "native_checks": 101,
+        "rendered_windows": 6,
+        "exact_identity_observations": 9,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "challenge_refusal_verified": true,
+        "exact_html_recovery_verified": true,
+        "estimated_notation_timing": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "browser_session_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_virtual_download": {
+        "native_ui_verified": true,
+        "native_checks": 218,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "provider_isolation_verified": true,
+        "os_store_unchanged_verified": true,
+        "receipt_retry_without_html_verified": true,
+        "timing_is_estimated": true,
+        "browser_session_verified": false,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "data": {
+        "native_ui_verified": true,
+        "native_checks": 107,
+        "rendered_windows": 7,
+        "cache_plan_confirm_verified": true,
+        "stale_plan_refusal_verified": true,
+        "protected_files_preserved": true,
+        "synthetic_cache_files_removed": 3,
+        "partial_apply_verified": true,
+        "locked_candidate_preserved": true,
+        "fresh_retry_verified": true,
+        "synthetic_removal_events": 6,
+        "synthetic_logical_bytes_removed": 746,
+        "companion_sha256": "d1a4699f27301e5fb141a624a9d8aeea33e718c947819251d8be05fa7537f379",
+        "physical_input_verified": false,
+        "physical_disk_reclaim_verified": false
+      },
+      "notifications": {
+        "native_ui_verified": true,
+        "native_checks": 72,
+        "rendered_windows": 6,
+        "profile_save_restart_verified": true,
+        "legacy_values_preserved": true,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "p09": {
+        "native_ui_verified": true,
+        "native_checks": 156,
+        "typed_report_export_verified": true,
+        "focused_shortcuts_verified": true,
+        "physical_audio_verified": false,
+        "physical_game_verified": false,
+        "t43_accepted": false
+      }
+    },
+    "main_client_frames": 295,
+    "hud_frames": 13,
+    "full_clean_exits": 153,
+    "elapsed_ms": 405890,
+    "all_png_format_and_crc_verified": 361,
+    "png_receipt_hashes_verified": 360,
+    "direct_files_without_receipt_digest": [
+      {
+        "file": "window/playing-direct.png",
+        "sha256": "51b15c56848049ed14773108a44d43725c0b07e5dc90701f4f1d8f7f460eea70"
+      }
+    ],
+    "window_receipt_sha256": "424caa64622813920e64f99e6bec43c679393fc5e080250d82b1f505c1319938",
+    "validators_from_exact_commit": true,
+    "frozen_source_files": 88
+  },
+  "catalog_performance": {
+    "report": "CATALOG-PERFORMANCE-LOCAL.json",
+    "sha256": "5b4732b2a6d36167d4231e1e326b478462596ab658515fd16cdddaa3e1f81a75",
+    "source_hashes_still_match": true,
+    "baseline_median_ns": 474671,
+    "optimized_median_ns": 329824,
+    "parser_reduction_percent": 30.515,
+    "fixture_bytes": 33125,
+    "fixture_cards": 64,
+    "live_network_latency_verified": false,
+    "file_throughput_speedup_measured": false
+  },
+  "first_native_failure": {
+    "source_commit": "7ff75761b9a40ffcb074424b68bfff2c1117360c",
+    "run_id": 50342381993,
+    "job_id": 155298076712,
+    "artifact_id": 17248007101,
+    "artifact_bytes": 25724709,
+    "artifact_sha256": "0d0f03e0d0f0f63fc8ea0461ba159d02f384e8a5114dbf575de0f6d01542d84d",
+    "main_passed": true,
+    "local_loading": {
+      "bounded_real_read": true,
+      "held_after_decode": true,
+      "responsive_roundtrips_ms": [
+        0.186,
+        0.1771,
+        0.1019,
+        0.1008,
+        0.099,
+        0.0998
+      ],
+      "cancelled_without_install": true,
+      "current_notes_after_cancel": 21,
+      "opened_after_cancel": true
+    },
+    "catalog": {
+      "native_ui_verified": true,
+      "native_checks": 107,
+      "rendered_windows": 8,
+      "fixture_search_verified": true,
+      "query_history_restart_verified": true,
+      "legacy_queue_copy_verified": true,
+      "fresh_cache_navigation_verified": true,
+      "cache_fixture_restored_verified": true,
+      "queue_cancel_retry_clear_verified": true,
+      "queue_stale_corrupt_refusal_verified": true,
+      "live_network_verified": false,
+      "download_execution_verified": false,
+      "physical_input_verified": false,
+      "physical_sound_verified": false
+    },
+    "browser_passed": false,
+    "browser_runtime": "131.0.2903.86",
+    "browser_duration_ms": 14016,
+    "browser_failure": {
+      "error": "OS profile was not persisted privately",
+      "stage": "capture_loader_tampered"
+    },
+    "http_requests": 29,
+    "failed_cookie_request": {
+      "bytes": 620,
+      "capture_nonce_sha256": "",
+      "cookie": "",
+      "held": false,
+      "location": "",
+      "ordinal": 28,
+      "path": "/318701",
+      "sha256": "1a186965e24354e4525a043d944abbc1ffda39acbf82d6d21db791f12d230b6e",
+      "status": 200
+    },
+    "native_snapshots": 25,
+    "main_snapshots": 8,
+    "frames": 6,
+    "clean_exits": 3,
+    "portable_built": false,
+    "release_accepted": false,
+    "resolution_commit": "5896134afe9acb3c9a58e322b67edb404b096966",
+    "resolution": "Use SDK-compatible ordinary Win32 disk/UNC spelling while preserving guarded canonical folder identity; native cookie persistence gate remains unchanged",
+    "primary_reference": "https://github.com/chromium/chromium/blob/131.0.6778.69/sql/database.cc#L1888-L1908",
+    "strict_cookie_regression_added": true,
+    "same_native_gate_passed_after_fix": true,
+    "lifecycle_or_sleep_changed": false
+  },
+  "artifact": {
+    "id": 17249772604,
+    "name": "windows-piano-proof-50346585440-1",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50346585440/artifacts/17249772604",
+    "bytes": 52851893,
+    "sha256": "c345e4d96ac21147a9cd04592f330faf45215c76bc6287600edf2722229e2e12",
+    "files": 491
+  },
+  "portable": {
+    "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 27109678,
+    "sha256": "f74287a2ecc1d28bbf90596e071b335b61cb0c94aba9934bfd0c602a92afb99b",
+    "members": 8,
+    "verified_manifest_members": 7,
+    "complete_offline_package_gate": true,
+    "exact_member_repack_match": true,
+    "exe_sha256": "a635e58bf51d2386984c8d56f682931e424b929315388eec4546d4e227549b29",
+    "worker_sha256": "d1a4699f27301e5fb141a624a9d8aeea33e718c947819251d8be05fa7537f379",
+    "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+    "build_sha256": "1a762a713007c89d28f6c600de5a6db26525859beca4fe0a447e804b0ee422dc",
+    "unsigned": true,
+    "runtime_bundled": false
+  },
+  "visual_review": {
+    "source_commit": "5896134afe9acb3c9a58e322b67edb404b096966",
+    "source_tree": "cb52e34b9b47f524dbea60ea59f21736e3176394",
+    "workflow_run": 50346585440,
+    "date": "2026-12-18",
+    "reviewer": "root",
+    "method": "Direct view_image inspection of unmodified native PNGs from the downloaded final artifact; file SHA-256 matched the exact-source receipts",
+    "browser_frame_count": 6,
+    "frame_count": 8,
+    "result": "pass",
+    "frames": [
+      {
+        "group": "browser",
+        "file": "window/browser-online-sequencer.png",
+        "sha256": "016ffb42c0917886fe3e10511b00d0aeb824d930fdf386c13d80f1cf90b6709c",
+        "width": 1080,
+        "height": 720,
+        "dpi": 96,
+        "stage": "os_ready",
+        "capture_method": "PrintWindow/owned-client",
+        "reviewed": true,
+        "result": "pass"
+      },
+      {
+        "group": "browser",
+        "file": "window/browser-transferred.png",
+        "sha256": "4875f25208a57448f40254b4915dcc29e65a95579b3d43cfb684a0872682a2b0",
+        "width": 1080,
+        "height": 720,
+        "dpi": 96,
+        "stage": "os_transfer",
+        "capture_method": "PrintWindow/owned-client",
+        "reviewed": true,
+        "result": "pass"
+      },
+      {
+        "group": "browser",
+        "file": "window/browser-challenge.png",
+        "sha256": "8574fcbd0738051b269b66a31502107d638505a0300544e2254e1b700e65248a",
+        "width": 1080,
+        "height": 720,
+        "dpi": 96,
+        "stage": "os_challenge",
+        "capture_method": "PrintWindow/owned-client",
+        "reviewed": true,
+        "result": "pass"
+      },
+      {
+        "group": "browser",
+        "file": "window/browser-virtual-piano.png",
+        "sha256": "b926b989889d63aaccb40bfe773be8c9869833cc819c57f03dcb7310e64bdbb6",
+        "width": 1080,
+        "height": 720,
+        "dpi": 96,
+        "stage": "vp_ready",
+        "capture_method": "PrintWindow/owned-client",
+        "reviewed": true,
+        "result": "pass"
+      },
+      {
+        "group": "browser",
+        "file": "window/browser-loader-missing.png",
+        "sha256": "ba729f35de41b850e195dc3d21063701eed13980f34d5a7204c8137b08f42602",
+        "width": 1080,
+        "height": 720,
+        "dpi": 96,
+        "stage": "loader_missing",
+        "capture_method": "PrintWindow/owned-client",
+        "reviewed": true,
+        "result": "pass"
+      },
+      {
+        "group": "browser",
+        "file": "window/browser-loader-tampered.png",
+        "sha256": "b44738e93c71110914c4963a2fe07d3243b311cb1423a1d5dba0b8ada6a1cede",
+        "width": 1080,
+        "height": 720,
+        "dpi": 96,
+        "stage": "loader_tampered",
+        "capture_method": "PrintWindow/owned-client",
+        "reviewed": true,
+        "result": "pass"
+      },
+      {
+        "group": "catalog",
+        "file": "window/catalog-search.png",
+        "sha256": "02431a4c3c3218c93d0916e5054266921ed8d4e75621b3c321cb89c418924470",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "stage": "Ready",
+        "capture_method": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "reviewed": true,
+        "result": "pass"
+      },
+      {
+        "group": "catalog",
+        "file": "window/catalog-history-wide.png",
+        "sha256": "7525813ed45344d1d7e489ea6ecff823c4adcf25fb02b2c1357a8d2a9f3a367f",
+        "width": 1040,
+        "height": 640,
+        "dpi": 96,
+        "stage": "Ready",
+        "capture_method": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "reviewed": true,
+        "result": "pass"
+      }
+    ],
+    "observations": [
+      "Browser toolbar, address, transfer state and footer are readable and do not overlap at the captured 1080x720 / 96 DPI size.",
+      "The challenge message correctly asks to complete verification on the displayed page and press Read.",
+      "The Virtual Piano fixture is rendered by real WebView2; fixture content is visibly identified and is not live-provider evidence.",
+      "Missing and tampered loader states show a readable cause, preserve the main application and expose the explicit external-browser fallback.",
+      "The compact catalog search and wide history retain readable rows, source labels and action buttons without overlap at their captured dimensions."
+    ],
+    "physical_dpi_acceptance": false,
+    "full_visual_acceptance": false,
+    "all_artifact_images_personally_reviewed": false
+  },
+  "manual_test_readiness": {
+    "estimate_percent": 80,
+    "estimate_range_percent": [
+      75,
+      85
+    ],
+    "method": "Subjective engineering estimate of implementation scope, not measured acceptance progress or remaining time",
+    "unified_manual_candidate_accepted": false,
+    "matrix": {
+      "source": "ACCEPTANCE_RU.md",
+      "top_level_rows": 43,
+      "active_top_level_routes": 42,
+      "accepted_top_level_routes": 0,
+      "status_counts": {
+        "Частично": 40,
+        "Открыт": 1,
+        "Снят": 1,
+        "Частично, не принят": 1
+      },
+      "t43_subroutes_excluded_from_top_level_count": 46
+    }
+  },
+  "boundaries": {
+    "t16_fully_accepted": false,
+    "release_accepted": false,
+    "live_provider_verified": false,
+    "runtime_absence_native_verified": false,
+    "loader_absence_and_tamper_native_verified": true,
+    "browser_cookie_window_reopen_verified": true,
+    "browser_cookie_full_app_restart_verified": false,
+    "physical_input_verified": false,
+    "physical_audio_verified": false,
+    "physical_game_verified": false,
+    "full_visual_acceptance": false,
+    "current_user_playlist_verified": false,
+    "current_playlist": {
+      "active": 65,
+      "trash": 90,
+      "combined": 155
+    },
+    "historical_128_is_compatibility_fixture_only": true,
+    "t18_historical_regressions_open": true,
+    "virtual_notation_timing_is_estimated": true
+  }
+}
