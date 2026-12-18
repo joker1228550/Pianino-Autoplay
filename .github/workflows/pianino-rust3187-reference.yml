@@ -78,13 +78,21 @@ jobs:
       - name: Parse native Windows verification scripts before building
         shell: pwsh
         run: |
+          $immutableOptions = [System.Management.Automation.ScopedItemOptions]::ReadOnly -bor [System.Management.Automation.ScopedItemOptions]::Constant
+          $immutableNames = @(Get-Variable | Where-Object { ($_.Options -band $immutableOptions) -ne 0 } | ForEach-Object { $_.Name })
           foreach ($file in Get-ChildItem rust/baseline/tools -Filter '*.ps1' -Recurse) {
             $tokens = $null
             $parseErrors = $null
-            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
+            $scriptAst = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
             if ($parseErrors.Count -ne 0) {
               $parseErrors | ForEach-Object { Write-Error "$($file.Name): $_" }
               throw "Native verification script failed to parse"
+            }
+            foreach ($parameterAst in $scriptAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.ParameterAst] }, $true)) {
+              $parameterName = $parameterAst.Name.VariablePath.UserPath
+              if ($immutableNames -contains $parameterName) {
+                throw "$($file.Name): parameter '$parameterName' shadows an immutable PowerShell variable"
+              }
             }
           }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries

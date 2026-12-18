@@ -27,23 +27,23 @@ function Read-PianinoLoadingState {
 
 function Wait-PianinoLoadingState([string]$Step,[int]$Kind,[int]$Terminal,
     [int]$Installed,[int]$Cancelled,[int]$Failed,[int]$Notes,[int]$Events,
-    [int]$Home,[int]$Link,[long]$Frame=0,[int]$Phase=0) {
+    [int]$HomeScreen,[int]$Link,[long]$Frame=0,[int]$Phase=0) {
     $pending=[int]($Terminal -eq 0)
     $expected=[ordered]@{
         active=$pending;worker=$pending;installed=$Installed;cancelled=$Cancelled;failed=$Failed
         kind=$Kind;phase=$Phase;terminal=$Terminal;notes=$Notes;events=$Events
-        audio=0;frame=$Frame;home=$Home;link=$Link;state='Ready'
+        audio=0;frame=$Frame;home=$HomeScreen;link=$Link;state='Ready'
     }
     $deadline=$clock.ElapsedMilliseconds+6000
     do {
         $observed=Read-PianinoLoadingState
-        $matches=$true
-        foreach($key in $expected.Keys){if($observed[$key] -cne $expected[$key]){$matches=$false;break}}
+        $sameSnapshot=$true
+        foreach($key in $expected.Keys){if($observed[$key] -cne $expected[$key]){$sameSnapshot=$false;break}}
         # Phase is published just before the hold flag. Both observations
         # belong to the polling predicate, so preemption cannot cause a
         # spurious refusal between those two worker stores.
-        if($matches -and $pending -eq 1 -and $window.Practice(691,1) -ne 1){$matches=$false}
-        if($matches){
+        if($sameSnapshot -and $pending -eq 1 -and $window.Practice(691,1) -ne 1){$sameSnapshot=$false}
+        if($sameSnapshot){
             $evidence.document_loading.snapshots.Add([ordered]@{step=$Step;values=$observed})
             return
         }
