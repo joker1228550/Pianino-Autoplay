@@ -16,6 +16,8 @@ mod draft_archive;
 mod first_start;
 #[path = "legacy_library.rs"]
 mod legacy_library;
+#[path = "legacy_preservation.rs"]
+mod legacy_preservation;
 #[path = "loopback.rs"]
 mod loopback;
 #[path = "native.rs"]
@@ -601,6 +603,14 @@ fn build_inner(
         &mut budget,
     );
     conflicts::review(roots, target, incoming.as_ref(), &mut plan, &mut budget);
+    legacy_preservation::prepare(
+        roots,
+        disk_index.as_deref(),
+        disk_workspace.as_deref(),
+        incoming.as_ref(),
+        &mut plan,
+        &mut budget,
+    );
     songs::scan(&roots.playlist, &mut plan, &mut budget);
     plan.add(format!(
         "Прочитано по бюджету: {} байт.",
@@ -611,7 +621,7 @@ fn build_inner(
             .into(),
     );
     plan.add(
-        "Активный индекс, корзина, задания, позиции и неутверждённые настройки не переносятся. Повтор/перемешивание — только пустая новая очередь.".into(),
+        "Старый индекс не активируется. При наличии корзины исходные индекс, workspace и её файлы сохраняются в отдельном ZIP; ссылки очереди остаются неактивными. Задания, позиции и неутверждённые настройки не исполняются. Повтор/перемешивание — только пустая новая очередь.".into(),
     );
     Ok(plan)
 }
@@ -636,6 +646,12 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         return Some(result);
     }
     let command = args.first()?.to_str()?;
+    if command == "--export-preserved-playlist" && args.len() == 2 && args[1] == "--help" {
+        println!(
+            "Использование: pianino-profile --export-preserved-playlist <нативная ревизия> <SHA-256 native.manifest> <новая папка>\nСоздаёт проверенную отдельную копию исходного плейлиста с корзиной и неактивной очередью. Существующие папки не заменяет, профиль не выбирает, воспроизведение не запускает."
+        );
+        return Some(Ok(()));
+    }
     let count = match command {
         "--inspect-session" => 2,
         "--prepare-session" | "--resume-session" => 4,
@@ -652,6 +668,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--switch-status" => 2,
         "--rollback-lab" | "--check-first-start" | "--check-recovery" | "--check-legacy-draft" => 3,
         "--recover-switch-lab"
+        | "--export-preserved-playlist"
         | "--prepare-first-start"
         | "--prepare-selected-start"
         | "--stage-legacy-draft"
@@ -662,6 +679,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         _ => return None,
     };
     if args.len() != count {
+        if command == "--export-preserved-playlist" {
+            return Some(Err("Использование: pianino-profile --export-preserved-playlist <нативная ревизия> <SHA-256 native.manifest> <новая папка>".into()));
+        }
         return Some(Err("Неверное число аргументов стенда переключения.".into()));
     }
     let path = Path::new(&args[1]);
@@ -716,6 +736,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--rollback-lab" => switch_lab::rollback(path, text(2)?),
         "--recover-switch-lab" => switch_lab::recover(path, text(2)?, text(3)?),
         "--prepare-first-start" => first_start::prepare(path, text(2)?, Path::new(&args[3]), None),
+        "--export-preserved-playlist" => {
+            native::export_preserved(path, text(2)?, Path::new(&args[3]))
+        }
         "--prepare-selected-start" => {
             switch_lab::prepare_start(path, text(2)?, Path::new(&args[3]))
         }

@@ -173,7 +173,7 @@ pub(super) fn observe(hwnd: Handle, app: &mut App) {
     app.notifications.sync(hwnd, busy);
 }
 
-fn stop(hwnd: Handle, app: &mut App) {
+pub(super) fn stop(hwnd: Handle, app: &mut App) {
     // Reuse each current owner's cancellation path. No Start/Resume, file
     // action, synthetic key, or shared playback cursor is introduced here.
     if let Some(panel) = &mut app.game.acapella {
@@ -202,8 +202,8 @@ fn stop(hwnd: Handle, app: &mut App) {
 fn action(hwnd: Handle, app: &mut App, intent: Intent) {
     match intent {
         Intent::OpenSettings => open(hwnd, app, true),
-        Intent::OpenLibrary if !performing(app) => music::open(hwnd, app),
-        Intent::OpenPerformance if !performing(app) => game::open(hwnd, app),
+        Intent::OpenLibrary if app.data.is_none() && !performing(app) => music::open(hwnd, app),
+        Intent::OpenPerformance if app.data.is_none() && !performing(app) => game::open(hwnd, app),
         // Update/diagnostic producers do not currently publish these intents
         // from this shell. Preserve their details instead of inventing an
         // installer, opening an untrusted path or starting an operation.

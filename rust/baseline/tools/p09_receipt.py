@@ -129,7 +129,7 @@ EXPECTED = (
     ("P09 recovery settings closed", 129, -1, False),
     ("P09 recovery preparation closed", 100, 0, False),
     ("P09 shortcut editor opened", 120, 1, True),
-    ("P09 all shortcut actions present", 127, 72, True),
+    ("P09 all shortcut actions present", 127, 73, True),
     ("P09 full shortcut group reachable", 134, 10, True),
     ("P09 compact shortcut group reachable", 134, 10, True),
 )

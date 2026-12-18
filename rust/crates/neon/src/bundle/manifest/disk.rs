@@ -11,9 +11,57 @@ pub(crate) struct DiskTrack {
 
 pub(crate) struct DiskIndex {
     pub tracks: Vec<DiskTrack>,
+    pub removed: Vec<DiskTrack>,
     pub trash: usize,
     pub repeat: String,
     pub shuffle: bool,
+}
+
+fn disk_track(r: &mut Reader<'_>, ids: &mut HashSet<String>) -> Read<DiskTrack> {
+    let mut track = Track::default();
+    let mut source = String::new();
+    entry(r, &mut track, Some(&mut source))?;
+    if !valid_id(&track.id)
+        || track.ext != "autoplay"
+        || !valid_name(&track.title, 512)
+        || !ids.insert(track.id.to_ascii_lowercase())
+    {
+        return Err(BAD_TRACK);
+    }
+    Ok(DiskTrack { track, source })
+}
+
+fn removed_track(r: &mut Reader<'_>, ids: &mut HashSet<String>) -> Read<DiskTrack> {
+    let mut row = None;
+    r.object(
+        &["Entry", "Position", "BatchId", "RemovedAtUtc"],
+        |r, key| {
+            match key {
+                "Entry" => row = Some(disk_track(r, ids)?),
+                "Position" => {
+                    uint(r, 9_999)?;
+                }
+                "BatchId" => {
+                    if !valid_id(&string(r, 32)?) {
+                        return Err(BAD_TRACK);
+                    }
+                }
+                "RemovedAtUtc" => {
+                    if date(r)?.is_none_or(|n| n == MIN_DATE) {
+                        return Err(BAD_TRACK);
+                    }
+                }
+                "BeforeId" | "AfterId" => {
+                    // The legacy validator bounds these inert positioning hints
+                    // but does not require a currently known/valid identity.
+                    optional(r, 32)?;
+                }
+                _ => r.skip(2)?,
+            }
+            Ok(())
+        },
+    )?;
+    row.ok_or(BAD_TRACK)
 }
 
 fn reader(data: &[u8], limit: usize) -> Read<Reader<'_>> {
@@ -28,7 +76,7 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
     let mut r = reader(data, 8 * 1024 * 1024)?;
     let mut rows = Vec::new();
     let mut ids = HashSet::new();
-    let mut trash = 0usize;
+    let mut removed = Vec::new();
     let mut repeat = String::new();
     let mut shuffle = false;
     r.object(
@@ -44,17 +92,7 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
                     if rows.len() >= 10_000 {
                         return Err(BAD_TRACK);
                     }
-                    let mut track = Track::default();
-                    let mut source = String::new();
-                    entry(r, &mut track, Some(&mut source))?;
-                    if !valid_id(&track.id)
-                        || track.ext != "autoplay"
-                        || !valid_name(&track.title, 512)
-                        || !ids.insert(track.id.to_ascii_lowercase())
-                    {
-                        return Err(BAD_TRACK);
-                    }
-                    rows.push(DiskTrack { track, source });
+                    rows.push(disk_track(r, &mut ids)?);
                     Ok(())
                 })?,
                 "LegacyImported" => {
@@ -65,11 +103,11 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
                 "Trash" | "ExtendedTrash3130" => {
                     if !r.null() {
                         r.array(|r| {
-                            trash += 1;
-                            if trash > 10_000 {
+                            if removed.len() >= 10_000 {
                                 return Err(BAD_TRACK);
                             }
-                            r.skip(2)
+                            removed.push(removed_track(r, &mut ids)?);
+                            Ok(())
                         })?;
                     }
                 }
@@ -81,10 +119,61 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
     r.finish()?;
     Ok(DiskIndex {
         tracks: rows,
-        trash,
+        trash: removed.len(),
+        removed,
         repeat,
         shuffle,
     })
+}
+
+#[derive(Default)]
+pub(crate) struct PlaybackLinks {
+    pub queue: Vec<String>,
+    pub at_end: Vec<String>,
+    pub skip_unavailable: bool,
+}
+
+/// Pending playback identities remain inert. Missing/removed targets are
+/// classified by the migration report, never silently restored or dropped.
+pub(crate) fn playback(data: &[u8]) -> Read<PlaybackLinks> {
+    let mut r = reader(data, 4 * 1024 * 1024)?;
+    let mut result = PlaybackLinks::default();
+    let mut seen = HashSet::new();
+    r.object(&["Version", "Collections"], |r, key| {
+        match key {
+            "Version" => {
+                if uint(r, 1)? != 1 {
+                    return Err(BAD_GROUP);
+                }
+            }
+            "Queue" | "QueueAtEnd" => {
+                if !r.null() {
+                    r.array(|r| {
+                        let id = string(r, 32)?;
+                        let count = if key == "Queue" {
+                            result.queue.len()
+                        } else {
+                            result.at_end.len()
+                        };
+                        if count >= 10_000 || !valid_id(&id) || !seen.insert(id.clone()) {
+                            return Err(BAD_GROUP);
+                        }
+                        if key == "Queue" {
+                            result.queue.push(id);
+                        } else {
+                            result.at_end.push(id);
+                        }
+                        Ok(())
+                    })?;
+                }
+            }
+            "SkipUnavailable" => result.skip_unavailable = r.boolean()?,
+            _ => r.skip(1)?,
+        }
+        Ok(())
+    })?;
+    r.finish()?;
+    Ok(result)
 }
 
 pub(crate) fn groups(data: &[u8]) -> Read<Vec<Group>> {

@@ -19,6 +19,7 @@ from catalog_material_receipt import verify_native_receipt as verify_material_re
 from catalog_virtual_receipt import verify_native_receipt as verify_virtual_receipt
 from catalog_download_receipt import verify_native_receipt as verify_download_receipt
 from catalog_virtual_download_receipt import verify_native_receipt as verify_virtual_download_receipt
+from data_receipt import verify_native_receipt as verify_data_receipt
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
@@ -133,6 +134,12 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     virtual = verify_virtual_receipt(proof, receipt.parent)
     downloads = verify_download_receipt(proof, receipt.parent)
     virtual_downloads = verify_virtual_download_receipt(proof, receipt.parent)
+    data = verify_data_receipt(proof, receipt.parent)
+    if worker_path is None:
+        raise ValueError("T22 requires the tested maintenance companion in the portable package")
+    worker = worker_path.read_bytes()
+    if digest(worker) != data["companion_sha256"]:
+        raise ValueError("maintenance companion differs from the exact T22 window proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -152,13 +159,13 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "catalog_virtual": virtual,
             "catalog_download": downloads,
             "catalog_virtual_download": virtual_downloads,
+            "data": data,
             "release_accepted": False,
         }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
     }
     if (worker_path is None) != (worker_receipt is None):
         raise ValueError("worker and recognition receipt must be supplied together")
     if worker_path is not None:
-        worker = worker_path.read_bytes()
         native = json.loads(worker_receipt.read_text(encoding="utf-8-sig"))
         ui = native.get("native_ui", {})
         if (native.get("passed") is not True or native.get("notes") != 53

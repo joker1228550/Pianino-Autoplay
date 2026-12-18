@@ -60,7 +60,7 @@ fn category(mode: Mode, path: &Path, scope: &str) -> &'static str {
             "downloads" => "downloads",
             "temporary" | "temp" => "temporary",
             "cache" => "cache",
-            "shortcuts.v1" | "settings-review.v1" => "settings",
+            "shortcuts.v1" | "settings-review.v1" | "neon-ui3180.json" => "settings",
             _ => "unknown-protected",
         },
         Mode::Legacy => match part(0) {
@@ -284,5 +284,41 @@ mod tests {
             category(Mode::Native, Path::new("unknown/image.png"), &scope),
             "unknown-protected"
         );
+        assert_eq!(
+            category(Mode::Native, Path::new("neon-ui3180.json"), &scope),
+            "settings"
+        );
+        assert_eq!(
+            category(Mode::Native, Path::new("neon-ui3180.json.bak"), &scope),
+            "unknown-protected"
+        );
+    }
+
+    #[test]
+    fn actual_native_usage_report_keeps_exact_wire_without_opening_settings() {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "pn-native-usage-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        // Accounting reads metadata only; even opaque/corrupt settings are
+        // counted without importing or exposing their private contents.
+        const UI: &[u8] = b"private\xffsentinel";
+        fs::write(root.join("neon-ui3180.json"), UI).unwrap();
+        fs::write(root.join("unknown.json"), b"keep").unwrap();
+        let wire = report_text(&root, "native").unwrap();
+        assert_eq!(
+            wire,
+            format!(
+                "PIANINO-STORAGE-USAGE-1\ncategory=settings;files=1;logical-bytes={}\ncategory=unknown-protected;files=1;logical-bytes=4\ntotal.files=2\ntotal.logical-bytes={}\nskipped.links=0\nskipped.unavailable=0\nlimited=false\ncomplete=true\nallocation=not-measured\nsnapshot=non-atomic\nwrites=none\n",
+                UI.len(),
+                UI.len() + 4
+            )
+        );
+        assert!(!wire.contains("private") && !wire.contains("neon-ui3180.json"));
+        assert_eq!(fs::read(root.join("neon-ui3180.json")).unwrap(), UI);
+        fs::remove_dir_all(root).unwrap();
     }
 }

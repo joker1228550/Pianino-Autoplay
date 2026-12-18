@@ -70,6 +70,10 @@ pub(super) fn route(
                 Some(sc::FILE) => activate(hwnd, app, 0),
                 Some(sc::NEW) => activate(hwnd, app, 1),
                 Some(sc::CATALOG) => catalog::open(hwnd, app),
+                Some(sc::DATA) if !shift => shortcuts::open_data(hwnd, app),
+                Some(command @ (sc::NOTIFICATIONS | sc::NOTIFICATION_SETTINGS)) if !shift => {
+                    notice_bridge::open(hwnd, app, command == sc::NOTIFICATION_SETTINGS);
+                }
                 _ if !ctrl && wp == 9 => {
                     let at = app.focus.unwrap_or(if shift { 0 } else { 6 });
                     app.focus = Some((at + if shift { 6 } else { 1 }) % 7);

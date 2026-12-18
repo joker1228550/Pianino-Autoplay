@@ -1,8 +1,8 @@
 //! Materialize only the explicitly indexed library, into a new detached
 //! directory. Never edit the legacy source, active index or launcher settings.
 use super::{
-    comparable, destination, directory_identity, hex, probe, provenance, revision_check,
-    settings_review,
+    comparable, destination, directory_identity, hex, legacy_preservation, probe, provenance,
+    revision_check, settings_review,
 };
 use crate::{
     State, bundle, checked_path,
@@ -14,7 +14,7 @@ use crate::{
 use pianino_midi::project_file::sha256;
 use pianino_neon::notifications::{LEGACY_UI_FILE, LEGACY_UI_LIMIT, validate_legacy_preferences};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
@@ -61,9 +61,19 @@ struct Inspection {
     folder: String,
     deferred: usize,
     origins: HashMap<crate::library::Id, String>,
+    preservation: Option<(usize, [u8; 32])>,
     root_files: destination::Files,
     music_files: destination::Files,
     assets: destination::Files,
+}
+
+impl Inspection {
+    fn confirm_preservation_capture(&self, bytes: &[u8]) -> Result<(), String> {
+        if self.preservation != Some((bytes.len(), sha256(bytes))) {
+            return Err(BAD.into());
+        }
+        Ok(())
+    }
 }
 
 fn inspect(
@@ -102,10 +112,22 @@ fn inspect(
     } else {
         None
     };
-    let ui_preferences = if version >= 4 {
-        let bytes = read(&path.join(LEGACY_UI_FILE), LEGACY_UI_LIMIT as u64)?;
-        validate_legacy_preferences(&bytes)?;
-        root_files.record(LEGACY_UI_FILE, &bytes)?;
+    let ui_preferences =
+        if version == 4 || version >= 5 && state(&path.join(LEGACY_UI_FILE)) != State::Missing {
+            let bytes = read(&path.join(LEGACY_UI_FILE), LEGACY_UI_LIMIT as u64)?;
+            validate_legacy_preferences(&bytes)?;
+            root_files.record(LEGACY_UI_FILE, &bytes)?;
+            Some(bytes)
+        } else {
+            None
+        };
+    let preservation = if version >= 5 {
+        let bytes = read(
+            &path.join(legacy_preservation::NAME),
+            legacy_preservation::LIMIT,
+        )?;
+        legacy_preservation::validate(&bytes)?;
+        root_files.record(legacy_preservation::NAME, &bytes)?;
         Some(bytes)
     } else {
         None
@@ -197,6 +219,14 @@ fn inspect(
     if let Some(bytes) = &mapping {
         provenance::verify(bytes, source, deferred, &lib, &origins)?;
     }
+    if let Some(bytes) = &preservation {
+        let active = lib
+            .songs()
+            .iter()
+            .map(|song| Ok((origins.get(&song.id).ok_or(BAD)?.clone(), song.digest)))
+            .collect::<Result<HashMap<_, _>, String>>()?;
+        legacy_preservation::verify_active(bytes, &active)?;
+    }
     let mut music_files = destination::Files::default();
     music_files.record("music.pnlib", &index)?;
     if let Some(queue) = &queue {
@@ -213,6 +243,7 @@ fn inspect(
                 + index.len()
                 + mapping.as_ref().map_or(0, Vec::len)
                 + review.as_ref().map_or(0, Vec::len)
+                + preservation.as_ref().map_or(0, Vec::len)
                 + queue.as_ref().map_or(0, Vec::len)) as u64,
         )
         .ok_or(BAD)?;
@@ -277,12 +308,23 @@ fn inspect(
             format!("ui.sha256={}; bytes={}\n", hex(&sha256(&ui)), ui.len()).as_bytes(),
         );
     }
+    let preservation_identity = preservation
+        .as_ref()
+        .map(|bytes| (bytes.len(), sha256(bytes)));
+    if let Some(bytes_) = preservation {
+        let summary = legacy_preservation::validate(&bytes_)?;
+        bytes.extend_from_slice(format!(
+            "preservation.sha256={}; bytes={}; trash={}; pending_queue={}; unavailable_queue={}\n",
+            hex(&sha256(&bytes_)), bytes_.len(), summary.trash, summary.queue, summary.unavailable
+        ).as_bytes());
+    }
     Ok(Inspection {
         bytes,
         lib,
         folder,
         deferred,
         origins,
+        preservation: preservation_identity,
         root_files,
         music_files,
         assets,
@@ -298,6 +340,7 @@ fn inspect_manifest(path: &Path, bytes: &[u8], marker: bool) -> Result<Inspectio
         Some("PIANINO-NATIVE-LIBRARY-2") => 2,
         Some("PIANINO-NATIVE-LIBRARY-3") => 3,
         Some("PIANINO-NATIVE-LIBRARY-4") => 4,
+        Some("PIANINO-NATIVE-LIBRARY-5") => 5,
         _ => return Err(BAD.into()),
     };
     let source = lines
@@ -352,6 +395,11 @@ impl Initial {
 
     pub(super) fn manifest(&self) -> &[u8] {
         &self.0.bytes
+    }
+
+    #[cfg(test)]
+    pub(super) fn confirm_preservation_capture(&self, bytes: &[u8]) -> Result<(), String> {
+        self.0.confirm_preservation_capture(bytes)
     }
 
     /// Origins have already been compared with the sealed map and every
@@ -500,6 +548,11 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
         bundle::create(&output.join(LEGACY_UI_FILE), bytes)?;
         version = 4;
     }
+    if let Some(bytes) = &verified.preservation {
+        legacy_preservation::validate(bytes)?;
+        bundle::create(&output.join(legacy_preservation::NAME), bytes)?;
+        version = 5;
+    }
     let mut lib = Library::open(music.clone())?;
     let stop = AtomicBool::new(false);
     let plan = bundle::import_verified(&lib, archive, &stop, Some(digest))?;
@@ -558,6 +611,15 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
             return Err(BAD.into());
         }
     }
+    if let Some(bytes) = &verified.preservation {
+        if read(
+            &output.join(legacy_preservation::NAME),
+            legacy_preservation::LIMIT,
+        )? != *bytes
+        {
+            return Err(BAD.into());
+        }
+    }
     revision_check::load(path, expected)?;
     source_guard.check()?;
     parent_guard.check()?;
@@ -571,6 +633,80 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     check(output, &hash)?;
     println!("Нативная ревизия SHA-256: {hash}");
     println!("Вне индекса сохранено в исходной ревизии: {deferred}. Активация не выполнялась.");
+    Ok(())
+}
+
+/// Export an independently verified native revision to a new legacy-layout
+/// folder. Existing profiles are never replaced, selected or started.
+pub(super) fn export_preserved(path: &Path, expected: &str, output: &Path) -> Result<(), String> {
+    let source = load_confirmed(path, expected)?;
+    if !source.bytes.starts_with(b"PIANINO-NATIVE-LIBRARY-5\n") {
+        return Err("В этой ревизии нет полного архива сохранения корзины.".into());
+    }
+    checked_path(output)?;
+    super::first_start::isolated(output)?;
+    super::first_start::outside_lab(path, output)?;
+    if state(output) != State::Missing {
+        return Err(
+            "Для восстановления нужна новая пустая папка; существующие файлы не заменяются.".into(),
+        );
+    }
+    let preserved = read(
+        &path.join(legacy_preservation::NAME),
+        legacy_preservation::LIMIT,
+    )?;
+    // Bind these captured bytes to the earlier confirmed seal. A later source
+    // recheck cannot detect a different archive that was changed then restored.
+    source.confirm_preservation_capture(&preserved)?;
+    let mut remaining = LIMIT.checked_sub(preserved.len() as u64).ok_or(BAD)?;
+    let mut active = BTreeMap::new();
+    for song in source.lib.songs() {
+        let data = read(&song.path, (16 * 1024 * 1024).min(remaining))?;
+        remaining = remaining.checked_sub(data.len() as u64).ok_or(BAD)?;
+        if sha256(&data) != song.digest {
+            return Err(BAD.into());
+        }
+        let id = source.origins.get(&song.id).ok_or(BAD)?;
+        if active.insert(id.clone(), data).is_some() {
+            return Err(BAD.into());
+        }
+    }
+    let files = legacy_preservation::recovery_files(&preserved, active)?;
+    let mut proof = destination::Files::default();
+    for (name, bytes) in &files {
+        proof.record(name, bytes)?;
+    }
+    let parent = destination::Directory::acquire(output.parent().ok_or(BAD)?)?;
+    fs::create_dir(output).map_err(|_| BAD)?;
+    let target = destination::Directory::acquire(output)?;
+    super::publication::boundary("legacy-export.manifest", "root-created")?;
+    for (name, bytes) in &files {
+        parent.check()?;
+        target.check()?;
+        bundle::create(&output.join(name), bytes)?;
+    }
+    proof.confirm_with(&target, None, None)?;
+    // The old source, its archive, and every active asset must still match
+    // the independently confirmed native seal after the complete export.
+    let after = load_confirmed(path, expected)?;
+    if after.bytes != source.bytes {
+        return Err(BAD.into());
+    }
+    parent.check()?;
+    target.check()?;
+    let marker = format!(
+        "PIANINO-LEGACY-EXPORT-1\nsource.sha256={expected}\nfiles={}\nfiles.sha256={}\nactivation=none\n",
+        files.len(),
+        proof.fingerprint()
+    );
+    super::publication::ready(&target, output, "legacy-export.manifest", marker.as_bytes())?;
+    proof.confirm_with(&target, None, Some("legacy-export.manifest"))?;
+    println!(
+        "Восстановлена отдельная копия плейлиста: active={}; trash и очередь сохранены исходными данными; files={}; SHA-256={}. Профиль не выбран, воспроизведение не запущено.",
+        source.lib.songs().len(),
+        files.len(),
+        hex(&sha256(marker.as_bytes()))
+    );
     Ok(())
 }
 

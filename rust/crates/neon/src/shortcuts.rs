@@ -78,6 +78,7 @@ pub enum Control {
     Empty,
     Cancel,
     Save,
+    OpenData,
 }
 pub struct Editor {
     pub draft: Bindings,
@@ -470,7 +471,7 @@ mod tests {
     #[test]
     fn notifications_are_optional_scoped_and_keep_reserved_conflicts() {
         assert_eq!(NOTIFICATION_COUNT, 71);
-        assert_eq!(COUNT, 72);
+        assert_eq!(COUNT, 73);
         assert_eq!(NOTIFICATION_SCOPE, 0x17fb);
         assert_eq!(Bindings::default().count(), 3);
         assert_eq!(Bindings::extended().count(), 69);
@@ -542,8 +543,8 @@ mod tests {
         }
         editor.select(0);
         editor.cycle_group(true);
-        assert_eq!(editor.group, CATALOG_GROUP);
-        assert_eq!(editor.visible_groups(), 3..13);
+        assert_eq!(editor.group, DATA_GROUP);
+        assert_eq!(editor.visible_groups(), 4..14);
         editor.cycle_group(false);
         assert_eq!(editor.group, 0);
         assert_eq!(editor.visible_groups(), 0..10);
@@ -607,6 +608,115 @@ mod tests {
             loaded.set(69, 0).unwrap();
             assert!(loaded.bytes().starts_with(b"PNSHORT6"));
             loaded.set(70, 0).unwrap();
+            assert_eq!(loaded.bytes(), previous);
+        }
+    }
+
+    #[test]
+    fn data_command_is_optional_scoped_and_respects_existing_bindings() {
+        assert_eq!(COUNT, 73);
+        assert_eq!(ACTIONS[72].command, DATA);
+        assert_eq!(DATA_SCOPE, 0x17fb);
+        for (initial, assigned) in [(Bindings::default(), 3), (Bindings::extended(), 69)] {
+            assert_eq!(initial.count(), assigned);
+            assert_eq!(initial.0[72], 0);
+            assert!(initial.label(STUDIO, DATA).is_empty());
+            assert_eq!(initial.resolve(STUDIO, CTRL + 0x76), None);
+        }
+        let mut bindings = Bindings::default();
+        bindings.set(72, CTRL + 0x76).unwrap();
+        for scope in [
+            STUDIO, NOTES, GAME, MIDI, SOUND, LESSON, HUD, CAL, REVIEW, ARCHIVE, ACAPELLA,
+        ] {
+            assert_eq!(bindings.resolve(scope, CTRL + 0x76), Some(DATA));
+        }
+        for scope in [TEXT, EDIT] {
+            assert_eq!(bindings.resolve(scope, CTRL + 0x76), None);
+        }
+        let before = bindings;
+        for key in [0x71, 0x72, 0x73, 33, 34, 35, 36, CTRL + 13, 27, 32] {
+            assert!(bindings.set(72, key).is_err(), "key {key}");
+            assert_eq!(bindings, before);
+        }
+        bindings.set(65, CTRL + 0x76).unwrap();
+        bindings.set(28, CTRL + 0x76).unwrap();
+        assert_eq!(bindings.resolve(TEXT, CTRL + 0x76), Some(writing::SAVE_AS));
+        assert_eq!(bindings.resolve(EDIT, CTRL + 0x76), Some(0x56));
+        let before = bindings;
+        for row in [66, 69, 70, 71] {
+            assert!(bindings.set(row, CTRL + 0x76).is_err());
+            assert_eq!(bindings, before);
+        }
+    }
+
+    #[test]
+    fn data_search_reveals_its_group_without_assigning_or_starting_cleanup() {
+        let original = Bindings::default();
+        let mut editor = Editor::new(original);
+        assert_eq!(GROUPS[DATA_GROUP], "Данные");
+        assert_eq!(VISIBLE_GROUPS, 10);
+        for query in ["кэш диск", "ДАННЫЕ ОЧИСТКА", "кеш хранение"] {
+            assert!(editor.control_key(0x4b));
+            for character in query.chars() {
+                editor.input(character);
+            }
+            assert_eq!(editor.matches, vec![72]);
+            assert_eq!(editor.group, DATA_GROUP);
+            assert_eq!(editor.visible_groups(), 4..14);
+            editor.accept_match();
+            assert_eq!(editor.focus, Control::Bind(72));
+            assert_eq!(editor.listening, None);
+            assert_eq!(editor.draft, original);
+        }
+        editor.select(0);
+        editor.cycle_group(true);
+        assert_eq!(editor.group, DATA_GROUP);
+        assert_eq!(editor.visible_groups(), 4..14);
+        editor.cycle_group(false);
+        assert_eq!(editor.group, 0);
+        assert_eq!(editor.visible_groups(), 0..10);
+        assert_eq!(editor.draft, original);
+    }
+
+    #[test]
+    fn data_assignment_preserves_v1_to_v7_and_clears_back_from_v8() {
+        // Fixed pre-T22 presets, with explicit notification assignments
+        // in v6 and the catalog assignment in v7. Appending Data must not widen or rewrite any old profile.
+        let old_keys: [u16; 72] = [
+            113, 114, 115, 77, 45, 36, 335, 69, 120, 119, 118, 117, 8, 65, 66, 84, 76, 83, 82, 82,
+            83, 73, 85, 90, 89, 82, 71, 81, 86, 76, 68, 79, 88, 70, 116, 68, 80, 82, 83, 72, 87,
+            66, 33, 34, 78, 76, 84, 48, 49, 50, 51, 83, 82, 340, 116, 339, 269, 326, 346, 345, 344,
+            323, 342, 321, 334, 123, 376, 377, 378, 379, 375, 380,
+        ];
+        for (version, count) in [
+            (1, 53),
+            (2, 64),
+            (3, 65),
+            (4, 66),
+            (5, 69),
+            (6, 71),
+            (7, 72),
+        ] {
+            let mut previous = format!("PNSHORT{version}").into_bytes();
+            previous.extend(old_keys[..count].iter().flat_map(|key| key.to_le_bytes()));
+            previous.extend_from_slice(&pianino_midi::project_file::sha256(&previous));
+            let mut loaded = Bindings::decode(&previous).unwrap();
+            assert_eq!(&loaded.0[..count], &old_keys[..count]);
+            assert!(loaded.0[count..].iter().all(|&key| key == 0));
+            assert_eq!(loaded.bytes(), previous);
+            loaded.set(72, CTRL + 0x76).unwrap();
+            let upgraded = loaded.bytes();
+            assert!(upgraded.starts_with(b"PNSHORT8"));
+            assert_eq!(upgraded.len(), 8 + 2 * 73 + 32);
+            assert_eq!(Bindings::decode(&upgraded), Some(loaded));
+            assert_eq!(&loaded.0[..count], &old_keys[..count]);
+            for wrong_version in [b'6', b'7', b'9'] {
+                let mut mislabeled = upgraded[..upgraded.len() - 32].to_vec();
+                mislabeled[7] = wrong_version;
+                mislabeled.extend_from_slice(&pianino_midi::project_file::sha256(&mislabeled));
+                assert!(Bindings::decode(&mislabeled).is_none());
+            }
+            loaded.set(72, 0).unwrap();
             assert_eq!(loaded.bytes(), previous);
         }
     }
@@ -739,8 +849,10 @@ mod tests {
                 (b"PNSHORT5", P09_COUNT)
             } else if i < NOTIFICATION_COUNT {
                 (b"PNSHORT6", NOTIFICATION_COUNT)
+            } else if i < CATALOG_COUNT {
+                (b"PNSHORT7", CATALOG_COUNT)
             } else {
-                (b"PNSHORT7", COUNT)
+                (b"PNSHORT8", COUNT)
             };
             assert!(upgraded.starts_with(magic));
             assert_eq!(upgraded.len(), 8 + count * 2 + 32);

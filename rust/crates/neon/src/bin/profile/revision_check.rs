@@ -1,6 +1,6 @@
 //! Verify a detached revision after restart, from an independently supplied
 //! manifest SHA-256. This neither reads nor changes the active profile.
-use super::{destination, hex, probe, settings_review};
+use super::{destination, hex, legacy_preservation, probe, settings_review};
 use crate::{State, checked_path, shortcut_bindings::Bindings, verify};
 use pianino_midi::project_file::sha256;
 use pianino_neon::notifications::{LEGACY_UI_FILE, LEGACY_UI_LIMIT, validate_legacy_preferences};
@@ -44,6 +44,7 @@ struct Receipt {
     shortcut_size: u64,
     review: Option<(u64, [u8; 32])>,
     ui_preferences: Option<(u64, [u8; 32])>,
+    preservation: Option<(u64, [u8; 32])>,
     digests: HashSet<[u8; 32]>,
     library: Option<(u64, [u8; 32])>,
 }
@@ -58,6 +59,7 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         Some("PIANINO-INACTIVE-REVISION-2") => 2,
         Some("PIANINO-INACTIVE-REVISION-3") => 3,
         Some("PIANINO-INACTIVE-REVISION-4") => 4,
+        Some("PIANINO-INACTIVE-REVISION-5") => 5,
         _ => return Err(BAD),
     };
     let plan = hash(field(lines.next(), "plan=")?)?;
@@ -78,13 +80,27 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
     } else {
         None
     };
-    let ui_preferences = if version >= 4 {
+    let ui_preferences = if version >= 5 && lines.peek() == Some(&"ui=absent") {
+        lines.next();
+        None
+    } else if version >= 4 {
         let row = field(lines.next(), "ui.sha256=")?;
         let (digest, size) = row.split_once("; bytes=").ok_or(BAD)?;
         let size = sized(size, LEGACY_UI_LIMIT as u64)?;
         let digest = hash(digest)?;
         budget = budget.checked_sub(size).ok_or(BAD)?;
         root.record_hash(LEGACY_UI_FILE, size, digest)?;
+        Some((size, digest))
+    } else {
+        None
+    };
+    let preservation = if version >= 5 {
+        let row = field(lines.next(), "preservation.sha256=")?;
+        let (digest, size) = row.split_once("; bytes=").ok_or(BAD)?;
+        let size = sized(size, legacy_preservation::LIMIT)?;
+        let digest = hash(digest)?;
+        budget = budget.checked_sub(size).ok_or(BAD)?;
+        root.record_hash(legacy_preservation::NAME, size, digest)?;
         Some((size, digest))
     } else {
         None
@@ -155,6 +171,7 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         shortcut_size,
         review,
         ui_preferences,
+        preservation,
         digests,
         library,
     })
@@ -165,6 +182,7 @@ pub(super) struct Verified {
     pub shortcuts: Vec<u8>,
     pub settings_review: Option<Vec<u8>>,
     pub ui_preferences: Option<Vec<u8>>,
+    pub preservation: Option<Vec<u8>>,
     pub library: Option<(u64, [u8; 32])>,
     pub digests: HashSet<[u8; 32]>,
 }
@@ -223,6 +241,20 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
     } else {
         None
     };
+    let preservation = if let Some((size, digest)) = receipt.preservation {
+        let entry = probe(path.join(legacy_preservation::NAME), "legacy-preservation");
+        if entry.state != State::File(size) {
+            return Err(BAD);
+        }
+        let bytes = verify::read_stable_limited(&entry, legacy_preservation::LIMIT)?;
+        if sha256(&bytes) != digest {
+            return Err(BAD);
+        }
+        legacy_preservation::validate(&bytes)?;
+        Some(bytes)
+    } else {
+        None
+    };
     if read_marker()? != bytes {
         return Err(BAD);
     }
@@ -239,6 +271,7 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
         shortcuts: key,
         settings_review: review,
         ui_preferences,
+        preservation,
         library: receipt.library,
         digests: receipt.digests,
     })

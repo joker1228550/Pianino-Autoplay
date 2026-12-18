@@ -38,6 +38,9 @@ impl Layout {
             v.push(Area(C::Cancel, w - 222, h - 63, 190, 40));
             return v;
         }
+        if p.group == sc::DATA_GROUP {
+            v.push(Area(C::OpenData, 275, 118 + 2 * step, 210, 38));
+        }
         v.extend([
             Area(C::Reset, 32, h - 63, 142, 40),
             Area(C::Extended, 182, h - 63, 158, 40),
@@ -251,6 +254,11 @@ impl Canvas<'_> {
                     format!("{tail}│     {pos}/{count}")
                 }
                 C::Find => "Поиск команд   Ctrl+K".into(),
+                C::OpenData => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    "Открыть данные".into()
+                }
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),
                 C::Empty => {
@@ -337,6 +345,16 @@ impl Canvas<'_> {
                 (275, y + 20, w - 319),
                 "Переходы доступны после окончания текущей работы.",
                 12,
+                400,
+                MUTED,
+                0,
+            );
+        }
+        if p.group == sc::DATA_GROUP && !searching && p.swap.is_none() {
+            self.label(
+                (275, 118 + 3 * step + 12, w - 319),
+                "Объём профиля и очистка выбранного кэша.",
+                13,
                 400,
                 MUTED,
                 0,

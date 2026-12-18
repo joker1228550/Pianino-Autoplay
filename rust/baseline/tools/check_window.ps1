@@ -122,6 +122,7 @@ public sealed class PianinoWindowProbe {
     public int Catalog(int metric) { return Query(0x8165, new IntPtr(metric), 0); }
     public int CatalogEvent(int operation) { return Query(0x8164, new IntPtr(operation), 0); }
     public int NoticeEvent(int operation, int index = 0) { return Query(0x8163, new IntPtr(operation), index); }
+    public int Data(int metric) { return Query(0x8166, new IntPtr(metric), 0); }
     public PianinoWindowProbe OwnedNotice(string page) {
         CheckOwner();
         if (page != "Center" && page != "Settings" && page != "Toast")
@@ -1160,6 +1161,8 @@ try {
     }
     . "$PSScriptRoot/notifications_window.ps1"
     Test-NotificationsIsolated
+    . "$PSScriptRoot/data_window.ps1"
+    Test-DataIsolated
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
     $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
@@ -4607,11 +4610,11 @@ Version: 3.2
         Wait-PianinoState Ready "Text settings $scenario"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        Assert-Shortcut 127 72 'Every command is present'
+        Assert-Shortcut 127 73 'Every command is present'
         Assert-Shortcut 129 0 'Accepted keyboard profile'
         if($scenario -eq 'Configure') {
             Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
-            foreach($n in 53..71) {Assert-Shortcut 122 0 'New command off in v1' $n}
+            foreach($n in 53..72) {Assert-Shortcut 122 0 'New command off in v1' $n}
             $window.ClickSync(900,117)
             Assert-Shortcut 120 1 'Open keyboard preferences'
             Set-PianinoClientSize 880 520

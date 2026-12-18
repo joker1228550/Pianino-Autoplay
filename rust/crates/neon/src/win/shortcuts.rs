@@ -45,6 +45,76 @@ pub(super) fn editor(hwnd: Handle, app: &mut App) {
     sync_layer(hwnd, app);
     invalidate(hwnd)
 }
+
+pub(super) fn open_data(hwnd: Handle, app: &mut App) {
+    if app.data.is_some() {
+        return;
+    }
+    let running = |phase| {
+        matches!(
+            phase,
+            Phase::Opening | Phase::Playing | Phase::Stopping | Phase::CountIn
+        )
+    };
+    if app.catalog.is_some()
+        || running(app.player.read().0)
+        || running(app.game.phase)
+        || running(app.sound.phase)
+        || app.midi.step == 3
+        || app.midi.listening != 0
+        || app.game.acapella.as_ref().is_some_and(|p| p.busy())
+        || app.import.as_ref().is_some_and(|p| p.busy())
+        || app
+            .music
+            .as_ref()
+            .is_some_and(|p| p.busy() || running(p.deck.phase))
+        || app.sound.exporting
+        || app.staged()
+        || app.pressed.is_some()
+    {
+        notice_bridge::emit(
+            hwnd,
+            app,
+            pianino_neon::notifications::Event::new(
+                pianino_neon::notifications::Category::Warnings,
+                "Данные и место",
+                "Закройте каталог, приостановите воспроизведение и дождитесь завершения текущей операции",
+            ),
+        );
+        return;
+    }
+    // The document and its current mode remain the return destination.
+    // Release only the preview/held notes before modal input takes over.
+    source::stop(app);
+    pause_practice(hwnd, app);
+    app.shifts = 0;
+    app.hover = None;
+    data::open(hwnd, app);
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
+}
+
+/// An overlay must not turn its owner's assigned Stop into a text key.
+/// Keep the same exact modifiers and no-repeat semantics as the dispatcher.
+pub(super) fn modal_stop(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
+    if !(msg == 0x100 || (msg == 0x104 && wp == 0x79 && lp & (1 << 29) == 0)) || wp > 255 {
+        return false;
+    }
+    // SAFETY: only the modifiers accompanying the focused window event.
+    let down = |key| unsafe { GetKeyState(key) < 0 };
+    if down(16) || down(18) || down(91) || down(92) {
+        return false;
+    }
+    let key = wp as u16 | if down(17) { sc::CTRL } else { 0 };
+    if app.keys.0[2] == 0 || key != app.keys.0[2] {
+        return false;
+    }
+    if lp & (1 << 30) == 0 {
+        notice_bridge::stop(hwnd, app);
+    }
+    true
+}
+
 fn close(hwnd: Handle, app: &mut App) {
     app.preferences = None;
     app.focus = None;
@@ -107,6 +177,13 @@ fn select(hwnd: Handle, app: &mut App, c: C) {
         C::Reset => p.replace(sc::Bindings::default()),
         C::Empty => p.replace(sc::Bindings::empty()),
         C::Extended => p.replace(sc::Bindings::extended()),
+        C::OpenData => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else {
+                open_data(hwnd, app);
+            }
+        }
     }
     invalidate(hwnd);
 }
@@ -114,6 +191,7 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
     match k {
         sc::CATALOG => catalog::open(hwnd, app),
         0x804 => editor(hwnd, app),
+        sc::DATA => open_data(hwnd, app),
         sc::FILE => document::request(hwnd, app, None),
         sc::NEW => document::create(hwnd, app),
         0x4d if !app.state.busy() => {
@@ -470,6 +548,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             _ => return Some(0),
         }
     };
+    if command == sc::DATA {
+        open_data(hwnd, app);
+        return Some(0);
+    }
     if matches!(command, sc::NOTIFICATIONS | sc::NOTIFICATION_SETTINGS) {
         notice_bridge::open(hwnd, app, command == sc::NOTIFICATION_SETTINGS);
         return Some(0);

@@ -38,6 +38,7 @@ pub(super) fn recognized(marker: &str) -> bool {
                 | "recognition-result.manifest"
                 | "basic-pitch-checkpoints.manifest"
                 | "dettato-checkpoints.manifest"
+                | "legacy-export.manifest"
         )
 }
 

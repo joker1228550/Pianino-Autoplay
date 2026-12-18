@@ -44,6 +44,7 @@ enum Format {
     Library,
     Diagnostics,
     AudioEvidence,
+    Preservation,
 }
 
 impl Format {
@@ -63,6 +64,19 @@ impl Format {
                 "capture.wav" | "heard.mid" => Ok(32 * MIB),
                 _ => Err(NAME),
             },
+            Self::Preservation => match name {
+                "library.json" => Ok(8 * MIB),
+                "workspace.json" => Ok(4 * MIB),
+                "report.txt" | "files.sha256" => Ok(3 * MIB),
+                _ => {
+                    let name = name.strip_prefix("trash/").ok_or(NAME)?;
+                    let id = name.strip_suffix(".autoplay").ok_or(NAME)?;
+                    if id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+                        return Err(NAME);
+                    }
+                    Ok(16 * MIB)
+                }
+            },
         }
     }
 
@@ -70,6 +84,7 @@ impl Format {
         match self {
             Self::Library => MAX_TOTAL,
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB,
+            Self::Preservation => 96 * MIB,
         }
     }
 
@@ -77,6 +92,7 @@ impl Format {
         match self {
             Self::Library => MAX_ARCHIVE,
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB + 4096,
+            Self::Preservation => 98 * MIB,
         }
     }
 
@@ -84,6 +100,7 @@ impl Format {
         match self {
             Self::Library => "library.json",
             Self::Diagnostics | Self::AudioEvidence => "report.txt",
+            Self::Preservation => "library.json",
         }
     }
 }
@@ -263,6 +280,11 @@ pub(crate) fn read_audio_evidence(data: &[u8]) -> Result<BTreeMap<String, Vec<u8
     read_as(data, Format::AudioEvidence)
 }
 
+#[allow(dead_code)]
+pub(crate) fn read_preservation(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_as(data, Format::Preservation)
+}
+
 fn read_as(data: &[u8], format: Format) -> Result<BTreeMap<String, Vec<u8>>, String> {
     let mut files = BTreeMap::new();
     for member in directory_as(data, format)? {
@@ -296,6 +318,11 @@ pub(crate) fn write_diagnostics(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec
 #[allow(dead_code)]
 pub(crate) fn write_audio_evidence(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     write_as(files, Format::AudioEvidence)
+}
+
+#[allow(dead_code)]
+pub(crate) fn write_preservation(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
+    write_as(files, Format::Preservation)
 }
 
 fn write_as(files: &BTreeMap<String, Vec<u8>>, format: Format) -> Result<Vec<u8>, String> {

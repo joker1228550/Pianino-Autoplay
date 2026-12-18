@@ -471,6 +471,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         return;
     }
     if app.preferences.is_some()
+        || app.data.is_some()
         || app.music.is_some()
         || app.history.panel.is_some()
         || app.import.is_some()

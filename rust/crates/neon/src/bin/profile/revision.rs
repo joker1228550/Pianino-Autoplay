@@ -18,6 +18,7 @@ pub(super) struct Payload {
     pub(super) settings_review: Option<Vec<u8>>,
     pub(super) ui_preferences: Option<Vec<u8>>,
     pub(super) library: Option<Vec<u8>>,
+    pub(super) preservation: Option<Vec<u8>>,
     pub(super) preserved_index: Option<[u8; 32]>,
     songs: BTreeMap<[u8; 32], Song>,
     names: Vec<(String, [u8; 32])>,
@@ -119,6 +120,9 @@ pub(super) fn stage_or_verify(
     if let Some(bytes) = &payload.ui_preferences {
         validate_legacy_preferences(bytes)?;
     }
+    if let Some(bytes) = &payload.preservation {
+        super::legacy_preservation::validate(bytes)?;
+    }
     drop(plan);
     let identity = isolated(roots, target, destination)?;
     let parent = destination.parent().ok_or("Не указан каталог ревизии.")?;
@@ -155,7 +159,9 @@ pub(super) fn stage_or_verify(
     };
     root_files.record("shortcuts.v1", &shortcuts)?;
     write(destination, &identity, "shortcuts.v1", &shortcuts)?;
-    let version = if payload.ui_preferences.is_some() {
+    let version = if payload.preservation.is_some() {
+        5
+    } else if payload.ui_preferences.is_some() {
         4
     } else {
         3
@@ -181,6 +187,20 @@ pub(super) fn stage_or_verify(
         writeln!(
             &mut manifest,
             "ui.sha256={}; bytes={}",
+            hex(&sha256(bytes)),
+            bytes.len()
+        )
+        .unwrap();
+    } else if version >= 5 {
+        writeln!(&mut manifest, "ui=absent").unwrap();
+    }
+    if let Some(bytes) = &payload.preservation {
+        let name = super::legacy_preservation::NAME;
+        root_files.record(name, bytes)?;
+        write(destination, &identity, name, bytes)?;
+        writeln!(
+            &mut manifest,
+            "preservation.sha256={}; bytes={}",
             hex(&sha256(bytes)),
             bytes.len()
         )

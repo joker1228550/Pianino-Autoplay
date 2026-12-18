@@ -3,6 +3,7 @@
 pub(crate) mod calibrate;
 pub(crate) mod catalog;
 mod clipboard;
+pub(crate) mod data;
 mod document;
 pub(crate) mod game;
 mod home;
@@ -191,6 +192,7 @@ pub struct App {
     pub catalog: Option<catalog::Panel>,
     pub catalog_download: Option<crate::catalog_download::Runner>,
     pub catalog_library_revision: u64,
+    pub data: Option<data::Panel>,
     pub countdown: u8,
     pub cache: canvas::Cache,
     pub chart: Chart,
@@ -441,6 +443,7 @@ fn open() -> Result<App, String> {
         catalog: None,
         catalog_download: None,
         catalog_library_revision: 0,
+        data: None,
         countdown: 0,
         cache: canvas::Cache::default(),
         duration,
@@ -598,6 +601,7 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.book.is_home()
+        || app.data.is_some()
         || app.preferences.is_some()
         || app.history.panel.is_some()
         || app.music.is_some()
@@ -931,6 +935,15 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
+        return Some(result);
+    }
+    if msg == 0x10 && !data::close_guard(hwnd, app) {
+        return Some(0);
+    }
+    if app.data.is_some() && shortcuts::modal_stop(hwnd, app, msg, wp, lp) {
+        return Some(0);
+    }
+    if let Some(result) = data::route(hwnd, app, &layout, msg, wp, lp) {
         return Some(result);
     }
     if let Some(result) = catalog::route(hwnd, app, &layout, msg, wp, lp) {
@@ -1655,7 +1668,10 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         if ci_character && !app.ci {
             return Some(0);
         }
-        let was_modal = app.history.panel.is_some() || app.music.is_some() || app.catalog.is_some();
+        let was_modal = app.history.panel.is_some()
+            || app.music.is_some()
+            || app.catalog.is_some()
+            || app.data.is_some();
         let reply = route(hwnd, msg, wp, lp, app);
         if !was_modal
             && matches!(
@@ -1715,6 +1731,22 @@ pub fn launch() -> Result<(), String> {
     };
     let title = window_title(&app);
     APP.with(|slot| slot.replace(Some(app)));
+    // Every return after APP installation takes the same shutdown path,
+    // including GetMessage failure and an unexpected WM_DESTROY. Joining
+    // maintenance happens after the message callback/pump has unwound.
+    struct AppOwner;
+    impl Drop for AppOwner {
+        fn drop(&mut self) {
+            let owned = APP.with(|slot| slot.replace(None));
+            if let Some(mut app) = owned {
+                data::drain_on_shutdown(&mut app);
+                if let Some(t) = &mut app.practice {
+                    t.close_history();
+                }
+            }
+        }
+    }
+    let _owner = AppOwner;
     let class_name = wide("Pianino.Neon.Preview.M1");
     // SAFETY: class, title and MSG live through the entire owner-thread pump.
     unsafe {
@@ -1789,12 +1821,5 @@ pub fn launch() -> Result<(), String> {
         }
         finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }
-    APP.with(|slot| {
-        if let Some(mut app) = slot.replace(None)
-            && let Some(t) = &mut app.practice
-        {
-            t.close_history();
-        }
-    });
     Ok(())
 }

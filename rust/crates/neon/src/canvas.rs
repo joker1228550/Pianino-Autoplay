@@ -5,6 +5,7 @@ mod audit;
 mod calibrate;
 mod catalog;
 mod covers;
+mod data;
 pub(crate) use covers::paint_tiles;
 mod game;
 mod home;
@@ -478,6 +479,7 @@ impl Canvas<'_> {
         self.bar(0, 0, w + 1, h + 1, BG);
         let studio = app.catalog.is_none()
             && app.music.is_none()
+            && app.data.is_none()
             && app.history.panel.is_none()
             && app.preferences.is_none()
             && !app.game.open
@@ -504,6 +506,10 @@ impl Canvas<'_> {
             },
         );
         self.bar(276, 24, 1, 16, 0x42405c);
+        if let Some(p) = &app.data {
+            self.data(p);
+            return;
+        }
         if let Some(p) = &app.catalog {
             self.catalog(p);
             return;
