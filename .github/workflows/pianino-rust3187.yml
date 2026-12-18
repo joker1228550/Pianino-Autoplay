@@ -173,10 +173,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # Full working-tree fetch keeps blob downloads in the action's retries.
+      # Sparse checkout deferred a failing promisor fetch to git checkout.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
       - name: Read Linux evidence from the same matrix
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
