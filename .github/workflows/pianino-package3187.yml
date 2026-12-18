@@ -4,7 +4,10 @@ on:
   push:
     branches: [implementation/neon-studio-20261207]
     paths:
-      - 'Release3187Package/**'
+      # Historical .NET inputs only. Current Rust candidates have their own
+      # source-bound workflow and do not rebuild the old delivery bundle.
+      - 'Release3187Package/assemble.py'
+      - 'Release3187Package/RELEASE_NOTES_RU.md'
       - '.github/workflows/pianino-package3187.yml'
   workflow_dispatch:
 

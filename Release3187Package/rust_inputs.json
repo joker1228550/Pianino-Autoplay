@@ -1,0 +1,31 @@
+{
+  "schema": "pianino.rust-candidate.inputs.v1",
+  "purpose": "bounded internal Full/Update packaging and native recovery verification",
+  "previous": {
+    "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+    "workflow_run": 50361634536,
+    "artifact_id": 17257535161,
+    "artifact_name": "windows-piano-proof-50361634536-1",
+    "artifact_bytes": 53209807,
+    "artifact_sha256": "4354784b358cea964201c2f53ff9362cbdba52e9fdd0fb33fc393d62e7bdf3ca",
+    "portable_sha256": "1b293a8146c8799464db64a606a1c95fc7cc2b237e8c2d65a3afd45570f9ec30",
+    "portable_bytes": 27126847,
+    "release_sequence": 1
+  },
+  "candidate": {
+    "commit": "67ad31ed6163c0b8be4cde6c3e751eabd0672965",
+    "workflow_run": 50375534500,
+    "artifact_id": 17263760282,
+    "artifact_name": "windows-piano-proof-50375534500-1",
+    "artifact_bytes": 53849336,
+    "artifact_sha256": "74ee89e536383b2d176ac6e373be0e521f28335605f32c0382607b924c560121",
+    "portable_sha256": "9041de4d57bf20974391ef4d19f3ce54a8d72b980d67d8b513a299b62a0fa2d6",
+    "portable_bytes": 27231580,
+    "release_sequence": 2
+  },
+  "application_recompiled": false,
+  "real_user_playlist_used": false,
+  "models_executed": false,
+  "publisher_signature": false,
+  "release_accepted": false
+}
