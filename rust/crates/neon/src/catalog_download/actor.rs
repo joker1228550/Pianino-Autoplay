@@ -4,7 +4,7 @@ use super::{
     owner::Owner,
 };
 use crate::{
-    catalog_queue::{Job, Lease, Queues as Queue, State},
+    catalog_queue::{Job, Lease, Queues as Queue, QueuesError, State},
     library::{Id, Library},
 };
 use pianino_midi::project_file::sha256;
@@ -24,6 +24,30 @@ use std::{
 pub(super) type Prepare =
     Arc<dyn Fn(&Job, &Signal, bool) -> Result<Arc<[u8]>, String> + Send + Sync>;
 const MISMATCH: &str = "Подготовленный проект не соответствует текущему заданию или библиотеке. Файлы сохранены; публикация остановлена.";
+
+#[cfg(test)]
+#[path = "actor_tests.rs"]
+mod tests;
+
+enum CommandError {
+    Message(String),
+    Queue(QueuesError),
+}
+
+impl From<&str> for CommandError {
+    fn from(message: &str) -> Self {
+        Self::Message(message.into())
+    }
+}
+
+impl CommandError {
+    fn message(&self) -> String {
+        match self {
+            Self::Message(message) => message.clone(),
+            Self::Queue(error) => error.to_string(),
+        }
+    }
+}
 
 pub(super) fn path_key(path: &Path) -> Result<String, String> {
     if !path.is_absolute()
@@ -419,17 +443,17 @@ impl Actor {
             );
             return;
         }
-        let result = match command {
+        let result: Result<String, CommandError> = match command {
             Command::Enqueue { songs, destination, .. } => {
                 if !execution::native_destination(&destination.id) {
                     Err("Для нового задания выберите явный адресат neon:all или neon:<ID>.".into())
                 } else if let Some(music) = self.config.music_directory.as_ref() {
                     let checked = crate::catalog_destination::resolve(&destination.id, music);
                     match checked {
-                        Ok(_) => self.queue.as_mut().ok_or_else(|| "Очередь недоступна.".to_owned())
-                            .and_then(|queue| queue.enqueue(&songs, destination, ticks(), &never()).map_err(|error| error.to_string()))
+                        Ok(_) => self.queue.as_mut().ok_or_else(|| CommandError::from("Очередь недоступна."))
+                            .and_then(|queue| queue.enqueue(&songs, destination, ticks(), &never()).map_err(CommandError::Queue))
                             .map(|count| format!("Добавлено в очередь: {count}. Запуск — отдельное действие.")),
-                        Err(error) => Err(error),
+                        Err(error) => Err(CommandError::Message(error)),
                     }
                 } else { Err("Папка «Моя музыка» не выбрана. Новое задание не добавлено.".into()) }
             }
@@ -442,8 +466,8 @@ impl Actor {
                     Err("Дождитесь завершения отмены текущего задания.".into())
                 } else {
                     let refs: Vec<_> = ids.iter().map(String::as_str).collect();
-                    self.queue.as_mut().ok_or_else(|| "Очередь недоступна.".to_owned())
-                        .and_then(|queue| queue.retry(&refs, ticks(), &never()).map_err(|error| error.to_string()))
+                    self.queue.as_mut().ok_or_else(|| CommandError::from("Очередь недоступна."))
+                        .and_then(|queue| queue.retry(&refs, ticks(), &never()).map_err(CommandError::Queue))
                         .map(|count| format!("Возвращено в ожидание: {count}."))
                 }
             }
@@ -451,8 +475,8 @@ impl Actor {
                 if self.flight.is_some() || self.saved.is_some() {
                     Err("Сначала завершите текущее задание и сохранение его статуса.".into())
                 } else {
-                    self.queue.as_mut().ok_or_else(|| "Очередь недоступна.".to_owned())
-                        .and_then(|queue| queue.clear_finished(&never()).map_err(|error| error.to_string()))
+                    self.queue.as_mut().ok_or_else(|| CommandError::from("Очередь недоступна."))
+                        .and_then(|queue| queue.clear_finished(&never()).map_err(CommandError::Queue))
                         .map(|count| format!("Удалено завершённых записей: {count}."))
                 }
             }
@@ -461,25 +485,37 @@ impl Actor {
             }
             Command::Reload => { self.reload(); return; }
             Command::Import(source) => {
-                let parent = self.config.queue_directory.parent().ok_or_else(|| "Папка профиля недоступна.".to_owned());
-                parent.and_then(|parent| fs::create_dir_all(parent).map_err(|_| "Папка профиля недоступна.".to_owned()))
-                    .and_then(|()| Queue::import_from(source, &self.config.queue_directory, &never()).map_err(|error| error.to_string()))
+                let parent = self.config.queue_directory.parent().ok_or_else(|| CommandError::from("Папка профиля недоступна."));
+                parent.and_then(|parent| fs::create_dir_all(parent).map_err(|_| CommandError::from("Папка профиля недоступна.")))
+                    .and_then(|()| Queue::import_from(source, &self.config.queue_directory, &never()).map_err(CommandError::Queue))
                     .map(|queue| { self.queue = Some(queue); "Очередь скопирована отдельно. Исходник сохранён; автоматического запуска нет.".into() })
             }
             Command::Start | Command::Pause | Command::Cancel(_) => unreachable!("immediate controls never enter FIFO"),
         };
+        self.finish_command(request, result);
+    }
+
+    fn finish_command(&mut self, request: Option<u64>, result: Result<String, CommandError>) {
         if let Some(request) = request {
             self.view.last_enqueue = Some(EnqueueOutcome {
                 request,
                 accepted: result.is_ok(),
                 message: match &result {
-                    Ok(message) | Err(message) => message.clone(),
+                    Ok(message) => message.clone(),
+                    Err(error) => error.message(),
                 },
             });
         }
         match result {
             Ok(message) => self.note(message, false),
-            Err(error) => self.note(error, true),
+            // A committed first store must remain visible with its failure.
+            // Stop scheduling before the next progress()/publish() can start
+            // another job and replace this partial outcome. Retain any saved
+            // publication and its receipt for explicit retry.
+            Err(CommandError::Queue(error @ QueuesError::Partial { .. })) => {
+                self.stop_with(error.to_string());
+            }
+            Err(error) => self.note(error.message(), true),
         }
         self.refresh_library();
     }
