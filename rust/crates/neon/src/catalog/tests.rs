@@ -419,6 +419,148 @@ fn cache_is_bounded_and_backwards_clock_never_claims_freshness() {
 }
 
 #[test]
+fn fresh_navigation_reuses_page_without_request_and_rejects_late_replies() {
+    let mut session = Session::default();
+    let first = session.begin(query("Cached navigation"), 100).unwrap();
+    session
+        .accept(&first, Ok(page(&first.query, &[1, 2, 3])), 101)
+        .unwrap();
+    session.select(Some("https://onlinesequencer.net/3"));
+    session.set_top(Some("https://onlinesequencer.net/2"));
+    let mut next_query = first.query.clone();
+    next_query.page = 2;
+    let pending = session.begin(next_query.clone(), 102).unwrap();
+    let mut normalized = first.query.clone();
+    normalized.search = format!("  {}  ", normalized.search);
+    assert!(session.restore_cached(normalized, 103).unwrap());
+    assert_eq!(session.view().query, first.query);
+    assert_eq!(session.view().page, Some(page(&first.query, &[1, 2, 3])));
+    assert_eq!(
+        session.view().selected.as_deref(),
+        Some("https://onlinesequencer.net/3")
+    );
+    assert_eq!(
+        session.view().top.as_deref(),
+        Some("https://onlinesequencer.net/2")
+    );
+    assert!(!session.view().loading);
+    assert!(session.view().from_cache && !session.view().stale);
+    assert_eq!(session.view().cache_age_ms, Some(2));
+    assert!(session.view().failure.is_none());
+    assert!(
+        !session
+            .accept(&pending, Ok(page(&next_query, &[4])), 104)
+            .unwrap()
+    );
+    assert!(
+        !session
+            .accept(&pending, Err(Failure::Offline), 105)
+            .unwrap()
+    );
+    assert_eq!(session.view().query, first.query);
+    assert_eq!(session.cache_len(), 1);
+    let saved = session.history().view(SourceId::OnlineSequencer).unwrap();
+    assert_eq!(saved.query, first.query);
+    assert_eq!(saved.selected, session.view().selected);
+    assert_eq!(saved.top, session.view().top);
+
+    // An explicit Go/Refresh still starts a new generation even while fresh.
+    let refresh = session.begin(first.query.clone(), 106).unwrap();
+    assert!(refresh.generation > pending.generation);
+    assert!(session.view().loading);
+    assert!(
+        session
+            .accept(&refresh, Ok(page(&refresh.query, &[7])), 107)
+            .unwrap()
+    );
+    assert_eq!(
+        session.view().selected_item().unwrap().id,
+        "https://onlinesequencer.net/7"
+    );
+}
+
+#[test]
+fn cache_navigation_miss_invalid_expired_or_backwards_keeps_current_work() {
+    let mut session = Session::default();
+    let cached = session.begin(query("Cached"), 100).unwrap();
+    session
+        .accept(&cached, Ok(page(&cached.query, &[1])), 200)
+        .unwrap();
+    let pending = session.begin(query("Pending"), 201).unwrap();
+    let history = session.history().clone();
+    let mut wrong_page = cached.query.clone();
+    wrong_page.page = 2;
+    let mut wrong_filter = cached.query.clone();
+    wrong_filter.filter = wrong_filter.filter % 3 + 1;
+    for (query, now) in [
+        (query("Absent"), 202),
+        (wrong_page, 202),
+        (wrong_filter, 202),
+        (Query::new(SourceId::VirtualPiano, "Cached").unwrap(), 202),
+        (cached.query.clone(), 199),
+        (cached.query.clone(), 200 + browse::CACHE_LIFETIME_MS),
+    ] {
+        assert!(!session.restore_cached(query, now).unwrap());
+        assert!(session.view().loading);
+        assert_eq!(session.view().query, pending.query);
+        assert_eq!(session.history(), &history);
+    }
+    let mut invalid = cached.query.clone();
+    invalid.page = 0;
+    assert!(session.restore_cached(invalid, 202).is_err());
+    assert_eq!(session.history(), &history);
+    assert!(
+        session
+            .accept(&pending, Ok(page(&pending.query, &[2])), 203)
+            .unwrap()
+    );
+    // Only a network success, never cache navigation, renews freshness.
+    assert!(
+        session
+            .restore_cached(cached.query.clone(), 200 + browse::CACHE_LIFETIME_MS - 1)
+            .unwrap()
+    );
+    assert!(
+        !session
+            .restore_cached(cached.query.clone(), 200 + browse::CACHE_LIFETIME_MS)
+            .unwrap()
+    );
+    let stale = session
+        .begin(cached.query.clone(), 200 + browse::CACHE_LIFETIME_MS)
+        .unwrap();
+    assert!(session.view().stale && session.view().loading);
+    session
+        .accept(
+            &stale,
+            Err(Failure::Offline),
+            201 + browse::CACHE_LIFETIME_MS,
+        )
+        .unwrap();
+    assert_eq!(session.view().page, Some(page(&cached.query, &[1])));
+    assert!(session.view().from_cache && session.view().stale);
+}
+
+#[test]
+fn cached_navigation_promotes_lru_without_renewing_page_age() {
+    let mut session = Session::default();
+    for id in 1..=browse::MAX_PAGES as u32 {
+        let request = session.begin(query(&format!("Page {id}")), 100).unwrap();
+        session
+            .accept(&request, Ok(page(&request.query, &[id])), 101)
+            .unwrap();
+    }
+    assert!(session.restore_cached(query("Page 1"), 102).unwrap());
+    let next = session.begin(query("New page"), 103).unwrap();
+    session
+        .accept(&next, Ok(page(&next.query, &[999])), 104)
+        .unwrap();
+    assert_eq!(session.cache_len(), browse::MAX_PAGES);
+    assert!(!session.restore_cached(query("Page 2"), 105).unwrap());
+    assert!(session.restore_cached(query("Page 1"), 105).unwrap());
+    assert_eq!(session.view().cache_age_ms, Some(4));
+}
+
+#[test]
 fn persisted_view_reuses_ids_after_restart_without_starting_search() {
     let mut session = Session::default();
     let request = session.begin(query("Сохранённый"), 1).unwrap();

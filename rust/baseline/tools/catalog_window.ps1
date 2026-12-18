@@ -90,6 +90,7 @@ function Test-CatalogIsolated {
         queue_copy_recovered=$false;queue_cancel_retry_clear=$false
         duplicate_import_refused=$false;stale_write_refused=$false;corrupt_primary_preserved=$false
         search_history_restarted=$false;source_views_restored=$false;document_preserved=$false
+        fresh_cache_navigation=$false;cache_fixture_restored=$false
         clean_exits=0;passed=$false
     }
     $evidence['catalog']=$proof
@@ -196,9 +197,30 @@ function Test-CatalogIsolated {
         Wait-CatalogMetric 'Catalog pages share one history query' 5 2
         Invoke-CatalogAction 10
         Wait-CatalogMetric 'Catalog last page rejects another Next' 10 2
-        Invoke-CatalogAction 11
-        Wait-CatalogMetric 'Catalog Previous request finishes' 3 0
-        Wait-CatalogMetric 'Catalog Previous restores page one' 10 1
+        # The accepted page is still fresh. Remove only our private fixture
+        # from the fetch path: a redundant request would now fail with Offline.
+        # Preserve and restore the exact original bytes even if a check fails.
+        $cacheFixture=Join-Path $fetch 'online-sequencer.html'
+        $cacheHeld=Join-Path $fetch 'online-sequencer-cache-held.html'
+        $cacheBytes=[IO.File]::ReadAllBytes($cacheFixture)
+        [IO.File]::Move($cacheFixture,$cacheHeld)
+        try {
+            if([IO.File]::Exists($cacheFixture)){throw 'Catalog cache fixture was not removed from the fetch path'}
+            Assert-CatalogBytes $cacheHeld $cacheBytes 'Moving the catalog cache fixture changed its bytes'
+            Invoke-CatalogAction 11
+            Wait-CatalogMetric 'Catalog Previous request finishes' 3 0
+            Wait-CatalogMetric 'Catalog Previous restores page one' 10 1
+            Wait-CatalogMetric 'Catalog Previous restores two rows without fetch fixture' 2 2
+            Wait-CatalogMetric 'Catalog Previous restores selected row without fetch fixture' 12 1
+            Wait-CatalogMetric 'Catalog Previous restores top row without fetch fixture' 13 0
+            Wait-CatalogMetric 'Catalog Previous succeeds without fetch fixture' 4 0
+            if([IO.File]::Exists($cacheFixture)){throw 'Catalog cache navigation recreated the fetch fixture'}
+            $proof.fresh_cache_navigation=$true
+        } finally {
+            [IO.File]::Move($cacheHeld,$cacheFixture)
+        }
+        Assert-CatalogBytes $cacheFixture $cacheBytes 'Catalog cache fixture was not restored exactly'
+        $proof.cache_fixture_restored=$true
         Invoke-CatalogAction 6
         Invoke-CatalogAction 7
         Wait-CatalogMetric 'Catalog Cancel leaves no pending request' 3 0
@@ -334,6 +356,7 @@ function Test-CatalogIsolated {
         Assert-CatalogBytes "$queue.bak" $backupBytes 'Queue backup was changed without explicit recovery'
         Save-CatalogFile $queue 'catalog-corrupt-queue.json'
         Save-CatalogFile "$queue.bak" 'catalog-target-backup.json'
+        Save-CatalogFile $cacheFixture 'catalog-cache-restored.html'
         Save-CatalogFrame 'catalog-queue-corrupt'
         $proof.corrupt_primary_preserved=$true
         Assert-CatalogBytes $sourceQueue $sourceBytes 'Catalog modified the legacy source queue'
@@ -343,7 +366,7 @@ function Test-CatalogIsolated {
         $proof.clean_exits=$evidence.closed_runs.Count-$beforeRuns
         if($proof.clean_exits -ne 3){throw 'Catalog did not complete three clean owned-process exits'}
         $proof.passed=$true
-        Write-Host "CATALOG_WINDOW_PASS $($proof.checks.Count) native checks, $($proof.captures.Count) owned-client frames, three clean exits; local fetch fixtures, no live network or download worker"
+        Write-Host "CATALOG_WINDOW_PASS $($proof.checks.Count) native checks, $($proof.captures.Count) owned-client frames, three clean exits; cached Previous succeeds with its fetch fixture absent, exact fixture restored; no live network or download worker"
     } finally {
         if($null -ne $child){
             if(!$child.HasExited){

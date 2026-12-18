@@ -105,6 +105,15 @@ fn fallback_is_line_based_stops_at_feedback_and_ignores_hidden_nodes() {
 }
 
 #[test]
+fn whole_page_fallback_reuses_visible_text_with_unchanged_metadata_and_score() {
+    let result = parsed("<h1>A Song Title</h1><nav>[123456789]</nav><p>This is an Easy song.</p><p>The recommended time to play this music sheet is 00:12.</p><div>[ab] c<br>d e<br>Comments (2)<br>[1234567890]</div><footer>[9999999999]</footer>").unwrap();
+    assert_eq!(result.title.as_deref(), Some("A Song Title"));
+    assert_eq!(result.difficulty.as_deref(), Some("Easy"));
+    assert_eq!(result.recommended_time_ms, Some(12_000));
+    assert_eq!(result.raw_notation, "[ab] c\nd e");
+}
+
+#[test]
 fn fallback_markers_accept_mixed_single_separators_from_the_pinned_regex() {
     let check = |marker: &str| {
         let raw = format!("<div class='{marker}'>[ab]</div>");

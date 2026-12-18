@@ -36,6 +36,29 @@ pub(crate) struct Material {
     pub bytes: Arc<[u8]>,
 }
 
+/// Reuse the ordinary bounded page parser for a page captured by WebView2.
+/// Transport status/origin/navigation are checked by the browser owner before
+/// calling this helper; the same-ID proto URL is still derived independently.
+pub(crate) fn browser_page(
+    url: &str,
+    bytes: &[u8],
+    cancel: &AtomicBool,
+) -> Result<(Option<String>, String), Failure> {
+    let id = net::item_id(url)?;
+    let page = page::read(id, bytes, cancel)?;
+    Ok((page.title, page.sequence_url))
+}
+
+pub(crate) fn browser_sequence(
+    url: String,
+    title: Option<String>,
+    bytes: Arc<[u8]>,
+) -> Result<Material, Failure> {
+    net::item_id(&url)?;
+    page::sequence_body(&bytes)?;
+    Ok(Material { url, title, bytes })
+}
+
 struct Active<'a>(&'a AtomicBool);
 impl<'a> Active<'a> {
     fn acquire(flag: &'a AtomicBool) -> Result<Self, Failure> {

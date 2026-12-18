@@ -6,7 +6,6 @@ use crate::{
     library::{Id, Library, TagEdit},
     notes::writing::Input,
 };
-use pianino_midi::project_file::{sha256, writing::MAX_BYTES};
 use std::{
     fs,
     sync::{
@@ -359,22 +358,11 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     invalidate(hwnd)
 }
 fn supported_file(path: &Path) -> bool {
-    path.extension().and_then(|s| s.to_str()).is_some_and(|s| {
-        ["midi", "mid", "pianino", "autoplay", "txt"]
-            .iter()
-            .any(|v| s.eq_ignore_ascii_case(v))
-    })
+    crate::notes::loading::supported(path)
 }
 pub(super) fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
-    if !path.is_absolute()
-        || !supported_file(path)
-        || !fs::symlink_metadata(path).is_ok_and(|m| m.is_file())
-    {
-        return Err("Файл недоступен. Проверьте путь или добавьте его из новой папки.".into());
-    }
-    let data = read_file(path, MAX_BYTES)?;
-    let input = Input::read(path, &data)?;
-    Ok((input, sha256(&data)))
+    let loaded = crate::notes::loading::read(path, true, &AtomicBool::new(false))?;
+    Ok((loaded.input, loaded.digest))
 }
 fn prepare(
     paths: Vec<PathBuf>,
@@ -424,7 +412,7 @@ fn prepare(
         if cancelled.load(Ordering::Relaxed) {
             return Err("Импорт отменён".into());
         }
-        let (_, digest) = read(&path).map_err(|why| {
+        let loaded = crate::notes::loading::read(&path, true, cancelled).map_err(|why| {
             format!(
                 "{} — {why}",
                 path.file_name().unwrap_or_default().to_string_lossy()
@@ -433,7 +421,7 @@ fn prepare(
         if cancelled.load(Ordering::Relaxed) {
             return Err("Импорт отменён".into());
         }
-        valid.push((path, digest));
+        valid.push((path, loaded.digest));
         progress(valid.len(), total);
     }
     Ok(valid)
@@ -559,22 +547,42 @@ fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<
     if app.book.dirty() {
         return Err("Сохраните правки текущей партии перед открытием другой.".into());
     }
-    let p = app.music.as_mut().unwrap();
+    let p = app.music.as_ref().unwrap();
     let s = p.view.unique(&p.lib)?.clone();
-    let (input, digest) = read(&s.path)?;
-    if digest != s.digest {
-        let confirm = Confirm::Changed(s.id, digest);
-        if confirmed != Some(confirm) {
-            p.confirm = Some(Confirm::Changed(s.id, digest));
-            return Err(
-                "Файл изменён. Нажмите «Обновить и открыть», чтобы принять новую версию.".into(),
-            );
-        }
-    }
-    let take = match &input {
-        Input::Score(b) => Some(source::Take::for_document(app, &b.project)?),
-        Input::Draft(_) => None,
+    let accepted = match confirmed {
+        Some(Confirm::Changed(id, digest)) if id == s.id => Some(digest),
+        _ => None,
     };
+    document::open_library(hwnd, app, s, accepted)
+}
+
+pub(super) fn load_notice(app: &mut App, text: impl Into<String>, error: bool) {
+    if let Some(p) = &mut app.music {
+        p.notice(text, error);
+    }
+}
+
+pub(super) fn finish_loaded(
+    hwnd: Handle,
+    app: &mut App,
+    s: crate::library::Song,
+    loaded: crate::notes::loading::Loaded,
+    prepared: Option<source::PreparedDocument>,
+    accepted: Option<[u8; 32]>,
+) -> Result<(), String> {
+    let p = app.music.as_mut().ok_or("Панель библиотеки закрыта.")?;
+    if !p.lib.songs().iter().any(|current| current == &s) {
+        return Err("Запись библиотеки изменилась. Откройте композицию ещё раз.".into());
+    }
+    p.lib.verify_current()?;
+    let crate::notes::loading::Loaded { input, digest } = loaded;
+    if digest != s.digest && accepted != Some(digest) {
+        p.confirm = Some(Confirm::Changed(s.id, digest));
+        return Err(
+            "Файл изменён. Нажмите «Обновить и открыть», чтобы принять новую версию.".into(),
+        );
+    }
+    let take = prepared.map(|p| p.finish(app)).transpose()?;
     versions::protect(app, crate::recovery::Reason::Switch)?;
     if digest != s.digest {
         app.music.as_mut().unwrap().lib.refresh(s.id, digest)?;
@@ -585,7 +593,10 @@ fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<
             app.title = s.title;
             app.music_link = Some((s.id, digest));
         }
-        (Input::Draft(e), None) => app.book.begin_composition(*e)?,
+        (Input::Draft(e), None) => {
+            app.loading.invalidate();
+            app.book.begin_composition(*e)?;
+        }
         _ => unreachable!(),
     }
     close(hwnd, app);

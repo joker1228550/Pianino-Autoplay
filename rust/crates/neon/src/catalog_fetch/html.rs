@@ -261,6 +261,16 @@ impl<'a> Document<'a> {
         self.nodes[child].start >= self.nodes[parent].body
             && self.nodes[child].start < self.nodes[parent].end
     }
+    /// Nodes are stored in source order. Stay within a card or title rather
+    /// than rescanning unrelated navigation and every earlier/later card.
+    pub fn descendants(&self, parent: usize) -> impl Iterator<Item = (usize, &Node<'a>)> {
+        let end = self.nodes[parent].end;
+        self.nodes
+            .iter()
+            .enumerate()
+            .skip(parent + 1)
+            .take_while(move |(_, node)| node.start < end)
+    }
     pub fn active(&self, index: usize) -> bool {
         self.nodes[index].active
     }

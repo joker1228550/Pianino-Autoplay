@@ -3649,8 +3649,10 @@ public static class PianinoDropProbe {
         $info.ArgumentList.Add($item)
     }
     $info.Environment['PIANINO_DROP_DIR'] = $dropDir
+    $info.Environment['PIANINO_PAUSE_LOCAL_LOAD'] = 'Этюд 🎵.mid'
     $child = [Diagnostics.Process]::Start($info)
     [void]$info.Environment.Remove('PIANINO_DROP_DIR')
+    [void]$info.Environment.Remove('PIANINO_PAUSE_LOCAL_LOAD')
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'T05 local drop window'
     $window.SimulateFocus($true)
@@ -3659,7 +3661,17 @@ public static class PianinoDropProbe {
         cases=[Collections.Generic.List[object]]::new()
     }
     function Test-PianinoDrop([string]$Step, [int]$Id, [int]$Accepted, [int]$Notes, [int]$Events) {
+        $failures = $window.Practice(694,0)
         $actual = [PianinoDropProbe]::Send($child,$Id)
+        # The reply accepts a request. Completion owns the final outcome.
+        # Release the bounded worker fixture, then wait for its actual result.
+        [void]$window.Practice(690,1)
+        $deadline = $clock.ElapsedMilliseconds + 15000
+        while ($window.Practice(691,0) -ne 0) {
+            if ($clock.ElapsedMilliseconds -gt $deadline) { throw "Drop $Step did not finish" }
+            Start-Sleep -Milliseconds 10
+        }
+        if ($window.Practice(694,0) -gt $failures) { $actual = 0 }
         $count = $window.Rehearsal(111)
         $messages = $window.Practice(46,0)
         $evidence.drops.cases.Add([ordered]@{
@@ -3670,7 +3682,45 @@ public static class PianinoDropProbe {
         }
     }
     Wait-PianinoGame 'Drop baseline' 111 21
+    # Hold one real, small read after decoding. UI replies while this worker
+    # cannot finish prove the load request does not wait on the UI thread.
+    $installedBefore = $window.Practice(692,0)
+    $cancelledBefore = $window.Practice(693,0)
+    if ([PianinoDropProbe]::Send($child,1) -ne 1) { throw 'Held local read was not accepted' }
+    $deadline = $clock.ElapsedMilliseconds + 5000
+    while ($window.Practice(691,1) -ne 1) {
+        if ($clock.ElapsedMilliseconds -gt $deadline) { throw 'Local reader did not reach fixture gate' }
+        Start-Sleep -Milliseconds 10
+    }
+    $roundtrips = [Collections.Generic.List[double]]::new()
+    foreach ($sample in 1..6) {
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        $notes = $window.Rehearsal(111)
+        $active = $window.Practice(690,0)
+        $watch.Stop()
+        if ($notes -ne 21 -or $active -ne 1 -or $window.State() -ne 'Ready') {
+            throw 'Held reader changed the current document or blocked its UI replies'
+        }
+        $roundtrips.Add($watch.Elapsed.TotalMilliseconds)
+    }
+    $window.Tap(27)
+    $deadline = $clock.ElapsedMilliseconds + 5000
+    while ($window.Practice(691,0) -ne 0) {
+        if ($clock.ElapsedMilliseconds -gt $deadline) { throw 'Cancelled reader did not drain' }
+        Start-Sleep -Milliseconds 10
+    }
+    if ($window.Practice(690,0) -ne 0 -or $window.Practice(692,0) -ne $installedBefore -or
+        $window.Practice(693,0) -ne ($cancelledBefore+1) -or $window.Rehearsal(111) -ne 21) {
+        throw 'Cancelled local read installed a late document'
+    }
+    $evidence.drops['loading'] = [ordered]@{
+        bounded_real_read=$true; held_after_decode=$true; responsive_roundtrips_ms=$roundtrips.ToArray()
+        cancelled_without_install=$true; current_notes_after_cancel=21
+    }
     Test-PianinoDrop 'MIDI with spaces and Unicode' 1 1 23 -1
+    if ($window.Practice(692,0) -ne ($installedBefore+1)) { throw 'Open after cancellation did not install once' }
+    $evidence.drops.loading['opened_after_cancel']=$true
+    Write-Host 'M1_LOCAL_LOAD_PASS responsive held reader; Esc cancelled; following open completed'
     $window.Tap(0x78)
     Wait-PianinoGame 'Drop preparation ready' 101 1
     Test-PianinoDrop 'Busy preparation panel' 2 0 23 -1

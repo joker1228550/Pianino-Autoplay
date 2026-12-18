@@ -332,6 +332,22 @@ impl Panel {
         self.row = index(&view.selected);
         self.top = index(&view.top);
     }
+    fn navigate(&mut self) {
+        match self.session.restore_cached(self.query.clone(), self.now()) {
+            Ok(true) => {
+                if let Some(job) = &self.job {
+                    job.cancel.store(true, Ordering::Release);
+                }
+                self.pending = None;
+                self.query = self.session.view().query.clone();
+                self.restore_position();
+                self.message("Страница из памяти. «Найти» обновит результаты.", false);
+                self.save_history();
+            }
+            Ok(false) => self.search(),
+            Err(error) => self.message(error, true),
+        }
+    }
     fn switch_source(&mut self, source: SourceId) {
         self.drafts[self.query.source.index()] = self.query.clone();
         self.cancel();
@@ -527,6 +543,31 @@ fn close(hwnd: Handle, app: &mut App) {
     invalidate(hwnd);
 }
 
+pub(super) fn accept_browser(
+    hwnd: Handle,
+    app: &mut App,
+    material: crate::catalog_browser::Material,
+) -> Result<(), String> {
+    if app.catalog.is_none() {
+        open(hwnd, app);
+    }
+    let directory = music::directory(app.ci);
+    let panel = app
+        .catalog
+        .as_mut()
+        .ok_or("Закройте текущую панель и откройте каталог для передачи страницы.")?;
+    if panel.material.writing() || !panel.queue_idle() {
+        return Err(
+            "Дождитесь завершения записи или действия очереди перед передачей страницы.".into(),
+        );
+    }
+    panel.material.captured(material, directory, app.ci)?;
+    panel.focus = Hit::MaterialBack;
+    arm(hwnd, app);
+    invalidate(hwnd);
+    Ok(())
+}
+
 fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
     if app.catalog.as_ref().is_none_or(|panel| {
         !layout
@@ -653,7 +694,7 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
         Hit::Previous => {
             if panel.query.page > 1 {
                 panel.query.page -= 1;
-                panel.search();
+                panel.navigate();
             }
         }
         Hit::Next => {
@@ -666,7 +707,7 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
                 && panel.query.page < domain::query::MAX_PAGE
             {
                 panel.query.page += 1;
-                panel.search();
+                panel.navigate();
             }
         }
         Hit::Row(at) => panel.position(at, layout.catalog_rows(panel)),
@@ -710,6 +751,30 @@ pub(super) fn route(
         if wp == 0 {
             open(hwnd, app);
             return Some(isize::from(app.catalog.is_some()));
+        }
+        if matches!(wp, 50 | 51) && std::env::var_os("PIANINO_BROWSER_FIXTURE_ORIGIN").is_some() {
+            let Some(panel) = app.catalog.as_mut() else {
+                return Some(0);
+            };
+            let (source, url) = if wp == 50 {
+                (
+                    SourceId::OnlineSequencer,
+                    "https://onlinesequencer.net/318701",
+                )
+            } else {
+                (
+                    SourceId::VirtualPiano,
+                    "https://virtualpiano.net/music-sheet/fixture/",
+                )
+            };
+            panel.link = Some(Link {
+                source,
+                url: url.into(),
+                root: panel.root.clone(),
+                ci: true,
+                material: false,
+            });
+            return Some(1);
         }
         let hit = match wp {
             1..=4 => Hit::Tab((wp - 1) as u8),
@@ -1144,6 +1209,8 @@ fn digest_word(digest: [u8; 32], index: usize) -> isize {
 /// releasing App, as for the existing deferred notification activation.
 pub(super) struct Link {
     url: String,
+    source: SourceId,
+    root: Option<PathBuf>,
     ci: bool,
     material: bool,
 }
@@ -1181,6 +1248,8 @@ impl Panel {
             }
             self.link = Some(Link {
                 url,
+                source,
+                root: self.root.clone(),
                 ci: self.ci,
                 material: false,
             });
@@ -1209,12 +1278,23 @@ unsafe extern "system" {
 }
 
 pub(super) fn flush_link(hwnd: Handle, link: Link) {
-    let result = if link.ci {
+    let embedded = matches!(
+        link.source,
+        SourceId::OnlineSequencer | SourceId::VirtualPiano
+    ) && (!link.ci || std::env::var_os("PIANINO_BROWSER_FIXTURE_ORIGIN").is_some());
+    let result = if embedded {
+        link.root
+            .as_deref()
+            .ok_or_else(|| "Папка отдельного профиля браузера недоступна.".to_owned())
+            .and_then(|root| {
+                super::browser_window::open(hwnd, link.source, root, &link.url, link.ci)
+            })
+    } else if link.ci {
         Ok(())
     } else {
         let initialized = unsafe { CoInitializeEx(std::ptr::null_mut(), 6) };
         if initialized < 0 {
-            Err("Не удалось открыть браузер. Ссылка доступна в карточке.")
+            Err("Не удалось открыть браузер. Ссылка доступна в карточке.".to_owned())
         } else {
             let code = unsafe {
                 ShellExecuteW(
@@ -1232,7 +1312,10 @@ pub(super) fn flush_link(hwnd: Handle, link: Link) {
             if code > 32 {
                 Ok(())
             } else {
-                Err("Windows не смогла открыть браузер. Проверьте приложение для HTTPS-ссылок.")
+                Err(
+                    "Windows не смогла открыть браузер. Проверьте приложение для HTTPS-ссылок."
+                        .to_owned(),
+                )
             }
         }
     };
@@ -1243,11 +1326,13 @@ pub(super) fn flush_link(hwnd: Handle, link: Link) {
         {
             let (text, error) = match result {
                 Ok(()) => (
-                    if link.ci {
+                    if embedded {
+                        "Открыто встроенное окно сайта. Подготовленную страницу можно передать в каталог."
+                    } else if link.ci {
                         "Переход проверен; внешний браузер на стенде не открывается."
                     } else {
                         "Страница открыта в браузере."
-                    },
+                    }.to_owned(),
                     false,
                 ),
                 Err(error) => (error, true),

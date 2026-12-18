@@ -26,7 +26,7 @@ const CANCELLED: &str = "Подготовка Virtual Piano отменена.";
 const TOO_LARGE: &str = "Ответ Virtual Piano превышает допустимые 6 МБ.";
 const OFFLINE: &str =
     "Страница Virtual Piano недоступна. Проверьте подключение и повторите загрузку.";
-const CHALLENGE: &str = "Virtual Piano запросил проверку в браузере. Откройте страницу на сайте; встроенная передача страницы из браузера пока недоступна.";
+const CHALLENGE: &str = "Virtual Piano запросил проверку в браузере. Нажмите «На сайте», выполните проверку и передайте страницу в каталог.";
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub(crate) use pianino_neon::catalog_virtual::Material;

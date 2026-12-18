@@ -151,15 +151,28 @@ pub(crate) fn parse(query: &Query, bytes: &[u8]) -> Result<Page, Failure> {
     if text.is_empty() {
         return Err(Failure::ChangedMarkup);
     }
-    if text.starts_with('<') {
+    let starts_html = text.starts_with('<');
+    if starts_html {
         let lower = text.to_ascii_lowercase();
         if lower.contains("cf-chl-widget") || lower.contains("cf-chl-") {
             return Err(Failure::BrowserRequired);
         }
-        let doc = html::Document::parse(text)?;
-        if doc.nodes.iter().enumerate().any(|(i, node)| {
-            node.name.eq_ignore_ascii_case("title")
-                && [
+    }
+    // The same bounded tree serves challenge checks and catalog cards. Large
+    // HTML responses used to allocate and scan this tree twice per search.
+    let doc = if starts_html || query.source == SourceId::OnlineSequencer {
+        Some(html::Document::parse(text)?)
+    } else {
+        None
+    };
+    if starts_html
+        && doc.as_ref().is_some_and(|doc| {
+            doc.nodes.iter().enumerate().any(|(i, node)| {
+                if !node.name.eq_ignore_ascii_case("title") {
+                    return false;
+                }
+                let title = doc.text(i).to_ascii_lowercase();
+                [
                     "just a moment",
                     "attention required",
                     "checking your browser",
@@ -167,13 +180,14 @@ pub(crate) fn parse(query: &Query, bytes: &[u8]) -> Result<Page, Failure> {
                     "access denied",
                 ]
                 .iter()
-                .any(|marker| doc.text(i).to_ascii_lowercase().starts_with(marker))
-        }) {
-            return Err(Failure::BrowserRequired);
-        }
+                .any(|marker| title.starts_with(marker))
+            })
+        })
+    {
+        return Err(Failure::BrowserRequired);
     }
     let page = match query.source {
-        SourceId::OnlineSequencer => online::parse(query, text),
+        SourceId::OnlineSequencer => online::parse(query, doc.as_ref().expect("online HTML tree")),
         SourceId::VirtualPiano => virtual_piano::parse(query, text),
         _ => Err(Failure::InvalidRequest),
     }?;

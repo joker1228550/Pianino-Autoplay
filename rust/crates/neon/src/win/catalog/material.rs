@@ -28,6 +28,7 @@ struct Request {
     item: domain::Item,
     directory: Option<PathBuf>,
     ci: bool,
+    captured: Option<crate::catalog_browser::Material>,
 }
 struct Work {
     request: Request,
@@ -134,12 +135,36 @@ impl State {
         self.message("Подготовка отменена. Текущая композиция сохранена.", false);
     }
     pub fn request(&mut self, item: domain::Item, directory: Option<PathBuf>, ci: bool) {
+        self.begin(item, directory, ci, None);
+    }
+    pub(super) fn captured(
+        &mut self,
+        input: crate::catalog_browser::Material,
+        directory: Option<PathBuf>,
+        ci: bool,
+    ) -> Result<(), String> {
+        if self.writing() {
+            return Err("Дождитесь завершения сохранения.".into());
+        }
+        let item =
+            domain::Item::new(input.source(), input.url(), input.title()).map_err(str::to_owned)?;
+        self.begin(item, directory, ci, Some(input));
+        Ok(())
+    }
+    fn begin(
+        &mut self,
+        item: domain::Item,
+        directory: Option<PathBuf>,
+        ci: bool,
+        captured: Option<crate::catalog_browser::Material>,
+    ) {
         if self.writing() {
             self.message("Дождитесь завершения сохранения.", false);
             return;
         }
         self.open = true;
-        if self.item.as_ref().map(|item| &item.id) == Some(&item.id)
+        if captured.is_none()
+            && self.item.as_ref().map(|item| &item.id) == Some(&item.id)
             && (self.loading() || self.playable().is_some())
         {
             return;
@@ -164,6 +189,7 @@ impl State {
             item,
             directory,
             ci,
+            captured,
         });
         self.message("Получаем исходную композицию…", false);
         self.tick();
@@ -429,8 +455,16 @@ impl Drop for State {
 fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
     let (original, prepared, duration_ms, issue) = match item_provider(&request.item) {
         Some(SourceId::OnlineSequencer) => {
-            let material = crate::catalog_material::fetch(&request.item.id, cancel, request.ci)
-                .map_err(|error| error.label().to_owned())?;
+            let material = match request.captured {
+                Some(crate::catalog_browser::Material::Online(material))
+                    if material.url == request.item.id =>
+                {
+                    material
+                }
+                Some(_) => return Err("Переданная страница принадлежит другой композиции.".into()),
+                None => crate::catalog_material::fetch(&request.item.id, cancel, request.ci)
+                    .map_err(|error| error.label().to_owned())?,
+            };
             let original = material.bytes;
             let decoded = catalog_sequence::decode(original.clone(), cancel);
             let (prepared, duration_ms, issue) = match decoded {
@@ -444,8 +478,15 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
             (original, prepared, duration_ms, issue)
         }
         Some(SourceId::VirtualPiano) => {
-            let material =
-                crate::catalog_virtual_fetch::fetch(&request.item.id, cancel, request.ci)?;
+            let material = match request.captured {
+                Some(crate::catalog_browser::Material::Virtual(material))
+                    if material.url == request.item.id =>
+                {
+                    material
+                }
+                Some(_) => return Err("Переданная страница принадлежит другой композиции.".into()),
+                None => crate::catalog_virtual_fetch::fetch(&request.item.id, cancel, request.ci)?,
+            };
             let ready = catalog_project::prepare_virtual_piano(&material, cancel);
             match ready {
                 Ok(prepared) => {
@@ -537,6 +578,8 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
             if let Some(item) = &panel.material.item {
                 panel.link = Some(Link {
                     url: item.id.clone(),
+                    source: item_provider(item).unwrap_or(SourceId::OnlineSequencer),
+                    root: panel.root.clone(),
                     ci,
                     material: true,
                 });

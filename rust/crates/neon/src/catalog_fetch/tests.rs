@@ -165,3 +165,89 @@ fn quoted_attributes_and_utf8_are_text_not_spurious_elements() {
     assert_eq!(html::plain(&bare, 1024), "&".repeat(1024));
     assert_eq!(html::entities("&нет; &#x266b; &amp;"), "&нет; ♫ &");
 }
+
+fn bounded_catalog_page() -> String {
+    use std::fmt::Write;
+    let mut html = String::from("<html><head><title>Catalog</title></head><body><nav>");
+    // Unrelated page furniture is deliberately before the cards. A card's
+    // title and metadata must not repeatedly scan or consume these siblings.
+    for id in 1..=256 {
+        let _ = write!(html, "<a href='/{}'>Navigation {id}</a>", id + 800_000);
+    }
+    html.push_str("</nav><main class='sequences-list'>");
+    for id in 1..=64 {
+        let _ = write!(
+            html,
+            "<article class='sequence-card'><div class='sequence-title'><a href='/{}'>Fixture {id} &amp; echo</a></div><div class='sequence-author'><a href='/members/author'>Author {id}</a></div><span class='sequence-details-item' title='Notes'>32</span><span class='sequence-details-item' title='Plays'>0</span><span class='sequence-details-item' title='Duration'>1:02</span></article>",
+            id + 318_700
+        );
+    }
+    html.push_str("</main><footer><a href='/999999'>Unrelated footer</a></footer></body></html>");
+    html
+}
+
+#[test]
+fn bounded_page_furniture_never_becomes_a_card_title_or_metric() {
+    let page = parse(&online(), bounded_catalog_page().as_bytes()).unwrap();
+    assert_eq!(page.items.len(), 64);
+    assert!(!page.has_more);
+    assert_eq!(page.unreadable, 0);
+    for (at, item) in page.items.iter().enumerate() {
+        assert_eq!(
+            item.id,
+            format!("https://onlinesequencer.net/{}", at + 318_701)
+        );
+        assert_eq!(item.title, format!("Fixture {} & echo", at + 1));
+        assert_eq!(item.author, Some(format!("Author {}", at + 1)));
+        assert_eq!(item.metadata.notes, Some(32));
+        assert_eq!(item.metadata.plays, Some(0));
+        assert_eq!(item.metadata.duration.as_deref(), Some("1:02"));
+        assert_eq!(item.metadata.downloads, None);
+    }
+}
+
+#[test]
+fn scoped_nodes_stop_at_void_and_implicitly_closed_element_boundaries() {
+    for raw in [
+        "<main><article><div><a href='/1'>First</a><br></div></article><article><a href='/2'>Second</a></article></main>",
+        "<main><article><div><a href='/1'>First</a></article><article><a href='/2'>Second</a></main>",
+        "<main><article><script>let fake = '<a href=\"/9\">Hidden</a>';</script><a href='/1'>First</a></article><hr><a href='/2'>Other</a></main>",
+    ] {
+        let doc = html::Document::parse(raw).unwrap();
+        for parent in 0..doc.nodes.len() {
+            let old_scope: Vec<_> = (0..doc.nodes.len())
+                .filter(|child| doc.inside(*child, parent))
+                .collect();
+            let bounded: Vec<_> = doc.descendants(parent).map(|(index, _)| index).collect();
+            assert_eq!(bounded, old_scope, "{} at {parent}", doc.nodes[parent].name);
+        }
+    }
+}
+
+#[test]
+#[ignore = "bounded local parser measurement; no network, playlist or timing gate"]
+fn measured_bounded_catalog_parse() {
+    let html = bounded_catalog_page();
+    let query = online();
+    let expected = parse(&query, html.as_bytes()).unwrap();
+    assert_eq!(expected.items.len(), 64);
+    let mut samples = Vec::new();
+    const ROUNDS: u32 = 40;
+    for _ in 0..9 {
+        let start = Instant::now();
+        for _ in 0..ROUNDS {
+            let page = parse(&query, std::hint::black_box(html.as_bytes())).unwrap();
+            assert_eq!(page, expected);
+            std::hint::black_box(page);
+        }
+        samples.push(start.elapsed() / ROUNDS);
+    }
+    samples.sort();
+    println!(
+        "CATALOG_PARSE_MEASURE bytes={} cards=64 batches=9 parses_per_batch={ROUNDS} median_ns={} min_ns={} max_ns={} network_requests=0",
+        html.len(),
+        samples[4].as_nanos(),
+        samples[0].as_nanos(),
+        samples[8].as_nanos()
+    );
+}

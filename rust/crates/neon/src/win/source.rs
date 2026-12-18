@@ -12,6 +12,55 @@ pub(super) struct Take {
     chart: Chart,
     duration: u64,
 }
+
+/// Pure document preparation may run on a reader thread. It compiles the
+/// existing preview checks and chart, but owns no player or audio endpoint.
+pub(super) struct PreparedDocument {
+    song: pianino_midi::Song,
+    chart: Chart,
+    duration: u64,
+    bank: Arc<Bank>,
+    tone: pianino_preview::Tone,
+}
+impl PreparedDocument {
+    pub(super) fn new(
+        project: &Project,
+        bank: Arc<Bank>,
+        tone: pianino_preview::Tone,
+    ) -> Result<Self, &'static str> {
+        let song = game::piano(project.song());
+        let duration = Preview::prepare_tone(&song, &bank, 100, None, None, tone)
+            .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
+            .status()
+            .duration;
+        let chart = Chart::new(&song);
+        Ok(Self {
+            song: song.into_owned(),
+            chart,
+            duration,
+            bank,
+            tone,
+        })
+    }
+
+    pub(super) fn finish(self, app: &App) -> Result<Take, &'static str> {
+        if app.practice.is_some()
+            || app.sound.applied != self.tone
+            || !Arc::ptr_eq(&app.bank, &self.bank)
+        {
+            return Err("Настройки студии изменились. Откройте композицию ещё раз.");
+        }
+        let mut player = Player::new(self.song, self.bank, app.ci, self.duration, None)
+            .map_err(|_| "Не удалось открыть проигрыватель")?;
+        player.set_sound(self.tone, 1., 0, self.duration);
+        Ok(Take {
+            player,
+            practice: None,
+            chart: self.chart,
+            duration: self.duration,
+        })
+    }
+}
 impl Take {
     pub(super) fn cue(&mut self, frame: u64) -> Result<(), &'static str> {
         self.player.cue(frame)
@@ -37,7 +86,11 @@ impl Take {
     /// A newly installed sound panel starts on the edited version.
     /// Never carry the previous document's A/B selection across the switch.
     pub(super) fn for_document(app: &App, project: &Project) -> Result<Self, &'static str> {
-        Self::from_song(app, project.song())
+        if app.practice.is_some() {
+            Self::from_song(app, project.song())
+        } else {
+            PreparedDocument::new(project, Arc::clone(&app.bank), app.sound.applied)?.finish(app)
+        }
     }
     pub(super) fn for_home(app: &App, project: &Project) -> Result<Self, &'static str> {
         let song = project.song();
@@ -113,7 +166,8 @@ pub(super) fn read(path: &Path) -> Result<crate::notes::writing::Input, String> 
     crate::notes::writing::Input::read(path, &bytes)
 }
 pub(super) fn available(app: &App) -> bool {
-    app.manual.is_none()
+    !app.loading.active()
+        && app.manual.is_none()
         && !app.state.busy()
         && !app.placement.editing()
         && app.practice.as_ref().is_none_or(|t| t.desk.is_none())

@@ -1,0 +1,81 @@
+{
+  "schema": "pianino.catalog-loading.local.v1",
+  "base_commit": "edf462195b9c7d6f1b2da6efb0c6cfe87fdfec8c",
+  "compiler": "rustc 1.88.0 (release profile, overflow-checks=true)",
+  "platform": "Linux x86_64; local executor, not Windows user device",
+  "test": "catalog_fetch::tests::measured_bounded_catalog_parse",
+  "command": "cargo test --release --frozen -p pianino-neon --bin pianino-neon measured_bounded_catalog_parse -- --ignored --nocapture --test-threads=1",
+  "scope": {
+    "fixture_bytes": 33125,
+    "cards": 64,
+    "batches": 9,
+    "parses_per_batch": 40,
+    "network_requests": 0,
+    "full_playlist_test": false,
+    "live_network_latency_verified": false,
+    "native_window_verified": false
+  },
+  "baseline": {
+    "median_ns": 474671,
+    "min_ns": 459521,
+    "max_ns": 493755,
+    "source_files": {
+      "rust/crates/neon/src/catalog_fetch.rs": "35fe65719601ceb3014de0201dfe89a5ba6e06559dcbfbb9185e3bd9f1fe08d1",
+      "rust/crates/neon/src/catalog_fetch/html.rs": "ee2c9b0a229a8bac6adaafff100a7cdbcd4bb9dd756a858b3d2ab8c344e7ea2f",
+      "rust/crates/neon/src/catalog_fetch/online.rs": "b3d016ea34b571912af7093d4a0f34718e11866f5cc5e28b28adb437121ca8c8"
+    }
+  },
+  "optimized": {
+    "median_ns": 329824,
+    "min_ns": 321866,
+    "max_ns": 333271,
+    "source_files": {
+      "rust/crates/neon/src/catalog_fetch.rs": "0abbebc72ce6b5b5d532136f350f2992ce3af6e30b19db2733ccc3ffa32e85e4",
+      "rust/crates/neon/src/catalog_fetch/html.rs": "e96c3282bcbc4988fadbd45d5d040a7a9dd3a913aede2230e7813399c9719844",
+      "rust/crates/neon/src/catalog_fetch/online.rs": "81e7f5e6c094026a2cfee00cae8bc1d4b0ee04f1496544768f4497a700acfd56"
+    }
+  },
+  "first_optimized_measurement_under_concurrent_compile": {
+    "median_ns": 588643,
+    "min_ns": 341959,
+    "max_ns": 861896,
+    "used_for_comparison": false,
+    "reason": "Concurrent cargo library compilation invalidated isolated CPU comparison; retained as raw observation."
+  },
+  "measured_parser_reduction_percent": 30.515,
+  "known_cost_removed": [
+    "Online Sequencer full bounded HTML tree is constructed once instead of twice per response.",
+    "Card title, author and metric lookup stays within its contiguous descendants.",
+    "Virtual Piano whole-page notation fallback reuses the visible text already computed for metadata.",
+    "Fresh exact cached navigation returns true without creating a request; explicit begin/Search remains a refresh."
+  ],
+  "targeted_tests": {
+    "catalog_domain": {
+      "passed": 20,
+      "failed": 0
+    },
+    "catalog_fetch": {
+      "passed": 10,
+      "failed": 0,
+      "ignored_measurement": 1
+    },
+    "catalog_material": {
+      "passed": 5,
+      "failed": 0
+    },
+    "catalog_virtual_fetch": {
+      "passed": 14,
+      "failed": 0
+    }
+  },
+  "unchanged_transport_policy": [
+    "source URL allowlists",
+    "public DNS check",
+    "TLS host verification",
+    "response byte limits",
+    "request deadlines",
+    "Retry-After and retry policy",
+    "one queue acquisition at a time"
+  ],
+  "limitations": "These values describe only a 33 KB synthetic parser case on this Linux executor. They do not measure live DNS, TLS, server response latency, installed WebView2 performance, or Windows UI latency. Fresh-cache reuse avoids an entire request on a hit; it never renews entry age."
+}

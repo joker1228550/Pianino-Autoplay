@@ -286,6 +286,48 @@ impl Session {
         }
     }
 
+    /// Navigation may reuse an exact, still-fresh page without scheduling a
+    /// transfer. Explicit Search/Refresh continues to call `begin` instead.
+    /// A miss leaves the current request/view/history untouched, including
+    /// expired entries retained for the usual stale-on-failure fallback.
+    pub fn restore_cached(&mut self, mut query: Query, now_ms: u64) -> Result<bool, &'static str> {
+        query.search = query.search.trim().to_owned();
+        query.validate()?;
+        let Some(index) = self.cache.iter().position(|entry| {
+            entry.query == query
+                && now_ms
+                    .checked_sub(entry.created)
+                    .is_some_and(|age| age < CACHE_LIFETIME_MS)
+        }) else {
+            return Ok(false);
+        };
+        let generation = self
+            .generation
+            .checked_add(1)
+            .ok_or("Закройте и снова откройте каталог.")?;
+        let entry = self.cache.remove(index).expect("located cached page");
+        // A response already in flight must not overwrite a restored page.
+        // The UI cancels its corresponding worker after this returns true.
+        self.cancel();
+        self.generation = generation;
+        self.current = query.source;
+        self.history.remember(query.clone())?;
+        let view = &mut self.views[self.current.index()];
+        view.query = query.clone();
+        view.page = Some(entry.page.clone());
+        view.selected = entry.selected.clone();
+        view.top = entry.top.clone();
+        view.loading = false;
+        view.failure = None;
+        view.from_cache = true;
+        view.cache_age_ms = Some(now_ms - entry.created);
+        view.stale = false;
+        self.history
+            .set_view(query, view.selected.clone(), view.top.clone())?;
+        self.cache.push_back(entry);
+        Ok(true)
+    }
+
     pub fn begin(&mut self, mut query: Query, now_ms: u64) -> Result<Request, &'static str> {
         query.search = query.search.trim().to_owned();
         query.validate()?;

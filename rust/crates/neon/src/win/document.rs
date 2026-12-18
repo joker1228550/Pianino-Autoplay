@@ -10,6 +10,8 @@ use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 
 mod folder;
+mod loading;
+pub(super) use loading::{Loading, library as open_library, route as loading_route};
 
 #[repr(C)]
 struct OpenFile {
@@ -667,18 +669,12 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
             }) else {
                 return Ok(());
             };
-            match source::read(&path)? {
-                Input::Score(book) => {
-                    let take = source::Take::for_document(app, &book.project)?;
-                    versions::protect(app, crate::recovery::Reason::Switch)?;
-                    install(hwnd, app, path, *book, take);
-                    return Ok(());
-                }
-                Input::Draft(editor) => *editor,
-            }
+            loading::document(hwnd, app, path)?;
+            return Ok(());
         }
     };
     versions::protect(app, crate::recovery::Reason::Switch)?;
+    app.loading.invalidate();
     app.book.begin_composition(editor)?;
     app.hud_error = None;
     app.hover = None;
@@ -745,6 +741,7 @@ fn install_with_title(
     let mut sound = sound::Panel::new(path.clone());
     sound.applied = app.sound.applied;
     // No fallible work below this line. The new song starts from Ready.
+    app.loading.invalidate();
     app.music_link = None;
     app.title = name.map_or_else(|| title(&path, &book), str::to_owned);
     app.midi = rehearsal::Panel::new(path.clone(), app.ci);
@@ -775,30 +772,33 @@ pub(super) fn create(hwnd: Handle, app: &mut App) {
 }
 fn attempt(hwnd: Handle, app: &mut App, request: Request) {
     if let Err(e) = change(hwnd, app, request) {
-        if app.ci {
-            app.hud_error = Some(e)
-        } else {
-            notice_bridge::emit(
-                hwnd,
-                app,
-                pianino_neon::notifications::Event::new(
-                    pianino_neon::notifications::Category::Errors,
-                    "Партия не открыта",
-                    &e,
-                ),
-            );
-            // SAFETY: the message and title are NUL-terminated through the call.
-            unsafe {
-                MessageBoxW(
-                    hwnd,
-                    wide(&e).as_ptr(),
-                    wide("Партия не открыта").as_ptr(),
-                    0x30,
-                );
-            }
-        }
+        failed(hwnd, app, e);
     }
     invalidate(hwnd)
+}
+fn failed(hwnd: Handle, app: &mut App, e: String) {
+    if app.ci {
+        app.hud_error = Some(e)
+    } else {
+        notice_bridge::emit(
+            hwnd,
+            app,
+            pianino_neon::notifications::Event::new(
+                pianino_neon::notifications::Category::Errors,
+                "Партия не открыта",
+                &e,
+            ),
+        );
+        // SAFETY: the message and title are NUL-terminated through the call.
+        unsafe {
+            MessageBoxW(
+                hwnd,
+                wide(&e).as_ptr(),
+                wide("Партия не открыта").as_ptr(),
+                0x30,
+            );
+        }
+    }
 }
 
 // The probe accepts only a fixture number. No cross-process heap handle or

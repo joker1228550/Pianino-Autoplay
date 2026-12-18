@@ -180,6 +180,7 @@ fn notation_block(text: &str) -> String {
 fn notation(
     document: &Document<'_>,
     nodes: &[usize],
+    page_text: &str,
     budget: &mut usize,
 ) -> Result<String, String> {
     if let Some(score) = nodes.iter().copied().find(|i| {
@@ -225,7 +226,9 @@ fn notation(
     if !best.is_empty() {
         Ok(best)
     } else {
-        Ok(notation_block(&document.text(0, budget)?))
+        // Metadata already extracted the complete visible page text. Reuse
+        // that bounded value instead of walking and allocating it again.
+        Ok(notation_block(page_text))
     }
 }
 
@@ -364,7 +367,7 @@ pub(super) fn read(raw: &str, canonical_url: &str, cancel: &AtomicBool) -> Resul
     let sheet_tempo = by_id("tempo", &mut budget)?
         .and_then(|text| text.trim().parse::<u32>().ok())
         .filter(|value| (1..2000).contains(value));
-    let raw_notation = notation(&document, &nodes, &mut budget)?;
+    let raw_notation = notation(&document, &nodes, &plain, &mut budget)?;
     if raw_notation.trim().is_empty() || keys(&raw_notation) == 0 {
         return Err("Не удалось найти текст нот на этой странице Virtual Piano. Возможно, разметка изменилась или это не страница с нотами.".into());
     }

@@ -62,6 +62,10 @@ EXPECTED = (
     ("Catalog last page rejects another Next", 10, 2),
     ("Catalog Previous request finishes", 3, 0),
     ("Catalog Previous restores page one", 10, 1),
+    ("Catalog Previous restores two rows without fetch fixture", 2, 2),
+    ("Catalog Previous restores selected row without fetch fixture", 12, 1),
+    ("Catalog Previous restores top row without fetch fixture", 13, 0),
+    ("Catalog Previous succeeds without fetch fixture", 4, 0),
     ("Catalog Cancel leaves no pending request", 3, 0),
     ("Catalog Cancel retains the accepted page", 16, 1),
     ("Catalog Cancel retains accepted rows", 2, 2),
@@ -133,13 +137,14 @@ FILE_NAMES = (
     "catalog-online-sequencer.html", "catalog-virtual-piano.json",
     "catalog-recovered-queue.json", "catalog-saved-queue.json",
     "catalog-stale-queue.json", "catalog-corrupt-queue.json",
-    "catalog-target-backup.json",
+    "catalog-target-backup.json", "catalog-cache-restored.html",
 )
 FIXTURE_HASHES = {
     "catalog-source-queue.json": "68c0882a07b1ad76fcd30afc7b0a38265d92718e958df9af3237abbca7abea04",
     "catalog-source-backup.json": "a98c9a725797e61eee21d0f81ef35d394d94139a85be92bf82335dbcd8118e4f",
     "catalog-online-sequencer.html": "049ef356ceec3fbf5b6a35b6ca888e7c616dbb3ed9ede96eab7ca09c9abb688e",
     "catalog-virtual-piano.json": "19a8b638d68e69f243ced8f5ce7e4a0a9f3436964c558a47f4a5cb31ad86d1a9",
+    "catalog-cache-restored.html": "049ef356ceec3fbf5b6a35b6ca888e7c616dbb3ed9ede96eab7ca09c9abb688e",
 }
 FOREIGN_JOB = b'{ "ratio":1.20e+2 }'
 FOREIGN_QUEUE = b'{ "nested" : [ 1, true, {"label":"\\u0041"} ] }'
@@ -158,6 +163,7 @@ def fixed_evidence():
         "duplicate_import_refused": True, "stale_write_refused": True,
         "corrupt_primary_preserved": True, "search_history_restarted": True,
         "source_views_restored": True, "document_preserved": True,
+        "fresh_cache_navigation": True, "cache_fixture_restored": True,
         "clean_exits": 3, "passed": True,
     }
 
@@ -317,6 +323,7 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
         "native_ui_verified": True, "native_checks": len(EXPECTED),
         "rendered_windows": len(FRAMES), "fixture_search_verified": True,
         "query_history_restart_verified": True, "legacy_queue_copy_verified": True,
+        "fresh_cache_navigation_verified": True, "cache_fixture_restored_verified": True,
         "queue_cancel_retry_clear_verified": True, "queue_stale_corrupt_refusal_verified": True,
         "live_network_verified": False, "download_execution_verified": False,
         "physical_input_verified": False, "physical_sound_verified": False,
@@ -344,6 +351,7 @@ def _test_files():
         "catalog-recovered-queue.json": recovered, "catalog-saved-queue.json": data,
         "catalog-stale-queue.json": data + b"\n ", "catalog-corrupt-queue.json": CORRUPT,
         "catalog-target-backup.json": backup,
+        "catalog-cache-restored.html": (fixtures / "online-sequencer.html").read_bytes(),
     }
 
 
@@ -379,7 +387,10 @@ def self_test():
                                                  matched=width * height, recovered=False,
                                                  direct=True, same_owner_capture=True))
         result = verify_native_receipt(proof, root)
-        assert result["native_checks"] == 103 and result["rendered_windows"] == 8
+        assert result["native_checks"] == 107 and result["rendered_windows"] == 8
+        assert len(catalog["files"]) == 10
+        assert result["fresh_cache_navigation_verified"] is True
+        assert result["cache_fixture_restored_verified"] is True
         assert result["live_network_verified"] is False
         scoped = copy.deepcopy(proof)
         scoped["schema"] = "pianino.catalog.window.v1"
@@ -395,6 +406,9 @@ def self_test():
             lambda p: p["catalog"].update(download_execution_verified=True),
             lambda p: p["catalog"].update(clean_exits=2),
             lambda p: p["catalog"].update(queue_no_autostart=1),
+            lambda p: p["catalog"].update(fresh_cache_navigation=False),
+            lambda p: p["catalog"].update(cache_fixture_restored=False),
+            lambda p: p["catalog"].update(fresh_cache_navigation=1),
             lambda p: p["catalog"].update(extra="untrusted"),
             lambda p: p["catalog"]["checks"].pop(),
             lambda p: p["catalog"]["checks"][0].update(value=False),
@@ -426,10 +440,27 @@ def self_test():
             wrong = copy.deepcopy(proof)
             mutate(wrong)
             rejected(wrong)
+        for index, (step, metric, value) in enumerate(EXPECTED):
+            if "without fetch fixture" not in step:
+                continue
+            for field, observed in (("metric", metric), ("value", value)):
+                for changed in (observed + 1, False):
+                    wrong = copy.deepcopy(proof)
+                    wrong["catalog"]["checks"][index][field] = changed
+                    rejected(wrong)
         for name, data in _test_files().items():
             (root / name).write_bytes(data + b" ")
             rejected(proof)
             (root / name).write_bytes(data)
+        # A matching manifest digest cannot conceal a modified restored
+        # fixture: its exact known input identity remains independently pinned.
+        wrong = copy.deepcopy(proof)
+        path = root / "catalog-cache-restored.html"
+        before = path.read_bytes()
+        path.write_bytes(before + b" ")
+        wrong["catalog"]["files"][-1]["sha256"] = sha256(path.read_bytes()).hexdigest()
+        rejected(wrong)
+        path.write_bytes(before)
         # Keep manifest hashes consistent while attempting to conceal state,
         # attempt, foreign-token and original-destination changes.
         for old, new in (
@@ -454,7 +485,7 @@ def self_test():
         image.write_bytes(before[:-1])
         rejected(proof)
         image.write_bytes(before)
-    print("CATALOG_RECEIPT_SELF_TEST_PASS 103 observations, 8 frames; rejects scoped packaging and altered evidence")
+    print("CATALOG_RECEIPT_SELF_TEST_PASS 107 observations, 8 frames, 10 files; rejects missing cache proof, scoped packaging and altered evidence")
 
 
 if __name__ == "__main__":

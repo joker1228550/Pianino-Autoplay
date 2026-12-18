@@ -1,0 +1,33 @@
+{
+  "package": "Microsoft.Web.WebView2",
+  "version": "1.0.4402.50",
+  "source": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4402.50/microsoft.web.webview2.1.0.4402.50.nupkg",
+  "package_sha256": "ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b",
+  "files": [
+    {
+      "path": "x64/WebView2Loader.dll",
+      "upstream_path": "build/native/x64/WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "modified": false
+    },
+    {
+      "path": "LICENSE.txt",
+      "upstream_path": "LICENSE.txt",
+      "bytes": 1487,
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55",
+      "modified": false
+    }
+  ],
+  "abi_headers": [
+    {
+      "path": "build/native/include/WebView2.h",
+      "sha256": "048394849ecbb20f1c60f1f6adfe08d0b78bf9ab17d22193f8876d911db2b17d"
+    },
+    {
+      "path": "build/native/include/WebView2EnvironmentOptions.h",
+      "sha256": "e757fb2ad67fd2a7686b110eed9758d9e943725988f3ab470ac90aaac09f6ad6"
+    }
+  ],
+  "notes": "Microsoft x64 SDK loader only. Browser runtime and installer are not bundled or downloaded by Pianino. Installed stable WebView2 is selected at runtime; site profiles are separate. Approved by the user on 2026-12-18."
+}

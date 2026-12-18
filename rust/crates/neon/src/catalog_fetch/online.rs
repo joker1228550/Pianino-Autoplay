@@ -34,8 +34,8 @@ fn link(raw: &str) -> Option<String> {
     SourceId::OnlineSequencer.page_url(&full).ok()
 }
 fn title(doc: &Document<'_>, scope: usize) -> Option<(String, String)> {
-    for (at, node) in doc.nodes.iter().enumerate() {
-        if !node.name.eq_ignore_ascii_case("a") || !doc.inside(at, scope) || !doc.active(at) {
+    for (at, node) in doc.descendants(scope) {
+        if !node.name.eq_ignore_ascii_case("a") || !doc.active(at) {
             continue;
         }
         let Some(url) = node.attr("href").and_then(|href| link(&href)) else {
@@ -140,14 +140,10 @@ fn metric(doc: &Document<'_>, at: usize) -> Option<Metric> {
         return None;
     }
     let mut found = None;
-    for (child, icon) in doc.nodes.iter().enumerate().skip(at + 1) {
-        if icon.start >= node.end {
-            break;
-        }
-        if !doc.inside(child, at)
-            || !["i", "svg"]
-                .iter()
-                .any(|n| icon.name.eq_ignore_ascii_case(n))
+    for (_, icon) in doc.descendants(at) {
+        if !["i", "svg"]
+            .iter()
+            .any(|n| icon.name.eq_ignore_ascii_case(n))
         {
             continue;
         }
@@ -177,34 +173,21 @@ fn metric(doc: &Document<'_>, at: usize) -> Option<Metric> {
 }
 fn read_card(doc: &Document<'_>, at: usize) -> Option<Item> {
     let preferred = doc
-        .nodes
-        .iter()
-        .enumerate()
-        .skip(at + 1)
-        .take_while(|(_, n)| n.start < doc.nodes[at].end)
-        .filter(|(i, n)| {
-            doc.inside(*i, at) && (n.has_class("sequence-title") || n.has_class("sequence-name"))
-        })
+        .descendants(at)
+        .filter(|(_, n)| n.has_class("sequence-title") || n.has_class("sequence-name"))
         .find_map(|(i, _)| title(doc, i));
     let (url, label) = preferred.or_else(|| title(doc, at))?;
     let mut item = Item::new(SourceId::OnlineSequencer, &url, &label).ok()?;
-    for (child, node) in doc.nodes.iter().enumerate().skip(at + 1) {
-        if node.start >= doc.nodes[at].end {
-            break;
-        }
-        if !doc.inside(child, at) || !doc.active(child) {
+    for (child, node) in doc.descendants(at) {
+        if !doc.active(child) {
             continue;
         }
         if item.author.is_none()
             && (node.has_class("sequence-author") || node.has_class("sequence-user"))
         {
             item.author = doc
-                .nodes
-                .iter()
-                .enumerate()
-                .skip(child + 1)
-                .take_while(|(_, n)| n.start < node.end)
-                .find(|(i, n)| n.name.eq_ignore_ascii_case("a") && doc.inside(*i, child))
+                .descendants(child)
+                .find(|(_, n)| n.name.eq_ignore_ascii_case("a"))
                 .map(|(i, _)| doc.text(i))
                 .filter(|name| !name.is_empty());
         }
@@ -285,8 +268,7 @@ fn next_page(doc: &Document<'_>, current: u16) -> bool {
     })
 }
 
-pub(super) fn parse(query: &Query, html: &str) -> Result<Page, Failure> {
-    let doc = Document::parse(html)?;
+pub(super) fn parse(query: &Query, doc: &Document<'_>) -> Result<Page, Failure> {
     let containers: Vec<_> = doc
         .nodes
         .iter()
@@ -313,7 +295,7 @@ pub(super) fn parse(query: &Query, html: &str) -> Result<Page, Failure> {
         if page.items.len() == crate::catalog::browse::MAX_ITEMS {
             return Err(Failure::TooLarge);
         }
-        match read_card(&doc, *at) {
+        match read_card(doc, *at) {
             Some(item) if seen.insert(item.id.clone()) => page.items.push(item),
             Some(_) => {}
             None => page.unreadable += 1,
@@ -370,7 +352,7 @@ pub(super) fn parse(query: &Query, html: &str) -> Result<Page, Failure> {
     if page.items.is_empty() && page.unreadable > 0 {
         return Err(Failure::ChangedMarkup);
     }
-    page.has_more = next_page(&doc, query.page);
+    page.has_more = next_page(doc, query.page);
     Ok(page)
 }
 

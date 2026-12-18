@@ -28,6 +28,9 @@ on:
       - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/library_scale_fixture.py"
       - "rust/baseline/tools/package_portable.py"
+      - "rust/baseline/tools/browser_*.py"
+      - "rust/baseline/tools/webview2_loader.py"
+      - "rust/vendor/webview2-loader/**"
       - "rust/baseline/tools/portable_stock.py"
       - "rust/baseline/tools/portable_stock.ps1"
       - "rust/baseline/tools/profile_plan.py"
@@ -81,6 +84,9 @@ jobs:
       - name: Build Rust preview and recognition probes in release mode
         working-directory: rust
         run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize --bin pianino-profile
+      - name: Verify the pinned SDK loader without installing a browser runtime
+        shell: pwsh
+        run: python -B rust/baseline/tools/webview2_loader.py rust/target/release
       - name: Compare original performance history and backup recovery
         shell: pwsh
         working-directory: rust
@@ -165,8 +171,17 @@ jobs:
           $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
           $transcribed = Join-Path $root 'proof/dusk.mid'
           ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window" -RecognizedMidi $transcribed -FirstStart "$root/first-start"
+      - name: Check installed WebView2 and isolated provider profiles in the actual window
+        id: browser
+        if: ${{ success() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/browser_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Native WebView2 browser verification failed" }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.browser.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -197,6 +212,9 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json
             ${{ runner.temp }}/reference3187/proof/window/catalog-*.html
+            ${{ runner.temp }}/reference3187/proof/window/browser-*.html
+            ${{ runner.temp }}/reference3187/proof/window/browser-*.sequence
+            ${{ runner.temp }}/reference3187/proof/window/browser-*.original
             ${{ runner.temp }}/reference3187/proof/window/catalog-material-*.sequence
             ${{ runner.temp }}/reference3187/proof/window/catalog-material-saved.pianino
             ${{ runner.temp }}/reference3187/proof/window/catalog-material-library.pnlib

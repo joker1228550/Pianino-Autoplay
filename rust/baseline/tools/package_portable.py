@@ -5,6 +5,7 @@ No publishing or signing. The stock bank and Rust decoder licenses are bundled.
 import argparse
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -20,12 +21,19 @@ from catalog_virtual_receipt import verify_native_receipt as verify_virtual_rece
 from catalog_download_receipt import verify_native_receipt as verify_download_receipt
 from catalog_virtual_download_receipt import verify_native_receipt as verify_virtual_download_receipt
 from data_receipt import verify_native_receipt as verify_data_receipt
+from browser_receipt import verify_native_receipt as verify_browser_receipt
+from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
 
 Распакуйте архив целиком. Запустите Pianino_Studio.exe двойным щелчком.
 bank.bin должен лежать рядом с программой. Внешний MIDI для старта не нужен.
+WebView2Loader.dll нужен для встроенных страниц Online Sequencer и Virtual Piano.
+Среда Microsoft WebView2 должна быть уже установлена в Windows; Studio не
+устанавливает её автоматически. Профили двух сайтов хранятся отдельно.
+«На сайте» открывает встроенное окно. После чтения композиции нажмите «В каталог».
+При недоступной среде используйте кнопку «Внешний браузер» в этом окне.
 Кнопка «Открыть» позволяет выбрать собственную композицию.
 Для пустого текстового черновика используйте «+ Новая партия» или --new.
 Тестовая сборка без цифровой подписи, не установщик и не официальное обновление.
@@ -126,6 +134,14 @@ def validate(exe, bank, proof, commit):
     if (len(observed) != len(expected) or startup.get("checks") != len(expected)
             or {row["step"]: (row["metric"], row["value"]) for row in observed} != expected):
         raise ValueError("incomplete or unexpected startup observations")
+    loading = proof.get("drops", {}).get("loading", {})
+    samples = loading.get("responsive_roundtrips_ms", [])
+    if (any(loading.get(key) is not True for key in (
+            "bounded_real_read", "held_after_decode", "cancelled_without_install", "opened_after_cancel"))
+            or loading.get("current_notes_after_cancel") != 21
+            or len(samples) != 6
+            or any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in samples)):
+        raise ValueError("missing native local-reader responsiveness and cancellation evidence")
 
 
 def package(exe_path, bank_path, receipt, commit, output, worker_path=None, worker_receipt=None):
@@ -141,6 +157,10 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     downloads = verify_download_receipt(proof, receipt.parent)
     virtual_downloads = verify_virtual_download_receipt(proof, receipt.parent)
     data = verify_data_receipt(proof, receipt.parent)
+    browser = verify_browser_receipt(proof, receipt.parent)
+    loader, loader_license = verified_webview2_loader()
+    if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
+        raise ValueError("tested executable directory contains a different WebView2 loader")
     if worker_path is None:
         raise ValueError("T22 requires the tested maintenance companion in the portable package")
     worker = worker_path.read_bytes()
@@ -149,6 +169,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
+        "WebView2Loader.dll": loader,
         "README_RU.txt": README.encode("utf-8"),
         "build.json": (json.dumps({
             "version": "3.18.7",
@@ -161,6 +182,9 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "p09": p09,
             "notifications": notifications,
             "catalog": catalog,
+            "browser": browser,
+            "webview2_loader_sha256": LOADER_SHA256,
+            "local_loading": proof["drops"]["loading"],
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,
@@ -275,7 +299,9 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         build["dettato_real_model_accepted"] = False
         files["build.json"] = (json.dumps(build, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     vendor = Path(__file__).resolve().parents[2] / "vendor"
-    notices = ["Pianino Studio — bundled Rust Vorbis decoder\n"]
+    notices = ["Pianino Studio — bundled Rust Vorbis decoder and Microsoft WebView2 SDK loader\n",
+               (vendor / "webview2-loader" / "UPSTREAM.json").read_text(encoding="utf-8"),
+               "\n--- Microsoft.Web.WebView2 / LICENSE.txt ---\n", loader_license]
     for name, license_files in (
         ("lewton", ("LICENSE",)),
         ("byteorder", ("COPYING", "LICENSE-MIT", "UNLICENSE")),

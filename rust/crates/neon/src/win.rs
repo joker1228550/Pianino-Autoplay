@@ -1,5 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
+mod browser;
+mod browser_window;
 pub(crate) mod calibrate;
 pub(crate) mod catalog;
 mod clipboard;
@@ -178,6 +180,7 @@ pub struct App {
     pub sound: sound::Panel,
     pub game: game::Panel,
     pub book: crate::notes::Book,
+    pub loading: document::Loading,
     bank: std::sync::Arc<Bank>,
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
@@ -421,6 +424,7 @@ fn open() -> Result<App, String> {
         }
     }
     Ok(App {
+        loading: document::Loading::default(),
         notifications: notifications::Service::new(ci),
         notice_observer: notice_bridge::Observer::default(),
         calibration: calibrate::Panel::default(),
@@ -933,6 +937,13 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
     canvas::Layout::new(rect.r, rect.b, dpi)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if msg == browser_window::TRANSFER {
+        browser_window::receive(hwnd, app);
+        return Some(0);
+    }
+    if let Some(result) = document::loading_route(hwnd, app, msg, wp, lp) {
+        return Some(result);
+    }
     let layout = client_layout(hwnd);
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
@@ -1715,6 +1726,9 @@ pub fn launch() -> Result<(), String> {
     if args.first().is_some_and(|arg| arg == "--recognition-queue") {
         return recognition::launch(&args[1..]);
     }
+    // A failed STA initialization disables only the optional browser. The
+    // ordinary music, library and local-player startup remains independent.
+    let _browser_apartment = browser::Apartment::enter().ok();
     let _lease = import::copy_lease()?;
     let app = match open() {
         Ok(app) => app,
@@ -1737,6 +1751,7 @@ pub fn launch() -> Result<(), String> {
     struct AppOwner;
     impl Drop for AppOwner {
         fn drop(&mut self) {
+            browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
                 data::drain_on_shutdown(&mut app);
@@ -1814,8 +1829,10 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    TranslateMessage(&m);
-                    DispatchMessageW(&m);
+                    if !browser_window::translate(&mut m) {
+                        TranslateMessage(&m);
+                        DispatchMessageW(&m);
+                    }
                 }
             }
         }

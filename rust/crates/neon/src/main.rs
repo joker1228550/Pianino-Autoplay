@@ -13,6 +13,9 @@ mod canvas;
 use pianino_neon::catalog;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod catalog_browser;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod catalog_destination;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -52,6 +55,9 @@ mod layer;
 mod library;
 #[cfg(windows)]
 use pianino_neon::manual;
+#[cfg(all(test, not(windows)))]
+#[path = "win/browser/portable_tests.rs"]
+mod browser_portable;
 #[cfg(windows)]
 mod midi_in;
 #[cfg(any(windows, test))]

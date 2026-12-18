@@ -1,0 +1,1295 @@
+//! Owned, non-modal browser windows. Web content never receives App or a host
+//! command surface. Only the native transfer button queues immutable material.
+use super::{
+    browser::{self, Host, Phase, View},
+    *,
+};
+use crate::{
+    catalog::SourceId,
+    catalog_browser::{self, Material, Page},
+};
+use pianino_midi::project_file::sha256;
+use std::{
+    collections::VecDeque,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread::JoinHandle,
+};
+
+pub(super) const TRANSFER: u32 = 0x8077;
+const TIMER: usize = 1;
+const ADDRESS: usize = 200;
+const CI_ACTION: u32 = 0x8170;
+const CI_METRIC: u32 = 0x8171;
+const CLASS: &str = "Pianino.Neon.WebView2";
+
+thread_local! {
+    static WINDOWS: RefCell<Vec<Rc<RefCell<Window>>>> = const { RefCell::new(Vec::new()) };
+    static TRANSFERS: RefCell<VecDeque<Transfer>> = const { RefCell::new(VecDeque::new()) };
+    static RETIRING: RefCell<Vec<Parsing>> = const { RefCell::new(Vec::new()) };
+    static REGISTERED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[derive(Clone)]
+struct Identity {
+    provider: SourceId,
+    generation: u64,
+    navigation: u64,
+    url: String,
+}
+impl Identity {
+    fn matches(&self, view: &View) -> bool {
+        view.phase == Phase::Ready
+            && !view.navigating
+            && view.capture_ready
+            && view.generation == self.generation
+            && view.navigation_id == Some(self.navigation)
+            && view.canonical_url.as_deref() == Some(self.url.as_str())
+            && view.http_status == Some(200)
+            && view.profile.is_absolute()
+    }
+}
+struct Parsing {
+    identity: Identity,
+    cancel: Arc<AtomicBool>,
+    handle: JoinHandle<Result<Page, String>>,
+}
+struct Sequence {
+    identity: Identity,
+    request: u64,
+    title: Option<String>,
+    api: String,
+}
+struct Transfer {
+    window: Handle,
+    owner: Handle,
+    identity: Identity,
+    material: Material,
+}
+struct Window {
+    hwnd: Handle,
+    owner: Handle,
+    provider: SourceId,
+    ci: bool,
+    host: Option<Host>,
+    address: Handle,
+    controls: Vec<(usize, Handle)>,
+    font: Handle,
+    brush: Handle,
+    url: String,
+    note: String,
+    error: bool,
+    parsing: Option<Parsing>,
+    sequence: Option<Sequence>,
+    ready: Option<(Identity, Material)>,
+    html_request: Option<u64>,
+    attempted: Option<(u64, u64)>,
+    html_digest: [u8; 32],
+    original_digest: [u8; 32],
+    html_bytes: usize,
+    sequence_bytes: usize,
+    transfers: u64,
+    failures: u64,
+    popups: u64,
+    parses: u64,
+}
+
+#[repr(C)]
+struct DrawItem {
+    kind: u32,
+    id: u32,
+    item: u32,
+    action: u32,
+    state: u32,
+    hwnd: Handle,
+    dc: Handle,
+    rect: Rect,
+    data: usize,
+}
+#[repr(C)]
+struct MinMax {
+    reserved: [i32; 2],
+    maximum: [i32; 2],
+    position: [i32; 2],
+    minimum_track: [i32; 2],
+    maximum_track: [i32; 2],
+}
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn DestroyWindow(hwnd: Handle) -> i32;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
+    fn GetWindowTextW(hwnd: Handle, text: *mut u16, count: i32) -> i32;
+    fn GetWindowTextLengthW(hwnd: Handle) -> i32;
+    fn GetFocus() -> Handle;
+    fn SetFocus(hwnd: Handle) -> Handle;
+    fn SetForegroundWindow(hwnd: Handle) -> i32;
+    fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
+    fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
+    fn DrawTextW(dc: Handle, text: *const u16, len: i32, rect: *mut Rect, flags: u32) -> i32;
+    fn DrawFocusRect(dc: Handle, rect: *const Rect) -> i32;
+    fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
+    fn IsDialogMessageW(hwnd: Handle, message: *mut Msg) -> i32;
+}
+#[link(name = "gdi32")]
+unsafe extern "system" {
+    fn CreateSolidBrush(color: u32) -> Handle;
+    fn DeleteObject(object: Handle) -> i32;
+    fn SelectObject(dc: Handle, object: Handle) -> Handle;
+    fn SetTextColor(dc: Handle, color: u32) -> u32;
+    fn SetBkColor(dc: Handle, color: u32) -> u32;
+    fn SetBkMode(dc: Handle, mode: i32) -> i32;
+    fn CreateFontW(
+        height: i32,
+        width: i32,
+        escapement: i32,
+        orientation: i32,
+        weight: i32,
+        italic: u32,
+        underline: u32,
+        strikeout: u32,
+        charset: u32,
+        output: u32,
+        clip: u32,
+        quality: u32,
+        pitch: u32,
+        face: *const u16,
+    ) -> Handle;
+}
+#[link(name = "shell32")]
+unsafe extern "system" {
+    fn ShellExecuteW(
+        hwnd: Handle,
+        verb: *const u16,
+        file: *const u16,
+        parameters: *const u16,
+        directory: *const u16,
+        show: i32,
+    ) -> isize;
+}
+
+fn window(hwnd: Handle) -> Option<Rc<RefCell<Window>>> {
+    WINDOWS.with(|windows| {
+        windows
+            .borrow()
+            .iter()
+            .find(|window| window.try_borrow().is_ok_and(|window| window.hwnd == hwnd))
+            .cloned()
+    })
+}
+fn title(provider: SourceId) -> &'static str {
+    match provider {
+        SourceId::OnlineSequencer => "Online Sequencer — Pianino Studio",
+        _ => "Virtual Piano — Pianino Studio",
+    }
+}
+fn observed_sequence_url(page: &str, api: &str) -> Option<String> {
+    let scheme = if page.starts_with("https://") {
+        "https://"
+    } else if page.starts_with("http://127.0.0.1:") {
+        "http://"
+    } else {
+        return None;
+    };
+    let rest = page.strip_prefix(scheme)?;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let path = api.strip_prefix("https://onlinesequencer.net/")?;
+    Some(format!("{scheme}{authority}/{path}"))
+}
+fn text(hwnd: Handle) -> Result<String, String> {
+    let length = unsafe { GetWindowTextLengthW(hwnd) };
+    if !(0..=2048).contains(&length) {
+        return Err("Адрес слишком длинный.".into());
+    }
+    let mut buffer = vec![0; length as usize + 1];
+    let count = unsafe { GetWindowTextW(hwnd, buffer.as_mut_ptr(), buffer.len() as i32) };
+    String::from_utf16(&buffer[..count.max(0) as usize])
+        .map_err(|_| "Не удалось прочитать адрес.".into())
+}
+fn bounds(hwnd: Handle) -> Rect {
+    let mut rect = Rect::default();
+    unsafe {
+        GetClientRect(hwnd, &mut rect);
+    }
+    let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96) as i32;
+    let px = |value| value * dpi / 96;
+    Rect {
+        l: px(12),
+        t: px(86),
+        r: (rect.r - px(12)).max(px(100)),
+        b: (rect.b - px(66)).max(px(126)),
+    }
+}
+
+pub(super) fn open(
+    owner: Handle,
+    provider: SourceId,
+    root: &Path,
+    url: &str,
+    ci: bool,
+) -> Result<(), String> {
+    if !matches!(provider, SourceId::OnlineSequencer | SourceId::VirtualPiano) {
+        return Err("Встроенное окно доступно для Online Sequencer и Virtual Piano.".into());
+    }
+    let existing = WINDOWS.with(|windows| {
+        windows
+            .borrow()
+            .iter()
+            .find(|window| {
+                window
+                    .try_borrow()
+                    .is_ok_and(|window| window.provider == provider && window.owner == owner)
+            })
+            .cloned()
+    });
+    if let Some(existing) = existing {
+        let mut window = existing
+            .try_borrow_mut()
+            .map_err(|_| "Окно сайта занято. Повторите переход.")?;
+        window.navigate(url)?;
+        unsafe {
+            ShowWindow(window.hwnd, 5);
+            SetForegroundWindow(window.hwnd);
+        }
+        return Ok(());
+    }
+    let class_name = wide(CLASS);
+    let module = unsafe { GetModuleHandleW(null()) };
+    if !REGISTERED.with(|value| value.get()) {
+        let class = Class {
+            size: size_of::<Class>() as u32,
+            style: 3,
+            proc: procedure,
+            cls: 0,
+            extra: 0,
+            module,
+            icon: 0,
+            cursor: unsafe { LoadCursorW(0, 32512) },
+            background: 0,
+            menu: null(),
+            name: class_name.as_ptr(),
+            small: 0,
+        };
+        if unsafe { RegisterClassExW(&class) } == 0 {
+            return Err("Не удалось зарегистрировать окно сайта.".into());
+        }
+        REGISTERED.with(|value| value.set(true));
+    }
+    let hwnd = unsafe {
+        CreateWindowExW(
+            0,
+            class_name.as_ptr(),
+            wide(title(provider)).as_ptr(),
+            0x02cf0000,
+            i32::MIN,
+            0,
+            1100,
+            760,
+            owner,
+            0,
+            module,
+            0,
+        )
+    };
+    if hwnd == 0 {
+        return Err("Не удалось создать окно сайта.".into());
+    }
+    let address = unsafe {
+        CreateWindowExW(
+            0x200,
+            wide("EDIT").as_ptr(),
+            wide(url).as_ptr(),
+            0x50810080,
+            12,
+            50,
+            900,
+            28,
+            hwnd,
+            ADDRESS,
+            module,
+            0,
+        )
+    };
+    if address == 0 {
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+        return Err("Не удалось создать поле адреса сайта.".into());
+    }
+    unsafe {
+        SendMessageW(address, 0xc5, 2048, 0);
+    }
+    let labels = [
+        (1, "Назад"),
+        (2, "Вперёд"),
+        (3, "Обновить"),
+        (4, "Стоп"),
+        (5, "Прочитать"),
+        (6, "В каталог"),
+        (9, "Внешний браузер"),
+        (8, "Перейти"),
+    ];
+    let mut controls = Vec::new();
+    for (id, label) in labels {
+        let control = unsafe {
+            CreateWindowExW(
+                0,
+                wide("BUTTON").as_ptr(),
+                wide(label).as_ptr(),
+                0x5001000b,
+                0,
+                0,
+                1,
+                1,
+                hwnd,
+                id,
+                module,
+                0,
+            )
+        };
+        if control == 0 {
+            unsafe {
+                DestroyWindow(hwnd);
+            }
+            return Err("Не удалось создать управление сайтом.".into());
+        }
+        controls.push((id, control));
+    }
+    let window = Rc::new(RefCell::new(Window {
+        hwnd,
+        owner,
+        provider,
+        ci,
+        host: None,
+        address,
+        controls,
+        font: 0,
+        brush: unsafe { CreateSolidBrush(canvas::bgr(canvas::SURFACE)) },
+        url: url.into(),
+        note: "Открываем установленный Microsoft WebView2…".into(),
+        error: false,
+        parsing: None,
+        sequence: None,
+        ready: None,
+        html_request: None,
+        attempted: None,
+        html_digest: [0; 32],
+        original_digest: [0; 32],
+        html_bytes: 0,
+        sequence_bytes: 0,
+        transfers: 0,
+        failures: 0,
+        popups: 0,
+        parses: 0,
+    }));
+    WINDOWS.with(|windows| windows.borrow_mut().push(window.clone()));
+    let origin = ci
+        .then(|| std::env::var("PIANINO_BROWSER_FIXTURE_ORIGIN").ok())
+        .flatten();
+    let host = match origin {
+        Some(origin) => Host::create_fixture(
+            hwnd,
+            browser::WAKE,
+            provider,
+            root,
+            url,
+            bounds(hwnd),
+            &origin,
+            ci,
+        ),
+        None => Host::create(hwnd, browser::WAKE, provider, root, url, bounds(hwnd)),
+    };
+    {
+        let mut window = window.borrow_mut();
+        match host {
+            Ok(host) => window.host = Some(host),
+            Err(error) => window.fail(error),
+        }
+        window.layout();
+        window.controls();
+    }
+    unsafe {
+        SetTimer(hwnd, TIMER, 100, 0);
+        ShowWindow(hwnd, 5);
+        SetForegroundWindow(hwnd);
+    }
+    Ok(())
+}
+
+impl Window {
+    fn fail(&mut self, error: String) {
+        self.cancel_parse();
+        self.sequence = None;
+        self.ready = None;
+        self.html_request = None;
+        self.note = error;
+        self.error = true;
+        self.failures = self.failures.saturating_add(1);
+    }
+    fn cancel_parse(&mut self) {
+        if let Some(work) = &self.parsing {
+            work.cancel.store(true, Ordering::Release);
+        }
+    }
+    fn navigate(&mut self, url: &str) -> Result<(), String> {
+        let host = self.host.as_ref().ok_or_else(|| self.note.clone())?;
+        host.navigate(url)?;
+        self.cancel_parse();
+        self.sequence = None;
+        self.ready = None;
+        self.attempted = None;
+        self.url = url.into();
+        self.error = false;
+        self.note = "Загрузка страницы…".into();
+        Ok(())
+    }
+    fn identity(view: &View, provider: SourceId) -> Option<Identity> {
+        Some(Identity {
+            provider,
+            generation: view.generation,
+            navigation: view.navigation_id?,
+            url: view.canonical_url.clone()?,
+        })
+    }
+    fn poll(&mut self) {
+        let Some(host) = &self.host else {
+            unsafe {
+                KillTimer(self.hwnd, TIMER);
+            }
+            return;
+        };
+        host.poll();
+        let view = host.snapshot();
+        let events = host.take_events();
+        if self
+            .ready
+            .as_ref()
+            .is_some_and(|(identity, _)| !identity.matches(&view))
+        {
+            self.ready = None;
+        }
+        if self
+            .sequence
+            .as_ref()
+            .is_some_and(|sequence| !sequence.identity.matches(&view))
+        {
+            self.sequence = None;
+        }
+        if self
+            .parsing
+            .as_ref()
+            .is_some_and(|work| !work.identity.matches(&view))
+        {
+            self.cancel_parse();
+        }
+        if view.navigating {
+            self.error = false;
+            self.note = "Загрузка страницы…".into();
+        } else if view.phase == Phase::Ready && view.canonical_url.is_none() && view.error.is_none()
+        {
+            self.error = false;
+            self.note =
+                "Выберите композицию на сайте. После чтения её можно передать в каталог.".into();
+        }
+        if !view.url.is_empty() && self.url != view.url {
+            self.url = view.url.clone();
+            if unsafe { GetFocus() } != self.address {
+                unsafe {
+                    SetWindowTextW(self.address, wide(&self.url).as_ptr());
+                }
+            }
+        }
+        for event in events {
+            match event {
+                browser::Event::Changed => {}
+                browser::Event::Failed(error) => self.fail(error),
+                browser::Event::PopupBlocked(_url) => {
+                    self.popups = self.popups.saturating_add(1);
+                    self.note = "Сайт попытался открыть дополнительное окно. Для внешних страниц используйте внешний браузер.".into();
+                }
+                browser::Event::Captured(capture) => {
+                    let identity = Identity {
+                        provider: capture.provider,
+                        generation: capture.generation,
+                        navigation: capture.navigation_id,
+                        url: capture.final_url.clone(),
+                    };
+                    if !identity.matches(&view)
+                        || identity.provider != self.provider
+                        || capture.http_status != 200
+                        || self.html_request != Some(capture.request_id)
+                        || capture.observed_url != view.url
+                    {
+                        continue;
+                    }
+                    self.html_request = None;
+                    self.html_bytes = capture.html.len();
+                    self.html_digest = sha256(&capture.html);
+                    if self.parsing.is_some() {
+                        self.fail("Предыдущее чтение страницы ещё завершается. Нажмите «Прочитать» снова.".into());
+                        continue;
+                    }
+                    let cancel = Arc::new(AtomicBool::new(false));
+                    let flag = cancel.clone();
+                    let parsed = std::thread::Builder::new()
+                        .name("catalog-browser-page".into())
+                        .spawn(move || {
+                            catalog_browser::page(
+                                capture.provider,
+                                &capture.initial_url,
+                                &capture.final_url,
+                                capture.http_status,
+                                capture.html.into(),
+                                &flag,
+                            )
+                        });
+                    match parsed {
+                        Ok(handle) => {
+                            self.parsing = Some(Parsing {
+                                identity,
+                                cancel,
+                                handle,
+                            })
+                        }
+                        Err(_) => self.fail("Не удалось начать чтение страницы.".into()),
+                    }
+                }
+                browser::Event::SequenceCaptured(capture) => {
+                    let Some(sequence) = self.sequence.take() else {
+                        continue;
+                    };
+                    if !sequence.identity.matches(&view)
+                        || sequence.identity.provider != capture.provider
+                        || sequence.identity.generation != capture.generation
+                        || sequence.identity.navigation != capture.navigation_id
+                        || sequence.identity.url != capture.initial_url
+                        || sequence.identity.url != capture.final_url
+                        || sequence.request != capture.request_id
+                        || sequence.api != capture.request_url
+                        || sequence.api != capture.response_url
+                        || capture.http_status != 200
+                        || capture.observed_url != view.url
+                        || observed_sequence_url(&view.url, &sequence.api).as_deref()
+                            != Some(capture.observed_response_url.as_str())
+                    {
+                        self.fail("Ответ композиции изменился во время передачи.".into());
+                        continue;
+                    }
+                    self.sequence_bytes = capture.bytes.len();
+                    match crate::catalog_material::browser_sequence(
+                        capture.final_url,
+                        sequence.title,
+                        capture.bytes.into(),
+                    ) {
+                        Ok(material) => {
+                            self.set_ready(sequence.identity, Material::Online(material))
+                        }
+                        Err(error) => self.fail(error.label().to_owned()),
+                    }
+                }
+            }
+        }
+        if !view.navigating
+            && let Some(error) = &view.error
+            && self.note != *error
+        {
+            self.fail(error.clone());
+        }
+        if self
+            .parsing
+            .as_ref()
+            .is_some_and(|work| work.handle.is_finished())
+        {
+            let work = self.parsing.take().unwrap();
+            let current = !work.cancel.load(Ordering::Acquire) && work.identity.matches(&view);
+            let result = work
+                .handle
+                .join()
+                .unwrap_or_else(|_| Err("Чтение страницы прервалось.".into()));
+            if current {
+                self.parses = self.parses.saturating_add(1);
+                match result {
+                    Ok(Page::Virtual(material)) => {
+                        self.set_ready(work.identity, Material::Virtual(material))
+                    }
+                    Ok(Page::Sequence { url, title, api }) if url == work.identity.url => {
+                        match self.host.as_ref().unwrap().capture_sequence(&api) {
+                            Ok(request) => {
+                                self.sequence = Some(Sequence {
+                                    identity: work.identity,
+                                    request,
+                                    title,
+                                    api,
+                                });
+                                self.note = "Получаем композицию из открытой страницы…".into();
+                            }
+                            Err(error) => self.fail(error),
+                        }
+                    }
+                    Ok(_) => self.fail("Страница относится к другой композиции.".into()),
+                    Err(error) => self.fail(error),
+                }
+            }
+        }
+        let view = self.host.as_ref().unwrap().snapshot();
+        if view.phase == Phase::Ready
+            && !view.navigating
+            && view.capture_ready
+            && self.parsing.is_none()
+            && self.sequence.is_none()
+            && !view.capture_pending
+            && let Some(identity) = Self::identity(&view, self.provider)
+            && self.provider.page_url(&identity.url).is_ok()
+            && self.attempted != Some((identity.generation, identity.navigation))
+        {
+            self.attempted = Some((identity.generation, identity.navigation));
+            self.capture();
+        }
+        self.controls();
+        invalidate(self.hwnd);
+        // Native events wake an idle site. Poll only an in-flight operation
+        // (including the off-thread HTML parser), never repaint an idle page.
+        if view.phase == Phase::Starting
+            || view.navigating
+            || view.capture_pending
+            || self.parsing.is_some()
+            || self.sequence.is_some()
+        {
+            unsafe {
+                SetTimer(self.hwnd, TIMER, 100, 0);
+            }
+        } else {
+            unsafe {
+                KillTimer(self.hwnd, TIMER);
+            }
+        }
+    }
+    fn set_ready(&mut self, identity: Identity, material: Material) {
+        self.original_digest = sha256(material.bytes());
+        self.note = format!(
+            "Готово: {}. Нажмите «В каталог» для подготовки партии.",
+            material.title()
+        );
+        self.ready = Some((identity, material));
+        self.error = false;
+    }
+    fn capture(&mut self) {
+        self.ready = None;
+        if self.parsing.is_some() || self.sequence.is_some() {
+            return;
+        }
+        let result = self
+            .host
+            .as_ref()
+            .ok_or("Встроенная среда недоступна.".to_owned())
+            .and_then(|host| host.capture());
+        match result {
+            Ok(request) => {
+                self.html_request = Some(request);
+                self.error = false;
+                self.note = "Читаем открытую страницу…".into();
+            }
+            Err(error) => self.fail(error),
+        }
+    }
+    fn command(&mut self, command: usize) -> Result<(), String> {
+        match command {
+            1..=4 => {
+                let host = self.host.as_ref().ok_or_else(|| self.note.clone())?;
+                match command {
+                    1 => host.back(),
+                    2 => host.forward(),
+                    3 => host.reload(),
+                    _ => host.stop(),
+                }?;
+                self.cancel_parse();
+                self.sequence = None;
+                self.ready = None;
+                self.attempted = None;
+                self.note = if command == 4 {
+                    "Загрузка остановлена."
+                } else {
+                    "Загрузка страницы…"
+                }
+                .into();
+                self.error = false;
+            }
+            5 => self.capture(),
+            6 => {
+                let (identity, material) = self
+                    .ready
+                    .as_ref()
+                    .ok_or("Сначала дождитесь чтения композиции.")?;
+                if !self
+                    .host
+                    .as_ref()
+                    .is_some_and(|host| identity.matches(&host.snapshot()))
+                {
+                    return Err("Страница изменилась. Прочитайте её снова.".into());
+                }
+                let transfer = Transfer {
+                    window: self.hwnd,
+                    owner: self.owner,
+                    identity: identity.clone(),
+                    material: material.clone(),
+                };
+                TRANSFERS.with(|pending| {
+                    let mut pending = pending.borrow_mut();
+                    pending.retain(|old| old.window != self.hwnd);
+                    if pending.len() < 2 {
+                        pending.push_back(transfer);
+                    }
+                });
+                if unsafe { PostMessageW(self.owner, TRANSFER, 0, 0) } == 0 {
+                    return Err("Не удалось передать страницу в каталог.".into());
+                }
+                self.note = "Передаём композицию в каталог…".into();
+            }
+            7 => self
+                .host
+                .as_ref()
+                .ok_or_else(|| self.note.clone())?
+                .focus()?,
+            8 => {
+                let url = text(self.address)?;
+                self.navigate(url.trim())?;
+            }
+            _ => return Err("Неизвестное действие браузера.".into()),
+        }
+        self.controls();
+        invalidate(self.hwnd);
+        Ok(())
+    }
+    fn controls(&self) {
+        let view = self.host.as_ref().map(Host::snapshot);
+        for (id, control) in &self.controls {
+            let enabled = match *id {
+                1 => view.as_ref().is_some_and(|v| v.can_back),
+                2 => view.as_ref().is_some_and(|v| v.can_forward),
+                3 | 8 => view.as_ref().is_some_and(|v| v.phase == Phase::Ready),
+                4 => {
+                    view.as_ref()
+                        .is_some_and(|v| v.navigating || v.capture_pending)
+                        || self.parsing.is_some()
+                        || self.sequence.is_some()
+                }
+                5 => {
+                    view.as_ref()
+                        .is_some_and(|v| v.capture_ready && !v.capture_pending && !v.navigating)
+                        && self.parsing.is_none()
+                        && self.sequence.is_none()
+                }
+                6 => self.ready.as_ref().is_some_and(|(identity, _)| {
+                    view.as_ref().is_some_and(|v| identity.matches(v))
+                }),
+                9 => !self.ci,
+                _ => true,
+            };
+            unsafe {
+                EnableWindow(*control, i32::from(enabled));
+            }
+        }
+    }
+    fn layout(&mut self) {
+        let dpi = unsafe { GetDpiForWindow(self.hwnd) }.max(96) as i32;
+        let px = |value| value * dpi / 96;
+        let mut rect = Rect::default();
+        unsafe {
+            GetClientRect(self.hwnd, &mut rect);
+        }
+        let font = unsafe {
+            CreateFontW(
+                -px(14),
+                0,
+                0,
+                0,
+                400,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                5,
+                0,
+                wide("Segoe UI").as_ptr(),
+            )
+        };
+        if font != 0 {
+            let old = self.font;
+            self.font = font;
+            for (_, handle) in &self.controls {
+                unsafe {
+                    SendMessageW(*handle, 0x30, font, 1);
+                }
+            }
+            unsafe {
+                SendMessageW(self.address, 0x30, font, 1);
+            }
+            if old != 0 {
+                unsafe {
+                    DeleteObject(old);
+                }
+            }
+        }
+        let mut x = px(12);
+        for (id, control) in &self.controls {
+            let width = px(match *id {
+                1 => 64,
+                2 => 72,
+                3 => 90,
+                4 => 64,
+                5 => 110,
+                6 => 116,
+                9 => 150,
+                _ => 84,
+            });
+            let (left, top) = if *id == 8 {
+                (rect.r - px(96), px(48))
+            } else {
+                (x, px(10))
+            };
+            unsafe {
+                SetWindowPos(*control, 0, left, top, width, px(28), 0x14);
+            }
+            if *id != 8 {
+                x += width + px(6);
+            }
+        }
+        unsafe {
+            SetWindowPos(
+                self.address,
+                0,
+                px(12),
+                px(48),
+                (rect.r - px(120)).max(px(100)),
+                px(28),
+                0x14,
+            );
+        }
+        if let Some(host) = &self.host {
+            let _ = host.resize(bounds(self.hwnd));
+        }
+        invalidate(self.hwnd);
+    }
+    fn paint(&self, dc: Handle) {
+        let mut rect = Rect::default();
+        unsafe {
+            GetClientRect(self.hwnd, &mut rect);
+        }
+        let brush = unsafe { CreateSolidBrush(canvas::bgr(canvas::BG)) };
+        unsafe {
+            FillRect(dc, &rect, brush);
+            DeleteObject(brush);
+            SetBkMode(dc, 1);
+            SetTextColor(
+                dc,
+                canvas::bgr(if self.error { 0xffb0b0 } else { canvas::MUTED }),
+            );
+        }
+        let old = unsafe { SelectObject(dc, self.font) };
+        let area = bounds(self.hwnd);
+        let mut status = Rect {
+            l: area.l,
+            t: area.b + 10,
+            r: area.r,
+            b: rect.b - 6,
+        };
+        unsafe {
+            DrawTextW(dc, wide(&self.note).as_ptr(), -1, &mut status, 0x10 | 0x800);
+        }
+        if self
+            .host
+            .as_ref()
+            .is_none_or(|host| host.snapshot().phase == Phase::Failed)
+        {
+            let mut center = Rect {
+                l: area.l + 24,
+                t: area.t + 40,
+                r: area.r - 24,
+                b: area.b - 20,
+            };
+            let message = format!(
+                "Встроенный сайт недоступен\n\n{}\n\nОстальные функции Studio доступны. Страницу можно открыть кнопкой «Внешний браузер».",
+                self.note
+            );
+            unsafe {
+                DrawTextW(dc, wide(&message).as_ptr(), -1, &mut center, 0x10 | 0x800);
+            }
+        }
+        unsafe {
+            SelectObject(dc, old);
+        }
+    }
+    fn metric(&self, metric: usize) -> isize {
+        let view = self.host.as_ref().map(Host::snapshot);
+        match metric {
+            0 => view.as_ref().map_or(2, |v| match v.phase {
+                Phase::Starting => 0,
+                Phase::Ready => 1,
+                Phase::Failed => 2,
+                Phase::Closed => 3,
+            }),
+            1 => isize::from(view.as_ref().is_some_and(|v| v.navigating)),
+            2 => isize::from(
+                view.as_ref().is_some_and(|v| v.capture_pending)
+                    || self.parsing.is_some()
+                    || self.sequence.is_some(),
+            ),
+            3 => self.ready.as_ref().map_or(0, |(_, material)| {
+                if material.source() == SourceId::OnlineSequencer {
+                    1
+                } else {
+                    2
+                }
+            }),
+            4 => isize::from(self.error),
+            5 => self.html_bytes as isize,
+            6 => self.sequence_bytes as isize,
+            7 => view
+                .as_ref()
+                .and_then(|v| v.navigation_id)
+                .map_or(-1, |id| id as isize),
+            8 => isize::from(view.as_ref().is_some_and(|v| v.can_back)),
+            9 => isize::from(view.as_ref().is_some_and(|v| v.can_forward)),
+            10 => view.as_ref().and_then(|v| v.http_status).unwrap_or(0) as isize,
+            11 => self.transfers as isize,
+            12 => self.failures as isize,
+            13 => self.popups as isize,
+            14 => {
+                if self.provider == SourceId::OnlineSequencer {
+                    1
+                } else {
+                    2
+                }
+            }
+            15 => view.as_ref().map_or(0, |v| v.generation as isize),
+            16..=19 => view
+                .as_ref()
+                .and_then(|v| v.runtime_version.split('.').nth(metric - 16)?.parse().ok())
+                .unwrap_or(0),
+            20..=27 => u32::from_le_bytes(
+                self.original_digest[(metric - 20) * 4..(metric - 19) * 4]
+                    .try_into()
+                    .unwrap(),
+            ) as isize,
+            28..=35 => u32::from_le_bytes(
+                self.html_digest[(metric - 28) * 4..(metric - 27) * 4]
+                    .try_into()
+                    .unwrap(),
+            ) as isize,
+            36 => self.parses as isize,
+            _ => -1,
+        }
+    }
+}
+
+pub(super) fn receive(owner: Handle, app: &mut App) {
+    let pending = TRANSFERS.with(|queue| {
+        let mut queue = queue.borrow_mut();
+        let at = queue.iter().position(|pending| pending.owner == owner)?;
+        queue.remove(at)
+    });
+    let Some(pending) = pending else {
+        return;
+    };
+    let Some(window) = window(pending.window) else {
+        return;
+    };
+    let current = window.try_borrow().is_ok_and(|window| {
+        window
+            .host
+            .as_ref()
+            .is_some_and(|host| pending.identity.matches(&host.snapshot()))
+    });
+    let result = if current {
+        catalog::accept_browser(owner, app, pending.material)
+    } else {
+        Err("Передача отменена: окно или композиция изменились.".into())
+    };
+    if let Ok(mut window) = window.try_borrow_mut() {
+        match result {
+            Ok(()) => {
+                window.transfers = window.transfers.saturating_add(1);
+                window.note = "Композиция передана. Подготовка, прослушивание и сохранение доступны в каталоге Studio.".into();
+                window.error = false;
+            }
+            Err(error) => window.fail(error),
+        }
+        invalidate(window.hwnd);
+    }
+}
+
+pub(super) fn translate(message: &mut Msg) -> bool {
+    if message.msg != 0x100 && message.msg != 0x104 {
+        return false;
+    }
+    let root = unsafe { GetAncestor(message.hwnd, 2) };
+    let Some(window) = window(root) else {
+        return false;
+    };
+    let Ok(mut window) = window.try_borrow_mut() else {
+        return false;
+    };
+    let ctrl = unsafe { GetKeyState(17) } < 0;
+    if ctrl && message.wp == 0x4c {
+        unsafe {
+            SetFocus(window.address);
+            SendMessageW(window.address, 0xb1, 0, -1);
+        }
+        return true;
+    }
+    let command = if message.wp == 13 && message.hwnd == window.address {
+        Some(8)
+    } else if message.wp == 0x74 {
+        Some(3)
+    } else if message.msg == 0x104 && message.wp == 0x25 {
+        Some(1)
+    } else if message.msg == 0x104 && message.wp == 0x27 {
+        Some(2)
+    } else {
+        None
+    };
+    if let Some(command) = command {
+        if let Err(error) = window.command(command) {
+            window.fail(error);
+        }
+        return true;
+    }
+    let native = message.hwnd == window.address
+        || window
+            .controls
+            .iter()
+            .any(|(_, hwnd)| *hwnd == message.hwnd);
+    drop(window);
+    native && unsafe { IsDialogMessageW(root, message) } != 0
+}
+
+fn retire(hwnd: Handle) {
+    let window = WINDOWS.with(|windows| {
+        let mut windows = windows.borrow_mut();
+        let at = windows
+            .iter()
+            .position(|window| window.try_borrow().is_ok_and(|window| window.hwnd == hwnd))?;
+        Some(windows.remove(at))
+    });
+    TRANSFERS.with(|pending| {
+        pending
+            .borrow_mut()
+            .retain(|pending| pending.window != hwnd)
+    });
+    if let Some(window) = window
+        && let Ok(mut window) = window.try_borrow_mut()
+    {
+        if let Some(host) = window.host.take() {
+            host.close();
+        }
+        if let Some(work) = window.parsing.take() {
+            work.cancel.store(true, Ordering::Release);
+            RETIRING.with(|workers| workers.borrow_mut().push(work));
+        }
+        unsafe {
+            KillTimer(hwnd, TIMER);
+            if window.font != 0 {
+                DeleteObject(window.font);
+            }
+            if window.brush != 0 {
+                DeleteObject(window.brush);
+            }
+        }
+    }
+}
+pub(super) fn close_all() {
+    let handles = WINDOWS.with(|windows| {
+        windows
+            .borrow()
+            .iter()
+            .filter_map(|window| window.try_borrow().ok().map(|window| window.hwnd))
+            .collect::<Vec<_>>()
+    });
+    for hwnd in handles {
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+        retire(hwnd);
+    }
+    let retired = RETIRING.with(|workers| std::mem::take(&mut *workers.borrow_mut()));
+    for work in retired {
+        work.cancel.store(true, Ordering::Release);
+        let _ = work.handle.join();
+    }
+}
+
+extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize {
+    if message == 0x10 {
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+        return 0;
+    }
+    if message == 0x82 {
+        retire(hwnd);
+        return unsafe { DefWindowProcW(hwnd, message, wp, lp) };
+    }
+    if message == 0x24 && lp != 0 {
+        let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96) as i32;
+        let sizes = unsafe { &mut *(lp as *mut MinMax) };
+        sizes.minimum_track = [850 * dpi / 96, 520 * dpi / 96];
+        return 0;
+    }
+    let Some(window) = window(hwnd) else {
+        return unsafe { DefWindowProcW(hwnd, message, wp, lp) };
+    };
+    let Ok(mut window) = window.try_borrow_mut() else {
+        return unsafe { DefWindowProcW(hwnd, message, wp, lp) };
+    };
+    match message {
+        CI_ACTION if window.ci => match window.command(wp) {
+            Ok(()) => 1,
+            Err(error) => {
+                window.fail(error);
+                invalidate(hwnd);
+                0
+            }
+        },
+        CI_METRIC if window.ci => window.metric(wp),
+        browser::WAKE | 0x113 => {
+            window.poll();
+            0
+        }
+        5 => {
+            window.layout();
+            0
+        }
+        3 | 0x47 => {
+            if let Some(host) = &window.host {
+                let _ = host.parent_moved();
+            }
+            0
+        }
+        7 => {
+            if let Some(host) = &window.host {
+                let _ = host.focus();
+            }
+            0
+        }
+        0x2e0 if lp != 0 => {
+            let rect = unsafe { &*(lp as *const Rect) };
+            unsafe {
+                SetWindowPos(
+                    hwnd,
+                    0,
+                    rect.l,
+                    rect.t,
+                    rect.r - rect.l,
+                    rect.b - rect.t,
+                    0x14,
+                );
+            }
+            window.layout();
+            0
+        }
+        0x111 if wp >> 16 == 0 && wp & 0xffff != ADDRESS => {
+            let command = wp & 0xffff;
+            if command == 9 {
+                let url = window
+                    .host
+                    .as_ref()
+                    .and_then(|host| host.snapshot().canonical_url)
+                    .unwrap_or_else(|| window.url.clone());
+                let ci = window.ci;
+                drop(window);
+                if !ci {
+                    let code = unsafe {
+                        ShellExecuteW(
+                            hwnd,
+                            wide("open").as_ptr(),
+                            wide(&url).as_ptr(),
+                            null(),
+                            null(),
+                            1,
+                        )
+                    };
+                    if code <= 32
+                        && let Some(window) = self::window(hwnd)
+                        && let Ok(mut window) = window.try_borrow_mut()
+                    {
+                        window.fail("Windows не смогла открыть внешний браузер. Проверьте приложение для HTTPS-ссылок.".into());
+                        invalidate(hwnd);
+                    }
+                }
+            } else if let Err(error) = window.command(command) {
+                window.fail(error);
+                invalidate(hwnd);
+            }
+            0
+        }
+        0x135 | 0x133 => {
+            unsafe {
+                SetTextColor(wp, canvas::bgr(canvas::WHITE));
+                SetBkColor(wp, canvas::bgr(canvas::SURFACE));
+            }
+            window.brush as isize
+        }
+        0x2b if lp != 0 => {
+            let item = unsafe { &*(lp as *const DrawItem) };
+            let color = if item.state & 4 != 0 {
+                canvas::BORDER
+            } else if item.state & 1 != 0 {
+                0x30385a
+            } else {
+                canvas::SURFACE
+            };
+            let brush = unsafe { CreateSolidBrush(canvas::bgr(color)) };
+            unsafe {
+                FillRect(item.dc, &item.rect, brush);
+                DeleteObject(brush);
+                SetBkMode(item.dc, 1);
+                SetTextColor(
+                    item.dc,
+                    canvas::bgr(if item.state & 4 != 0 {
+                        canvas::MUTED
+                    } else {
+                        canvas::WHITE
+                    }),
+                );
+            }
+            let old = unsafe { SelectObject(item.dc, window.font) };
+            let mut rect = item.rect;
+            if let Ok(label) = text(item.hwnd) {
+                unsafe {
+                    DrawTextW(item.dc, wide(&label).as_ptr(), -1, &mut rect, 0x8025);
+                }
+            }
+            if item.state & 0x10 != 0 {
+                rect.l += 2;
+                rect.t += 2;
+                rect.r -= 2;
+                rect.b -= 2;
+                unsafe {
+                    DrawFocusRect(item.dc, &rect);
+                }
+            }
+            unsafe {
+                SelectObject(item.dc, old);
+            }
+            1
+        }
+        0x0f => {
+            let mut paint: Paint = unsafe { std::mem::zeroed() };
+            let dc = unsafe { BeginPaint(hwnd, &mut paint) };
+            window.paint(dc);
+            unsafe {
+                EndPaint(hwnd, &paint);
+            }
+            0
+        }
+        0x14 => 1,
+        _ => {
+            drop(window);
+            unsafe { DefWindowProcW(hwnd, message, wp, lp) }
+        }
+    }
+}
