@@ -830,6 +830,13 @@ pub(super) fn route(
         if (60..=77).contains(&wp) || (83..=85).contains(&wp) {
             return Some(downloads::metric(app, wp));
         }
+        // The current Book identity is independent of an open catalog panel.
+        if (48..=55).contains(&wp) {
+            return Some(digest_word(
+                pianino_midi::project_file::sha256(app.book.project.bytes()),
+                wp - 48,
+            ));
+        }
         let Some(panel) = app.catalog.as_ref() else {
             return Some(if wp == 0 { 0 } else { -1 });
         };
@@ -896,10 +903,6 @@ pub(super) fn route(
                 .data
                 .as_ref()
                 .map_or(-1, |d| digest_word(d.digest, wp - 40)),
-            48..=55 => digest_word(
-                pianino_midi::project_file::sha256(app.book.project.bytes()),
-                wp - 48,
-            ),
             78 => material::provider_number(if panel.material.open {
                 panel.material.provider()
             } else {

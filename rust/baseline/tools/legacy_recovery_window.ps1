@@ -143,10 +143,15 @@ function Read-LegacyQueue([string]$Step) {
 }
 
 function Test-LegacyRecoveryIsolated {
+    $sourceCommit=$evidence.commit
+    if($sourceCommit -isnot [string] -or -not [regex]::IsMatch($sourceCommit,'\A[0-9a-f]{40}\z')){
+        throw 'Legacy proof requires the exact source SHA recorded by the main window host'
+    }
     $root=Join-Path $profileRoot 'LegacyRecoveryProof'
     $companion=Join-Path (Split-Path -Parent $Exe) 'pianino-profile.exe'
     if(-not [IO.File]::Exists($companion)){throw 'Legacy proof requires the exact adjacent companion'}
-    Invoke-LegacyFixture @('create',$companion,$root,$OutputDir,$Commit)
+    # check_window captures GITHUB_SHA once in the shared main receipt.
+    Invoke-LegacyFixture @('create',$companion,$root,$OutputDir,$sourceCommit)
     $working=Join-Path $root 'Working'
     $profile=Join-Path $working 'PianinoStudio/NeonPreview'
     $music=Join-Path $profile 'Music'
@@ -157,7 +162,7 @@ function Test-LegacyRecoveryIsolated {
         schema='pianino.legacy-recovery.native.v1';synthetic_files=$true
         physical_input=$false;physical_sound=$false;physical_audio=$false;live_network=$false
         real_user_playlist=$false;autoplay=$false
-        commit=$Commit;owner_exe_sha256=$evidence.exe_sha256;bank_sha256=$evidence.bank_sha256
+        commit=$sourceCommit;owner_exe_sha256=$evidence.exe_sha256;bank_sha256=$evidence.bank_sha256
         midi_sha256=$evidence.midi_sha256
         companion_sha256=(Get-FileHash -LiteralPath $companion).Hash.ToLowerInvariant()
         snapshots=[Collections.Generic.List[object]]::new()
