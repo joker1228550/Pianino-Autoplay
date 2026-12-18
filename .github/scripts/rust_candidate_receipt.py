@@ -49,6 +49,7 @@ SOURCE_FILES = (
       ("manifest", "signed", "trial", "journal", "process", "supervisor")),
     "Release3187Upgrade/Rust/selector.rs", "Release3187Upgrade/Rust/liveness.rs",
     "rust/crates/neon/src/trial_receipt.rs", "rust/baseline/tools/recognition_window.py",
+    "rust/baseline/tools/diagnostic_disk.py", "rust/baseline/tools/profile_plan.py",
     "rust/fixtures/t08-tail.autoplay", "rust/rust-toolchain.toml",
 )
 POLICY_CHANGES = (
@@ -138,6 +139,36 @@ def fixture_files():
         "User-preserved/opaque-new-format.json": b'{"synthetic":true,"unknownFutureData":1.2300e+02}\r\n',
         "User-preserved/original.txt": "Синтетический файл владельца; сохранить точно.\r\n".encode("utf-8"),
     }
+
+
+def ordinary_diagnostic(name, raw, process):
+    """The one real ordinary startup journal; never a general extra-file rule."""
+    sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
+    from diagnostic_disk import records
+
+    pid(process)
+    match = re.fullmatch(re.escape(PROFILE) +
+                         r"/Diagnostics/runtime/session-([0-9a-f]{32})-([0-9a-f]{8})-00\.pndiag", name)
+    require(match is not None and int(match[1], 16) > 0 and int(match[2], 16) == process,
+            "ordinary journal path is not bound to the actual child PID")
+    require(213 <= len(raw) <= 73 + 256 * 70 and raw[8:28] == bytes.fromhex(APP_PINS["B"]["commit"])
+            and raw[28:33] == bytes([3, 18, 7, 1, 1]) and int.from_bytes(raw[33:41], "little") > 0,
+            "ordinary journal source, version or Windows x64 header differs")
+    events, tail = records(raw)
+    require(not tail and len(events) >= 2 and events[0][0] == 1 and events[-1][0] == 3
+            and all(e[0] == 2 for e in events[1:-1]), "ordinary journal did not close fully")
+    for at in range(73, len(raw), 70):
+        frame = raw[at:at + 70]
+        phase, mode, dpi, backend, buffer = struct.unpack_from("<BBHBI", frame, 17)
+        volume, midi, queue_phase, queue_items, flags, speed, lost = struct.unpack_from("<BBBHHBI", frame, 26)
+        require(phase <= 9 and mode <= 4 and (dpi == 0 or 48 <= dpi <= 768)
+                and backend <= 2 and buffer <= 1_000_000 and volume <= 100 and midi <= 4
+                and (queue_phase <= 9 or queue_phase == 255)
+                and (queue_items <= 10_000 or queue_items == 65535)
+                and flags & ~0x01ff == 0 and (speed == 0 or 25 <= speed <= 200) and lost == 0,
+                "ordinary journal state is not in its documented finite domain")
+    return dict(pid=process, source_commit=APP_PINS["B"]["commit"], records=len(events),
+                first_kind=1, last_kind=3)
 
 
 def verify_rsa(public, payload, signature):
@@ -643,11 +674,19 @@ def verify(path, packages, commit):
             "native helper compiler identity differs")
     require(len(document["profile_inventories"]) == len(PROFILE_STAGES), "profile preservation stages missing")
     fixture = fixture_files()
+    ordinary = document["ordinary_diagnostic"]
+    require(ordinary["file"] == "profiles/ordinary-full/" + ordinary["path"],
+            "ordinary journal was not exported from its first completed startup")
+    ordinary_raw = load_file(folder, ordinary, 73 + 256 * 70)
+    ordinary_pid = document["trials"][0]["pid"]
+    exact({key: ordinary[key] for key in ("pid", "source_commit", "records", "first_kind", "last_kind")},
+          ordinary_diagnostic(ordinary["path"], ordinary_raw, ordinary_pid), "observed ordinary diagnostic journal")
     for stage, value in zip(PROFILE_STAGES, document["profile_inventories"]):
         require(value["stage"] == stage, "profile preservation order differs")
-        require(len(value["files"]) == len(fixture), "profile file count differs")
+        expected = fixture if stage == "initial" else {**fixture, ordinary["path"]: ordinary_raw}
+        require(len(value["files"]) == len(expected), "profile file count differs")
         rows = {row["path"]: load_file(folder, row) for row in value["files"]}
-        exact(rows, fixture, "raw synthetic profile bytes " + stage)
+        exact(rows, expected, "raw synthetic profile bytes " + stage)
     exact([row["stage"] for row in document["states"]], list(STATE_STAGES), "exact raw native state coverage")
     states = {}
     for row in document["states"]:
@@ -764,6 +803,7 @@ def verify(path, packages, commit):
                 candidate_portable_sha256=APP_PINS["B"]["portable_sha256"],
                 native_commands=75, native_trials=13, observations=21, native_frames=3,
                 raw_states=37, profile_inventories=9, profile_songs=1, clean_exits=10,
+                protected_profile_files=5, ordinary_runtime_journals=1,
                 job_crash_boundaries=3, signed_envelopes=22, staged_file_mutations=10,
                 actual_read_lease_denials=9, ordinary_helper_verified=True,
                 source_files=len(SOURCE_FILES), internal_anchor_sha256=signatures["public"]["sha256"],
@@ -852,10 +892,28 @@ def self_test():
     for name in (PROFILE + "/shortcuts.v1", PROFILE + "/Music/music.pnlib"):
         raw = fixture[name]
         require(sha256(raw[:-32]).digest() == raw[-32:], "synthetic profile checksum differs")
+    diagnostic_name = PROFILE + f"/Diagnostics/runtime/session-{'1' * 32}-{process:08x}-00.pndiag"
+    header = b"PNDIAG01" + bytes.fromhex(APP_PINS["B"]["commit"]) + bytes([3, 18, 7, 1, 1]) + struct.pack("<Q", 1)
+
+    def diagnostic_event(number, kind, volume=50):
+        body = struct.pack("<QQBBBHBIBBBHHBI", number, 1, kind, 0, 0, 96, 0, 0,
+                           volume, 0, 255, 65535, 2, 100, 0)
+        return body + sha256(body).digest()
+
+    closed = header + sha256(header).digest() + diagnostic_event(1, 1) + diagnostic_event(2, 3)
+    exact(ordinary_diagnostic(diagnostic_name, closed, process)["records"], 2, "complete typed startup journal")
+    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed, process + 1))
+    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:-1], process))
+    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:-1] + bytes([closed[-1] ^ 1]), process))
+    wrong_header = header[:8] + bytes(20) + header[28:]
+    rejects(lambda: ordinary_diagnostic(diagnostic_name, wrong_header + sha256(wrong_header).digest() + closed[73:], process))
+    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:143] + diagnostic_event(2, 2), process))
+    rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:143] + diagnostic_event(2, 3, 101), process))
     require(len(command_labels()) == len(set(command_labels())) == 75 and len(STATE_STAGES) == 37,
             "native proof coverage changed")
     return dict(passed=True, scope="bounded-parser-only-no-native-claim", negative_controls=rejected,
-                rsa_public_verification=True, journal_routes=5, synthetic_profile_files=5)
+                rsa_public_verification=True, journal_routes=5, synthetic_profile_files=5,
+                complete_ordinary_diagnostic=True)
 
 
 def main():

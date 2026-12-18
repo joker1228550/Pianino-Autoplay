@@ -158,6 +158,9 @@ jobs:
           path: |
             ${{ runner.temp }}/rust-candidate/proof/
             ${{ runner.temp }}/rust-candidate/helpers/
+          # The receipt pins its own .github scripts and workflow under source/.
+          # Upload only these evidence directories, including those exact files.
+          include-hidden-files: true
           retention-days: 14
           if-no-files-found: error
 

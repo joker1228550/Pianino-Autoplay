@@ -235,6 +235,7 @@ class NativeProof:
         for name, raw in proof.fixture_files().items():
             write_new(self.profile / name, raw)
         self.initial_profile = inventory(self.profile)
+        self.expected_profile = self.initial_profile
         self.Owned, self.View, self.sharing_denial = windows_api()
         self.record = dict(schema="pianino.rust-candidate.native.v1", commit=args.commit,
                            application_inputs=proof.APP_PINS, packages=proof.package_rows(self.packages),
@@ -285,11 +286,37 @@ class NativeProof:
 
     def save_profile(self, stage):
         current = inventory(self.profile)
-        proof.exact(current, self.initial_profile, "protected synthetic profile " + stage)
         rows = []
         for name in current:
             rows.append(dict(path=name, **self.file(f"profiles/{stage}/{name}", (self.profile / name).read_bytes())))
         self.record["profile_inventories"].append(dict(stage=stage, files=rows))
+        expected = self.expected_profile
+        try:
+            protected = {name: current[name] for name in self.initial_profile if name in current}
+            proof.exact(protected, self.initial_profile, "five protected synthetic profile files")
+            if stage == "ordinary-full":
+                added = current.keys() - self.initial_profile.keys()
+                proof.require(len(added) == 1, "ordinary startup must create exactly one typed journal")
+                name = next(iter(added))
+                child = self.record["trials"][-1]
+                proof.require(child["label"] == "ordinary-full" and child["child_exit_code"] == 0,
+                              "ordinary journal has no completed real child")
+                metadata = proof.ordinary_diagnostic(name, (self.profile / name).read_bytes(), child["pid"])
+                row = next(row for row in rows if row["path"] == name)
+                self.record["ordinary_diagnostic"] = dict(row, **metadata)
+                expected = {**self.initial_profile, name: current[name]}
+            proof.exact(current, expected, "protected synthetic profile " + stage)
+        except Exception as error:
+            difference = dict(stage=stage,
+                reason=str(error),
+                added={name: current[name] for name in current.keys() - expected.keys()},
+                missing={name: expected[name] for name in expected.keys() - current.keys()},
+                changed={name: dict(before=expected[name], after=current[name])
+                         for name in current.keys() & expected.keys() if current[name] != expected[name]})
+            self.record["profile_difference"] = difference
+            write_json(self.output / "rust-candidate-profile-difference.json", difference)
+            raise ValueError("protected synthetic profile differs: " + json.dumps(difference, sort_keys=True)) from error
+        self.expected_profile = expected
 
     def save_state(self, stage, journal):
         files = []
