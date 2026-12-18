@@ -437,8 +437,9 @@ class NativeProof:
         files = self.packages["full"].portable.files
         for name, data in files.items():
             write_new(folder / name, data)
-        args = [self.args.verifier, "--hold", folder, self.anchor, *self.envelope("B"), "1"]
-        expected = f"VERIFIED 2 {proof.APP_PINS['B']['commit']} {proof.APP_PINS['B']['portable_sha256']}"
+        args = [self.args.verifier, "--hold", folder, self.anchor, *self.envelope("B"),
+                str(proof.APP_PINS["B"]["sequence"] - 1)]
+        expected = proof.verified_line("B")
         proof.require(self.command("stage-valid-before", args, stdin=b"\1") == expected, "valid stage rejected")
         for name in proof.PAYLOAD_ORDER:
             original = files[name]
@@ -604,7 +605,7 @@ class NativeProof:
                               stderr=subprocess.PIPE, env=self.env()) as manager:
             lines = Lines(manager.stdout)
             try:
-                expected = f"VERIFIED 2 {proof.APP_PINS['B']['commit']} {proof.APP_PINS['B']['portable_sha256']}"
+                expected = proof.verified_line("B")
                 proof.require(lines.next() == expected, "ordinary Full signature differs")
                 started = lines.next().split()
                 proof.require(len(started) == 2 and started[0] == "STARTED" and started[1].isdigit(), "ordinary child PID missing")
@@ -692,8 +693,7 @@ class NativeProof:
 
     def recover(self, label, journal, expected):
         value = self.command(label, self.trial_command("recover", journal)).splitlines()
-        pin = proof.APP_PINS["B"]
-        proof.exact(value, [f"VERIFIED 2 {pin['commit']} {pin['portable_sha256']}", expected], "recovery route")
+        proof.exact(value, [proof.verified_line("B"), expected], "recovery route")
 
     def crash(self, phase):
         journal = self.work / ("Crash-" + phase)
@@ -704,8 +704,7 @@ class NativeProof:
                               stderr=subprocess.PIPE, env=self.env(PN_CURRENT_STOP=phase)) as manager:
             lines = Lines(manager.stdout)
             try:
-                pin = proof.APP_PINS["B"]
-                proof.require(lines.next() == f"VERIFIED 2 {pin['commit']} {pin['portable_sha256']}", "fault package identity differs")
+                proof.require(lines.next() == proof.verified_line("B"), "fault package identity differs")
                 started = None
                 if phase == "resumed":
                     started = lines.next().split()

@@ -20,12 +20,12 @@ PROFILE = "PianinoStudio/NeonPreview"
 SCORE = "t08-tail.autoplay"
 SCORE_SHA = "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
 APP_PINS = {
-    "A": dict(commit="2670d91fbe5db3ff18abe0ccd808af7310f23068",
-              portable_sha256="1b293a8146c8799464db64a606a1c95fc7cc2b237e8c2d65a3afd45570f9ec30",
-              run_id=50361634536, sequence=1),
-    "B": dict(commit="4d6ca9eb11964b80825ce96f6d956a36360a70e6",
+    "A": dict(commit="4d6ca9eb11964b80825ce96f6d956a36360a70e6",
               portable_sha256="a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
               run_id=50390247911, sequence=2),
+    "B": dict(commit="3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+              portable_sha256="19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+              run_id=50404046599, sequence=3),
 }
 PACKAGE_NAMES = {
     "previous_full": "Previous_Full_CANDIDATE.zip",
@@ -205,8 +205,9 @@ def package_inputs(paths):
         raw = path.read_bytes()
         kwargs = dict(expected_commit=pin["commit"])
         if role == "update":
-            kwargs.update(previous=parsed["previous_full"].portable, previous_sequence=1,
-                          minimum_sequence=1)
+            kwargs.update(previous=parsed["previous_full"].portable,
+                          previous_sequence=APP_PINS["A"]["sequence"],
+                          minimum_sequence=APP_PINS["A"]["sequence"])
         candidate = read_candidate(path, digest(raw), **kwargs)
         require(candidate.manifest["kind"] == kind
                 and candidate.manifest["release_sequence"] == pin["sequence"]

@@ -257,6 +257,13 @@ def invocation(argv, mode, envelopes, journal):
                   "two-slot pinned paths")
 
 
+def verify_compiler(raw):
+    lines = raw.decode("utf-8-sig").splitlines()
+    require(lines and lines[0].split()[:2] == ["rustc", "1.88.0"]
+            and "host: x86_64-pc-windows-msvc" in lines,
+            "native helper compiler identity differs")
+
+
 def verify(path, commit):
     folder = path.parent
     document = common.parse_json(contract.bounded_file(path, common.MAX_SMALL))
@@ -286,7 +293,7 @@ def verify(path, commit):
           pin_document, "versioned input pins")
     helper = common.load_file(folder, document["helper"], 32 << 20)
     require(helper.startswith(b"MZ"), "native helper PE missing")
-    common.load_file(folder, document["compiler"], 16384)
+    verify_compiler(common.load_file(folder, document["compiler"], 16384))
     require(not document.get("process_failures"), "native cleanup failed")
     states = {}
     file_states = {}
@@ -480,7 +487,18 @@ def self_test():
         pass
     else:
         raise AssertionError("one PE source claimed as two actual releases")
-    return dict(passed=True, negative_controls=len(mutations) + 1,
+    compiler = b"rustc 1.88.0 (6b00bc388 2025-06-23)\nhost: x86_64-pc-windows-msvc\n"
+    verify_compiler(compiler)
+    wrong_compilers = (compiler.replace(b"1.88.0", b"1.88.1"),
+                       compiler.replace(b"x86_64-pc-windows-msvc", b"x86_64-unknown-linux-gnu"))
+    for wrong in wrong_compilers:
+        try:
+            verify_compiler(wrong)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("wrong native helper compiler accepted")
+    return dict(passed=True, negative_controls=len(mutations) + 1 + len(wrong_compilers),
                 scope="independent-journal-parser-only-no-native-claim")
 
 

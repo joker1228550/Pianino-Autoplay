@@ -71,15 +71,15 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 50361634536
-          name: windows-piano-proof-50361634536-1
+          run-id: 50390247911
+          name: windows-piano-proof-50390247911-1
           path: ${{ runner.temp }}/rust-candidate/input/previous
       - name: Download the exact tested candidate without rebuilding the application
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 50390247911
-          name: windows-piano-proof-50390247911-1
+          run-id: 50404046599
+          name: windows-piano-proof-50404046599-1
           path: ${{ runner.temp }}/rust-candidate/input/candidate
       - name: Assemble distinct unsigned Full and Update software candidates
         run: |

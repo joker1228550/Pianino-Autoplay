@@ -1,0 +1,176 @@
+name: Pianino Rust successive updates and rollback
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-rust-deployment.yml'
+      - '.github/scripts/rust_deployment_*.py'
+      - '.github/scripts/rust_deployment_*.ps1'
+      - 'Release3187Package/rust_deployment_inputs.json'
+      - 'Release3187Upgrade/Current/**'
+      - '.github/workflows/pianino-rust-candidate.yml'
+      - '.github/scripts/rust_candidate_*.py'
+      - '.github/scripts/rust_candidate_*.ps1'
+      - 'Release3187Package/rust_*.py'
+      - 'Release3187Package/rust_inputs.json'
+      - 'Release3187Upgrade/Rust/selector.rs'
+      - 'Release3187Upgrade/Rust/liveness.rs'
+      - 'rust/crates/neon/src/trial_receipt.rs'
+      - 'rust/baseline/tools/recognition_window.py'
+      - 'rust/baseline/tools/diagnostic_disk.py'
+      - 'rust/baseline/tools/profile_plan.py'
+      - 'rust/fixtures/t08-tail.autoplay'
+      - 'rust/rust-toolchain.toml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve the exact three tested Portable inputs
+        id: inputs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = Get-Content -Raw Release3187Package/rust_deployment_inputs.json | ConvertFrom-Json
+          if ($pins.schema -cne 'pianino.rust-deployment.inputs.v1') { throw 'Unknown deployment pins' }
+          foreach ($slot in @('A', 'B', 'C')) {
+            $pin = $pins.slots.$slot
+            if ($pin.run_id -le 0 -or $pin.run_attempt -le 0) { throw 'Missing source run or attempt' }
+            "$($slot.ToLowerInvariant())_run=$($pin.run_id)" >> $env:GITHUB_OUTPUT
+            "$($slot.ToLowerInvariant())_artifact=windows-piano-proof-$($pin.run_id)-$($pin.run_attempt)" >> $env:GITHUB_OUTPUT
+          }
+      - name: Check bounded refusal cases in the independent journal reader
+        run: |
+          python -B .github/scripts/rust_deployment_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Deployment reader refusal cases failed' }
+      - name: Download the exact first accepted Portable
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.inputs.outputs.a_run }}
+          name: ${{ steps.inputs.outputs.a_artifact }}
+          path: ${{ runner.temp }}/rust-deployment/input/A
+      - name: Download the exact second accepted Portable
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.inputs.outputs.b_run }}
+          name: ${{ steps.inputs.outputs.b_artifact }}
+          path: ${{ runner.temp }}/rust-deployment/input/B
+      - name: Download the exact current candidate without rebuilding it
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.inputs.outputs.c_run }}
+          name: ${{ steps.inputs.outputs.c_artifact }}
+          path: ${{ runner.temp }}/rust-deployment/input/C
+      - name: Verify Portable identities and prepare native signature inputs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-deployment'
+          python -B .github/scripts/rust_deployment_receipt.py --signature-inputs `
+            --pins Release3187Package/rust_deployment_inputs.json `
+            --a-zip "$root/input/A/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --b-zip "$root/input/B/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --c-zip "$root/input/C/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Deployment input verification failed' }
+      - name: Sign only the internal test channel with an ephemeral authority
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path '.github/scripts/rust_deployment_signatures.ps1'),
+            [ref]$tokens, [ref]$errors)
+          if ($errors.Count -ne 0) { throw ($errors | Out-String) }
+          $root = Join-Path $env:RUNNER_TEMP 'rust-deployment'
+          ./.github/scripts/rust_deployment_signatures.ps1 -Inputs "$root/signature-inputs.json" `
+            -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+      - name: Compile the current native supervisor and check its deployment state machine
+        working-directory: rust
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-deployment'
+          $null = New-Item -ItemType Directory -Path "$root/helpers"
+          rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Rust compiler unavailable' }
+          rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs
+          if ($LASTEXITCODE -ne 0) { throw 'Deployment source formatting differs' }
+          rustc --edition=2024 -Dwarnings --cfg current_native_proof `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/deployment-supervisor.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Deployment supervisor compilation failed' }
+          rustc --edition=2024 -Dwarnings --test `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/deployment-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Deployment tests failed to compile' }
+          & "$root/helpers/deployment-tests.exe" --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/deployment-tests.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Deployment state-machine tests failed' }
+      - name: Exercise two real upgrades, rollback and retained version limits
+        timeout-minutes: 6
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-deployment'
+          python -B .github/scripts/rust_deployment_trial.py `
+            --pins Release3187Package/rust_deployment_inputs.json `
+            --a-zip "$root/input/A/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --b-zip "$root/input/B/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --c-zip "$root/input/C/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --signatures "$root/signatures" --helper "$root/helpers/deployment-supervisor.exe" `
+            --output "$root/proof" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual deployment transitions failed' }
+      - name: Independently verify retained bytes and native evidence
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-deployment'
+          python -B .github/scripts/rust_deployment_receipt.py `
+            --proof "$root/proof/deployment-check.json" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Deployment evidence readback failed' }
+      - name: Keep exact evidence and helpers including failed attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-deployment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rust-deployment/proof/
+            ${{ runner.temp }}/rust-deployment/helpers/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download the exact completed Windows evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-deployment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-deployment
+      - name: Recompute source, package, journal and PNG checks without executing PE
+        run: |
+          python -B .github/scripts/rust_deployment_receipt.py --self-test
+          python -B .github/scripts/rust_deployment_receipt.py \
+            --proof "$RUNNER_TEMP/rust-deployment/proof/deployment-check.json" --commit "$GITHUB_SHA"
