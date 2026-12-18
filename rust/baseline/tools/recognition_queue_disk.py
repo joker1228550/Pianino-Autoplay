@@ -529,9 +529,8 @@ def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
             if before is not None:
                 require(snapshot(staged) == before, "Repeated opening rewrote the immutable staging")
         staged_before = snapshot(staged)
-        ui.wait(lambda: ui.message(ui.main, 0x8158) == 1
-                and rw.foreground_window() == ui.main and rw.is_visible(ui.main),
-                "visible foreground Studio result raster")
+        ui.wait(lambda: rw.foreground_window() == ui.main and rw.is_visible(ui.main),
+                "visible foreground Studio result")
         captures.append(ui.capture_studio(frames / "recognition-studio-opened.png"))
         # Real ordinary editor commands create a dirty note, not an injected
         # state. Opening another result must not discard it or start a loader.

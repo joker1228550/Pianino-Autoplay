@@ -346,11 +346,17 @@ class HostedWindow(Window):
         self.hwnd = None
         self.main = None
         self.clicks = 0
+        self.capture_root = profile.with_name(profile.name + "-capture")
+        self.capture_root.mkdir()
+        self.direct_frame = self.capture_root / "direct.bgra"
+        self.submitted_frame = self.capture_root / "submitted.bgra"
         env = os.environ.copy()
         for key in list(env):
             if key.startswith("PIANINO_"):
                 env.pop(key)
-        env.update(LOCALAPPDATA=str(profile), PIANINO_OFFLINE_METADATA="1")
+        env.update(LOCALAPPDATA=str(profile), PIANINO_OFFLINE_METADATA="1",
+                   PIANINO_DIRECT_CLIENT_FRAME=str(self.direct_frame),
+                   PIANINO_CLIENT_FRAME=str(self.submitted_frame))
         self.process = subprocess.Popen([str(exe), "--ci", "--extended-keys", str(bank)], env=env)
         try:
             self.wait(self.locate_main, "ordinary Studio home", 15)
@@ -419,30 +425,34 @@ class HostedWindow(Window):
         check(get_client(self.main, C.byref(rect)), "Missing result client")
         width, height = rect.right, rect.bottom
         check(400 <= width <= 4096 and 300 <= height <= 2160, "Invalid result frame")
-        dc = create_dc(None)
-        bits = C.c_void_p()
-        header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32,
-                                                    0, width * height * 4, 0, 0, 0, 0))
-        bitmap = create_dib(dc, C.addressof(header), 0, C.byref(bits), None, 0)
-        check(dc and bitmap and bits.value, "Cannot capture result client")
-        old = select_object(dc, bitmap)
-        try:
-            # WM_PRINTCLIENT reads only the owned application's real submitted raster.
-            self.message(self.main, 0x318, dc, 4)
-            raw = C.string_at(bits, width * height * 4)
-            rgb = bytearray(width * height * 3)
-            rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
-            colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
-            check(len(colors) >= 16 and colors[(8, 9, 20)] > 1000, "Blank or incorrect result raster")
-            data = png_bytes(width, height, rgb)
-            with path.open("xb") as file:
-                file.write(data)
-            return dict(file=path.name, sha256=hashlib.sha256(data).hexdigest(), width=width,
-                        height=height, colors=len(colors), theme="neon", capture="WM_PRINTCLIENT/owned-client")
-        finally:
-            select_object(dc, old)
-            delete_object(bitmap)
-            delete_dc(dc)
+        check(foreground_window() == self.main and is_visible(self.main),
+              "Result client is not visible in the foreground")
+        self.direct_frame.unlink(missing_ok=True)
+        self.submitted_frame.unlink(missing_ok=True)
+        # 0x815a creates a separate DIB in the window's own thread and invokes
+        # its real WM_PRINTCLIENT handler. A runner-owned memory HDC is not a
+        # reliable cross-process destination. Both outputs use create-new;
+        # this is a one-shot capture command, never a polled readiness metric.
+        check(self.message(self.main, 0x815a) == 1, "Owned result destination capture refused")
+        after = W.RECT()
+        check(get_client(self.main, C.byref(after))
+              and (after.right, after.bottom) == (width, height), "Result client changed size during capture")
+        raw = self.direct_frame.read_bytes()
+        check(len(raw) == width * height * 4 and raw == self.submitted_frame.read_bytes(),
+              "Owned result destination differs from the exact submitted frame")
+        check(foreground_window() == self.main and is_visible(self.main),
+              "Result client lost foreground visibility during capture")
+        rgb = bytearray(width * height * 3)
+        rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
+        colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+        check(len(colors) >= 16 and colors[(8, 9, 20)] > 1000, "Blank or incorrect result raster")
+        data = png_bytes(width, height, rgb)
+        with path.open("xb") as file:
+            file.write(data)
+        return dict(file=path.name, sha256=hashlib.sha256(data).hexdigest(), width=width,
+                    height=height, colors=len(colors), theme="neon",
+                    capture="WM_PRINTCLIENT/owned destination; exact submitted bytes",
+                    matched_pixels=width * height, same_owner_capture=True, foreground=True, visible=True)
 
     def close(self):
         if self.process.poll() is None:

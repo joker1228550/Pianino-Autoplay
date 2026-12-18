@@ -129,7 +129,10 @@ def verify(native, frame_root, exe_sha, worker_sha, bank_sha):
                 or row.get("theme") not in ("neon", "system-high-contrast")):
             raise ValueError("recognition Studio frame bytes differ")
         if name == CAPTURES[1]:
-            if (row.get("capture") != "WM_PRINTCLIENT/owned-client" or row["colors"] < 16
+            if (row.get("capture") != "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+                    or not _equal(row.get("matched_pixels"), dimensions[0] * dimensions[1])
+                    or any(row.get(key) is not True for key in ("same_owner_capture", "foreground", "visible"))
+                    or row["colors"] < 16
                     or not 400 <= dimensions[0] <= 4096 or not 300 <= dimensions[1] <= 2160):
                 raise ValueError("recognition result lacks its actual Studio client raster")
         elif list(dimensions) != geometry["client"] or row.get("capture_flags") not in (1, 3):
@@ -166,7 +169,9 @@ def self_test():
             data = _fixture_png(width, height)
             (root / name).write_bytes(data)
             captures.append(dict(file=name, sha256=digest(data), width=width, height=height,
-                                 colors=16, theme="neon", **({"capture": "WM_PRINTCLIENT/owned-client"}
+                                 colors=16, theme="neon", **({"capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+                                 "matched_pixels": width * height, "same_owner_capture": True,
+                                 "foreground": True, "visible": True}
                                  if main else {"capture_flags": 1})))
         proof = dict(FIXED, neon_sha256="b" * 64, worker_sha256="c" * 64, bank_sha256="d" * 64,
                      result_sha256=RESULT, source_files={name: digest(data) for name, data in source.items()},
@@ -201,6 +206,11 @@ def self_test():
             changed["studio_result"]["project_files"][name] = digest(path.read_bytes())
             refused(changed)
             path.write_bytes(projects[name])
+        for key, wrong in (("capture", "cross-process memory HDC"), ("matched_pixels", 0),
+                           ("same_owner_capture", False), ("foreground", False), ("visible", False)):
+            changed = copy.deepcopy(native)
+            changed["studio_result"]["captures"][1][key] = wrong
+            refused(changed)
         path = source_root / "recognition-result.manifest"
         path.write_bytes(outcome.replace(b"attempt=3", b"attempt=2"))
         changed = copy.deepcopy(native)
@@ -209,7 +219,7 @@ def self_test():
         path.write_bytes(outcome)
         (source_root / "input.wav").write_bytes(b"unexpected private attachment")
         refused(native)
-    print("RECOGNITION_STUDIO_RECEIPT_PASS exact package/source, repeated saves, 11 negative checks")
+    print("RECOGNITION_STUDIO_RECEIPT_PASS exact package/source, repeated saves, 16 negative checks")
 
 
 if __name__ == "__main__":
