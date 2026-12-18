@@ -7,6 +7,8 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+const CHALLENGE: &str = "Сайт запросил проверку. Выполните её на странице и нажмите «Прочитать».";
+
 #[derive(Clone)]
 pub(crate) enum Material {
     Online(catalog_material::Material),
@@ -77,8 +79,13 @@ pub(crate) fn page(
     }
     match provider {
         SourceId::OnlineSequencer => {
-            let (title, api) = catalog_material::browser_page(final_url, &bytes, cancel)
-                .map_err(|error| error.label().to_owned())?;
+            let (title, api) =
+                catalog_material::browser_page(final_url, &bytes, cancel).map_err(|error| {
+                    match error {
+                        crate::catalog::Failure::BrowserRequired => CHALLENGE.to_owned(),
+                        _ => error.label().to_owned(),
+                    }
+                })?;
             Ok(Page::Sequence {
                 url: final_id,
                 title,
@@ -94,7 +101,15 @@ pub(crate) fn page(
             if target != final_url {
                 return Err("Адрес Virtual Piano изменился во время чтения.".into());
             }
-            catalog_virtual_fetch::parse(bytes, initial_url, final_url, cancel).map(Page::Virtual)
+            catalog_virtual_fetch::parse(bytes, initial_url, final_url, cancel)
+                .map(Page::Virtual)
+                .map_err(|error| {
+                    if error == catalog_virtual_fetch::CHALLENGE {
+                        CHALLENGE.to_owned()
+                    } else {
+                        error
+                    }
+                })
         }
         _ => Err("Встроенная передача для этого источника не подключена.".into()),
     }

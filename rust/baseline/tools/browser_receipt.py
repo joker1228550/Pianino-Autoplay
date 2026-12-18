@@ -629,13 +629,15 @@ def self_test():
             return verify_native_receipt(proof, root)
         result = accept(receipt)
         require(result["native_snapshots"] == 25 and result["rendered_windows"] == 6, "browser summary differs")
-        def reject(mutator):
+        def reject(mutator, expected_error=None):
             nonlocal mutations
             wrong = copy.deepcopy(receipt)
             mutator(wrong)
             try:
                 accept(wrong)
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, TypeError) as error:
+                if expected_error is not None:
+                    require(expected_error in str(error), "browser mutation failed at the wrong independent gate")
                 mutations += 1
                 return
             raise AssertionError("altered browser evidence was accepted")
@@ -698,6 +700,17 @@ def self_test():
             data = json_bytes(changed)
             path.write_bytes(data)
             reject(lambda p, data=data: p["files"][-1].update(bytes=len(data), sha256=sha256(data).hexdigest()))
+        # The first actual Runtime 131 proof lost the cookie after closing and
+        # reopening OS. Keep this exact failure independent of body hashing:
+        # the otherwise valid response really echoes an empty incoming cookie.
+        changed = copy.deepcopy(http)
+        reopened = next(row for row in reversed(changed["requests"]) if row["path"] == "/318701")
+        empty_cookie_body = html_bytes("/318701", "")
+        reopened.update(cookie="", bytes=len(empty_cookie_body), sha256=sha256(empty_cookie_body).hexdigest())
+        data = json_bytes(changed)
+        path.write_bytes(data)
+        reject(lambda p: p["files"][-1].update(bytes=len(data), sha256=sha256(data).hexdigest()),
+               "OS profile was not persisted privately")
         path.write_bytes(original)
         for name in FRAMES:
             path = root / name

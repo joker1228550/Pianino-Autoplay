@@ -7,14 +7,14 @@ use super::{
 use crate::catalog::SourceId;
 use pianino_midi::project_file::sha256;
 use std::{
-    ffi::OsStr,
+    ffi::{OsStr, OsString},
     fs::{self, File, OpenOptions},
     io::Read,
     os::windows::{
         ffi::OsStrExt,
         fs::{MetadataExt, OpenOptionsExt},
     },
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf, Prefix},
     ptr::null_mut,
     rc::Rc,
     sync::atomic::{AtomicU32, Ordering},
@@ -201,13 +201,64 @@ pub(super) fn path_wide(path: &Path) -> Result<Vec<u16>, String> {
 }
 pub(super) fn same_profile(a: &Path, b: &Path) -> bool {
     match (fs::canonicalize(a), fs::canonicalize(b)) {
-        (Ok(a), Ok(b)) => a
-            .as_os_str()
-            .to_string_lossy()
-            .eq_ignore_ascii_case(&b.as_os_str().to_string_lossy()),
+        (Ok(a), Ok(b)) => {
+            let fold = |unit: u16| match unit {
+                0x41..=0x5a => unit + 0x20,
+                _ => unit,
+            };
+            a.as_os_str()
+                .encode_wide()
+                .map(fold)
+                .eq(b.as_os_str().encode_wide().map(fold))
+        }
         _ => false,
     }
 }
+
+/// Canonical paths remain the identity check, but Chromium's Windows cookie
+/// database rejects '?' in a path when it opens with an exclusive file lock.
+/// Rust canonicalize() adds the verbatim namespace prefix, even to short paths.
+/// Convert only representable disk/UNC prefixes; never rewrite path contents or
+/// turn an arbitrary device/volume namespace into a different directory.
+fn sdk_profile_path(canonical: &Path) -> Result<PathBuf, String> {
+    let mut parts = canonical.components();
+    let Some(Component::Prefix(prefix)) = parts.next() else {
+        return Err(PROFILE_ERROR.into());
+    };
+    let mut path = match prefix.kind() {
+        Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => {
+            PathBuf::from(format!("{}:\\", char::from(drive)))
+        }
+        Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => {
+            let mut root = OsString::from(r"\\");
+            root.push(server);
+            root.push(r"\");
+            root.push(share);
+            root.push(r"\");
+            PathBuf::from(root)
+        }
+        _ => return Err(PROFILE_ERROR.into()),
+    };
+    if parts.next() != Some(Component::RootDir) {
+        return Err(PROFILE_ERROR.into());
+    }
+    for part in parts {
+        match part {
+            Component::Normal(name) => path.push(name),
+            _ => return Err(PROFILE_ERROR.into()),
+        }
+    }
+    if !path.is_absolute()
+        || path
+            .as_os_str()
+            .encode_wide()
+            .any(|unit| unit == b'?' as u16)
+    {
+        return Err(PROFILE_ERROR.into());
+    }
+    Ok(path)
+}
+
 fn profile(provider: SourceId, root: &Path) -> Result<(PathBuf, Vec<File>), String> {
     let name = match provider {
         SourceId::OnlineSequencer => "online-sequencer",
@@ -241,7 +292,13 @@ fn profile(provider: SourceId, root: &Path) -> Result<(PathBuf, Vec<File>), Stri
         directories.push(handle);
     }
     let canonical = fs::canonicalize(path).map_err(|_| PROFILE_ERROR)?;
-    Ok((canonical, directories))
+    let sdk_path = sdk_profile_path(&canonical)?;
+    // Ordinary Win32 spelling can normalize names such as a trailing dot.
+    // Accept it only when it still resolves to the guarded canonical folder.
+    if !same_profile(&canonical, &sdk_path) {
+        return Err(PROFILE_ERROR.into());
+    }
+    Ok((sdk_path, directories))
 }
 
 // A minimal implementation of SDK environment options and Options7. The
@@ -404,6 +461,62 @@ impl Drop for Options {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::windows::ffi::OsStringExt;
+
+    #[test]
+    fn sdk_profile_path_preserves_unicode_disk_and_unc_names_without_verbatim_prefix() {
+        for (source, expected) in [
+            (
+                r"\\?\C:\Профиль\𝄞\Browser\online-sequencer",
+                r"C:\Профиль\𝄞\Browser\online-sequencer",
+            ),
+            (
+                r"C:\Профиль\Browser\virtual-piano",
+                r"C:\Профиль\Browser\virtual-piano",
+            ),
+            (
+                r"\\?\UNC\сервер\общая\Профиль\Browser\online-sequencer",
+                r"\\сервер\общая\Профиль\Browser\online-sequencer",
+            ),
+            (
+                r"\\server\share\Browser\virtual-piano",
+                r"\\server\share\Browser\virtual-piano",
+            ),
+        ] {
+            let path = sdk_profile_path(Path::new(source)).unwrap();
+            assert_eq!(path, Path::new(expected));
+            assert!(
+                matches!(path.components().next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::UNC(_, _)))
+            );
+        }
+        // Windows names can contain unpaired UTF-16 surrogates. The namespace
+        // conversion must preserve those code units rather than substitute U+FFFD.
+        let mut units = r"\\?\C:\Profile\".encode_utf16().collect::<Vec<_>>();
+        units.push(0xd800);
+        units.extend(r"\Browser\online-sequencer".encode_utf16());
+        let source = PathBuf::from(OsString::from_wide(&units));
+        let actual = sdk_profile_path(&source).unwrap();
+        assert_eq!(
+            actual.as_os_str().encode_wide().collect::<Vec<_>>(),
+            units[4..]
+        );
+    }
+
+    #[test]
+    fn sdk_profile_path_rejects_relative_device_and_nonrepresentable_namespaces() {
+        for source in [
+            r"Browser\online-sequencer",
+            r"C:Browser\online-sequencer",
+            r"\Browser\online-sequencer",
+            r"\\.\C:\Browser\online-sequencer",
+            r"\\?\Volume{00000000-0000-0000-0000-000000000001}\Browser\online-sequencer",
+            r"\\?\GLOBALROOT\Device\HarddiskVolume1\Browser\online-sequencer",
+            r"\\?\C:\Profile\..\Browser\online-sequencer",
+            r"\\?\C:\Profile?other\Browser\online-sequencer",
+        ] {
+            assert!(sdk_profile_path(Path::new(source)).is_err(), "{source}");
+        }
+    }
 
     #[test]
     fn option_interfaces_keep_one_unknown_identity_and_stable_only_ownership() {

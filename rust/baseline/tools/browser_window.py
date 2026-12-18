@@ -343,7 +343,7 @@ class NativeProof:
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(), loader_sha256=LOADER_SHA256,
-            installed_runtime_verified=True, runtime_auto_installed=False,
+            installed_runtime_verified=False, runtime_auto_installed=False,
             live_provider_verified=False, physical_input=False, physical_sound=False,
             physical_game=False, physical_audio=False, clean_exits=0,
             library_unchanged=False, owned_browser_close_verified=False,
@@ -444,6 +444,7 @@ class NativeProof:
         self.receipt["observations"].append(row)
         if not self.receipt["runtime_version"] and row["metrics"][16] > 0:
             self.receipt["runtime_version"] = ".".join(str(n) for n in row["metrics"][16:20])
+            self.receipt["installed_runtime_verified"] = True
         print(f"BROWSER_NATIVE {stage} phase={row['metrics'][0]} ready={row['metrics'][3]} http={row['metrics'][10]} parses={row['metrics'][36]}", flush=True)
         return row
 
@@ -609,6 +610,37 @@ class NativeProof:
             (self.output / name).write_bytes(data)
             self.receipt["files"].append(dict(file=name, bytes=len(data), sha256=sha256(data).hexdigest()))
 
+    def profile_diagnostics(self, profile):
+        """Failure-only metadata for fixed files in our newly-created CI UDF.
+
+        No cookie values, SQLite contents, cache bytes or external/user profile
+        paths are read. Missing DB files can diagnose a runtime path failure.
+        """
+        rows = []
+        for provider in ("online-sequencer", "virtual-piano"):
+            provider_root = profile / "Browser" / provider
+            for prefix in (Path("."), Path("EBWebView")):
+                names = [prefix / "Local State", prefix / "Default" / "Preferences"]
+                for folder in (prefix / "Default", prefix / "Default" / "Network"):
+                    names.extend(folder / ("Cookies" + suffix) for suffix in ("", "-journal", "-wal", "-shm"))
+                for name in names:
+                    entry = dict(file=(Path("Browser") / provider / name).as_posix(),
+                                 present=False, bytes=None, reparse=False, error=None)
+                    try:
+                        info = (provider_root / name).lstat()
+                        entry.update(present=True, bytes=info.st_size,
+                                     reparse=bool(getattr(info, "st_file_attributes", 0) & 0x400))
+                    except FileNotFoundError:
+                        pass
+                    except OSError as error:
+                        entry["error"] = type(error).__name__
+                    rows.append(entry)
+        data = dict(schema="pianino.browser.profile-diagnostic.v1",
+                    scope="synthetic private CI profile; fixed-path metadata only",
+                    stage=self.current_stage, runtime_version=self.receipt["runtime_version"],
+                    files=rows, native_acceptance=False)
+        (self.output / "browser-profile-diagnostic.json").write_bytes(json_bytes(data))
+
     def run(self):
         with tempfile.TemporaryDirectory(prefix="pianino-webview2-proof-", ignore_cleanup_errors=True) as temporary:
             work = Path(temporary).resolve()
@@ -625,6 +657,7 @@ class NativeProof:
                     self.receipt["duration_ms"] = round((time.monotonic() - self.started) * 1000)
                     self.receipt["passed"] = True
                     (self.output / "browser-check.json").write_bytes(json_bytes(self.receipt))
+                    self.current_stage = "receipt_validation"
                     result = verify_native_receipt(self.window_proof, self.output)
                     print("BROWSER_NATIVE_PASS " + str(len(STAGES)) + " snapshots, " + str(len(FRAMES))
                           + " windows, 3 clean exits; installed WebView2 " + result["installed_runtime_version"], flush=True)
@@ -632,6 +665,7 @@ class NativeProof:
                     self.receipt["passed"] = False
                     self.receipt["failure"] = dict(stage=self.current_stage, error=str(error))
                     self.receipt["duration_ms"] = round((time.monotonic() - self.started) * 1000)
+                    self.profile_diagnostics(profile)
                     if self.browser and self.process and self.process.poll() is None and self.ui.is_window(self.browser):
                         try:
                             data, method, _ = self.ui.capture(self.browser, self.process, False)
