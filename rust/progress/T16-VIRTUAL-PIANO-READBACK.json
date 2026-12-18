@@ -1,0 +1,612 @@
+{
+  "schema": "pianino.t16-virtual-piano.readback.v1",
+  "date": "2026-12-18",
+  "source": {
+    "commit": "d6e3587980d77e58ec432fba7e03e12a9487343c",
+    "tree": "5af5cd796282d81dac5ee5b0c2300ad11f7384da",
+    "implementation_commit": "332fbf18f51bb55397a6567d186bbab36d49e625"
+  },
+  "scope": "Selected Virtual Piano page material, conversion, portable project, private preview and explicit library import",
+  "rust_ci": {
+    "run_id": 50303144100,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50303144100",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 155161997340,
+        "name": "rust (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155161997765,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155161997847,
+        "name": "rust (windows-2022)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 155166850285,
+        "name": "numeric-review",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "linux": {
+      "debug": {
+        "result_summaries": 47,
+        "passed": 1394,
+        "failed": 0,
+        "ignored": 27,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "release": {
+        "result_summaries": 47,
+        "passed": 1394,
+        "failed": 0,
+        "ignored": 27,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "vp_observations": {
+        "debug": 36,
+        "release": 36
+      },
+      "python_diagnostic_tests": [
+        181
+      ],
+      "clippy_all_targets": true,
+      "log_sha256": "ee0e2c59397fefaf6d2aa4a12f8f6a69dd1c75ee02a5154aea6f06d390472f4a"
+    },
+    "windows": {
+      "debug": {
+        "result_summaries": 47,
+        "passed": 1555,
+        "failed": 0,
+        "ignored": 31,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "release": {
+        "result_summaries": 47,
+        "passed": 1555,
+        "failed": 0,
+        "ignored": 31,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      "vp_observations": {
+        "debug": 37,
+        "release": 37
+      },
+      "python_diagnostic_tests": [
+        181
+      ],
+      "clippy_all_targets": true,
+      "log_sha256": "d0d078c91bf05aeb2a3d6317a2e58e4d117198cc772c5652ef65d7f50a072869"
+    },
+    "formatter_patch_empty": true,
+    "validator_self_tests": [
+      "CATALOG_RECEIPT_SELF_TEST_PASS 103 observations, 8 frames; rejects scoped packaging and altered evidence",
+      "CATALOG_MATERIAL_RECEIPT_SELF_TEST_PASS 119 checks, 7 frames; 36 altered receipts rejected; synthetic fixtures only",
+      "CATALOG_VIRTUAL_RECEIPT_SELF_TEST_PASS 95 checks, 6 frames; 42 altered receipts rejected; synthetic fixtures only",
+      "CATALOG_VIRTUAL_ORACLE_SELF_TEST_PASS 24 cases; 38 altered receipts refused; validator fixtures only",
+      "CATALOG_SEQUENCE_ORACLE_SELF_TEST_PASS 120/110 BPM; 44 altered receipts refused"
+    ]
+  },
+  "numeric_regression": {
+    "inputs_exact": true,
+    "same_components": [
+      "fft_first_magnitude",
+      "fft_periodic_window",
+      "fft_symmetric_window",
+      "fixed_hcqt_power",
+      "fixed_log_input",
+      "fixed_pcen_exp",
+      "fixed_pcen_long_input",
+      "fixed_pcen_mean",
+      "fixed_ratio_pcm",
+      "fixed_short_bands",
+      "fixed_standardise",
+      "math_exp32",
+      "math_harmonic_ordered_candidate",
+      "math_harmonic_powi",
+      "math_hypot_ordered_candidate",
+      "math_pcen_tail",
+      "pcm_input",
+      "tuning_grid",
+      "tuning_peak_indices",
+      "tuning_spectra",
+      "tuning_tap_indices"
+    ],
+    "differing_components": [
+      "fft_first_frame",
+      "fft_roots",
+      "fixed_grouper_log",
+      "fixed_hcqt_log",
+      "fixed_pcen",
+      "fixed_pcen_denom",
+      "fixed_pcen_long",
+      "fixed_pcen_prelog",
+      "math_atan2",
+      "math_hypot",
+      "math_ln32",
+      "math_log2",
+      "math_powf32",
+      "math_powf64",
+      "math_sin_cos",
+      "tuning_accumulator",
+      "tuning_circular_vectors",
+      "tuning_peak_values",
+      "tuning_result",
+      "tuning_salience",
+      "tuning_tap_weights"
+    ],
+    "component_lists_unchanged_from_23797fb": true,
+    "component_lists_unchanged_from_332fbf1": true,
+    "portable_all_exact": true,
+    "native_historical_controls_exact": true,
+    "production_dispatch_changed": false,
+    "production_math_changed": false,
+    "promoted": false,
+    "release_accepted": false
+  },
+  "native_windows": {
+    "run_id": 50303144021,
+    "job_id": 155161996986,
+    "attempt": 1,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50303144021",
+    "conclusion": "success",
+    "state": "complete_readback_pass",
+    "job_log_sha256": "739f03b34d013e016c846937ea3198784606e7d5ee3e1629b1ec55bc26a7940c",
+    "catalog_virtual": {
+      "native_ui_verified": true,
+      "native_checks": 95,
+      "rendered_windows": 6,
+      "exact_identity_observations": 9,
+      "fixture_preparation_verified": true,
+      "cancel_retry_verified": true,
+      "private_preview_ownership_verified": true,
+      "pinned_destination_verified": true,
+      "deduplicated_save_verified": true,
+      "challenge_refusal_verified": true,
+      "exact_html_recovery_verified": true,
+      "estimated_notation_timing": true,
+      "explicit_studio_open_verified": true,
+      "standalone_original_recovery_verified": true,
+      "live_network_verified": false,
+      "download_queue_execution_verified": false,
+      "browser_session_verified": false,
+      "physical_input_verified": false,
+      "physical_sound_verified": false
+    },
+    "virtual_clean_exits": 2,
+    "virtual_files": [
+      {
+        "file": "catalog-virtual-search.json",
+        "sha256": "f0748c8d97d035c8fd7a42c1a4581dc15e7debc6740808e30a7bafa318d22769"
+      },
+      {
+        "file": "catalog-virtual-source-one.html",
+        "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+      },
+      {
+        "file": "catalog-virtual-source-two.html",
+        "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+      },
+      {
+        "file": "catalog-virtual-original-one.html",
+        "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+      },
+      {
+        "file": "catalog-virtual-original-two.html",
+        "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+      },
+      {
+        "file": "catalog-virtual-saved.pianino",
+        "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+      },
+      {
+        "file": "catalog-virtual-library.pnlib",
+        "sha256": "fd4ee8b913cf52634fa7e9f3168a858894bfdd23b027a726541fd3e263af4d45"
+      },
+      {
+        "file": "catalog-virtual-opened.html",
+        "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+      },
+      {
+        "file": "catalog-virtual-reopened.html",
+        "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+      }
+    ],
+    "virtual_hashes": [
+      {
+        "step": "Initial Studio source",
+        "kind": "studio",
+        "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+      },
+      {
+        "step": "First prepared HTML",
+        "kind": "source",
+        "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+      },
+      {
+        "step": "Studio after preparation",
+        "kind": "studio",
+        "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+      },
+      {
+        "step": "Second prepared HTML",
+        "kind": "source",
+        "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+      },
+      {
+        "step": "Prepared source after selection changes",
+        "kind": "source",
+        "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+      },
+      {
+        "step": "Studio after Save",
+        "kind": "studio",
+        "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+      },
+      {
+        "step": "Studio after challenge refusal",
+        "kind": "studio",
+        "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+      },
+      {
+        "step": "Studio after explicit Open",
+        "kind": "studio",
+        "sha256": "884bbe78f96ce3a4bfbb9145909c22e80c8dee50c84c3410e577722443a34cb5"
+      },
+      {
+        "step": "Studio after standalone restart",
+        "kind": "studio",
+        "sha256": "884bbe78f96ce3a4bfbb9145909c22e80c8dee50c84c3410e577722443a34cb5"
+      }
+    ],
+    "virtual_oracle": {
+      "schema": "pianino.catalog-virtual.interop.v1",
+      "commit": "d6e3587980d77e58ec432fba7e03e12a9487343c",
+      "importer_sha256": "c532d06d5f07f67c7e2acb12cfc981e9b4db9726257a1e2e741f81dc40d451e5",
+      "input_sha256": "c628a38b8fbed8fa2b3e7b6831a475c4f24b75d1fddefd3470fa0093ac58b9ab",
+      "legacy_probe_sha256": "9f2e207d82f5fe95d437b18c90a442bf885927b10dc2e92c60592a16c717461e",
+      "native_probe_sha256": "a667d17af02cf396a2ffab04f06d8f8ba9a6e13f20a408dd390ad2eb70033be7",
+      "legacy_receipt_sha256": "53bcb535deb8f297ec253d9a98c49b17e8e98f62072386dabee79cbb9d87e5e7",
+      "native_receipt_sha256": "a98060891011df4fd72c5122647d522bb93bcf178eef0f3632fbc18ae531518a",
+      "notation_timing_interop_verified": true,
+      "cases": 24,
+      "exact_notation_utf8_verified": true,
+      "exact_pause_weight_binary64_verified": true,
+      "estimated_delay_rules_verified": true,
+      "page_tempo_branch_verified": true,
+      "default_delays_explicit": true,
+      "timing_is_estimated": true,
+      "live_network_verified": false,
+      "browser_session_verified": false,
+      "physical_audio_verified": false,
+      "physical_input_verified": false,
+      "native_keyboard_playback_compared": false
+    },
+    "virtual_oracle_case_count": 24,
+    "main_client_frames": 288,
+    "hud_frames": 13,
+    "full_clean_exits": 150,
+    "elapsed_ms": 411362,
+    "catalog_download": {
+      "native_ui_verified": true,
+      "native_checks": 184,
+      "rendered_windows": 7,
+      "exact_identity_observations": 4,
+      "clean_exits": 2,
+      "fixture_queue_execution_verified": true,
+      "no_autostart_verified": true,
+      "fixture_gate_mode": "owned-per-attempt-release-v1",
+      "held_attempts": 7,
+      "released_attempts": 5,
+      "canceled_attempt_not_released": true,
+      "interrupted_attempt_not_released": true,
+      "pause_and_panel_close_verified": true,
+      "cancel_retry_verified": true,
+      "receipt_retry_without_refetch_verified": true,
+      "pinned_destination_verified": true,
+      "deduplicated_library_verified": true,
+      "corrupt_source_refused": true,
+      "restart_waiting_verified": true,
+      "exact_original_attachment_verified": true,
+      "studio_preserved": true,
+      "live_network_verified": false,
+      "current_user_playlist_verified": false,
+      "physical_input_verified": false,
+      "physical_sound_verified": false
+    },
+    "catalog_material": {
+      "native_ui_verified": true,
+      "native_checks": 119,
+      "rendered_windows": 7,
+      "exact_identity_observations": 10,
+      "fixture_preparation_verified": true,
+      "cancel_retry_verified": true,
+      "private_preview_ownership_verified": true,
+      "pinned_destination_verified": true,
+      "deduplicated_save_verified": true,
+      "dirty_open_refusal_verified": true,
+      "explicit_studio_open_verified": true,
+      "standalone_original_recovery_verified": true,
+      "live_network_verified": false,
+      "download_queue_execution_verified": false,
+      "physical_input_verified": false,
+      "physical_sound_verified": false
+    },
+    "catalog": {
+      "native_ui_verified": true,
+      "native_checks": 103,
+      "rendered_windows": 8,
+      "fixture_search_verified": true,
+      "query_history_restart_verified": true,
+      "legacy_queue_copy_verified": true,
+      "queue_cancel_retry_clear_verified": true,
+      "queue_stale_corrupt_refusal_verified": true,
+      "live_network_verified": false,
+      "download_execution_verified": false,
+      "physical_input_verified": false,
+      "physical_sound_verified": false
+    },
+    "notifications": {
+      "native_ui_verified": true,
+      "native_checks": 72,
+      "rendered_windows": 6,
+      "profile_save_restart_verified": true,
+      "legacy_values_preserved": true,
+      "physical_input_verified": false,
+      "physical_sound_verified": false
+    },
+    "p09": {
+      "native_ui_verified": true,
+      "native_checks": 156,
+      "typed_report_export_verified": true,
+      "focused_shortcuts_verified": true,
+      "physical_audio_verified": false,
+      "physical_game_verified": false,
+      "t43_accepted": false
+    },
+    "p09_report_uploaded": true,
+    "p09_shortcuts_uploaded": true,
+    "fixed_and_adaptive_from_exact_extracted_zip": "success",
+    "legacy_os_oracles": [
+      {
+        "schema": "pianino.catalog-sequence.interop.v1",
+        "commit": "d6e3587980d77e58ec432fba7e03e12a9487343c",
+        "importer_sha256": "4903b658b548b7de1f1aa01605b189580686e7bf0cbda7ffddcb95d31618aa80",
+        "regression_sha256": "66ae8e323413f1c45d735bbe96308db86615e7ee8a5899361ac02495aa2b9378",
+        "source_sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9",
+        "legacy_probe_sha256": "9f2e207d82f5fe95d437b18c90a442bf885927b10dc2e92c60592a16c717461e",
+        "legacy_receipt_sha256": "bcef6f29e27b57d00002f86ae0fb767cebcff145a726c4eff6d71441fd69e689",
+        "native_receipt_sha256": "1dcb8bf8d77e50aadb23ee61e492661c7577ddfe7db4262da216d3f88587deb7",
+        "raw_decoder_interop_verified": true,
+        "original_bytes": 46,
+        "native_notes": 2,
+        "raw_events": 4,
+        "base_bpm": 120,
+        "duration_ms": 750.0,
+        "duration_ms_bits": "4087700000000000",
+        "exact_binary64_clocks_verified": true,
+        "rational_tempo_verified": false,
+        "legacy_keyboard_notes": 2,
+        "legacy_notation": "8t",
+        "native_keyboard_projection_compared": false,
+        "source_unchanged": true,
+        "live_network_verified": false,
+        "physical_audio_verified": false,
+        "physical_input_verified": false
+      },
+      {
+        "schema": "pianino.catalog-sequence.interop.v1",
+        "commit": "d6e3587980d77e58ec432fba7e03e12a9487343c",
+        "importer_sha256": "4903b658b548b7de1f1aa01605b189580686e7bf0cbda7ffddcb95d31618aa80",
+        "regression_sha256": "66ae8e323413f1c45d735bbe96308db86615e7ee8a5899361ac02495aa2b9378",
+        "source_sha256": "3a24eaab9fb1337c283605afa3677371f9a70ffa61f397e9688cb439e4812db1",
+        "legacy_probe_sha256": "9f2e207d82f5fe95d437b18c90a442bf885927b10dc2e92c60592a16c717461e",
+        "legacy_receipt_sha256": "fb2de8d2d2b08e7880b0605303d786b23d5236762d43a18599b7569ec09bf576",
+        "native_receipt_sha256": "1c16249ef75380342b165b2ea12a9c98f36c7e63af917b2cc86adb03e0d72853",
+        "raw_decoder_interop_verified": true,
+        "original_bytes": 46,
+        "native_notes": 2,
+        "raw_events": 4,
+        "base_bpm": 110,
+        "duration_ms": 818.1818181818182,
+        "duration_ms_bits": "408991745d1745d2",
+        "exact_binary64_clocks_verified": true,
+        "rational_tempo_verified": true,
+        "legacy_keyboard_notes": 2,
+        "legacy_notation": "8t",
+        "native_keyboard_projection_compared": false,
+        "source_unchanged": true,
+        "live_network_verified": false,
+        "physical_audio_verified": false,
+        "physical_input_verified": false
+      }
+    ],
+    "physical_audio_verified": false,
+    "physical_input_verified": false,
+    "live_network_verified": false,
+    "browser_session_verified": false,
+    "virtual_piano_queue_execution_verified": false
+  },
+  "corrected_in_same_block": {
+    "issue": "Redirect transport accepted a provider query but final page canonicalization rejected it.",
+    "fix_commit": "d6e3587980d77e58ec432fba7e03e12a9487343c",
+    "regression": "redirected_page_query_is_retained_in_transport_but_not_portable_identity",
+    "passed_linux_debug_release": true,
+    "passed_windows_debug_release": true,
+    "transport_query_preserved": true,
+    "full_url_validated_before_identity_query_removal": true
+  },
+  "current_playlist": {
+    "active": 65,
+    "trash": 90,
+    "total_autoplay": 155,
+    "migrated_in_this_block": false,
+    "played_in_this_block": false,
+    "historical_128_is_current_playlist": false
+  },
+  "scope_limits": [
+    "VP text timing is estimated, not an original MIDI clock",
+    "Virtual Piano durable queue remains a separate block",
+    "Embedded browser and verified HTML handoff are not implemented",
+    "Live provider HTTP and hardware audio/input were not verified",
+    "Whole-site markup compatibility is not claimed",
+    "Full release acceptance remains open",
+    "Current 65 active and 90 Trash entries were not migrated or played in this block",
+    "Historical 128-entry stock import kit is a compatibility fixture only",
+    "Native oracle compares notation and estimated delay rules, not complete keyboard playback",
+    "Full-size final acceptance and owner manual acceptance were not run"
+  ],
+  "release_accepted": false,
+  "artifact": {
+    "id": 17230004058,
+    "name": "windows-piano-proof-50303144021-1",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50303144021/artifacts/17230004058",
+    "bytes": 51735871,
+    "files": 432,
+    "sha256": "0bb60763d2f8d56bbef22d447ed4e86e930c3891d2dd49acd8ec29e685015941",
+    "github_digest_matched": true,
+    "all_zip_members_crc_verified": true,
+    "expires_at": "2027-01-01T13:28:11Z"
+  },
+  "portable": {
+    "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 26781572,
+    "sha256": "5f7f148c6fc58dde2f03d1fbc368a114a9c2d62716ac118943731231ab88d701",
+    "members": 7,
+    "verified_manifest_members": 6,
+    "exe_sha256": "d0c4c5d4dcfe676f2998a5204f78480d378dc04a3f594bfe485347b542ef3848",
+    "worker_sha256": "bf6be4627651bbef416386349df37be3213afb8cbd9e72628d68df513dde1525",
+    "window_receipt_sha256": "294f8519ac851ae7dd34951d3124f352ecb0fb68d98b350a43ec6bc6d535e296",
+    "build_sha256": "2d54205b382f474fe2c04c2bafd48a0fcc09d60ebf344ddc39dfcc14ca637253",
+    "complete_offline_package_gate": true,
+    "exact_member_repack_match": true,
+    "exact_commit_validators": true,
+    "frozen_source_files": 50,
+    "frozen_source_manifest_sha256": "4ba15fe214ffb64b8b1a6a5ebd157278399203bb54732ec9c526ea65b89cf163",
+    "locally_executed_windows_binaries": false,
+    "unsigned": true,
+    "stock_import_kit": {
+      "members": 2,
+      "embedded_manifest_entries": 128,
+      "exact_template_verified": true,
+      "exact_readme_verified": true,
+      "embedded_manifest_sha256": "90029b25fa1f25195977f064e309334115d2513b8207c79ab43268fe47898ff0",
+      "member_hashes": {
+        "Import-PianinoStock.ps1": "04a24616c65101214741ec3643fa3500c3af14abd8ac76ff751b79a8302f68f9",
+        "README_RU.txt": "4d3e6739a1e707c26bd1daacae0cce29ee8e8dbbb8659b1002a9a8ef05f2c97f"
+      },
+      "historical_compatibility_fixture_only": true,
+      "current_user_playlist_verified": false
+    },
+    "stock_import_zip_sha256": "a5da3a9478fe0947606370b44857a221e86ee75221eda9455d328f05c5995d2c",
+    "oracle_probe_binaries_bundled": false,
+    "reference_render_wavs_not_bundled": [
+      "dettato.wav",
+      "basic-pitch.wav"
+    ]
+  },
+  "visual_review": {
+    "reviewer": "root",
+    "method": "personal inspection of downloaded native Windows images",
+    "virtual_piano_images_reviewed": 6,
+    "online_sequencer_regression_images_reviewed": 2,
+    "visible_overlap_or_clipped_buttons_observed": false,
+    "long_material_messages_have_scroll_controls": true,
+    "images": [
+      {
+        "file": "window/catalog-virtual-ready.png",
+        "sha256": "1b2b0ceaee9244c06aa9fb1586767c3c6f8e49d79854d26db3c10e0d8ae2d841",
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "window/catalog-virtual-independent.png",
+        "sha256": "4856bddaa0f5086f5c664021280a4f67e675b8072e87365c6c790e04e811b4b1",
+        "width": 1040,
+        "height": 640,
+        "dpi": 96
+      },
+      {
+        "file": "window/catalog-virtual-saved.png",
+        "sha256": "de395799e81e9e4a5da208b6618bd9d3bd946e492c08e6ffcc500c77d9c68646",
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "window/catalog-virtual-challenge.png",
+        "sha256": "1ac68904a7835df42be0471b944064efbf74570d62c25bba6c73e37fee2e539c",
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "window/catalog-virtual-studio.png",
+        "sha256": "51e3038fb85c8c11b9986fcac783773aa409447a62e9785a11a6e936c32efe2e",
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "window/catalog-virtual-reopened.png",
+        "sha256": "77c8a1d79be84eb7f63d27df02a6acc21c3a8d7843eacf1fc7cb2157050e97c0",
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "window/catalog-material-ready.png",
+        "sha256": "b31b6639882bdb96acacd37df7e6b3ec6f8a2d9cab1b7729f9ae1516d3dcfc6e",
+        "width": 880,
+        "height": 520,
+        "dpi": 96
+      },
+      {
+        "file": "window/catalog-material-independent.png",
+        "sha256": "9ec8b9a1bd6ed843d69181cd7c75e8e4cd0e2f74f993cf59ffe1290d888cb25b",
+        "width": 1040,
+        "height": 640,
+        "dpi": 96
+      }
+    ],
+    "scope": "Only the listed frames at 880x520 and 1040x640, 96 DPI; other DPI, physical monitors and full accessibility acceptance remain open",
+    "artifact_png_format_and_crc_verified": 341,
+    "artifact_png_receipt_hashes_verified": 340,
+    "png_without_separate_receipt_digest": [
+      {
+        "file": "window/playing-direct.png",
+        "sha256": "c36a18b6ac5e4e4e3fc240bf229a446f763185a123d35211c172b5ff837d69d9"
+      }
+    ],
+    "direct_png_existing_owner_rgb_verified": true
+  },
+  "raw_evidence": [
+    "window/window-check.json",
+    "catalog-virtual-comparison.json",
+    "catalog-virtual-legacy.json",
+    "catalog-virtual-native.json",
+    "catalog-virtual-oracle-cases.tsv",
+    "window/catalog-virtual-source-one.html",
+    "window/catalog-virtual-source-two.html",
+    "window/catalog-virtual-original-one.html",
+    "window/catalog-virtual-original-two.html",
+    "window/catalog-virtual-saved.pianino",
+    "window/catalog-virtual-library.pnlib",
+    "window/catalog-virtual-opened.html",
+    "window/catalog-virtual-reopened.html"
+  ]
+}
