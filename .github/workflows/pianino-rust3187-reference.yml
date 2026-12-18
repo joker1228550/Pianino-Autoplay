@@ -6,8 +6,11 @@ on:
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - ".github/scripts/portable_ranked.py"
+      - ".github/scripts/portable_practice.py"
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
+      - "rust/baseline/tools/document_loading_window.ps1"
+      - "rust/baseline/tools/document_loading_receipt.py"
       - "rust/baseline/tools/data_window.ps1"
       - "rust/baseline/tools/data_receipt.py"
       - "rust/baseline/tools/p09_window.ps1"
@@ -72,6 +75,18 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Parse native Windows verification scripts before building
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem rust/baseline/tools -Filter '*.ps1' -Recurse) {
+            $tokens = $null
+            $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
+            if ($parseErrors.Count -ne 0) {
+              $parseErrors | ForEach-Object { Write-Error "$($file.Name): $_" }
+              throw "Native verification script failed to parse"
+            }
+          }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries
         shell: pwsh
         timeout-minutes: 8
@@ -211,6 +226,10 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/recognition-*.png
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json
+            ${{ runner.temp }}/reference3187/proof/window/loading-*.mid
+            ${{ runner.temp }}/reference3187/proof/window/loading-*.autoplay
+            ${{ runner.temp }}/reference3187/proof/window/loading-*.pns
+            ${{ runner.temp }}/reference3187/proof/window/loading-*.pnlib
             ${{ runner.temp }}/reference3187/proof/window/catalog-*.html
             ${{ runner.temp }}/reference3187/proof/window/browser-*.html
             ${{ runner.temp }}/reference3187/proof/window/browser-*.sequence

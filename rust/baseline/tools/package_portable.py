@@ -22,6 +22,7 @@ from catalog_download_receipt import verify_native_receipt as verify_download_re
 from catalog_virtual_download_receipt import verify_native_receipt as verify_virtual_download_receipt
 from data_receipt import verify_native_receipt as verify_data_receipt
 from browser_receipt import verify_native_receipt as verify_browser_receipt
+from document_loading_receipt import verify_native_receipt as verify_loading_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
@@ -103,9 +104,15 @@ def validate(exe, bank, proof, commit):
             or startup.get("external_midi") is not False
             or startup.get("bank_sha256", "").lower() != BANK
             or startup.get("exe_sha256", "").lower() != digest(exe)
-            or startup.get("clean_ci_exits") != 5
+            or startup.get("clean_ci_exits") != 6
             or startup.get("rejected") != ["MissingScore", "WrongBank", "MissingBank", "NewWithScore"]):
         raise ValueError("missing successful two-file startup evidence")
+    modes = [dict(stage=stage, mode=mode, exit_code=code) for stage, mode, code in (
+        ("MissingScore", "visible-empty-failure", 0), ("WrongBank", "pre-window-exit", 1),
+        ("MissingBank", "pre-window-exit", 1), ("NewWithScore", "pre-window-exit", 1))]
+    if startup.get("rejection_modes") != modes or any(
+            type(row.get("exit_code")) is not int for row in startup.get("rejection_modes", [])):
+        raise ValueError("startup rejection modes or clean failure close differ")
     observed = startup.get("observations", [])
     expected = {
         f"Portable {stage} {kind}": (metric, value)
@@ -158,6 +165,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     virtual_downloads = verify_virtual_download_receipt(proof, receipt.parent)
     data = verify_data_receipt(proof, receipt.parent)
     browser = verify_browser_receipt(proof, receipt.parent)
+    document_loading = verify_loading_receipt(proof, receipt.parent)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
         raise ValueError("tested executable directory contains a different WebView2 loader")
@@ -185,6 +193,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "browser": browser,
             "webview2_loader_sha256": LOADER_SHA256,
             "local_loading": proof["drops"]["loading"],
+            "document_loading": document_loading,
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,

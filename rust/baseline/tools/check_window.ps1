@@ -1037,7 +1037,7 @@ function Test-PianinoPractice([string]$Step, [int]$Hits, [int]$Wrong, [int]$Spee
     throw "Unexpected result for $Step. Observed $($r | ConvertTo-Json -Compress)."
 }
 
-function Get-PianinoWindow {
+function Get-PianinoWindow([switch]$AllowLoading,[switch]$AllowStartupFailure) {
     $deadline = $clock.ElapsedMilliseconds + 8000
     do {
         $child.Refresh()
@@ -1045,7 +1045,18 @@ function Get-PianinoWindow {
         $handle = $child.MainWindowHandle
         if ($handle -ne [IntPtr]::Zero) {
             $candidate = [PianinoWindowProbe]::new($child, $handle)
-            if ($candidate.State() -ne 'Unknown') { return $candidate }
+            if ($candidate.State() -ne 'Unknown') {
+                # A visible HWND precedes explicit-file decoding. All ordinary
+                # fixtures use this one readiness boundary; held-reader tests
+                # deliberately opt out without adding arbitrary launch sleeps.
+                if ($AllowLoading) { return $candidate }
+                if ($candidate.Practice(690,0) -eq 0 -and $candidate.Practice(691,0) -eq 0) {
+                    if ($candidate.Practice(695,0) -eq 3 -and $candidate.Practice(697,0) -ne 1 -and -not $AllowStartupFailure) {
+                        throw "Explicit startup did not install its document: terminal=$($candidate.Practice(697,0)), failures=$($candidate.Practice(694,0))."
+                    }
+                    return $candidate
+                }
+            }
         }
         Start-Sleep -Milliseconds 10
     } while ($clock.ElapsedMilliseconds -lt $deadline)
@@ -1076,6 +1087,8 @@ function Wait-PianinoText([string]$Step,[int]$Metric,[int]$Expected) {
     throw "Notation $Step. Metric $Metric expected $Expected, observed $got."
 }
 
+. "$PSScriptRoot/document_loading_window.ps1"
+
 $priorClientFrame = $env:PIANINO_CLIENT_FRAME
 $priorDirectClientFrame = $env:PIANINO_DIRECT_CLIENT_FRAME
 $clientTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgrx')
@@ -1094,6 +1107,7 @@ try {
     # capture tests. Keep the full regression and all its acceptance rules.
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $fixtureDir = Split-Path -Parent $Midi
+    Initialize-PianinoLoadingProof
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
     if (-not $P09Only -and -not $CatalogOnly -and -not $CatalogMaterialOnly -and -not $CatalogDownloadOnly -and -not $CatalogVirtualOnly) {
         . "$PSScriptRoot/catalog_virtual_download_window.ps1"
@@ -1165,6 +1179,7 @@ try {
     Test-DataIsolated
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
+    Test-PianinoLoadingStartup
     $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
     function Get-PianinoResources {
         $child.Refresh()
@@ -7712,6 +7727,8 @@ Version: 3.2
     [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$sessionA)
     [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$sessionB)
     [IO.File]::Copy((Join-Path $fixtureDir 'p06-dusk.mid'),$sessionC)
+    Save-PianinoLoadingFile $sessionB 'loading-session.autoplay'
+    Save-PianinoLoadingFile $sessionC 'loading-current.mid'
     $evidence['session']=[ordered]@{
         first_sha256=Get-PianinoStudioHash $sessionA
         second_sha256=Get-PianinoStudioHash $sessionB
@@ -7754,9 +7771,10 @@ Version: 3.2
         $info.Environment['PIANINO_LIBRARY_INPUT']=$sessionFolder
         $info.Environment['PIANINO_RECOVERY_DIR']=$sessionHistory
         $info.Environment['PIANINO_RESTORE_PROJECT']=$sessionCopy
+        if($stage -eq 'Continue'){$info.Environment['PIANINO_PAUSE_LOCAL_LOAD']=[IO.Path]::GetFileName($sessionB)}
         try{$child=[Diagnostics.Process]::Start($info)}
         finally{
-            foreach($entry in 'PIANINO_LIBRARY_DIR','PIANINO_LIBRARY_INPUT','PIANINO_RECOVERY_DIR','PIANINO_RESTORE_PROJECT'){
+            foreach($entry in 'PIANINO_LIBRARY_DIR','PIANINO_LIBRARY_INPUT','PIANINO_RECOVERY_DIR','PIANINO_RESTORE_PROJECT','PIANINO_PAUSE_LOCAL_LOAD'){
                 [void]$info.Environment.Remove($entry)
             }
         }
@@ -7774,6 +7792,7 @@ Version: 3.2
             Wait-PianinoText 'Session import both' 191 2
             Wait-PianinoText 'Session import finished' 198 0
             $evidence.session['index_sha256']=Get-PianinoStudioHash $sessionLibrary
+            Save-PianinoLoadingFile $sessionLibrary 'loading-session-library.pnlib'
             $window.ClickSync(230,170)
             Wait-PianinoText 'Session selected first row' 263 1
             $window.ClickSync(755,472)
@@ -7803,6 +7822,7 @@ Version: 3.2
             Close-PianinoRun Paused
             $sessionPausedBytes=[IO.File]::ReadAllBytes($sessionPath)
             $evidence.session['paused_sha256']=Get-PianinoStudioHash $sessionPath
+            Save-PianinoLoadingFile $sessionPath 'loading-session-paused.pns'
             $sessionLast=@([IO.Directory]::GetFiles($sessionHistory,'*.pnversion') | Sort-Object -Descending)[0]
             $evidence.session['latest_version_sha256']=Get-PianinoVersionHash $sessionLast
             if($evidence.session.latest_version_sha256 -eq $evidence.session.pin_sha256){
@@ -7842,6 +7862,7 @@ Version: 3.2
                 Close-PianinoRun Ready
                 $sessionNewer=[IO.File]::ReadAllBytes($sessionPath)
                 $evidence.session['newer_sha256']=Get-PianinoStudioHash $sessionPath
+                Save-PianinoLoadingFile $sessionPath 'loading-session-newer.pns'
                 if($evidence.session.newer_sha256 -eq $evidence.session.paused_sha256){
                     throw 'Session did not record the first song after restore'
                 }
@@ -7860,12 +7881,50 @@ Version: 3.2
                         Wait-PianinoText 'Session substituted file kept cue' 283 $sessionCue
                         Wait-PianinoText 'Session substituted file kept binding' 286 0
                         Wait-PianinoText 'Session substituted file no audition' 43 0
+                        Wait-PianinoLoadingState 'session-file-refused' 5 3 1 0 1 30 -1 0 0
                         Save-PianinoFrame resume-changed Ready 880 520
                     }finally{[IO.File]::WriteAllBytes($sessionB,$sessionOrig)}
                     if((Get-PianinoStudioHash $sessionPath) -ne $evidence.session.paused_sha256){throw 'Session rejection changed record'}
                     [IO.File]::WriteAllBytes($sessionPath,$sessionNewer)
                     Wait-PianinoText 'Session displayed song survives newer record' 282 2
                     Wait-PianinoText 'Session displayed cue survives newer record' 283 $sessionCue
+                    $loading=[ordered]@{
+                        library_sha256_before=Get-PianinoStudioHash $sessionLibrary
+                        record_sha256_before=Get-PianinoStudioHash $sessionPath
+                        source_sha256=Get-PianinoStudioHash $sessionB
+                        current_sha256=Get-PianinoStudioHash $sessionC
+                    }
+                    $evidence.document_loading['session']=$loading
+                    $window.ClickSync(699,194)
+                    Wait-PianinoLoadingState 'session-held' 5 0 1 0 1 30 -1 0 0 0 2
+                    Measure-PianinoLoading 'session-held'
+                    Save-PianinoLoadingFrame 'loading-session-held'
+                    $window.Tap(27)
+                    Wait-PianinoLoadingState 'session-cancelled' 5 2 1 1 1 30 -1 0 0
+                    if($window.Practice(190,0) -ne 1 -or $window.Practice(282,0) -ne 2 -or $window.Practice(283,0) -ne $sessionCue){
+                        throw 'Cancelled Continue lost the displayed choice or library pane'
+                    }
+                    $loading['record_sha256_after_cancel']=Get-PianinoStudioHash $sessionPath
+                    $window.ClickSync(699,194)
+                    Wait-PianinoLoadingState 'session-stale-held' 5 0 1 1 1 30 -1 0 0 0 2
+                    $indexBytes=[IO.File]::ReadAllBytes($sessionLibrary)
+                    $indexTime=[IO.File]::GetLastWriteTimeUtc($sessionLibrary)
+                    $changedIndex=[byte[]]$indexBytes.Clone()
+                    $changedIndex[-1]=$changedIndex[-1] -bxor 1
+                    try {
+                        [IO.File]::WriteAllBytes($sessionLibrary,$changedIndex)
+                        $loading['library_mutated_sha256']=Get-PianinoStudioHash $sessionLibrary
+                        [void]$window.Practice(690,1)
+                        Wait-PianinoLoadingState 'session-stale-refused' 5 3 1 1 2 30 -1 0 0
+                        if($window.Practice(285,0) -ne 1 -or $window.Practice(282,0) -ne 2 -or $window.Practice(283,0) -ne $sessionCue){
+                            throw 'Stale Continue did not retain the captured choice with a visible refusal'
+                        }
+                        $loading['record_sha256_after_stale']=Get-PianinoStudioHash $sessionPath
+                    } finally {
+                        [IO.File]::WriteAllBytes($sessionLibrary,$indexBytes)
+                        [IO.File]::SetLastWriteTimeUtc($sessionLibrary,$indexTime)
+                    }
+                    $loading['library_sha256_after']=Get-PianinoStudioHash $sessionLibrary
                 }else{
                     # The same replacement becomes visible only on explicit refresh.
                     [IO.File]::WriteAllBytes($sessionPath,$sessionNewer)
@@ -7876,9 +7935,15 @@ Version: 3.2
                     Test-PianinoSessionChoice 'earlier' 2 $sessionCue
                 }
                 $window.ClickSync(699,194)
+                if($stage -eq 'Continue'){
+                    Wait-PianinoLoadingState 'session-retry-held' 5 0 1 1 2 30 -1 0 0 0 2
+                    [void]$window.Practice(690,1)
+                }
                 Test-PianinoSessionReady "$stage second" 2 $sessionCue 2
                 Wait-PianinoText "Session $stage second archive" 46 4
                 if($stage -eq 'Continue'){
+                    Wait-PianinoLoadingState 'session-installed' 5 1 2 1 2 2 4 0 2 $sessionCue
+                    $loading['record_sha256_after_open']=Get-PianinoStudioHash $sessionPath
                     if((Get-PianinoStudioHash $sessionPath) -ne $evidence.session.newer_sha256){throw 'Session overwrote newer choice on open'}
                     Save-PianinoFrame resume-ready Ready 880 520
                     $window.Tap(0x71)

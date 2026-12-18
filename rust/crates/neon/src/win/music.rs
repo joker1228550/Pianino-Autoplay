@@ -532,7 +532,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     }
     invalidate(hwnd)
 }
-fn close(hwnd: Handle, app: &mut App) {
+pub(super) fn close(hwnd: Handle, app: &mut App) {
     covers::stop(hwnd);
     stop_timer(hwnd);
     if let Some(s) = app.music.take().and_then(|p| p.scan) {

@@ -21,6 +21,20 @@ pub(super) struct PreparedDocument {
     duration: u64,
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
+    practice: Option<Training>,
+    training_layout: Option<keys::Mapping>,
+    history_digest: Option<[u8; 32]>,
+}
+
+/// Startup options are data only. Training assignment can be prepared with
+/// the decoded score; its journal and player remain owned by the UI thread.
+pub(super) struct StartupTraining {
+    pub level: String,
+    pub speed: u8,
+    pub hints: bool,
+    pub fixed: bool,
+    pub keyboard: keys::Mapping,
+    pub skill: Option<pianino_assist::fixed::Skill>,
 }
 impl PreparedDocument {
     pub(super) fn new(
@@ -28,36 +42,99 @@ impl PreparedDocument {
         bank: Arc<Bank>,
         tone: pianino_preview::Tone,
     ) -> Result<Self, &'static str> {
+        Self::with_training(project, bank, tone, None)
+    }
+
+    pub(super) fn with_training(
+        project: &Project,
+        bank: Arc<Bank>,
+        tone: pianino_preview::Tone,
+        training: Option<StartupTraining>,
+    ) -> Result<Self, &'static str> {
         let song = game::piano(project.song());
         let duration = Preview::prepare_tone(&song, &bank, 100, None, None, tone)
             .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
             .status()
             .duration;
         let chart = Chart::new(&song);
+        let training_layout = training.as_ref().map(|options| options.keyboard);
+        let practice = training
+            .map(|options| {
+                let mut practice = Training::new(
+                    &song,
+                    &chart,
+                    duration,
+                    &options.level,
+                    options.speed,
+                    options.hints,
+                )?;
+                practice.sheet_clock = crate::virtual_score::sheet_clock(project);
+                practice.skill = options.skill;
+                if options.fixed {
+                    practice.fixed(options.keyboard, options.speed)?;
+                }
+                Ok::<_, &'static str>(practice)
+            })
+            .transpose()?;
+        let history_digest = practice
+            .as_ref()
+            .map(|_| project_file::sha256(project.bytes()));
         Ok(Self {
             song: song.into_owned(),
             chart,
             duration,
             bank,
             tone,
+            practice,
+            training_layout,
+            history_digest,
         })
     }
 
     pub(super) fn finish(self, app: &App) -> Result<Take, &'static str> {
+        self.finish_for(app, None)
+    }
+
+    pub(super) fn finish_startup(self, app: &App, title: &str) -> Result<Take, &'static str> {
+        self.finish_for(app, Some(title))
+    }
+
+    fn finish_for(self, app: &App, title: Option<&str>) -> Result<Take, &'static str> {
         if app.practice.is_some()
             || app.sound.applied != self.tone
             || !Arc::ptr_eq(&app.bank, &self.bank)
+            || self
+                .training_layout
+                .is_some_and(|layout| layout != app.keyboard)
+            || self.practice.is_some() && title.is_none()
         {
             return Err("Настройки студии изменились. Откройте композицию ещё раз.");
         }
-        let mut player = Player::new(self.song, self.bank, app.ci, self.duration, None)
+        let mut practice = self.practice;
+        let mut chart = self.chart;
+        let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
+        let mut player = Player::new(self.song, self.bank, app.ci, self.duration, mask)
             .map_err(|_| "Не удалось открыть проигрыватель")?;
         player.set_sound(self.tone, 1., 0, self.duration);
+        let duration = match &mut practice {
+            Some(practice) => {
+                let duration = practice.apply(&mut chart, &mut player)?;
+                // history_waker captures GetCurrentThreadId. Attaching the
+                // journal in the reader would notify a thread without a pump.
+                practice.attach_history_digest(
+                    title.ok_or("Нет названия тренировки")?,
+                    app.ci,
+                    self.history_digest.ok_or("Нет исходника тренировки")?,
+                );
+                duration
+            }
+            None => self.duration,
+        };
         Ok(Take {
             player,
-            practice: None,
-            chart: self.chart,
-            duration: self.duration,
+            practice,
+            chart,
+            duration,
         })
     }
 }
@@ -148,8 +225,8 @@ impl Take {
     }
 
     pub(super) fn activate(mut self, app: &mut App) {
-        if let (Some(old), Some(t)) = (&app.practice, &mut self.practice) {
-            t.focused = old.focused
+        if let Some(t) = &mut self.practice {
+            t.focused = app.practice.as_ref().map_or(app.focused, |old| old.focused);
         }
         self.player.rehearse = app.player.rehearse;
         self.player.set_volume(app.player.volume());

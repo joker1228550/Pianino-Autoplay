@@ -390,6 +390,10 @@ impl Training {
 
 impl Training {
     pub fn attach_history(&mut self, title: &str, ci: bool, bytes: &[u8]) {
+        self.attach_history_digest(title, ci, pianino_midi::project_file::sha256(bytes));
+    }
+
+    pub(crate) fn attach_history_digest(&mut self, title: &str, ci: bool, digest: [u8; 32]) {
         let dir = if ci {
             std::env::var_os("PIANINO_PRACTICE_DIR").map(std::path::PathBuf::from)
         } else {
@@ -399,7 +403,7 @@ impl Training {
         self.journal = dir.and_then(|path| crate::session::attempts::Journal::open(path, notify));
         if self.journal.is_some() {
             self.title = title.to_owned();
-            self.source = pianino_midi::project_file::sha256(bytes);
+            self.source = digest;
         }
     }
 

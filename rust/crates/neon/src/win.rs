@@ -290,7 +290,7 @@ fn open_bank(requested: &Path, default: &Path, ci: bool) -> Result<Bank, String>
     }
 }
 
-fn open() -> Result<App, String> {
+fn open() -> Result<(App, Option<document::Startup>), String> {
     let mut args = std::env::args_os().skip(1).peekable();
     let ci = args.peek().is_some_and(|a| a == "--ci");
     if ci {
@@ -342,7 +342,7 @@ fn open() -> Result<App, String> {
         100
     };
     let fixed = part.is_some() && args.next_if(|a| a == "--fixed").is_some();
-    let skill = if args.next_if(|a| a == "--skill-profile").is_some() {
+    let mut skill = if args.next_if(|a| a == "--skill-profile").is_some() {
         if !fixed || keyboard != keys::Mapping::Virtual {
             return Err(
                 "Профиль 3.18.7 доступен только в фиксированном режиме Virtual Piano".into(),
@@ -381,7 +381,33 @@ fn open() -> Result<App, String> {
         (bank, None) => (bank.unwrap_or_else(|| base.join("bank.bin")), None),
         (None, Some(_)) => return Err("Не указан файл".into()),
     };
-    let (midi_path, book) = document::startup(midi_path, &base, part.is_some(), new_score, demo)?;
+    document::validate_startup(midi_path.as_deref(), part.is_some(), new_score, demo)?;
+    if part
+        .as_deref()
+        .is_some_and(|level| !matches!(level, "beginner" | "easy" | "medium" | "hard" | "expert"))
+    {
+        return Err("Выберите уровень beginner, easy, medium, hard или expert".into());
+    }
+    // Only the tiny empty/demo document is built before creating the window.
+    // An explicit file is read once by the same cancellable worker as Open.
+    let startup = midi_path.map(|path| document::Startup {
+        path,
+        training: part.as_ref().map(|level| source::StartupTraining {
+            level: level.clone(),
+            speed,
+            hints: !quiet,
+            fixed,
+            keyboard,
+            skill: skill.take(),
+        }),
+    });
+    let (midi_path, book) = document::startup(
+        None,
+        &base,
+        part.is_some() && startup.is_none(),
+        new_score,
+        demo,
+    )?;
     let title = document::title(&midi_path, &book);
     let song = game::piano(book.project.song()).into_owned();
     let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);
@@ -393,6 +419,7 @@ fn open() -> Result<App, String> {
     let mut chart = Chart::new(&song);
     let mut practice = part
         .as_deref()
+        .filter(|_| startup.is_none())
         .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
         .transpose()?;
     if let Some(t) = &mut practice {
@@ -423,61 +450,68 @@ fn open() -> Result<App, String> {
             }
         }
     }
-    Ok(App {
-        loading: document::Loading::default(),
-        notifications: notifications::Service::new(ci),
-        notice_observer: notice_bridge::Observer::default(),
-        calibration: calibrate::Panel::default(),
-        sound: sound::Panel::new(midi_path.clone()),
-        game: game::Panel::new(midi_path.clone()),
-        midi: rehearsal::Panel::new(midi_path, ci),
-        book,
-        bank,
-        pending: None,
-        audition: None,
-        player,
-        practice,
-        manual: None,
-        focused: false,
-        layer: layer::Layer::default(),
-        placement: Placement::default(),
-        overlay: canvas::overlay::Storage::default(),
-        hud_error: None,
-        import: None,
-        catalog: None,
-        catalog_download: None,
-        catalog_library_revision: 0,
-        data: None,
-        countdown: 0,
-        cache: canvas::Cache::default(),
-        duration,
-        chart,
-        title,
-        keys,
-        preferences: None,
-        trial: std::env::var("PIANINO_TRIAL")
-            .ok()
-            .and_then(|input| crate::trial_receipt::Challenge::parse(&input)),
-        binding_error,
-        history: versions::History::new(ci),
-        music: None,
-        music_link: None,
-        last_import: None,
-        keyboard,
-        shifts: 0,
-        ci,
-        painted_text_bytes: 0,
-        text_input_start: None,
-        text_paint_ns: 0,
-        measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
-        polling: false,
-        hover: None,
-        focus: None,
-        pressed: None,
-        state: Phase::Ready,
-        frame: 0,
-        diagnostic: diagnostic_logger(ci),
-    })
+    Ok((
+        App {
+            loading: if startup.is_some() {
+                document::Loading::for_startup()
+            } else {
+                document::Loading::default()
+            },
+            notifications: notifications::Service::new(ci),
+            notice_observer: notice_bridge::Observer::default(),
+            calibration: calibrate::Panel::default(),
+            sound: sound::Panel::new(midi_path.clone()),
+            game: game::Panel::new(midi_path.clone()),
+            midi: rehearsal::Panel::new(midi_path, ci),
+            book,
+            bank,
+            pending: None,
+            audition: None,
+            player,
+            practice,
+            manual: None,
+            focused: false,
+            layer: layer::Layer::default(),
+            placement: Placement::default(),
+            overlay: canvas::overlay::Storage::default(),
+            hud_error: None,
+            import: None,
+            catalog: None,
+            catalog_download: None,
+            catalog_library_revision: 0,
+            data: None,
+            countdown: 0,
+            cache: canvas::Cache::default(),
+            duration,
+            chart,
+            title,
+            keys,
+            preferences: None,
+            trial: std::env::var("PIANINO_TRIAL")
+                .ok()
+                .and_then(|input| crate::trial_receipt::Challenge::parse(&input)),
+            binding_error,
+            history: versions::History::new(ci),
+            music: None,
+            music_link: None,
+            last_import: None,
+            keyboard,
+            shifts: 0,
+            ci,
+            painted_text_bytes: 0,
+            text_input_start: None,
+            text_paint_ns: 0,
+            measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
+            polling: false,
+            hover: None,
+            focus: None,
+            pressed: None,
+            state: Phase::Ready,
+            frame: 0,
+            diagnostic: diagnostic_logger(ci),
+        },
+        startup,
+    ))
 }
 
 fn diagnostic_logger(ci: bool) -> Option<crate::diagnostics::Logger> {
@@ -1730,7 +1764,7 @@ pub fn launch() -> Result<(), String> {
     // ordinary music, library and local-player startup remains independent.
     let _browser_apartment = browser::Apartment::enter().ok();
     let _lease = import::copy_lease()?;
-    let app = match open() {
+    let (app, startup) = match open() {
         Ok(app) => app,
         Err(error) => {
             let ci = std::env::args_os().any(|arg| arg == "--ci");
@@ -1808,6 +1842,9 @@ pub fn launch() -> Result<(), String> {
         APP.with(|slot| {
             if let Some(app) = slot.borrow_mut().as_mut() {
                 calibrate::reload(hwnd, app);
+                if let Some(request) = startup {
+                    document::start_loading(hwnd, app, request);
+                }
                 observe_diagnostics(hwnd, app);
             }
         });

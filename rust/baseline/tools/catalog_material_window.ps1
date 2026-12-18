@@ -329,6 +329,7 @@ function Test-CatalogMaterialIsolated {
         Close-PianinoRun Ready
         $child.Dispose();$child=$null;$window=$null
 
+        $launch.Environment['PIANINO_PAUSE_LOCAL_LOAD']=[IO.Path]::GetFileName($savedPath)
         $child=Start-MaterialChild 'dirty'
         $window=Get-PianinoWindow
         Wait-PianinoState Ready 'Catalog material dirty Studio restart'
@@ -385,7 +386,51 @@ function Test-CatalogMaterialIsolated {
         Invoke-Material 30
         Wait-MaterialMetric 'Material final duplicate Save finishes' 29 0
         Wait-MaterialMetric 'Material final Save identifies the same song' 30 1
+        $loading=[ordered]@{
+            library_sha256_before=(Get-FileHash -LiteralPath (Join-Path $library 'music.pnlib')).Hash.ToLowerInvariant()
+            saved_sha256=(Get-FileHash -LiteralPath $savedPath).Hash.ToLowerInvariant()
+            studio_sha256_before=Read-PianinoLoadingSourceHash
+        }
+        $evidence.document_loading['catalog']=$loading
         Invoke-Material 31
+        Wait-PianinoLoadingState 'catalog-held' 4 0 1 0 0 83 -1 0 0 0 2
+        Measure-PianinoLoading 'catalog-held'
+        Save-PianinoLoadingFrame 'loading-catalog-held'
+        $window.Tap(27)
+        Wait-PianinoLoadingState 'catalog-cancelled' 4 2 1 1 0 83 -1 0 0
+        if($window.Catalog(0) -ne 1 -or $window.Catalog(26) -ne -1 -or
+            (Get-MaterialStamp $library) -cne $savedStamp){throw 'Cancelled saved Open closed the panel, started audio or wrote the library'}
+        $loading['studio_sha256_after_cancel']=Read-PianinoLoadingSourceHash
+        # The worker already owns the original, valid library revision. A
+        # changed index must prevent publication even after decode succeeds.
+        Invoke-Material 31
+        Wait-PianinoLoadingState 'catalog-stale-held' 4 0 1 1 0 83 -1 0 0 0 2
+        $indexPath=Join-Path $library 'music.pnlib'
+        $indexBytes=[IO.File]::ReadAllBytes($indexPath)
+        $indexTime=[IO.File]::GetLastWriteTimeUtc($indexPath)
+        $changedIndex=[byte[]]$indexBytes.Clone()
+        $changedIndex[-1]=$changedIndex[-1] -bxor 1
+        try {
+            [IO.File]::WriteAllBytes($indexPath,$changedIndex)
+            $loading['library_mutated_sha256']=(Get-FileHash -LiteralPath $indexPath).Hash.ToLowerInvariant()
+            [void]$window.Practice(690,1)
+            Wait-PianinoLoadingState 'catalog-stale-refused' 4 3 1 1 1 83 -1 0 0
+            if($window.Catalog(0) -ne 1 -or $window.Catalog(23) -ne 1 -or $window.Catalog(26) -ne -1){
+                throw 'Stale saved Open did not retain a silent catalog with an explicit refusal'
+            }
+            $loading['studio_sha256_after_stale']=Read-PianinoLoadingSourceHash
+            Save-PianinoLoadingFrame 'loading-catalog-stale'
+        } finally {
+            [IO.File]::WriteAllBytes($indexPath,$indexBytes)
+            [IO.File]::SetLastWriteTimeUtc($indexPath,$indexTime)
+        }
+        $loading['library_sha256_after']=(Get-FileHash -LiteralPath $indexPath).Hash.ToLowerInvariant()
+        if((Get-MaterialStamp $library) -cne $savedStamp){throw 'Stale saved Open changed the project or restored index'}
+        $loading['files_unchanged']=$true
+        Invoke-Material 31
+        Wait-PianinoLoadingState 'catalog-retry-held' 4 0 1 1 1 83 -1 0 0 0 2
+        [void]$window.Practice(690,1)
+        Wait-PianinoLoadingState 'catalog-installed' 4 1 2 1 1 2 4 0 1
         Wait-MaterialMetric 'Material explicit Open closes catalog' 0 0
         Wait-MaterialStudio 'Material explicit Open installs two keyboard notes' 70 2
         Wait-MaterialStudio 'Material explicit Open retains four native events' 46 4
@@ -413,6 +458,7 @@ function Test-CatalogMaterialIsolated {
         [IO.Directory]::Delete($material,$true)
         $launch.ArgumentList.Clear()
         foreach($arg in @('--ci','--extended-keys',$Bank,$savedPath)){$launch.ArgumentList.Add($arg)}
+        [void]$launch.Environment.Remove('PIANINO_PAUSE_LOCAL_LOAD')
         $child=Start-MaterialChild 'standalone'
         $window=Get-PianinoWindow
         Wait-PianinoState Ready 'Catalog material standalone restart'

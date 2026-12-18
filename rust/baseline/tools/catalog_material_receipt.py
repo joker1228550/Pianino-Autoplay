@@ -12,6 +12,7 @@ import tempfile
 
 from catalog_receipt import _equal, _strict_json
 from notifications_receipt import _fixture_png, _png_dimensions
+from document_loading_receipt import verify_catalog_loading, fixture_catalog_loading
 
 
 EXPECTED = (
@@ -381,6 +382,7 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
     if not _equal(material["hashes"], hashes):
         raise ValueError("material source or Studio identities differ")
     _captures(material, proof, root)
+    verify_catalog_loading(proof, root)
     return {
         "native_ui_verified": True, "native_checks": len(EXPECTED),
         "rendered_windows": len(FRAMES), "exact_identity_observations": len(HASHES),
@@ -388,6 +390,7 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
         "private_preview_ownership_verified": True, "pinned_destination_verified": True,
         "deduplicated_save_verified": True, "dirty_open_refusal_verified": True,
         "explicit_studio_open_verified": True, "standalone_original_recovery_verified": True,
+        "async_saved_open_cancel_retry_verified": True, "stale_library_open_refusal_verified": True,
         "live_network_verified": False, "download_queue_execution_verified": False,
         "physical_input_verified": False, "physical_sound_verified": False,
     }
@@ -436,7 +439,7 @@ def self_test():
                         captures=[], files=[], hashes=[], launches=[],
                         dirty=dict(before_velocity=89, after_velocity=90))
         proof = dict(schema="pianino.m1.window.v1", passed=True, closed_cleanly=True,
-                     commit="a" * 40, exe_sha256="b" * 64, midi_sha256="c" * 64,
+                     commit="a" * 40, exe_sha256="b" * 64, midi_sha256="c" * 64, bank_sha256="d" * 64,
                      physical_input=False, physical_sound=False,
                      catalog_material=material, client_surfaces=[])
         crate = Path(__file__).resolve().parents[2] / "crates/neon/src"
@@ -471,6 +474,7 @@ def self_test():
             proof["client_surfaces"].append(dict(name=name[:-4], width=width, height=height,
                                                  matched=width * height, recovered=False,
                                                  direct=True, same_owner_capture=True))
+        fixture_catalog_loading(proof, root)
         assert verify_native_receipt(proof, root)["native_checks"] == len(EXPECTED)
         failures = 0
 

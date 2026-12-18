@@ -433,7 +433,9 @@ function Test-PianinoMigratedStartup {
         $child.Dispose()
     }
     $launch.ArgumentList.Clear()
-    foreach ($arg in @('--ci',$Bank,(Join-Path $diagnosticRoot 'PN_PRIVATE_TEST_PATH.mid'))) { $launch.ArgumentList.Add($arg) }
+    # Bank validation still precedes window creation. Explicit score errors
+    # now stay visible and are checked separately by the loader receipt.
+    foreach ($arg in @('--ci',(Join-Path $diagnosticRoot 'PN_PRIVATE_TEST_PATH.bin'))) { $launch.ArgumentList.Add($arg) }
     $child=[Diagnostics.Process]::Start($launch)
     try {
         if (!$child.WaitForExit(5000) -or $child.ExitCode -ne 1) { throw 'Diagnostic startup failure not exercised' }

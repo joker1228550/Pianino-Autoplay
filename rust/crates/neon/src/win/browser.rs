@@ -6,6 +6,7 @@ mod com;
 mod ffi;
 mod handlers;
 mod policy;
+mod process;
 mod runtime;
 
 use super::{Handle, Rect, wide};
@@ -32,6 +33,7 @@ pub enum Phase {
     Ready,
     Failed,
     Closed,
+    Stopped,
 }
 #[derive(Clone, Debug)]
 pub struct View {
@@ -51,6 +53,11 @@ pub struct View {
     pub generation: u64,
     pub navigation_id: Option<u64>,
     pub http_status: Option<u16>,
+    pub browser_process_id: u32,
+    pub startup_completions: u32,
+    pub stale_startup_completions: u32,
+    pub last_process_failure: Option<i32>,
+    pub automatic_recoveries: u32,
 }
 #[derive(Debug)]
 pub struct Capture {
@@ -83,6 +90,7 @@ pub struct SequenceCapture {
 pub enum Event {
     Changed,
     Failed(String),
+    Recovering(String),
     PopupBlocked(String),
     Captured(Capture),
     SequenceCaptured(SequenceCapture),
@@ -201,11 +209,32 @@ impl State {
     }
     fn fail(&mut self, error: String) {
         self.invalidate();
+        self.view.generation += 1;
         self.view.phase = Phase::Failed;
         self.view.capture_ready = false;
         self.view.navigating = false;
+        self.view.can_back = false;
+        self.view.can_forward = false;
+        if let Some(controller) = &self.controller {
+            unsafe { (controller.table().visible)(controller.raw(), 0) };
+        }
         self.view.error = Some(error.clone());
         self.emit(Event::Failed(error));
+        self.changed();
+    }
+    fn stop_startup(&mut self) {
+        self.invalidate();
+        self.view.generation += 1;
+        self.view.phase = Phase::Stopped;
+        self.view.navigating = false;
+        self.view.capture_ready = false;
+        self.view.error = None;
+        self.registrations.clear();
+        if let Some(controller) = self.controller.take() {
+            unsafe { (controller.table().close)(controller.raw()) };
+        }
+        self.core = None;
+        self.environment = None;
         self.changed();
     }
     fn close(&mut self) {
@@ -398,6 +427,11 @@ impl Host {
                 generation,
                 navigation_id: None,
                 http_status: None,
+                browser_process_id: 0,
+                startup_completions: 0,
+                stale_startup_completions: 0,
+                last_process_failure: None,
+                automatic_recoveries: 0,
             },
             runtime: runtime.clone(),
             initial_url,
@@ -433,7 +467,7 @@ impl Host {
         }
         if state.view.phase == Phase::Starting && Instant::now() >= state.startup_deadline {
             state.fail(
-                "WebView2 не создал окно за 30 секунд. Закройте сайт и повторите открытие.".into(),
+                "WebView2 не создал окно за 30 секунд. Нажмите «Повторить», чтобы заново открыть сайт.".into(),
             );
         } else if state
             .pending
@@ -498,6 +532,19 @@ impl Host {
         )
     }
     pub fn stop(&self) -> Result<(), String> {
+        {
+            let mut state = self.state.borrow_mut();
+            if !state.runtime.apartment.check() {
+                return Err("Остановить сайт можно только из его окна.".into());
+            }
+            if state.view.phase == Phase::Starting {
+                state.stop_startup();
+                return Ok(());
+            }
+            if matches!(state.view.phase, Phase::Stopped | Phase::Failed) {
+                return Ok(());
+            }
+        }
         let core = self.core()?;
         {
             let mut state = self.state.borrow_mut();

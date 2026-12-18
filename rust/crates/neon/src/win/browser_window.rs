@@ -11,6 +11,7 @@ use crate::{
 use pianino_midi::project_file::sha256;
 use std::{
     collections::VecDeque,
+    path::PathBuf,
     rc::Rc,
     sync::{
         Arc,
@@ -74,6 +75,8 @@ struct Window {
     owner: Handle,
     provider: SourceId,
     ci: bool,
+    profile_root: PathBuf,
+    fixture_origin: Option<String>,
     host: Option<Host>,
     address: Handle,
     controls: Vec<(usize, Handle)>,
@@ -95,6 +98,7 @@ struct Window {
     failures: u64,
     popups: u64,
     parses: u64,
+    restarts: u64,
 }
 
 #[repr(C)]
@@ -357,11 +361,16 @@ pub(super) fn open(
         }
         controls.push((id, control));
     }
+    let origin = ci
+        .then(|| std::env::var("PIANINO_BROWSER_FIXTURE_ORIGIN").ok())
+        .flatten();
     let window = Rc::new(RefCell::new(Window {
         hwnd,
         owner,
         provider,
         ci,
+        profile_root: root.to_owned(),
+        fixture_origin: origin,
         host: None,
         address,
         controls,
@@ -383,24 +392,10 @@ pub(super) fn open(
         failures: 0,
         popups: 0,
         parses: 0,
+        restarts: 0,
     }));
     WINDOWS.with(|windows| windows.borrow_mut().push(window.clone()));
-    let origin = ci
-        .then(|| std::env::var("PIANINO_BROWSER_FIXTURE_ORIGIN").ok())
-        .flatten();
-    let host = match origin {
-        Some(origin) => Host::create_fixture(
-            hwnd,
-            browser::WAKE,
-            provider,
-            root,
-            url,
-            bounds(hwnd),
-            &origin,
-            ci,
-        ),
-        None => Host::create(hwnd, browser::WAKE, provider, root, url, bounds(hwnd)),
-    };
+    let host = window.borrow().create_host(url);
     {
         let mut window = window.borrow_mut();
         match host {
@@ -419,6 +414,61 @@ pub(super) fn open(
 }
 
 impl Window {
+    fn create_host(&self, url: &str) -> Result<Host, String> {
+        match &self.fixture_origin {
+            Some(origin) => Host::create_fixture(
+                self.hwnd,
+                browser::WAKE,
+                self.provider,
+                &self.profile_root,
+                url,
+                bounds(self.hwnd),
+                origin,
+                self.ci,
+            ),
+            None => Host::create(
+                self.hwnd,
+                browser::WAKE,
+                self.provider,
+                &self.profile_root,
+                url,
+                bounds(self.hwnd),
+            ),
+        }
+    }
+    fn restart(&mut self, url: &str) -> Result<(), String> {
+        self.cancel_parse();
+        self.sequence = None;
+        self.ready = None;
+        self.html_request = None;
+        self.attempted = None;
+        self.html_digest = [0; 32];
+        self.original_digest = [0; 32];
+        self.html_bytes = 0;
+        self.sequence_bytes = 0;
+        TRANSFERS.with(|pending| pending.borrow_mut().retain(|old| old.window != self.hwnd));
+        if let Some(host) = self.host.take() {
+            host.close();
+        }
+        // A new Rc/epoch is essential: callbacks belonging to the abandoned
+        // startup must never attach a controller to this replacement host.
+        self.restarts = self.restarts.saturating_add(1);
+        match self.create_host(url) {
+            Ok(host) => self.host = Some(host),
+            Err(error) => {
+                self.controls();
+                return Err(error);
+            }
+        }
+        self.url = url.into();
+        self.note = "Открываем установленный Microsoft WebView2…".into();
+        self.error = false;
+        unsafe {
+            SetWindowTextW(self.address, wide(url).as_ptr());
+            SetTimer(self.hwnd, TIMER, 100, 0);
+        }
+        Ok(())
+    }
     fn fail(&mut self, error: String) {
         self.cancel_parse();
         self.sequence = None;
@@ -434,6 +484,13 @@ impl Window {
         }
     }
     fn navigate(&mut self, url: &str) -> Result<(), String> {
+        if self
+            .host
+            .as_ref()
+            .is_none_or(|host| matches!(host.snapshot().phase, Phase::Failed | Phase::Stopped))
+        {
+            return self.restart(url);
+        }
         let host = self.host.as_ref().ok_or_else(|| self.note.clone())?;
         host.navigate(url)?;
         self.cancel_parse();
@@ -505,6 +562,9 @@ impl Window {
             match event {
                 browser::Event::Changed => {}
                 browser::Event::Failed(error) => self.fail(error),
+                browser::Event::Recovering(message) => {
+                    self.note = message;
+                }
                 browser::Event::PopupBlocked(_url) => {
                     self.popups = self.popups.saturating_add(1);
                     self.note = "Сайт попытался открыть дополнительное окно. Для внешних страниц используйте внешний браузер.".into();
@@ -696,6 +756,13 @@ impl Window {
     }
     fn command(&mut self, command: usize) -> Result<(), String> {
         match command {
+            3 if self.host.as_ref().is_none_or(|host| {
+                matches!(host.snapshot().phase, Phase::Failed | Phase::Stopped)
+            }) =>
+            {
+                let url = self.url.clone();
+                self.restart(&url)?;
+            }
             1..=4 => {
                 let host = self.host.as_ref().ok_or_else(|| self.note.clone())?;
                 match command {
@@ -704,12 +771,17 @@ impl Window {
                     3 => host.reload(),
                     _ => host.stop(),
                 }?;
+                let stopped_startup = host.snapshot().phase == Phase::Stopped;
                 self.cancel_parse();
                 self.sequence = None;
                 self.ready = None;
                 self.attempted = None;
                 self.note = if command == 4 {
-                    "Загрузка остановлена."
+                    if stopped_startup {
+                        "Открытие сайта остановлено. Нажмите «Повторить», чтобы открыть его заново."
+                    } else {
+                        "Загрузка остановлена."
+                    }
                 } else {
                     "Загрузка страницы…"
                 }
@@ -756,6 +828,17 @@ impl Window {
                 let url = text(self.address)?;
                 self.navigate(url.trim())?;
             }
+            10 if self.ci && self.fixture_origin.is_some() => {
+                // Queue a real environment creation and the normal Stop in
+                // the same UI turn, before its asynchronous callback arrives.
+                // The next native callback is still delivered by WebView2.
+                let url = self.url.clone();
+                self.restart(&url)?;
+                if self.host.as_ref().unwrap().snapshot().phase != Phase::Starting {
+                    return Err("CI: создание WebView2 не осталось асинхронным.".into());
+                }
+                self.command(4)?;
+            }
             _ => return Err("Неизвестное действие браузера.".into()),
         }
         self.controls();
@@ -765,10 +848,29 @@ impl Window {
     fn controls(&self) {
         let view = self.host.as_ref().map(Host::snapshot);
         for (id, control) in &self.controls {
+            if *id == 3 {
+                let label = if view
+                    .as_ref()
+                    .is_none_or(|v| matches!(v.phase, Phase::Failed | Phase::Stopped))
+                {
+                    "Повторить"
+                } else {
+                    "Обновить"
+                };
+                if text(*control).ok().as_deref() != Some(label) {
+                    unsafe { SetWindowTextW(*control, wide(label).as_ptr()) };
+                }
+            }
             let enabled = match *id {
-                1 => view.as_ref().is_some_and(|v| v.can_back),
-                2 => view.as_ref().is_some_and(|v| v.can_forward),
-                3 | 8 => view.as_ref().is_some_and(|v| v.phase == Phase::Ready),
+                1 => view
+                    .as_ref()
+                    .is_some_and(|v| v.phase == Phase::Ready && v.can_back),
+                2 => view
+                    .as_ref()
+                    .is_some_and(|v| v.phase == Phase::Ready && v.can_forward),
+                3 | 8 => view.as_ref().is_none_or(|v| {
+                    matches!(v.phase, Phase::Ready | Phase::Failed | Phase::Stopped)
+                }),
                 4 => {
                     view.as_ref()
                         .is_some_and(|v| v.navigating || v.capture_pending)
@@ -903,7 +1005,7 @@ impl Window {
         if self
             .host
             .as_ref()
-            .is_none_or(|host| host.snapshot().phase == Phase::Failed)
+            .is_none_or(|host| matches!(host.snapshot().phase, Phase::Failed | Phase::Stopped))
         {
             let mut center = Rect {
                 l: area.l + 24,
@@ -911,8 +1013,17 @@ impl Window {
                 r: area.r - 24,
                 b: area.b - 20,
             };
+            let heading = if self
+                .host
+                .as_ref()
+                .is_some_and(|host| host.snapshot().phase == Phase::Stopped)
+            {
+                "Открытие сайта остановлено"
+            } else {
+                "Встроенный сайт недоступен"
+            };
             let message = format!(
-                "Встроенный сайт недоступен\n\n{}\n\nОстальные функции Studio доступны. Страницу можно открыть кнопкой «Внешний браузер».",
+                "{heading}\n\n{}\n\nНажмите «Повторить», чтобы заново открыть сайт в прежнем профиле. Остальные функции Studio доступны; есть кнопка «Внешний браузер».",
                 self.note
             );
             unsafe {
@@ -931,6 +1042,7 @@ impl Window {
                 Phase::Ready => 1,
                 Phase::Failed => 2,
                 Phase::Closed => 3,
+                Phase::Stopped => 4,
             }),
             1 => isize::from(view.as_ref().is_some_and(|v| v.navigating)),
             2 => isize::from(
@@ -981,6 +1093,17 @@ impl Window {
                     .unwrap(),
             ) as isize,
             36 => self.parses as isize,
+            37 => self.restarts as isize,
+            38 => view.as_ref().map_or(0, |v| v.browser_process_id as isize),
+            39 => view.as_ref().map_or(0, |v| v.startup_completions as isize),
+            40 => view
+                .as_ref()
+                .map_or(0, |v| v.stale_startup_completions as isize),
+            41 => view
+                .as_ref()
+                .and_then(|v| v.last_process_failure)
+                .map_or(-1, |v| v as isize),
+            42 => view.as_ref().map_or(0, |v| v.automatic_recoveries as isize),
             _ => -1,
         }
     }

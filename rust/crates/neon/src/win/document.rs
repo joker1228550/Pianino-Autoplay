@@ -11,7 +11,10 @@ use std::os::windows::ffi::OsStringExt;
 
 mod folder;
 mod loading;
-pub(super) use loading::{Loading, library as open_library, route as loading_route};
+pub(super) use loading::{
+    Loading, Startup, catalog as open_saved, library as open_library, route as loading_route,
+    session as open_session, startup as start_loading,
+};
 
 #[repr(C)]
 struct OpenFile {
@@ -586,6 +589,18 @@ pub(super) fn empty(base: &Path) -> Result<(PathBuf, Book), String> {
     Ok((path, book))
 }
 
+pub(super) fn validate_startup(
+    path: Option<&Path>,
+    training: bool,
+    new_score: bool,
+    demo: bool,
+) -> Result<(), String> {
+    if (new_score && (path.is_some() || training || demo)) || (demo && path.is_some()) {
+        return Err("Для новой партии не указывайте исходный файл или тренировку.".into());
+    }
+    Ok(())
+}
+
 pub(super) fn startup(
     path: Option<PathBuf>,
     base: &Path,
@@ -593,9 +608,7 @@ pub(super) fn startup(
     new_score: bool,
     demo: bool,
 ) -> Result<(PathBuf, Book), String> {
-    if (new_score && (path.is_some() || training || demo)) || (demo && path.is_some()) {
-        return Err("Для новой партии не указывайте исходный файл или тренировку.".into());
-    }
+    validate_startup(path.as_deref(), training, new_score, demo)?;
     let Some(path) = path else {
         let (home, mut book) = if demo || training {
             example(base)?
@@ -680,36 +693,6 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
     app.hover = None;
     app.focus = None;
     sync_layer(hwnd, app);
-    Ok(())
-}
-
-/// Only an explicit catalog action can call this. Read and verify one saved
-/// snapshot before preparing the player; a failed guard leaves the studio as-is.
-pub(super) fn open_saved(
-    hwnd: Handle,
-    app: &mut App,
-    song: &crate::library::Song,
-) -> Result<(), String> {
-    ready_to_change(app)?;
-    let directory = music::directory(app.ci).ok_or("Папка «Моя музыка» недоступна.")?;
-    let library = crate::library::Library::open(directory)?;
-    if !library.songs().iter().any(|current| current == song) {
-        return Err("Запись библиотеки изменилась. Откройте её из «Моей музыки».".into());
-    }
-    let bytes = read_file(&song.path, pianino_midi::project_file::writing::MAX_BYTES)?;
-    if pianino_midi::project_file::sha256(&bytes) != song.digest {
-        return Err("Сохранённый проект изменён. Текущая партия осталась в студии.".into());
-    }
-    let Input::Score(book) = Input::read(&song.path, &bytes)? else {
-        return Err("В сохранённой записи нет готовой партии.".into());
-    };
-    let take = source::Take::for_document(app, &book.project)?;
-    versions::protect(app, crate::recovery::Reason::Switch)?;
-    if let Some(catalog) = &mut app.catalog {
-        catalog.material.stop();
-    }
-    install_with_title(hwnd, app, song.path.clone(), *book, take, Some(&song.title));
-    app.music_link = Some((song.id, song.digest));
     Ok(())
 }
 

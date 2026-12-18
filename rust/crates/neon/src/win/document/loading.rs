@@ -1,15 +1,24 @@
 //! One reader owns a captured request. Cancellation keeps its task until it
 //! drains, so repeated opens cannot create concurrent document decoders.
 use super::*;
-use crate::{library::Song, notes::loading as reader};
+use crate::{
+    library::{Library, Song},
+    notes::loading::{self as reader, selection},
+    session::Choice,
+};
 use std::sync::{
     Arc,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
 const TIMER: usize = 58;
 const OPENING: &str = "Открываем композицию… Esc — отмена.";
 const CHANGED: &str = "Студия изменилась. Откройте композицию ещё раз.";
+
+pub(in crate::win) struct Startup {
+    pub path: PathBuf,
+    pub training: Option<source::StartupTraining>,
+}
 
 struct Guard {
     source: usize,
@@ -40,15 +49,28 @@ impl Guard {
 enum Destination {
     Document,
     Library(Song, Option<[u8; 32]>),
+    Startup,
+    Catalog { directory: PathBuf, song: Song },
+    Session { directory: PathBuf, choice: Choice },
+}
+impl Destination {
+    fn kind(&self) -> usize {
+        match self {
+            Self::Document => 1,
+            Self::Library(..) => 2,
+            Self::Startup => 3,
+            Self::Catalog { .. } => 4,
+            Self::Session { .. } => 5,
+        }
+    }
 }
 struct Pending {
     epoch: u64,
     before: Guard,
-    path: PathBuf,
     destination: Destination,
 }
 struct Ready {
-    loaded: reader::Loaded,
+    snapshot: selection::Snapshot,
     prepared: Option<source::PreparedDocument>,
 }
 #[derive(Default)]
@@ -60,20 +82,35 @@ struct Hold {
 #[derive(Default)]
 pub(crate) struct Loading {
     epoch: u64,
+    queued_startup: bool,
     task: Option<reader::Task<Ready>>,
     pending: Option<Pending>,
     installed: usize,
     cancelled: usize,
     failed: usize,
+    kind: usize,
+    terminal: usize,
+    phase: Arc<AtomicUsize>,
     hold: Option<Arc<Hold>>,
 }
 impl Loading {
+    pub(in crate::win) fn for_startup() -> Self {
+        Self {
+            queued_startup: true,
+            kind: 3,
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn active(&self) -> bool {
-        self.pending.is_some()
+        self.queued_startup || self.pending.is_some()
     }
     pub(crate) fn invalidate(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
-        self.pending = None;
+        let was_queued = std::mem::take(&mut self.queued_startup);
+        if self.pending.take().is_some() || was_queued {
+            self.terminal = 2;
+        }
         if let Some(task) = &self.task {
             task.cancel();
         }
@@ -81,9 +118,41 @@ impl Loading {
 }
 
 pub(super) fn document(hwnd: Handle, app: &mut App, path: PathBuf) -> Result<(), String> {
-    start(hwnd, app, path, Destination::Document)
+    start(
+        hwnd,
+        app,
+        selection::Request::File {
+            path,
+            library: false,
+        },
+        Destination::Document,
+        None,
+    )
 }
-pub(crate) fn library(
+pub(in crate::win) fn startup(hwnd: Handle, app: &mut App, request: Startup) {
+    // CreateWindow/ShowWindow can dispatch messages before the normal pump.
+    // A close/cancel in that interval must not restart the queued request.
+    if !std::mem::take(&mut app.loading.queued_startup) {
+        return;
+    }
+    if let Err(error) = start(
+        hwnd,
+        app,
+        selection::Request::File {
+            path: request.path,
+            library: false,
+        },
+        Destination::Startup,
+        request.training,
+    ) {
+        app.loading.kind = 3;
+        app.loading.terminal = 3;
+        app.loading.failed += 1;
+        failed(hwnd, app, error);
+        invalidate(hwnd);
+    }
+}
+pub(in crate::win) fn library(
     hwnd: Handle,
     app: &mut App,
     song: Song,
@@ -92,44 +161,88 @@ pub(crate) fn library(
     start(
         hwnd,
         app,
-        song.path.clone(),
+        selection::Request::File {
+            path: song.path.clone(),
+            library: true,
+        },
         Destination::Library(song, accepted),
+        None,
+    )
+}
+pub(in crate::win) fn catalog(
+    hwnd: Handle,
+    app: &mut App,
+    library: Library,
+    song: Song,
+) -> Result<(), String> {
+    let directory = library.directory().to_owned();
+    start(
+        hwnd,
+        app,
+        selection::Request::Saved {
+            library,
+            song: song.clone(),
+        },
+        Destination::Catalog { directory, song },
+        None,
+    )
+}
+pub(in crate::win) fn session(
+    hwnd: Handle,
+    app: &mut App,
+    directory: PathBuf,
+    choice: Choice,
+) -> Result<(), String> {
+    start(
+        hwnd,
+        app,
+        selection::Request::Session {
+            directory: directory.clone(),
+            choice,
+        },
+        Destination::Session { directory, choice },
+        None,
     )
 }
 fn start(
     hwnd: Handle,
     app: &mut App,
-    path: PathBuf,
+    request: selection::Request,
     destination: Destination,
+    training: Option<source::StartupTraining>,
 ) -> Result<(), String> {
     if app.loading.task.is_some() {
         return Err("Предыдущее чтение ещё завершается. Попробуйте снова.".into());
     }
     ready_to_change(app)?;
     let before = Guard::capture(app);
-    let library = matches!(destination, Destination::Library(..));
     let confirmed = match &destination {
         Destination::Library(song, accepted) => Some((song.digest, *accepted)),
-        Destination::Document => None,
+        _ => None,
     };
-    let file = path.clone();
     let bank = Arc::clone(&app.bank);
     let tone = app.sound.applied;
-    // A private fixture can hold one bounded file after its real read/decode.
-    // Only a name from this CI process is accepted, never a pointer or path
-    // supplied by a window message. Normal launches cannot enable this gate.
-    let hold = (app.ci
-        && std::env::var_os("PIANINO_PAUSE_LOCAL_LOAD")
-            .is_some_and(|name| file.file_name() == Some(name.as_os_str())))
-    .then(|| Arc::new(Hold::default()));
+    let kind = destination.kind();
+    // Only this CI process can choose the small file held after real decode.
+    // No window message provides a pointer or a filesystem path.
+    let pause_name = app
+        .ci
+        .then(|| std::env::var_os("PIANINO_PAUSE_LOCAL_LOAD"))
+        .flatten();
+    let hold = pause_name.as_ref().map(|_| Arc::new(Hold::default()));
     let worker_hold = hold.clone();
+    let phase = Arc::new(AtomicUsize::new(1));
+    let worker_phase = phase.clone();
     // SAFETY: an owned timer with no callback or borrowed pointer.
     if unsafe { SetTimer(hwnd, TIMER, 40, 0) } == 0 {
         return Err("Не удалось начать открытие композиции.".into());
     }
     let task = match reader::Task::spawn(move |cancel| {
-        let loaded = reader::read(&file, library, cancel)?;
-        if let Some(hold) = worker_hold {
+        let snapshot = request.read(cancel)?;
+        worker_phase.store(2, Ordering::Release);
+        if let (Some(hold), Some(name)) = (worker_hold, pause_name)
+            && snapshot.path.file_name() == Some(name.as_os_str())
+        {
             hold.reached.store(true, Ordering::Release);
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
             while !hold.released.load(Ordering::Acquire) {
@@ -141,17 +254,24 @@ fn start(
             }
         }
         let needs_confirmation = confirmed.is_some_and(|(original, accepted)| {
-            loaded.digest != original && accepted != Some(loaded.digest)
+            snapshot.loaded.digest != original && accepted != Some(snapshot.loaded.digest)
         });
-        let prepared = match &loaded.input {
-            Input::Score(book) if !needs_confirmation => {
-                Some(source::PreparedDocument::new(&book.project, bank, tone)?)
+        let prepared = match &snapshot.loaded.input {
+            Input::Score(book) if !needs_confirmation => Some(
+                source::PreparedDocument::with_training(&book.project, bank, tone, training)?,
+            ),
+            Input::Draft(_) if training.is_some() => {
+                return Err(
+                    "Сначала создайте партию из черновика, затем начните тренировку".into(),
+                );
             }
-            Input::Score(_) => None,
-            Input::Draft(_) => None,
+            Input::Score(_) | Input::Draft(_) => None,
         };
         reader::check(cancel)?;
-        Ok(Ready { loaded, prepared })
+        snapshot.verify()?;
+        reader::check(cancel)?;
+        worker_phase.store(3, Ordering::Release);
+        Ok(Ready { snapshot, prepared })
     }) {
         Ok(task) => task,
         Err(error) => {
@@ -163,14 +283,26 @@ fn start(
     app.loading.pending = Some(Pending {
         epoch: app.loading.epoch,
         before,
-        path,
         destination,
     });
     app.loading.task = Some(task);
     app.loading.hold = hold;
+    app.loading.phase = phase;
+    app.loading.kind = kind;
+    app.loading.terminal = 0;
     app.hud_error = None;
-    if app.music.is_some() {
-        music::load_notice(app, OPENING, false);
+    notice(hwnd, app, kind, OPENING, false);
+    invalidate(hwnd);
+    Ok(())
+}
+fn notice(hwnd: Handle, app: &mut App, kind: usize, text: impl Into<String>, error: bool) {
+    let text = text.into();
+    if matches!(kind, 2 | 5) && app.music.is_some() {
+        music::load_notice(app, text, error);
+    } else if kind == 4 && app.catalog.is_some() {
+        app.catalog.as_mut().unwrap().material.message(text, error);
+    } else if error {
+        failed(hwnd, app, text);
     } else {
         notice_bridge::emit(
             hwnd,
@@ -178,12 +310,10 @@ fn start(
             pianino_neon::notifications::Event::new(
                 pianino_neon::notifications::Category::LoadSelection,
                 "Студия",
-                OPENING,
+                text,
             ),
         );
     }
-    invalidate(hwnd);
-    Ok(())
 }
 fn stop_timer(hwnd: Handle) {
     // SAFETY: only the local document loader owns this timer.
@@ -195,19 +325,7 @@ fn cancel(hwnd: Handle, app: &mut App) {
     if app.loading.active() {
         app.loading.cancelled += 1;
         app.loading.invalidate();
-        if app.music.is_some() {
-            music::load_notice(app, reader::CANCELLED, false);
-        } else {
-            notice_bridge::emit(
-                hwnd,
-                app,
-                pianino_neon::notifications::Event::new(
-                    pianino_neon::notifications::Category::LoadSelection,
-                    "Студия",
-                    reader::CANCELLED,
-                ),
-            );
-        }
+        notice(hwnd, app, app.loading.kind, reader::CANCELLED, false);
         invalidate(hwnd);
     }
 }
@@ -216,15 +334,28 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
         return Err(CHANGED.into());
     }
     ready_to_change(app)?;
+    ready.snapshot.verify()?;
+    let Ready { snapshot, prepared } = ready;
     match pending.destination {
         Destination::Library(song, accepted) => {
-            music::finish_loaded(hwnd, app, song, ready.loaded, ready.prepared, accepted)
+            music::finish_loaded(hwnd, app, song, snapshot.loaded, prepared, accepted)
         }
-        Destination::Document => {
-            let take = ready.prepared.map(|p| p.finish(app)).transpose()?;
+        Destination::Document | Destination::Startup => {
+            let is_startup = matches!(pending.destination, Destination::Startup);
+            let take = match (&snapshot.loaded.input, prepared) {
+                (Input::Score(book), Some(prepared)) if is_startup => {
+                    Some(prepared.finish_startup(app, &title(&snapshot.path, book))?)
+                }
+                (_, prepared) => prepared.map(|p| p.finish(app)).transpose()?,
+            };
             versions::protect(app, crate::recovery::Reason::Switch)?;
-            match (ready.loaded.input, take) {
-                (Input::Score(book), Some(take)) => install(hwnd, app, pending.path, *book, take),
+            match (snapshot.loaded.input, take) {
+                (Input::Score(book), Some(take)) => {
+                    install(hwnd, app, snapshot.path, *book, take);
+                    if is_startup {
+                        calibrate::reload(hwnd, app);
+                    }
+                }
                 (Input::Draft(editor), None) => {
                     app.loading.invalidate();
                     app.book.begin_composition(*editor)?;
@@ -235,6 +366,54 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
                 }
                 _ => return Err(CHANGED.into()),
             }
+            Ok(())
+        }
+        Destination::Catalog { directory, song } => {
+            let panel = app.catalog.as_ref().ok_or("Панель каталога закрыта.")?;
+            if panel.material.saved.as_ref() != Some(&song)
+                || panel
+                    .material
+                    .library
+                    .as_ref()
+                    .is_none_or(|lib| lib.directory() != directory)
+                || snapshot.song.as_ref() != Some(&song)
+            {
+                return Err("Сохранённая запись изменилась. Откройте её ещё раз.".into());
+            }
+            let Input::Score(book) = snapshot.loaded.input else {
+                return Err(CHANGED.into());
+            };
+            let take = prepared.ok_or(CHANGED)?.finish(app)?;
+            versions::protect(app, crate::recovery::Reason::Switch)?;
+            app.catalog.as_mut().unwrap().material.stop();
+            install_with_title(hwnd, app, song.path, *book, take, Some(&song.title));
+            app.music_link = Some((song.id, song.digest));
+            catalog::close(hwnd, app);
+            Ok(())
+        }
+        Destination::Session { directory, choice } => {
+            let panel = app.music.as_ref().ok_or("Панель библиотеки закрыта.")?;
+            if panel.lib.directory() != directory
+                || panel.resume.as_ref().and_then(|pane| pane.song) != Some(choice)
+            {
+                return Err("Показанный сеанс изменился. Откройте его ещё раз.".into());
+            }
+            let song = snapshot.song.ok_or(CHANGED)?;
+            if song.id != choice.id
+                || song.digest != choice.digest
+                || snapshot.frame != choice.frame
+            {
+                return Err(CHANGED.into());
+            }
+            let Input::Score(book) = snapshot.loaded.input else {
+                return Err(CHANGED.into());
+            };
+            let mut take = prepared.ok_or(CHANGED)?.finish(app)?;
+            take.cue(snapshot.frame)?;
+            versions::protect(app, crate::recovery::Reason::Restore)?;
+            install_with_title(hwnd, app, song.path, *book, take, Some(&song.title));
+            app.music_link = Some((song.id, song.digest));
+            music::close(hwnd, app);
             Ok(())
         }
     }
@@ -253,16 +432,16 @@ fn tick(hwnd: Handle, app: &mut App) {
         // The cancelled task drained. It has no publication route.
         return;
     };
-    let library = matches!(pending.destination, Destination::Library(..));
+    let kind = pending.destination.kind();
     match result.and_then(|ready| publish(hwnd, app, pending, ready)) {
-        Ok(()) => app.loading.installed += 1,
+        Ok(()) => {
+            app.loading.installed += 1;
+            app.loading.terminal = 1;
+        }
         Err(error) => {
             app.loading.failed += 1;
-            if library && app.music.is_some() {
-                music::load_notice(app, error, true);
-            } else {
-                failed(hwnd, app, error);
-            }
+            app.loading.terminal = 3;
+            notice(hwnd, app, kind, error, true);
         }
     }
     invalidate(hwnd);
@@ -271,7 +450,7 @@ fn tick(hwnd: Handle, app: &mut App) {
 /// Call before routing panel input. Paint, resize, focus and other completion
 /// pumps remain live; conflicting input cannot mutate the captured document.
 pub(crate) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
-    if app.ci && msg == 0x8152 && (690..=694).contains(&wp) {
+    if app.ci && msg == 0x8152 && (690..=697).contains(&wp) {
         if wp == 690
             && lp == 1
             && let Some(hold) = &app.loading.hold
@@ -292,7 +471,16 @@ pub(crate) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
             691 => app.loading.task.is_some() as isize,
             692 => app.loading.installed as isize,
             693 => app.loading.cancelled as isize,
-            _ => app.loading.failed as isize,
+            694 => app.loading.failed as isize,
+            695 => app.loading.kind as isize,
+            696 => {
+                if app.loading.task.is_some() {
+                    app.loading.phase.load(Ordering::Acquire) as isize
+                } else {
+                    0
+                }
+            }
+            _ => app.loading.terminal as isize,
         });
     }
     if msg == 0x113 && wp == TIMER {

@@ -193,6 +193,7 @@ class Win32:
         require(sys.platform == "win32", "native browser proof requires Windows")
         self.user = C.WinDLL("user32", use_last_error=True)
         self.gdi = C.WinDLL("gdi32", use_last_error=True)
+        self.kernel = C.WinDLL("kernel32", use_last_error=True)
         self.P, self.I = C.c_size_t, C.c_ssize_t
         self.ENUM = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
 
@@ -209,6 +210,13 @@ class Win32:
         self.child = api("GetDlgItem", W.HWND, W.HWND, C.c_int)
         self.send = api("SendMessageTimeoutW", self.P, W.HWND, W.UINT, self.P, self.I, W.UINT, W.UINT, C.POINTER(self.P))
         self.post = api("PostMessageW", W.BOOL, W.HWND, W.UINT, self.P, self.I)
+        self.enabled = api("IsWindowEnabled", W.BOOL, W.HWND)
+        self.open_process = api("OpenProcess", W.HANDLE, W.DWORD, W.BOOL, W.DWORD, dll=self.kernel)
+        self.close_handle = api("CloseHandle", W.BOOL, W.HANDLE, dll=self.kernel)
+        self.wait_process = api("WaitForSingleObject", W.DWORD, W.HANDLE, W.DWORD, dll=self.kernel)
+        self.process_id = api("GetProcessId", W.DWORD, W.HANDLE, dll=self.kernel)
+        self.process_image = api("QueryFullProcessImageNameW", W.BOOL, W.HANDLE, W.DWORD, W.LPWSTR, C.POINTER(W.DWORD), dll=self.kernel)
+        self.terminate_process = api("TerminateProcess", W.BOOL, W.HANDLE, W.UINT, dll=self.kernel)
         self.get_client = api("GetClientRect", W.BOOL, W.HWND, C.POINTER(W.RECT))
         self.get_rect = api("GetWindowRect", W.BOOL, W.HWND, C.POINTER(W.RECT))
         self.set_pos = api("SetWindowPos", W.BOOL, W.HWND, W.HWND, C.c_int, C.c_int, C.c_int, C.c_int, W.UINT)
@@ -339,7 +347,7 @@ class NativeProof:
         self.current_stage = "initialization"
         self.server = None
         self.receipt = dict(
-            schema="pianino.browser.native.v1", commit=commit,
+            schema="pianino.browser.native.v2", commit=commit,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(), loader_sha256=LOADER_SHA256,
@@ -349,7 +357,12 @@ class NativeProof:
             library_unchanged=False, owned_browser_close_verified=False,
             canonical_urls=[OS_URL, VP_URL], fixture_origin="", runtime_version="",
             duration_ms=0, observations=[], main_observations=[], launches=[],
-            profiles=["Browser/online-sequencer", "Browser/virtual-piano"], files=[], captures=[], passed=False)
+            profiles=["Browser/online-sequencer", "Browser/virtual-piano"], files=[], captures=[], passed=False,
+            lifecycle=dict(schema="pianino.browser.lifecycle.v1", previous_main_pid=0,
+                           previous_browser_pids=[], previous_browser_exited=False, restart_main_pid=0,
+                           terminated_browser_pid=0, terminated_browser_exited=False,
+                           observations=[], main_observations=[], captures=[]))
+        self.browser_handles = {}
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
             require(self.window_proof.get(key) == self.receipt[key], f"main window proof {key} differs")
 
@@ -386,6 +399,15 @@ class NativeProof:
         windows = self.ui.find(self.process, MAIN_CLASS)
         require(len(windows) == 1, "unexpected main window count")
         self.main = windows[0]
+        def document_ready():
+            kind = self.ui.message(self.main, 0x8152, 695)
+            terminal = self.ui.message(self.main, 0x8152, 697)
+            if kind == 3 and terminal in (2, 3):
+                raise AssertionError("explicit startup document was cancelled or failed")
+            return (kind == 3 and terminal == 1
+                    and self.ui.message(self.main, 0x8152, 690) == 0
+                    and self.ui.message(self.main, 0x8152, 691) == 0)
+        self.wait(document_ready, "explicit startup document installation", 20)
         self.ui.message(self.main, CATALOG_ACTION, 0)
         self.wait(lambda: self.cmetric(0) == 1, "catalog creation")
         if kind == "normal":
@@ -450,8 +472,11 @@ class NativeProof:
 
     def main_snapshot(self, stage):
         require(stage == MAIN_STAGES[len(self.receipt["main_observations"])], "main browser snapshot order differs")
+        self.receipt["main_observations"].append(self.main_row(stage))
+
+    def main_row(self, stage):
         original_bytes = self.cmetric(38)
-        self.receipt["main_observations"].append(dict(
+        return dict(
             stage=stage, notes=self.cmetric(34), bytes=self.cmetric(35),
             sha256=words_digest([self.cmetric(i) for i in range(48, 56)]),
             dirty=self.cmetric(36), position=self.cmetric(37),
@@ -460,7 +485,7 @@ class NativeProof:
             material_ready=self.cmetric(22), material_error=self.cmetric(23),
             native_notes=self.cmetric(24), keyboard_notes=self.cmetric(25), original_bytes=original_bytes,
             original_sha256=(words_digest([self.cmetric(i) for i in range(40, 48)]) if original_bytes >= 0 else None),
-            provider=self.cmetric(79), item_id=self.cmetric(32), preview_position=self.cmetric(26)))
+            provider=self.cmetric(79), item_id=self.cmetric(32), preview_position=self.cmetric(26))
 
     def frame(self, name):
         stage = FRAMES[name]
@@ -502,12 +527,13 @@ class NativeProof:
         loader = executable.parent / "WebView2Loader.dll"
         self.receipt["launches"].append(dict(kind=kind, exe_sha256=sha256(executable.read_bytes()).hexdigest(),
                                              loader_sha256=sha256(loader.read_bytes()).hexdigest() if loader.exists() else None,
-                                             exit_code=code, main_alive_after_browser_close=True))
+                                             exit_code=code, main_alive_after_browser_close=True, pid=self.process.pid))
         self.receipt["clean_exits"] += 1
         self.process = None
 
     def normal(self, work, profile, library):
         self.launch(self.exe, "normal", work, profile, library)
+        self.receipt["lifecycle"]["previous_main_pid"] = self.process.pid
         self.open_browser(1)
         self.snapshot("os_ready")
         self.frame("browser-online-sequencer.png")
@@ -563,6 +589,7 @@ class NativeProof:
         time.sleep(.15)
         self.main_snapshot("after_pending_close")
         self.open_browser(2)
+        self.keep_browser_process()
         self.snapshot("vp_ready")
         self.frame("browser-virtual-piano.png")
         self.transfer(2)
@@ -571,6 +598,7 @@ class NativeProof:
         self.close_browser()
         self.open_browser(1)
         self.snapshot("os_cookie_restored")
+        self.keep_browser_process()
         self.close_browser()
         self.main_snapshot("final")
         for name in ("online-sequencer", "virtual-piano"):
@@ -580,6 +608,100 @@ class NativeProof:
         self.receipt["library_unchanged"] = True
         self.receipt["owned_browser_close_verified"] = True
         self.close_process("normal", self.exe)
+        for handle in self.browser_handles.values():
+            self.wait(lambda: self.ui.wait_process(handle, 0) == 0, "previous browser process exit", 12)
+        self.receipt["lifecycle"]["previous_browser_pids"] = list(self.browser_handles)
+        self.receipt["lifecycle"]["previous_browser_exited"] = True
+        self.release_browser_handles()
+
+    def keep_browser_process(self, terminate=False):
+        require(self.process is not None and self.server is not None
+                and self.server.origin.startswith("http://127.0.0.1:")
+                and self.ui.is_window(self.browser), "process observation requires the owned CI fixture")
+        pid = self.bmetric(38)  # CoreWebView2::get_BrowserProcessId, never a process-name search.
+        require(pid > 0 and pid != self.process.pid, "browser process identity is absent")
+        access = 0x100000 | 0x1000 | (1 if terminate else 0)
+        handle = self.ui.open_process(access, False, pid)
+        require(handle, "owned browser process handle unavailable")
+        image, length = C.create_unicode_buffer(32768), W.DWORD(32768)
+        try:
+            require(self.ui.process_id(handle) == pid and self.ui.wait_process(handle, 0) == 258
+                    and self.ui.process_image(handle, 0, image, C.byref(length))
+                    and Path(image.value).name.lower() == "msedgewebview2.exe",
+                    "CoreWebView2 process identity could not be confirmed")
+        except BaseException:
+            self.ui.close_handle(handle)
+            raise
+        old = self.browser_handles.pop(pid, None)
+        if old:
+            self.ui.close_handle(old)
+        self.browser_handles[pid] = handle
+        return pid, handle
+
+    def release_browser_handles(self):
+        for handle in self.browser_handles.values():
+            self.ui.close_handle(handle)
+        self.browser_handles.clear()
+
+    def lifecycle_snapshot(self, stage):
+        self.current_stage = stage
+        row = dict(stage=stage, metrics=[self.bmetric(i) for i in range(43)],
+                   address=self.ui.text(self.ui.child(self.browser, 200)), title=self.ui.text(self.browser),
+                   requests=self.server.count(), hwnd=int(self.browser),
+                   retry_label=self.ui.text(self.ui.child(self.browser, 3)),
+                   retry_enabled=bool(self.ui.enabled(self.ui.child(self.browser, 3))))
+        self.receipt["lifecycle"]["observations"].append(row)
+        print(f"BROWSER_LIFECYCLE {stage} phase={row['metrics'][0]} ready={row['metrics'][3]} "
+              f"restarts={row['metrics'][37]} callbacks={row['metrics'][39]} stale={row['metrics'][40]} "
+              f"process_failure={row['metrics'][41]}", flush=True)
+
+    def lifecycle_frame(self, name, viewport):
+        stage = self.receipt["lifecycle"]["observations"][-1]["stage"]
+        data, method, pixels = self.ui.capture(self.browser, self.process, viewport)
+        (self.output / name).write_bytes(data)
+        self.receipt["lifecycle"]["captures"].append(dict(file=name, stage=stage, method=method,
+                   width=FRAME_SIZE[0], height=FRAME_SIZE[1], dpi=96, sha256=sha256(data).hexdigest(), pixels=pixels))
+
+    def lifecycle(self, work, profile, library):
+        self.launch(self.exe, "restart", work, profile, library)
+        proof = self.receipt["lifecycle"]
+        proof["restart_main_pid"] = self.process.pid
+        proof["main_observations"].append(self.main_row("restart_initial"))
+        self.open_browser(1)
+        self.lifecycle_snapshot("restart_os")
+        hwnd = self.browser
+        self.action(10)  # Real asynchronous Create, then the ordinary Stop in one UI turn.
+        self.wait(lambda: self.bmetric(0) == 4 and self.bmetric(40) > 0,
+                  "cancelled startup and discarded late native completion", 20)
+        require(self.browser == hwnd and self.ui.is_window(hwnd), "startup Stop replaced the owned window")
+        self.lifecycle_snapshot("startup_cancelled")
+        self.lifecycle_frame("browser-startup-cancelled.png", False)
+        self.action(3)  # The visible native Retry button.
+        self.ready(seconds=20)
+        self.lifecycle_snapshot("retry_ready")
+        pid, handle = self.keep_browser_process(terminate=True)
+        proof["terminated_browser_pid"] = pid
+        require(self.ui.terminate_process(handle, 0x51), "owned fixture browser process could not be stopped")
+        self.wait(lambda: self.ui.wait_process(handle, 0) == 0, "owned fixture browser process exit", 8)
+        proof["terminated_browser_exited"] = True
+        self.release_browser_handles()
+        self.wait(lambda: self.bmetric(0) == 2 and self.bmetric(41) == 0
+                  and self.bmetric(4) == 1, "real browser-process failure", 8)
+        self.lifecycle_snapshot("process_failed")
+        self.lifecycle_frame("browser-process-failed.png", False)
+        self.action(3)
+        self.ready(seconds=20)
+        require(self.browser == hwnd and self.ui.is_window(hwnd), "Retry replaced the owned window")
+        self.lifecycle_snapshot("recovered")
+        self.lifecycle_frame("browser-recovered.png", True)
+        proof["main_observations"].append(self.main_row("after_recovery"))
+        self.close_browser()
+        self.open_browser(2)
+        self.lifecycle_snapshot("restart_vp")
+        self.close_browser()
+        proof["main_observations"].append(self.main_row("restart_final"))
+        require(not list(library.rglob("*")), "lifecycle recovery wrote to the music library")
+        self.close_process("restart", self.exe)
 
     def loader_failures(self, work, profile, library):
         for kind in ("missing", "tampered"):
@@ -653,6 +775,7 @@ class NativeProof:
                 try:
                     self.normal(work, profile, library)
                     self.loader_failures(work, profile, library)
+                    self.lifecycle(work, profile, library)
                     self.save_files()
                     self.receipt["duration_ms"] = round((time.monotonic() - self.started) * 1000)
                     self.receipt["passed"] = True
@@ -660,7 +783,8 @@ class NativeProof:
                     self.current_stage = "receipt_validation"
                     result = verify_native_receipt(self.window_proof, self.output)
                     print("BROWSER_NATIVE_PASS " + str(len(STAGES)) + " snapshots, " + str(len(FRAMES))
-                          + " windows, 3 clean exits; installed WebView2 " + result["installed_runtime_version"], flush=True)
+                          + " base windows; lifecycle " + str(result["lifecycle_snapshots"])
+                          + " snapshots, 4 clean exits; installed WebView2 " + result["installed_runtime_version"], flush=True)
                 except BaseException as error:
                     self.receipt["passed"] = False
                     self.receipt["failure"] = dict(stage=self.current_stage, error=str(error))
@@ -679,6 +803,7 @@ class NativeProof:
                     raise
                 finally:
                     server.release_all()
+                    self.release_browser_handles()
                     if self.process and self.process.poll() is None:
                         if self.main and self.ui.is_window(self.main):
                             self.ui.post(self.main, 0x0010, 0, 0)

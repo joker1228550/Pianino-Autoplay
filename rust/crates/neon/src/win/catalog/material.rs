@@ -586,14 +586,19 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
             }
         }
         Hit::MaterialOpen => {
-            let Some(song) = app.catalog.as_ref().and_then(|p| p.material.saved.clone()) else {
+            let Some((library, song)) = app.catalog.as_ref().and_then(|panel| {
+                panel
+                    .material
+                    .library
+                    .clone()
+                    .zip(panel.material.saved.clone())
+            }) else {
                 return;
             };
-            // Explicit action, performed now. No callback may replace a later
-            // studio document, and ordinary dirty/busy checks remain in force.
-            match document::open_saved(hwnd, app, &song) {
-                Ok(()) => close(hwnd, app),
-                Err(error) => app.catalog.as_mut().unwrap().material.message(error, true),
+            // Capture the library that actually saved this card. Completion
+            // verifies that store and the studio epoch before closing the panel.
+            if let Err(error) = document::open_saved(hwnd, app, library, song) {
+                app.catalog.as_mut().unwrap().material.message(error, true);
             }
         }
         Hit::MaterialUp | Hit::MaterialDown => {

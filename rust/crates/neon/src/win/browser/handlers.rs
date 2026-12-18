@@ -190,7 +190,7 @@ fn guarded(
             if let Some(owner) = handler.target.upgrade()
                 && let Ok(mut state) = owner.try_borrow_mut()
             {
-                state.fail("Встроенный браузер остановил некорректный ответ. Закройте и откройте сайт снова.".into());
+                state.fail("Встроенный браузер остановил некорректный ответ. Нажмите «Повторить», чтобы заново открыть сайт.".into());
             }
             ffi::E_FAIL
         }
@@ -201,18 +201,27 @@ unsafe extern "system" fn created(raw: Raw, hr: Hr, value: Raw) -> Hr {
     // The produced controller is borrowed by the completion callback. Close it
     // even when its owner disappeared while environment creation was pending.
     let handler = unsafe { &*raw.cast::<Callback>() };
-    if matches!(handler.kind, Kind::Controller) && hr >= 0 && !value.is_null() {
-        let unavailable = handler.target.upgrade().is_none_or(|owner| {
-            owner
-                .try_borrow()
-                .map_or(true, |state| state.view.phase != Phase::Starting)
-        });
-        if unavailable {
-            if let Some(controller) = unsafe { Com::<ffi::Controller>::retain(value) } {
-                unsafe { (controller.table().close)(controller.raw()) };
-            }
-            return ffi::S_OK;
+    if !handler.runtime.apartment.check() {
+        return ffi::E_FAIL;
+    }
+    let starting = handler.target.upgrade().is_some_and(|owner| {
+        let Ok(mut state) = owner.try_borrow_mut() else {
+            return false;
+        };
+        state.view.startup_completions = state.view.startup_completions.saturating_add(1);
+        let starting = state.view.phase == Phase::Starting;
+        if !starting {
+            state.view.stale_startup_completions =
+                state.view.stale_startup_completions.saturating_add(1);
         }
+        state.changed();
+        starting
+    });
+    if matches!(handler.kind, Kind::Controller) && hr >= 0 && !value.is_null() && !starting {
+        if let Some(controller) = unsafe { Com::<ffi::Controller>::retain(value) } {
+            unsafe { (controller.table().close)(controller.raw()) };
+        }
+        return ffi::S_OK;
     }
     guarded(raw, |handler, owner, state| {
         if state.view.phase != Phase::Starting {
@@ -315,6 +324,15 @@ fn controller(owner: &Rc<RefCell<State>>, state: &mut State, raw: Raw) -> Result
     };
     let result = (|| -> Result<(), String> {
         let core = setup()?;
+        let mut browser_process_id = 0;
+        com::checked(
+            unsafe { (core.table().browser_process_id)(core.raw(), &mut browser_process_id) },
+            "Не удалось определить процесс встроенного браузера",
+        )?;
+        if browser_process_id == 0 {
+            return Err("WebView2 не подтвердил процесс встроенного браузера.".into());
+        }
+        state.view.browser_process_id = browser_process_id;
         let core2 = core
             .query::<ffi::WebView2>(&ffi::WEBVIEW2)
             .ok_or("WebView2 Runtime не поддерживает проверку HTTP-ответов.")?;
@@ -423,6 +441,9 @@ fn http_error(status: Option<u16>) -> String {
 
 unsafe extern "system" fn event(raw: Raw, _sender: Raw, args: Raw) -> Hr {
     guarded(raw, |handler, _owner, state| {
+        if state.view.phase != Phase::Ready {
+            return Ok(());
+        }
         let Some(core) = state.core.clone() else {
             return Ok(());
         };
@@ -510,7 +531,26 @@ unsafe extern "system" fn event(raw: Raw, _sender: Raw, args: Raw) -> Hr {
                 Ok(())
             }
             Kind::ProcessFailed => {
-                Err("Процесс WebView2 завершился с ошибкой. Закройте и откройте сайт снова.".into())
+                let args = unsafe { Com::<ffi::ProcessFailed>::retain(args) }
+                    .ok_or("WebView2 не сообщил вид отказа процесса. Нажмите «Повторить».")?;
+                let mut kind = -1;
+                com::checked(
+                    unsafe { (args.table().kind)(args.raw(), &mut kind) },
+                    "Не удалось определить вид отказа WebView2",
+                )?;
+                let failure = process::Failure::from_raw(kind);
+                state.view.last_process_failure = Some(kind);
+                if failure.automatic() {
+                    // GPU/utility failures do not invalidate the document or
+                    // require recreation. The Runtime restarts those services.
+                    state.view.automatic_recoveries =
+                        state.view.automatic_recoveries.saturating_add(1);
+                    state.emit(Event::Recovering(failure.message().into()));
+                    state.changed();
+                    Ok(())
+                } else {
+                    Err(failure.message().into())
+                }
             }
             Kind::Response => response(state, args),
             Kind::Message => message(state, &core, args),

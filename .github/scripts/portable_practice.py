@@ -35,7 +35,16 @@ class Studio(Window):
                     self.hwnd = hwnd
             return True
         enum_windows(inspect, 0)
-        return self.hwnd is not None
+        if self.hwnd is None:
+            return False
+        # An explicit score is now decoded after the native window appears.
+        # Wait for the actual document instead of issuing lesson commands to
+        # the temporary empty studio. Older receipts expose zero here.
+        if self.metric(690) or self.metric(691):
+            return False
+        if self.metric(695) == 3:
+            check(self.metric(697) == 1, "explicit startup did not install its document")
+        return True
 
     def tap(self, key):
         self.message(self.hwnd, 0x100, key, 1)

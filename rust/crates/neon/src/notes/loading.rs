@@ -1,5 +1,8 @@
 //! A bounded local-file read and a pollable, cancelable preparation job.
 //! Workers own their captured bytes and never access the studio or its stores.
+#[path = "loading/selection.rs"]
+pub(crate) mod selection;
+
 use super::writing::Input;
 use pianino_midi::project_file::{sha256, writing::MAX_BYTES};
 use std::{

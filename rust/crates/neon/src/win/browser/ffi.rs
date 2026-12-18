@@ -112,7 +112,8 @@ pub struct WebView {
     pub _post_string: usize,
     pub add_message: AddEvent,
     pub remove_message: RemoveEvent,
-    pub _devtools_and_pid: [usize; 2],
+    pub _devtools: usize,
+    pub browser_process_id: unsafe extern "system" fn(Raw, *mut u32) -> Hr,
     pub can_back: unsafe extern "system" fn(Raw, *mut i32) -> Hr,
     pub can_forward: unsafe extern "system" fn(Raw, *mut i32) -> Hr,
     pub back: unsafe extern "system" fn(Raw) -> Hr,
@@ -181,6 +182,11 @@ pub struct Completed {
 pub struct Completed2 {
     pub base: Completed,
     pub http_status: unsafe extern "system" fn(Raw, *mut i32) -> Hr,
+}
+#[repr(C)]
+pub struct ProcessFailed {
+    pub base: Unknown,
+    pub kind: unsafe extern "system" fn(Raw, *mut i32) -> Hr,
 }
 #[repr(C)]
 pub struct Permission {
@@ -261,6 +267,7 @@ const _: () = {
     assert!(offset_of!(WebView, execute) == 29 * SLOT);
     assert!(offset_of!(WebView, post_json) == 32 * SLOT);
     assert!(offset_of!(WebView, add_message) == 34 * SLOT);
+    assert!(offset_of!(WebView, browser_process_id) == 37 * SLOT);
     assert!(offset_of!(WebView, back) == 40 * SLOT);
     assert!(offset_of!(WebView, stop) == 43 * SLOT);
     assert!(offset_of!(WebView, title) == 48 * SLOT);
@@ -271,6 +278,7 @@ const _: () = {
     assert!(offset_of!(Starting, cancel) == 8 * SLOT);
     assert!(offset_of!(Starting, navigation_id) == 9 * SLOT);
     assert!(offset_of!(Completed2, http_status) == 6 * SLOT);
+    assert!(offset_of!(ProcessFailed, kind) == 3 * SLOT);
     assert!(offset_of!(Permission, state) == 7 * SLOT);
     assert!(offset_of!(NewWindow, handled) == 6 * SLOT);
     assert!(offset_of!(Download, cancel) == 5 * SLOT);

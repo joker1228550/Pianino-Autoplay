@@ -520,7 +520,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     invalidate(hwnd);
 }
 
-fn close(hwnd: Handle, app: &mut App) {
+pub(super) fn close(hwnd: Handle, app: &mut App) {
     if let Some(panel) = &mut app.catalog {
         if panel.writing() {
             panel.message("Дождитесь завершения сохранения…", false);

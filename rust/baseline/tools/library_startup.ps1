@@ -14,7 +14,7 @@ function Test-PianinoPortableStartup {
     $bankHash=(Get-FileHash -LiteralPath $bankPath).Hash
     $before=$evidence.notation.checks.Count
     $runs=$evidence.closed_runs.Count
-    $proof=[ordered]@{physical_input=$false;external_midi=$false;bank_sha256=$bankHash;exe_sha256=(Get-FileHash -LiteralPath $exePath).Hash.ToLowerInvariant();ordinary_launch=$false;rejected=[Collections.Generic.List[object]]::new()}
+    $proof=[ordered]@{physical_input=$false;external_midi=$false;bank_sha256=$bankHash;exe_sha256=(Get-FileHash -LiteralPath $exePath).Hash.ToLowerInvariant();ordinary_launch=$false;rejected=[Collections.Generic.List[object]]::new();rejection_modes=[Collections.Generic.List[object]]::new()}
     $evidence['portable_startup']=$proof
     $keyProfile='F2,F3,F4'
     $launch=[Diagnostics.ProcessStartInfo]::new($exePath)
@@ -108,7 +108,8 @@ function Test-PianinoPortableStartup {
             $child.Dispose()
         }
     }
-    # Explicit broken paths must fail, not load the example instead.
+    # Explicit file errors stay visible in an empty, responsive Studio. Invalid
+    # bank/configuration arguments still fail before an owned window exists.
     foreach ($stage in 'MissingScore','WrongBank','MissingBank','NewWithScore') {
         $launch.ArgumentList.Clear()
         $launch.ArgumentList.Add('--ci')
@@ -127,7 +128,18 @@ function Test-PianinoPortableStartup {
         }
         $child=[Diagnostics.Process]::Start($launch)
         try {
-            if (!$child.WaitForExit(5000) -or $child.ExitCode -ne 1) { throw "Portable $stage unexpectedly accepted" }
+            if($stage -eq 'MissingScore'){
+                $window=Get-PianinoWindow -AllowStartupFailure
+                Wait-PianinoLoadingState 'startup-missing' 3 3 0 0 1 0 -1 1 0
+                Set-PianinoClientSize 880 520
+                Save-PianinoLoadingFrame 'loading-startup-failed'
+                Close-PianinoRun Ready
+                $evidence.document_loading.clean_exits.Add([ordered]@{stage='startup-missing';exit_code=$child.ExitCode})
+                $proof.rejection_modes.Add([ordered]@{stage=$stage;mode='visible-empty-failure';exit_code=$child.ExitCode})
+            }else{
+                if (!$child.WaitForExit(5000) -or $child.ExitCode -ne 1) { throw "Portable $stage unexpectedly accepted" }
+                $proof.rejection_modes.Add([ordered]@{stage=$stage;mode='pre-window-exit';exit_code=$child.ExitCode})
+            }
             $proof.rejected.Add($stage)
         } finally {
             if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }

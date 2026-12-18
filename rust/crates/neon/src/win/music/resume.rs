@@ -82,24 +82,13 @@ fn act(hwnd: Handle, app: &mut App, cmd: ResumeAction) -> Result<(), String> {
     if app.book.dirty() {
         return Err("Сохраните текущие правки перед восстановлением.".into());
     }
-    let lib = Library::open(p.lib.directory().to_owned())?;
     if cmd == Continue {
         let captured = panel.song.ok_or("В сеансе нет открытой партии.")?;
         let choice = Request::Displayed(captured).resolve(None).unwrap();
-        let ready = choice.prepare(&lib, |path| {
-            let (input, digest) = read(path)?;
-            match input {
-                Input::Score(book) => Ok((*book, digest)),
-                Input::Draft(_) => Err("Сначала примените текст и создайте партию.".into()),
-            }
-        })?;
-        let mut take = source::Take::for_document(app, &ready.book.project)?;
-        take.cue(ready.frame)?;
-        versions::protect(app, Reason::Restore)?;
-        document::install(hwnd, app, ready.song.path, ready.book, take);
-        app.title = ready.song.title;
-        app.music_link = Some((choice.id, choice.digest));
+        let directory = p.lib.directory().to_owned();
+        return document::open_session(hwnd, app, directory, choice);
     } else {
+        let lib = Library::open(p.lib.directory().to_owned())?;
         let entry = panel
             .entry
             .clone()

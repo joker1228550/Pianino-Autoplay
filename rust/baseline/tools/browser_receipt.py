@@ -317,15 +317,15 @@ def verify_native_receipt(window_proof, receipt_dir):
             and window_proof.get("physical_input") is False and window_proof.get("physical_sound") is False,
             "browser proof requires the full successful main window proof")
     receipt = strict_json(_read(root, "browser-check.json"))
-    fixed = {"schema": "pianino.browser.native.v1", "passed": True,
+    fixed = {"schema": "pianino.browser.native.v2", "passed": True,
              "installed_runtime_verified": True, "runtime_auto_installed": False,
              "live_provider_verified": False, "physical_input": False,
              "physical_sound": False, "physical_game": False, "physical_audio": False,
-             "clean_exits": 3, "library_unchanged": True, "owned_browser_close_verified": True,
+             "clean_exits": 4, "library_unchanged": True, "owned_browser_close_verified": True,
              "canonical_urls": [OS_URL, VP_URL], "loader_sha256": LOADER_SHA256}
     fields = set(fixed) | {"commit", "exe_sha256", "bank_sha256", "midi_sha256", "fixture_origin",
                            "runtime_version", "duration_ms", "observations", "main_observations",
-                           "launches", "profiles", "files", "captures"}
+                           "launches", "profiles", "files", "captures", "lifecycle"}
     require(type(receipt) is dict and set(receipt) == fields, "browser receipt schema differs")
     require(all(type(receipt[k]) is type(v) and receipt[k] == v for k, v in fixed.items()),
             "browser receipt is incomplete or overclaims acceptance")
@@ -353,14 +353,15 @@ def verify_native_receipt(window_proof, receipt_dir):
         require(file_data[name] == data, f"browser pinned fixture differs: {name}")
     requests, response_bodies = _verify_http(strict_json(file_data["browser-http.json"]), origin)
     launches = receipt["launches"]
-    require(type(launches) is list and len(launches) == 3, "browser process evidence incomplete")
-    for row, kind in zip(launches, ("normal", "missing", "tampered")):
-        require(type(row) is dict and set(row) == {"kind", "exe_sha256", "loader_sha256", "exit_code", "main_alive_after_browser_close"}
+    require(type(launches) is list and len(launches) == 4, "browser process evidence incomplete")
+    for row, kind in zip(launches, ("normal", "missing", "tampered", "restart")):
+        require(type(row) is dict and set(row) == {"kind", "exe_sha256", "loader_sha256", "exit_code", "main_alive_after_browser_close", "pid"}
                 and row["kind"] == kind and row["exe_sha256"] == receipt["exe_sha256"]
                 and type(row["exit_code"]) is int and row["exit_code"] == 0
+                and type(row["pid"]) is int and row["pid"] > 0
                 and row["main_alive_after_browser_close"] is True, "browser owned process did not exit cleanly")
         digest = row["loader_sha256"]
-        require((kind == "normal" and digest == LOADER_SHA256)
+        require((kind in ("normal", "restart") and digest == LOADER_SHA256)
                 or (kind == "missing" and digest is None)
                 or (kind == "tampered" and digest == TAMPERED_LOADER_SHA256), "browser loader identity differs")
     observations = receipt["observations"]
@@ -480,6 +481,8 @@ def verify_native_receipt(window_proof, receipt_dir):
                     and row["original_sha256"] == sha256(original).hexdigest(), "main accepted wrong browser material")
             require(row["native_notes"] == (2 if provider == 1 else 3)
                     and row["keyboard_notes"] == (2 if provider == 1 else 3), "prepared browser notes differ")
+    from browser_lifecycle import verify as verify_lifecycle
+    lifecycle = verify_lifecycle(receipt, requests, root, baseline)
     captures = receipt["captures"]
     require(type(captures) is list and len(captures) == len(FRAMES), "browser screenshots incomplete")
     require(len({row.get("sha256") for row in captures if type(row) is dict}) == len(FRAMES),
@@ -499,13 +502,13 @@ def verify_native_receipt(window_proof, receipt_dir):
             require(pixels["fixture_light"] > 200 and pixels["fixture_accent"] > 80,
                     "browser image lacks the actual rendered WebView2 fixture")
     return dict(native_ui_verified=True, native_snapshots=len(STAGES), main_snapshots=len(MAIN_STAGES),
-                rendered_windows=len(FRAMES), receipt_files=len(FILES), clean_exits=3,
+                rendered_windows=len(FRAMES), receipt_files=len(FILES), clean_exits=4,
                 installed_runtime_version=version, loader_sha256=LOADER_SHA256,
                 loopback_navigation_verified=True, explicit_transfer_verified=True,
                 cookie_profile_isolation_verified=True, challenge_http_redirect_refusal_verified=True,
                 pending_stop_close_verified=True, loader_failure_isolated_verified=True,
                 live_provider_verified=False, runtime_auto_installed=False,
-                physical_input_verified=False, physical_sound_verified=False)
+                physical_input_verified=False, physical_sound_verified=False, **lifecycle)
 
 
 def _self_test_fixture(root):
@@ -515,17 +518,17 @@ def _self_test_fixture(root):
                  physical_input=False, physical_sound=False, commit="a" * 40,
                  exe_sha256="b" * 64, midi_sha256="c" * 64, bank_sha256="d" * 64)
     receipt = dict(
-        schema="pianino.browser.native.v1", passed=True, installed_runtime_verified=True,
+        schema="pianino.browser.native.v2", passed=True, installed_runtime_verified=True,
         runtime_auto_installed=False, live_provider_verified=False, physical_input=False,
-        physical_sound=False, physical_game=False, physical_audio=False, clean_exits=3,
+        physical_sound=False, physical_game=False, physical_audio=False, clean_exits=4,
         library_unchanged=True, owned_browser_close_verified=True,
         canonical_urls=[OS_URL, VP_URL], loader_sha256=LOADER_SHA256,
         commit=proof["commit"], exe_sha256=proof["exe_sha256"], midi_sha256=proof["midi_sha256"],
         bank_sha256="d" * 64, fixture_origin=origin, runtime_version="140.0.3485.54", duration_ms=24000,
         profiles=["Browser/online-sequencer", "Browser/virtual-piano"], observations=[], main_observations=[],
         launches=[dict(kind=kind, exe_sha256=proof["exe_sha256"], loader_sha256=digest, exit_code=0,
-                       main_alive_after_browser_close=True) for kind, digest in
-                  (("normal", LOADER_SHA256), ("missing", None), ("tampered", TAMPERED_LOADER_SHA256))],
+                       main_alive_after_browser_close=True, pid=1001 + index) for index, (kind, digest) in enumerate(
+                  (("normal", LOADER_SHA256), ("missing", None), ("tampered", TAMPERED_LOADER_SHA256), ("restart", LOADER_SHA256)))],
         files=[], captures=[])
     requests = []
     def request(path, cookie, body, status=200, nonce="", location="", held=False):
@@ -599,6 +602,8 @@ def _self_test_fixture(root):
             keyboard_notes=(2 if provider == 1 else 3) if ready else -1, original_bytes=len(original) if ready else -1,
             original_sha256=sha256(original).hexdigest() if ready else None, provider=provider, preview_position=-1))
         receipt["main_observations"][-1]["item_id"] = 318702 if provider == 1 else -1
+    from browser_lifecycle import test_fixture as lifecycle_test_fixture
+    lifecycle_test_fixture(receipt, requests, root, request)
     files = fixed_files()
     files["browser-http.json"] = json_bytes(dict(schema="pianino.browser.http.v1", origin=origin,
                                                 requests=requests, forbidden_requests=0))
@@ -629,6 +634,11 @@ def self_test():
             return verify_native_receipt(proof, root)
         result = accept(receipt)
         require(result["native_snapshots"] == 25 and result["rendered_windows"] == 6, "browser summary differs")
+        # Environment creation may complete before Stop while its controller
+        # completion is still queued. Either real late callback must be rejected.
+        late_controller = copy.deepcopy(receipt)
+        late_controller["lifecycle"]["observations"][1]["metrics"][39:41] = [2, 1]
+        accept(late_controller)
         def reject(mutator, expected_error=None):
             nonlocal mutations
             wrong = copy.deepcopy(receipt)
@@ -671,6 +681,22 @@ def self_test():
             for key in ("notes", "bytes", "dirty", "position", "audio", "save_count", "item_id"):
                 reject(lambda p, i=index, k=key: p["main_observations"][i].update({k: p["main_observations"][i][k] + 1}))
             reject(lambda p, i=index: p["main_observations"][i].update(sha256="e" * 64))
+        for key in ("previous_browser_exited", "terminated_browser_exited"):
+            reject(lambda p, key=key: p["lifecycle"].update({key: False}))
+        for key in ("previous_main_pid", "restart_main_pid", "terminated_browser_pid"):
+            reject(lambda p, key=key: p["lifecycle"].update({key: p["lifecycle"][key] + 1}))
+        reject(lambda p: p["lifecycle"].update(previous_browser_pids=[2001, 2001]))
+        reject(lambda p: p["lifecycle"]["observations"].pop())
+        reject(lambda p: p["lifecycle"]["captures"].pop())
+        for index in range(6):
+            reject(lambda p, i=index: p["lifecycle"]["observations"][i].update(address=FOREIGN_URL))
+            reject(lambda p, i=index: p["lifecycle"]["observations"][i].update(retry_enabled=False))
+            for metric in (0, 3, 11, 14, 37):
+                reject(lambda p, i=index, m=metric: p["lifecycle"]["observations"][i]["metrics"].__setitem__(m, p["lifecycle"]["observations"][i]["metrics"][m] + 1))
+        reject(lambda p: p["lifecycle"]["observations"][1]["metrics"].__setitem__(40, 0))
+        reject(lambda p: p["lifecycle"]["observations"][3]["metrics"].__setitem__(41, 6))
+        reject(lambda p: p["lifecycle"]["observations"][4].update(hwnd=9999))
+        reject(lambda p: p["lifecycle"]["main_observations"][1].update(dirty=1))
         # Recomputing a manifest hash cannot turn changed fixtures/logs into
         # accepted evidence. These are independent semantic checks.
         for name in FILES:
@@ -727,7 +753,7 @@ def self_test():
         reject(lambda p: p["captures"][0].update(sha256=sha256(black).hexdigest(), pixels=pixel_evidence(rgb, *FRAME_SIZE)))
         path.write_bytes(original)
         accept(receipt)
-    print(f"BROWSER_RECEIPT_SELF_TEST_PASS 25 snapshots, 8 main snapshots, 6 frames, 5 files; {mutations} rejected mutations; no native acceptance")
+    print(f"BROWSER_RECEIPT_SELF_TEST_PASS 25 base + 6 lifecycle snapshots, 8 + 3 main snapshots, 6 + 3 frames, 5 files; {mutations} rejected mutations; no native acceptance")
 
 
 def main():

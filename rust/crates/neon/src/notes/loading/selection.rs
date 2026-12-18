@@ -1,0 +1,427 @@
+//! Owned document requests keep a selected library and displayed session
+//! identity through background reading. Publication rechecks that same index,
+//! without reopening the score or consulting a newer global selection.
+use super::{Loaded, check, read};
+use crate::{
+    library::{Library, Song},
+    notes::writing::Input,
+    session::Choice,
+};
+use std::{path::PathBuf, sync::atomic::AtomicBool};
+
+const CHANGED: &str = "Запись библиотеки изменилась. Откройте композицию ещё раз.";
+const CONTENT: &str = "Сохранённый проект изменён. Текущая партия осталась в студии.";
+const DRAFT: &str = "Сначала примените текст и создайте партию.";
+
+// Only one owned request crosses the worker boundary. Keep the captured
+// Library value in the API rather than add an allocation to every Saved call.
+#[allow(clippy::large_enum_variant)]
+pub(crate) enum Request {
+    File { path: PathBuf, library: bool },
+    Saved { library: Library, song: Song },
+    Session { directory: PathBuf, choice: Choice },
+}
+
+pub(crate) struct Snapshot {
+    pub path: PathBuf,
+    pub loaded: Loaded,
+    pub library: Option<Library>,
+    pub song: Option<Song>,
+    pub frame: u64,
+}
+
+fn verify_song(library: &Library, song: &Song) -> Result<(), String> {
+    library.verify_current()?;
+    if !library.songs().iter().any(|current| current == song) {
+        return Err(CHANGED.into());
+    }
+    Ok(())
+}
+
+impl Request {
+    pub(crate) fn read(self, cancel: &AtomicBool) -> Result<Snapshot, String> {
+        check(cancel)?;
+        let snapshot = match self {
+            Self::File { path, library } => Snapshot {
+                loaded: read(&path, library, cancel)?,
+                path,
+                library: None,
+                song: None,
+                frame: 0,
+            },
+            Self::Saved { library, song } => {
+                let verified = verify_song(&library, &song);
+                check(cancel)?;
+                verified?;
+                let loaded = read(&song.path, true, cancel)?;
+                if loaded.digest != song.digest {
+                    return Err(CONTENT.into());
+                }
+                if !matches!(loaded.input, Input::Score(_)) {
+                    return Err(DRAFT.into());
+                }
+                Snapshot {
+                    path: song.path.clone(),
+                    loaded,
+                    library: Some(library),
+                    song: Some(song),
+                    frame: 0,
+                }
+            }
+            Self::Session { directory, choice } => {
+                let library = Library::open(directory)?;
+                check(cancel)?;
+                // Choice::prepare owns the existing exact-digest and source
+                // frame bounds. It permits an explicitly relinked path, while
+                // the displayed ID/digest/frame never become a later session.
+                let ready = choice.prepare(&library, |path| {
+                    let loaded = read(path, true, cancel)?;
+                    match loaded.input {
+                        Input::Score(book) => Ok((*book, loaded.digest)),
+                        Input::Draft(_) => Err(DRAFT.into()),
+                    }
+                })?;
+                check(cancel)?;
+                Snapshot {
+                    path: ready.song.path.clone(),
+                    loaded: Loaded {
+                        input: Input::Score(Box::new(ready.book)),
+                        digest: choice.digest,
+                    },
+                    library: Some(library),
+                    song: Some(ready.song),
+                    frame: ready.frame,
+                }
+            }
+        };
+        check(cancel)?;
+        let verified = snapshot.verify();
+        check(cancel)?;
+        verified?;
+        Ok(snapshot)
+    }
+}
+
+impl Snapshot {
+    /// Recheck only the captured library revision and complete row. The owned
+    /// decoded score remains the authority; no source file is reread here.
+    pub(crate) fn verify(&self) -> Result<(), String> {
+        match (&self.library, &self.song) {
+            (Some(library), Some(song)) => {
+                if self.path != song.path || self.loaded.digest != song.digest {
+                    return Err(CHANGED.into());
+                }
+                verify_song(library, song)
+            }
+            (None, None) => Ok(()),
+            _ => Err(CHANGED.into()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::session::Store;
+    use pianino_midi::project_file::sha256;
+    use std::{
+        fs,
+        path::Path,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+
+    const SCORE: &[u8] = include_bytes!("../../../../../fixtures/neon-etude.mid");
+    const OTHER: &[u8] = include_bytes!("../../../../../fixtures/p06-dusk.mid");
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    static RUN: AtomicBool = AtomicBool::new(false);
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            loop {
+                let path = std::env::temp_dir().join(format!(
+                    "pn-loading-selection-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed)
+                ));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path),
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("Cannot create {path:?}: {error}"),
+                }
+            }
+        }
+
+        fn library(&self, name: &str, file: &str, bytes: &[u8]) -> (Library, Song) {
+            let directory = self.0.join(name);
+            fs::create_dir(&directory).unwrap();
+            let path = directory.join(file);
+            fs::write(&path, bytes).unwrap();
+            let mut library = Library::open(directory).unwrap();
+            library.add(vec![(path, sha256(bytes))]).unwrap();
+            let song = library.songs()[0].clone();
+            (library, song)
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn choice(song: &Song, frame: u64) -> Choice {
+        Choice {
+            id: song.id,
+            digest: song.digest,
+            frame,
+        }
+    }
+
+    fn bytes(snapshot: &Snapshot) -> &[u8] {
+        let Input::Score(book) = &snapshot.loaded.input else {
+            panic!("expected a score")
+        };
+        book.project.bytes()
+    }
+
+    fn error(request: Request) -> String {
+        request.read(&RUN).err().expect("request must fail")
+    }
+
+    #[test]
+    fn saved_request_keeps_its_library_when_another_folder_has_the_same_numeric_id() {
+        let fixture = Fixture::new();
+        let (first, song) = fixture.library("Первый 🎹", "song.mid", SCORE);
+        let (mut second, other) = fixture.library("Второй 🎹", "song.mid", SCORE);
+        assert_eq!((song.id, song.digest), (other.id, other.digest));
+        let request = Request::Saved {
+            library: first.clone(),
+            song: song.clone(),
+        };
+        second.rename(other.id, "Другая запись").unwrap();
+        let snapshot = request.read(&RUN).unwrap();
+        assert_eq!(snapshot.path, song.path);
+        assert_eq!(snapshot.song.as_ref(), Some(&song));
+        assert_eq!(
+            snapshot.library.as_ref().unwrap().directory(),
+            first.directory()
+        );
+        assert_eq!(bytes(&snapshot), SCORE);
+        assert_eq!(snapshot.loaded.digest, song.digest);
+        assert_eq!(snapshot.frame, 0);
+        snapshot.verify().unwrap();
+        assert_eq!(
+            error(Request::Saved {
+                library: second,
+                song,
+            }),
+            CHANGED
+        );
+    }
+
+    #[test]
+    fn displayed_choice_follows_its_verified_relocation_and_ignores_a_newer_session() {
+        let fixture = Fixture::new();
+        let (mut library, song) = fixture.library("Music", "Сначала.mid", SCORE);
+        let displayed = choice(&song, 123);
+        let directory = library.directory().to_owned();
+        let request = Request::Session {
+            directory: directory.clone(),
+            choice: displayed,
+        };
+        let moved = directory.join("Новое имя 🎹.mid");
+        fs::rename(&song.path, &moved).unwrap();
+        library.relink(song.id, moved.clone()).unwrap();
+        let other_path = directory.join("Последняя.mid");
+        fs::write(&other_path, OTHER).unwrap();
+        library.add(vec![(other_path, sha256(OTHER))]).unwrap();
+        let latest = choice(&library.songs()[1], 456);
+        let mut store = Store::open(directory.clone()).unwrap();
+        store.save(Some(latest), None).unwrap();
+        let before = fs::read(directory.join("studio.pns")).unwrap();
+        let snapshot = request.read(&RUN).unwrap();
+        assert_eq!(snapshot.path, moved);
+        assert_eq!(snapshot.song.as_ref().unwrap().id, displayed.id);
+        assert_eq!(snapshot.loaded.digest, displayed.digest);
+        assert_eq!(snapshot.frame, displayed.frame);
+        assert_eq!(bytes(&snapshot), SCORE);
+        snapshot.verify().unwrap();
+        assert_eq!(
+            Store::open(directory.clone()).unwrap().opened(),
+            Some(latest)
+        );
+        assert_eq!(fs::read(directory.join("studio.pns")).unwrap(), before);
+    }
+
+    #[test]
+    fn saved_and_session_requests_refuse_changed_bytes_without_refreshing_the_index() {
+        let fixture = Fixture::new();
+        let (library, song) = fixture.library("Music", "score.mid", SCORE);
+        let directory = library.directory().to_owned();
+        let before = fs::read(directory.join("music.pnlib")).unwrap();
+        let saved = Request::Saved {
+            library,
+            song: song.clone(),
+        };
+        let session = Request::Session {
+            directory: directory.clone(),
+            choice: choice(&song, 0),
+        };
+        fs::write(&song.path, OTHER).unwrap();
+        assert_eq!(error(saved), CONTENT);
+        assert!(error(session).contains("Содержимое композиции изменилось"));
+        assert_eq!(fs::read(directory.join("music.pnlib")).unwrap(), before);
+        assert_eq!(fs::read(&song.path).unwrap(), OTHER);
+    }
+
+    #[test]
+    fn stale_index_is_refused_before_read_and_again_before_publication() {
+        let fixture = Fixture::new();
+        let (mut library, song) = fixture.library("Music", "score.mid", SCORE);
+        let stale = Request::Saved {
+            library: library.clone(),
+            song: song.clone(),
+        };
+        library.create_set("Новая подборка", &[]).unwrap();
+        assert!(error(stale).contains("Библиотека изменилась"));
+        let snapshot = Request::Saved {
+            library: library.clone(),
+            song: song.clone(),
+        }
+        .read(&RUN)
+        .unwrap();
+        library.create_set("Ещё одна подборка", &[]).unwrap();
+        assert_eq!(library.songs()[0], song);
+        assert!(
+            snapshot
+                .verify()
+                .unwrap_err()
+                .contains("Библиотека изменилась")
+        );
+        assert_eq!(bytes(&snapshot), SCORE);
+    }
+
+    #[test]
+    fn saved_selection_requires_full_metadata_even_with_a_current_index_and_same_digest() {
+        let fixture = Fixture::new();
+        let (mut library, song) = fixture.library("Music", "score.mid", SCORE);
+        library.rename(song.id, "Исправленное название").unwrap();
+        assert_eq!(library.songs()[0].digest, song.digest);
+        assert_eq!(
+            error(Request::Saved {
+                library: library.clone(),
+                song,
+            }),
+            CHANGED
+        );
+        let renamed = library.songs()[0].clone();
+        library.favorite(&[renamed.id], true).unwrap();
+        assert_eq!(
+            error(Request::Saved {
+                library,
+                song: renamed,
+            }),
+            CHANGED
+        );
+    }
+
+    #[test]
+    fn session_retains_source_frame_bounds_including_overflow() {
+        let fixture = Fixture::new();
+        let (library, song) = fixture.library("Music", "score.mid", SCORE);
+        let duration = pianino_midi::Project::open(SCORE)
+            .unwrap()
+            .song()
+            .duration_us;
+        let end = duration * u64::from(pianino_preview::RATE) / 1_000_000;
+        let valid = Request::Session {
+            directory: library.directory().to_owned(),
+            choice: choice(&song, end),
+        }
+        .read(&RUN)
+        .unwrap();
+        assert_eq!(valid.frame, end);
+        for frame in [end + 1, u64::MAX] {
+            assert!(
+                error(Request::Session {
+                    directory: library.directory().to_owned(),
+                    choice: choice(&song, frame),
+                })
+                .contains("позиция находится за концом")
+            );
+        }
+    }
+
+    #[test]
+    fn saved_and_session_reject_drafts_while_direct_open_keeps_them_editable() {
+        let fixture = Fixture::new();
+        let (library, song) = fixture.library("Music", "Черновик.txt", b"q [we");
+        let direct = Request::File {
+            path: song.path.clone(),
+            library: false,
+        }
+        .read(&RUN)
+        .unwrap();
+        assert!(matches!(direct.loaded.input, Input::Draft(_)));
+        assert!(direct.library.is_none() && direct.song.is_none());
+        direct.verify().unwrap();
+        assert_eq!(
+            error(Request::Session {
+                directory: library.directory().to_owned(),
+                choice: choice(&song, 0),
+            }),
+            DRAFT
+        );
+        assert_eq!(error(Request::Saved { library, song }), DRAFT);
+    }
+
+    #[test]
+    fn cancelled_requests_do_not_touch_a_missing_file_or_a_changed_library() {
+        let fixture = Fixture::new();
+        let (library, song) = fixture.library("Music", "score.mid", SCORE);
+        let directory = library.directory().to_owned();
+        fs::write(directory.join("music.pnlib"), b"changed index").unwrap();
+        fs::remove_file(&song.path).unwrap();
+        let cancel = AtomicBool::new(true);
+        for request in [
+            Request::File {
+                path: fixture.0.join("missing.mid"),
+                library: false,
+            },
+            Request::Session {
+                directory: directory.clone(),
+                choice: choice(&song, 0),
+            },
+            Request::Saved { library, song },
+        ] {
+            assert_eq!(
+                request.read(&cancel).err().unwrap(),
+                super::super::CANCELLED
+            );
+        }
+        assert_eq!(
+            fs::read(directory.join("music.pnlib")).unwrap(),
+            b"changed index"
+        );
+        assert!(!fixture.0.join("missing.mid").exists());
+    }
+
+    #[test]
+    fn publication_verifies_the_captured_index_without_reopening_the_source_file() {
+        let fixture = Fixture::new();
+        let (library, song) = fixture.library("Music", "score.mid", SCORE);
+        let index = library.directory().join("music.pnlib");
+        let before = fs::read(&index).unwrap();
+        let snapshot = Request::Saved {
+            library,
+            song: song.clone(),
+        }
+        .read(&RUN)
+        .unwrap();
+        fs::remove_file(&song.path).unwrap();
+        snapshot.verify().unwrap();
+        assert_eq!(bytes(&snapshot), SCORE);
+        assert_eq!(fs::read(index).unwrap(), before);
+        assert!(!Path::new(&song.path).exists());
+    }
+}
