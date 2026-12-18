@@ -4,7 +4,7 @@ use super::{
     owner::Owner,
 };
 use crate::{
-    catalog_queue::{Job, Lease, Queue, State},
+    catalog_queue::{Job, Lease, Queues as Queue, State},
     library::{Id, Library},
 };
 use pianino_midi::project_file::sha256;

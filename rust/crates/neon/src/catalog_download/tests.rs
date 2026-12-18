@@ -1,4 +1,6 @@
 use super::*;
+#[path = "virtual_queue_tests.rs"]
+mod virtual_queue;
 use crate::{
     catalog_queue::{FILE_NAME, Queue, State},
     library::Library,
@@ -124,6 +126,10 @@ fn explicit_start_block_and_pause_preserve_the_current_attempt() {
     assert!(!runner.view().running);
     assert_eq!(calls.load(Ordering::Acquire), 0);
     runner.send(Command::Start).unwrap();
+    assert!(
+        runner.view().running,
+        "accepted Start must not expose an idle UI snapshot"
+    );
     wait(&runner, |view| {
         view.running && view.blocked && !view.commands_pending
     });

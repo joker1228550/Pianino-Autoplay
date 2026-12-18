@@ -48,7 +48,7 @@ impl Stage {
     pub(crate) fn caption(self) -> &'static str {
         match self {
             Self::Fetching => "Получаем исходник",
-            Self::Decoding => "Читаем .sequence",
+            Self::Decoding => "Читаем ноты",
             Self::Preparing => "Готовим проект",
             Self::Prepared => "Проект подготовлен",
             Self::Publishing => "Сохраняем результат",
@@ -194,17 +194,18 @@ impl Runner {
     }
 
     pub(crate) fn view(&self) -> Arc<View> {
-        let view = self
-            .shared
-            .view
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
+        // The actor publishes its view and acknowledges wake under this same
+        // mutex. Keep it through the atomic samples: a newer acknowledgement
+        // must never make an older idle snapshot appear settled to the UI.
+        let slot = self.shared.view.lock().unwrap_or_else(|e| e.into_inner());
+        let view = slot.clone();
         let pending = self.shared.pending.load(Ordering::Acquire) != 0
             || self.shared.wake.load(Ordering::Acquire) != self.shared.seen.load(Ordering::Acquire);
-        if pending && !view.commands_pending {
+        let starting = self.shared.running.load(Ordering::Acquire) && !view.running;
+        if pending && !view.commands_pending || starting {
             Arc::new(View {
-                commands_pending: true,
+                commands_pending: view.commands_pending || pending,
+                running: view.running || starting,
                 ..view.as_ref().clone()
             })
         } else {
@@ -305,6 +306,11 @@ impl Drop for Runner {
     }
 }
 
+/// The same strict provider identity is used before enqueue and execution.
+pub(crate) fn provider(url: &str) -> Result<crate::catalog::SourceId, String> {
+    execution::provider(url)
+}
+
 fn validate(command: &Command) -> Result<(), String> {
     let bad = || "Слишком большая или неизвестная команда очереди.".to_owned();
     match command {
@@ -323,6 +329,16 @@ fn validate(command: &Command) -> Result<(), String> {
                     .is_none_or(|size| size > MAX_BYTES)
             {
                 return Err(bad());
+            }
+            let mut source = None;
+            for song in songs {
+                let current = provider(&song.url)?;
+                if source.is_some_and(|previous| previous != current)
+                    || song.title.encode_utf16().count() > 8192
+                {
+                    return Err(bad());
+                }
+                source = Some(current);
             }
         }
         Command::Cancel(ids) | Command::Retry(ids) => {

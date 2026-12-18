@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn virtual_piano_material_is_preparable_but_never_enters_online_sequencer_queue() {
+fn virtual_piano_enqueue_captures_its_provider_in_search_material_and_queue() {
     let mut panel = Panel::new(true, None);
     panel.change_tab(1);
     panel.switch_source(SourceId::VirtualPiano);
@@ -23,17 +23,63 @@ fn virtual_piano_material_is_preparable_but_never_enters_online_sequencer_queue(
         ..View::default()
     });
     assert!(panel.can_prepare());
-    assert!(!panel.can_queue());
+    assert!(panel.can_queue());
+    assert_eq!(panel.queue_item().as_ref(), Some(&item));
     panel.material.open = true;
-    panel.material.item = Some(item);
+    panel.material.item = Some(item.clone());
     assert_eq!(panel.material.provider(), Some(SourceId::VirtualPiano));
-    assert!(panel.queue_item().is_none());
-    assert!(!panel.can_queue());
+    assert_eq!(panel.queue_item().as_ref(), Some(&item));
+    assert!(panel.can_queue());
     let controls = canvas::Layout::new(880, 520, 96).catalog_controls(&panel);
     assert!(
         controls
             .iter()
-            .any(|c| c.hit == Hit::QueueEnqueue && !c.enabled)
+            .any(|c| c.hit == Hit::QueueEnqueue && c.enabled)
+    );
+    panel.material.open = false;
+    let mut job = Job::default();
+    job.id = "vp-job".into();
+    job.url = item.id.clone();
+    job.title = Some(item.title.clone());
+    panel.downloads = Arc::new(View {
+        jobs: vec![job].into(),
+        ..panel.downloads.as_ref().clone()
+    });
+    panel.change_tab(3);
+    assert!(panel.can_queue());
+    assert_eq!(panel.queue_item().as_ref(), Some(&item));
+    panel.stage_link();
+    assert_eq!(panel.take_link().unwrap().url, item.id);
+    assert!(!panel.material.open);
+}
+
+#[test]
+fn pending_start_and_running_queue_prevent_competing_manual_material_fetch() {
+    let mut panel = Panel::new(true, None);
+    panel.change_tab(1);
+    panel.material.open = true;
+    let layout = canvas::Layout::new(880, 520, 96);
+    for (pending, running) in [(true, false), (false, true)] {
+        panel.downloads = Arc::new(View {
+            commands_pending: pending,
+            running,
+            ..View::default()
+        });
+        assert!(!panel.queue_idle());
+        assert!(
+            layout
+                .catalog_controls(&panel)
+                .iter()
+                .any(|control| { control.hit == Hit::MaterialCancel && !control.enabled })
+        );
+    }
+    panel.downloads = Arc::new(View::default());
+    assert!(panel.queue_idle());
+    assert!(
+        layout
+            .catalog_controls(&panel)
+            .iter()
+            .any(|control| { control.hit == Hit::MaterialCancel && control.enabled })
     );
 }
 

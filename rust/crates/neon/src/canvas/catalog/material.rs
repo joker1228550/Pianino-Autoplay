@@ -10,7 +10,11 @@ impl Layout {
         let width = self.w - 2 * PAD;
         let y = self.h - 48;
         add(Hit::Stop, [self.w - 148, 20, 112, 32], true);
-        add(Hit::MaterialCancel, [PAD, 134, 160, 32], !s.writing());
+        add(
+            Hit::MaterialCancel,
+            [PAD, 134, 160, 32],
+            !s.writing() && (s.loading() || p.queue_idle()),
+        );
         add(
             Hit::MaterialSite,
             [PAD + 168, 134, 140, 32],
@@ -42,7 +46,7 @@ impl Layout {
         add(
             Hit::MaterialPreview,
             [142, y, 148, 32],
-            s.playable().is_some() && !s.loading() && p.downloads.active.is_none(),
+            s.playable().is_some() && !s.loading() && p.queue_idle(),
         );
         add(
             Hit::MaterialStop,
@@ -54,7 +58,7 @@ impl Layout {
         add(
             Hit::MaterialSave,
             [418, y, 194, 32],
-            s.can_save() && p.downloads.active.is_none(),
+            s.can_save() && p.queue_idle(),
         );
         add(
             Hit::MaterialOpen,
@@ -296,6 +300,8 @@ impl Canvas<'_> {
         }
         let status = if s.writing() {
             "Сохраняем…"
+        } else if !p.queue_idle() {
+            "Приостановите очередь и дождитесь текущего задания для действий с материалом"
         } else if let Some(p) = &s.listening {
             match p.player.read().0 {
                 Phase::Playing | Phase::Opening => {

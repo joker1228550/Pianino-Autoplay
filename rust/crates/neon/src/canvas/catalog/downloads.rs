@@ -67,7 +67,12 @@ impl Canvas<'_> {
         );
         self.label(
             (PAD + 12, 161, w - 2 * PAD - 24),
-            "Online Sequencer · сохранить подготовленную композицию",
+            match crate::catalog_download::provider(&draft.item.id) {
+                Ok(SourceId::VirtualPiano) => {
+                    "Virtual Piano · сохранить ноты и исходную HTML-страницу"
+                }
+                _ => "Online Sequencer · сохранить подготовленную композицию",
+            },
             13,
             500,
             MUTED,

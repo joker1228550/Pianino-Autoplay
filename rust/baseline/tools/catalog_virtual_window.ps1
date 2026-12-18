@@ -125,7 +125,7 @@ function Test-CatalogVirtualIsolated {
     $raw=Join-Path $root 'explicit.html'
     $beforeRuns=$evidence.closed_runs.Count
     $proof=[ordered]@{
-        schema='pianino.catalog-virtual.native.v1';fixture_material=$true
+        schema='pianino.catalog-virtual.native.v2';fixture_material=$true
         physical_input=$false;physical_sound=$false;physical_game=$false;physical_audio=$false
         live_network_verified=$false;download_queue_execution_verified=$false
         browser_session_verified=$false;timing_is_estimated=$true
@@ -136,7 +136,7 @@ function Test-CatalogVirtualIsolated {
         canceled_generation_refused=$false;private_preview_independent=$false
         saved_destination_pinned=$false;repeat_save_unchanged=$false
         challenge_refused=$false;export_existing_refused=$false
-        vp_queue_refused=$false;explicit_open_verified=$false;restarted_source_recovered=$false
+        vp_queue_draft_available=$false;explicit_open_verified=$false;restarted_source_recovered=$false
         clean_exits=0;passed=$false
     }
     $evidence['catalog_virtual']=$proof
@@ -200,10 +200,12 @@ function Test-CatalogVirtualIsolated {
         Wait-VirtualMetric 'Virtual first row selected' 12 0
         Wait-VirtualMetric 'Virtual selected provider is VP' 78 2
         Invoke-Virtual 39
-        Wait-VirtualMetric 'Virtual cannot enter OS durable queue' 68 0
-        Wait-VirtualMetric 'Virtual cannot start OS durable queue' 60 0
-        Wait-VirtualMetric 'Virtual does not enqueue an OS job' 65 0
-        $proof.vp_queue_refused=$true
+        Wait-VirtualMetric 'Virtual selected card opens queue draft' 68 1
+        Wait-VirtualMetric 'Virtual selected draft captures VP provider' 85 2
+        Wait-VirtualMetric 'Virtual opening draft never starts queue' 60 0
+        Wait-VirtualMetric 'Virtual opening draft never publishes a job' 65 0
+        Invoke-Virtual 42
+        Wait-VirtualMetric 'Virtual selected draft cancels explicitly' 68 0
         Invoke-Virtual 24
         Wait-VirtualMetric 'Virtual Prepare opens details' 20 1
         Wait-VirtualMetric 'Virtual preparation is cancelable' 21 1
@@ -223,8 +225,14 @@ function Test-CatalogVirtualIsolated {
         Wait-VirtualMetric 'Virtual first keyboard party has fourteen notes' 25 14
         Wait-VirtualMetric 'Virtual duration estimate uses target length' 82 11994
         Invoke-Virtual 39
-        Wait-VirtualMetric 'Virtual prepared card cannot enqueue OS job' 68 0
-        Wait-VirtualMetric 'Virtual prepared card leaves queue empty' 65 0
+        Wait-VirtualMetric 'Virtual prepared card opens queue draft' 68 1
+        Wait-VirtualMetric 'Virtual prepared draft captures VP provider' 85 2
+        Wait-VirtualMetric 'Virtual prepared draft leaves queue empty' 65 0
+        Wait-VirtualMetric 'Virtual prepared draft preserves the prepared score' 22 1
+        Invoke-Virtual 42
+        Wait-VirtualMetric 'Virtual prepared draft cancels explicitly' 68 0
+        Wait-VirtualMetric 'Virtual canceled draft returns to prepared card' 20 1
+        $proof.vp_queue_draft_available=$true
         Wait-VirtualMetric 'Virtual preparation never starts preview' 26 -1
         Wait-VirtualMetric 'Virtual private library starts empty' 27 0
         Wait-VirtualMetric 'Virtual preparation retains Studio notes' 34 83

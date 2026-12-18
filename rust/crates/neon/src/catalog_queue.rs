@@ -2,12 +2,19 @@
 //! imports a score, or changes the caller's current library selection.
 #[path = "catalog_queue/codec.rs"]
 mod codec;
+#[path = "catalog_queue/combined.rs"]
+mod combined;
 #[path = "catalog_queue/storage.rs"]
 mod storage;
+pub use combined::{Queues, QueuesError};
+#[cfg(test)]
+#[path = "catalog_queue/combined_tests.rs"]
+mod combined_tests;
 #[cfg(test)]
 #[path = "catalog_queue/tests.rs"]
 mod tests;
 
+use crate::catalog::SourceId;
 use pianino_midi::project_file::sha256;
 use std::{
     collections::HashSet,
@@ -21,9 +28,53 @@ use std::{
 };
 
 pub const FILE_NAME: &str = "catalog-download-queue.json";
+pub const VP_FILE_NAME: &str = "virtual-piano-download-queue.json";
 pub const MAX_JOBS: usize = 500;
 pub const MAX_BYTES: usize = 2 * 1024 * 1024;
 type Result<T> = std::result::Result<T, Error>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    OnlineSequencer,
+    VirtualPiano,
+}
+
+impl Kind {
+    fn file_name(self) -> &'static str {
+        match self {
+            Self::OnlineSequencer => FILE_NAME,
+            Self::VirtualPiano => VP_FILE_NAME,
+        }
+    }
+    fn accepts(self, url: &str) -> bool {
+        match self {
+            Self::OnlineSequencer => codec::sequence_id(url).is_some(),
+            Self::VirtualPiano => SourceId::VirtualPiano
+                .page_url(url)
+                .is_ok_and(|canonical| canonical == url),
+        }
+    }
+    fn of(url: &str) -> Option<Self> {
+        [Self::OnlineSequencer, Self::VirtualPiano]
+            .into_iter()
+            .find(|kind| kind.accepts(url))
+    }
+    fn index(self) -> usize {
+        match self {
+            Self::OnlineSequencer => 0,
+            Self::VirtualPiano => 1,
+        }
+    }
+    fn fallback_title(self, url: &str) -> String {
+        match self {
+            Self::OnlineSequencer => format!(
+                "Композиция №{}",
+                codec::sequence_id(url).expect("validated OS URL")
+            ),
+            Self::VirtualPiano => url.to_owned(),
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
@@ -171,6 +222,7 @@ struct Document {
 /// A UI may retain its Arc snapshot while the owner commits another revision.
 /// The old snapshot is immutable and does not wait for disk I/O.
 pub struct Queue {
+    kind: Kind,
     store: storage::Store,
     document: Document,
     expected: Option<storage::Fingerprint>,
@@ -213,17 +265,38 @@ fn recovered(document: &Document) -> Option<Document> {
 
 impl Queue {
     pub fn open(directory: impl AsRef<Path>) -> Result<Self> {
-        let store = storage::Store::new(directory.as_ref());
+        Self::open_kind(directory.as_ref(), Kind::OnlineSequencer)
+    }
+
+    /// A native Version 2 store, disjoint from the legacy OS Version 1 file.
+    /// No empty file is created merely by opening it.
+    pub fn open_virtual(directory: impl AsRef<Path>) -> Result<Self> {
+        Self::open_kind(directory.as_ref(), Kind::VirtualPiano)
+    }
+
+    fn open_kind(directory: &Path, kind: Kind) -> Result<Self> {
+        let mut queue = Self::load(directory, kind)?;
+        if let Some(next) = recovered(&queue.document) {
+            queue.commit(next, &AtomicBool::new(false))?;
+            queue.warning = Some(RECOVERED);
+        }
+        Ok(queue)
+    }
+
+    // Shared opening reads both stores before performing either recovery write.
+    fn load(directory: &Path, kind: Kind) -> Result<Self> {
+        let store = storage::Store::for_kind(directory, kind);
         let bytes = store.read()?;
         if bytes.is_none() && store.backup_exists()? {
             return Err(Error::BackupAvailable);
         }
         let document = bytes
             .as_deref()
-            .map(codec::parse)
+            .map(|bytes| codec::parse_kind(bytes, kind))
             .transpose()?
             .unwrap_or_default();
-        let mut queue = Self {
+        Ok(Self {
+            kind,
             store,
             document,
             expected: bytes.as_deref().map(storage::Fingerprint::of),
@@ -231,12 +304,7 @@ impl Queue {
             generation: 0,
             active: None,
             warning: None,
-        };
-        if let Some(next) = recovered(&queue.document) {
-            queue.commit(next, &AtomicBool::new(false))?;
-            queue.warning = Some(RECOVERED);
-        }
-        Ok(queue)
+        })
     }
 
     pub fn path(&self) -> &Path {
@@ -260,7 +328,7 @@ impl Queue {
 
     fn commit(&mut self, next: Document, cancel: &AtomicBool) -> Result<()> {
         check(cancel)?;
-        let bytes = codec::encode(&next)?;
+        let bytes = codec::encode_kind(&next, self.kind)?;
         let fingerprint = self.store.commit(&bytes, self.expected, cancel)?;
         // No visible state changes precede the successful atomic replacement.
         self.expected = Some(fingerprint);
@@ -275,12 +343,26 @@ impl Queue {
         now_ticks: i64,
         cancel: &AtomicBool,
     ) -> Result<usize> {
+        let (next, added) = self.planned_enqueue(songs, destination, now_ticks, cancel)?;
+        if added != 0 {
+            self.commit(next, cancel)?;
+        }
+        Ok(added)
+    }
+
+    fn planned_enqueue(
+        &self,
+        songs: &[NewJob],
+        destination: Destination,
+        now_ticks: i64,
+        cancel: &AtomicBool,
+    ) -> Result<(Document, usize)> {
         check(cancel)?;
         if songs.len() > MAX_JOBS {
             return Err(Error::Full);
         }
         if songs.is_empty() {
-            return Ok(0);
+            return Ok((self.document.clone(), 0));
         }
         if now_ticks < 0
             || codec::units(&destination.id) > 128
@@ -293,7 +375,9 @@ impl Queue {
         let mut added = 0;
         for song in songs {
             check(cancel)?;
-            let sequence = codec::sequence_id(&song.url).ok_or(Error::Invalid)?;
+            if !self.kind.accepts(&song.url) {
+                return Err(Error::Invalid);
+            }
             if codec::units(&song.title) > 8192 {
                 return Err(Error::Invalid);
             }
@@ -329,7 +413,7 @@ impl Queue {
                 id,
                 url: song.url.clone(),
                 title: Some(if song.title.trim().is_empty() {
-                    format!("Композиция №{sequence}")
+                    self.kind.fallback_title(&song.url)
                 } else {
                     song.title.clone()
                 }),
@@ -348,11 +432,10 @@ impl Queue {
         }
         if added != 0 {
             next.jobs = jobs.into();
-            self.commit(next, cancel)?;
         } else {
             check(cancel)?;
         }
-        Ok(added)
+        Ok((next, added))
     }
 
     /// Explicit worker acquisition; opening the queue never calls this method.
@@ -520,6 +603,28 @@ impl Queue {
         cancel: &AtomicBool,
         retry: bool,
     ) -> Result<usize> {
+        let (next, count) = self.planned_change(ids, now_ticks, cancel, retry)?;
+        if count != 0 {
+            self.commit(next, cancel)?;
+            let selected: HashSet<_> = ids.iter().copied().collect();
+            if self
+                .active
+                .as_ref()
+                .is_some_and(|lease| selected.contains(lease.job.id.as_str()))
+            {
+                self.active = None;
+            }
+        }
+        Ok(count)
+    }
+
+    fn planned_change(
+        &self,
+        ids: &[&str],
+        now_ticks: i64,
+        cancel: &AtomicBool,
+        retry: bool,
+    ) -> Result<(Document, usize)> {
         check(cancel)?;
         if now_ticks < 0 || ids.len() > MAX_JOBS {
             return Err(Error::Invalid);
@@ -535,7 +640,7 @@ impl Queue {
         };
         let count = self.document.jobs.iter().filter(|j| matches(j)).count();
         if count == 0 {
-            return Ok(0);
+            return Ok((self.document.clone(), 0));
         }
         let mut next = self.document.clone();
         for job in Arc::make_mut(&mut next.jobs)
@@ -568,20 +673,20 @@ impl Queue {
                 return Err(Error::Duplicate);
             }
         }
-        self.commit(next, cancel)?;
-        if self
-            .active
-            .as_ref()
-            .is_some_and(|lease| selected.contains(lease.job.id.as_str()))
-        {
-            self.active = None;
-        }
-        Ok(count)
+        Ok((next, count))
     }
 
     /// Preserve failures for an explicit retry, matching the legacy clear action.
     pub fn clear_finished(&mut self, cancel: &AtomicBool) -> Result<usize> {
         check(cancel)?;
+        let (next, count) = self.planned_clear();
+        if count != 0 {
+            self.commit(next, cancel)?;
+        }
+        Ok(count)
+    }
+
+    fn planned_clear(&self) -> (Document, usize) {
         let count = self
             .document
             .jobs
@@ -589,7 +694,7 @@ impl Queue {
             .filter(|j| j.state.removable())
             .count();
         if count == 0 {
-            return Ok(0);
+            return (self.document.clone(), 0);
         }
         let mut next = self.document.clone();
         next.jobs = next
@@ -598,8 +703,7 @@ impl Queue {
             .filter(|j| !j.state.removable())
             .cloned()
             .collect();
-        self.commit(next, cancel)?;
-        Ok(count)
+        (next, count)
     }
 }
 
@@ -720,6 +824,7 @@ impl Queue {
         let result = store.commit_with_hook(&bytes, None, cancel, verify_source);
         match result {
             Ok(fingerprint) => Ok(Self {
+                kind: Kind::OnlineSequencer,
                 store,
                 document,
                 expected: Some(fingerprint),

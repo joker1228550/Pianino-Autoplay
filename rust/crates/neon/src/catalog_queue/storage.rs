@@ -1,4 +1,4 @@
-use super::{Error, FILE_NAME, MAX_BYTES, Result, check};
+use super::{Error, Kind, MAX_BYTES, Result, check};
 use pianino_midi::project_file::sha256;
 use std::{
     fs::{self, File, OpenOptions},
@@ -45,13 +45,31 @@ pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>> {
 
 pub(super) struct Store {
     path: PathBuf,
+    kind: Kind,
+    peer: Option<(PathBuf, Option<Fingerprint>)>,
 }
 
 impl Store {
     pub(super) fn new(directory: &Path) -> Self {
+        Self::for_kind(directory, Kind::OnlineSequencer)
+    }
+    pub(super) fn for_kind(directory: &Path, kind: Kind) -> Self {
         Self {
-            path: directory.join(FILE_NAME),
+            path: directory.join(kind.file_name()),
+            kind,
+            peer: None,
         }
+    }
+    pub(super) fn guard_peer(&mut self, path: &Path, expected: Option<Fingerprint>) {
+        self.peer = Some((path.to_owned(), expected));
+    }
+    fn verify_peer(&self) -> Result<()> {
+        if let Some((path, expected)) = &self.peer
+            && read(path)?.as_deref().map(Fingerprint::of) != *expected
+        {
+            return Err(Error::Changed);
+        }
+        Ok(())
     }
     pub(super) fn path(&self) -> &Path {
         &self.path
@@ -60,11 +78,19 @@ impl Store {
         read(&self.path)
     }
     pub(super) fn backup_path(&self) -> PathBuf {
-        self.path.with_file_name(format!("{FILE_NAME}.bak"))
+        self.path
+            .with_file_name(format!("{}.bak", self.kind.file_name()))
     }
     pub(super) fn stage_path(&self) -> PathBuf {
         self.path
-            .with_file_name(format!("{FILE_NAME}.queue-writing"))
+            .with_file_name(format!("{}.queue-writing", self.kind.file_name()))
+    }
+    pub(super) fn available(&self) -> Result<()> {
+        match fs::symlink_metadata(self.stage_path()) {
+            Ok(_) => Err(Error::Busy),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(_) => Err(Error::Io),
+        }
     }
     pub(super) fn backup_exists(&self) -> Result<bool> {
         match fs::symlink_metadata(self.backup_path()) {
@@ -94,6 +120,7 @@ impl Store {
         before_replace: impl FnOnce() -> Result<()>,
     ) -> Result<Fingerprint> {
         check(cancel)?;
+        self.verify_peer()?;
         if bytes.len() > MAX_BYTES {
             return Err(Error::Invalid);
         }
@@ -122,6 +149,7 @@ impl Store {
             drop(file);
             before_replace()?;
             check(cancel)?;
+            self.verify_peer()?;
             if self.read()?.as_deref().map(Fingerprint::of) != expected {
                 return Err(Error::Changed);
             }

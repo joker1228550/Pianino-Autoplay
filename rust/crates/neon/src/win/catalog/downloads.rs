@@ -152,6 +152,11 @@ pub(super) fn arm(hwnd: Handle, app: &App) {
 }
 
 fn send(hwnd: Handle, app: &mut App, command: Command) -> bool {
+    // Publish manual preparation/playback blocking before Start can wake the
+    // owner, rather than waiting for the next UI timer after the command.
+    if let Some(runner) = &app.catalog_download {
+        runner.set_blocked(blocked(app));
+    }
     let result = app
         .catalog_download
         .as_ref()
@@ -176,9 +181,7 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
                 return;
             };
             let item = panel.queue_item();
-            if let Some(item) =
-                item.filter(|item| SourceId::OnlineSequencer.page_url(&item.id).is_ok())
-            {
+            if let Some(item) = item.filter(|item| material::item_provider(item).is_some()) {
                 panel.queue_draft = Some(Draft {
                     item,
                     destination: None,
@@ -418,6 +421,24 @@ pub(super) fn metric(app: &App, metric: usize) -> isize {
             .and_then(|d| d.item.id.rsplit('/').next())
             .and_then(|id| id.parse::<isize>().ok())
             .unwrap_or(0),
+        83 => material::provider_number(
+            app.catalog
+                .as_ref()
+                .and_then(|panel| view.jobs.get(panel.row))
+                .and_then(|job| crate::catalog_download::provider(&job.url).ok()),
+        ),
+        84 => material::provider_number(
+            view.active
+                .as_ref()
+                .and_then(|active| view.jobs.iter().find(|job| job.id == active.id))
+                .and_then(|job| crate::catalog_download::provider(&job.url).ok()),
+        ),
+        85 => material::provider_number(
+            app.catalog
+                .as_ref()
+                .and_then(|panel| panel.queue_draft.as_ref())
+                .and_then(|draft| material::item_provider(&draft.item)),
+        ),
         _ => -1,
     }
 }

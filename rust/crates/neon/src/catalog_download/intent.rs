@@ -1,9 +1,12 @@
 //! A single bounded prepared project, written before the library transaction.
-//! The queue stays legacy Version 1. This local journal is never imported as
-//! queue metadata and no unverified file is removed during recovery.
+//! Online Sequencer retains PNCDL001 byte-for-byte; Virtual Piano uses the
+//! provider-bound PNCDL002 with longer canonical URLs. Both share one file
+//! and owner. This journal is never imported as queue metadata and no
+//! unverified file is removed during recovery.
 use super::execution;
 use crate::{catalog_queue::Job, library::Id};
 use pianino_midi::project_file::sha256;
+use pianino_neon::catalog::SourceId;
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, Read, Write},
@@ -17,6 +20,10 @@ use std::{
 pub(super) const FILE_NAME: &str = "catalog-download-prepared.bin";
 const STAGE_NAME: &str = "catalog-download-prepared.writing";
 const MAGIC: &[u8; 8] = b"PNCDL001";
+const VIRTUAL_MAGIC: &[u8; 8] = b"PNCDL002";
+// A stable wire tag, independent of SourceId's UI ordering.
+const VIRTUAL_PROVIDER: u8 = 2;
+const VIRTUAL_URL_UNITS: usize = 1024;
 // The bridge emits one unedited PNPROJ01 around at most 32 MiB of JSON.
 pub(super) const MAX_SNAPSHOT: usize = 32 * 1024 * 1024 + 1024;
 const MAX_BYTES: usize = MAX_SNAPSHOT + 128 * 1024;
@@ -24,6 +31,10 @@ const BAD: &str = "Подготовленное задание поврежде�
 const IO: &str = "Не удалось сохранить подготовленное задание. Проверьте доступ и свободное место.";
 const CHANGED: &str =
     "Подготовленное задание изменено другим процессом. Файлы сохранены; публикация остановлена.";
+
+#[cfg(test)]
+#[path = "intent_tests.rs"]
+mod tests;
 
 #[derive(Clone, Debug)]
 pub(super) struct Record {
@@ -194,11 +205,19 @@ impl Store {
     }
 
     pub(super) fn install(&self, record: Record, cancel: &AtomicBool) -> Result<Saved, String> {
+        execution::validate_with_cancel(&record.snapshot, &record.url, cancel)?;
         self.write(record, None, cancel)
     }
 
     pub(super) fn published(&self, saved: &Saved, id: Id) -> Result<Saved, String> {
-        if id == 0 || saved.record.canceled || saved.staged {
+        if id == 0
+            || saved.record.canceled
+            || saved.staged
+            || saved
+                .record
+                .published
+                .is_some_and(|previous| previous != id)
+        {
             return Err(BAD.into());
         }
         let mut record = saved.record.clone();
@@ -307,9 +326,20 @@ fn encode(record: &Record) -> Result<Vec<u8>, String> {
         return Err(BAD.into());
     }
     let mut bytes = Vec::new();
-    bytes.extend(MAGIC);
+    let url_units = match execution::provider(&record.url)? {
+        SourceId::OnlineSequencer => {
+            bytes.extend(MAGIC);
+            128
+        }
+        SourceId::VirtualPiano => {
+            bytes.extend(VIRTUAL_MAGIC);
+            bytes.push(VIRTUAL_PROVIDER);
+            VIRTUAL_URL_UNITS
+        }
+        _ => return Err(BAD.into()),
+    };
     string(&mut bytes, &record.id, 64)?;
-    string(&mut bytes, &record.url, 128)?;
+    string(&mut bytes, &record.url, url_units)?;
     optional(&mut bytes, record.title.as_deref(), 8192)?;
     optional(&mut bytes, record.collection_id.as_deref(), 128)?;
     optional(&mut bytes, record.collection_name.as_deref(), 512)?;
@@ -372,7 +402,7 @@ impl<'a> Reader<'a> {
 }
 
 fn decode(bytes: &[u8]) -> Result<Record, String> {
-    if bytes.len() < 40 || bytes.len() > MAX_BYTES || !bytes.starts_with(MAGIC) {
+    if bytes.len() < 40 || bytes.len() > MAX_BYTES {
         return Err(BAD.into());
     }
     let end = bytes.len() - 32;
@@ -383,8 +413,18 @@ fn decode(bytes: &[u8]) -> Result<Record, String> {
         bytes: &bytes[..end],
         at: MAGIC.len(),
     };
+    let (expected, url_units) = if bytes.starts_with(MAGIC) {
+        (SourceId::OnlineSequencer, 128)
+    } else if bytes.starts_with(VIRTUAL_MAGIC) && input.take(1)? == [VIRTUAL_PROVIDER] {
+        (SourceId::VirtualPiano, VIRTUAL_URL_UNITS)
+    } else {
+        return Err(BAD.into());
+    };
     let id = input.text(64)?;
-    let url = input.text(128)?;
+    let url = input.text(url_units)?;
+    if execution::provider(&url)? != expected {
+        return Err(BAD.into());
+    }
     let title = input.optional(8192)?;
     let collection_id = input.optional(128)?;
     let collection_name = input.optional(512)?;
@@ -405,7 +445,7 @@ fn decode(bytes: &[u8]) -> Result<Record, String> {
         _ => return Err(BAD.into()),
     };
     let size = input.u32()? as usize;
-    if size > MAX_SNAPSHOT {
+    if size == 0 || size > MAX_SNAPSHOT {
         return Err(BAD.into());
     }
     let digest: [u8; 32] = input.take(32)?.try_into().map_err(|_| BAD)?;
@@ -427,8 +467,6 @@ fn decode(bytes: &[u8]) -> Result<Record, String> {
         published,
         canceled,
     };
-    // Validate the actual existing project and its embedded original identity.
-    execution::validate_snapshot(&record.snapshot, &record.url)?;
     if record.id.trim().is_empty()
         || attempts <= 0
         || created_ticks < 0
@@ -437,6 +475,9 @@ fn decode(bytes: &[u8]) -> Result<Record, String> {
     {
         return Err(BAD.into());
     }
+    // Validate the actual existing project and its embedded original identity
+    // only after cheap format, digest and captured-metadata checks have passed.
+    execution::validate_snapshot(&record.snapshot, &record.url)?;
     Ok(record)
 }
 

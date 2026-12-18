@@ -18,6 +18,7 @@ from catalog_receipt import verify_native_receipt as verify_catalog_receipt
 from catalog_material_receipt import verify_native_receipt as verify_material_receipt
 from catalog_virtual_receipt import verify_native_receipt as verify_virtual_receipt
 from catalog_download_receipt import verify_native_receipt as verify_download_receipt
+from catalog_virtual_download_receipt import verify_native_receipt as verify_virtual_download_receipt
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
@@ -44,6 +45,12 @@ bank.bin должен лежать рядом с программой. Внеш�
 и доступен через экспорт исходника после повторного открытия.
 Для Virtual Piano в проекте сохраняются точный HTML страницы и расчётные
 задержки нотной записи. Такой ритм приблизителен; это не исходный MIDI.
+Чтобы загрузить несколько композиций, нажмите «В очередь» и выберите подборку.
+Online Sequencer и Virtual Piano доступны в общей панели очереди.
+Загрузка начинается по кнопке «Запустить». «Пауза очереди» даёт текущей композиции
+завершиться; закрытие панели не прерывает начатую загрузку.
+После перезапуска нажмите «Запустить» снова. Загрузка сохраняет композиции
+в выбранные подборки и оставляет текущую партию Studio на месте.
 P09: выберите MIDI в «Моя музыка», откройте Majestic и «Акапелла».
 Включите привязку, выберите дорожку и отдельный виртуальный аудиовыход,
 проверьте голосовую клавишу и настройки игры вручную, сохраните профиль.
@@ -125,6 +132,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     material = verify_material_receipt(proof, receipt.parent)
     virtual = verify_virtual_receipt(proof, receipt.parent)
     downloads = verify_download_receipt(proof, receipt.parent)
+    virtual_downloads = verify_virtual_download_receipt(proof, receipt.parent)
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -143,6 +151,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,
+            "catalog_virtual_download": virtual_downloads,
             "release_accepted": False,
         }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
     }

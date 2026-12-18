@@ -2,30 +2,66 @@ use super::{Signal, Stage};
 use crate::{
     catalog_material, catalog_project,
     catalog_queue::Job,
+    catalog_virtual_fetch,
     library::{Id, Library},
 };
-use pianino_midi::project_file;
+use pianino_neon::catalog::SourceId;
 use std::{
     path::Path,
     sync::{Arc, atomic::Ordering},
 };
 
+#[path = "snapshot.rs"]
+mod snapshot;
 #[path = "test_gate.rs"]
 mod test_gate;
+pub(super) use snapshot::{validate as validate_snapshot, validate_with_cancel};
+
+#[cfg(test)]
+#[path = "prepared_test_support.rs"]
+pub(super) mod test_support;
+#[cfg(test)]
+#[path = "execution_tests.rs"]
+mod tests;
+
+/// Queue identities are already canonical. Do not normalize a different URL
+/// into an existing job's identity when dispatching or recovering its result.
+pub(super) fn provider(url: &str) -> Result<SourceId, String> {
+    [SourceId::OnlineSequencer, SourceId::VirtualPiano]
+        .into_iter()
+        .find(|source| source.page_url(url).is_ok_and(|page| page == url))
+        .ok_or_else(|| "Неизвестный или неканонический источник проекта очереди.".into())
+}
 
 pub(super) fn prepare(job: &Job, signal: &Signal, ci: bool) -> Result<Arc<[u8]>, String> {
+    let provider = provider(&job.url)?;
     test_gate::wait(job, &signal.cancel, ci)?;
-    let material = catalog_material::fetch(&job.url, &signal.cancel, ci)
-        .map_err(|error| error.label().to_owned())?;
-    signal
-        .stage
-        .store(Stage::Decoding as usize, Ordering::Release);
-    let sequence = pianino_neon::catalog_sequence::decode(material.bytes, &signal.cancel)
-        .map_err(|error| error.to_string())?;
-    signal
-        .stage
-        .store(Stage::Preparing as usize, Ordering::Release);
-    let prepared = catalog_project::prepare(&sequence, &job.url, &signal.cancel)?;
+    let prepared = match provider {
+        SourceId::OnlineSequencer => {
+            let material = catalog_material::fetch(&job.url, &signal.cancel, ci)
+                .map_err(|error| error.label().to_owned())?;
+            signal
+                .stage
+                .store(Stage::Decoding as usize, Ordering::Release);
+            let sequence = pianino_neon::catalog_sequence::decode(material.bytes, &signal.cancel)
+                .map_err(|error| error.to_string())?;
+            signal
+                .stage
+                .store(Stage::Preparing as usize, Ordering::Release);
+            catalog_project::prepare(&sequence, &job.url, &signal.cancel)?
+        }
+        SourceId::VirtualPiano => {
+            let material = catalog_virtual_fetch::fetch(&job.url, &signal.cancel, ci)?;
+            signal
+                .stage
+                .store(Stage::Preparing as usize, Ordering::Release);
+            catalog_project::prepare_virtual_piano(&material, &signal.cancel)?
+        }
+        _ => return Err("Неизвестный источник проекта очереди.".into()),
+    };
+    if prepared.snapshot.len() > super::intent::MAX_SNAPSHOT {
+        return Err("Подготовленный проект превышает допустимый размер.".into());
+    }
     Ok(prepared.snapshot.into())
 }
 
@@ -41,29 +77,6 @@ pub(super) fn native_destination(id: &str) -> bool {
 
 pub(super) fn resolve(job: &Job, music: &Path) -> Result<Option<Id>, String> {
     crate::catalog_destination::resolve(job.collection_id.as_deref().unwrap_or(""), music)
-}
-
-pub(super) fn validate_snapshot(snapshot: &[u8], url: &str) -> Result<(), String> {
-    if snapshot.len() > super::intent::MAX_SNAPSHOT {
-        return Err("Подготовленный проект превышает допустимый размер.".into());
-    }
-    let (loaded, layers, active) = project_file::decode_layers(snapshot)?;
-    let id = url
-        .strip_prefix("https://onlinesequencer.net/")
-        .ok_or("Неизвестный источник проекта очереди.")?;
-    if loaded.name != format!("online-sequencer-{id}.autoplay")
-        || active != 0
-        || layers.iter().any(Option::is_some)
-        || !loaded.project.edits().is_empty()
-    {
-        return Err("Проект очереди имеет неизвестные изменения или слои.".into());
-    }
-    let original = catalog_project::original(&loaded.project)?
-        .ok_or("Подготовленный проект не содержит исходного .sequence.")?;
-    if original.url != url {
-        return Err("Исходник проекта принадлежит другому заданию.".into());
-    }
-    Ok(())
 }
 
 pub(super) fn destination_exists(library: &Library, set: Option<Id>) -> Result<(), String> {

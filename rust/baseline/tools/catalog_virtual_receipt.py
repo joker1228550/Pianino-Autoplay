@@ -34,9 +34,11 @@ EXPECTED = (
     ('Virtual search contains two cards', 'catalog', 2, 2),
     ('Virtual first row selected', 'catalog', 12, 0),
     ('Virtual selected provider is VP', 'catalog', 78, 2),
-    ('Virtual cannot enter OS durable queue', 'catalog', 68, 0),
-    ('Virtual cannot start OS durable queue', 'catalog', 60, 0),
-    ('Virtual does not enqueue an OS job', 'catalog', 65, 0),
+    ('Virtual selected card opens queue draft', 'catalog', 68, 1),
+    ('Virtual selected draft captures VP provider', 'catalog', 85, 2),
+    ('Virtual opening draft never starts queue', 'catalog', 60, 0),
+    ('Virtual opening draft never publishes a job', 'catalog', 65, 0),
+    ('Virtual selected draft cancels explicitly', 'catalog', 68, 0),
     ('Virtual Prepare opens details', 'catalog', 20, 1),
     ('Virtual preparation is cancelable', 'catalog', 21, 1),
     ('Virtual cancel clears active generation', 'catalog', 21, 0),
@@ -50,8 +52,12 @@ EXPECTED = (
     ('Virtual source text has fourteen notes', 'catalog', 24, 14),
     ('Virtual first keyboard party has fourteen notes', 'catalog', 25, 14),
     ('Virtual duration estimate uses target length', 'catalog', 82, 11994),
-    ('Virtual prepared card cannot enqueue OS job', 'catalog', 68, 0),
-    ('Virtual prepared card leaves queue empty', 'catalog', 65, 0),
+    ('Virtual prepared card opens queue draft', 'catalog', 68, 1),
+    ('Virtual prepared draft captures VP provider', 'catalog', 85, 2),
+    ('Virtual prepared draft leaves queue empty', 'catalog', 65, 0),
+    ('Virtual prepared draft preserves the prepared score', 'catalog', 22, 1),
+    ('Virtual prepared draft cancels explicitly', 'catalog', 68, 0),
+    ('Virtual canceled draft returns to prepared card', 'catalog', 20, 1),
     ('Virtual preparation never starts preview', 'catalog', 26, -1),
     ('Virtual private library starts empty', 'catalog', 27, 0),
     ('Virtual preparation retains Studio notes', 'catalog', 34, 83),
@@ -146,7 +152,7 @@ HASHES = (
 
 def fixed_evidence():
     return {
-        "schema": "pianino.catalog-virtual.native.v1", "fixture_material": True,
+        "schema": "pianino.catalog-virtual.native.v2", "fixture_material": True,
         "physical_input": False, "physical_sound": False,
         "physical_game": False, "physical_audio": False,
         "live_network_verified": False, "download_queue_execution_verified": False,
@@ -155,7 +161,7 @@ def fixed_evidence():
         "canceled_generation_refused": True, "private_preview_independent": True,
         "saved_destination_pinned": True, "repeat_save_unchanged": True,
         "challenge_refused": True, "export_existing_refused": True,
-        "vp_queue_refused": True, "explicit_open_verified": True,
+        "vp_queue_draft_available": True, "explicit_open_verified": True,
         "restarted_source_recovered": True, "clean_exits": 2, "passed": True,
     }
 

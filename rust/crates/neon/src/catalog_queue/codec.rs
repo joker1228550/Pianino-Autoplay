@@ -1,4 +1,4 @@
-use super::{Document, Error, Job, MAX_BYTES, MAX_JOBS, Result, State};
+use super::{Document, Error, Job, Kind, MAX_BYTES, MAX_JOBS, Result, State};
 use pianino_midi::legacy::JsonReader;
 use std::collections::HashSet;
 
@@ -33,7 +33,7 @@ pub(super) fn sequence_id(url: &str) -> Option<u32> {
         .filter(|id| (1..=999_999_999).contains(id))
 }
 
-fn validate(document: &Document) -> Result<()> {
+fn validate(document: &Document, kind: Kind) -> Result<()> {
     if document.jobs.len() > MAX_JOBS {
         return Err(Error::Invalid);
     }
@@ -42,7 +42,7 @@ fn validate(document: &Document) -> Result<()> {
         if job.id.trim().is_empty()
             || units(&job.id) > 64
             || !ids.insert(&job.id)
-            || sequence_id(&job.url).is_none()
+            || !kind.accepts(&job.url)
             || job.attempts < 0
             || job.title.as_deref().is_some_and(|s| units(s) > 8192)
             || job.collection_id.as_deref().is_some_and(|s| units(s) > 128)
@@ -104,6 +104,10 @@ fn job(reader: &mut JsonReader<'_>) -> std::result::Result<Job, &'static str> {
 }
 
 pub(super) fn parse(bytes: &[u8]) -> Result<Document> {
+    parse_kind(bytes, Kind::OnlineSequencer)
+}
+
+pub(super) fn parse_kind(bytes: &[u8], kind: Kind) -> Result<Document> {
     if bytes.is_empty() || bytes.len() > MAX_BYTES {
         return Err(Error::Invalid);
     }
@@ -112,30 +116,43 @@ pub(super) fn parse(bytes: &[u8]) -> Result<Document> {
     let mut document = Document::default();
     let mut jobs = Vec::new();
     reader
-        .object(&["Version", "Jobs"], |reader, key| {
-            match key {
-                "Version" => {
-                    if reader.number()?.parse::<u8>().map_err(|_| "version")? != 1 {
-                        return Err("version");
+        .object(
+            if kind == Kind::VirtualPiano {
+                &["Version", "Provider", "Jobs"]
+            } else {
+                &["Version", "Jobs"]
+            },
+            |reader, key| {
+                match key {
+                    "Version" => {
+                        let version = if kind == Kind::VirtualPiano { 2 } else { 1 };
+                        if reader.number()?.parse::<u8>().map_err(|_| "version")? != version {
+                            return Err("version");
+                        }
                     }
+                    "Provider" if kind == Kind::VirtualPiano => {
+                        if reader.string()?.as_ref() != "virtual-piano" {
+                            return Err("provider");
+                        }
+                    }
+                    "Jobs" => reader.array(|reader| {
+                        if jobs.len() == MAX_JOBS {
+                            return Err("jobs");
+                        }
+                        jobs.push(job(reader)?);
+                        Ok(())
+                    })?,
+                    _ => document
+                        .extensions
+                        .push((key.into(), reader.raw_value()?.into())),
                 }
-                "Jobs" => reader.array(|reader| {
-                    if jobs.len() == MAX_JOBS {
-                        return Err("jobs");
-                    }
-                    jobs.push(job(reader)?);
-                    Ok(())
-                })?,
-                _ => document
-                    .extensions
-                    .push((key.into(), reader.raw_value()?.into())),
-            }
-            Ok(())
-        })
+                Ok(())
+            },
+        )
         .map_err(|_| Error::Invalid)?;
     reader.finish().map_err(|_| Error::Invalid)?;
     document.jobs = jobs.into();
-    validate(&document)?;
+    validate(&document, kind)?;
     Ok(document)
 }
 
@@ -176,9 +193,16 @@ fn extensions(out: &mut String, fields: &[(String, String)]) {
 }
 
 pub(super) fn encode(document: &Document) -> Result<Vec<u8>> {
-    validate(document)?;
+    encode_kind(document, Kind::OnlineSequencer)
+}
+
+pub(super) fn encode_kind(document: &Document, kind: Kind) -> Result<Vec<u8>> {
+    validate(document, kind)?;
     use std::fmt::Write;
-    let mut out = String::from("{\"Version\":1,\"Jobs\":[");
+    let mut out = String::from(match kind {
+        Kind::OnlineSequencer => "{\"Version\":1,\"Jobs\":[",
+        Kind::VirtualPiano => "{\"Version\":2,\"Provider\":\"virtual-piano\",\"Jobs\":[",
+    });
     for (at, job) in document.jobs.iter().enumerate() {
         if at != 0 {
             out.push(',');

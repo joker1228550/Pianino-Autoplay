@@ -164,6 +164,9 @@ impl Panel {
     pub fn queue_busy(&self) -> bool {
         self.downloads.loading || self.downloads.commands_pending
     }
+    pub fn queue_idle(&self) -> bool {
+        !self.queue_busy() && !self.downloads.running && self.downloads.active.is_none()
+    }
     pub fn writing(&self) -> bool {
         self.material.writing()
             || self
@@ -183,20 +186,25 @@ impl Panel {
             )
             && self.session.view().selected_item().is_some()
             && !self.material.writing()
-            && self.downloads.active.is_none()
+            && self.queue_idle()
     }
     pub fn queue_item(&self) -> Option<domain::Item> {
         if self.material.open {
-            self.material.item.clone().filter(|item| {
-                SourceId::OnlineSequencer
-                    .page_url(&item.id)
-                    .is_ok_and(|url| url == item.id)
-            })
+            self.material
+                .item
+                .clone()
+                .filter(|item| material::item_provider(item).is_some())
         } else if self.tab == 3 {
             self.jobs().get(self.row).and_then(|job| {
-                domain::Item::new(SourceId::OnlineSequencer, &job.url, job.title()).ok()
+                let source = crate::catalog_download::provider(&job.url).ok()?;
+                domain::Item::new(source, &job.url, job.title()).ok()
             })
-        } else if self.tab == 1 && self.session.view().query.source == SourceId::OnlineSequencer {
+        } else if self.tab == 1
+            && matches!(
+                self.session.view().query.source,
+                SourceId::OnlineSequencer | SourceId::VirtualPiano
+            )
+        {
             self.session.view().selected_item().cloned()
         } else {
             None
@@ -753,7 +761,7 @@ pub(super) fn route(
         return Some(1);
     }
     if app.ci && msg == CI_METRIC {
-        if (60..=77).contains(&wp) {
+        if (60..=77).contains(&wp) || (83..=85).contains(&wp) {
             return Some(downloads::metric(app, wp));
         }
         let Some(panel) = app.catalog.as_ref() else {
@@ -1156,10 +1164,11 @@ impl Panel {
                 .history()
                 .get(self.row)
                 .and_then(|q| q.url().ok().map(|url| (q.source, url))),
-            _ => self
-                .jobs()
-                .get(self.row)
-                .map(|j| (SourceId::OnlineSequencer, j.url.clone())),
+            _ => self.jobs().get(self.row).and_then(|j| {
+                crate::catalog_download::provider(&j.url)
+                    .ok()
+                    .map(|source| (source, j.url.clone()))
+            }),
         };
         if let Some((source, url)) = value {
             if url != source.source().address
