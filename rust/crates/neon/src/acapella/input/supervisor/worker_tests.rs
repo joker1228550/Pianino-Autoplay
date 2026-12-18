@@ -1,6 +1,7 @@
 //! Real test-process lifecycle with a fake keyboard: runner -> launcher
 //! -> independent owner. There is no production probe mode,
 //! target window, SendInput call or audio endpoint is enabled.
+use super::super::progress::{PULSE_INTERVAL, PulseBudget, STALL_TIMEOUT};
 use super::super::protocol::UP;
 use super::*;
 use crate::acapella::{
@@ -235,6 +236,19 @@ fn reply(input: &mut impl Read, kind: u8, sequence: u64, status: u8) -> Frame {
     panic!("missing fixture command acknowledgment");
 }
 
+fn assert_lease_held(root: &Path) {
+    assert_eq!(
+        recovery::status(&root.join("profile")),
+        RecoveryState::Unavailable
+    );
+    let contender = root.join("contender");
+    assert!(Lease::for_test(&contender, &namespace(root)).is_err());
+    assert!(
+        !contender.exists(),
+        "unconfirmed cleanup released the output lease"
+    );
+}
+
 fn launch_owner(root: &Path, case: &str) {
     let mut process = Process(Some(
         fixture("owner", root, case)
@@ -248,15 +262,24 @@ fn launch_owner(root: &Path, case: &str) {
     fs::write(root.join("owner-pid"), child.id().to_string()).unwrap();
     await_file(&root.join("release-go"));
     let cancel = Handle::event(true).unwrap();
+    let progress = Handle::event(false).unwrap();
+    let pulse_budget = PulseBudget::default();
     let child_handle = child.as_raw_handle() as usize;
     let parent = os::duplicate_parent(child_handle).unwrap();
     let cancellation = os::duplicate_event(cancel.raw(), child_handle).unwrap();
+    let progress_handle = os::duplicate_event(progress.raw(), child_handle).unwrap();
     let mut input = child.stdin.take().unwrap();
     let mut output = child.stdout.take().unwrap();
-    for handle in [parent, cancellation] {
+    for handle in [parent, cancellation, progress_handle] {
         input.write_all(&handle.to_le_bytes()).unwrap();
     }
     assert_eq!(first_reply(&mut output), Frame::signal(SESSION, READY));
+    if case == "steady-progress" {
+        // Lengthy input-free preparation has no watchdog deadline.
+        thread::sleep(STALL_TIMEOUT + PULSE_INTERVAL);
+    }
+    assert!(pulse_budget.claim(Instant::now()));
+    assert!(progress.signal());
     if case == "lost-ack" {
         drop(output);
         send_frame(&mut input, 1, DOWN, 0x38, 0);
@@ -280,16 +303,58 @@ fn launch_owner(root: &Path, case: &str) {
         if case == "cancel" {
             assert!(cancel.signal());
             await_file(&root.join("release-blocked"));
-            assert_eq!(
-                recovery::status(&root.join("profile")),
-                RecoveryState::Unavailable
-            );
-            let contender = root.join("contender");
-            assert!(Lease::for_test(&contender, &namespace(root)).is_err());
-            assert!(!contender.exists(), "failed Up released the output lease");
+            assert_lease_held(root);
             send_frame(&mut input, 2, DOWN, 0x1e, 0);
             fs::write(root.join("allow-up"), b"1").unwrap();
             reply(&mut output, ACK, 2, 1);
+            send_frame(&mut input, 3, FINISH, 0, 1);
+            reply(&mut output, FINAL, 3, 0);
+        } else if matches!(case, "stalled" | "stalled-up") {
+            // The parent remains alive, and its input/output pipes remain
+            // open. Only absence of real control-loop progress can stop it.
+            assert_eq!(
+                reply(&mut output, STALLED, 0, 0),
+                Frame::signal(SESSION, STALLED)
+            );
+            fs::write(root.join("stalled-observed"), b"1").unwrap();
+            if case == "stalled-up" {
+                await_file(&root.join("release-blocked"));
+            } else {
+                assert_eq!(
+                    reply(&mut output, KEYS_CLEAN, 0, 0),
+                    Frame::signal(SESSION, KEYS_CLEAN)
+                );
+            }
+            assert_lease_held(root);
+            // Even a resumed producer and fresh input cannot revive this
+            // owner's expired session. Failed Up still retains its ledger.
+            assert!(progress.signal());
+            send_frame(&mut input, 2, DOWN, 0x1e, 0);
+            if case == "stalled-up" {
+                fs::write(root.join("allow-up"), b"1").unwrap();
+            }
+            reply(&mut output, ACK, 2, 1);
+            assert_lease_held(root); // Keys clean does not imply audio clean.
+            send_frame(&mut input, 3, FINISH, 0, 1);
+            reply(&mut output, FINAL, 3, 0);
+        } else if case == "steady-progress" {
+            let until = Instant::now() + STALL_TIMEOUT + PULSE_INTERVAL * 4;
+            while Instant::now() < until {
+                // This is the fixture's actual paused/manual-wait loop,
+                // never an independently running heartbeat timer thread.
+                if pulse_budget.claim(Instant::now()) {
+                    assert!(progress.signal());
+                }
+                thread::sleep(Duration::from_millis(50));
+            }
+            let trace = fs::read_to_string(root.join("edges")).unwrap();
+            assert!(
+                !trace.lines().any(|line| line == "up:38"),
+                "steady paused voice was released"
+            );
+            send_frame(&mut input, 2, UP, 0x38, 0);
+            assert_eq!(reply(&mut output, ACK, 2, 0).value, 0);
+            fs::write(root.join("steady-progress-confirmed"), b"1").unwrap();
             send_frame(&mut input, 3, FINISH, 0, 1);
             reply(&mut output, FINAL, 3, 0);
         } else {
@@ -300,6 +365,9 @@ fn launch_owner(root: &Path, case: &str) {
             for _ in 0..BURST_PAIRS {
                 for (kind, held) in [(DOWN, 2), (UP, 1)] {
                     let started = Instant::now();
+                    if pulse_budget.claim(started) {
+                        assert!(progress.signal());
+                    }
                     // Exactly one command in flight; the helper queues
                     // also retain their production bounds of one/four.
                     send_frame(&mut input, sequence, kind, 0x1e, 0);
@@ -341,10 +409,11 @@ fn launch_owner(root: &Path, case: &str) {
 
 fn run_owner(root: &Path, case: &str) -> i32 {
     let stdin = std::io::stdin();
-    let mut bytes = [0; 16];
+    let mut bytes = [0; 24];
     stdin.lock().read_exact(&mut bytes).unwrap();
     let parent = Handle::received(u64::from_le_bytes(bytes[..8].try_into().unwrap())).unwrap();
-    let cancel = Handle::received(u64::from_le_bytes(bytes[8..].try_into().unwrap())).unwrap();
+    let cancel = Handle::received(u64::from_le_bytes(bytes[8..16].try_into().unwrap())).unwrap();
+    let progress = Handle::received(u64::from_le_bytes(bytes[16..].try_into().unwrap())).unwrap();
     assert_eq!(parent.wait(0), TIMEOUT);
     let signal = Handle::event(false).unwrap();
     let (send, receive) = mpsc::sync_channel(1);
@@ -403,7 +472,7 @@ fn run_owner(root: &Path, case: &str) -> i32 {
     let mut owner = Accepted::new(
         Fake {
             root: root.to_path_buf(),
-            block_release: case == "cancel",
+            block_release: matches!(case, "cancel" | "stalled-up"),
             memory_notes: case == "finish",
             notes: Rc::clone(&notes),
         },
@@ -416,7 +485,7 @@ fn run_owner(root: &Path, case: &str) -> i32 {
     let mut lease = Lease::for_test(&root.join("profile"), &namespace(root)).unwrap();
     assert!(outbox.send(Frame::signal(SESSION, READY)));
     let code = owner_loop(
-        &mut owner, &mut lease, SESSION, &parent, &cancel, &signal, &receive, &outbox,
+        &mut owner, &mut lease, SESSION, &parent, &cancel, &progress, &signal, &receive, &outbox,
     );
     assert_eq!(owner.count(), 0);
     let notes = notes.borrow();
@@ -454,94 +523,111 @@ fn owner_process_fixture() {
     std::process::exit(run_owner(&root, &case));
 }
 
+fn process_case(case: &str) {
+    let root = TestDir::new("p09-helper-process");
+    let mut launcher = Process(Some(
+        fixture("launcher", &root.0, case)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    ));
+    let pid = await_value("owner process identity", || {
+        fs::read_to_string(root.0.join("owner-pid"))
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
+    });
+    let owner = Observed::open(pid);
+    fs::write(root.0.join("release-go"), b"1").unwrap();
+    let clean = !matches!(case, "parent-death" | "lost-ack");
+    let expected = if clean {
+        CLEAN_EXIT
+    } else {
+        INTERRUPTED_CLEAN_EXIT
+    };
+    assert_eq!(owner.exit_code(), expected, "case: {case}");
+    await_value("launcher exit", || {
+        launcher.0.as_mut().unwrap().try_wait().unwrap()
+    });
+    let output = launcher.0.take().unwrap().wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "case {case}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(root.0.join("outcome")).unwrap(),
+        format!("code={expected}\nheld=0\n")
+    );
+    let trace = fs::read_to_string(root.0.join("edges")).unwrap();
+    assert_eq!(
+        trace.lines().filter(|line| *line == "down:38").count(),
+        1,
+        "case: {case}"
+    );
+    assert_eq!(
+        trace.lines().filter(|line| *line == "up:38").count(),
+        1,
+        "case: {case}"
+    );
+    assert!(
+        !trace.lines().any(|line| line.ends_with(":1e")),
+        "late Down was accepted: {trace}"
+    );
+    assert_eq!(
+        fs::read(root.0.join("profile/active-session.p09")).unwrap(),
+        if clean { b"PNP09S01C" } else { b"PNP09S01A" }
+    );
+    assert_eq!(
+        recovery::status(&root.0.join("profile")),
+        if clean {
+            RecoveryState::Ready
+        } else {
+            RecoveryState::Interrupted
+        }
+    );
+    if matches!(case, "cancel" | "stalled-up") {
+        assert!(trace.contains("rejected-up:38"));
+        assert!(!root.0.join("contender").exists());
+    }
+    if case == "lost-ack" {
+        assert!(root.0.join("launcher-alive-after-cleanup").exists());
+    }
+    if matches!(case, "stalled" | "stalled-up") {
+        assert!(root.0.join("stalled-observed").exists());
+    }
+    if case == "steady-progress" {
+        assert!(root.0.join("steady-progress-confirmed").exists());
+    }
+    if case == "finish" {
+        assert_eq!(
+            fs::read_to_string(root.0.join("burst-accepted")).unwrap(),
+            format!("downs={BURST_PAIRS} ups={BURST_PAIRS} held=0")
+        );
+        let timing = fs::read_to_string(root.0.join("burst-latency")).unwrap();
+        // Direct Write keeps this bounded receipt in successful CI
+        // output as well, independent of libtest's print capture.
+        writeln!(
+            std::io::stdout().lock(),
+            "\nP09_HELPER_IPC_BURST {timing} held=0"
+        )
+        .unwrap();
+    }
+}
+
 #[test]
 fn independent_process_cleans_accepted_input_on_parent_death_cancel_and_ack_loss() {
     for case in ["parent-death", "lost-ack", "cancel", "finish"] {
-        let root = TestDir::new("p09-helper-process");
-        let mut launcher = Process(Some(
-            fixture("launcher", &root.0, case)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::piped())
-                .spawn()
-                .unwrap(),
-        ));
-        let pid = await_value("owner process identity", || {
-            fs::read_to_string(root.0.join("owner-pid"))
-                .ok()?
-                .trim()
-                .parse()
-                .ok()
-        });
-        let owner = Observed::open(pid);
-        fs::write(root.0.join("release-go"), b"1").unwrap();
-        let clean = matches!(case, "cancel" | "finish");
-        let expected = if clean {
-            CLEAN_EXIT
-        } else {
-            INTERRUPTED_CLEAN_EXIT
-        };
-        assert_eq!(owner.exit_code(), expected, "case: {case}");
-        await_value("launcher exit", || {
-            launcher.0.as_mut().unwrap().try_wait().unwrap()
-        });
-        let output = launcher.0.take().unwrap().wait_with_output().unwrap();
-        assert!(
-            output.status.success(),
-            "case {case}: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert_eq!(
-            fs::read_to_string(root.0.join("outcome")).unwrap(),
-            format!("code={expected}\nheld=0\n")
-        );
-        let trace = fs::read_to_string(root.0.join("edges")).unwrap();
-        assert_eq!(
-            trace.lines().filter(|line| *line == "down:38").count(),
-            1,
-            "case: {case}"
-        );
-        assert_eq!(
-            trace.lines().filter(|line| *line == "up:38").count(),
-            1,
-            "case: {case}"
-        );
-        assert!(
-            !trace.lines().any(|line| line.ends_with(":1e")),
-            "late Down was accepted: {trace}"
-        );
-        assert_eq!(
-            fs::read(root.0.join("profile/active-session.p09")).unwrap(),
-            if clean { b"PNP09S01C" } else { b"PNP09S01A" }
-        );
-        assert_eq!(
-            recovery::status(&root.0.join("profile")),
-            if clean {
-                RecoveryState::Ready
-            } else {
-                RecoveryState::Interrupted
-            }
-        );
-        if case == "cancel" {
-            assert!(trace.contains("rejected-up:38"));
-            assert!(!root.0.join("contender").exists());
-        }
-        if case == "lost-ack" {
-            assert!(root.0.join("launcher-alive-after-cleanup").exists());
-        }
-        if case == "finish" {
-            assert_eq!(
-                fs::read_to_string(root.0.join("burst-accepted")).unwrap(),
-                format!("downs={BURST_PAIRS} ups={BURST_PAIRS} held=0")
-            );
-            let timing = fs::read_to_string(root.0.join("burst-latency")).unwrap();
-            // Direct Write keeps this bounded receipt in successful CI
-            // output as well, independent of libtest's print capture.
-            writeln!(
-                std::io::stdout().lock(),
-                "\nP09_HELPER_IPC_BURST {timing} held=0"
-            )
-            .unwrap();
-        }
+        process_case(case);
+    }
+}
+
+#[test]
+fn alive_parent_requires_real_progress_and_late_pulses_never_restart_owner() {
+    for case in ["stalled", "stalled-up", "steady-progress"] {
+        process_case(case);
     }
 }

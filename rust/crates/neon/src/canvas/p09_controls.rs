@@ -1,40 +1,80 @@
 //! Small live controls use the same Neon palette, glyph cache and DIB
 //! renderer as the main window. Geometry is shared with mouse hit testing.
 use super::*;
-use pianino_neon::acapella::commands::{CommandState, ControlPhase, UiCommand};
+use pianino_neon::acapella::{
+    chord_hint::{ChordHint, CueState},
+    commands::{CommandState, ControlPhase, UiCommand},
+};
 
 const WIDTH: i32 = 376;
 const HEIGHT: i32 = 66;
 const PRIMARY: [i32; 4] = [12, 28, 246, 28];
 const STOP: [i32; 4] = [270, 28, 94, 28];
+const SEEK_BACKWARD: [i32; 4] = [12, 66, 170, 24];
+const SEEK_FORWARD: [i32; 4] = [194, 66, 170, 24];
+const SEEK_HEIGHT: i32 = 32;
+const COLUMNS: usize = 6;
+const KEY_TOP: i32 = 108;
+const KEY_ROW: i32 = 23;
+const KEY_WIDTH: i32 = 55;
+const KEY_HEIGHT: i32 = 20;
+
+fn key_rect(index: usize, shift: i32) -> [i32; 4] {
+    [
+        12 + (index % COLUMNS) as i32 * (KEY_WIDTH + 4),
+        KEY_TOP + shift + (index / COLUMNS) as i32 * KEY_ROW,
+        KEY_WIDTH,
+        KEY_HEIGHT,
+    ]
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hit {
     Primary,
     Stop,
+    SeekBackward,
+    SeekForward,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Geometry {
     pub width: i32,
     pub height: i32,
+    logical_height: i32,
+    key_count: Option<usize>,
+    seek_row: bool,
     scale: f32,
 }
 
 impl Geometry {
-    pub fn new(dpi: u32, available: [i32; 2]) -> Option<Self> {
-        // Do not shrink controls into unreadable targets. A tiny or
-        // minimized game client has no visible strip; keyboard/Stop in
-        // the main window remain available and never auto-start it.
-        if available[0] < WIDTH || available[1] < HEIGHT {
+    pub fn new(
+        dpi: u32,
+        available: [i32; 2],
+        phase: ControlPhase,
+        chord: Option<&ChordHint>,
+    ) -> Option<Self> {
+        let key_count = chord.map(|hint| hint.keys().len());
+        let seek_row = matches!(phase, ControlPhase::Paused | ControlPhase::Seeking);
+        let logical_height = match key_count {
+            None => HEIGHT,
+            Some(0) => 116,
+            Some(count) => KEY_TOP + count.div_ceil(COLUMNS) as i32 * KEY_ROW + 28,
+        } + if seek_row { SEEK_HEIGHT } else { 0 };
+        // Keep all required keys at a readable scale. The caller rejects
+        // a foreground viewport which cannot fit the complete guide and
+        // Stop; there is no silent clipping, paging or invisible key.
+        if available[0] < WIDTH || available[1] < logical_height {
             return None;
         }
         let scale = (dpi.clamp(96, 384) as f32 / 96.0)
             .min(available[0] as f32 / WIDTH as f32)
-            .min(available[1] as f32 / HEIGHT as f32);
+            .min(available[1] as f32 / logical_height as f32);
         Some(Self {
             width: (WIDTH as f32 * scale).round() as i32,
-            height: (HEIGHT as f32 * scale).round() as i32,
+            height: (logical_height as f32 * scale).round() as i32,
+            logical_height,
+            key_count,
+            seek_row,
             scale,
         })
     }
@@ -45,12 +85,17 @@ impl Geometry {
     }
 
     pub fn hit(self, x: i32, y: i32) -> Option<Hit> {
-        [(PRIMARY, Hit::Primary), (STOP, Hit::Stop)]
-            .into_iter()
-            .find_map(|(rect, hit)| {
-                let [l, t, r, b] = self.pixels(rect);
-                ((l..r).contains(&x) && (t..b).contains(&y)).then_some(hit)
-            })
+        [
+            (PRIMARY, Hit::Primary, true),
+            (STOP, Hit::Stop, true),
+            (SEEK_BACKWARD, Hit::SeekBackward, self.seek_row),
+            (SEEK_FORWARD, Hit::SeekForward, self.seek_row),
+        ]
+        .into_iter()
+        .find_map(|(rect, hit, visible)| {
+            let [l, t, r, b] = self.pixels(rect);
+            (visible && (l..r).contains(&x) && (t..b).contains(&y)).then_some(hit)
+        })
     }
 
     fn layout(self) -> Layout {
@@ -58,9 +103,18 @@ impl Geometry {
             width: self.width,
             height: self.height,
             w: WIDTH,
-            h: HEIGHT,
+            h: self.logical_height,
             scale: self.scale,
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn key_pixels(self, index: usize) -> Option<[i32; 4]> {
+        (index < self.key_count?).then(|| self.pixels(key_rect(index, self.chord_shift())))
+    }
+
+    fn chord_shift(self) -> i32 {
+        if self.seek_row { SEEK_HEIGHT } else { 0 }
     }
 }
 
@@ -70,7 +124,16 @@ pub fn primary(phase: ControlPhase) -> Option<(UiCommand, &'static str)> {
         ControlPhase::ManualReady => Some((UiCommand::ConfirmReady, "Сел за пианино")),
         ControlPhase::Playing => Some((UiCommand::Pause, "Пауза")),
         ControlPhase::Paused => Some((UiCommand::Resume, "Продолжить")),
-        ControlPhase::Unavailable => None,
+        ControlPhase::Unavailable | ControlPhase::Seeking => None,
+    }
+}
+
+pub fn command(hit: Hit, phase: ControlPhase) -> Option<UiCommand> {
+    match hit {
+        Hit::Primary => primary(phase).map(|(command, _)| command),
+        Hit::SeekBackward => Some(UiCommand::SeekBackward),
+        Hit::SeekForward => Some(UiCommand::SeekForward),
+        Hit::Stop => None,
     }
 }
 
@@ -85,7 +148,15 @@ impl Painter {
         state: CommandState,
         status: &str,
         stopping: bool,
+        chord: Option<&ChordHint>,
     ) -> bool {
+        if geometry.key_count != chord.map(|hint| hint.keys().len()) {
+            return false;
+        }
+        if geometry.seek_row != matches!(state.phase, ControlPhase::Paused | ControlPhase::Seeking)
+        {
+            return false;
+        }
         let size = (geometry.width, geometry.height);
         if self.0.as_ref().is_none_or(|s| s.size != size) {
             self.0 = Surface::new(size);
@@ -100,13 +171,15 @@ impl Painter {
             bitmap: &mut surface.bitmap,
             letters: &mut surface.letters,
         };
-        c.bar(0, 0, WIDTH, HEIGHT, BG);
+        c.bar(0, 0, WIDTH, geometry.logical_height, BG);
         c.bar(0, 0, WIDTH, 1, BORDER);
         c.label((12, 14, WIDTH - 24), status, 12, 600, MUTED, 0);
         let action = primary(state.phase);
         let enabled = !stopping && action.is_some_and(|(command, _)| state.enabled(command));
         let label = if stopping {
             "Остановка…"
+        } else if state.phase == ControlPhase::Seeking {
+            "Перемотка…"
         } else if state.pending.is_some() {
             "Выполняется…"
         } else {
@@ -140,6 +213,76 @@ impl Painter {
                 1,
             );
         }
+        if geometry.seek_row {
+            for (rect, label, command) in [
+                (SEEK_BACKWARD, "−5 с", UiCommand::SeekBackward),
+                (SEEK_FORWARD, "+5 с", UiCommand::SeekForward),
+            ] {
+                let [x, y, w, h] = rect;
+                let enabled = !stopping && state.enabled(command);
+                c.round(x, y, w, h, 5, SURFACE);
+                c.label(
+                    (x + 4, y + h / 2, w - 8),
+                    label,
+                    12,
+                    600,
+                    if enabled { WHITE } else { MUTED },
+                    1,
+                );
+            }
+        }
+        if let Some(chord) = chord {
+            let shift = geometry.chord_shift();
+            c.bar(12, HEIGHT + shift, WIDTH - 24, 1, BORDER);
+            c.label(
+                (12, 79 + shift, WIDTH - 24),
+                chord.title(),
+                12,
+                600,
+                match chord.state {
+                    CueState::Waiting | CueState::Current | CueState::Completed => CYAN,
+                    CueState::Paused => PURPLE,
+                    CueState::Upcoming | CueState::BeforeMidi | CueState::Rest => WHITE,
+                },
+                0,
+            );
+            let progress = chord.detail(state.phase);
+            c.label((12, 97 + shift, WIDTH - 24), &progress, 11, 400, MUTED, 0);
+            for (index, key) in chord.keys().iter().enumerate() {
+                let [x, y, w, h] = key_rect(index, shift);
+                let fresh = chord.state == CueState::Waiting && !key.accepted;
+                let fill = if fresh { CYAN } else { SURFACE };
+                let color = if key.accepted || chord.state == CueState::Paused {
+                    MUTED
+                } else if fresh {
+                    BG
+                } else {
+                    WHITE
+                };
+                c.round(x, y, w, h, 4, fill);
+                let label = if key.shifted {
+                    format!("↑ {}", char::from(key.legend))
+                } else {
+                    char::from(key.legend).to_string()
+                };
+                c.label((x + 3, y + h / 2, w - 6), &label, 12, 600, color, 1);
+                // Accepted positions remain present and are marked in
+                // addition to color, so partial chords keep their layout.
+                if key.accepted {
+                    c.bar(x + 5, y + h - 3, w - 10, 1, MUTED);
+                }
+            }
+            if !chord.keys().is_empty() {
+                c.label(
+                    (12, geometry.logical_height - 14, WIDTH - 24),
+                    chord.footer(),
+                    10,
+                    400,
+                    MUTED,
+                    0,
+                );
+            }
+        }
         // SAFETY: the DIB and caller's paint/print DC are live on the
         // creating thread. Only this strip's pixels are copied.
         unsafe {
@@ -166,7 +309,7 @@ mod tests {
     fn live_buttons_keep_disjoint_painted_hit_regions_at_supported_dpi() {
         for dpi in [96, 120, 144, 192, 240, 288, 384] {
             for width in [376, 420, 640, 1920] {
-                let g = Geometry::new(dpi, [width, 480]).unwrap();
+                let g = Geometry::new(dpi, [width, 480], ControlPhase::Playing, None).unwrap();
                 assert!(g.width <= width && g.height <= 480);
                 for (region, hit) in [(PRIMARY, Hit::Primary), (STOP, Hit::Stop)] {
                     let [l, t, r, b] = g.pixels(region);
@@ -181,7 +324,7 @@ mod tests {
                 assert_eq!(g.hit(g.width, g.height), None);
             }
         }
-        assert!(Geometry::new(96, [375, 480]).is_none());
-        assert!(Geometry::new(96, [800, 65]).is_none());
+        assert!(Geometry::new(96, [375, 480], ControlPhase::Playing, None).is_none());
+        assert!(Geometry::new(96, [800, 65], ControlPhase::Playing, None).is_none());
     }
 }

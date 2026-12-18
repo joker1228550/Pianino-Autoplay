@@ -66,6 +66,9 @@ jobs:
     env:
       CARGO_TERM_COLOR: never
       RUST_BACKTRACE: short
+      # Native GDI proof from the production P09 strip renderer. These
+      # tests never authorize game input or submit physical audio.
+      PIANINO_P09_CONTROLS_PROOF_DIR: ${{ github.workspace }}/rust/evidence/p09-controls
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

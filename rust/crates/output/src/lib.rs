@@ -50,6 +50,11 @@ pub trait Sink {
     fn clock(&self) -> Result<Option<DeviceClock>, String> {
         Ok(None)
     }
+
+    /// Optional diagnostics at the exact clock-validation boundary. This
+    /// cannot acknowledge or suppress the error and has no effect on the
+    /// existing sink/result contract.
+    fn clock_fault(&self) {}
 }
 
 /// Units are device-specific. Never interpret the raw position as PCM frames.
@@ -180,6 +185,14 @@ pub trait Source {
     }
 }
 
+/// Optional, nonterminal repositioning for sources with an absolute frame
+/// grid. Preparation may continue on a decoder worker; polling must never
+/// wait for codec I/O. Ordinary previews and terminal Stop are unchanged.
+pub trait SeekSource: Source {
+    fn begin_seek(&mut self, position: u64) -> Result<(), String>;
+    fn seek_ready(&mut self) -> Result<bool, String>;
+}
+
 impl Source for Preview<'_> {
     fn duration(&self) -> u64 {
         self.status().duration
@@ -207,6 +220,7 @@ pub struct Engine<R: Source, S: Sink> {
     status: Status,
     submitted: u64,
     fence: u64,
+    seeking: bool,
     clock: ClockGuard,
     samples: [i16; CHUNK],
     gain: f32,
@@ -237,6 +251,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             },
             submitted: 0,
             fence: duration,
+            seeking: false,
             clock: ClockGuard::default(),
             samples: [0; CHUNK],
             gain: 1.0,
@@ -247,6 +262,10 @@ impl<R: Source, S: Sink> Engine<R, S> {
 
     pub fn status(&self) -> Status {
         self.status
+    }
+
+    pub fn seeking(&self) -> bool {
+        self.seeking
     }
 
     /// Consumed PCM frames of the primary route, not the slower monitor.
@@ -272,7 +291,8 @@ impl<R: Source, S: Sink> Engine<R, S> {
     /// later fence can be installed. Ordinary playback uses duration.
     pub fn set_fence(&mut self, frame: u64) -> Result<(), String> {
         let ready = self.status.state == State::Ready;
-        if frame > self.status.duration
+        if self.seeking
+            || frame > self.status.duration
             || frame < self.submitted
             || !(ready || self.at_fence() && frame > self.fence)
         {
@@ -283,7 +303,8 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 
     pub fn at_fence(&self) -> bool {
-        self.status.state == State::Paused
+        !self.seeking
+            && self.status.state == State::Paused
             && self.fence < self.status.duration
             && self.submitted == self.fence
             && self.status.position == self.fence
@@ -321,6 +342,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 
     fn clean_failure(&mut self) {
+        self.seeking = false;
         self.status.state = State::Failed;
         self.source.cancel_pending();
         self.source.rewind();
@@ -353,7 +375,9 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if sample.is_none() && self.clock.anchor.is_none() {
             return Ok(());
         }
-        self.clock.observe(sample, Instant::now(), frozen)
+        self.clock
+            .observe(sample, Instant::now(), frozen)
+            .inspect_err(|_| self.sink.clock_fault())
     }
 
     /// Observe a prepared or paused route without submitting audio.
@@ -432,6 +456,9 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if !allowed() {
             return Ok(false);
         }
+        if self.seeking {
+            return Err("seek preparation is incomplete".into());
+        }
         match self.status.state {
             State::Playing => return Ok(true),
             State::Failed => return Err("reopen the failed output".into()),
@@ -497,6 +524,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
+        self.seeking = false;
         self.source.cancel_pending();
         self.source.rewind();
         self.submitted = 0;
@@ -576,6 +604,71 @@ impl<R: Source, S: Sink> Engine<R, S> {
             return Ok(true);
         }
         Ok(false)
+    }
+}
+
+impl<R: SeekSource, S: Sink> Engine<R, S> {
+    /// Clear the previously queued PCM before requesting a new source
+    /// position. No source cancellation, device reopen or Start occurs.
+    /// The new position remains paused, including the exact end frame.
+    pub fn seek_paused(&mut self, position: u64, fence: u64) -> Result<(), String> {
+        if self.seeking
+            || !matches!(self.status.state, State::Paused | State::Finished)
+            || position > fence
+            || fence > self.status.duration
+        {
+            return Err("seek requires a paused output and a valid frame range".into());
+        }
+        let result = (|| {
+            self.source.check_health()?;
+            self.check_frozen()?;
+            self.sink.reset()?;
+            if self.sink.capacity() != self.capacity || self.sink.padding()? != 0 {
+                return Err("output did not confirm an empty queue after seek reset".into());
+            }
+            self.source.begin_seek(position)?;
+            self.clock = ClockGuard::default();
+            self.submitted = position;
+            self.status.position = position;
+            self.status.queued = 0;
+            self.status.state = State::Paused;
+            self.fence = fence;
+            self.samples.fill(0);
+            self.gain = self.target;
+            self.ramp = 0;
+            self.check_clock(true)?;
+            self.seeking = true;
+            Ok(())
+        })();
+        if result.is_err() {
+            self.clean_failure();
+        }
+        result
+    }
+
+    /// A successful result acknowledges source readiness and the still
+    /// empty, stopped route. Playback needs a separate explicit resume.
+    pub fn poll_seek(&mut self) -> Result<bool, String> {
+        if !self.seeking {
+            return if self.status.state == State::Failed {
+                Err("reopen the failed output".into())
+            } else {
+                Ok(true)
+            };
+        }
+        self.check_quiet_health()?;
+        match self.source.seek_ready() {
+            Ok(ready) => {
+                if ready {
+                    self.seeking = false;
+                }
+                Ok(ready)
+            }
+            Err(error) => {
+                self.clean_failure();
+                Err(error)
+            }
+        }
     }
 }
 

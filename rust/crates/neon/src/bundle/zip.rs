@@ -55,6 +55,7 @@ impl Format {
                     Ok(1024 * 1024)
                 }
                 "runtime.txt" => Ok(32 * MIB),
+                "p09.txt" => Ok(8192),
                 _ => Err(NAME),
             },
             Self::AudioEvidence => match name {

@@ -6,13 +6,14 @@ use std::{
     path::PathBuf,
 };
 
-pub(super) const MAX_HELLO: usize = 92 + 2 * 32_767;
+pub(super) const MAX_HELLO: usize = 100 + 2 * 32_767;
 
 pub(super) struct Hello {
     pub session: u64,
     pub parent: u64,
     pub target: u64,
     pub cancel: u64,
+    pub progress: u64,
     pub token: TargetToken,
     pub parent_pid: u32,
     pub voice: u16,
@@ -27,7 +28,7 @@ impl Hello {
         if root.is_empty() || root.len() > 32_767 || root.contains(&0) {
             return None;
         }
-        let mut body = Vec::with_capacity(92 + root.len() * 2);
+        let mut body = Vec::with_capacity(100 + root.len() * 2);
         for value in [
             self.session,
             self.parent,
@@ -45,6 +46,7 @@ impl Hello {
         for value in self.music {
             body.extend(value.to_le_bytes());
         }
+        body.extend(self.progress.to_le_bytes());
         body.extend((root.len() as u32).to_le_bytes());
         for unit in root {
             body.extend(unit.to_le_bytes());
@@ -62,7 +64,7 @@ impl Hello {
             return None;
         }
         let length = u32::from_le_bytes(header[4..].try_into().ok()?) as usize;
-        if !(94..=MAX_HELLO).contains(&length) || length % 2 != 0 {
+        if !(102..=MAX_HELLO).contains(&length) || length % 2 != 0 {
             return None;
         }
         let mut bytes = vec![0; length];
@@ -70,11 +72,11 @@ impl Hello {
         let u64_at = |at| Some(u64::from_le_bytes(bytes.get(at..at + 8)?.try_into().ok()?));
         let u32_at = |at| Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
         let u16_at = |at| Some(u16::from_le_bytes(bytes.get(at..at + 2)?.try_into().ok()?));
-        let count = u32_at(88)? as usize;
-        if count == 0 || 92usize.checked_add(count.checked_mul(2)?)? != length {
+        let count = u32_at(96)? as usize;
+        if count == 0 || 100usize.checked_add(count.checked_mul(2)?)? != length {
             return None;
         }
-        let root: Vec<_> = bytes[92..]
+        let root: Vec<_> = bytes[100..]
             .chunks_exact(2)
             .map(|b| u16::from_le_bytes([b[0], b[1]]))
             .collect();
@@ -86,6 +88,7 @@ impl Hello {
             parent: u64_at(8)?,
             target: u64_at(16)?,
             cancel: u64_at(24)?,
+            progress: u64_at(88)?,
             token: TargetToken {
                 hwnd: u64_at(32)?,
                 pid: u32_at(40)?,
@@ -104,12 +107,13 @@ impl Hello {
             || result.token.thread == 0
             || result.parent_pid == 0
             || !result.root.is_absolute()
-            || [result.parent, result.target, result.cancel]
+            || [result.parent, result.target, result.cancel, result.progress]
                 .iter()
                 .any(|&h| h == 0 || h > isize::MAX as u64)
             || result.parent == result.target
             || result.parent == result.cancel
             || result.target == result.cancel
+            || [result.parent, result.target, result.cancel].contains(&result.progress)
         {
             return None;
         }
@@ -128,6 +132,7 @@ mod tests {
             parent: 8,
             target: 12,
             cancel: 16,
+            progress: 36,
             token: TargetToken {
                 hwnd: 20,
                 pid: 24,
@@ -149,6 +154,7 @@ mod tests {
         assert_eq!(decoded.root, hello.root);
         assert_eq!(decoded.parent_pid, hello.parent_pid);
         assert_eq!(decoded.music, hello.music);
+        assert_eq!(decoded.progress, hello.progress);
         for n in [0, 3, 7, 8, bytes.len() - 1] {
             assert!(Hello::read(&mut Cursor::new(&bytes[..n])).is_none());
         }
@@ -161,7 +167,7 @@ mod tests {
             8,
             "reject oversized body before reading it"
         );
-        for field in [8, 16, 24] {
+        for field in [8, 16, 24, 88] {
             let mut invalid = bytes.clone();
             invalid[8 + field..16 + field].fill(0);
             assert!(Hello::read(&mut Cursor::new(invalid)).is_none());
@@ -169,6 +175,11 @@ mod tests {
         for alias in [hello.parent, hello.target] {
             let mut invalid = fixture();
             invalid.cancel = alias;
+            assert!(Hello::read(&mut Cursor::new(invalid.encode().unwrap())).is_none());
+        }
+        for alias in [hello.parent, hello.target, hello.cancel] {
+            let mut invalid = fixture();
+            invalid.progress = alias;
             assert!(Hello::read(&mut Cursor::new(invalid.encode().unwrap())).is_none());
         }
         let mut invalid = fixture();

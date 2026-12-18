@@ -3,6 +3,7 @@
 #[cfg(test)]
 use crate::notes::writing;
 pub use crate::shortcut_bindings::*;
+pub const VISIBLE_GROUPS: usize = 10;
 use std::{
     fs,
     io::{Read, Write},
@@ -131,6 +132,16 @@ impl Editor {
         self.query.clear();
         self.filter();
     }
+    /// The focused shortcut editor's existing Ctrl commands. Searching
+    /// selects a catalog row; it never executes it or changes a binding.
+    pub fn control_key(&mut self, key: usize) -> bool {
+        match key {
+            0x4b => self.find(),
+            0x5a => self.undo(),
+            _ => return false,
+        }
+        true
+    }
     pub fn input(&mut self, c: char) {
         if self.focus != Control::Find {
             return;
@@ -151,7 +162,7 @@ impl Editor {
         for (i, a) in ACTIONS.iter().enumerate() {
             let key = name(self.draft.0[i]);
             let group = GROUPS[a.group];
-            let text = fold(&format!("{group} {} {key}", a.name));
+            let text = fold(&format!("{group} {} {} {key}", a.name, a.aliases));
             if query.split_whitespace().all(|word| text.contains(word)) {
                 self.matches.push(i);
             }
@@ -178,6 +189,15 @@ impl Editor {
     }
     pub fn rows(&self) -> impl Iterator<Item = usize> + use<'_> {
         (0..COUNT).filter(|&i| ACTIONS[i].group == self.group)
+    }
+    /// Preserve the established ten-row geometry. Search and selection
+    /// reveal appended groups instead of shrinking every existing row.
+    pub fn visible_groups(&self) -> std::ops::Range<usize> {
+        let first = self.group.saturating_sub(VISIBLE_GROUPS - 1);
+        first..(first + VISIBLE_GROUPS).min(GROUPS.len())
+    }
+    pub fn cycle_group(&mut self, reverse: bool) {
+        self.select((self.group + if reverse { GROUPS.len() - 1 } else { 1 }) % GROUPS.len());
     }
     pub fn cancel_capture(&mut self) {
         self.listening = None;
@@ -307,6 +327,7 @@ mod tests {
         assert_eq!(b.count(), 3);
         for scope in [
             STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE, TEXT,
+            ACAPELLA,
         ] {
             for k in 0..512 {
                 let x = b.resolve(scope, k);
@@ -323,12 +344,132 @@ mod tests {
         assert_eq!(name(CTRL + 135), "Ctrl+F24");
         assert!(location().is_none_or(|p| p.is_absolute()));
     }
+
+    #[test]
+    fn p09_search_reveals_the_appended_group_without_binding_or_running() {
+        let original = Bindings::default();
+        let mut editor = Editor::new(original);
+        assert_eq!(editor.visible_groups(), 0..10);
+        for (query, command) in [
+            ("акапелла микрофон", P09_SETTINGS),
+            ("акапелла отстаю", P09_CALIBRATION),
+            ("акапелла исполнение", P09_PERFORMANCE),
+        ] {
+            // The same Ctrl+K handler used by the focused native editor.
+            assert!(editor.control_key(0x4b));
+            assert_eq!(editor.focus, Control::Find);
+            for character in query.chars() {
+                editor.input(character);
+            }
+            assert_eq!(editor.matches.len(), 1, "{query}");
+            let row = editor.matches[0];
+            assert_eq!(ACTIONS[row].command, command);
+            assert_eq!(editor.group, ACAPELLA_GROUP);
+            assert_eq!(editor.visible_groups(), 1..11);
+            editor.accept_match();
+            assert_eq!(editor.focus, Control::Bind(row));
+            assert_eq!(editor.listening, None);
+            assert_eq!(editor.draft, original);
+        }
+        editor.select(0);
+        editor.cycle_group(true);
+        assert_eq!(editor.group, ACAPELLA_GROUP);
+        assert_eq!(editor.visible_groups(), 1..11);
+        editor.cycle_group(false);
+        assert_eq!(editor.group, 0);
+        assert_eq!(editor.visible_groups(), 0..10);
+        assert_eq!(editor.draft, original);
+    }
+
+    #[test]
+    fn p09_keys_are_opt_in_scoped_and_respect_existing_conflicts() {
+        let mut bindings = Bindings::default();
+        let mut rows = Vec::new();
+        for (command, key) in [
+            (P09_SETTINGS, CTRL + 0x78),
+            (P09_CALIBRATION, CTRL + 0x79),
+            (P09_PERFORMANCE, CTRL + 0x7a),
+        ] {
+            let row = ACTIONS
+                .iter()
+                .position(|action| action.command == command)
+                .unwrap();
+            rows.push(row);
+            assert!(row >= SAVE_AS_COUNT);
+            assert_eq!(bindings.0[row], 0);
+            assert_eq!(bindings.resolve(GAME, key), None);
+            assert_eq!(bindings.resolve(ACAPELLA, key), None);
+            bindings.set(row, key).unwrap();
+            for scope in [GAME, ACAPELLA] {
+                assert_eq!(bindings.resolve(scope, key), Some(command));
+            }
+            for scope in [
+                STUDIO, HUD, TEXT, NOTES, EDIT, SOUND, MIDI, CAL, LESSON, REVIEW, ARCHIVE,
+            ] {
+                assert_eq!(bindings.resolve(scope, key), None);
+            }
+        }
+        let before = bindings;
+        // Existing GAME Pause/Stop and the other new navigation command
+        // still own their bindings; no automatic reassignment occurs.
+        for key in [0x72, 0x73, CTRL + 0x79] {
+            assert!(bindings.set(rows[0], key).is_err());
+            assert_eq!(bindings, before);
+        }
+        for key in [13, 16, 18, 27, 32, 46, 0x5b, CTRL + 13, 512] {
+            assert!(bindings.set(rows[0], key).is_err());
+            assert_eq!(bindings, before);
+        }
+        for row in rows {
+            bindings.set(row, 0).unwrap();
+        }
+        assert_eq!(bindings, Bindings::default());
+        assert!(bindings.bytes().starts_with(b"PNSHORT1"));
+    }
+
+    #[test]
+    fn p09_append_preserves_exact_v1_v2_v3_v4_bytes_until_explicit_assignment() {
+        // Fixed pre-B35 extended assignments, independent of ACTIONS and
+        // of the new preset. Each earlier version keeps its exact digest.
+        let old_keys: [u16; 66] = [
+            113, 114, 115, 77, 45, 36, 335, 69, 120, 119, 118, 117, 8, 65, 66, 84, 76, 83, 82, 82,
+            83, 73, 85, 90, 89, 82, 71, 81, 86, 76, 68, 79, 88, 70, 116, 68, 80, 82, 83, 72, 87,
+            66, 33, 34, 78, 76, 84, 48, 49, 50, 51, 83, 82, 340, 116, 339, 269, 326, 346, 345, 344,
+            323, 342, 321, 334, 123,
+        ];
+        for (version, count) in [(1, 53), (2, 64), (3, 65), (4, 66)] {
+            let mut previous = format!("PNSHORT{version}").into_bytes();
+            previous.extend(old_keys[..count].iter().flat_map(|key| key.to_le_bytes()));
+            previous.extend_from_slice(&pianino_midi::project_file::sha256(&previous));
+            let mut loaded = Bindings::decode(&previous).unwrap();
+            assert_eq!(&loaded.0[..count], &old_keys[..count]);
+            assert!(loaded.0[count..].iter().all(|&key| key == 0));
+            assert_eq!(loaded.bytes(), previous);
+            for (row, key) in [(66, CTRL + 0x78), (67, CTRL + 0x79), (68, CTRL + 0x7a)] {
+                loaded.set(row, key).unwrap();
+            }
+            let upgraded = loaded.bytes();
+            assert!(upgraded.starts_with(b"PNSHORT5"));
+            assert_eq!(upgraded.len(), 8 + 2 * 69 + 32);
+            assert_eq!(Bindings::decode(&upgraded), Some(loaded));
+            for row in 66..69 {
+                loaded.set(row, 0).unwrap();
+            }
+            assert_eq!(loaded.bytes(), previous);
+            // A valid checksum cannot disguise a new-width body as v4.
+            let mut mislabeled = upgraded[..upgraded.len() - 32].to_vec();
+            mislabeled[7] = b'4';
+            mislabeled.extend_from_slice(&pianino_midi::project_file::sha256(&mislabeled));
+            assert!(Bindings::decode(&mislabeled).is_none());
+        }
+    }
+
     #[test]
     fn extended_text_commands_are_scoped_and_opt_in() {
         let defaults = Bindings::default();
         let mut expanded = Bindings::extended();
-        assert_eq!(&GROUPS[8..], &["Текст нот", "Правка текста"]);
-        assert_eq!(expanded.count(), 66);
+        assert_eq!(&GROUPS[8..10], &["Текст нот", "Правка текста"]);
+        assert_eq!(expanded.count(), COUNT);
         assert_eq!(expanded.resolve(STUDIO, CTRL + 0x4e), Some(NEW));
         assert_eq!(expanded.resolve(TEXT, CTRL + 0x4e), None);
         assert_eq!(defaults.resolve(STUDIO, CTRL + 0x4e), None);
@@ -440,8 +581,10 @@ mod tests {
                 (b"PNSHORT2", TEXT_COUNT)
             } else if i < COMPOSITION_COUNT {
                 (b"PNSHORT3", COMPOSITION_COUNT)
+            } else if i < SAVE_AS_COUNT {
+                (b"PNSHORT4", SAVE_AS_COUNT)
             } else {
-                (b"PNSHORT4", COUNT)
+                (b"PNSHORT5", COUNT)
             };
             assert!(upgraded.starts_with(magic));
             assert_eq!(upgraded.len(), 8 + count * 2 + 32);
@@ -450,6 +593,7 @@ mod tests {
             assert_eq!(changed.bytes(), old);
         }
         let mut version_two = Bindings::extended();
+        version_two.0[SAVE_AS_COUNT..].fill(0);
         version_two.set(COMPOSITION_COUNT, 0).unwrap();
         version_two.set(TEXT_COUNT, 0).unwrap();
         let prior = version_two.bytes();
@@ -463,7 +607,7 @@ mod tests {
         assert_eq!(loaded.bytes(), prior);
         for mut data in [old, prior, version_three, Bindings::extended().bytes()] {
             // Valid checksum paired with the wrong version's length.
-            data[7] = if data[7] == b'4' { b'3' } else { data[7] + 1 };
+            data[7] = if data[7] == b'5' { b'4' } else { data[7] + 1 };
             data.truncate(data.len() - 32);
             data.extend_from_slice(&pianino_midi::project_file::sha256(&data));
             assert!(Bindings::decode(&data).is_none());
@@ -480,6 +624,7 @@ mod tests {
         // Fixed M1.31 extended profile. A new action must not change any
         // existing assignment or start listening merely because it exists.
         let mut v3 = Bindings::extended();
+        v3.0[SAVE_AS_COUNT..].fill(0);
         v3.set(COMPOSITION_COUNT, 0).unwrap();
         let previous = v3.bytes();
         assert_eq!(&previous[..8], b"PNSHORT3");
@@ -548,6 +693,7 @@ mod tests {
         for (i, a) in ACTIONS.iter().enumerate() {
             for scope in [
                 STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE, TEXT,
+                ACAPELLA,
             ] {
                 if a.scope & scope != 0 {
                     assert_eq!(b.resolve(scope, b.0[i]), Some(a.command));

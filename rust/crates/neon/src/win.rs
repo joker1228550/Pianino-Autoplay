@@ -1041,8 +1041,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     if app.game.acapella.is_some() && matches!(msg, 0x100 | 0x104) {
-        if msg == 0x100 && lp & (1 << 30) == 0 && matches!(wp, 9 | 13 | 27) {
-            game::command(hwnd, app, wp);
+        // P09 shares the focused-window shortcut dispatcher, with its own
+        // scope. Alt/system keys remain consumed by the modal panel; no
+        // client binding becomes a foreground-game transport command.
+        if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) {
+            shortcuts::key(hwnd, app, wp, lp);
         }
         return Some(0);
     }

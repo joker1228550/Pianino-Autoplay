@@ -458,23 +458,27 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     }
     if p.confirm == 0
         && p.draft.is_some()
-        && (k == acapella::ENTRY || (k == 13 && p.acapella_focus))
+        && (acapella::Page::from_command(k).is_some() || (k == 13 && p.acapella_focus))
     {
-        p.stop();
-        p.acapella_focus = false;
-        p.steps_focus = false;
-        p.inspect_focus = false;
-        p.tail_focus = false;
         if app.book.dirty() {
             return Err("Сохраните текущую редакцию композиции перед настройкой акапеллы.");
         }
-        p.acapella = Some(acapella::Panel::open(
+        let mut panel = acapella::Panel::open(
             app.music_link,
             app.title.clone(),
             app.ci,
             p.draft.as_ref().expect("checked review").clone(),
             app.keyboard,
-        )?);
+        )?;
+        if acapella::Page::from_command(k).is_some() {
+            panel.command(hwnd, app.ci, k);
+        }
+        p.stop();
+        p.acapella_focus = false;
+        p.steps_focus = false;
+        p.inspect_focus = false;
+        p.tail_focus = false;
+        p.acapella = Some(panel);
         return Ok(());
     }
     p.acapella_focus = false;
@@ -584,6 +588,13 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
 pub(super) fn seek_vocal(hwnd: Handle, app: &mut App, frame: u64) {
     if let Some(panel) = &mut app.game.acapella {
         panel.seek_vocal(frame);
+        invalidate(hwnd);
+    }
+}
+
+pub(super) fn acapella_tab(hwnd: Handle, app: &mut App, reverse: bool) {
+    if let Some(panel) = &mut app.game.acapella {
+        panel.tab(reverse);
         invalidate(hwnd);
     }
 }

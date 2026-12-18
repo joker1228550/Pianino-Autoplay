@@ -76,6 +76,15 @@ impl Guide {
     pub fn restart(&mut self) {
         self.play = Attempt::default();
     }
+    /// A paused transport seeks to the first onset at or after this
+    /// frame. Old chord credit and physical holds belong to the previous
+    /// position; the input owner must seed a fresh observed baseline.
+    pub(crate) fn seek_frame(&mut self, frame: u64) {
+        self.play = Attempt {
+            at: self.steps.partition_point(|step| step.frame < frame),
+            ..Attempt::default()
+        };
+    }
     pub fn done(&self) -> bool {
         self.play.at == self.steps.len()
     }
@@ -241,5 +250,29 @@ mod tests {
         assert_eq!(g.counts(), (61, 61, 0));
         song.notes.clear();
         assert!(Guide::new(&song, Mapping::Virtual).is_err());
+    }
+
+    #[test]
+    fn seek_selects_first_onset_at_or_after_frame_and_resets_chord_credit() {
+        let mut guide = Guide::new(&plan(), Mapping::Virtual).unwrap();
+        guide.down(60, false);
+        assert_eq!(guide.chord_bits().1.count_ones(), 1);
+        guide.seek_frame(0);
+        assert_eq!(guide.progress(), (0, 3));
+        assert_eq!(guide.chord_bits().1, 0);
+        assert!(!guide.held().contains(60));
+        assert!(!guide.down(60, true));
+        assert!(guide.down(60, false));
+        guide.seek_frame(1);
+        assert_eq!(guide.progress(), (1, 3));
+        assert_eq!(guide.frame(u64::MAX), 22_050);
+        guide.seek_frame(22_050);
+        assert_eq!(guide.progress(), (1, 3));
+        guide.seek_frame(u64::MAX);
+        assert!(guide.done());
+        assert_eq!(guide.chord_bits(), (0, 0));
+        guide.seek_frame(0);
+        assert_eq!(guide.progress(), (0, 3));
+        assert_eq!(guide.counts(), (0, 6, 0));
     }
 }

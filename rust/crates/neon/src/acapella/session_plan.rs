@@ -3,7 +3,11 @@
 //! Preparing/arming opens no game input and submits no PCM.
 
 use super::{
-    audio::{MAX_PERFORMANCE_FRAMES, Route, Timeline, VocalRead, output::VocalOutput},
+    audio::{
+        MAX_PERFORMANCE_FRAMES, Route, Timeline, VocalRead,
+        fault::{Fault, FaultLog, Faults},
+        output::VocalOutput,
+    },
     binding::{Binding, SongIdentity},
     input::{InputBackend, Ledger},
     launch::{Config, TransportKeys},
@@ -130,19 +134,48 @@ impl Plan {
         gate: Arc<StartGate>,
         session: u64,
         cancel: Arc<AtomicBool>,
+        open: impl FnMut(&str) -> Result<S, String>,
+    ) -> Result<Armed<R, S>, String> {
+        self.arm_with_faults(reader, gate, session, cancel, open, FaultLog::default())
+    }
+
+    pub fn arm_with_faults<R: VocalRead, S: Sink>(
+        self,
+        reader: R,
+        gate: Arc<StartGate>,
+        session: u64,
+        cancel: Arc<AtomicBool>,
         mut open: impl FnMut(&str) -> Result<S, String>,
+        faults: FaultLog,
     ) -> Result<Armed<R, S>, String> {
         let live = || gate.is_current(session) && !cancel.load(Ordering::Acquire);
-        if !live() || reader.frames() != self.timeline.vocal_frames() {
+        if !live() {
             return Err("Подготовка отменена или длительность дорожки изменилась.".into());
         }
-        let cable = open(self.route.vocal())?;
+        if reader.frames() != self.timeline.vocal_frames() {
+            faults.record(Fault::SourceInvariant);
+            return Err("Подготовка отменена или длительность дорожки изменилась.".into());
+        }
+        let cable = open(self.route.vocal()).inspect_err(|_| faults.record(Fault::CableOpen))?;
         if !live() {
             return Err("Подготовка отменена.".into());
         }
-        let monitor = self.route.monitor().map(&mut open).transpose()?;
-        let mut output =
-            VocalOutput::prepare(reader, self.timeline, cable, monitor, gate, session, cancel)?;
+        let monitor = self
+            .route
+            .monitor()
+            .map(&mut open)
+            .transpose()
+            .inspect_err(|_| faults.record(Fault::MonitorOpen))?;
+        let mut output = VocalOutput::prepare_with_faults(
+            reader,
+            self.timeline,
+            cable,
+            monitor,
+            gate,
+            session,
+            cancel,
+            faults,
+        )?;
         output.set_volume(self.volume)?;
         Ok(Armed { plan: self, output })
     }
@@ -175,6 +208,10 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
 
     pub fn check_health(&mut self) -> Result<(), String> {
         self.output.check_quiet_health()
+    }
+
+    pub fn audio_faults(&self) -> Faults {
+        self.output.faults()
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
@@ -249,6 +286,7 @@ pub fn arm_windows(
     session: u64,
     cancel: Arc<AtomicBool>,
     scan: Arc<super::audio::analysis::ScanProgress>,
+    faults: FaultLog,
 ) -> Result<WindowsArmed, String> {
     // Verify cheap metadata before decoding a potentially large file.
     if binding.song() != expected || !binding.settings.enabled {
@@ -262,16 +300,27 @@ pub fn arm_windows(
     // Refuse missing saved endpoints before hashing/decoding a long track.
     // Plan::arm still opens the exact IDs after preparation; enumeration
     // does not replace the final device health checks.
-    let active = pianino_output::wasapi::Wasapi::active_endpoint_ids()?;
+    let active = pianino_output::wasapi::Wasapi::active_endpoint_ids()
+        .inspect_err(|_| faults.record(Fault::EndpointEnumeration))?;
+    if !active.iter().any(|id| id == route.vocal()) {
+        faults.record(Fault::CableUnavailable);
+    }
+    if route
+        .monitor()
+        .is_some_and(|monitor| !active.iter().any(|id| id == monitor))
+    {
+        faults.record(Fault::MonitorUnavailable);
+    }
     route.check_active(&active)?;
     if cancel.load(Ordering::Acquire) || !gate.is_current(session) {
         return Err("Подготовка отменена.".into());
     }
     let captured = binding.clone();
     let observed = Arc::clone(&scan);
-    let reader = super::audio::prefetch::PrefetchedVocal::prepare(
+    let reader = super::audio::prefetch::PrefetchedVocal::prepare_with_faults(
         move |stop| super::audio::analysis::Preparation::tracked(stop, &observed).open(captured),
         &cancel,
+        faults.clone(),
     )?;
     // The full PCM scan and initial read-ahead have succeeded. Do not
     // keep showing a stale scan while planning MIDI or opening devices.
@@ -285,12 +334,13 @@ pub fn arm_windows(
         reader.frames(),
         &[],
     )?;
-    plan.arm(
+    plan.arm_with_faults(
         reader,
         gate,
         session,
         cancel,
         pianino_output::wasapi::Wasapi::open_endpoint,
+        faults,
     )
 }
 
@@ -914,13 +964,49 @@ mod tests {
         let gate = Arc::new(StartGate::new());
         let session = gate.request();
         gate.cancel();
-        let result = plan.arm::<Reader, Device>(
+        let faults = FaultLog::default();
+        let result = plan.arm_with_faults::<Reader, Device>(
             Reader,
             gate,
             session,
             Arc::new(AtomicBool::new(false)),
             |_| panic!("cancelled device open"),
+            faults.clone(),
         );
         assert!(result.is_err());
+        assert!(faults.snapshot().is_empty());
+    }
+
+    #[test]
+    fn failed_explicit_endpoint_open_keeps_typed_observation_without_an_armed_output() {
+        let fixture = Fixture::new();
+        for fail_monitor in [false, true] {
+            let gate = Arc::new(StartGate::new());
+            let session = gate.request();
+            let faults = FaultLog::default();
+            let result = fixture.plan().unwrap().arm_with_faults(
+                Reader,
+                gate,
+                session,
+                Arc::new(AtomicBool::new(false)),
+                |id| {
+                    if (id == "monitor") == fail_monitor {
+                        Err("fixture private endpoint identifier".into())
+                    } else {
+                        Ok(Device::default())
+                    }
+                },
+                faults.clone(),
+            );
+            assert!(result.is_err());
+            assert_eq!(
+                faults.snapshot().iter().collect::<Vec<_>>(),
+                [if fail_monitor {
+                    Fault::MonitorOpen
+                } else {
+                    Fault::CableOpen
+                }]
+            );
+        }
     }
 }

@@ -4,7 +4,11 @@
 //! and desktop UI integration remain open.
 
 use super::{
-    audio::{Timeline, VocalRead, output::VocalOutput},
+    audio::{
+        Timeline, VocalRead,
+        fault::{Fault, Faults},
+        output::VocalOutput,
+    },
     input::{InputBackend, Ledger, Phase},
     launch::{Config, Effect, Event, Launch, Stage},
     manual_sync::{ChordKeys, ManualPlan},
@@ -20,6 +24,9 @@ use std::{
 /// Provisional interaction hold on the worker's monotonic clock. The
 /// mandatory 1000 ms PRECEDES this Down, never includes the hold itself.
 pub const INTERACTION_HOLD_MS: u64 = 30;
+/// Decoder work stays off the live owner. A stuck seek cannot keep voice
+/// ownership indefinitely even when the owner itself remains responsive.
+pub const SEEK_TIMEOUT_MS: u64 = 120_000;
 
 pub trait Clock {
     fn now_ms(&self) -> u64;
@@ -46,6 +53,9 @@ pub trait VocalPort {
     fn signal_peak(&self) -> u16 {
         0
     }
+    fn faults(&self) -> Faults {
+        Faults::default()
+    }
     fn timeline(&self) -> Timeline;
     fn clock_frame(&self) -> Result<u64, String>;
     fn set_fence(&mut self, frame: u64) -> Result<(), String>;
@@ -54,6 +64,8 @@ pub trait VocalPort {
     fn start(&mut self) -> Result<bool, String>;
     fn pause(&mut self) -> Result<(), String>;
     fn resume(&mut self) -> Result<bool, String>;
+    fn begin_seek(&mut self, frame: u64, fence: u64) -> Result<(), String>;
+    fn poll_seek(&mut self) -> Result<bool, String>;
     fn pump(&mut self) -> Result<bool, String>;
     fn stop(&mut self) -> Result<(), String>;
 }
@@ -73,6 +85,10 @@ impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
 
     fn signal_peak(&self) -> u16 {
         VocalOutput::signal_peak(self)
+    }
+
+    fn faults(&self) -> Faults {
+        VocalOutput::faults(self)
     }
 
     fn timeline(&self) -> Timeline {
@@ -105,6 +121,14 @@ impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
 
     fn resume(&mut self) -> Result<bool, String> {
         VocalOutput::resume(self)
+    }
+
+    fn begin_seek(&mut self, frame: u64, fence: u64) -> Result<(), String> {
+        VocalOutput::begin_seek(self, frame, fence)
+    }
+
+    fn poll_seek(&mut self) -> Result<bool, String> {
+        VocalOutput::poll_seek(self)
     }
 
     fn pump(&mut self) -> Result<bool, String> {
@@ -161,8 +185,16 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     audio_cleaned: bool,
     cleanup_ok: bool,
     last_frame: u64,
+    seek: Option<PendingSeek>,
     start_timing: StartTiming,
     error: Option<String>,
+    faults: Faults,
+}
+
+#[derive(Clone, Copy)]
+struct PendingSeek {
+    frame: u64,
+    started_ms: u64,
 }
 
 impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
@@ -213,8 +245,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             audio_cleaned: false,
             cleanup_ok: false,
             last_frame: 0,
+            seek: None,
             start_timing: StartTiming::default(),
             error: None,
+            faults: Faults::default(),
         }
     }
 
@@ -317,12 +351,22 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         self.audio.status()
     }
 
+    /// Sticky audio observations survive successful Stop/Reset and are
+    /// separate from the final transport state or the human error text.
+    pub fn audio_faults(&self) -> Faults {
+        self.faults.union(self.audio.faults())
+    }
+
     pub fn signal_peak(&self) -> u16 {
         self.audio.signal_peak()
     }
 
     pub fn frame(&self) -> u64 {
         self.last_frame
+    }
+
+    pub fn seeking(&self) -> bool {
+        self.seek.is_some()
     }
 
     pub fn last_error(&self) -> Option<&str> {
@@ -355,6 +399,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         let frame = self.audio.clock_frame()?;
         let timeline = self.audio.timeline();
         if frame < self.last_frame || frame > timeline.duration() {
+            self.faults.insert(Fault::ClockDiscontinuity);
             return Err("Некорректная позиция звуковой шкалы.".into());
         }
         self.last_frame = frame;
@@ -383,7 +428,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     fn cleanup(&mut self) -> Result<(), String> {
         self.closed = true;
         self.e_up_at = None;
-        self.last_frame = self.last_frame.max(self.audio.status().position);
+        if self.seek.is_none() {
+            self.last_frame = self.last_frame.max(self.audio.status().position);
+        }
+        self.seek = None;
         // Stop the audio first, but never skip owned key release if the
         // endpoint fails. Retain both reasons when cleanup is incomplete.
         let audio = if self.audio_cleaned {
@@ -391,6 +439,9 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         } else {
             let result = catch_unwind(AssertUnwindSafe(|| self.audio.stop()))
                 .unwrap_or_else(|_| Err("Авария при очистке аудио.".into()));
+            if result.is_err() && self.audio_faults().is_empty() {
+                self.faults.insert(Fault::TransportInvariant);
+            }
             self.audio_cleaned = result.is_ok();
             result
         };
@@ -527,6 +578,53 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         if !self.safe() || self.launch.stage() != Stage::VoicePending && !self.keys.voice_held() {
             return self.fail(UNSAFE.into());
         }
+        if let Some(seek) = self.seek {
+            if self.launch.stage() != Stage::Paused {
+                self.faults.insert(Fault::TransportInvariant);
+                return self.fail("Нарушено состояние паузы во время перемотки.".into());
+            }
+            let Some(elapsed) = self.clock.now_ms().checked_sub(seek.started_ms) else {
+                self.faults.insert(Fault::ClockDiscontinuity);
+                return self.fail("Обратное движение часов во время перемотки.".into());
+            };
+            if elapsed >= SEEK_TIMEOUT_MS {
+                self.faults.insert(Fault::SeekTimeout);
+                return self.fail("Не удалось подготовить перемотку за 120 секунд.".into());
+            }
+            match self.audio.poll_seek() {
+                Ok(false) => return Ok(()),
+                Err(error) => return self.fail(error),
+                Ok(true) => {}
+            }
+            if !self.safe()
+                || !self.keys.voice_held()
+                || self.keys.phase() != Phase::Paused
+                || self.keys.held_count() != 1
+                || self.audio.status().state != State::Paused
+                || self.audio.status().queued != 0
+            {
+                return self.fail("Не подтверждена безопасная пауза после перемотки.".into());
+            }
+            match self.audio.clock_frame() {
+                Ok(frame) if frame == seek.frame => {}
+                Ok(_) => {
+                    self.faults.insert(Fault::SeekPosition);
+                    return self.fail("Не подтверждена новая позиция звуковой шкалы.".into());
+                }
+                Err(error) => return self.fail(error),
+            }
+            // Only this acknowledged operation permits a backward clock
+            // move. All ordinary pause/play observations remain monotonic.
+            self.last_frame = seek.frame;
+            self.seek = None;
+            self.midi_done = self.driver.as_ref().is_some_and(Driver::finished)
+                || self.manual_end.is_some_and(|end| seek.frame >= end)
+                || self
+                    .manual_step
+                    .as_ref()
+                    .is_some_and(|plan| plan.midi_done(seek.frame));
+            return Ok(());
+        }
         if self.launch.stage() == Stage::Playing {
             if let Err(error) = self.audio.pump() {
                 return self.fail(error);
@@ -634,6 +732,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         if !self.safe() || !self.keys.voice_held() {
             return self.fail(UNSAFE.into());
         }
+        if self.seeking() {
+            // The owner discards and reseeds its observed physical notes
+            // after acknowledgement. Pending seek edges earn no credit.
+            return Ok(());
+        }
         let waiting = self.waiting_for_chord();
         let plan = self.manual_step.as_mut().expect("checked manual mode");
         let previous = plan.fence();
@@ -658,11 +761,62 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn toggle_pause(&mut self, session: u64) -> Result<(), String> {
         self.check_session(session)?;
+        if self.seeking() {
+            return Err("Дождитесь завершения перемотки или нажмите Стоп.".into());
+        }
         if !matches!(self.launch.stage(), Stage::Playing | Stage::Paused) {
             return Err("Пауза недоступна в этой фазе.".into());
         }
         let effect = self.acknowledge(Event::TogglePause);
         self.dispatch(effect)
+    }
+
+    /// Request one shared MIDI/vocal position from an ordinary pause.
+    /// Musical holds have already been released, voice remains owned,
+    /// and no interaction or playback is restarted. The owner keeps
+    /// polling health/Stop while the existing decoder prepares the range.
+    pub fn seek(&mut self, session: u64, frame: u64) -> Result<(), String> {
+        self.check_session(session)?;
+        if self.closed || self.launch.stage() != Stage::Paused || self.seeking() {
+            return Err("Перемотка доступна только после завершённой паузы.".into());
+        }
+        if frame > self.audio.timeline().duration()
+            || self.driver.is_none() && self.manual_end.is_none() && self.manual_step.is_none()
+        {
+            return Err("Нет подготовленной позиции MIDI и вокала для перемотки.".into());
+        }
+        if !self.safe()
+            || !self.keys.voice_held()
+            || self.keys.phase() != Phase::Paused
+            || self.keys.held_count() != 1
+        {
+            return self.fail(UNSAFE.into());
+        }
+        if let Err(error) = self.audio.quiet_health() {
+            return self.fail(error);
+        }
+        if let Some(driver) = &mut self.driver
+            && let Err(error) = driver.seek(frame)
+        {
+            return self.fail(error.into());
+        }
+        if let Some(plan) = &mut self.manual_step
+            && let Err(error) = plan.seek(frame)
+        {
+            return self.fail(error.into());
+        }
+        let fence = self
+            .manual_step
+            .as_ref()
+            .map_or(self.audio.timeline().duration(), ManualPlan::fence);
+        self.seek = Some(PendingSeek {
+            frame,
+            started_ms: self.clock.now_ms(),
+        });
+        if let Err(error) = self.audio.begin_seek(frame, fence) {
+            return self.fail(error);
+        }
+        Ok(())
     }
 
     fn check_session(&self, session: u64) -> Result<(), String> {
@@ -795,6 +949,8 @@ mod tests {
         panic_audio_stop: Rc<Cell<bool>>,
         fail_voice_up: Rc<Cell<bool>>,
         fail_health: Rc<Cell<bool>>,
+        seek_blocked: Rc<Cell<bool>>,
+        fail_seek: Rc<Cell<bool>>,
     }
 
     impl Fixture {
@@ -913,6 +1069,24 @@ mod tests {
             self.fixture.push("audio:resume");
             self.state = State::Playing;
             Ok(true)
+        }
+
+        fn begin_seek(&mut self, frame: u64, fence: u64) -> Result<(), String> {
+            self.fixture.push("audio:seek");
+            if self.fixture.fail_seek.get() {
+                return Err("fixture seek reset failed".into());
+            }
+            assert_eq!(self.state, State::Paused);
+            assert!(frame <= fence && fence <= self.timeline.duration());
+            self.frame = frame;
+            self.fence = fence;
+            self.fixture.requested_frame.set(frame);
+            Ok(())
+        }
+
+        fn poll_seek(&mut self) -> Result<bool, String> {
+            self.quiet_health()?;
+            Ok(!self.fixture.seek_blocked.get())
         }
 
         fn pump(&mut self) -> Result<bool, String> {
@@ -1426,5 +1600,223 @@ mod tests {
         assert_eq!(p.frame(), 100);
         assert!(p.cleanup_confirmed());
         assert_eq!(f.events.borrow().last().unwrap(), "42:Up");
+    }
+
+    #[test]
+    fn seek_waits_on_pause_preserves_voice_and_requires_explicit_resume() {
+        let f = Fixture::new();
+        let timeline = Timeline::new(100, 200, 0).unwrap();
+        let mut p = make_with_timeline(&f, true, timeline);
+        p.install_manual_continuous().unwrap();
+        assert!(p.seek(1, 0).is_err());
+        p.start(true).unwrap();
+        assert!(p.seek(1, 0).is_err());
+        f.clock.set(1007);
+        p.poll().unwrap();
+        f.clock.set(1044);
+        p.poll().unwrap();
+        f.clock.set(1301);
+        p.poll().unwrap();
+        f.requested_frame.set(150);
+        p.poll().unwrap();
+        assert!(p.midi_done());
+        assert!(p.seek(1, 20).is_err());
+        p.toggle_pause(1).unwrap();
+        assert!(p.seek(2, 20).is_err());
+        assert!(p.seek(1, 201).is_err());
+        f.seek_blocked.set(true);
+        p.seek(1, 20).unwrap();
+        assert!(p.seeking());
+        assert_eq!(p.frame(), 150);
+        assert!(p.toggle_pause(1).is_err());
+        assert!(p.seek(1, 30).is_err());
+        p.poll().unwrap();
+        assert!(p.voice_held());
+        assert_eq!(p.stage(), Stage::Paused);
+        assert_eq!(p.frame(), 150);
+        f.seek_blocked.set(false);
+        p.poll().unwrap();
+        assert!(!p.seeking());
+        assert_eq!(p.frame(), 20);
+        assert!(!p.midi_done());
+        assert_eq!(p.stage(), Stage::Paused);
+        assert!(p.voice_held());
+        assert_eq!(&f.events.borrow()[4..], ["audio:pause", "audio:seek"]);
+        p.toggle_pause(1).unwrap();
+        assert_eq!(f.events.borrow().last().unwrap(), "audio:resume");
+        assert_eq!(
+            f.events
+                .borrow()
+                .iter()
+                .filter(|event| *event == "42:Down")
+                .count(),
+            1
+        );
+        assert_eq!(
+            f.events
+                .borrow()
+                .iter()
+                .filter(|event| *event == "12:Down")
+                .count(),
+            1
+        );
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
+        assert!(p.seek(1, 0).is_err());
+    }
+
+    #[test]
+    fn seek_stop_timeout_failure_and_stale_cursor_release_voice_without_resume() {
+        for failure in 0..5 {
+            let f = Fixture::new();
+            let mut p = make(&f, true);
+            p.install_manual_continuous().unwrap();
+            start_planned(&mut p, &f);
+            p.toggle_pause(1).unwrap();
+            f.seek_blocked.set(true);
+            if failure == 0 {
+                f.fail_seek.set(true);
+                assert!(p.seek(1, 50).is_err());
+            } else {
+                p.seek(1, 50).unwrap();
+                match failure {
+                    1 => p.stop(1).unwrap(),
+                    2 => {
+                        f.clock.set(f.clock.now_ms() + SEEK_TIMEOUT_MS);
+                        assert!(p.poll().unwrap_err().contains("120 секунд"));
+                        assert!(p.audio_faults().contains(Fault::SeekTimeout));
+                    }
+                    3 => {
+                        f.focus.set(false);
+                        assert!(p.poll().is_err());
+                    }
+                    _ => {
+                        f.seek_blocked.set(false);
+                        p.audio.frame = 49;
+                        assert!(p.poll().is_err());
+                        assert!(p.audio_faults().contains(Fault::SeekPosition));
+                    }
+                }
+            }
+            assert!(!p.seeking());
+            assert!(p.cleanup_confirmed());
+            assert!(!p.voice_held());
+            assert!(
+                !f.events
+                    .borrow()
+                    .iter()
+                    .any(|event| event == "audio:resume")
+            );
+            let events = f.events.borrow();
+            assert_eq!(&events[events.len() - 2..], ["audio:stop", "42:Up"]);
+        }
+    }
+
+    #[test]
+    fn seek_exact_end_stays_paused_and_backward_seek_reopens_both_tails() {
+        for offset in [-100, 100] {
+            let f = Fixture::new();
+            let timeline = Timeline::new(100, 200, offset).unwrap();
+            let mut p = make_with_timeline(&f, true, timeline);
+            p.install_manual_continuous().unwrap();
+            start_planned(&mut p, &f);
+            p.toggle_pause(1).unwrap();
+            p.seek(1, timeline.duration()).unwrap();
+            p.poll().unwrap();
+            assert!(p.midi_done());
+            assert_eq!(p.stage(), Stage::Paused);
+            assert!(p.voice_held());
+            p.seek(1, 0).unwrap();
+            p.poll().unwrap();
+            assert!(!p.midi_done());
+            assert_eq!(p.frame(), 0);
+            p.seek(1, timeline.duration()).unwrap();
+            p.poll().unwrap();
+            p.toggle_pause(1).unwrap();
+            p.poll().unwrap();
+            assert_eq!(p.stage(), Stage::Completed);
+            assert_eq!(p.frame(), timeline.duration());
+            assert!(p.cleanup_confirmed());
+        }
+    }
+
+    #[test]
+    fn seek_chords_clears_credit_and_discards_pending_edges() {
+        use crate::keys::Mapping;
+        let project =
+            pianino_midi::Project::open(include_bytes!("../../../../fixtures/t10-chords.mid"))
+                .unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 44_100, 0).unwrap();
+        let f = Fixture::new();
+        let mut p = make_with_timeline(&f, true, timeline);
+        p.install_manual_synchronized(
+            ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap(),
+        )
+        .unwrap();
+        start_planned(&mut p, &f);
+        p.manual_note(1, 60, true, false).unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 2);
+        p.toggle_pause(1).unwrap();
+        p.seek(1, 0).unwrap();
+        p.manual_note(1, 60, true, false).unwrap();
+        p.manual_note(1, 61, true, false).unwrap();
+        p.poll().unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 3);
+        assert!(!p.waiting_for_chord());
+        p.toggle_pause(1).unwrap();
+        assert!(p.waiting_for_chord());
+        p.manual_note(1, 60, true, true).unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 3);
+        p.manual_note(1, 60, true, false).unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 2);
+        p.toggle_pause(1).unwrap();
+        p.seek(1, 1).unwrap();
+        p.poll().unwrap();
+        assert_eq!(p.manual_progress(), Some((1, 3)));
+        assert_eq!(p.audio.fence, 22_050);
+        assert!(
+            f.events
+                .borrow()
+                .iter()
+                .all(|event| !event.starts_with("1e:"))
+        );
+    }
+
+    #[test]
+    fn seek_automatic_keeps_music_up_until_explicit_resume_then_restores_sustain() {
+        let f = Fixture::new();
+        let plan = planned();
+        let mut p = make_with_timeline(&f, true, plan.timeline());
+        p.install_driver(plan.driver(20).unwrap()).unwrap();
+        start_planned(&mut p, &f);
+        p.poll().unwrap();
+        f.requested_frame.set(441);
+        f.clock.set(1320);
+        p.poll().unwrap();
+        p.toggle_pause(1).unwrap();
+        let before = f.events.borrow().len();
+        assert_eq!(f.events.borrow().last().unwrap(), "1e:Up");
+        p.seek(1, 441).unwrap();
+        p.poll().unwrap();
+        assert_eq!(&f.events.borrow()[before..], ["audio:seek"]);
+        assert!(p.voice_held());
+        assert!(!p.midi_done());
+        f.clock.set(1400);
+        p.toggle_pause(1).unwrap();
+        p.poll().unwrap();
+        assert_eq!(
+            &f.events.borrow()[before..],
+            ["audio:seek", "audio:resume", "1e:Down"]
+        );
+        f.requested_frame.set(882);
+        f.clock.set(1450);
+        p.poll().unwrap();
+        assert_eq!(f.events.borrow().last().unwrap(), "1e:Up");
+        assert!(p.midi_done());
+        assert!(p.voice_held());
+        assert_eq!(p.timing_stats().unwrap().restored, 1);
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
     }
 }

@@ -2,7 +2,9 @@ use super::*;
 use crate::shortcuts::{self as sc, ACTIONS, Control as C, Editor};
 
 pub(super) fn scope(app: &App) -> sc::Scope {
-    if app.game.open {
+    if app.game.acapella.is_some() {
+        sc::ACAPELLA
+    } else if app.game.open {
         sc::GAME
     } else if app.sound.open {
         sc::SOUND
@@ -191,11 +193,7 @@ fn panel_key(
         return;
     }
     if ctrl {
-        match wp {
-            0x4b => p.find(),
-            0x5a => p.undo(),
-            _ => {}
-        }
+        p.control_key(wp);
         return;
     }
     match wp {
@@ -207,9 +205,7 @@ fn panel_key(
                 p.find();
             }
         }
-        0x25 | 0x27 => p.select(
-            (p.group + if wp == 0x25 { sc::GROUPS.len() - 1 } else { 1 }) % sc::GROUPS.len(),
-        ),
+        0x25 | 0x27 => p.cycle_group(wp == 0x25),
         0x26 | 0x28 => {
             let rows: Vec<_> = p.rows().collect();
             let i = match p.focus {
@@ -299,6 +295,17 @@ pub(super) fn panel(
             } else if p.hover != hit {
                 p.hover = hit;
                 invalidate(hwnd)
+            }
+        }
+        0x20a => {
+            let delta = (wp >> 16) as i16;
+            if delta != 0 && p.listening.is_none() && p.swap.is_none() {
+                if p.focus == C::Find {
+                    p.cycle(delta > 0);
+                } else {
+                    p.cycle_group(delta > 0);
+                }
+                invalidate(hwnd);
             }
         }
         _ => return false,
@@ -412,7 +419,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             9 if shift && view == sc::NOTES => crate::notes::selection::FOCUS,
             32 if view == sc::NOTES && (app.book.selecting() || app.book.rack.is_some()) => wp,
             9 | 13 | 27 | 0x25..=0x28 => wp,
-            32 if matches!(view, sc::CAL | sc::LESSON | sc::STUDIO) => wp,
+            32 if matches!(view, sc::CAL | sc::LESSON | sc::STUDIO | sc::ACAPELLA) => wp,
             0x21..=0x24
                 if matches!(
                     view,
@@ -425,6 +432,14 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             _ => return Some(0),
         }
     };
+    if view == sc::ACAPELLA {
+        if command == 9 && shift {
+            game::acapella_tab(hwnd, app, true);
+        } else {
+            game::command(hwnd, app, if command == 32 { 13 } else { command });
+        }
+        return Some(0);
+    }
     if app.manual.is_some() {
         manual::key(hwnd, app, command, shift);
         return Some(0);

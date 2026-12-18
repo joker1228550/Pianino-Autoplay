@@ -29,6 +29,7 @@ pub struct KeyPlan {
     timeline: Timeline,
     timing: Timing,
     events: Vec<TimedEdge>,
+    held_after: Vec<u64>,
 }
 
 impl KeyPlan {
@@ -74,7 +75,12 @@ impl KeyPlan {
         events
             .try_reserve_exact(deadlines.len())
             .map_err(|_| INVALID)?;
+        let mut held_after = Vec::new();
+        held_after
+            .try_reserve_exact(deadlines.len())
+            .map_err(|_| INVALID)?;
         let mut held = [false; 128];
+        let mut held_mask = 0u64;
         let mut last_us = 0;
         for edge in deadlines {
             if edge.at_us < last_us
@@ -93,12 +99,18 @@ impl KeyPlan {
                 return Err(INVALID);
             }
             held[edge.code as usize] = edge.down;
+            if edge.down {
+                held_mask |= 1u64 << edge.code;
+            } else {
+                held_mask &= !(1u64 << edge.code);
+            }
             last_us = edge.at_us;
             events.push(TimedEdge {
                 frame: frames_ceil(edge.at_us)?,
                 code: edge.code,
                 down: edge.down,
             });
+            held_after.push(held_mask);
         }
         if held.iter().any(|&v| v) {
             return Err(INVALID);
@@ -123,6 +135,7 @@ impl KeyPlan {
             timeline,
             timing,
             events,
+            held_after,
         })
     }
 
@@ -147,6 +160,8 @@ impl KeyPlan {
             down_at: [None; 128],
             up_at: [None; 128],
             logical_shift: false,
+            restore_notes: 0,
+            restore_frame: 0,
             shift_at: None,
             last_attack: None,
             paused: false,
@@ -182,6 +197,8 @@ pub struct Driver {
     down_at: [Option<u64>; 128],
     up_at: [Option<u64>; 128],
     logical_shift: bool,
+    restore_notes: u64,
+    restore_frame: u64,
     shift_at: Option<u64>,
     last_attack: Option<(u64, u64)>,
     paused: bool,
@@ -219,7 +236,10 @@ impl Driver {
     }
 
     pub fn finished(&self) -> bool {
-        !self.failed && self.next == self.plan.events.len() && !self.held.iter().any(|&v| v)
+        !self.failed
+            && self.next == self.plan.events.len()
+            && self.restore_notes == 0
+            && !self.held.iter().any(|&v| v)
     }
 
     /// Ledger has already released every musical hold. Forget only those
@@ -229,10 +249,59 @@ impl Driver {
         for (i, held) in self.held.iter_mut().enumerate() {
             if *held {
                 self.up_at[i] = Some(now_ms);
+                if i == SHIFT as usize {
+                    self.shift_at = Some(now_ms);
+                }
                 *held = false;
             }
         }
+        self.restore_notes = 0;
         self.paused = true;
+    }
+
+    /// The ledger has confirmed that all musical keys are up. Reposition
+    /// in logarithmic time without replaying earlier attacks. Sustained
+    /// notes crossing the target are restored only after explicit resume,
+    /// through the same physical timing and deadline checks as other edges.
+    pub fn seek(&mut self, frame: u64) -> Result<(), &'static str> {
+        if self.failed
+            || !self.paused
+            || self.held.iter().any(|&held| held)
+            || frame > self.duration()
+        {
+            return Err("Перемотка MIDI требует подтверждённой паузы.");
+        }
+        let next = self
+            .plan
+            .events
+            .partition_point(|event| event.frame < frame);
+        let after_target = self
+            .plan
+            .events
+            .partition_point(|event| event.frame <= frame);
+        if after_target - next > MAX_DUE_EDGES {
+            return Err("Слишком много музыкальных событий в позиции перемотки.");
+        }
+        let mask_before = next
+            .checked_sub(1)
+            .map_or(0, |index| self.plan.held_after[index]);
+        let changed_at_target = self.plan.events[next..after_target]
+            .iter()
+            .fold(0u64, |mask, event| mask | 1u64 << event.code);
+        self.logical_shift = mask_before & (1u64 << SHIFT) != 0;
+        // Do not restore a note whose release is exactly at the target,
+        // or one whose original attack is still due at that same frame.
+        self.restore_notes = mask_before & !changed_at_target & !(1u64 << SHIFT);
+        self.restore_frame = frame;
+        self.skipped += next.saturating_sub(self.next);
+        self.next = next;
+        self.last_frame = frame;
+        // A previous pass through this frame is not the same physical
+        // burst. Retain its actual time so key/burst minima remain intact.
+        if let Some((_, at)) = self.last_attack {
+            self.last_attack = Some((self.duration(), at));
+        }
+        Ok(())
     }
 
     pub fn resume(&mut self) {
@@ -308,6 +377,42 @@ impl Driver {
         }
         self.last_frame = frame;
         let mut count = 0;
+        if self.restore_notes != 0 {
+            let lag = frame - self.restore_frame;
+            self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
+            if lag > self.max_late {
+                self.deadline_failed = true;
+                return Err(LATE.into());
+            }
+            if self.logical_shift && !self.held[SHIFT as usize] {
+                let shift = TimedEdge {
+                    frame: self.restore_frame,
+                    code: SHIFT,
+                    down: true,
+                };
+                if !self.ready(shift, clock()) {
+                    return Ok(());
+                }
+                self.deliver(shift, &clock, &mut emit)?;
+                self.restored += 1;
+                count += 1;
+            }
+            while self.restore_notes != 0 {
+                let code = self.restore_notes.trailing_zeros() as u8;
+                let edge = TimedEdge {
+                    frame: self.restore_frame,
+                    code,
+                    down: true,
+                };
+                if !self.ready(edge, clock()) {
+                    return Ok(());
+                }
+                self.deliver(edge, &clock, &mut emit)?;
+                self.restore_notes &= !(1u64 << code);
+                self.restored += 1;
+                count += 1;
+            }
+        }
         while let Some(&e) = self.plan.events.get(self.next) {
             if e.frame > frame {
                 break;
@@ -398,6 +503,272 @@ mod tests {
 
     fn plan(edges: &[KeyDeadline], offset: i64, correction: i64) -> KeyPlan {
         KeyPlan::from_deadlines(edges, 4410, timing(), 4410, offset, correction).unwrap()
+    }
+
+    #[test]
+    fn seek_restores_only_sustains_after_resume_with_modifier_lead() {
+        let mut driver = plan(
+            &[
+                deadline(0, SHIFT, true),
+                deadline(2_000, 0x1e, true),
+                deadline(100_000, 0x1e, false),
+                deadline(100_000, SHIFT, false),
+                deadline(110_000, 0x20, true),
+                deadline(130_000, 0x20, false),
+            ],
+            0,
+            0,
+        )
+        .driver(20)
+        .unwrap();
+        let mut sent = Vec::new();
+        driver
+            .advance(
+                0,
+                || 100,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        driver
+            .advance(
+                89,
+                || 102,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        driver.pause(110);
+        driver.seek(2205).unwrap();
+        let before = sent.len();
+        driver
+            .advance(
+                2205,
+                || 120,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent.len(), before);
+        driver.resume();
+        driver
+            .advance(
+                2205,
+                || 120,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            &sent[before..],
+            [(PhysicalKey(u16::from(SHIFT)), Edge::Down)]
+        );
+        driver
+            .advance(
+                2294,
+                || 122,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent.last(), Some(&(PhysicalKey(0x1e), Edge::Down)));
+        assert_eq!(driver.stats().restored, 2);
+        driver
+            .advance(
+                4410,
+                || 200,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            &sent[sent.len() - 2..],
+            [
+                (PhysicalKey(0x1e), Edge::Up),
+                (PhysicalKey(u16::from(SHIFT)), Edge::Up)
+            ]
+        );
+        driver
+            .advance(
+                4851,
+                || 210,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        driver
+            .advance(
+                5733,
+                || 230,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert!(driver.finished());
+        driver.pause(231);
+        driver.seek(driver.duration()).unwrap();
+        assert!(driver.finished());
+        driver.seek(0).unwrap();
+        assert!(!driver.finished());
+    }
+
+    #[test]
+    fn seek_boundary_does_not_restore_an_expired_note_or_duplicate_a_new_attack() {
+        let mut driver = plan(
+            &[
+                deadline(0, 0x1e, true),
+                deadline(20_000, 0x1e, false),
+                deadline(20_000, 0x1e, true),
+                deadline(40_000, 0x1e, false),
+            ],
+            0,
+            0,
+        )
+        .driver(20)
+        .unwrap();
+        assert!(driver.seek(882).is_err());
+        driver.pause(100);
+        driver.seek(882).unwrap();
+        driver.resume();
+        let mut sent = Vec::new();
+        driver
+            .advance(
+                882,
+                || 110,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent, [(PhysicalKey(0x1e), Edge::Down)]);
+        assert_eq!(driver.stats().restored, 0);
+        driver
+            .advance(
+                1764,
+                || 130,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert!(driver.finished());
+        driver.pause(140);
+        driver.seek(1765).unwrap();
+        driver.resume();
+        let count = sent.len();
+        driver
+            .advance(
+                1765,
+                || 200,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent.len(), count);
+    }
+
+    #[test]
+    fn seek_preserves_real_key_gaps_and_late_restore_is_terminal() {
+        let mut driver = plan(
+            &[deadline(0, 0x1e, true), deadline(20_000, 0x1e, false)],
+            0,
+            0,
+        )
+        .driver(20)
+        .unwrap();
+        let mut sent = Vec::new();
+        driver
+            .advance(
+                0,
+                || 100,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        driver.pause(105);
+        driver.seek(0).unwrap();
+        driver.resume();
+        driver
+            .advance(
+                0,
+                || 106,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent.len(), 1);
+        driver
+            .advance(
+                0,
+                || 113,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent.len(), 2);
+        driver
+            .advance(
+                882,
+                || 114,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent.len(), 2);
+        driver
+            .advance(
+                882,
+                || 133,
+                |key, edge| {
+                    sent.push((key, edge));
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(sent.last(), Some(&(PhysicalKey(0x1e), Edge::Up)));
+        driver.pause(134);
+        driver.seek(441).unwrap();
+        driver.resume();
+        assert!(
+            driver
+                .advance(
+                    1324,
+                    || 200,
+                    |_, _| panic!("late restore must not send input")
+                )
+                .is_err()
+        );
+        assert!(driver.stats().deadline_failed);
+        driver.pause(201);
+        assert!(driver.seek(0).is_err());
     }
 
     #[test]

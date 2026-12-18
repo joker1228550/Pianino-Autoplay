@@ -3,12 +3,16 @@
 //! owns COM, prepared PCM and explicit commands. No CI game activation.
 
 use super::{
-    audio::analysis::{ScanDisplay, ScanProgress},
+    audio::{
+        analysis::{ScanDisplay, ScanProgress},
+        fault::{FaultLog, Faults},
+    },
     binding::{Binding, SongIdentity},
     commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
+    continuous_cue::{ContinuousCue, ContinuousCuePlan},
     input::{
         InputBackend,
-        supervisor::{BrokerInput, CancelHandle, Supervisor},
+        supervisor::{BrokerInput, CancelHandle, SupervisionFailure, Supervisor},
         windows::Selection,
     },
     launch::Stage,
@@ -42,6 +46,17 @@ const WAIT: Duration = Duration::from_secs(120);
 const RETRY: Duration = Duration::from_millis(250);
 const INPUT_OWNER_LOST: &str = "Независимый владелец P09 завершён без подтверждения освобождения клавиш. Новые сеансы заблокированы. Проверьте клавиши и звук перед перезапуском приложения.";
 const INPUT_OWNER_STOPPED: &str = "Независимый владелец клавиш P09 прервал сеанс. Останавливаем звук и проверяем освобождение клавиш.";
+const WORKER_UNRESPONSIVE: &str = "Рабочий поток P09 не подтвердил работу вовремя. Помощник остановил ввод и освобождает собственные клавиши. Для продолжения подготовьте выступление заново.";
+
+fn input_owner_error(target: &BrokerInput, reason: &Cell<EndReason>) -> &'static str {
+    if target.supervision_failure() == Some(SupervisionFailure::WorkerUnresponsive) {
+        reason.set(EndReason::WorkerUnresponsive);
+        WORKER_UNRESPONSIVE
+    } else {
+        reason.set(EndReason::TransportFailure);
+        INPUT_OWNER_STOPPED
+    }
+}
 
 fn armed_health_due(last: Option<Instant>, now: Instant) -> bool {
     last.is_none_or(|last| now.saturating_duration_since(last) >= ARMED_HEALTH_INTERVAL)
@@ -91,10 +106,13 @@ pub struct Snapshot {
     pub voice_held: bool,
     pub midi_done: bool,
     pub audio: State,
+    pub audio_faults: Faults,
     pub signal_peak: u16,
     pub waiting: bool,
+    pub seeking: bool,
     pub chord: Option<(usize, usize)>,
     pub chord_keys: Option<ChordKeys>,
+    pub continuous_cue: Option<ContinuousCue>,
     pub timing: Option<TimingStats>,
     pub start_timing: StartTiming,
     pub cleanup_confirmed: bool,
@@ -112,10 +130,13 @@ impl Default for Snapshot {
             voice_held: false,
             midi_done: false,
             audio: State::Ready,
+            audio_faults: Faults::default(),
             signal_peak: 0,
             waiting: false,
+            seeking: false,
             chord: None,
             chord_keys: None,
+            continuous_cue: None,
             timing: None,
             start_timing: StartTiming::default(),
             cleanup_confirmed: true, // No resources have been started.
@@ -133,9 +154,12 @@ impl Snapshot {
             || self.voice_held != previous.voice_held
             || self.midi_done != previous.midi_done
             || self.audio != previous.audio
+            || self.audio_faults != previous.audio_faults
             || self.waiting != previous.waiting
+            || self.seeking != previous.seeking
             || self.chord != previous.chord
             || self.chord_keys != previous.chord_keys
+            || self.continuous_cue != previous.continuous_cue
             || self.start_timing != previous.start_timing
             || self.cleanup_confirmed != previous.cleanup_confirmed
             || self.cleanup_failures != previous.cleanup_failures
@@ -146,6 +170,15 @@ impl Snapshot {
 
     fn publish_due(&self, previous: &Self, elapsed: Duration) -> bool {
         self.urgent_change(previous) || self != previous && elapsed >= PROGRESS_INTERVAL
+    }
+
+    fn control_phase(&self) -> ControlPhase {
+        match self.phase {
+            Phase::AwaitingStart => ControlPhase::AwaitingStart,
+            Phase::Running(Stage::Paused) if self.seeking => ControlPhase::Seeking,
+            Phase::Running(stage) => ControlPhase::from_stage(stage),
+            _ => ControlPhase::Unavailable,
+        }
     }
 }
 
@@ -166,11 +199,7 @@ impl Control {
         // Parent-side cleanup cannot certify a Down whose helper ACK
         // was lost. Never expose aggregate success before both owners.
         snapshot.cleanup_confirmed &= self.input_clean.load(Ordering::Acquire);
-        self.commands.publish_phase(match snapshot.phase {
-            Phase::AwaitingStart => ControlPhase::AwaitingStart,
-            Phase::Running(stage) => ControlPhase::from_stage(stage),
-            _ => ControlPhase::Unavailable,
-        });
+        self.commands.publish_phase(snapshot.control_phase());
         *self.snapshot.lock().unwrap_or_else(|e| e.into_inner()) = snapshot;
     }
 
@@ -221,7 +250,9 @@ impl Control {
         }
         snapshot.phase = Phase::Closed;
         snapshot.waiting = false;
+        snapshot.seeking = false;
         snapshot.chord_keys = None;
+        snapshot.continuous_cue = None;
         snapshot.audio = if self.parent_clean.load(Ordering::Acquire) {
             State::Stopped
         } else {
@@ -321,21 +352,41 @@ impl Job {
                 let monitor = request.profile.monitor.is_some();
                 let offset_ms = request.binding.settings.offset_ms;
                 let correction_ms = request.profile.correction_ms;
-                let result = observe_unwind(&reason, || {
-                    run(request, session, &owner, &reason, supervisor.backend())
+                let faults = FaultLog::default();
+                let mut result = observe_unwind(&reason, || {
+                    run(
+                        request,
+                        session,
+                        &owner,
+                        &reason,
+                        supervisor.backend(),
+                        faults.clone(),
+                    )
                 });
+                if supervisor.supervision_failure() == Some(SupervisionFailure::WorkerUnresponsive)
+                    && matches!(
+                        reason.get(),
+                        EndReason::TransportFailure
+                            | EndReason::BindFailure
+                            | EndReason::SeekFailure
+                    )
+                {
+                    reason.set(EndReason::WorkerUnresponsive);
+                    result = Err(WORKER_UNRESPONSIVE.into());
+                }
                 let mut result = match (
                     result,
                     *owner.failure.lock().unwrap_or_else(|e| e.into_inner()),
                 ) {
                     (Ok(()), Some(error)) => {
-                        reason.set(EndReason::TransportFailure);
+                        reason.set(EndReason::UiUnavailable);
                         Err(error.into())
                     }
                     (result, _) => result,
                 };
                 owner.complete_if_open(&result);
                 let mut snapshot = owner.read();
+                snapshot.audio_faults = snapshot.audio_faults.union(faults.snapshot());
                 let audio_clean = owner.parent_clean.load(Ordering::Acquire);
                 supervisor.cancel();
                 // A lost Down ACK can leave the parent's ledger empty.
@@ -344,7 +395,7 @@ impl Job {
                 let key_wait = Instant::now();
                 while !supervisor.keys_clean() {
                     if supervisor.cleanup_unavailable() {
-                        reason.set(EndReason::TransportFailure);
+                        reason.set(EndReason::InputOwnerLost);
                         result = Err(INPUT_OWNER_LOST.into());
                         break;
                     }
@@ -383,13 +434,25 @@ impl Job {
                     reason: end,
                     frame: snapshot.frame,
                     duration: snapshot.duration,
+                    audio: Some(snapshot.audio),
+                    audio_faults: Some(snapshot.audio_faults),
+                    audio_cleanup: Some(audio_clean),
+                    input_cleanup: Some(input_clean),
                     cleanup_confirmed: snapshot.cleanup_confirmed,
                     cleanup_failures: snapshot.cleanup_failures,
                     start: snapshot.start_timing,
                     timing: snapshot.timing,
                 };
-                snapshot.receipt_saved = Some(receipt.save(&root).is_ok());
+                // Persist Pending while the helper still owns the lease.
+                // Confirm the outcome only after the final handshake; a
+                // later session cannot be overwritten by this final write.
+                let pending_receipt = receipt.begin(&root);
                 let marker = supervisor.finish(snapshot.cleanup_confirmed);
+                snapshot.receipt_saved = Some(
+                    pending_receipt
+                        .and_then(|pending| pending.finish(marker.is_ok()))
+                        .is_ok(),
+                );
                 if snapshot.cleanup_confirmed && marker.is_err() {
                     snapshot.error = marker.as_ref().err().cloned();
                 }
@@ -473,7 +536,9 @@ fn close_armed(
 ) -> Result<(), String> {
     control.stop();
     snapshot.waiting = false;
+    snapshot.seeking = false;
     snapshot.chord_keys = None;
+    snapshot.continuous_cue = None;
     loop {
         match guarded(&mut stop) {
             Ok(()) => {
@@ -504,6 +569,7 @@ fn run(
     control: &Control,
     reason: &Cell<EndReason>,
     target: BrokerInput,
+    faults: FaultLog,
 ) -> Result<(), String> {
     if control.cancelled() {
         reason.set(EndReason::Cancelled);
@@ -519,6 +585,7 @@ fn run(
         session,
         Arc::clone(&control.cancel),
         Arc::clone(&control.scan),
+        faults.clone(),
     ) {
         Ok(armed) => armed,
         Err(_) if control.cancelled() => {
@@ -535,6 +602,24 @@ fn run(
     };
     control.parent_clean.store(false, Ordering::Release);
     control.publish(snapshot.clone());
+    // Build the read-only onset index while no input is held. Cue time
+    // then comes only from the confirmed common transport position.
+    let continuous = if request.profile.mode == Mode::Continuous {
+        match ContinuousCuePlan::prepare(&request.review.song, request.mapping, armed.timeline()) {
+            Ok(plan) => Some(plan),
+            Err(error) => {
+                return close_armed(
+                    control,
+                    snapshot,
+                    Err(error.into()),
+                    || armed.stop(),
+                    || thread::sleep(RETRY),
+                );
+            }
+        }
+    } else {
+        None
+    };
     let commands = armed.commands();
     let voice = armed.config().voice.physical();
     let mut controls = Controls::default();
@@ -553,8 +638,7 @@ fn run(
                 return Err("Выбранный игровой процесс завершён.".into());
             }
             if !target.helper_available() {
-                reason.set(EndReason::TransportFailure);
-                return Err(INPUT_OWNER_STOPPED.into());
+                return Err(input_owner_error(&target, reason).into());
             }
             if started_wait.elapsed() >= WAIT {
                 reason.set(EndReason::WaitTimeout);
@@ -633,21 +717,43 @@ fn run(
             reason.set(EndReason::Cancelled);
             return Ok(());
         }
+        target.pulse(Instant::now())?;
         performance.start(request.authorized)?;
         loop {
+            // Progress belongs to this real control loop, including its
+            // paused/Chord/seek states, never to a masking timer thread.
+            target.pulse(Instant::now())?;
+            let seeking = performance.seeking();
+            if snapshot.seeking && !seeking {
+                // Physical holds at the new position seed a fresh
+                // baseline; they cannot earn a chord attack on seek.
+                notes = (request.profile.mode == Mode::Chords).then(|| Notes::new(request.mapping));
+            }
+            snapshot.seeking = seeking;
             snapshot.phase = Phase::Running(performance.stage());
             snapshot.frame = performance.frame();
             snapshot.voice_held = performance.voice_held();
             snapshot.audio = performance.audio_status().state;
+            snapshot.audio_faults = performance.audio_faults();
             snapshot.signal_peak = performance.signal_peak();
             snapshot.midi_done = performance.midi_done();
             snapshot.waiting = performance.waiting_for_chord();
             snapshot.chord = performance.manual_progress();
-            snapshot.chord_keys = if matches!(
-                snapshot.phase,
-                Phase::Running(Stage::Playing | Stage::Paused)
-            ) {
+            snapshot.chord_keys = if !seeking
+                && matches!(
+                    snapshot.phase,
+                    Phase::Running(Stage::Playing | Stage::Paused)
+                ) {
                 performance.manual_chord_keys()
+            } else {
+                None
+            };
+            snapshot.continuous_cue = if !seeking
+                && matches!(
+                    snapshot.phase,
+                    Phase::Running(Stage::Playing | Stage::Paused)
+                ) {
+                continuous.as_ref().map(|plan| plan.at(snapshot.frame))
             } else {
                 None
             };
@@ -676,8 +782,7 @@ fn run(
                 return Ok(());
             }
             if !target.helper_available() {
-                reason.set(EndReason::TransportFailure);
-                return Err(INPUT_OWNER_STOPPED.into());
+                return Err(input_owner_error(&target, reason).into());
             }
             if !target.target_current() {
                 reason.set(EndReason::TargetLost);
@@ -688,9 +793,7 @@ fn run(
                 return Err("Удержание голоса прервано. Сядьте за пианино заново.".into());
             }
             let keyboard = controls.sample(&target, commands)?;
-            let ui = control
-                .commands
-                .take(ControlPhase::from_stage(performance.stage()));
+            let ui = control.commands.take(snapshot.control_phase());
             if control.cancelled() {
                 reason.set(EndReason::Cancelled);
                 return Ok(());
@@ -706,7 +809,8 @@ fn run(
                     performance.manual_ready(session)?;
                 }
                 Some(Command::Pause)
-                    if matches!(performance.stage(), Stage::Playing | Stage::Paused) =>
+                    if !performance.seeking()
+                        && matches!(performance.stage(), Stage::Playing | Stage::Paused) =>
                 {
                     performance.toggle_pause(session)?;
                 }
@@ -718,10 +822,36 @@ fn run(
                     | (Some(UiCommand::Resume), Stage::Paused) => {
                         performance.toggle_pause(session)?;
                     }
+                    (
+                        Some(command @ (UiCommand::SeekBackward | UiCommand::SeekForward)),
+                        Stage::Paused,
+                    ) => {
+                        let step = u64::from(pianino_preview::RATE) * 5;
+                        let frame = match command {
+                            UiCommand::SeekBackward => performance.frame().saturating_sub(step),
+                            _ => performance
+                                .frame()
+                                .saturating_add(step)
+                                .min(snapshot.duration),
+                        };
+                        if let Err(error) = performance.seek(session, frame) {
+                            reason.set(EndReason::SeekFailure);
+                            return Err(error);
+                        }
+                        // Invalidate the paused ticket even for a seek
+                        // that becomes ready on the very next poll.
+                        snapshot.seeking = true;
+                        snapshot.chord_keys = None;
+                        snapshot.continuous_cue = None;
+                        control.publish(snapshot.clone());
+                        published.clone_from(&snapshot);
+                        published_at = Instant::now();
+                    }
                     _ => {}
                 },
             }
             if let Some(notes) = &mut notes
+                && !performance.seeking()
                 && matches!(performance.stage(), Stage::Playing | Stage::Paused)
             {
                 // First sample seeds held keys; a note from preparation or
@@ -731,11 +861,19 @@ fn run(
                     performance.manual_note(session, pitch, down, false)?;
                 }
             }
-            performance.poll()?;
+            let seeking = performance.seeking();
+            if let Err(error) = performance.poll() {
+                if seeking {
+                    reason.set(EndReason::SeekFailure);
+                }
+                return Err(error);
+            }
             thread::sleep(POLL);
         }
     });
     control.stop();
+    snapshot.seeking = false;
+    snapshot.continuous_cue = None;
     snapshot.error = result.as_ref().err().cloned();
     // Retry failed release/reset while retaining the session owner. The
     // UI may not launch another session or close normally until cleanup.
@@ -744,6 +882,7 @@ fn run(
             snapshot.phase = Phase::Running(Stage::CleanupFailed);
             snapshot.voice_held = performance.voice_held();
             snapshot.audio = performance.audio_status().state;
+            snapshot.audio_faults = performance.audio_faults();
             snapshot.signal_peak = 0;
             snapshot.waiting = false;
             snapshot.chord_keys = None;
@@ -777,6 +916,7 @@ fn run(
     snapshot.chord = performance.manual_progress();
     snapshot.chord_keys = None;
     snapshot.audio = performance.audio_status().state;
+    snapshot.audio_faults = performance.audio_faults();
     snapshot.signal_peak = 0;
     snapshot.midi_done = performance.midi_done();
     snapshot.timing = performance.timing_stats();
@@ -806,6 +946,42 @@ mod tests {
             snapshot: Mutex::new(snapshot),
             scan: Arc::new(ScanProgress::default()),
         }
+    }
+
+    #[test]
+    fn seek_phase_is_published_urgently_and_invalidates_resume_without_playing() {
+        let previous = Snapshot {
+            phase: Phase::Running(Stage::Paused),
+            voice_held: true,
+            cleanup_confirmed: false,
+            ..Snapshot::default()
+        };
+        let control = control(previous.clone());
+        control.publish(previous.clone());
+        let paused = control.commands.state();
+        let pending = Snapshot {
+            seeking: true,
+            ..previous.clone()
+        };
+        assert!(pending.publish_due(&previous, Duration::ZERO));
+        control.publish(pending.clone());
+        assert_eq!(control.commands.state().phase, ControlPhase::Seeking);
+        assert!(
+            control
+                .commands
+                .request(paused.ticket, UiCommand::Resume)
+                .is_err()
+        );
+        assert!(previous.publish_due(&pending, Duration::ZERO));
+        control.publish(previous);
+        assert_eq!(control.commands.state().phase, ControlPhase::Paused);
+        assert!(
+            control
+                .commands
+                .request(paused.ticket, UiCommand::Resume)
+                .is_err()
+        );
+        assert!(control.read().voice_held);
     }
 
     #[test]

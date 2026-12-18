@@ -4509,11 +4509,11 @@ Version: 3.2
         Wait-PianinoState Ready "Text settings $scenario"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        Assert-Shortcut 127 66 'Every command is present'
+        Assert-Shortcut 127 69 'Every command is present'
         Assert-Shortcut 129 0 'Accepted keyboard profile'
         if($scenario -eq 'Configure') {
             Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
-            foreach($n in 53..65) {Assert-Shortcut 122 0 'New command off in v1' $n}
+            foreach($n in 53..68) {Assert-Shortcut 122 0 'New command off in v1' $n}
             $window.ClickSync(900,117)
             Assert-Shortcut 120 1 'Open keyboard preferences'
             Set-PianinoClientSize 880 520

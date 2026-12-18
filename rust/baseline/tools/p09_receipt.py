@@ -56,6 +56,8 @@ EXPECTED = (
     ("P09 compact correction retained", 134, 11, False),
     ("P09 calibration back", 129, 0, False),
     ("P09 live page", 129, 2, False),
+    ("P09 missing report keeps target focus", 147, 2359, False),
+    ("P09 missing report opens no worker", 140, 0, False),
     ("P09 CI explicitly rejects live start", 142, 1, False),
     ("P09 no live worker in CI", 141, 0, False),
     ("P09 compact live page", 129, 2, False),
@@ -113,9 +115,56 @@ EXPECTED = (
     ("P09 CI recovery acknowledgement refused", 142, 1, False),
     ("P09 recovery marker remains interrupted", 144, 1, False),
     ("P09 recovery no live worker", 141, 0, False),
+    ("P09 report button receives focus", 147, 2383, False),
+    ("P09 typed report exported", 142, 0, False),
+    ("P09 report opens no worker", 140, 0, False),
+    ("P09 report opens no live worker", 141, 0, False),
+    ("P09 existing report destination refused", 142, 1, False),
+    ("P09 report retry after destination removal", 142, 0, False),
+    ("P09 report retry opens no worker", 140, 0, False),
+    ("P09 corrupt report button receives focus", 147, 2383, False),
+    ("P09 corrupt report source refused", 142, 1, False),
+    ("P09 corrupt report opens no live worker", 141, 0, False),
     ("P09 recovery back to settings", 129, 0, False),
     ("P09 recovery settings closed", 129, -1, False),
     ("P09 recovery preparation closed", 100, 0, False),
+    ("P09 shortcut editor opened", 120, 1, True),
+    ("P09 all shortcut actions present", 127, 69, True),
+    ("P09 full shortcut group reachable", 134, 10, True),
+    ("P09 compact shortcut group reachable", 134, 10, True),
+)
+SHORTCUT_CASES = (("settings", 66, 120), ("calibration", 67, 121), ("performance", 68, 122))
+SHORTCUT_INDICES = {}
+for label, index, key in SHORTCUT_CASES:
+    EXPECTED += (
+        (f"P09 {label} extended binding", 122, 256 + key, True),
+        (f"P09 {label} shortcut search", 132, 1, True),
+        (f"P09 {label} shortcut group", 134, 10, True),
+        (f"P09 {label} shortcut capture", 124, index, True),
+        (f"P09 {label} shortcut assigned", 126, key, True),
+    )
+    for suffix in ("extended binding", "shortcut assigned", "shortcut restored"):
+        SHORTCUT_INDICES[f"P09 {label} {suffix}"] = index
+EXPECTED += (
+    ("P09 custom shortcuts keep extended count", 123, 69, True),
+    ("P09 shortcut profile saved", 120, 0, True),
+    ("P09 saved shortcut profile accepted", 129, 0, True),
+    ("P09 saved shortcut count restored", 121, 69, True),
+    ("P09 settings shortcut restored", 122, 120, True),
+    ("P09 calibration shortcut restored", 122, 121, True),
+    ("P09 performance shortcut restored", 122, 122, True),
+    ("P09 shortcut restart library opened", 190, 1, True),
+    ("P09 shortcut restart same score", 191, 1, True),
+    ("P09 shortcut restart library closed", 190, 0, True),
+    ("P09 shortcut preparation ready", 101, 1, False),
+    ("P09 assigned key opens settings", 129, 0, False),
+    ("P09 assigned key opens calibration", 129, 1, False),
+    ("P09 assigned key opens performance", 129, 2, False),
+    ("P09 page shortcuts open no worker", 140, 0, False),
+    ("P09 page shortcuts open no live worker", 141, 0, False),
+    ("P09 shortcut performance back", 129, 0, False),
+    ("P09 shortcut settings closed", 129, -1, False),
+    ("P09 shortcut preparation closed", 100, 0, False),
 )
 FRAMES = {
     "p09-settings.png": (880, 520),
@@ -127,12 +176,73 @@ FRAMES = {
     "p09-settings-compact.png": (864, 515),
     "p09-live-compact.png": (864, 515),
     "p09-vocal-library-compact.png": (864, 515),
+    "p09-report-exported.png": (880, 520),
+    "p09-report-refused.png": (880, 520),
+    "p09-shortcuts-search.png": (864, 515),
+    "p09-shortcuts-compact.png": (864, 515),
+    "p09-shortcuts-route.png": (880, 520),
 }
 PNG = b"\x89PNG\r\n\x1a\n"
+REPORT_FILE = "p09-report.txt"
+SHORTCUT_FILE = "p09-shortcuts.bin"
+CORRUPT_REPORT = b"P09-RECEIPT-2\nbroken\n"
 
 
 def digest(data):
     return sha256(data).hexdigest()
+
+
+def report_fixture():
+    """Canonical synthetic v2 receipt; these are not physical observations."""
+    body = (
+        b"P09-RECEIPT-2\nbuild=unidentified\nrevision=7\nfinalization=Confirmed\n"
+        b"mode=Continuous\nmonitor=false\noffset_ms=-7\ncorrection_ms=11\n"
+        b"reason=WorkerUnresponsive\nframe=2205\nduration=4410\naudio=Stopped\n"
+        b"audio_faults=0\naudio_fault_codes=none\n"
+        b"audio_cleanup=true\ninput_cleanup=true\ncleanup_confirmed=true\ncleanup_failures=1\n"
+        b"voice_ms=0\ninteraction_down_ms=1000\ninteraction_up_ms=1050\n"
+        b"manual_ready_ms=1350\ntransport_ms=1400\nfirst_midi_ms=1401\n"
+        b"vocal_observed_ms=1410\ncleaned_ms=1500\nvoice_lead_ms=1000\n"
+        b"midi_total=6\nmidi_processed=6\nmidi_delivered=6\nmidi_skipped=0\n"
+        b"midi_restored=0\nmax_due_lag_frames=2\ndeadline_failed=false\n"
+        b"physical_audio_verified=false\nphysical_game_verified=false\n"
+    )
+    return body + b"sha256=" + digest(body).encode("ascii") + b"\n"
+
+
+def report_evidence():
+    return {
+        "schema": "pianino.p09.report-export.v1", "synthetic_fixture": True,
+        "file": REPORT_FILE, "source_sha256": digest(report_fixture()),
+        "exported_sha256": digest(report_fixture()), "source_preserved": True,
+        "existing_destination_preserved": True,
+        "corrupt_source_sha256": digest(CORRUPT_REPORT),
+        "corrupt_source_preserved": True, "corrupt_destination_absent": True,
+        "physical_audio": False, "physical_game": False,
+    }
+
+
+def shortcut_fixture():
+    # Existing extended keys remain exact; only the three appended actions
+    # were reassigned through the window to F9/F10/F11 in this private profile.
+    keys = (
+        113, 114, 115, 77, 45, 36, 335, 69, 120, 119, 118, 117, 8, 65, 66, 84,
+        76, 83, 82, 82, 83, 73, 85, 90, 89, 82, 71, 81, 86, 76, 68, 79, 88,
+        70, 116, 68, 80, 82, 83, 72, 87, 66, 33, 34, 78, 76, 84, 48, 49, 50,
+        51, 83, 82, 340, 116, 339, 269, 326, 346, 345, 344, 323, 342, 321,
+        334, 123, 120, 121, 122,
+    )
+    assert len(keys) == 69
+    body = b"PNSHORT5" + struct.pack("<69H", *keys)
+    return body + sha256(body).digest()
+
+
+def shortcut_evidence():
+    return {
+        "format": "PNSHORT5", "file": SHORTCUT_FILE,
+        "sha256": digest(shortcut_fixture()), "saved_and_restarted": True,
+        "custom_keys": [120, 121, 122], "physical_audio": False, "physical_game": False,
+    }
 
 
 def fixture_hashes():
@@ -166,8 +276,25 @@ def verify_native_receipt(proof, frame_root):
     for row, (step, metric, value, library) in zip(checks, EXPECTED):
         if (row.get("step") != step or type(row.get("metric")) is not int
                 or row["metric"] != metric or type(row.get("value")) is not int
-                or row["value"] != value or row.get("library") is not library):
+                or row["value"] != value or row.get("library") is not library
+                or type(row.get("index", 0)) is not int
+                or row.get("index", 0) != SHORTCUT_INDICES.get(step, 0)):
             raise ValueError(f"P09 native check differs: {step}")
+    report = p09.get("report", {})
+    expected_report = report_evidence()
+    if (set(report) != set(expected_report)
+            or any(type(report[key]) is not type(value) or report[key] != value
+                   for key, value in expected_report.items())
+            or (frame_root / REPORT_FILE).read_bytes() != report_fixture()):
+        raise ValueError("P09 typed report export or preservation evidence differs")
+    shortcuts = p09.get("shortcuts", {})
+    expected_shortcuts = shortcut_evidence()
+    if (set(shortcuts) != set(expected_shortcuts)
+            or any(type(shortcuts[key]) is not type(value) or shortcuts[key] != value
+                   for key, value in expected_shortcuts.items())
+            or any(type(key) is not int for key in shortcuts["custom_keys"])
+            or (frame_root / SHORTCUT_FILE).read_bytes() != shortcut_fixture()):
+        raise ValueError("P09 shortcut assignment or restart evidence differs")
     captures = proof.get("captures", [])
     for name, dimensions in FRAMES.items():
         entries = [row for row in captures if row.get("file") == name]
@@ -186,6 +313,8 @@ def verify_native_receipt(proof, frame_root):
     return {
         "native_ui_verified": True,
         "native_checks": len(EXPECTED),
+        "typed_report_export_verified": True,
+        "focused_shortcuts_verified": True,
         "physical_audio_verified": False,
         "physical_game_verified": False,
         "t43_accepted": False,
@@ -205,13 +334,17 @@ def self_test():
             "p09": {
                 "passed": True, "physical_audio": False, "physical_game": False,
                 "midi_sha256": midi, "source_sha256": vocal,
+                "report": report_evidence(),
+                "shortcuts": shortcut_evidence(),
                 "checks": [
-                    dict(step=s, metric=m, value=v, library=b)
+                    dict(step=s, metric=m, index=SHORTCUT_INDICES.get(s, 0), value=v, library=b)
                     for s, m, v, b in EXPECTED
                 ],
             },
             "captures": [],
         }
+        (root / REPORT_FILE).write_bytes(report_fixture())
+        (root / SHORTCUT_FILE).write_bytes(shortcut_fixture())
         for name, (w, h) in FRAMES.items():
             # Header-only synthetic fixture for the evidence validator;
             # not a real rendered frame or a native acceptance receipt.
@@ -229,6 +362,16 @@ def self_test():
             lambda p: p["p09"]["checks"].pop(),
             lambda p: p["p09"]["checks"][1].update(value=999),
             lambda p: p["p09"]["checks"][0].update(library=False),
+            lambda p: p["p09"]["report"].update(synthetic_fixture=False),
+            lambda p: p["p09"]["report"].update(source_preserved=1),
+            lambda p: p["p09"]["report"].update(exported_sha256="0" * 64),
+            lambda p: p["p09"]["report"].update(physical_game=True),
+            lambda p: p["p09"]["report"].update(extra="untrusted text"),
+            lambda p: p["p09"]["checks"][-1].update(index=66),
+            lambda p: p["p09"]["shortcuts"].update(saved_and_restarted=False),
+            lambda p: p["p09"]["shortcuts"].update(custom_keys=[120, 121, 123]),
+            lambda p: p["p09"]["shortcuts"].update(sha256="0" * 64),
+            lambda p: p["p09"]["shortcuts"].update(physical_audio=True),
             lambda p: p["captures"].append(p["captures"][0]),
             lambda p: p["captures"][0].update(width=123),
             lambda p: p["captures"][0].update(sha256="0" * 64),
@@ -242,6 +385,22 @@ def self_test():
                 pass
             else:
                 raise AssertionError("accepted altered P09 proof")
+        (root / REPORT_FILE).write_bytes(CORRUPT_REPORT)
+        try:
+            verify_native_receipt(proof, root)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted altered P09 report export")
+        (root / REPORT_FILE).write_bytes(report_fixture())
+        (root / SHORTCUT_FILE).write_bytes(b"PNSHORT4" + shortcut_fixture()[8:])
+        try:
+            verify_native_receipt(proof, root)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted altered P09 shortcut profile")
+        (root / SHORTCUT_FILE).write_bytes(shortcut_fixture())
         (root / "p09-settings.png").write_bytes(b"broken")
         try:
             verify_native_receipt(proof, root)

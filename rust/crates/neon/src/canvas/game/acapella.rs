@@ -1,6 +1,7 @@
 //! Compact configuration view with shared Neon drawing primitives.
 //! Hit testing and painting use the same geometry at every DPI.
 use super::*;
+use pianino_neon::acapella::continuous_cue::CuePosition;
 use pianino_neon::acapella::profile::{command_label, key_label};
 
 // Shared logical regions are also projected into exact pixel hit boxes.
@@ -216,10 +217,11 @@ impl Layout {
         ]
     }
 
-    fn live_buttons(&self) -> [Button; 4] {
+    fn live_buttons(&self) -> [Button; 5] {
         [
             Button(p09::TARGET, 48, 144, self.w - 96, 40),
             Button(p09::BACK, 34, self.h - 54, 130, 36),
+            Button(p09::EXPORT_REPORT, 176, self.h - 54, 146, 36),
             Button(p09::ARM, self.w - 424, self.h - 54, 232, 36),
             Button(p09::LIVE_STOP, self.w - 180, self.h - 54, 146, 36),
         ]
@@ -667,7 +669,13 @@ impl Canvas<'_> {
                         "Исполнение"
                     }
                 }
-                Stage::Paused => "Пауза",
+                Stage::Paused => {
+                    if s.is_some_and(|s| s.seeking) {
+                        "Перемотка…"
+                    } else {
+                        "Пауза"
+                    }
+                }
                 Stage::Stopping | Stage::CleanupFailed => "Очистка",
                 Stage::Completed => "Завершено",
                 Stage::Stopped => "Остановлено",
@@ -696,6 +704,18 @@ impl Canvas<'_> {
                         "Осталось {}/{} · Shift: верхний знак",
                         chord.remaining(),
                         chord.total()
+                    ),
+                    600,
+                    CYAN,
+                    2,
+                );
+            } else if let Some(cue) = s.and_then(|s| s.continuous_cue) {
+                self.p09_label(
+                    Slot::Stats,
+                    &format!(
+                        "Ориентир {} / {} · без ожидания",
+                        cue.ordinal.saturating_add(1).min(cue.total),
+                        cue.total
                     ),
                     600,
                     CYAN,
@@ -738,7 +758,9 @@ impl Canvas<'_> {
             ("AUDIO", audio),
             (
                 "SYNC",
-                if s.is_some_and(|s| s.waiting) {
+                if s.is_some_and(|s| s.seeking) {
+                    "Перемотка"
+                } else if s.is_some_and(|s| s.waiting) {
                     "Аккорд"
                 } else if s.is_some_and(|s| s.error.is_some()) {
                     "Ошибка"
@@ -795,7 +817,9 @@ impl Canvas<'_> {
             command_label(p.profile.commands.stop)
         );
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
-        if let Some((state, chord)) = s.and_then(|s| s.chord_keys.map(|keys| (s, keys))) {
+        if s.is_some_and(|s| s.seeking) {
+            self.p09_label(Slot::LiveHint, "Готовим новую позицию MIDI и вокала. Стоп доступен; продолжение — после перемотки.", 600, CYAN, 0);
+        } else if let Some((state, chord)) = s.and_then(|s| s.chord_keys.map(|keys| (s, keys))) {
             let prefix = if state.waiting {
                 "Нажмите"
             } else if state.phase == Phase::Running(Stage::Paused) {
@@ -810,6 +834,23 @@ impl Canvas<'_> {
                 if state.waiting { CYAN } else { MUTED },
                 0,
             );
+        } else if let Some(cue) = s.and_then(|s| s.continuous_cue) {
+            let hint = match cue.position {
+                CuePosition::BeforeMidi => {
+                    "Вступление вокала · следующий аккорд показан на игровой панели."
+                }
+                CuePosition::Upcoming => {
+                    "Следующий аккорд показан на игровой панели. Общая шкала идёт непрерывно."
+                }
+                CuePosition::Current => {
+                    "Текущая группа нот показана на игровой панели. Нажатия не останавливают шкалу."
+                }
+                CuePosition::Rest => "Группы нот закончились; продолжается оставшаяся часть MIDI.",
+                CuePosition::Completed => {
+                    "MIDI завершён; выступление ждёт завершения вокальной дорожки."
+                }
+            };
+            self.p09_label(Slot::LiveHint, hint, 600, MUTED, 0);
         } else {
             self.p09_label(
                 Slot::LiveHint,
@@ -873,6 +914,7 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::LIVE_STOP => "Стоп".into(),
+                p09::EXPORT_REPORT => "Отчёт".into(),
                 _ => String::new(),
             };
             self.p09_button(p, Button(key, x, y, bw, bh), &label, key == p09::ARM);

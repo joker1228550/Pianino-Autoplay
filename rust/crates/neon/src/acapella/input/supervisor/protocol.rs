@@ -8,6 +8,7 @@ pub(super) const READY: u8 = 128;
 pub(super) const ACK: u8 = 129;
 pub(super) const KEYS_CLEAN: u8 = 130;
 pub(super) const FINAL: u8 = 131;
+pub(super) const STALLED: u8 = 132;
 pub(super) const FRAME: usize = 32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

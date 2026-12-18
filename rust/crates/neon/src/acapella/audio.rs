@@ -15,6 +15,7 @@ pub use pianino_output::wasapi::media::MediaReader;
 
 pub mod analysis;
 pub mod audition;
+pub mod fault;
 #[cfg(any(windows, test))]
 mod ogg;
 pub mod output;
@@ -316,7 +317,32 @@ pub trait VocalRead {
         Ok(())
     }
 
+    /// Bounded typed causes, retained after a terminal source failure.
+    /// Ordinary readers are classified at their actual read boundary.
+    fn faults(&self) -> fault::Faults {
+        fault::Faults::default()
+    }
+
     fn frames(&self) -> u64;
+
+    /// Absolute readers need no work before their next bounded read. A
+    /// read-ahead adapter overrides this to discard its old queue and ask
+    /// its existing decoder worker for the new range without blocking.
+    fn begin_seek(&mut self, start: u64, stop: &AtomicBool) -> Result<(), String> {
+        if start > self.frames() || stop.load(Ordering::Acquire) {
+            return Err("Недопустимая или отменённая перемотка вокала.".into());
+        }
+        self.check_health()
+    }
+
+    fn seek_ready(&mut self, stop: &AtomicBool) -> Result<bool, String> {
+        if stop.load(Ordering::Acquire) {
+            return Err("Перемотка вокала отменена.".into());
+        }
+        self.check_health()?;
+        Ok(true)
+    }
+
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String>;
 }
 

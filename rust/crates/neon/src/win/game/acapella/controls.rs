@@ -10,14 +10,17 @@ use crate::{
     },
 };
 use pianino_neon::acapella::{
-    commands::{CommandState, CommandTicket, REQUEST_MAX_AGE, UiCommand},
+    chord_hint::ChordHint,
+    commands::{CommandState, CommandTicket, ControlPhase, REQUEST_MAX_AGE, UiCommand},
     input::{
         InputBackend,
         windows::{Selection, WindowInput},
     },
     launch::Stage,
     live::{Phase, Snapshot, UiHandle},
+    profile::Mode,
 };
+use pianino_neon::keys::Mapping;
 use std::{
     cell::RefCell,
     collections::BTreeMap,
@@ -68,15 +71,28 @@ thread_local! {
 struct Press {
     ticket: CommandTicket,
     command: UiCommand,
+    geometry: Geometry,
     at: Instant,
+}
+
+impl Press {
+    fn matches(&self, view: CommandState, command: UiCommand, geometry: Geometry) -> bool {
+        self.ticket == view.ticket
+            && self.command == command
+            && self.geometry == geometry
+            && self.at.elapsed() <= CLICK_MAX_AGE
+    }
 }
 
 struct State {
     cookie: isize,
     target: WindowInput,
+    mapping: Mapping,
+    mode: Mode,
     handle: Option<UiHandle>,
     controls: Option<CommandState>,
     geometry: Option<Geometry>,
+    chord: Option<ChordHint>,
     status: &'static str,
     stopping: bool,
     pressed: Option<Press>,
@@ -109,10 +125,10 @@ impl State {
             return;
         }
         let Some(view) = self.controls else { return };
-        if hit != Some(Hit::Primary) || painted != view || view != handle.state() {
+        if painted != view || view != handle.state() {
             return;
         }
-        let Some((command, _)) = p09_controls::primary(view.phase) else {
+        let Some(command) = hit.and_then(|hit| p09_controls::command(hit, view.phase)) else {
             return;
         };
         if !view.enabled(command) {
@@ -122,12 +138,11 @@ impl State {
             self.pressed = Some(Press {
                 ticket: view.ticket,
                 command,
+                geometry,
                 at: Instant::now(),
             });
         } else if let Some(press) = old
-            && press.ticket == view.ticket
-            && press.command == command
-            && press.at.elapsed() <= CLICK_MAX_AGE
+            && press.matches(view, command, geometry)
         {
             let _ = handle.request(press.ticket, press.command);
             self.controls = Some(handle.state());
@@ -137,9 +152,14 @@ impl State {
     fn paint(&mut self, dc: Handle, displayed: bool) -> bool {
         match (self.geometry, self.controls) {
             (Some(geometry), Some(controls)) => {
-                let ok = self
-                    .painter
-                    .paint(dc, geometry, controls, self.status, self.stopping);
+                let ok = self.painter.paint(
+                    dc,
+                    geometry,
+                    controls,
+                    self.status,
+                    self.stopping,
+                    self.chord.as_ref(),
+                );
                 if ok
                     && displayed
                     && self
@@ -379,15 +399,18 @@ pub(super) struct Strip {
 impl Strip {
     /// Construct hidden before starting a worker. A missing control
     /// surface cannot leave an all-disabled profile armed without Start.
-    pub(super) fn new(target: &Selection) -> Result<Self, String> {
+    pub(super) fn new(target: &Selection, mapping: Mapping, mode: Mode) -> Result<Self, String> {
         let target = WindowInput::selected(target)?;
         let popup = create_popup()?;
         let state = Rc::new(RefCell::new(State {
             cookie: popup.cookie,
             target,
+            mapping,
+            mode,
             handle: None,
             controls: None,
             geometry: None,
+            chord: None,
             status: "Pianino · подготовка",
             stopping: false,
             pressed: None,
@@ -416,6 +439,30 @@ impl Strip {
         if state(hwnd).is_none() {
             return Err("Панель управления P09 недоступна.");
         }
+        let (controls, stopping, chord) = {
+            let state = self.state.borrow();
+            let controls = state.handle.as_ref().map(UiHandle::state);
+            let stopping = state.handle.as_ref().is_some_and(UiHandle::stopping);
+            let phase = match (snapshot.phase, snapshot.seeking, controls.map(|c| c.phase)) {
+                (_, true, _) | (_, _, Some(ControlPhase::Seeking)) => ControlPhase::Seeking,
+                (Phase::Running(stage), _, _) => ControlPhase::from_stage(stage),
+                _ => ControlPhase::Unavailable,
+            };
+            let chord = match state.mode {
+                Mode::Chords => ChordHint::from_guide(
+                    state.mapping,
+                    phase,
+                    snapshot.chord,
+                    snapshot.chord_keys,
+                    snapshot.waiting,
+                )?,
+                Mode::Continuous => {
+                    ChordHint::from_continuous(state.mapping, phase, snapshot.continuous_cue)?
+                }
+                Mode::Automatic => None,
+            };
+            (controls, stopping, chord)
+        };
         let placement = {
             let state = self.state.borrow();
             if snapshot.phase == Phase::Closed || !state.target.target_current() {
@@ -426,9 +473,17 @@ impl Strip {
                 let margin = 12;
                 // SAFETY: only the exact retained target's DPI is read.
                 let dpi = unsafe { GetDpiForWindow(state.target.window_id() as Handle) };
-                let g = Geometry::new(dpi, [w - 2 * margin, h - 2 * margin]).ok_or(
-                    "Увеличьте игровое окно для панели управления P09: минимум 400 × 90 пикселей.",
-                )?;
+                let g = Geometry::new(
+                    dpi,
+                    [w - 2 * margin, h - 2 * margin],
+                    controls.map_or(ControlPhase::Unavailable, |c| c.phase),
+                    chord.as_ref(),
+                )
+                .ok_or(if chord.is_some() {
+                    "Увеличьте игровое окно: должны помещаться все клавиши аккорда и кнопка «Стоп»."
+                } else {
+                    "Увеличьте игровое окно для панели управления P09: минимум 400 × 90 пикселей."
+                })?;
                 Some(([x + w - g.width - margin, y + margin, g.width, g.height], g))
             }
         };
@@ -447,10 +502,10 @@ impl Strip {
         };
         let changed = {
             let mut state = self.state.borrow_mut();
-            let controls = state.handle.as_ref().map(UiHandle::state);
-            let stopping = state.handle.as_ref().is_some_and(UiHandle::stopping);
             let status = if stopping {
                 "Pianino · освобождаем клавиши и звук"
+            } else if controls.is_some_and(|c| c.phase == ControlPhase::Seeking) {
+                "Pianino · перемотка на паузе"
             } else {
                 match snapshot.phase {
                     Phase::AwaitingStart => "Pianino · готово к выступлению",
@@ -463,13 +518,18 @@ impl Strip {
             };
             let changed = state.controls != controls
                 || state.geometry != Some(geometry)
+                || state.chord != chord
                 || state.status != status
                 || state.stopping != stopping;
-            if state.controls.map(|c| c.ticket) != controls.map(|c| c.ticket) || stopping {
+            if state.controls.map(|c| c.ticket) != controls.map(|c| c.ticket)
+                || state.geometry != Some(geometry)
+                || stopping
+            {
                 state.pressed = None;
             }
             state.controls = controls;
             state.geometry = Some(geometry);
+            state.chord = chord;
             state.status = status;
             state.stopping = stopping;
             changed
@@ -520,10 +580,13 @@ impl Drop for Strip {
 }
 
 #[cfg(test)]
+mod chord_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::win::{IsWindowVisible, SendMessageW};
-    use pianino_neon::acapella::commands::{CommandGate, ControlPhase};
+    use pianino_neon::acapella::commands::CommandGate;
     use std::{cell::Cell, panic::AssertUnwindSafe};
 
     #[link(name = "user32")]
@@ -666,7 +729,8 @@ mod tests {
 
         let mut painter = Painter::default();
         for dpi in [96, 120, 144, 192] {
-            let geometry = Geometry::new(dpi, [1600, 600]).unwrap();
+            let geometry =
+                Geometry::new(dpi, [1600, 600], ControlPhase::AwaitingStart, None).unwrap();
             let mut pixels = Dib::new([geometry.width, geometry.height]).unwrap();
             let gate = CommandGate::new().unwrap();
             let view = gate.publish_phase(ControlPhase::AwaitingStart);
@@ -674,12 +738,19 @@ mod tests {
                 let p = |n: i32| (n as f32 * dpi as f32 / 96.0).round() as usize;
                 dib.pixels_mut()[p(y) * geometry.width as usize + p(x)] & 0x00ff_ffff
             };
-            assert!(painter.paint(pixels.context(), geometry, view, "Pianino", false));
+            assert!(painter.paint(pixels.context(), geometry, view, "Pianino", false, None));
             assert_eq!(rgb(&mut pixels, 8, 60), BG);
             assert_eq!(rgb(&mut pixels, 100, 30), CYAN);
             assert_eq!(rgb(&mut pixels, 300, 30), SURFACE);
             gate.request(view.ticket, UiCommand::Start).unwrap();
-            assert!(painter.paint(pixels.context(), geometry, gate.state(), "Pianino", false));
+            assert!(painter.paint(
+                pixels.context(),
+                geometry,
+                gate.state(),
+                "Pianino",
+                false,
+                None
+            ));
             assert_eq!(rgb(&mut pixels, 100, 30), SURFACE);
             assert_eq!(rgb(&mut pixels, 300, 30), SURFACE);
         }

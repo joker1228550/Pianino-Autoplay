@@ -23,6 +23,14 @@ impl ChordKeys {
         (self.required & !self.accepted).count_ones()
     }
 
+    /// Every required pitch in the existing Guide, including accepted
+    /// attacks. Keeping accepted keys visible preserves a stable layout.
+    pub fn keys(self) -> impl Iterator<Item = (u8, bool)> {
+        (36..=96)
+            .filter(move |&pitch| self.required & (1u64 << (pitch - 36)) != 0)
+            .map(move |pitch| (pitch, self.accepted & (1u64 << (pitch - 36)) != 0))
+    }
+
     /// Use the exact existing keyboard legends, including shifted symbols.
     /// For very wide chords group six adjacent labels to fit the existing
     /// compact full-width status row without omitting any pitch.
@@ -129,6 +137,18 @@ impl ManualPlan {
         (required != 0).then_some(ChordKeys { required, accepted })
     }
 
+    /// Keep the absolute shared timeline, including negative-offset lead
+    /// and either track's tail. Only onsets strictly before the position
+    /// are skipped; an onset at the target needs entirely fresh attacks.
+    pub fn seek(&mut self, frame: u64) -> Result<(), &'static str> {
+        if frame > self.timeline.duration() {
+            return Err("Позиция вне общей шкалы ручного выступления.");
+        }
+        self.guide
+            .seek_frame(frame.saturating_sub(self.timeline.midi_start()));
+        Ok(())
+    }
+
     /// Only fresh observed user attacks at a drained fence earn credit.
     /// Earlier edges and edges on an explicit pause merely update holds.
     /// The owner must validate focus, session and provenance of events.
@@ -147,6 +167,34 @@ impl ManualPlan {
 mod tests {
     use super::*;
     use pianino_midi::Project;
+
+    #[test]
+    fn seek_negative_offset_lead_chord_boundaries_and_vocal_tail_are_consistent() {
+        let project = Project::open(include_bytes!("../../../../fixtures/t10-chords.mid")).unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 10 * 44_100, -100).unwrap();
+        let mut plan = ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap();
+        plan.observe(true, 60, true, false);
+        plan.seek(0).unwrap();
+        assert_eq!(plan.fence(), 4410);
+        assert_eq!(plan.chord_keys().unwrap().remaining(), 3);
+        plan.seek(4410).unwrap();
+        assert_eq!(plan.progress(), (0, 3));
+        plan.seek(4411).unwrap();
+        assert_eq!(plan.progress(), (1, 3));
+        assert_eq!(plan.fence(), 26_460);
+        let midi_end = timeline.midi_start() + timeline.midi_frames();
+        plan.seek(midi_end).unwrap();
+        assert!(plan.midi_done(midi_end));
+        assert_eq!(plan.fence(), timeline.duration());
+        assert_eq!(plan.chord_keys(), None);
+        plan.seek(timeline.duration()).unwrap();
+        assert!(plan.midi_done(timeline.duration()));
+        assert!(plan.seek(timeline.duration() + 1).is_err());
+        plan.seek(0).unwrap();
+        assert!(!plan.midi_done(0));
+        assert_eq!(plan.progress(), (0, 3));
+    }
 
     #[test]
     fn real_chord_uses_shared_guide_without_credit_for_early_holds() {

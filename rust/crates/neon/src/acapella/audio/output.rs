@@ -2,8 +2,12 @@
 //! bounded output engine; never opens a default endpoint or emits game keys.
 //! The session coordinator will explicitly authorize start after seating.
 
-use super::{Timeline, VocalRead, render_vocal_at};
-use pianino_output::{DeviceClock, Engine, Sink, Source, StartGate, State, Status};
+use super::{
+    Timeline, VocalRead,
+    fault::{Fault, FaultLog, Faults},
+    render_vocal_at,
+};
+use pianino_output::{DeviceClock, Engine, SeekSource, Sink, Source, StartGate, State, Status};
 use std::{
     cell::Cell,
     panic::{AssertUnwindSafe, catch_unwind},
@@ -29,6 +33,22 @@ struct DrainWatch {
     anchor: Cell<Option<(u64, Instant)>>,
 }
 
+enum DrainFailure {
+    Queue,
+    Backward,
+    Stalled,
+}
+
+impl DrainFailure {
+    fn message(&self) -> &'static str {
+        match self {
+            Self::Queue => "Очередь превышает число отправленных кадров.",
+            Self::Backward => "Обратное движение очереди PCM.",
+            Self::Stalled => "Нет потребления PCM при непустой очереди.",
+        }
+    }
+}
+
 impl DrainWatch {
     fn clear(&self) {
         self.anchor.set(None);
@@ -40,21 +60,21 @@ impl DrainWatch {
         queued: usize,
         running: bool,
         now: Instant,
-    ) -> Result<(), String> {
+    ) -> Result<(), DrainFailure> {
         let consumed = submitted
             .checked_sub(queued as u64)
-            .ok_or("Очередь превышает число отправленных кадров.")?;
+            .ok_or(DrainFailure::Queue)?;
         if !running || queued == 0 {
             self.clear();
             return Ok(());
         }
         if let Some((last, since)) = self.anchor.get() {
             if consumed < last {
-                return Err("Обратное движение очереди PCM.".into());
+                return Err(DrainFailure::Backward);
             }
             if consumed == last {
                 if now.saturating_duration_since(since) >= DRAIN_TIMEOUT {
-                    return Err("Нет потребления PCM при непустой очереди.".into());
+                    return Err(DrainFailure::Stalled);
                 }
                 return Ok(());
             }
@@ -104,6 +124,7 @@ struct RoutedSink<S: Sink> {
     vocal_watch: DrainWatch,
     monitor_watch: DrainWatch,
     frozen: Cell<Option<(usize, Option<usize>)>>,
+    faults: FaultLog,
 }
 
 impl<S: Sink> RoutedSink<S> {
@@ -119,12 +140,23 @@ impl<S: Sink> RoutedSink<S> {
             vocal_watch: DrainWatch::default(),
             monitor_watch: DrainWatch::default(),
             frozen: Cell::new(None),
+            faults: FaultLog::default(),
         }
     }
 
-    fn padding_for(sink: &S) -> Result<usize, String> {
-        let queued = sink.padding()?;
+    fn padding_for(&self, sink: &S, monitor: bool) -> Result<usize, String> {
+        let failure = if monitor {
+            Fault::MonitorPadding
+        } else {
+            Fault::CablePadding
+        };
+        let queued = self.faults.observe(sink.padding(), failure)?;
         if queued > sink.capacity() {
+            self.faults.record(if monitor {
+                Fault::MonitorQueueInvariant
+            } else {
+                Fault::CableQueueInvariant
+            });
             return Err("Некорректное заполнение аудиоустройства.".into());
         }
         Ok(queued)
@@ -135,17 +167,25 @@ impl<S: Sink> RoutedSink<S> {
     }
 
     fn paddings_at(&self, now: Instant) -> Result<(usize, Option<usize>), String> {
-        let vocal = primary_result(Self::padding_for(&self.vocal))?;
-        let monitor = monitor_result(self.monitor.as_ref().map(Self::padding_for).transpose())?;
+        let vocal = primary_result(self.padding_for(&self.vocal, false))?;
+        let monitor = monitor_result(
+            self.monitor
+                .as_ref()
+                .map(|sink| self.padding_for(sink, true))
+                .transpose(),
+        )?;
         if monitor.is_some_and(|n| vocal.abs_diff(n) > MAX_MONITOR_SKEW) {
+            self.faults.record(Fault::RouteSkew);
             return Err("Расхождение очередей вокала и локального монитора.".into());
         }
         if !self.running {
             if let Some((previous_vocal, previous_monitor)) = self.frozen.get() {
                 if vocal != previous_vocal {
+                    self.faults.record(Fault::CableFrozenQueue);
                     return Err("Основной выход: очередь изменилась на паузе.".into());
                 }
                 if monitor != previous_monitor {
+                    self.faults.record(Fault::MonitorFrozenQueue);
                     return Err("Локальный монитор: очередь изменилась на паузе.".into());
                 }
             } else {
@@ -153,15 +193,9 @@ impl<S: Sink> RoutedSink<S> {
                 self.frozen.set(Some((vocal, monitor)));
             }
         }
-        primary_result(
-            self.vocal_watch
-                .observe(self.submitted, vocal, self.running, now),
-        )?;
+        self.observe_drain(&self.vocal_watch, vocal, false, now)?;
         if let Some(queued) = monitor {
-            monitor_result(
-                self.monitor_watch
-                    .observe(self.submitted, queued, self.running, now),
-            )?;
+            self.observe_drain(&self.monitor_watch, queued, true, now)?;
         }
         Ok((vocal, monitor))
     }
@@ -169,6 +203,32 @@ impl<S: Sink> RoutedSink<S> {
     fn clear_watches(&self) {
         self.vocal_watch.clear();
         self.monitor_watch.clear();
+    }
+
+    fn observe_drain(
+        &self,
+        watch: &DrainWatch,
+        queued: usize,
+        monitor: bool,
+        now: Instant,
+    ) -> Result<(), String> {
+        let result = watch
+            .observe(self.submitted, queued, self.running, now)
+            .map_err(|error| {
+                let stalled = matches!(error, DrainFailure::Stalled);
+                self.faults.record(match (monitor, stalled) {
+                    (false, true) => Fault::CableStalled,
+                    (false, false) => Fault::CableQueueInvariant,
+                    (true, true) => Fault::MonitorStalled,
+                    (true, false) => Fault::MonitorQueueInvariant,
+                });
+                error.message().into()
+            });
+        if monitor {
+            monitor_result(result)
+        } else {
+            primary_result(result)
+        }
     }
 }
 
@@ -195,20 +255,33 @@ impl<S: Sink> Sink for RoutedSink<S> {
         let (vocal_queued, monitor_queued) = self.paddings()?;
         let queued = vocal_queued.max(monitor_queued.unwrap_or(0));
         if self.capacity().saturating_sub(queued) < pcm.len() {
+            self.faults.record(Fault::BufferOverflow);
             return Err("Недостаточно места в аудиобуфере вокала.".into());
         }
         let next = self
             .submitted
             .checked_add(pcm.len() as u64)
-            .ok_or("Переполнение счётчика PCM.")?;
+            .ok_or_else(|| {
+                self.faults.record(Fault::BufferOverflow);
+                "Переполнение счётчика PCM."
+            })?;
         // Invalidate before the call: a failed operation can have
         // partially changed the endpoint. Only Reset may confirm cleanup.
         self.vocal_reset = false;
-        primary_result(self.vocal.submit_observed(pcm, vocal_queued))?;
+        primary_result(self.faults.observe(
+            self.vocal.submit_observed(pcm, vocal_queued),
+            Fault::CableSubmit,
+        ))?;
         if let Some(monitor) = &mut self.monitor {
             self.monitor_reset = false;
-            let queued = monitor_queued.ok_or("Нет показания очереди монитора.")?;
-            monitor_result(monitor.submit_observed(pcm, queued))?;
+            let queued = monitor_queued.ok_or_else(|| {
+                self.faults.record(Fault::MonitorQueueInvariant);
+                "Нет показания очереди монитора."
+            })?;
+            monitor_result(
+                self.faults
+                    .observe(monitor.submit_observed(pcm, queued), Fault::MonitorSubmit),
+            )?;
         }
         // If either write fails, Engine resets BOTH endpoints. Never retry
         // a partially accepted block or redirect it to another device.
@@ -228,10 +301,10 @@ impl<S: Sink> Sink for RoutedSink<S> {
 
     fn start(&mut self) -> Result<(), String> {
         self.vocal_reset = false;
-        primary_result(self.vocal.start())?;
+        primary_result(self.faults.observe(self.vocal.start(), Fault::CableStart))?;
         if let Some(monitor) = &mut self.monitor {
             self.monitor_reset = false;
-            monitor_result(monitor.start())?;
+            monitor_result(self.faults.observe(monitor.start(), Fault::MonitorStart))?;
         }
         self.running = true;
         self.frozen.set(None);
@@ -262,7 +335,10 @@ impl<S: Sink> Sink for RoutedSink<S> {
             },
             "Авария при приостановке аудиовыхода.",
         );
-        both_results(vocal, monitor)
+        both_results(
+            self.faults.observe(vocal, Fault::CablePause),
+            self.faults.observe(monitor, Fault::MonitorPause),
+        )
     }
 
     fn reset(&mut self) -> Result<(), String> {
@@ -295,13 +371,23 @@ impl<S: Sink> Sink for RoutedSink<S> {
             self.monitor_reset = result.is_ok();
             result
         };
-        both_results(vocal, monitor)?;
+        both_results(
+            self.faults.observe(vocal, Fault::CableReset),
+            self.faults.observe(monitor, Fault::MonitorReset),
+        )?;
         self.submitted = 0;
         Ok(())
     }
 
     fn clock(&self) -> Result<Option<DeviceClock>, String> {
-        primary_result(self.vocal.clock())
+        primary_result(
+            self.faults
+                .observe(self.vocal.clock(), Fault::DeviceClockRead),
+        )
+    }
+
+    fn clock_fault(&self) {
+        self.faults.record(Fault::ClockDiscontinuity);
     }
 }
 
@@ -312,24 +398,50 @@ struct WarmVocal<R> {
     reader: R,
     prefill: [i16; PREFILL],
     prefill_len: usize,
+    faults: FaultLog,
 }
 
 impl<R: VocalRead> WarmVocal<R> {
-    fn prepare(mut reader: R, stop: &AtomicBool) -> Result<Self, String> {
+    fn prepare(mut reader: R, stop: &AtomicBool, faults: FaultLog) -> Result<Self, String> {
         let mut prefill = [0; PREFILL];
         let prefill_len = reader.frames().min(PREFILL as u64) as usize;
-        if prefill_len == 0 || stop.load(Ordering::Acquire) {
+        if stop.load(Ordering::Acquire) {
             return Err("Пустая или отменённая дорожка.".into());
         }
-        if reader.read_at(0, &mut prefill[..prefill_len], stop)? != prefill_len
-            || stop.load(Ordering::Acquire)
-        {
+        if prefill_len == 0 {
+            faults.record(Fault::SourceInvariant);
+            return Err("Пустая или отменённая дорожка.".into());
+        }
+        let read = reader.read_at(0, &mut prefill[..prefill_len], stop);
+        let observed = reader.faults();
+        faults.extend(observed);
+        let read = read.inspect_err(|_| {
+            if !stop.load(Ordering::Acquire) && observed.is_empty() {
+                faults.record(Fault::Decoder);
+            }
+        })?;
+        if stop.load(Ordering::Acquire) {
+            return Err("Не удалось подготовить начало вокальной дорожки.".into());
+        }
+        if read != prefill_len {
+            faults.record(Fault::SourceInvariant);
             return Err("Не удалось подготовить начало вокальной дорожки.".into());
         }
         Ok(Self {
             reader,
             prefill,
             prefill_len,
+            faults,
+        })
+    }
+
+    fn observe<T>(&self, result: Result<T, String>, stop: &AtomicBool) -> Result<T, String> {
+        let observed = self.reader.faults();
+        self.faults.extend(observed);
+        result.inspect_err(|_| {
+            if !stop.load(Ordering::Acquire) && observed.is_empty() {
+                self.faults.record(Fault::Decoder);
+            }
         })
     }
 }
@@ -343,13 +455,35 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
         self.reader.check_health()
     }
 
+    fn faults(&self) -> Faults {
+        self.faults.snapshot().union(self.reader.faults())
+    }
+
     fn frames(&self) -> u64 {
         self.reader.frames()
     }
 
+    fn begin_seek(&mut self, start: u64, stop: &AtomicBool) -> Result<(), String> {
+        let result = self.reader.begin_seek(start, stop);
+        self.observe(result, stop)?;
+        // The initial cache consumed the reader's first frames. After a
+        // rebase the reader owns the entire new range, including frame 0.
+        self.prefill_len = 0;
+        Ok(())
+    }
+
+    fn seek_ready(&mut self, stop: &AtomicBool) -> Result<bool, String> {
+        let result = self.reader.seek_ready(stop);
+        self.observe(result, stop)
+    }
+
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
         dst.fill(0);
-        if start > self.frames() || dst.len() > super::BLOCK || stop.load(Ordering::Acquire) {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        if start > self.frames() || dst.len() > super::BLOCK {
+            self.faults.record(Fault::SourceInvariant);
             return Err(CANCELLED.into());
         }
         let count = (self.frames() - start).min(dst.len() as u64) as usize;
@@ -361,13 +495,16 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
             dst[..cached].copy_from_slice(&self.prefill[at..at + cached]);
         }
         if cached < count {
-            match self
+            let read = self
                 .reader
-                .read_at(start + cached as u64, &mut dst[cached..count], stop)
-            {
+                .read_at(start + cached as u64, &mut dst[cached..count], stop);
+            match self.observe(read, stop) {
                 Ok(n) if n == count - cached => {}
                 Ok(_) => {
                     dst.fill(0);
+                    if !stop.load(Ordering::Acquire) {
+                        self.faults.record(Fault::SourceInvariant);
+                    }
                     return Err("Вокальная дорожка закончилась раньше расчётной позиции.".into());
                 }
                 Err(error) => {
@@ -389,30 +526,44 @@ struct VocalSource<R> {
     timeline: Timeline,
     position: u64,
     cancel: Arc<AtomicBool>,
+    faults: FaultLog,
 }
 
 impl<R: VocalRead> VocalSource<R> {
-    fn prepare(reader: R, timeline: Timeline, cancel: Arc<AtomicBool>) -> Result<Self, String> {
+    fn prepare(
+        reader: R,
+        timeline: Timeline,
+        cancel: Arc<AtomicBool>,
+        faults: FaultLog,
+    ) -> Result<Self, String> {
         if timeline.vocal_frames != reader.frames() {
+            faults.record(Fault::SourceInvariant);
             return Err("Дорожка не соответствует подготовленной шкале.".into());
         }
-        let reader = WarmVocal::prepare(reader, &cancel)?;
+        let reader = WarmVocal::prepare(reader, &cancel, faults.clone())?;
         Ok(Self {
             reader,
             timeline,
             position: 0,
             cancel,
+            faults,
         })
     }
 
     fn render(&mut self, dst: &mut [i16]) -> Result<usize, String> {
-        let n = render_vocal_at(
+        let result = render_vocal_at(
             &mut self.reader,
             self.timeline,
             self.position,
             dst,
             &self.cancel,
-        )?;
+        );
+        self.faults.extend(self.reader.faults());
+        let n = result.inspect_err(|_| {
+            if !self.cancel.load(Ordering::Acquire) && self.faults.snapshot().is_empty() {
+                self.faults.record(Fault::SourceInvariant);
+            }
+        })?;
         self.position += n as u64;
         Ok(n)
     }
@@ -424,7 +575,8 @@ impl<R: VocalRead> Source for VocalSource<R> {
     }
 
     fn check_health(&self) -> Result<(), String> {
-        self.reader.check_health()
+        self.reader
+            .observe(self.reader.check_health(), &self.cancel)
     }
 
     fn duration(&self) -> u64 {
@@ -446,6 +598,25 @@ impl<R: VocalRead> Source for VocalSource<R> {
     }
 }
 
+impl<R: VocalRead> SeekSource for VocalSource<R> {
+    fn begin_seek(&mut self, position: u64) -> Result<(), String> {
+        if position > self.timeline.duration() {
+            self.faults.record(Fault::SeekPosition);
+            return Err("Позиция вне общей шкалы выступления.".into());
+        }
+        let vocal = position
+            .saturating_sub(self.timeline.vocal_start())
+            .min(self.timeline.vocal_frames());
+        self.reader.begin_seek(vocal, &self.cancel)?;
+        self.position = position;
+        Ok(())
+    }
+
+    fn seek_ready(&mut self) -> Result<bool, String> {
+        self.reader.seek_ready(&self.cancel)
+    }
+}
+
 /// Own one audio session on its dedicated worker. A stale generation is
 /// never reused; a new performance constructs a new VocalOutput. The
 /// controller cancels the gate before issuing Stop and releases its keys
@@ -457,6 +628,7 @@ pub struct VocalOutput<R: VocalRead, S: Sink> {
     gate: Arc<StartGate>,
     session: u64,
     cancel: Arc<AtomicBool>,
+    faults: FaultLog,
 }
 
 impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
@@ -469,13 +641,37 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         session: u64,
         cancel: Arc<AtomicBool>,
     ) -> Result<Self, String> {
+        Self::prepare_with_faults(
+            reader,
+            timeline,
+            vocal,
+            monitor,
+            gate,
+            session,
+            cancel,
+            FaultLog::default(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare_with_faults(
+        reader: R,
+        timeline: Timeline,
+        vocal: S,
+        monitor: Option<S>,
+        gate: Arc<StartGate>,
+        session: u64,
+        cancel: Arc<AtomicBool>,
+        faults: FaultLog,
+    ) -> Result<Self, String> {
         if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
-        let source = VocalSource::prepare(reader, timeline, Arc::clone(&cancel))?;
-        let sink = RoutedSink::new(vocal, monitor);
+        let source = VocalSource::prepare(reader, timeline, Arc::clone(&cancel), faults.clone())?;
+        let mut sink = RoutedSink::new(vocal, monitor);
+        sink.faults = faults.clone();
         let peak = Rc::clone(&sink.peak);
-        let engine = Engine::new(source, sink)?;
+        let engine = faults.fallback(Engine::new(source, sink))?;
         if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
@@ -486,7 +682,20 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
             gate,
             session,
             cancel,
+            faults,
         })
+    }
+
+    pub fn faults(&self) -> Faults {
+        self.faults.snapshot()
+    }
+
+    fn observe<T>(&self, result: Result<T, String>) -> Result<T, String> {
+        if self.live() {
+            self.faults.fallback(result)
+        } else {
+            result
+        }
     }
 
     pub fn status(&self) -> Status {
@@ -508,14 +717,15 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
     }
 
     pub fn primary_position(&self) -> Result<u64, String> {
-        self.engine.primary_position()
+        self.observe(self.engine.primary_position())
     }
 
     pub fn set_fence(&mut self, frame: u64) -> Result<(), String> {
         if !self.live() {
             return Err(CANCELLED.into());
         }
-        self.engine.set_fence(frame)
+        let result = self.engine.set_fence(frame);
+        self.observe(result)
     }
 
     pub fn at_fence(&self) -> bool {
@@ -534,11 +744,13 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         if !self.live() {
             return Err(CANCELLED.into());
         }
-        self.engine.check_quiet_health()
+        let result = self.engine.check_quiet_health();
+        self.observe(result)
     }
 
     pub fn set_volume(&mut self, percent: u8) -> Result<(), String> {
-        self.engine.set_volume(percent)
+        let result = self.engine.set_volume(percent);
+        self.observe(result)
     }
 
     fn live(&self) -> bool {
@@ -560,7 +772,7 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
             self.stop()?;
             return Ok(false);
         }
-        result
+        self.observe(result)
     }
 
     /// Preparation decodes into a private bounded buffer, never submits PCM.
@@ -573,7 +785,8 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         if !self.live() {
             return self.stop();
         }
-        self.engine.pause()?;
+        let result = self.engine.pause();
+        self.observe(result)?;
         if !self.live() {
             self.stop()?;
         }
@@ -585,6 +798,36 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
             return Err("Сначала завершите ожидаемый аккорд.".into());
         }
         self.play(State::Paused)
+    }
+
+    /// Reposition only after an ordinary pause. Both endpoint queues are
+    /// reset together; source preparation continues on its decoder worker.
+    pub fn begin_seek(&mut self, frame: u64, fence: u64) -> Result<(), String> {
+        if !self.live() {
+            self.stop()?;
+            return Err(CANCELLED.into());
+        }
+        let result = self.engine.seek_paused(frame, fence);
+        self.observe(result)?;
+        if !self.live() {
+            self.stop()?;
+            return Err(CANCELLED.into());
+        }
+        Ok(())
+    }
+
+    pub fn poll_seek(&mut self) -> Result<bool, String> {
+        if !self.live() {
+            self.stop()?;
+            return Err(CANCELLED.into());
+        }
+        let result = self.engine.poll_seek();
+        let ready = self.observe(result)?;
+        if !self.live() {
+            self.stop()?;
+            return Err(CANCELLED.into());
+        }
+        Ok(ready)
     }
 
     /// Completion is reported once, after all queued audio is drained.
@@ -600,12 +843,12 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
             self.stop()?;
             return Ok(false);
         }
-        result
+        self.observe(result)
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
         self.cancel.store(true, Ordering::Release);
-        self.engine.stop()
+        self.faults.fallback(self.engine.stop())
     }
 }
 
@@ -632,9 +875,12 @@ impl<R: VocalRead> VocalOutput<R, pianino_output::wasapi::Wasapi> {
         if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
-        let vocal = route.open_vocal()?;
-        let monitor = route.open_monitor()?;
-        Self::prepare(reader, timeline, vocal, monitor, gate, session, cancel)
+        let faults = FaultLog::default();
+        let vocal = faults.observe(route.open_vocal(), Fault::CableOpen)?;
+        let monitor = faults.observe(route.open_monitor(), Fault::MonitorOpen)?;
+        Self::prepare_with_faults(
+            reader, timeline, vocal, monitor, gate, session, cancel, faults,
+        )
     }
 }
 
@@ -654,6 +900,8 @@ mod tests {
         fail_submit: bool,
         fail_reset: bool,
         fail_start: bool,
+        fail_clock: bool,
+        clock: Option<DeviceClock>,
         panic_pause: bool,
         panic_reset: bool,
         padding_reads: usize,
@@ -736,6 +984,15 @@ mod tests {
             d.queue = 0;
             d.running = false;
             Ok(())
+        }
+
+        fn clock(&self) -> Result<Option<DeviceClock>, String> {
+            let device = self.0.borrow();
+            if device.fail_clock {
+                Err("fixture private device identifier".into())
+            } else {
+                Ok(device.clock)
+            }
         }
     }
 
@@ -844,6 +1101,184 @@ mod tests {
     }
 
     #[test]
+    fn seek_resets_both_routes_and_never_starts_until_explicit_resume() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, cancel) = prepare(&primary, Some(&monitor), None, None);
+        output.start().unwrap();
+        output.pause().unwrap();
+        for frame in [1500, 0, 3000] {
+            let before = primary.0.borrow().accepted.len();
+            let starts = primary.0.borrow().starts;
+            output.begin_seek(frame, 3000).unwrap();
+            assert_eq!(primary.0.borrow().queue, 0);
+            assert_eq!(monitor.0.borrow().queue, 0);
+            assert_eq!(primary.0.borrow().starts, starts);
+            assert_eq!(monitor.0.borrow().starts, starts);
+            assert_eq!(output.status().state, State::Paused);
+            assert_eq!(output.primary_position().unwrap(), frame);
+            assert!(!cancel.load(Ordering::Acquire));
+            assert!(output.resume().is_err());
+            assert!(output.poll_seek().unwrap());
+            assert_eq!(primary.0.borrow().accepted.len(), before);
+            assert!(output.resume().unwrap());
+            if frame < 3000 {
+                assert_eq!(primary.0.borrow().accepted[before], (frame + 1) as i16);
+                assert_eq!(primary.0.borrow().accepted, monitor.0.borrow().accepted);
+                output.pause().unwrap();
+            } else {
+                assert_eq!(primary.0.borrow().starts, starts);
+                assert!(output.pump().unwrap());
+                assert_eq!(output.status().state, State::Finished);
+                assert_eq!(output.primary_position().unwrap(), 3000);
+            }
+        }
+        assert_eq!(primary.0.borrow().resets, 3);
+        assert_eq!(monitor.0.borrow().resets, 3);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn seek_negative_offset_lead_positive_silence_and_tails_share_absolute_frames() {
+        for offset in [-100, 100] {
+            let primary = TestSink::new();
+            let gate = Arc::new(StartGate::new());
+            let session = gate.request();
+            let cancel = Arc::new(AtomicBool::new(false));
+            let timeline = Timeline::new(6000, 3000, offset).unwrap();
+            let reader = Reader {
+                frames: 3000,
+                cancel_at: None,
+                fail_at: None,
+                flag: Arc::clone(&cancel),
+            };
+            let mut output = VocalOutput::prepare(
+                reader,
+                timeline,
+                primary.clone(),
+                None,
+                gate,
+                session,
+                cancel,
+            )
+            .unwrap();
+            output.start().unwrap();
+            output.pause().unwrap();
+            for frame in [0, timeline.vocal_start() + 1000, timeline.duration() - 100] {
+                let before = primary.0.borrow().accepted.len();
+                output.begin_seek(frame, timeline.duration()).unwrap();
+                assert!(output.poll_seek().unwrap());
+                output.resume().unwrap();
+                let device = primary.0.borrow();
+                let new = &device.accepted[before..];
+                for (index, sample) in new.iter().enumerate() {
+                    let expected = timeline
+                        .vocal_position(frame + index as u64)
+                        .map_or(0, |position| (position + 1) as i16);
+                    assert_eq!(*sample, expected);
+                }
+                if offset < 0 && frame == 0 {
+                    assert_eq!(new[0], 1);
+                    assert_eq!(timeline.midi_start(), 4410);
+                }
+                drop(device);
+                output.pause().unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn seek_failure_or_cancel_cannot_reuse_old_pcm_or_reopen_a_route() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, gate, _) = prepare(&primary, Some(&monitor), None, None);
+        assert!(output.begin_seek(1, 3000).is_err());
+        output.start().unwrap();
+        assert!(output.begin_seek(1, 3000).is_err());
+        output.pause().unwrap();
+        output.begin_seek(100, 3000).unwrap();
+        gate.cancel();
+        assert!(output.poll_seek().is_err());
+        assert!(!output.resume().unwrap());
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert_eq!(monitor.0.borrow().queue, 0);
+        assert_eq!(primary.0.borrow().starts, 1);
+
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+        output.start().unwrap();
+        output.pause().unwrap();
+        monitor.0.borrow_mut().fail_reset = true;
+        assert!(
+            output
+                .begin_seek(100, 3000)
+                .unwrap_err()
+                .contains("Локальный монитор")
+        );
+        assert_eq!(output.status().state, State::Failed);
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert_eq!(primary.0.borrow().resets, 1);
+        assert!(output.poll_seek().is_err());
+        monitor.0.borrow_mut().fail_reset = false;
+        output.stop().unwrap();
+        assert_eq!(primary.0.borrow().resets, 1);
+        assert_eq!(monitor.0.borrow().queue, 0);
+        assert_eq!(monitor.0.borrow().starts, 1);
+    }
+
+    #[test]
+    fn seek_prefetched_source_rebases_initial_warm_cache_without_blocking_audio_owner() {
+        use super::super::prefetch::PrefetchedVocal;
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let reader_cancel = Arc::clone(&cancel);
+        let reader = PrefetchedVocal::prepare(
+            move |_| {
+                Ok(Reader {
+                    frames: 3000,
+                    cancel_at: None,
+                    fail_at: None,
+                    flag: reader_cancel,
+                })
+            },
+            &cancel,
+        )
+        .unwrap();
+        let timeline = Timeline::new(3000, 3000, 0).unwrap();
+        let mut output = VocalOutput::prepare(
+            reader,
+            timeline,
+            primary.clone(),
+            Some(monitor.clone()),
+            gate,
+            session,
+            cancel,
+        )
+        .unwrap();
+        output.start().unwrap();
+        output.pause().unwrap();
+        for frame in [1000, 0, 2800, 0] {
+            let before = primary.0.borrow().accepted.len();
+            output.begin_seek(frame, timeline.duration()).unwrap();
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while !output.poll_seek().unwrap() {
+                assert!(Instant::now() < deadline);
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            assert_eq!(primary.0.borrow().queue, 0);
+            assert_eq!(monitor.0.borrow().queue, 0);
+            output.resume().unwrap();
+            assert_eq!(primary.0.borrow().accepted[before], (frame + 1) as i16);
+            assert_eq!(primary.0.borrow().accepted, monitor.0.borrow().accepted);
+            output.pause().unwrap();
+        }
+    }
+
+    #[test]
     fn delayed_vocal_is_warmed_before_start_even_when_timeline_begins_with_silence() {
         let sink = TestSink::new();
         let gate = Arc::new(StartGate::new());
@@ -875,7 +1310,8 @@ mod tests {
             fail_at: Some(PREFILL as u64),
             flag: Arc::clone(&cancel),
         };
-        let mut source = VocalSource::prepare(reader, timeline, cancel).unwrap();
+        let mut source =
+            VocalSource::prepare(reader, timeline, cancel, FaultLog::default()).unwrap();
         source.position = 44_098;
         let mut block = [99; 5];
         assert_eq!(source.render(&mut block).unwrap(), 5);
@@ -883,6 +1319,7 @@ mod tests {
         source.position = 44_100 + PREFILL as u64 - 2;
         assert!(source.render(&mut block).is_err());
         assert_eq!(block, [0; 5]);
+        assert!(source.faults.snapshot().contains(Fault::Decoder));
     }
 
     #[test]
@@ -962,6 +1399,12 @@ mod tests {
             assert_eq!(primary.0.borrow().queue, 0);
             assert_eq!(monitor.0.borrow().queue, 0);
             assert!(output.resume().is_err());
+            assert!(output.faults().contains(if lose_primary {
+                Fault::CableFrozenQueue
+            } else {
+                Fault::MonitorFrozenQueue
+            }));
+            assert!(!output.faults().contains(Fault::TransportInvariant));
         }
     }
 
@@ -983,6 +1426,7 @@ mod tests {
         );
         let error = route.paddings_at(start + DRAIN_TIMEOUT).unwrap_err();
         assert!(error.starts_with("Локальный монитор:"));
+        assert!(route.faults.snapshot().contains(Fault::MonitorStalled));
         route.reset().unwrap();
         assert_eq!(
             route.paddings_at(start + DRAIN_TIMEOUT).unwrap(),
@@ -1268,6 +1712,7 @@ mod tests {
         assert_eq!(primary.0.borrow().accepted.len(), PREFILL);
         assert_eq!(primary.0.borrow().queue, 0);
         assert!(!primary.0.borrow().running);
+        assert!(output.faults().is_empty());
     }
 
     #[test]
@@ -1290,6 +1735,8 @@ mod tests {
         assert_eq!(primary.0.borrow().queue, 0);
         assert_eq!(monitor.0.borrow().queue, 0);
         assert!(output.resume().is_err());
+        output.stop().unwrap();
+        assert_eq!(output.faults().iter().collect::<Vec<_>>(), [Fault::Decoder]);
     }
 
     #[test]
@@ -1304,6 +1751,65 @@ mod tests {
             assert_eq!(output.status().state, State::Failed);
             assert_eq!(primary.0.borrow().queue, 0);
             assert_eq!(monitor.0.borrow().queue, 0);
+            assert!(!primary.0.borrow().running);
+            assert_eq!(
+                output.faults().iter().collect::<Vec<_>>(),
+                [if start {
+                    Fault::MonitorStart
+                } else {
+                    Fault::MonitorSubmit
+                }]
+            );
+        }
+    }
+
+    #[test]
+    fn typed_faults_keep_original_route_failure_and_later_cleanup_failure() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+        primary.0.borrow_mut().fail_submit = true;
+        monitor.0.borrow_mut().fail_reset = true;
+        assert!(output.start().is_err());
+        let faults = output.faults();
+        assert_eq!(
+            faults.iter().collect::<Vec<_>>(),
+            [Fault::CableSubmit, Fault::MonitorReset]
+        );
+        monitor.0.borrow_mut().fail_reset = false;
+        output.stop().unwrap();
+        // Cleanup acknowledgement cannot reopen a terminally failed
+        // transport or erase its original route observations.
+        assert_eq!(output.status().state, State::Failed);
+        assert_eq!(output.faults(), faults);
+        assert_eq!(primary.0.borrow().queue, 0);
+        assert_eq!(monitor.0.borrow().queue, 0);
+    }
+
+    #[test]
+    fn typed_clock_observation_separates_read_error_from_guard_discontinuity() {
+        for read_error in [false, true] {
+            let primary = TestSink::new();
+            let (mut output, _, _) = prepare(&primary, None, None, None);
+            {
+                let mut device = primary.0.borrow_mut();
+                device.fail_clock = read_error;
+                device.clock = Some(DeviceClock {
+                    position: 0,
+                    frequency: 0,
+                });
+            }
+            assert!(output.start().is_err());
+            output.stop().unwrap();
+            assert_eq!(
+                output.faults().iter().collect::<Vec<_>>(),
+                [if read_error {
+                    Fault::DeviceClockRead
+                } else {
+                    Fault::ClockDiscontinuity
+                }]
+            );
+            assert_eq!(primary.0.borrow().queue, 0);
             assert!(!primary.0.borrow().running);
         }
     }

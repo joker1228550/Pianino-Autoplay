@@ -12,6 +12,7 @@ use std::{
     os::windows::{io::AsRawHandle, process::CommandExt},
     path::Path,
     process::{Command, Stdio},
+    rc::Rc,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -23,10 +24,12 @@ use std::{
 
 mod hello;
 mod os;
+mod progress;
 mod protocol;
 mod worker;
 use hello::Hello;
-use protocol::{ACK, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, UP};
+use progress::PulseBudget;
+use protocol::{ACK, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, STALLED, UP};
 
 pub(super) const FLAG: &str = "--p09-input-owner-v1";
 const START_TIMEOUT: Duration = Duration::from_secs(5);
@@ -35,6 +38,22 @@ pub(super) const CLEAN_EXIT: i32 = 0;
 pub(super) const INTERRUPTED_CLEAN_EXIT: i32 = 72;
 pub(super) const UNCERTAIN_EXIT: i32 = 73;
 const FAILED: &str = "Связь с независимым владельцем P09 прервана. Новые нажатия запрещены.";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SupervisionFailure {
+    WorkerUnresponsive,
+}
+
+struct ProgressPulse {
+    event: Arc<os::Handle>,
+    budget: PulseBudget,
+}
+
+impl ProgressPulse {
+    fn emit(&self, now: Instant) -> bool {
+        !self.budget.claim(now) || self.event.signal()
+    }
+}
 
 #[derive(Clone)]
 pub struct CancelHandle {
@@ -55,6 +74,7 @@ struct State {
     pending: Option<Frame>,
     reply: Option<Frame>,
     keys_clean: bool,
+    supervision_failure: Option<SupervisionFailure>,
     failed: bool,
     exit: Option<i32>,
 }
@@ -90,6 +110,17 @@ impl Shared {
                 state.keys_clean = true;
                 self.cancel.cancelled.store(true, Ordering::Release);
             }
+            STALLED
+                if state.ready
+                    && !state.keys_clean
+                    && state.supervision_failure.is_none()
+                    && reply == Frame::signal(self.session, STALLED) =>
+            {
+                state.supervision_failure = Some(SupervisionFailure::WorkerUnresponsive);
+                // Input is terminal, but this pipe can still carry the
+                // parent's audio-clean FINISH after independent key cleanup.
+                self.cancel.cancelled.store(true, Ordering::Release);
+            }
             ACK | FINAL
                 if state.ready
                     && state.pending.is_some_and(|request| {
@@ -123,6 +154,13 @@ impl Shared {
             && state
                 .exit
                 .is_some_and(|code| !matches!(code, CLEAN_EXIT | INTERRUPTED_CLEAN_EXIT))
+    }
+
+    fn supervision_failure(&self) -> Option<SupervisionFailure> {
+        self.state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .supervision_failure
     }
 }
 
@@ -200,9 +238,29 @@ impl Client {
 pub struct BrokerInput {
     target: WindowInput,
     client: Arc<Client>,
+    progress: Rc<ProgressPulse>,
 }
 
 impl BrokerInput {
+    /// Called by the actual live control loop, including ordinary pause
+    /// and manual/chord waiting. Never call from a background timer.
+    /// Reuse the loop's monotonic timestamp; native signaling is limited
+    /// to once per 250ms across all clones, with no heartbeat pipe traffic.
+    pub fn pulse(&self, now: Instant) -> Result<(), String> {
+        if self.client.shared.cancel.cancelled.load(Ordering::Acquire) {
+            return Ok(()); // A late pulse cannot revive a stopped owner.
+        }
+        if !self.progress.emit(now) {
+            self.client.shared.fail();
+            return Err("Не удалось подтвердить работу управляющего потока P09.".into());
+        }
+        Ok(())
+    }
+
+    pub fn supervision_failure(&self) -> Option<SupervisionFailure> {
+        self.client.shared.supervision_failure()
+    }
+
     pub fn cleanup_unavailable(&self) -> bool {
         self.client.shared.cleanup_unavailable()
     }
@@ -269,6 +327,10 @@ impl Supervisor {
             event: os::Handle::event(true)?,
             cancelled: Arc::new(AtomicBool::new(false)),
         };
+        let progress = Rc::new(ProgressPulse {
+            event: os::Handle::event(false)?,
+            budget: PulseBudget::default(),
+        });
         let mut child = Command::new(std::env::current_exe().map_err(|_| FAILED)?)
             .arg(FLAG)
             .stdin(Stdio::piped())
@@ -292,6 +354,7 @@ impl Supervisor {
                 parent: os::duplicate_parent(process)?,
                 target: os::duplicate_process(target.process_handle(), process)?,
                 cancel: os::duplicate_event(cancel.event.raw(), process)?,
+                progress: os::duplicate_event(progress.event.raw(), process)?,
                 token: target.token(),
                 parent_pid: std::process::id(),
                 voice: config.voice.physical().0,
@@ -372,7 +435,11 @@ impl Supervisor {
             sequence: Mutex::new(0),
         });
         let supervisor = Self {
-            backend: BrokerInput { target, client },
+            backend: BrokerInput {
+                target,
+                client,
+                progress,
+            },
         };
         let shared = &supervisor.backend.client.shared;
         let until = Instant::now() + START_TIMEOUT;
@@ -412,6 +479,10 @@ impl Supervisor {
 
     pub fn keys_clean(&self) -> bool {
         self.backend.client.shared.keys_clean()
+    }
+
+    pub fn supervision_failure(&self) -> Option<SupervisionFailure> {
+        self.backend.supervision_failure()
     }
 
     /// An exact child exit is observed without an accepted-key cleanup
@@ -533,5 +604,55 @@ mod tests {
         };
         assert!(!shared.response(stray));
         assert!(!shared.response(Frame::signal(6, READY)));
+    }
+
+    #[test]
+    fn stalled_owner_blocks_down_without_claiming_cleanup_or_breaking_finish_transport() {
+        let shared = shared();
+        assert!(!shared.response(Frame::signal(5, STALLED)));
+        assert!(shared.response(Frame::signal(5, READY)));
+        assert!(shared.response(Frame::signal(5, STALLED)));
+        assert_eq!(
+            shared.supervision_failure(),
+            Some(SupervisionFailure::WorkerUnresponsive)
+        );
+        assert!(!shared.keys_clean());
+        assert!(!shared.state.lock().unwrap().failed);
+        let (outgoing, requests) = mpsc::sync_channel(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        assert!(client.request(DOWN, 0x38, 0).is_err());
+        assert!(matches!(
+            requests.try_recv(),
+            Err(mpsc::TryRecvError::Empty)
+        ));
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        assert!(client.request(UP, 0x38, 0).is_ok());
+        assert!(!shared.response(Frame::signal(5, STALLED)));
+        assert_eq!(
+            shared.supervision_failure(),
+            Some(SupervisionFailure::WorkerUnresponsive)
+        );
+    }
+
+    #[test]
+    fn progress_event_coalesces_and_clones_share_one_emission_budget() {
+        let pulse = Rc::new(ProgressPulse {
+            event: os::Handle::event(false).unwrap(),
+            budget: PulseBudget::default(),
+        });
+        let clone = Rc::clone(&pulse);
+        let start = Instant::now();
+        assert!(pulse.emit(start));
+        assert_eq!(pulse.event.wait(0), 0);
+        assert!(clone.emit(start + Duration::from_millis(5)));
+        assert_eq!(pulse.event.wait(0), os::TIMEOUT);
+        assert!(clone.emit(start + progress::PULSE_INTERVAL));
+        assert!(pulse.emit(start + progress::PULSE_INTERVAL * 2));
+        assert_eq!(pulse.event.wait(0), 0);
+        assert_eq!(pulse.event.wait(0), os::TIMEOUT); // No queued pulses.
     }
 }

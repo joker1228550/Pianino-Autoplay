@@ -11,9 +11,9 @@ impl Layout {
         let mut v = Vec::new();
         // Reserve the full hint line above the footer even at 850 × 500.
         // The actions on the right keep their own seven-row spacing.
-        let dy = ((h - 218) / GROUPS.len() as i32).clamp(28, 56);
-        for i in 0..GROUPS.len() {
-            v.push(Area(C::Group(i), 36, 118 + i as i32 * dy, 202, dy - 4));
+        let dy = ((h - 218) / sc::VISIBLE_GROUPS as i32).clamp(28, 56);
+        for (row, i) in p.visible_groups().enumerate() {
+            v.push(Area(C::Group(i), 36, 118 + row as i32 * dy, 202, dy - 4));
         }
         let step = ((h - 211) / 7).clamp(40, 66);
         for (row, i) in p.rows().enumerate() {
@@ -149,7 +149,7 @@ impl Canvas<'_> {
             CYAN,
             2,
         );
-        self.label((49, 90, 118), "Разделы", 14, 700, MUTED, 0);
+        self.label((49, 90, 118), "Разделы ↕", 14, 700, MUTED, 0);
         self.label((167, 90, 63), "Задано", 13, 600, MUTED, 2);
         self.label((275, 90, w - 680), GROUPS[p.group], 17, 700, WHITE, 0);
         let searching = p.focus == C::Find;
@@ -320,6 +320,25 @@ impl Canvas<'_> {
                 self.label((x, y + 17, bw), &txt, 13, 700, 0xd7c9ff, 1);
             }
         }
+        if p.group == sc::ACAPELLA_GROUP && (!searching || !p.matches.is_empty()) {
+            let y = 118 + 3 * step + 18;
+            self.label(
+                (275, y, w - 319),
+                "В окне «Подготовить к игре» · сохранённая композиция.",
+                12,
+                600,
+                MUTED,
+                0,
+            );
+            self.label(
+                (275, y + 20, w - 319),
+                "Переходы доступны после окончания текущей работы.",
+                12,
+                400,
+                MUTED,
+                0,
+            );
+        }
         let info = if searching {
             "↑ ↓ — результаты     ·     Enter — перейти к команде     ·     Esc — выйти из поиска"
         } else if !p.notice.is_empty() {
@@ -390,6 +409,14 @@ mod tests {
             for i in 0..GROUPS.len() {
                 panel.select(i);
                 let areas = layout.shortcut_controls(&panel);
+                assert!(areas.iter().any(|area| area.0 == C::Group(i)));
+                assert_eq!(
+                    areas
+                        .iter()
+                        .filter(|area| matches!(area.0, C::Group(_)))
+                        .count(),
+                    sc::VISIBLE_GROUPS
+                );
                 for &Area(c, x, y, width, height) in &areas {
                     if matches!(c, C::Group(_) | C::Bind(_) | C::Clear(_)) {
                         assert!(y >= 116 && y + height <= layout.h - 99);

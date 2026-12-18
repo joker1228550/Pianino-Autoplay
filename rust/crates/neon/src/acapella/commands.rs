@@ -20,6 +20,8 @@ pub enum UiCommand {
     ConfirmReady,
     Pause,
     Resume,
+    SeekBackward,
+    SeekForward,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,6 +32,7 @@ pub enum ControlPhase {
     ManualReady,
     Playing,
     Paused,
+    Seeking,
 }
 
 impl ControlPhase {
@@ -40,6 +43,10 @@ impl ControlPhase {
                 | (Self::ManualReady, UiCommand::ConfirmReady)
                 | (Self::Playing, UiCommand::Pause)
                 | (Self::Paused, UiCommand::Resume)
+                | (
+                    Self::Paused,
+                    UiCommand::SeekBackward | UiCommand::SeekForward
+                )
         )
     }
 
@@ -275,6 +282,35 @@ mod tests {
         gate.publish_phase(ControlPhase::Playing);
         assert_eq!(gate.take(ControlPhase::Playing), None);
         assert_eq!(gate.request(play.ticket, UiCommand::Pause), Err(STALE));
+    }
+
+    #[test]
+    fn seeking_blocks_resume_and_old_pause_tickets_even_when_it_finishes_immediately() {
+        let gate = CommandGate::new().unwrap();
+        let paused = gate.publish_phase(ControlPhase::Paused);
+        gate.request(paused.ticket, UiCommand::SeekForward).unwrap();
+        assert_eq!(
+            gate.take(ControlPhase::Paused),
+            Some(UiCommand::SeekForward)
+        );
+        let pending = gate.publish_phase(ControlPhase::Seeking);
+        for command in [
+            UiCommand::Resume,
+            UiCommand::SeekBackward,
+            UiCommand::SeekForward,
+        ] {
+            assert_eq!(gate.request(pending.ticket, command), Err(UNAVAILABLE));
+        }
+        let ready = gate.publish_phase(ControlPhase::Paused);
+        assert_ne!(ready.ticket, paused.ticket);
+        assert_eq!(gate.request(paused.ticket, UiCommand::Resume), Err(STALE));
+        gate.request(ready.ticket, UiCommand::SeekBackward).unwrap();
+        gate.stop();
+        assert_eq!(gate.take(ControlPhase::Paused), None);
+        assert_eq!(
+            gate.publish_phase(ControlPhase::Paused).phase,
+            ControlPhase::Unavailable
+        );
     }
 
     #[test]

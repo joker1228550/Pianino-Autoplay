@@ -64,6 +64,7 @@ enum Dialog {
     ImportZip,
     ExportZip,
     Report,
+    P09Report,
     Open,
     Create,
     SaveAs,
@@ -85,6 +86,20 @@ pub(super) fn pick_vocal(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, Stri
         return Ok(std::env::var_os("PIANINO_P09_VOCAL").map(PathBuf::from));
     }
     pick(hwnd, Dialog::Vocal)
+}
+
+pub(super) fn pick_p09_report(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    let chosen = if ci {
+        std::env::var_os("PIANINO_P09_REPORT_OUTPUT").map(PathBuf::from)
+    } else {
+        pick(hwnd, Dialog::P09Report)?
+    };
+    chosen
+        .map(|path| {
+            let units = wide(path.to_str().ok_or(BAD_PATH)?);
+            music_path(&units[..units.len() - 1]).map_err(str::to_owned)
+        })
+        .transpose()
 }
 
 pub(super) fn pick_cover(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
@@ -155,6 +170,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Текстовый отчёт\0*.txt\0"),
             wide("Отчёт импорта · выберите свободное имя"),
         ),
+        Dialog::P09Report => (
+            wide("Технический отчёт P09\0*.txt\0"),
+            wide("Отчёт выступления · выберите свободное имя"),
+        ),
         Dialog::Open => (
             wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0"),
             wide("Открыть партию"),
@@ -170,7 +189,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
     };
     let extension = wide(match mode {
         Dialog::ExportZip => "pianino.zip",
-        Dialog::Report => "txt",
+        Dialog::Report | Dialog::P09Report => "txt",
         _ => "pianino",
     });
     let mut buf = vec![0u16; 32768];
@@ -196,7 +215,11 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }
         }
-        Dialog::Create | Dialog::SaveAs | Dialog::ExportZip | Dialog::Report => {
+        Dialog::Create
+        | Dialog::SaveAs
+        | Dialog::ExportZip
+        | Dialog::Report
+        | Dialog::P09Report => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
             // SAFETY: same buffers and a live NUL-terminated default extension.

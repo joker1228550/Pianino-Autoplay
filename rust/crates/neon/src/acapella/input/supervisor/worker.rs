@@ -2,7 +2,8 @@ use super::{
     CLEAN_EXIT, INTERRUPTED_CLEAN_EXIT, START_TIMEOUT,
     hello::Hello,
     os::{self, Handle, TIMEOUT},
-    protocol::{ACK, Accepted, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY},
+    progress::{OWNER_POLL, Watchdog},
+    protocol::{ACK, Accepted, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, STALLED},
 };
 use crate::acapella::{
     input::{Edge, InputBackend, windows::WindowInput},
@@ -18,6 +19,7 @@ use std::{
         mpsc::{self, Receiver, SyncSender},
     },
     thread,
+    time::Instant,
 };
 
 #[cfg(test)]
@@ -128,7 +130,13 @@ pub(super) fn run_stdio() -> i32 {
     let Some(cancel) = Handle::received(hello.cancel) else {
         return 2;
     };
-    if parent.wait(0) != TIMEOUT || !matches!(cancel.wait(0), 0 | TIMEOUT) {
+    let Some(progress) = Handle::received(hello.progress) else {
+        return 2;
+    };
+    if parent.wait(0) != TIMEOUT
+        || !matches!(cancel.wait(0), 0 | TIMEOUT)
+        || !matches!(progress.wait(0), 0 | TIMEOUT)
+    {
         return 2;
     }
     let target = match WindowInput::from_retained(hello.token, hello.target as usize) {
@@ -193,6 +201,7 @@ pub(super) fn run_stdio() -> i32 {
         hello.session,
         &parent,
         &cancel,
+        &progress,
         &signal,
         &receive,
         &outbox,
@@ -206,6 +215,7 @@ fn owner_loop<B: InputBackend>(
     session: u64,
     parent: &Handle,
     cancel: &Handle,
+    progress: &Handle,
     signal: &Handle,
     incoming: &Receiver<Incoming>,
     outbox: &Outbox,
@@ -214,6 +224,8 @@ fn owner_loop<B: InputBackend>(
     let mut clean_published = false;
     let mut final_reply = None;
     let mut final_code = INTERRUPTED_CLEAN_EXIT;
+    let mut watchdog = Watchdog::default();
+    let mut progress_waited = false;
     loop {
         // These checks precede every queued event. A blocked pipe reader or
         // writer cannot prevent this owner from reacting to death or Stop.
@@ -223,6 +235,32 @@ fn owner_loop<B: InputBackend>(
         if orphaned || cancel.wait(0) != TIMEOUT || owner.count() != 0 && !owner.target_current() {
             owner.stop();
         }
+        if !owner.stopped() {
+            let now = Instant::now();
+            let held = owner.count() != 0;
+            // The deadline is checked before consuming even a latched
+            // event. A resumed, late parent can never extend expired input.
+            if watchdog.expired(now, held) {
+                orphaned |= !stop_stalled(owner, session, outbox);
+            } else if held {
+                let pulse = if progress_waited {
+                    0
+                } else if watchdog.probe_due(now) {
+                    progress.wait(0)
+                } else {
+                    TIMEOUT
+                };
+                match pulse {
+                    0 => watchdog.pulse(now),
+                    TIMEOUT => {}
+                    _ => {
+                        orphaned = true;
+                        owner.stop();
+                    }
+                }
+            }
+        }
+        progress_waited = false;
         if owner.stopped() {
             if !owner.stop() {
                 // Keep the lease and accepted ledger while retrying failed
@@ -251,6 +289,11 @@ fn owner_loop<B: InputBackend>(
                     if !owner.accept_sequence(frame) {
                         orphaned = true;
                         continue;
+                    }
+                    // Recheck at the command boundary, including a busy
+                    // stream that does not enter the blocking wait below.
+                    if !owner.stopped() && watchdog.expired(Instant::now(), owner.count() != 0) {
+                        orphaned |= !stop_stalled(owner, session, outbox);
                     }
                     if frame.kind == FINISH {
                         if frame.key != 0 || frame.value != 1 {
@@ -287,6 +330,10 @@ fn owner_loop<B: InputBackend>(
                             owner.stop();
                         }
                         let accepted = owner.edge(frame);
+                        if !owner.stopped() && watchdog.expired(Instant::now(), owner.count() != 0)
+                        {
+                            orphaned |= !stop_stalled(owner, session, outbox);
+                        }
                         if !outbox.send(frame.response(ACK, accepted, owner.count())) {
                             orphaned = true;
                         }
@@ -301,9 +348,17 @@ fn owner_loop<B: InputBackend>(
                 Err(mpsc::TryRecvError::Empty) => {}
             }
         }
-        let timeout = if owner.count() == 0 { u32::MAX } else { 50 };
+        let timeout = if owner.count() == 0 {
+            u32::MAX
+        } else {
+            OWNER_POLL.as_millis() as u32
+        };
         let result = if owner.stopped() {
             os::wait(&[parent, signal], timeout)
+        } else if owner.count() != 0 {
+            let result = os::wait(&[parent, cancel, progress, signal], timeout);
+            progress_waited = result == 2;
+            result
         } else {
             os::wait(&[parent, cancel, signal], timeout)
         };
@@ -311,4 +366,12 @@ fn owner_loop<B: InputBackend>(
             orphaned = true;
         }
     }
+}
+
+fn stop_stalled<B: InputBackend>(owner: &mut Accepted<B>, session: u64, outbox: &Outbox) -> bool {
+    // One terminal reason, before KEYS_CLEAN. Input cleanup is not an
+    // audio-clean proof, so the live parent's lease still requires FINISH.
+    let reported = outbox.send(Frame::signal(session, STALLED));
+    owner.stop();
+    reported
 }

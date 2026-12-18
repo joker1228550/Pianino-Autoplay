@@ -14,6 +14,11 @@ pub const CAL: Scope = 256;
 pub const REVIEW: Scope = 512;
 pub const ARCHIVE: Scope = 1024;
 pub const TEXT: Scope = 2048;
+pub const ACAPELLA: Scope = 4096;
+/// Local panel navigation, independent of P09's foreground-game transport.
+pub const P09_SETTINGS: usize = 0x920;
+pub const P09_CALIBRATION: usize = 0x93b;
+pub const P09_PERFORMANCE: usize = 0x936;
 #[cfg(windows)]
 pub const STREAMS: usize = 0x805;
 #[cfg(windows)]
@@ -28,7 +33,7 @@ pub const NEW: usize = 0x808;
 pub const EXPORT: usize = 0x802;
 pub const POLICY: usize = 0x803;
 pub const CTRL: u16 = 256;
-pub const GROUPS: [&str; 10] = [
+pub const GROUPS: [&str; 11] = [
     "Воспроизведение",
     "Студия",
     "Сравнение",
@@ -39,13 +44,16 @@ pub const GROUPS: [&str; 10] = [
     "Разбор",
     "Текст нот",
     "Правка текста",
+    "Акапелла",
 ];
+pub const ACAPELLA_GROUP: usize = 10;
 #[derive(Clone, Copy)]
 pub struct Action {
     pub name: &'static str,
     pub group: usize,
     pub scope: Scope,
     pub command: usize,
+    pub aliases: &'static str,
     pub(crate) key: u16,
 }
 const fn item(group: usize, scope: Scope, command: usize, key: u16, name: &'static str) -> Action {
@@ -53,8 +61,19 @@ const fn item(group: usize, scope: Scope, command: usize, key: u16, name: &'stat
         group,
         scope,
         command,
+        aliases: "",
         key,
         name,
+    }
+}
+const fn acapella(command: usize, key: u16, name: &'static str, aliases: &'static str) -> Action {
+    Action {
+        group: ACAPELLA_GROUP,
+        scope: GAME | ACAPELLA,
+        command,
+        key,
+        name,
+        aliases,
     }
 }
 const AB: Scope = NOTES | EDIT | SOUND | GAME | MIDI | ARCHIVE;
@@ -127,7 +146,26 @@ pub const ACTIONS: &[Action] = &[
     item(9, TEXT, writing::SELECT_ALL, CTRL + 0x41, "Выделить всё"),
     item(8, STUDIO, NEW, CTRL + 0x4e, "Новая композиция"),
     item(8, TEXT, writing::SAVE_AS, 0x7b, "Сохранить как…"),
+    acapella(
+        P09_SETTINGS,
+        CTRL + 0x78,
+        "Настройки акапеллы",
+        "p09 вокал аудио дорожка голос микрофон кабель",
+    ),
+    acapella(
+        P09_CALIBRATION,
+        CTRL + 0x79,
+        "Калибровка акапеллы",
+        "p09 задержка смещение синхронизация отстаю",
+    ),
+    acapella(
+        P09_PERFORMANCE,
+        CTRL + 0x7a,
+        "Выступление с вокалом",
+        "p09 исполнение старт игра пианино",
+    ),
 ];
+pub(crate) const SAVE_AS_COUNT: usize = 66;
 pub(crate) const COMPOSITION_COUNT: usize = 65;
 pub(crate) const TEXT_COUNT: usize = 64;
 const LEGACY_COUNT: usize = 53;
@@ -277,8 +315,10 @@ impl Bindings {
             (b"PNSHORT2", TEXT_COUNT)
         } else if self.0[COMPOSITION_COUNT..].iter().all(|&k| k == 0) {
             (b"PNSHORT3", COMPOSITION_COUNT)
+        } else if self.0[SAVE_AS_COUNT..].iter().all(|&k| k == 0) {
+            (b"PNSHORT4", SAVE_AS_COUNT)
         } else {
-            (b"PNSHORT4", COUNT)
+            (b"PNSHORT5", COUNT)
         };
         let mut data = magic.to_vec();
         for k in &self.0[..count] {
@@ -292,7 +332,8 @@ impl Bindings {
             b"PNSHORT1" => LEGACY_COUNT,
             b"PNSHORT2" => TEXT_COUNT,
             b"PNSHORT3" => COMPOSITION_COUNT,
-            b"PNSHORT4" => COUNT,
+            b"PNSHORT4" => SAVE_AS_COUNT,
+            b"PNSHORT5" => COUNT,
             _ => return None,
         };
         if data.len() != 8 + 2 * count + 32 {

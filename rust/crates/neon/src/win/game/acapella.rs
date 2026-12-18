@@ -9,12 +9,13 @@ use pianino_neon::acapella::{
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
     profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
+    receipt,
     recovery::{self, RecoveryState},
     voice_key::PhysicalKey,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
-pub const ENTRY: usize = 0x920;
+pub const ENTRY: usize = crate::shortcuts::P09_SETTINGS;
 pub const ATTACH: usize = 0x921;
 pub const REMOVE: usize = 0x922;
 pub const ENABLED: usize = 0x923;
@@ -36,12 +37,12 @@ pub const PREVIEW: usize = 0x932;
 pub const PREVIEW_STOP: usize = 0x933;
 pub const SEEK_BACK: usize = 0x934;
 pub const SEEK_FORWARD: usize = 0x935;
-pub const SHOW_LIVE: usize = 0x936;
+pub const SHOW_LIVE: usize = crate::shortcuts::P09_PERFORMANCE;
 pub const TARGET: usize = 0x937;
 pub const ARM: usize = 0x938;
 pub const LIVE_STOP: usize = 0x939;
 pub const OFFSET_STEP: usize = 0x93a;
-pub const SHOW_CALIBRATION: usize = 0x93b;
+pub const SHOW_CALIBRATION: usize = crate::shortcuts::P09_CALIBRATION;
 pub const CORRECTION_DOWN: usize = 0x93c;
 pub const CORRECTION_STEP: usize = 0x93d;
 pub const CORRECTION_UP: usize = 0x93e;
@@ -61,6 +62,7 @@ pub const TRACK_PREV: usize = 0x94b;
 pub const TRACK_NEXT: usize = 0x94c;
 pub const TRACK_USE: usize = 0x94d;
 pub const TRACK_REFRESH: usize = 0x94e;
+pub const EXPORT_REPORT: usize = 0x94f;
 pub const BACK: usize = 27;
 
 const FOCUS: &[usize] = &[
@@ -93,7 +95,7 @@ const FOCUS: &[usize] = &[
     SHOW_LIVE,
     BACK,
 ];
-const LIVE_FOCUS: &[usize] = &[TARGET, ARM, LIVE_STOP, BACK];
+const LIVE_FOCUS: &[usize] = &[TARGET, ARM, LIVE_STOP, BACK, EXPORT_REPORT];
 const TRACK_FOCUS: &[usize] = &[TRACK_PREV, TRACK_NEXT, TRACK_USE, TRACK_REFRESH, BACK];
 const CALIBRATION_FOCUS: &[usize] = &[
     CABLE_TEST,
@@ -121,6 +123,15 @@ pub enum Page {
 }
 
 impl Page {
+    pub(crate) fn from_command(command: usize) -> Option<Self> {
+        match command {
+            ENTRY => Some(Self::Settings),
+            SHOW_CALIBRATION => Some(Self::Calibration),
+            SHOW_LIVE => Some(Self::Live),
+            _ => None,
+        }
+    }
+
     pub(crate) fn focus_order(self) -> &'static [usize] {
         match self {
             Self::Settings => FOCUS,
@@ -149,15 +160,22 @@ struct Controls {
     track: bool,
     cue: bool,
     tracks: usize,
+    saved_receipt: bool,
 }
 
 impl Controls {
+    fn navigation(self, command: usize) -> Option<Page> {
+        (self.mode == ControlMode::Idle)
+            .then(|| Page::from_command(command))
+            .flatten()
+    }
+
     fn enabled(self, key: usize) -> bool {
         if !self.page.focus_order().contains(&key) {
             return false;
         }
         match self.mode {
-            ControlMode::Locked => false,
+            ControlMode::Locked => key == EXPORT_REPORT && self.saved_receipt,
             ControlMode::Checking => key == BACK,
             ControlMode::PreviewStopping => matches!(key, BACK | PREVIEW_STOP),
             ControlMode::Preview => {
@@ -173,6 +191,7 @@ impl Controls {
                 TRACK_USE => self.tracks != 0,
                 TRACK_PREV | TRACK_NEXT => self.tracks > 1,
                 LIVE_STOP => false,
+                EXPORT_REPORT => self.saved_receipt,
                 _ => true,
             },
         }
@@ -190,12 +209,15 @@ impl Controls {
         }
     }
 
-    fn next(self, current: usize) -> Option<usize> {
+    fn next(self, current: usize, reverse: bool) -> Option<usize> {
         let order = self.page.focus_order();
         let first = order.iter().position(|&key| key == current);
-        let start = first.map_or(0, |i| (i + 1) % order.len());
+        let step = if reverse { order.len() - 1 } else { 1 };
+        let start = first.map_or(if reverse { order.len() - 1 } else { 0 }, |i| {
+            (i + step) % order.len()
+        });
         (0..order.len())
-            .map(|i| order[(start + i) % order.len()])
+            .map(|i| order[(start + i * step) % order.len()])
             .find(|&key| self.enabled(key))
     }
 }
@@ -250,6 +272,7 @@ pub struct Panel {
     live_job: Option<live::Job>,
     live_controls: Option<controls::Strip>,
     uncertain_cleanup: bool,
+    saved_receipt: bool,
     pub recovery_state: RecoveryState,
     pub catalog: Catalog,
     pub track_cursor: usize,
@@ -274,6 +297,7 @@ impl Panel {
         let saved_profile = profiles.load()?;
         let saved_binding = bindings.load(song)?;
         let recovery_state = recovery::status(&root);
+        let saved_receipt = receipt::load_summary(&root).is_ok();
         Ok(Self {
             title,
             profile: saved_profile.clone().unwrap_or_default(),
@@ -307,6 +331,7 @@ impl Panel {
             live_job: None,
             live_controls: None,
             uncertain_cleanup: false,
+            saved_receipt,
             recovery_state,
             catalog: Catalog::default(),
             track_cursor: 0,
@@ -386,6 +411,7 @@ impl Panel {
             track: self.binding.is_some(),
             cue: self.report.is_some() || self.preview_status.is_some(),
             tracks: self.catalog.tracks.len(),
+            saved_receipt: self.saved_receipt,
         }
     }
 
@@ -395,6 +421,12 @@ impl Panel {
 
     pub fn focused(&self) -> Option<usize> {
         self.controls().focus(self.focus)
+    }
+
+    pub(super) fn tab(&mut self, reverse: bool) {
+        if let Some(key) = self.controls().next(self.focus, reverse) {
+            self.focus = key;
+        }
     }
 
     pub fn preview_stopping(&self) -> bool {
@@ -615,7 +647,7 @@ impl Panel {
         if !approved {
             return Ok(());
         }
-        let mut live_controls = controls::Strip::new(&target)?;
+        let mut live_controls = controls::Strip::new(&target, self.mapping, self.profile.mode)?;
         let job = live::Job::start(live::Request {
             diagnostic_root: self.diagnostic_root.clone(),
             expected: self.song,
@@ -720,6 +752,7 @@ impl Panel {
                 self.scan_display = None;
                 let job = self.live_job.take().expect("finished performance");
                 let snapshot = job.snapshot();
+                self.saved_receipt = snapshot.receipt_saved == Some(true);
                 self.live_status = Some(snapshot.clone());
                 let result = job.finish();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
@@ -1042,8 +1075,26 @@ impl Panel {
             .ok_or_else(|| "Сначала выберите вокальную дорожку.".into())
     }
 
+    fn export_report(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        if self.busy() || !self.saved_receipt {
+            return Err("Завершите сеанс и дождитесь сохранения отчёта P09.".into());
+        }
+        let summary = receipt::load_summary(&self.diagnostic_root)?;
+        let Some(path) = document::pick_p09_report(hwnd, ci)? else {
+            return Ok(());
+        };
+        crate::bundle::create(&path, summary.as_bytes())?;
+        self.notice("Отчёт P09 сохранён. Он содержит состояния и измерения без названий файлов, аудио и данных устройств.", false);
+        Ok(())
+    }
+
     fn action(&mut self, hwnd: Handle, ci: bool, command: usize) -> Result<(), String> {
         match command {
+            ENTRY => {
+                self.page = Page::Settings;
+                self.focus = ATTACH;
+                self.notice("Настройки акапеллы.", false);
+            }
             SHOW_CALIBRATION => {
                 self.page = Page::Calibration;
                 self.focus = CORRECTION_STEP;
@@ -1055,6 +1106,7 @@ impl Panel {
             SHOW_LIVE => {
                 self.page = Page::Live;
                 self.focus = TARGET;
+                self.saved_receipt = receipt::load_summary(&self.diagnostic_root).is_ok();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.notice(
                     self.recovery_state
@@ -1318,19 +1370,24 @@ impl Panel {
 
     /// True closes only this view. Escape discards unsaved draft changes.
     pub(super) fn command(&mut self, hwnd: Handle, ci: bool, mut command: usize) -> bool {
-        if self.uncertain_cleanup {
-            return false;
-        }
         if self.cable_test_active() {
             if matches!(command, BACK | CABLE_TEST) || command == 13 && self.focus == CABLE_TEST {
                 self.guard_close();
             }
             return false;
         }
-        if command == 9 {
-            if let Some(key) = self.controls().next(self.focus) {
-                self.focus = key;
+        if Page::from_command(command).is_some() {
+            // A navigation command reuses this draft. Active owners keep
+            // their page and Stop/cancel authority until they finish.
+            if self.controls().navigation(command).is_some()
+                && let Err(error) = self.action(hwnd, ci, command)
+            {
+                self.notice(error, true);
             }
+            return false;
+        }
+        if command == 9 {
+            self.tab(false);
             return false;
         }
         if command == 13 {
@@ -1386,7 +1443,7 @@ impl Panel {
                 }
                 return false;
             }
-            if self.uncertain_cleanup {
+            if self.uncertain_cleanup && command != EXPORT_REPORT {
                 return false;
             }
             let result = match command {
@@ -1398,6 +1455,7 @@ impl Panel {
                 }
                 TARGET => self.select_target(ci),
                 ARM => self.recover_or_arm(hwnd, ci),
+                EXPORT_REPORT => self.export_report(hwnd, ci),
                 _ => Ok(()),
             };
             if let Err(error) = result {
@@ -1527,18 +1585,21 @@ mod control_tests {
             track: false,
             cue: false,
             tracks: 0,
+            saved_receipt: false,
         };
-        assert_eq!(c.next(ATTACH), Some(SHOW_TRACKS));
+        assert_eq!(c.next(ATTACH, false), Some(SHOW_TRACKS));
+        assert_eq!(c.next(ATTACH, true), Some(BACK));
         assert!(!c.enabled(ENABLED));
         assert!(!c.enabled(PREVIEW));
         c.track = true;
         c.cue = true;
-        assert_eq!(c.next(ATTACH), Some(RELOCATE));
+        assert_eq!(c.next(ATTACH, false), Some(RELOCATE));
         assert!(c.enabled(PREVIEW));
         assert!(c.enabled(SEEK_FORWARD));
         c.mode = ControlMode::Checking;
         assert_eq!(c.focus(ATTACH), Some(BACK));
-        assert_eq!(c.next(BACK), Some(BACK));
+        assert_eq!(c.next(BACK, false), Some(BACK));
+        assert_eq!(c.next(BACK, true), Some(BACK));
         c.mode = ControlMode::Preview;
         assert!(c.enabled(PREVIEW));
         assert!(c.enabled(PREVIEW_STOP));
@@ -1561,11 +1622,66 @@ mod control_tests {
         assert_eq!(c.focus(TRACK_USE), Some(BACK));
         c.page = Page::Live;
         c.mode = ControlMode::Live;
+        c.saved_receipt = true;
+        assert!(!c.enabled(EXPORT_REPORT));
         assert!(!c.enabled(ARM));
         assert!(c.enabled(LIVE_STOP));
+        c.mode = ControlMode::Locked;
+        assert!(c.enabled(EXPORT_REPORT));
+        assert_eq!(c.focus(ARM), Some(EXPORT_REPORT));
+        assert!(!c.enabled(ARM));
+        assert!(!c.enabled(TARGET));
+        assert!(!c.enabled(BACK));
+        c.mode = ControlMode::Idle;
+        assert!(c.enabled(EXPORT_REPORT));
         c.page = Page::Calibration;
         c.mode = ControlMode::CableTest;
         assert!(c.enabled(CABLE_TEST));
         assert!(!c.enabled(SAVE_PROFILE));
+    }
+
+    #[test]
+    fn navigation_commands_only_change_pages_when_no_work_owns_the_panel() {
+        let mut controls = Controls {
+            page: Page::Settings,
+            mode: ControlMode::Idle,
+            track: false,
+            cue: false,
+            tracks: 0,
+            saved_receipt: false,
+        };
+        for page in [Page::Settings, Page::Calibration, Page::Live, Page::Tracks] {
+            controls.page = page;
+            for (command, destination) in [
+                (ENTRY, Page::Settings),
+                (SHOW_CALIBRATION, Page::Calibration),
+                (SHOW_LIVE, Page::Live),
+            ] {
+                controls.mode = ControlMode::Idle;
+                assert_eq!(controls.navigation(command), Some(destination));
+                for mode in [
+                    ControlMode::Checking,
+                    ControlMode::Preview,
+                    ControlMode::PreviewStopping,
+                    ControlMode::CableTest,
+                    ControlMode::Live,
+                    ControlMode::Locked,
+                ] {
+                    controls.mode = mode;
+                    assert_eq!(controls.navigation(command), None);
+                }
+            }
+        }
+        controls.mode = ControlMode::Idle;
+        for command in [
+            ARM,
+            LIVE_STOP,
+            CABLE_TEST,
+            PREVIEW,
+            SAVE_PROFILE,
+            EXPORT_REPORT,
+        ] {
+            assert_eq!(controls.navigation(command), None);
+        }
     }
 }

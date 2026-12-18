@@ -81,6 +81,7 @@ fn runtime(profile: &Path) -> Result<String> {
     let mut text = String::from("PIANINO-RUNTIME-DIAGNOSTICS-1\n");
     if state(&directory) == State::Missing {
         text.push_str("status=missing\n");
+        text.push_str(&p09(profile)?);
         return Ok(text);
     }
     let guard = destination::Directory::acquire(&directory)?;
@@ -120,7 +121,7 @@ fn runtime(profile: &Path) -> Result<String> {
             unavailable += 1;
             continue;
         };
-        if text.len().saturating_add(log.text.len()) > diagnostics::MAX_EXPORT - 2048 {
+        if text.len().saturating_add(log.text.len()) > diagnostics::MAX_EXPORT - 8192 {
             return Err(
                 "Все выбранные журналы не помещаются; исходники сохранены, экспорт не урезан."
                     .into(),
@@ -136,6 +137,39 @@ fn runtime(profile: &Path) -> Result<String> {
     writeln!(text,
         "journals={included}\nrecords={records}\nduplicate={duplicate}\nincomplete={incomplete}\nunavailable={unavailable}\nunknown-excluded={skipped}\nactive-or-interrupted=not-distinguished-without-live-process\nraw-legacy-logs=excluded"
     ).unwrap();
+    text.push_str(&p09(profile)?);
+    Ok(text)
+}
+
+fn p09(profile: &Path) -> Result<String> {
+    use pianino_neon::acapella::receipt;
+    let directory = profile.join("Music/P09");
+    let mut text = String::from("PIANINO-P09-DIAGNOSTICS-1\n");
+    if state(&directory) == State::Missing {
+        text.push_str("status=missing\n");
+        return Ok(text);
+    }
+    let guard = destination::Directory::acquire(&directory)?;
+    writeln!(
+        text,
+        "unfinished-write-present={}",
+        state(&directory.join("last-performance.writing")) != State::Missing
+    )
+    .unwrap();
+    let path = directory.join(receipt::FILE_NAME);
+    if state(&path) == State::Missing {
+        text.push_str("status=missing\n");
+    } else if let Ok(bytes) = read(&path, receipt::LIMIT as u64)
+        && let Ok(summary) = receipt::diagnostic_summary(&bytes)
+    {
+        text.push_str("status=valid-typed\n");
+        text.push_str(&summary);
+    } else {
+        // A checksum does not make unknown fields or arbitrary text safe.
+        // Preserve the source and report its state without copying bytes.
+        text.push_str("status=needs-review\nraw-receipt=excluded\n");
+    }
+    guard.check()?;
     Ok(text)
 }
 
@@ -188,10 +222,10 @@ fn sections(selection: &str) -> Result<BTreeSet<&str>> {
     for name in selection.split(',') {
         if !matches!(
             name,
-            "system" | "queue" | "runtime" | "storage" | "attempts"
+            "system" | "queue" | "runtime" | "p09" | "storage" | "attempts"
         ) || !result.insert(name)
         {
-            return Err("Выберите system,queue,runtime,storage,attempts без повторов.".into());
+            return Err("Выберите system,queue,runtime,p09,storage,attempts без повторов.".into());
         }
     }
     Ok(result)
@@ -242,6 +276,7 @@ impl Plan {
                 }
                 "queue" => queue(profile),
                 "runtime" => runtime(profile)?,
+                "p09" => p09(profile)?,
                 "storage" => storage::report_text(profile, "native")?,
                 "attempts" => preparation_status::diagnostic_summary(attempt.ok_or(BAD)?)?,
                 _ => unreachable!(),
@@ -372,6 +407,236 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pianino_neon::acapella::{
+        performance::StartTiming,
+        profile::Mode,
+        receipt::{EndReason, FILE_NAME, Receipt},
+        scheduler::TimingStats,
+    };
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+
+    struct Fixture(PathBuf);
+
+    impl Fixture {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let root = std::env::temp_dir().join(format!(
+                "pn-p09-export-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&root).unwrap();
+            fs::create_dir_all(root.join("Music/P09")).unwrap();
+            Self(root)
+        }
+
+        fn receipt_path(&self) -> PathBuf {
+            self.0.join("Music/P09").join(FILE_NAME)
+        }
+
+        fn write_valid_receipt(&self) -> Vec<u8> {
+            Receipt {
+                mode: Mode::Automatic,
+                monitor: true,
+                offset_ms: -120,
+                correction_ms: 11,
+                reason: EndReason::Completed,
+                frame: 44_100,
+                duration: 44_100,
+                audio: Some(pianino_output::State::Stopped),
+                audio_faults: Some(pianino_neon::acapella::audio::fault::Faults::default()),
+                audio_cleanup: Some(true),
+                input_cleanup: Some(true),
+                cleanup_confirmed: true,
+                cleanup_failures: 0,
+                start: StartTiming {
+                    voice_ms: Some(7),
+                    interaction_down_ms: Some(1007),
+                    cleaned_ms: Some(5000),
+                    ..StartTiming::default()
+                },
+                // A backward seek can deliver more edges than the plan
+                // contains. These are bounded numeric observations, too.
+                timing: Some(TimingStats {
+                    total: 2,
+                    processed: 2,
+                    delivered: 4,
+                    skipped: 2,
+                    restored: 1,
+                    max_due_lag_frames: 441,
+                    deadline_failed: false,
+                }),
+            }
+            .save(&self.0.join("Music/P09"))
+            .unwrap();
+            fs::read(self.receipt_path()).unwrap()
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    fn rehash(body: &str) -> Vec<u8> {
+        format!("{body}sha256={}\n", hex(&sha256(body.as_bytes()))).into_bytes()
+    }
+
+    fn file_text<'a>(files: &'a Files, name: &str) -> &'a str {
+        std::str::from_utf8(files.get(name).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn p09_selector_and_runtime_export_typed_receipt_without_changing_sources() {
+        let fixture = Fixture::new();
+        let original = fixture.write_valid_receipt();
+        let directory = fixture.0.join("Music/P09");
+        let private = b"fixture-private-song-and-device-identity";
+        let unfinished = directory.join("last-performance.writing");
+        let attachment = directory.join("private-song.wav");
+        fs::write(&unfinished, private).unwrap();
+        fs::write(&attachment, private).unwrap();
+
+        let p09_plan = Plan::build(&fixture.0, "p09", None).unwrap();
+        let files = bundle::zip::read_diagnostics(&p09_plan.archive).unwrap();
+        assert_eq!(files, p09_plan.files);
+        assert_eq!(
+            files.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["p09.txt", "report.txt"]
+        );
+        assert!(bundle::zip::read(&p09_plan.archive).is_err());
+        let summary = file_text(&files, "p09.txt");
+        for expected in [
+            "PIANINO-P09-DIAGNOSTICS-1\n",
+            "unfinished-write-present=true\n",
+            "status=valid-typed\nP09-RECEIPT-2\n",
+            "finalization=Confirmed\n",
+            "reason=Completed\n",
+            "audio_cleanup=true\ninput_cleanup=true\n",
+            "midi_total=2\nmidi_processed=2\nmidi_delivered=4\n",
+            "physical_audio_verified=false\nphysical_game_verified=false\n",
+        ] {
+            assert!(summary.contains(expected), "missing {expected:?}");
+        }
+        assert!(file_text(&files, "report.txt").contains("file=p09.txt;"));
+
+        // P09 is included even when the older runtime directory has never
+        // been created. Also exercise its existing-directory branch.
+        let missing_runtime = Plan::build(&fixture.0, "runtime", None).unwrap();
+        assert!(file_text(&missing_runtime.files, "runtime.txt").ends_with(summary));
+        let runtime_root = fixture.0.join("Diagnostics/runtime");
+        fs::create_dir_all(&runtime_root).unwrap();
+        let untyped = runtime_root.join("private-runtime.log");
+        fs::write(&untyped, private).unwrap();
+        let combined = Plan::build(&fixture.0, "p09,runtime", None).unwrap();
+        let combined_files = bundle::zip::read_diagnostics(&combined.archive).unwrap();
+        assert_eq!(combined_files, combined.files);
+        assert_eq!(
+            combined_files
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["p09.txt", "report.txt", "runtime.txt"]
+        );
+        assert_eq!(file_text(&combined_files, "p09.txt"), summary);
+        assert!(file_text(&combined_files, "runtime.txt").ends_with(summary));
+        assert!(file_text(&combined_files, "runtime.txt").contains("unknown-excluded=1\n"));
+        for bytes in combined_files.values() {
+            let text = std::str::from_utf8(bytes).unwrap();
+            assert!(!text.contains(std::str::from_utf8(private).unwrap()));
+            assert!(!text.contains("private-song.wav"));
+            assert!(!text.contains("private-runtime.log"));
+            assert!(!text.contains(fixture.0.to_str().unwrap()));
+        }
+        assert_eq!(fs::read(fixture.receipt_path()).unwrap(), original);
+        assert_eq!(fs::read(unfinished).unwrap(), private);
+        assert_eq!(fs::read(attachment).unwrap(), private);
+        assert_eq!(fs::read(untyped).unwrap(), private);
+    }
+
+    #[test]
+    fn p09_export_excludes_malformed_and_checksum_valid_private_fields_without_deleting_them() {
+        let fixture = Fixture::new();
+        let original = fixture.write_valid_receipt();
+        let body = std::str::from_utf8(&original)
+            .unwrap()
+            .rsplit_once("sha256=")
+            .unwrap()
+            .0;
+        let private = "fixture-private-path-and-token";
+        let extended = rehash(&format!("{body}private_path={private}\n"));
+        let extended_text = std::str::from_utf8(&extended).unwrap();
+        let (extended_body, hash) = extended_text.rsplit_once("sha256=").unwrap();
+        assert_eq!(hash.trim_end(), hex(&sha256(extended_body.as_bytes())));
+        for source in [format!("untyped {private}").into_bytes(), extended] {
+            fs::write(fixture.receipt_path(), &source).unwrap();
+            let plan = Plan::build(&fixture.0, "p09,runtime", None).unwrap();
+            let files = bundle::zip::read_diagnostics(&plan.archive).unwrap();
+            let expected = "PIANINO-P09-DIAGNOSTICS-1\nunfinished-write-present=false\nstatus=needs-review\nraw-receipt=excluded\n";
+            assert_eq!(file_text(&files, "p09.txt"), expected);
+            assert!(file_text(&files, "runtime.txt").ends_with(expected));
+            for bytes in files.values() {
+                let text = std::str::from_utf8(bytes).unwrap();
+                assert!(!text.contains(private));
+                assert!(!text.contains("private_path="));
+                assert!(!text.contains("P09-RECEIPT-"));
+                assert!(!text.contains("mode=Automatic"));
+            }
+            assert_eq!(fs::read(fixture.receipt_path()).unwrap(), source);
+        }
+    }
+
+    #[test]
+    fn p09_export_normalizes_legacy_receipt_without_inventing_finalization_or_rewriting_it() {
+        let fixture = Fixture::new();
+        let original = fixture.write_valid_receipt();
+        let body = std::str::from_utf8(&original)
+            .unwrap()
+            .rsplit_once("sha256=")
+            .unwrap()
+            .0;
+        let mut legacy = String::from("P09-RECEIPT-1\n");
+        for line in body.lines().skip(1) {
+            if ![
+                "revision=",
+                "finalization=",
+                "audio=",
+                "audio_faults=",
+                "audio_fault_codes=",
+                "audio_cleanup=",
+                "input_cleanup=",
+            ]
+            .iter()
+            .any(|prefix| line.starts_with(prefix))
+            {
+                writeln!(legacy, "{line}").unwrap();
+            }
+        }
+        let source = rehash(&legacy);
+        fs::write(fixture.receipt_path(), &source).unwrap();
+        let plan = Plan::build(&fixture.0, "p09,runtime", None).unwrap();
+        let files = bundle::zip::read_diagnostics(&plan.archive).unwrap();
+        let summary = file_text(&files, "p09.txt");
+        assert!(summary.contains("status=valid-typed\nP09-RECEIPT-2\n"));
+        assert!(summary.contains("revision=0\nfinalization=LegacyUnobserved\n"));
+        assert!(
+            summary
+                .contains("audio=unobserved\naudio_faults=unobserved\naudio_fault_codes=unobserved\naudio_cleanup=unobserved\ninput_cleanup=unobserved\n")
+        );
+        assert!(!summary.contains("finalization=Confirmed"));
+        assert!(file_text(&files, "runtime.txt").ends_with(summary));
+        assert_eq!(fs::read(fixture.receipt_path()).unwrap(), source);
+        assert!(
+            fs::read_to_string(fixture.receipt_path())
+                .unwrap()
+                .starts_with("P09-RECEIPT-1\n")
+        );
+    }
+
     #[test]
     fn diagnostic_zip_domain_is_separate_from_library_and_cannot_contain_private_files() {
         let files = BTreeMap::from([
@@ -398,6 +663,8 @@ mod tests {
             assert!(sections(selection).is_err());
         }
         assert!(sections("system,queue,runtime").is_ok());
+        assert!(sections("p09").is_ok());
+        assert!(sections("p09,p09").is_err());
         assert!(journal_name(
             "session-00000000000000000000000000000000-00000001-00.pndiag"
         ));

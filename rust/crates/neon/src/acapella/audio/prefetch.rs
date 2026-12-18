@@ -1,9 +1,12 @@
-//! Bounded sequential read-ahead for a single live performance.
+//! Bounded read-ahead for a single live performance.
 //! The decoder is constructed and destroyed on its own thread (including
 //! non-Send COM objects). The transport never performs decoder I/O and
 //! never waits for new PCM. A genuine underrun is a terminal error, not
 //! silence or a shifted MIDI clock.
-use super::{BLOCK, VocalRead};
+use super::{
+    BLOCK, VocalRead,
+    fault::{Fault, FaultLog, Faults},
+};
 use std::{
     collections::VecDeque,
     panic::{AssertUnwindSafe, catch_unwind},
@@ -27,6 +30,8 @@ struct Queue {
     samples: VecDeque<i16>,
     error: Option<String>,
     waiting_for: usize,
+    generation: u64,
+    seek: Option<(u64, u64)>,
 }
 
 impl Queue {
@@ -55,6 +60,7 @@ struct Shared {
     changed: Condvar,
     stop: AtomicBool,
     producer_failed: AtomicBool,
+    faults: FaultLog,
 }
 
 impl Shared {
@@ -75,6 +81,7 @@ impl Shared {
             let mut queue = self.lock();
             queue.samples.clear();
             queue.waiting_for = 0;
+            queue.seek = None;
         }
         self.changed.notify_all();
     }
@@ -93,61 +100,99 @@ fn produce<R: VocalRead>(
     open: impl FnOnce(&AtomicBool) -> Result<R, String>,
 ) -> Result<(), String> {
     shared.check()?;
-    let mut reader = open(&shared.stop)?;
+    let mut reader = open(&shared.stop).inspect_err(|_| {
+        if !shared.stop.load(Ordering::Acquire) {
+            shared.faults.record(Fault::Decoder);
+        }
+    })?;
     let frames = reader.frames();
     if frames == 0 {
+        shared.faults.record(Fault::SourceInvariant);
         return Err(INVALID.into());
     }
     shared.lock().frames = Some(frames);
     let mut at = 0;
+    let mut generation = 0;
     let mut pcm = [0; BLOCK];
-    while at < frames {
-        let count = (frames - at).min(BLOCK as u64) as usize;
-        {
+    loop {
+        let count = {
             let mut queue = shared.lock();
-            while CAPACITY - queue.samples.len() < count {
+            loop {
                 shared.check()?;
+                if let Some((next_generation, position)) = queue.seek.take() {
+                    generation = next_generation;
+                    at = position;
+                    // Exact-end seeks need no decoder read. A paused
+                    // consumer still observes this acknowledgement.
+                    shared.changed.notify_all();
+                }
+                let count = (frames - at).min(BLOCK as u64) as usize;
+                if count != 0 && CAPACITY - queue.samples.len() >= count {
+                    queue.waiting_for = 0;
+                    break count;
+                }
                 queue.waiting_for = count;
-                // Consumer and cancel both notify after changing the
-                // predicate under this mutex. No periodic wake while full.
+                // A full queue or EOF sleeps until consumption, seek or
+                // cancellation. Keep the same decoder alive for a seek.
                 queue = shared
                     .changed
                     .wait(queue)
                     .unwrap_or_else(|e| e.into_inner());
             }
-            queue.waiting_for = 0;
-        }
+        };
         // No shared lock during file access, hash verification or codec I/O.
         shared.check()?;
-        if reader.read_at(at, &mut pcm[..count], &shared.stop)? != count {
+        let read = reader.read_at(at, &mut pcm[..count], &shared.stop);
+        shared.faults.extend(reader.faults());
+        let read = read.inspect_err(|_| {
+            if !shared.stop.load(Ordering::Acquire) && reader.faults().is_empty() {
+                shared.faults.record(Fault::Decoder);
+            }
+        })?;
+        shared.check()?;
+        if read != count {
+            shared.faults.record(Fault::SourceInvariant);
             return Err(INVALID.into());
         }
         shared.check()?;
         {
             let mut queue = shared.lock();
             shared.check()?;
-            queue.samples.extend(&pcm[..count]);
+            // A seek can overlap codec I/O. Its new queue must never
+            // receive the already in-flight block from the old position.
+            if queue.generation == generation {
+                queue.samples.extend(&pcm[..count]);
+                at += count as u64;
+            }
         }
-        at += count as u64;
         shared.changed.notify_all();
     }
-    Ok(())
 }
 
-/// Only used by a one-shot forward live transport. Local audition retains
-/// its original seekable reader. Queue storage is fixed at 64 KiB PCM.
+/// One persistent decoder serves the live transport, including paused
+/// seeks. Repositioning and prefill are acknowledged without waiting on
+/// the owner thread. Queue storage stays fixed at 64 KiB PCM.
 pub struct PrefetchedVocal {
     shared: Arc<Shared>,
     worker: Option<JoinHandle<()>>,
     frames: u64,
     position: u64,
     failed: bool,
+    seeking: bool,
 }
 
 impl PrefetchedVocal {
     pub fn prepare<R: VocalRead + 'static>(
         open: impl FnOnce(&AtomicBool) -> Result<R, String> + Send + 'static,
         cancel: &AtomicBool,
+    ) -> Result<Self, String> {
+        Self::prepare_with_faults(open, cancel, FaultLog::default())
+    }
+
+    pub fn prepare_with_faults<R: VocalRead + 'static>(
+        open: impl FnOnce(&AtomicBool) -> Result<R, String> + Send + 'static,
+        cancel: &AtomicBool,
+        faults: FaultLog,
     ) -> Result<Self, String> {
         if cancel.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
@@ -160,13 +205,19 @@ impl PrefetchedVocal {
             changed: Condvar::new(),
             stop: AtomicBool::new(false),
             producer_failed: AtomicBool::new(false),
+            faults,
         });
         let owner = Arc::clone(&shared);
         let worker = thread::Builder::new()
             .name("p09-decode".into())
             .spawn(move || {
                 let result = catch_unwind(AssertUnwindSafe(|| produce(&owner, open)))
-                    .unwrap_or_else(|_| Err("Рабочий поток декодера прерван.".into()));
+                    .unwrap_or_else(|_| {
+                        if !owner.stop.load(Ordering::Acquire) {
+                            owner.faults.record(Fault::Decoder);
+                        }
+                        Err("Рабочий поток декодера прерван.".into())
+                    });
                 if let Err(error) = result {
                     let mut queue = owner.lock();
                     queue.samples.clear();
@@ -178,13 +229,17 @@ impl PrefetchedVocal {
                 }
                 owner.changed.notify_all();
             })
-            .map_err(|_| "Не удалось создать рабочий поток декодера.")?;
+            .map_err(|_| {
+                shared.faults.record(Fault::Decoder);
+                "Не удалось создать рабочий поток декодера."
+            })?;
         let mut source = Self {
             shared,
             worker: Some(worker),
             frames: 0,
             position: 0,
             failed: false,
+            seeking: false,
         };
         // Preparation may wait, but no voice, device or game key is active.
         let frames = {
@@ -230,8 +285,64 @@ impl VocalRead for PrefetchedVocal {
         }
     }
 
+    fn faults(&self) -> Faults {
+        self.shared.faults.snapshot()
+    }
+
     fn frames(&self) -> u64 {
         self.frames
+    }
+
+    fn begin_seek(&mut self, start: u64, stop: &AtomicBool) -> Result<(), String> {
+        self.check_health()?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        if self.seeking || start > self.frames {
+            self.shared.faults.record(Fault::SourceInvariant);
+            return Err("Недопустимая или незавершённая перемотка PCM.".into());
+        }
+        {
+            let mut queue = self.shared.lock();
+            self.shared.check()?;
+            if let Some(error) = &queue.error {
+                return Err(error.clone());
+            }
+            queue.generation = queue.generation.checked_add(1).ok_or_else(|| {
+                self.shared.faults.record(Fault::SourceInvariant);
+                "Переполнение поколения перемотки PCM."
+            })?;
+            queue.samples.clear();
+            queue.waiting_for = 0;
+            queue.seek = Some((queue.generation, start));
+        }
+        self.position = start;
+        self.seeking = true;
+        self.shared.changed.notify_all();
+        Ok(())
+    }
+
+    fn seek_ready(&mut self, stop: &AtomicBool) -> Result<bool, String> {
+        self.check_health()?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        if !self.seeking {
+            return Ok(true);
+        }
+        let ready = {
+            let queue = self.shared.lock();
+            if let Some(error) = &queue.error {
+                return Err(error.clone());
+            }
+            queue.seek.is_none()
+                && queue.samples.len()
+                    >= (self.frames - self.position).min(CAPACITY as u64) as usize
+        };
+        if ready {
+            self.seeking = false;
+        }
+        Ok(ready)
     }
 
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
@@ -241,7 +352,13 @@ impl VocalRead for PrefetchedVocal {
                 return Err(CANCELLED.into());
             }
             self.shared.check()?;
-            if self.failed || start != self.position || start > self.frames || dst.len() > BLOCK {
+            if self.failed
+                || self.seeking
+                || start != self.position
+                || start > self.frames
+                || dst.len() > BLOCK
+            {
+                self.shared.faults.record(Fault::SourceInvariant);
                 return Err(INVALID.into());
             }
             let count = (self.frames - start).min(dst.len() as u64) as usize;
@@ -252,6 +369,7 @@ impl VocalRead for PrefetchedVocal {
                     return Err(error.clone());
                 }
                 if queue.samples.len() < count {
+                    self.shared.faults.record(Fault::Underrun);
                     return Err(UNDERRUN.into());
                 }
                 queue.pop_into(&mut dst[..count])
@@ -343,6 +461,21 @@ mod tests {
     }
 
     #[test]
+    fn failed_decoder_open_keeps_typed_observation_without_a_source() {
+        let faults = FaultLog::default();
+        let result = PrefetchedVocal::prepare_with_faults::<Reader>(
+            |_| Err("fixture private source path".into()),
+            &AtomicBool::new(false),
+            faults.clone(),
+        );
+        assert!(result.is_err());
+        assert_eq!(
+            faults.snapshot().iter().collect::<Vec<_>>(),
+            [Fault::Decoder]
+        );
+    }
+
+    #[test]
     fn ring_copy_preserves_pcm_order_across_wrap_and_partial_reads() {
         let mut queue = Queue {
             samples: VecDeque::with_capacity(8),
@@ -397,6 +530,10 @@ mod tests {
         source.worker.take().unwrap().join().unwrap();
         assert!(source.shared.lock().samples.is_empty());
         assert!(source.check_health().is_err());
+        assert_eq!(
+            source.faults().iter().collect::<Vec<_>>(),
+            [Fault::SourceInvariant]
+        );
     }
 
     #[test]
@@ -438,6 +575,10 @@ mod tests {
         assert!(!stop.load(Ordering::Acquire));
         source.worker.take().unwrap().join().unwrap();
         assert!(source.shared.lock().samples.is_empty());
+        assert_eq!(
+            source.faults().iter().collect::<Vec<_>>(),
+            [Fault::Underrun]
+        );
     }
 
     #[test]
@@ -476,6 +617,8 @@ mod tests {
         assert!(source.shared.producer_failed.load(Ordering::Acquire));
         assert_eq!(source.check_health().unwrap_err(), "fixture decoder failed");
         assert!(!stop.load(Ordering::Acquire));
+        source.cancel_pending();
+        assert_eq!(source.faults().iter().collect::<Vec<_>>(), [Fault::Decoder]);
     }
 
     #[test]
@@ -496,6 +639,7 @@ mod tests {
         let worker = source.worker.take().unwrap();
         worker.join().unwrap();
         assert!(source.shared.lock().samples.is_empty());
+        assert!(source.faults().is_empty());
     }
 
     #[test]
@@ -537,5 +681,120 @@ mod tests {
         let stop = AtomicBool::new(true);
         let result = PrefetchedVocal::prepare::<Reader>(|_| panic!("unexpected open"), &stop);
         assert!(result.is_err());
+    }
+
+    fn wait_seek(source: &mut PrefetchedVocal, stop: &AtomicBool) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        while !source.seek_ready(stop).unwrap() {
+            assert!(std::time::Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    #[test]
+    fn seek_reuses_decoder_after_eof_and_preserves_exact_pcm_in_both_directions() {
+        let frames = CAPACITY as u64 + 13;
+        let stop = AtomicBool::new(false);
+        let opens = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let observed = Arc::clone(&opens);
+        let mut source = PrefetchedVocal::prepare(
+            move |_| {
+                observed.fetch_add(1, Ordering::SeqCst);
+                Ok(Reader {
+                    frames,
+                    stall: false,
+                    fail: false,
+                })
+            },
+            &stop,
+        )
+        .unwrap();
+        let capacity = source.shared.lock().samples.capacity();
+        let mut pcm = [0; BLOCK];
+        for start in [frames - 3, 0, frames, 7, frames - 13] {
+            source.begin_seek(start, &stop).unwrap();
+            wait_seek(&mut source, &stop);
+            let expected = (frames - start).min(BLOCK as u64) as usize;
+            assert_eq!(source.read_at(start, &mut pcm, &stop).unwrap(), expected);
+            for (i, sample) in pcm[..expected].iter().enumerate() {
+                assert_eq!(*sample, (start + i as u64) as i16);
+            }
+            assert!(pcm[expected..].iter().all(|&sample| sample == 0));
+            assert_eq!(source.shared.lock().samples.capacity(), capacity);
+        }
+        assert_eq!(opens.load(Ordering::SeqCst), 1);
+        assert!(!stop.load(Ordering::Acquire));
+        source.cancel_pending();
+        source.worker.take().unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn seek_discards_old_inflight_pcm_and_stop_interrupts_pending_rebuffer() {
+        struct Blocked {
+            entered: std::sync::mpsc::Sender<()>,
+            release: Arc<AtomicBool>,
+        }
+        impl VocalRead for Blocked {
+            fn frames(&self) -> u64 {
+                3 * CAPACITY as u64
+            }
+
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                stop: &AtomicBool,
+            ) -> Result<usize, String> {
+                if start == CAPACITY as u64 && !self.release.load(Ordering::Acquire) {
+                    self.entered.send(()).unwrap();
+                    while !self.release.load(Ordering::Acquire) && !stop.load(Ordering::Acquire) {
+                        thread::sleep(Duration::from_millis(1));
+                    }
+                }
+                if stop.load(Ordering::Acquire) {
+                    return Err(CANCELLED.into());
+                }
+                for (i, value) in dst.iter_mut().enumerate() {
+                    *value = (start + i as u64) as i16;
+                }
+                Ok(dst.len())
+            }
+        }
+        for cancel in [false, true] {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let release = Arc::new(AtomicBool::new(false));
+            let producer_release = Arc::clone(&release);
+            let stop = AtomicBool::new(false);
+            let mut source = PrefetchedVocal::prepare(
+                move |_| {
+                    Ok(Blocked {
+                        entered: tx,
+                        release: producer_release,
+                    })
+                },
+                &stop,
+            )
+            .unwrap();
+            let mut pcm = [0; BLOCK];
+            source.read_at(0, &mut pcm, &stop).unwrap();
+            rx.recv_timeout(Duration::from_secs(3)).unwrap();
+            source.begin_seek(0, &stop).unwrap();
+            assert!(!source.seek_ready(&stop).unwrap());
+            assert!(source.shared.lock().samples.is_empty());
+            if cancel {
+                source.cancel_pending();
+                assert!(source.seek_ready(&stop).is_err());
+            } else {
+                release.store(true, Ordering::Release);
+                wait_seek(&mut source, &stop);
+                source.read_at(0, &mut pcm, &stop).unwrap();
+                assert_eq!(pcm[0], 0);
+                assert_eq!(pcm[BLOCK - 1], (BLOCK - 1) as i16);
+                source.cancel_pending();
+            }
+            source.worker.take().unwrap().join().unwrap();
+            assert!(source.shared.lock().samples.is_empty());
+            assert!(!stop.load(Ordering::Acquire));
+        }
     }
 }

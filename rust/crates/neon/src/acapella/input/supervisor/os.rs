@@ -67,15 +67,15 @@ impl Drop for Handle {
 }
 
 pub(super) fn wait(handles: &[&Handle], timeout: u32) -> u32 {
-    if handles.is_empty() || handles.len() > 3 {
+    if handles.is_empty() || handles.len() > 4 {
         return u32::MAX;
     }
-    let mut raw = [std::ptr::null_mut(); 3];
+    let mut raw = [std::ptr::null_mut(); 4];
     for (destination, handle) in raw.iter_mut().zip(handles) {
         *destination = handle.0 as Raw;
     }
     // SAFETY: every referenced handle is retained by the caller until this
-    // wait returns; at most three distinct handles are supplied.
+    // wait returns; at most four distinct handles are supplied.
     unsafe { WaitForMultipleObjects(handles.len() as u32, raw.as_ptr(), 0, timeout) }
 }
 
