@@ -1,0 +1,3039 @@
+{
+  "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+  "tree": "619fa49be1c17a2dc644cda6ad8463ef4051f170",
+  "workflow_run": 50361634536,
+  "job": 155364908442,
+  "attempt": 1,
+  "artifact_id": 17257535161,
+  "artifact_file": "windows-piano-proof-50361634536-1.zip",
+  "artifact_bytes": 53209807,
+  "artifact_sha256": "4354784b358cea964201c2f53ff9362cbdba52e9fdd0fb33fc393d62e7bdf3ca",
+  "artifact_files": 506,
+  "portable_bytes": 27126847,
+  "portable_sha256": "1b293a8146c8799464db64a606a1c95fc7cc2b237e8c2d65a3afd45570f9ec30",
+  "portable_members": 8,
+  "verified_manifest_members": 7,
+  "complete_offline_package_gate": true,
+  "exact_member_repack_match": true,
+  "stock_import_kit": {
+    "members": 2,
+    "embedded_manifest_entries": 128,
+    "exact_template_verified": true,
+    "exact_readme_verified": true,
+    "embedded_manifest_sha256": "90029b25fa1f25195977f064e309334115d2513b8207c79ab43268fe47898ff0",
+    "member_hashes": {
+      "Import-PianinoStock.ps1": "04a24616c65101214741ec3643fa3500c3af14abd8ac76ff751b79a8302f68f9",
+      "README_RU.txt": "4d3e6739a1e707c26bd1daacae0cce29ee8e8dbbb8659b1002a9a8ef05f2c97f"
+    },
+    "historical_compatibility_fixture_only": true,
+    "current_user_playlist_verified": false
+  },
+  "stock_import_zip_sha256": "a93317f53f28ff75584f11c43cbf6628914ff09b9bb226a44dde8d73bf4b7d91",
+  "validators_from_exact_commit": true,
+  "frozen_source_files": 118,
+  "exe_sha256": "e8c10122fc7ffe3b7fadfc2aec2471f38c7679667d5ac554ce50c328d0a40c17",
+  "worker_sha256": "4db55dcb5c2419fdc7de8954e242ba22a0306a06d521739dad570163b2a44883",
+  "window_receipt_sha256": "f2719699abeb7a73dce8d78af3d88ad64fa02b204936db88c3d6418400a21646",
+  "build_sha256": "415eddbd64220690419d00526353d9e12905e38fac76f72d87a83e3b417cfabf",
+  "catalog_download": {
+    "native_ui_verified": true,
+    "native_checks": 184,
+    "rendered_windows": 7,
+    "exact_identity_observations": 4,
+    "clean_exits": 2,
+    "fixture_queue_execution_verified": true,
+    "no_autostart_verified": true,
+    "fixture_gate_mode": "owned-per-attempt-release-v1",
+    "held_attempts": 7,
+    "released_attempts": 5,
+    "canceled_attempt_not_released": true,
+    "interrupted_attempt_not_released": true,
+    "pause_and_panel_close_verified": true,
+    "cancel_retry_verified": true,
+    "receipt_retry_without_refetch_verified": true,
+    "pinned_destination_verified": true,
+    "deduplicated_library_verified": true,
+    "corrupt_source_refused": true,
+    "restart_waiting_verified": true,
+    "exact_original_attachment_verified": true,
+    "studio_preserved": true,
+    "live_network_verified": false,
+    "current_user_playlist_verified": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false
+  },
+  "queue_readback_files": 25,
+  "queue_clean_exits": 2,
+  "queue_stamps": [
+    {
+      "step": "empty",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 104,
+          "ticks": 639332159587477827,
+          "sha256": "e82c45351170af2a6e97ab8695de0540d856bd503d3eabed419fe9cf9818712f"
+        }
+      ]
+    },
+    {
+      "step": "enqueued",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 104,
+          "ticks": 639332159587477827,
+          "sha256": "e82c45351170af2a6e97ab8695de0540d856bd503d3eabed419fe9cf9818712f"
+        }
+      ]
+    },
+    {
+      "step": "after-a",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 225,
+          "ticks": 639332159597179180,
+          "sha256": "1a66bee8b4066c4056c210464d467c01f48eea515e0fe4e816f9a80df0404e6d"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        }
+      ]
+    },
+    {
+      "step": "fetch-canceled",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 225,
+          "ticks": 639332159597179180,
+          "sha256": "1a66bee8b4066c4056c210464d467c01f48eea515e0fe4e816f9a80df0404e6d"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        }
+      ]
+    },
+    {
+      "step": "published-before-receipt",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159606894084,
+          "sha256": "ad854645b78c4bdf5fd9cd23b9b331e757b092751310deabab2f3136155dc32c"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        },
+        {
+          "file": "pn-song-2-18f26d1a3a6fb0e0-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159606894084,
+          "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+        }
+      ]
+    },
+    {
+      "step": "after-receipt-retry",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159606894084,
+          "sha256": "ad854645b78c4bdf5fd9cd23b9b331e757b092751310deabab2f3136155dc32c"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        },
+        {
+          "file": "pn-song-2-18f26d1a3a6fb0e0-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159606894084,
+          "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+        }
+      ]
+    },
+    {
+      "step": "after-duplicate",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159606894084,
+          "sha256": "ad854645b78c4bdf5fd9cd23b9b331e757b092751310deabab2f3136155dc32c"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        },
+        {
+          "file": "pn-song-2-18f26d1a3a6fb0e0-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159606894084,
+          "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+        }
+      ]
+    },
+    {
+      "step": "after-corrupt-source",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159606894084,
+          "sha256": "ad854645b78c4bdf5fd9cd23b9b331e757b092751310deabab2f3136155dc32c"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        },
+        {
+          "file": "pn-song-2-18f26d1a3a6fb0e0-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159606894084,
+          "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+        }
+      ]
+    },
+    {
+      "step": "after-process-close",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159606894084,
+          "sha256": "ad854645b78c4bdf5fd9cd23b9b331e757b092751310deabab2f3136155dc32c"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        },
+        {
+          "file": "pn-song-2-18f26d1a3a6fb0e0-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159606894084,
+          "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+        }
+      ]
+    },
+    {
+      "step": "after-recovery",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159606894084,
+          "sha256": "ad854645b78c4bdf5fd9cd23b9b331e757b092751310deabab2f3136155dc32c"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        },
+        {
+          "file": "pn-song-2-18f26d1a3a6fb0e0-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159606894084,
+          "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+        }
+      ]
+    },
+    {
+      "step": "final",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159606894084,
+          "sha256": "ad854645b78c4bdf5fd9cd23b9b331e757b092751310deabab2f3136155dc32c"
+        },
+        {
+          "file": "pn-song-1-18f26d1a0090e628-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159597179180,
+          "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+        },
+        {
+          "file": "pn-song-2-18f26d1a3a6fb0e0-0.pianino",
+          "bytes": 1537,
+          "ticks": 639332159606894084,
+          "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+        }
+      ]
+    }
+  ],
+  "queue_source_hashes": [
+    {
+      "step": "initial",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "after-panel-close",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "after-recovery",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "final",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    }
+  ],
+  "queue_gate_mode": "owned-per-attempt-release-v1",
+  "queue_gate_holds": [
+    {
+      "stage": "panel-close",
+      "row": 0,
+      "job_id": "c0799a2d03401a1a38cbc371c7813319545181aba7779e1a3b896c206971b8e9",
+      "attempt": 1,
+      "marker": "1dd15e74d89effafadb41d762b7e3f771e62c31c320527a00ad301bf0bcfeff7.release",
+      "key_sha256": "1dd15e74d89effafadb41d762b7e3f771e62c31c320527a00ad301bf0bcfeff7",
+      "marker_sha256": "c52aa32a57b345f90812b7add5b137f4c4ca01638aa6f784e9a2c4ae4f44127f"
+    },
+    {
+      "stage": "fetch-cancel",
+      "row": 1,
+      "job_id": "908a25b9b5c579275f987762299d3acf90fdf54a3eebbe7a0d085a2d610c7ff3",
+      "attempt": 1,
+      "marker": "276cc2a9a673efec4a4d728bb2e574f3d0f362b984e268743727071beefaf66c.release",
+      "key_sha256": "276cc2a9a673efec4a4d728bb2e574f3d0f362b984e268743727071beefaf66c",
+      "marker_sha256": "567d6837ba5febfa2fd5947c12c1ef2620ab23703d8a4b2ff556c7ba52ccf70f"
+    },
+    {
+      "stage": "receipt-pending",
+      "row": 1,
+      "job_id": "908a25b9b5c579275f987762299d3acf90fdf54a3eebbe7a0d085a2d610c7ff3",
+      "attempt": 2,
+      "marker": "f2e9791c6ac0bed2814bc08e9f94690fba64fcc640c4d216c83a5f91eb13b0f5.release",
+      "key_sha256": "f2e9791c6ac0bed2814bc08e9f94690fba64fcc640c4d216c83a5f91eb13b0f5",
+      "marker_sha256": "97565a71042ef670f60fd1653d59076e522227ec7cae662a9412a736afcf6857"
+    },
+    {
+      "stage": "duplicate",
+      "row": 2,
+      "job_id": "890bfb2c98551f7f0259ffbc592606a5ea09c232002f7aad27ef5b5c05d08d40",
+      "attempt": 1,
+      "marker": "293c9bdb487cbb96aa66f49350786b8ed11fbbc0e2b30ca00242e97f64c314a2.release",
+      "key_sha256": "293c9bdb487cbb96aa66f49350786b8ed11fbbc0e2b30ca00242e97f64c314a2",
+      "marker_sha256": "97186bcdf0e99131d44a6dac1d83c864302c73e1831630a4e75c282b602b1a68"
+    },
+    {
+      "stage": "corrupt-source",
+      "row": 3,
+      "job_id": "ddca64851fc099d983669195532ec30f0cf33229f128a853f7969e0dab128108",
+      "attempt": 1,
+      "marker": "96884566e87d74790e96d9d2c93c2ea46fa3cb1a4fd8c5cd372737cc8b3bc091.release",
+      "key_sha256": "96884566e87d74790e96d9d2c93c2ea46fa3cb1a4fd8c5cd372737cc8b3bc091",
+      "marker_sha256": "b3b81f4b8bc1fc8b6409ec7e8345714621fc0357a67925f5c433023d6ac9a2a2"
+    },
+    {
+      "stage": "process-close",
+      "row": 3,
+      "job_id": "ddca64851fc099d983669195532ec30f0cf33229f128a853f7969e0dab128108",
+      "attempt": 2,
+      "marker": "8c72ab065a8a642ed76552ab240f10b6c3ec9938fb7e14b54ea9fce6f77ebdeb.release",
+      "key_sha256": "8c72ab065a8a642ed76552ab240f10b6c3ec9938fb7e14b54ea9fce6f77ebdeb",
+      "marker_sha256": "5a70ff2743f294eb49be2cad8cec27e6b907af3df241e367499c5c1cf3660773"
+    },
+    {
+      "stage": "recovery",
+      "row": 3,
+      "job_id": "ddca64851fc099d983669195532ec30f0cf33229f128a853f7969e0dab128108",
+      "attempt": 3,
+      "marker": "847d1f84e87b101c5b4363a7ab9d960f0f1aa15d04eba5ca5689be8e37fe27b1.release",
+      "key_sha256": "847d1f84e87b101c5b4363a7ab9d960f0f1aa15d04eba5ca5689be8e37fe27b1",
+      "marker_sha256": "d22149230b4df0dde53e2eb32859b7fceb8d4975589f8dfa5c7fa86eb099f543"
+    }
+  ],
+  "queue_gate_releases": [
+    {
+      "stage": "panel-close",
+      "row": 0,
+      "job_id": "c0799a2d03401a1a38cbc371c7813319545181aba7779e1a3b896c206971b8e9",
+      "attempt": 1,
+      "marker": "1dd15e74d89effafadb41d762b7e3f771e62c31c320527a00ad301bf0bcfeff7.release",
+      "key_sha256": "1dd15e74d89effafadb41d762b7e3f771e62c31c320527a00ad301bf0bcfeff7",
+      "marker_sha256": "c52aa32a57b345f90812b7add5b137f4c4ca01638aa6f784e9a2c4ae4f44127f"
+    },
+    {
+      "stage": "receipt-pending",
+      "row": 1,
+      "job_id": "908a25b9b5c579275f987762299d3acf90fdf54a3eebbe7a0d085a2d610c7ff3",
+      "attempt": 2,
+      "marker": "f2e9791c6ac0bed2814bc08e9f94690fba64fcc640c4d216c83a5f91eb13b0f5.release",
+      "key_sha256": "f2e9791c6ac0bed2814bc08e9f94690fba64fcc640c4d216c83a5f91eb13b0f5",
+      "marker_sha256": "97565a71042ef670f60fd1653d59076e522227ec7cae662a9412a736afcf6857"
+    },
+    {
+      "stage": "duplicate",
+      "row": 2,
+      "job_id": "890bfb2c98551f7f0259ffbc592606a5ea09c232002f7aad27ef5b5c05d08d40",
+      "attempt": 1,
+      "marker": "293c9bdb487cbb96aa66f49350786b8ed11fbbc0e2b30ca00242e97f64c314a2.release",
+      "key_sha256": "293c9bdb487cbb96aa66f49350786b8ed11fbbc0e2b30ca00242e97f64c314a2",
+      "marker_sha256": "97186bcdf0e99131d44a6dac1d83c864302c73e1831630a4e75c282b602b1a68"
+    },
+    {
+      "stage": "corrupt-source",
+      "row": 3,
+      "job_id": "ddca64851fc099d983669195532ec30f0cf33229f128a853f7969e0dab128108",
+      "attempt": 1,
+      "marker": "96884566e87d74790e96d9d2c93c2ea46fa3cb1a4fd8c5cd372737cc8b3bc091.release",
+      "key_sha256": "96884566e87d74790e96d9d2c93c2ea46fa3cb1a4fd8c5cd372737cc8b3bc091",
+      "marker_sha256": "b3b81f4b8bc1fc8b6409ec7e8345714621fc0357a67925f5c433023d6ac9a2a2"
+    },
+    {
+      "stage": "recovery",
+      "row": 3,
+      "job_id": "ddca64851fc099d983669195532ec30f0cf33229f128a853f7969e0dab128108",
+      "attempt": 3,
+      "marker": "847d1f84e87b101c5b4363a7ab9d960f0f1aa15d04eba5ca5689be8e37fe27b1.release",
+      "key_sha256": "847d1f84e87b101c5b4363a7ab9d960f0f1aa15d04eba5ca5689be8e37fe27b1",
+      "marker_sha256": "d22149230b4df0dde53e2eb32859b7fceb8d4975589f8dfa5c7fa86eb099f543"
+    }
+  ],
+  "catalog_virtual_download": {
+    "native_ui_verified": true,
+    "native_checks": 218,
+    "rendered_windows": 7,
+    "exact_identity_observations": 4,
+    "clean_exits": 2,
+    "fixture_queue_execution_verified": true,
+    "no_autostart_verified": true,
+    "provider_isolation_verified": true,
+    "os_store_unchanged_verified": true,
+    "receipt_retry_without_html_verified": true,
+    "timing_is_estimated": true,
+    "browser_session_verified": false,
+    "fixture_gate_mode": "owned-per-attempt-release-v1",
+    "held_attempts": 7,
+    "released_attempts": 5,
+    "canceled_attempt_not_released": true,
+    "interrupted_attempt_not_released": true,
+    "pause_and_panel_close_verified": true,
+    "cancel_retry_verified": true,
+    "receipt_retry_without_refetch_verified": true,
+    "pinned_destination_verified": true,
+    "deduplicated_library_verified": true,
+    "corrupt_source_refused": true,
+    "restart_waiting_verified": true,
+    "exact_original_attachment_verified": true,
+    "studio_preserved": true,
+    "live_network_verified": false,
+    "current_user_playlist_verified": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false
+  },
+  "virtual_download_files": [
+    {
+      "file": "catalog-virtual-download-search.html",
+      "sha256": "049ef356ceec3fbf5b6a35b6ca888e7c616dbb3ed9ede96eab7ca09c9abb688e"
+    },
+    {
+      "file": "catalog-virtual-download-source-one.html",
+      "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+    },
+    {
+      "file": "catalog-virtual-download-source-two.html",
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    },
+    {
+      "file": "catalog-virtual-download-search.json",
+      "sha256": "f0748c8d97d035c8fd7a42c1a4581dc15e7debc6740808e30a7bafa318d22769"
+    },
+    {
+      "file": "catalog-virtual-download-library-empty.pnlib",
+      "sha256": "e82c45351170af2a6e97ab8695de0540d856bd503d3eabed419fe9cf9818712f"
+    },
+    {
+      "file": "catalog-virtual-download-os-baseline.json",
+      "sha256": "687ddc76c5a68e73fac9c3b7aa11bd9e609e14e9e8eb44155f2b97e41a416df7"
+    },
+    {
+      "file": "catalog-virtual-download-waiting.json",
+      "sha256": "df7b3068b1c68c030675b657d403718c65129fcd823988d1f78167ada1754f0a"
+    },
+    {
+      "file": "catalog-virtual-download-after-a.json",
+      "sha256": "c080719078ac795f68fb2d4a22b56b6f31c4a0a7bd68a12cf1268956888ca468"
+    },
+    {
+      "file": "catalog-virtual-download-library-a.pnlib",
+      "sha256": "1bfd9ab4c043e0f54f830b579a62f8e68ab1dd8092b02639affaf2a907f1342d"
+    },
+    {
+      "file": "catalog-virtual-download-song-a.pianino",
+      "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+    },
+    {
+      "file": "catalog-virtual-download-waiting-canceled.json",
+      "sha256": "e758f6914a3186340e3fb7037ea5f44ffcf2e0ad4e1b5ba6d08f653711156cbc"
+    },
+    {
+      "file": "catalog-virtual-download-waiting-retried.json",
+      "sha256": "bd6030c798b499b591cff5f2f339a9cb5140e3cc72d46707bb3f62e9b85ffba8"
+    },
+    {
+      "file": "catalog-virtual-download-fetch-canceled.json",
+      "sha256": "c48ea618d2c3ebcccf43d9d7132e04c92fdc984552cde1c7bb491d63eadd1324"
+    },
+    {
+      "file": "catalog-virtual-download-receipt-pending.json",
+      "sha256": "853836a427d3c266b140eddcba195c9621823de15109fcf7ec416a3116aaa9cc"
+    },
+    {
+      "file": "catalog-virtual-download-published-intent.bin",
+      "sha256": "4a8fa06dc02ce4cd1eab2ccbf6e8f933e8f6196d72e3e808535704a101e800ee"
+    },
+    {
+      "file": "catalog-virtual-download-library-b.pnlib",
+      "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+    },
+    {
+      "file": "catalog-virtual-download-song-b.pianino",
+      "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+    },
+    {
+      "file": "catalog-virtual-download-receipt-complete.json",
+      "sha256": "30233a4e08a6b436e6ae3767d1c7afe5dcede89794f80acf0137419020b3fc1c"
+    },
+    {
+      "file": "catalog-virtual-download-duplicate-complete.json",
+      "sha256": "cf76cccf30ae47729f3b296a10adb98f909867fd7ce621740a5a72820809d168"
+    },
+    {
+      "file": "catalog-virtual-download-rejected.html",
+      "sha256": "1e454df6cffbf711068e0bd10ef27535b3121e0a978ebb22c2b531cc59d538c0"
+    },
+    {
+      "file": "catalog-virtual-download-failed.json",
+      "sha256": "f63779a93161c9b8c8be5ad45781e13a2b3e068b1b0406774c0e9fdf364d7dd7"
+    },
+    {
+      "file": "catalog-virtual-download-before-close.json",
+      "sha256": "928b490cfc906b8d0361df743a112cf56eb3f91fe06b3e4b157ac4cfa80bec0b"
+    },
+    {
+      "file": "catalog-virtual-download-after-close.json",
+      "sha256": "928b490cfc906b8d0361df743a112cf56eb3f91fe06b3e4b157ac4cfa80bec0b"
+    },
+    {
+      "file": "catalog-virtual-download-recovered.json",
+      "sha256": "ce0faced8b2f39c0c802b5925a779e72b3f6a08f2de6739d071e15bb53e35643"
+    },
+    {
+      "file": "catalog-virtual-download-final.json",
+      "sha256": "e7c34cfb0dc7c5e12212cdecea4e7066aa4411a097cbcec6db8581ac614420e0"
+    },
+    {
+      "file": "catalog-virtual-download-library-final.pnlib",
+      "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+    },
+    {
+      "file": "catalog-virtual-download-os-final.json",
+      "sha256": "687ddc76c5a68e73fac9c3b7aa11bd9e609e14e9e8eb44155f2b97e41a416df7"
+    }
+  ],
+  "virtual_download_os_stamps": [
+    {
+      "step": "baseline",
+      "file": {
+        "file": "catalog-download-queue.json",
+        "bytes": 377,
+        "ticks": 639332159497743301,
+        "sha256": "687ddc76c5a68e73fac9c3b7aa11bd9e609e14e9e8eb44155f2b97e41a416df7"
+      }
+    },
+    {
+      "step": "after-publication",
+      "file": {
+        "file": "catalog-download-queue.json",
+        "bytes": 377,
+        "ticks": 639332159497743301,
+        "sha256": "687ddc76c5a68e73fac9c3b7aa11bd9e609e14e9e8eb44155f2b97e41a416df7"
+      }
+    },
+    {
+      "step": "after-recovery",
+      "file": {
+        "file": "catalog-download-queue.json",
+        "bytes": 377,
+        "ticks": 639332159497743301,
+        "sha256": "687ddc76c5a68e73fac9c3b7aa11bd9e609e14e9e8eb44155f2b97e41a416df7"
+      }
+    },
+    {
+      "step": "final",
+      "file": {
+        "file": "catalog-download-queue.json",
+        "bytes": 377,
+        "ticks": 639332159497743301,
+        "sha256": "687ddc76c5a68e73fac9c3b7aa11bd9e609e14e9e8eb44155f2b97e41a416df7"
+      }
+    }
+  ],
+  "virtual_download_stamps": [
+    {
+      "step": "empty",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 104,
+          "ticks": 639332159490705871,
+          "sha256": "e82c45351170af2a6e97ab8695de0540d856bd503d3eabed419fe9cf9818712f"
+        }
+      ]
+    },
+    {
+      "step": "enqueued",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 104,
+          "ticks": 639332159490705871,
+          "sha256": "e82c45351170af2a6e97ab8695de0540d856bd503d3eabed419fe9cf9818712f"
+        }
+      ]
+    },
+    {
+      "step": "after-a",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 224,
+          "ticks": 639332159508076954,
+          "sha256": "1bfd9ab4c043e0f54f830b579a62f8e68ab1dd8092b02639affaf2a907f1342d"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        }
+      ]
+    },
+    {
+      "step": "fetch-canceled",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 224,
+          "ticks": 639332159508076954,
+          "sha256": "1bfd9ab4c043e0f54f830b579a62f8e68ab1dd8092b02639affaf2a907f1342d"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        }
+      ]
+    },
+    {
+      "step": "published-before-receipt",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159517809318,
+          "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        },
+        {
+          "file": "pn-song-2-18f26d182771a4dc-0.pianino",
+          "bytes": 1895,
+          "ticks": 639332159517809318,
+          "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+        }
+      ]
+    },
+    {
+      "step": "after-receipt-retry",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159517809318,
+          "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        },
+        {
+          "file": "pn-song-2-18f26d182771a4dc-0.pianino",
+          "bytes": 1895,
+          "ticks": 639332159517809318,
+          "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+        }
+      ]
+    },
+    {
+      "step": "after-duplicate",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159517809318,
+          "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        },
+        {
+          "file": "pn-song-2-18f26d182771a4dc-0.pianino",
+          "bytes": 1895,
+          "ticks": 639332159517809318,
+          "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+        }
+      ]
+    },
+    {
+      "step": "after-corrupt-source",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159517809318,
+          "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        },
+        {
+          "file": "pn-song-2-18f26d182771a4dc-0.pianino",
+          "bytes": 1895,
+          "ticks": 639332159517809318,
+          "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+        }
+      ]
+    },
+    {
+      "step": "after-process-close",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159517809318,
+          "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        },
+        {
+          "file": "pn-song-2-18f26d182771a4dc-0.pianino",
+          "bytes": 1895,
+          "ticks": 639332159517809318,
+          "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+        }
+      ]
+    },
+    {
+      "step": "after-recovery",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159517809318,
+          "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        },
+        {
+          "file": "pn-song-2-18f26d182771a4dc-0.pianino",
+          "bytes": 1895,
+          "ticks": 639332159517809318,
+          "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+        }
+      ]
+    },
+    {
+      "step": "final",
+      "files": [
+        {
+          "file": "music.pnlib",
+          "bytes": 328,
+          "ticks": 639332159517809318,
+          "sha256": "bfcf242676b198d981b939e3337ab6a33f7f34e7221f3895fed68aa42da66d08"
+        },
+        {
+          "file": "pn-song-1-18f26d17ed789a38-0.pianino",
+          "bytes": 2465,
+          "ticks": 639332159508076954,
+          "sha256": "13307a3c402a0ded0eff8424d7ae611a3d83759c65b9b1ae78df9d96746d042a"
+        },
+        {
+          "file": "pn-song-2-18f26d182771a4dc-0.pianino",
+          "bytes": 1895,
+          "ticks": 639332159517809318,
+          "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+        }
+      ]
+    }
+  ],
+  "virtual_download_gate_holds": [
+    {
+      "stage": "panel-close",
+      "row": 0,
+      "job_id": "25d230ea382f10b3c5d70b5017e6e06391977b87dae7fcf6795ad031c803528b",
+      "attempt": 1,
+      "marker": "c411a0b4073ca1511a0f64d65464f1d8242a7ee079f5ec69661d4044c170be80.release",
+      "key_sha256": "c411a0b4073ca1511a0f64d65464f1d8242a7ee079f5ec69661d4044c170be80",
+      "marker_sha256": "52c82d64a14975f47b72c4de4fb4895e7fe7eb438608f6a55abde3cca2d218e2"
+    },
+    {
+      "stage": "fetch-cancel",
+      "row": 1,
+      "job_id": "849a8f5e20f743eb2e3cd91ecb96e6474422dc74e5653b8f1439d711ee720a5e",
+      "attempt": 1,
+      "marker": "1db008414afd1eea5fe618f7d1f3e25d1d0a88603a3dcd9d15b4a5b222aa687d.release",
+      "key_sha256": "1db008414afd1eea5fe618f7d1f3e25d1d0a88603a3dcd9d15b4a5b222aa687d",
+      "marker_sha256": "dc530d915f01f93706c8fd14a531ba87f7dd488161d4ad42a5fab5fe672c7027"
+    },
+    {
+      "stage": "receipt-pending",
+      "row": 1,
+      "job_id": "849a8f5e20f743eb2e3cd91ecb96e6474422dc74e5653b8f1439d711ee720a5e",
+      "attempt": 2,
+      "marker": "647dc84d47894e918cfd35c8e1d3efcfb525f9f43851ab39d825e7a0523d9ed3.release",
+      "key_sha256": "647dc84d47894e918cfd35c8e1d3efcfb525f9f43851ab39d825e7a0523d9ed3",
+      "marker_sha256": "f634b818584e45c312816eb677a77c449e91a24db12c0cf035680484377167da"
+    },
+    {
+      "stage": "duplicate",
+      "row": 2,
+      "job_id": "14aa9ae074a0d74bcea55671be98c3a9780e8d2a61fbac6bf9fb30d224f3a9ab",
+      "attempt": 1,
+      "marker": "17362fabc84fd596fa101927eb3b21da53e8adca762faa024577379764b29bf3.release",
+      "key_sha256": "17362fabc84fd596fa101927eb3b21da53e8adca762faa024577379764b29bf3",
+      "marker_sha256": "228bfbc996ccde67bc043c2ef55291050a3d1fe1a9a36f6bda0ba8fed7b830bd"
+    },
+    {
+      "stage": "corrupt-source",
+      "row": 3,
+      "job_id": "ceb69414aeba9a85fe0e58791801afa56d6814b2801945b78322b6193347005f",
+      "attempt": 1,
+      "marker": "b1f0c97b26e7f0643d5a369a78bcff89f3a9813f28dc1544106a35d461a5c9aa.release",
+      "key_sha256": "b1f0c97b26e7f0643d5a369a78bcff89f3a9813f28dc1544106a35d461a5c9aa",
+      "marker_sha256": "71dd6a6ed53914846956f16243912d9233dcd96396e7d147c67a2a266e0b6608"
+    },
+    {
+      "stage": "process-close",
+      "row": 3,
+      "job_id": "ceb69414aeba9a85fe0e58791801afa56d6814b2801945b78322b6193347005f",
+      "attempt": 2,
+      "marker": "b0be08e87462e0d1db3cba3e0082307ec23464ff04f2eb26a3c74c4290737f65.release",
+      "key_sha256": "b0be08e87462e0d1db3cba3e0082307ec23464ff04f2eb26a3c74c4290737f65",
+      "marker_sha256": "1ee7bea57bd8647f9248973c6bd831e46587b7885534f1252af3948a6d68501f"
+    },
+    {
+      "stage": "recovery",
+      "row": 3,
+      "job_id": "ceb69414aeba9a85fe0e58791801afa56d6814b2801945b78322b6193347005f",
+      "attempt": 3,
+      "marker": "fd16d1d5b99ef1b2132281d1f6874696876860f26f9f27627b4637eeb4bbc142.release",
+      "key_sha256": "fd16d1d5b99ef1b2132281d1f6874696876860f26f9f27627b4637eeb4bbc142",
+      "marker_sha256": "fff1baf7ec843fb1f909914f83cea322eba2b08f9c8923bc9e3cfbb3fdb6d2ce"
+    }
+  ],
+  "virtual_download_gate_releases": [
+    {
+      "stage": "panel-close",
+      "row": 0,
+      "job_id": "25d230ea382f10b3c5d70b5017e6e06391977b87dae7fcf6795ad031c803528b",
+      "attempt": 1,
+      "marker": "c411a0b4073ca1511a0f64d65464f1d8242a7ee079f5ec69661d4044c170be80.release",
+      "key_sha256": "c411a0b4073ca1511a0f64d65464f1d8242a7ee079f5ec69661d4044c170be80",
+      "marker_sha256": "52c82d64a14975f47b72c4de4fb4895e7fe7eb438608f6a55abde3cca2d218e2"
+    },
+    {
+      "stage": "receipt-pending",
+      "row": 1,
+      "job_id": "849a8f5e20f743eb2e3cd91ecb96e6474422dc74e5653b8f1439d711ee720a5e",
+      "attempt": 2,
+      "marker": "647dc84d47894e918cfd35c8e1d3efcfb525f9f43851ab39d825e7a0523d9ed3.release",
+      "key_sha256": "647dc84d47894e918cfd35c8e1d3efcfb525f9f43851ab39d825e7a0523d9ed3",
+      "marker_sha256": "f634b818584e45c312816eb677a77c449e91a24db12c0cf035680484377167da"
+    },
+    {
+      "stage": "duplicate",
+      "row": 2,
+      "job_id": "14aa9ae074a0d74bcea55671be98c3a9780e8d2a61fbac6bf9fb30d224f3a9ab",
+      "attempt": 1,
+      "marker": "17362fabc84fd596fa101927eb3b21da53e8adca762faa024577379764b29bf3.release",
+      "key_sha256": "17362fabc84fd596fa101927eb3b21da53e8adca762faa024577379764b29bf3",
+      "marker_sha256": "228bfbc996ccde67bc043c2ef55291050a3d1fe1a9a36f6bda0ba8fed7b830bd"
+    },
+    {
+      "stage": "corrupt-source",
+      "row": 3,
+      "job_id": "ceb69414aeba9a85fe0e58791801afa56d6814b2801945b78322b6193347005f",
+      "attempt": 1,
+      "marker": "b1f0c97b26e7f0643d5a369a78bcff89f3a9813f28dc1544106a35d461a5c9aa.release",
+      "key_sha256": "b1f0c97b26e7f0643d5a369a78bcff89f3a9813f28dc1544106a35d461a5c9aa",
+      "marker_sha256": "71dd6a6ed53914846956f16243912d9233dcd96396e7d147c67a2a266e0b6608"
+    },
+    {
+      "stage": "recovery",
+      "row": 3,
+      "job_id": "ceb69414aeba9a85fe0e58791801afa56d6814b2801945b78322b6193347005f",
+      "attempt": 3,
+      "marker": "fd16d1d5b99ef1b2132281d1f6874696876860f26f9f27627b4637eeb4bbc142.release",
+      "key_sha256": "fd16d1d5b99ef1b2132281d1f6874696876860f26f9f27627b4637eeb4bbc142",
+      "marker_sha256": "fff1baf7ec843fb1f909914f83cea322eba2b08f9c8923bc9e3cfbb3fdb6d2ce"
+    }
+  ],
+  "catalog_virtual": {
+    "native_ui_verified": true,
+    "native_checks": 101,
+    "rendered_windows": 6,
+    "exact_identity_observations": 9,
+    "fixture_preparation_verified": true,
+    "cancel_retry_verified": true,
+    "private_preview_ownership_verified": true,
+    "pinned_destination_verified": true,
+    "deduplicated_save_verified": true,
+    "challenge_refusal_verified": true,
+    "exact_html_recovery_verified": true,
+    "estimated_notation_timing": true,
+    "explicit_studio_open_verified": true,
+    "standalone_original_recovery_verified": true,
+    "live_network_verified": false,
+    "download_queue_execution_verified": false,
+    "browser_session_verified": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false
+  },
+  "virtual_clean_exits": 2,
+  "virtual_files": [
+    {
+      "file": "catalog-virtual-search.json",
+      "sha256": "f0748c8d97d035c8fd7a42c1a4581dc15e7debc6740808e30a7bafa318d22769"
+    },
+    {
+      "file": "catalog-virtual-source-one.html",
+      "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+    },
+    {
+      "file": "catalog-virtual-source-two.html",
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    },
+    {
+      "file": "catalog-virtual-original-one.html",
+      "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+    },
+    {
+      "file": "catalog-virtual-original-two.html",
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    },
+    {
+      "file": "catalog-virtual-saved.pianino",
+      "sha256": "38bb0b9c3db67124435e519ec53c1dbf6d4b2d5eb1051e9b15afe11ebe970035"
+    },
+    {
+      "file": "catalog-virtual-library.pnlib",
+      "sha256": "8faee27c23b75108a6b500f4e25bbe5f75d1453934e1afe48ec60412b722c84c"
+    },
+    {
+      "file": "catalog-virtual-opened.html",
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    },
+    {
+      "file": "catalog-virtual-reopened.html",
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    }
+  ],
+  "virtual_hashes": [
+    {
+      "step": "Initial Studio source",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "First prepared HTML",
+      "kind": "source",
+      "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+    },
+    {
+      "step": "Studio after preparation",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "Second prepared HTML",
+      "kind": "source",
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    },
+    {
+      "step": "Prepared source after selection changes",
+      "kind": "source",
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    },
+    {
+      "step": "Studio after Save",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "Studio after challenge refusal",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "Studio after explicit Open",
+      "kind": "studio",
+      "sha256": "884bbe78f96ce3a4bfbb9145909c22e80c8dee50c84c3410e577722443a34cb5"
+    },
+    {
+      "step": "Studio after standalone restart",
+      "kind": "studio",
+      "sha256": "884bbe78f96ce3a4bfbb9145909c22e80c8dee50c84c3410e577722443a34cb5"
+    }
+  ],
+  "virtual_oracle": {
+    "schema": "pianino.catalog-virtual.interop.v1",
+    "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+    "importer_sha256": "c532d06d5f07f67c7e2acb12cfc981e9b4db9726257a1e2e741f81dc40d451e5",
+    "input_sha256": "c628a38b8fbed8fa2b3e7b6831a475c4f24b75d1fddefd3470fa0093ac58b9ab",
+    "legacy_probe_sha256": "44276c1e398fd40a21f32352f622bab966aab6eacb5096efd03c676d574aa055",
+    "native_probe_sha256": "df5393becf5b55e92564561d41fdfdb9640919bca322b4d1d6bfe26e120afbf2",
+    "legacy_receipt_sha256": "ad1a5a0bf2afb3c82899d1f8b36475c294798049461e2ff9baff3b3dddc163b8",
+    "native_receipt_sha256": "db4c9da62adbba239114fce012f6df9ba40a70245a590199cfdd4effb12e05c4",
+    "notation_timing_interop_verified": true,
+    "cases": 24,
+    "exact_notation_utf8_verified": true,
+    "exact_pause_weight_binary64_verified": true,
+    "estimated_delay_rules_verified": true,
+    "page_tempo_branch_verified": true,
+    "default_delays_explicit": true,
+    "timing_is_estimated": true,
+    "live_network_verified": false,
+    "browser_session_verified": false,
+    "physical_audio_verified": false,
+    "physical_input_verified": false,
+    "native_keyboard_playback_compared": false
+  },
+  "virtual_oracle_case_count": 24,
+  "catalog_material": {
+    "native_ui_verified": true,
+    "native_checks": 119,
+    "rendered_windows": 7,
+    "exact_identity_observations": 10,
+    "fixture_preparation_verified": true,
+    "cancel_retry_verified": true,
+    "private_preview_ownership_verified": true,
+    "pinned_destination_verified": true,
+    "deduplicated_save_verified": true,
+    "dirty_open_refusal_verified": true,
+    "explicit_studio_open_verified": true,
+    "standalone_original_recovery_verified": true,
+    "async_saved_open_cancel_retry_verified": true,
+    "stale_library_open_refusal_verified": true,
+    "live_network_verified": false,
+    "download_queue_execution_verified": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false
+  },
+  "material_clean_exits": 3,
+  "material_hashes": [
+    {
+      "step": "Initial Studio source",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "First prepared source",
+      "kind": "source",
+      "sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9"
+    },
+    {
+      "step": "Studio after preparation",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "Second prepared source",
+      "kind": "source",
+      "sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9"
+    },
+    {
+      "step": "Studio after Save",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "Rejected source",
+      "kind": "source",
+      "sha256": "87ae0a0a69b20f1eee2dd7304ee52d219e0762fd11a23b5bddc6a0c2550fc3a4"
+    },
+    {
+      "step": "Studio after refused preparation",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "Studio after dirty Open refusal",
+      "kind": "studio",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "step": "Studio after explicit Open",
+      "kind": "studio",
+      "sha256": "d2d80d62daf05b8261e2ac31a3f2a12fe922e58ca27d6cec006fea5ddf122f45"
+    },
+    {
+      "step": "Studio after standalone restart",
+      "kind": "studio",
+      "sha256": "d2d80d62daf05b8261e2ac31a3f2a12fe922e58ca27d6cec006fea5ddf122f45"
+    }
+  ],
+  "browser": {
+    "native_ui_verified": true,
+    "native_snapshots": 25,
+    "main_snapshots": 8,
+    "rendered_windows": 6,
+    "receipt_files": 5,
+    "clean_exits": 4,
+    "installed_runtime_version": "131.0.2903.86",
+    "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+    "loopback_navigation_verified": true,
+    "explicit_transfer_verified": true,
+    "cookie_profile_isolation_verified": true,
+    "challenge_http_redirect_refusal_verified": true,
+    "pending_stop_close_verified": true,
+    "loader_failure_isolated_verified": true,
+    "live_provider_verified": false,
+    "runtime_auto_installed": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false,
+    "lifecycle_snapshots": 6,
+    "lifecycle_main_snapshots": 3,
+    "lifecycle_frames": 3,
+    "startup_stop_late_callback_verified": true,
+    "explicit_browser_recovery_verified": true,
+    "full_application_cookie_restart_verified": true
+  },
+  "browser_record_sha256": "e0bc3bfbd9abf35992f942de973c7d9ba36fdfafafac1441ddda63f1b0646c82",
+  "browser_total_snapshots": 31,
+  "browser_total_main_snapshots": 11,
+  "browser_total_rendered_windows": 9,
+  "browser_clean_exits": 4,
+  "browser_pngs": [
+    {
+      "file": "browser-online-sequencer.png",
+      "sha256": "373f209264e5f29d1ee6a79f1ca49e17bb7b5efb1727161e5be1ecff8aa3a466",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "browser-transferred.png",
+      "sha256": "8597dc8ed95b97f0874dd0a97a907c51637579d06b8b34d56122a017422fea58",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "browser-challenge.png",
+      "sha256": "9a78ba562b5d059fbb7c108712474568776086f6179975fff11aaf36a2be1fec",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "browser-virtual-piano.png",
+      "sha256": "657d0addb2835d6fb67547586fe05fe135c51c4f3c2dc3732de759274b646bb0",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "browser-loader-missing.png",
+      "sha256": "c03f56179f87bcd53b24f150f73dc95f137a5eaee42ceba100de905583dbe7e6",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "browser-loader-tampered.png",
+      "sha256": "0dae73a00b58d98071b44409097edf361ca10ca4a5fdfa4742023fb26899d82c",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    }
+  ],
+  "browser_lifecycle_pngs": [
+    {
+      "file": "browser-startup-cancelled.png",
+      "sha256": "296df5126b7e6f4c5cceee6a1d3296aab0cc5053d1f23a1421f8615f86619b4f",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "browser-process-failed.png",
+      "sha256": "063fbf16436f3562c1c6fac97f8f2251773b5453edaf56ddc260b8d340dae453",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "browser-recovered.png",
+      "sha256": "f76654f9a36b4706f8810b28454f408ff53372789ee83299416aefef744a6fe2",
+      "width": 1080,
+      "height": 720,
+      "dpi": 96
+    }
+  ],
+  "browser_lifecycle": {
+    "captures": [
+      {
+        "dpi": 96,
+        "file": "browser-startup-cancelled.png",
+        "height": 720,
+        "method": "PrintWindow/owned-client",
+        "pixels": {
+          "colors": 28,
+          "fixture_accent": 0,
+          "fixture_light": 0,
+          "nonblack": 10868,
+          "sampled": 11172
+        },
+        "sha256": "296df5126b7e6f4c5cceee6a1d3296aab0cc5053d1f23a1421f8615f86619b4f",
+        "stage": "startup_cancelled",
+        "width": 1080
+      },
+      {
+        "dpi": 96,
+        "file": "browser-process-failed.png",
+        "height": 720,
+        "method": "PrintWindow/owned-client",
+        "pixels": {
+          "colors": 26,
+          "fixture_accent": 0,
+          "fixture_light": 0,
+          "nonblack": 10868,
+          "sampled": 11172
+        },
+        "sha256": "063fbf16436f3562c1c6fac97f8f2251773b5453edaf56ddc260b8d340dae453",
+        "stage": "process_failed",
+        "width": 1080
+      },
+      {
+        "dpi": 96,
+        "file": "browser-recovered.png",
+        "height": 720,
+        "method": "PrintWindow/owned-client",
+        "pixels": {
+          "colors": 123,
+          "fixture_accent": 2350,
+          "fixture_light": 8238,
+          "nonblack": 10868,
+          "sampled": 11172
+        },
+        "sha256": "f76654f9a36b4706f8810b28454f408ff53372789ee83299416aefef744a6fe2",
+        "stage": "recovered",
+        "width": 1080
+      }
+    ],
+    "main_observations": [
+      {
+        "audio": 0,
+        "bytes": 983,
+        "dirty": 0,
+        "item_id": -1,
+        "keyboard_notes": -1,
+        "library_count": -1,
+        "material_error": 0,
+        "material_loading": 0,
+        "material_open": 0,
+        "material_ready": 0,
+        "native_notes": -1,
+        "notes": 83,
+        "original_bytes": -1,
+        "original_sha256": null,
+        "position": 0,
+        "preview_position": -1,
+        "provider": 0,
+        "save_count": 0,
+        "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "stage": "restart_initial"
+      },
+      {
+        "audio": 0,
+        "bytes": 983,
+        "dirty": 0,
+        "item_id": -1,
+        "keyboard_notes": -1,
+        "library_count": -1,
+        "material_error": 0,
+        "material_loading": 0,
+        "material_open": 0,
+        "material_ready": 0,
+        "native_notes": -1,
+        "notes": 83,
+        "original_bytes": -1,
+        "original_sha256": null,
+        "position": 0,
+        "preview_position": -1,
+        "provider": 0,
+        "save_count": 0,
+        "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "stage": "after_recovery"
+      },
+      {
+        "audio": 0,
+        "bytes": 983,
+        "dirty": 0,
+        "item_id": -1,
+        "keyboard_notes": -1,
+        "library_count": -1,
+        "material_error": 0,
+        "material_loading": 0,
+        "material_open": 0,
+        "material_ready": 0,
+        "native_notes": -1,
+        "notes": 83,
+        "original_bytes": -1,
+        "original_sha256": null,
+        "position": 0,
+        "preview_position": -1,
+        "provider": 0,
+        "save_count": 0,
+        "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "stage": "restart_final"
+      }
+    ],
+    "observations": [
+      {
+        "address": "http://127.0.0.1:61141/318701",
+        "hwnd": 918158,
+        "metrics": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          634,
+          46,
+          2,
+          0,
+          0,
+          200,
+          0,
+          0,
+          0,
+          1,
+          4294967297,
+          131,
+          0,
+          2903,
+          86,
+          4200503148,
+          1833857461,
+          4113488457,
+          4021483208,
+          1608308466,
+          1668543945,
+          1204667423,
+          4187339548,
+          2524923481,
+          3022086553,
+          870765490,
+          1942493846,
+          3360593402,
+          3717671770,
+          850668573,
+          986676800,
+          1,
+          0,
+          6644,
+          2,
+          0,
+          -1,
+          0
+        ],
+        "requests": 31,
+        "retry_enabled": true,
+        "retry_label": "Обновить",
+        "stage": "restart_os",
+        "title": "Online Sequencer — Pianino Studio"
+      },
+      {
+        "address": "http://127.0.0.1:61141/318701",
+        "hwnd": 918158,
+        "metrics": [
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          8589934593,
+          131,
+          0,
+          2903,
+          86,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          2,
+          1,
+          -1,
+          0
+        ],
+        "requests": 31,
+        "retry_enabled": true,
+        "retry_label": "Повторить",
+        "stage": "startup_cancelled",
+        "title": "Online Sequencer — Pianino Studio"
+      },
+      {
+        "address": "http://127.0.0.1:61141/318701",
+        "hwnd": 918158,
+        "metrics": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          634,
+          46,
+          2,
+          0,
+          0,
+          200,
+          0,
+          0,
+          0,
+          1,
+          12884901889,
+          131,
+          0,
+          2903,
+          86,
+          4200503148,
+          1833857461,
+          4113488457,
+          4021483208,
+          1608308466,
+          1668543945,
+          1204667423,
+          4187339548,
+          2524923481,
+          3022086553,
+          870765490,
+          1942493846,
+          3360593402,
+          3717671770,
+          850668573,
+          986676800,
+          2,
+          2,
+          5864,
+          2,
+          0,
+          -1,
+          0
+        ],
+        "requests": 33,
+        "retry_enabled": true,
+        "retry_label": "Обновить",
+        "stage": "retry_ready",
+        "title": "Online Sequencer — Pianino Studio"
+      },
+      {
+        "address": "http://127.0.0.1:61141/318701",
+        "hwnd": 918158,
+        "metrics": [
+          2,
+          0,
+          0,
+          0,
+          1,
+          634,
+          46,
+          2,
+          0,
+          0,
+          200,
+          0,
+          1,
+          0,
+          1,
+          12884901890,
+          131,
+          0,
+          2903,
+          86,
+          4200503148,
+          1833857461,
+          4113488457,
+          4021483208,
+          1608308466,
+          1668543945,
+          1204667423,
+          4187339548,
+          2524923481,
+          3022086553,
+          870765490,
+          1942493846,
+          3360593402,
+          3717671770,
+          850668573,
+          986676800,
+          2,
+          2,
+          5864,
+          2,
+          0,
+          0,
+          0
+        ],
+        "requests": 33,
+        "retry_enabled": true,
+        "retry_label": "Повторить",
+        "stage": "process_failed",
+        "title": "Online Sequencer — Pianino Studio"
+      },
+      {
+        "address": "http://127.0.0.1:61141/318701",
+        "hwnd": 918158,
+        "metrics": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          634,
+          46,
+          2,
+          0,
+          0,
+          200,
+          0,
+          1,
+          0,
+          1,
+          17179869185,
+          131,
+          0,
+          2903,
+          86,
+          4200503148,
+          1833857461,
+          4113488457,
+          4021483208,
+          1608308466,
+          1668543945,
+          1204667423,
+          4187339548,
+          2524923481,
+          3022086553,
+          870765490,
+          1942493846,
+          3360593402,
+          3717671770,
+          850668573,
+          986676800,
+          3,
+          3,
+          6656,
+          2,
+          0,
+          -1,
+          0
+        ],
+        "requests": 35,
+        "retry_enabled": true,
+        "retry_label": "Обновить",
+        "stage": "recovered",
+        "title": "Online Sequencer — Pianino Studio"
+      },
+      {
+        "address": "http://127.0.0.1:61141/music-sheet/fixture/",
+        "hwnd": 13238750,
+        "metrics": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          584,
+          0,
+          2,
+          0,
+          0,
+          200,
+          0,
+          0,
+          0,
+          2,
+          21474836481,
+          131,
+          0,
+          2903,
+          86,
+          695563377,
+          2435644828,
+          2034188593,
+          1351074953,
+          1871778504,
+          1456449965,
+          3123602425,
+          1571660137,
+          695563377,
+          2435644828,
+          2034188593,
+          1351074953,
+          1871778504,
+          1456449965,
+          3123602425,
+          1571660137,
+          1,
+          0,
+          5204,
+          2,
+          0,
+          -1,
+          0
+        ],
+        "requests": 36,
+        "retry_enabled": true,
+        "retry_label": "Обновить",
+        "stage": "restart_vp",
+        "title": "Virtual Piano — Pianino Studio"
+      }
+    ],
+    "previous_browser_exited": true,
+    "previous_browser_pids": [
+      4952,
+      6052
+    ],
+    "previous_main_pid": 5528,
+    "restart_main_pid": 1948,
+    "schema": "pianino.browser.lifecycle.v1",
+    "terminated_browser_exited": true,
+    "terminated_browser_pid": 5864
+  },
+  "document_loading": {
+    "native_ui_verified": true,
+    "native_snapshots": 19,
+    "rendered_windows": 6,
+    "responsive_roundtrips": 18,
+    "startup_close_while_pending_verified": true,
+    "startup_visible_failure_verified": true,
+    "startup_fixed_training_verified": true,
+    "saved_catalog_cancel_retry_verified": true,
+    "displayed_session_cancel_retry_verified": true,
+    "stale_library_refusal_verified": true,
+    "session_no_autoplay_verified": true,
+    "fixture_only": true,
+    "physical_input_verified": false,
+    "physical_sound_verified": false,
+    "live_network_verified": false
+  },
+  "document_loading_snapshots": [
+    {
+      "step": "catalog-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 1,
+        "cancelled": 0,
+        "failed": 0,
+        "kind": 4,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 83,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "catalog-cancelled",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 0,
+        "kind": 4,
+        "phase": 0,
+        "terminal": 2,
+        "notes": 83,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "catalog-stale-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 0,
+        "kind": 4,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 83,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "catalog-stale-refused",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 1,
+        "kind": 4,
+        "phase": 0,
+        "terminal": 3,
+        "notes": 83,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "catalog-retry-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 1,
+        "kind": 4,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 83,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "catalog-installed",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 2,
+        "cancelled": 1,
+        "failed": 1,
+        "kind": 4,
+        "phase": 0,
+        "terminal": 1,
+        "notes": 2,
+        "events": 4,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 1,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "startup-missing",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 0,
+        "cancelled": 0,
+        "failed": 1,
+        "kind": 3,
+        "phase": 0,
+        "terminal": 3,
+        "notes": 0,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 1,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "startup-release-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 0,
+        "cancelled": 0,
+        "failed": 0,
+        "kind": 3,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 0,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 1,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "startup-released",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 1,
+        "cancelled": 0,
+        "failed": 0,
+        "kind": 3,
+        "phase": 0,
+        "terminal": 1,
+        "notes": 6,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "startup-cancel-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 0,
+        "cancelled": 0,
+        "failed": 0,
+        "kind": 3,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 0,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 1,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "startup-cancelled",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 0,
+        "cancelled": 1,
+        "failed": 0,
+        "kind": 3,
+        "phase": 0,
+        "terminal": 2,
+        "notes": 0,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 1,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "startup-close-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 0,
+        "cancelled": 0,
+        "failed": 0,
+        "kind": 3,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 0,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 1,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "session-file-refused",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 1,
+        "cancelled": 0,
+        "failed": 1,
+        "kind": 5,
+        "phase": 0,
+        "terminal": 3,
+        "notes": 30,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "session-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 1,
+        "cancelled": 0,
+        "failed": 1,
+        "kind": 5,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 30,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "session-cancelled",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 1,
+        "kind": 5,
+        "phase": 0,
+        "terminal": 2,
+        "notes": 30,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "session-stale-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 1,
+        "kind": 5,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 30,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "session-stale-refused",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 2,
+        "kind": 5,
+        "phase": 0,
+        "terminal": 3,
+        "notes": 30,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "session-retry-held",
+      "values": {
+        "active": 1,
+        "worker": 1,
+        "installed": 1,
+        "cancelled": 1,
+        "failed": 2,
+        "kind": 5,
+        "phase": 2,
+        "terminal": 0,
+        "notes": 30,
+        "events": -1,
+        "audio": 0,
+        "frame": 0,
+        "home": 0,
+        "link": 0,
+        "state": "Ready"
+      }
+    },
+    {
+      "step": "session-installed",
+      "values": {
+        "active": 0,
+        "worker": 0,
+        "installed": 2,
+        "cancelled": 1,
+        "failed": 2,
+        "kind": 5,
+        "phase": 0,
+        "terminal": 1,
+        "notes": 2,
+        "events": 4,
+        "audio": 0,
+        "frame": 13769,
+        "home": 0,
+        "link": 2,
+        "state": "Ready"
+      }
+    }
+  ],
+  "document_loading_roundtrips": [
+    {
+      "step": "catalog-held",
+      "milliseconds": [
+        1.4089,
+        0.364,
+        0.1456,
+        0.1383,
+        0.1399,
+        0.1367
+      ]
+    },
+    {
+      "step": "startup-held",
+      "milliseconds": [
+        0.1709,
+        0.141,
+        0.1398,
+        0.3329,
+        0.1796,
+        0.5137
+      ]
+    },
+    {
+      "step": "session-held",
+      "milliseconds": [
+        0.1641,
+        0.1196,
+        0.1331,
+        0.1239,
+        0.1196,
+        0.1126
+      ]
+    }
+  ],
+  "document_loading_files": [
+    {
+      "file": "loading-startup.mid",
+      "sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c"
+    },
+    {
+      "file": "loading-session.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "loading-current.mid",
+      "sha256": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421"
+    },
+    {
+      "file": "loading-session-library.pnlib",
+      "sha256": "869c48525046e1a4ee030028ccaa8e868271d6396baf796c2fc13f2dd1b95040"
+    },
+    {
+      "file": "loading-session-paused.pns",
+      "sha256": "2893d9b6e263a5c8c69a02350406283e596a964e7d53e2687e0d5760635b7e48"
+    },
+    {
+      "file": "loading-session-newer.pns",
+      "sha256": "a46d9e2c75de85a41c422bdf9e3d8cc7a9d724b1ab0447065b3b65200233c00d"
+    }
+  ],
+  "document_loading_clean_exits": [
+    {
+      "stage": "startup-missing",
+      "exit_code": 0
+    },
+    {
+      "stage": "startup-release",
+      "exit_code": 0
+    },
+    {
+      "stage": "startup-cancel",
+      "exit_code": 0
+    },
+    {
+      "stage": "startup-close",
+      "exit_code": 0
+    }
+  ],
+  "document_loading_pngs": [
+    {
+      "file": "loading-catalog-held.png",
+      "sha256": "04db78bd5904b14e5e1e80ce90d6d5d45a7c33bb7e52e446c4d2f6a4c135f644",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "loading-catalog-stale.png",
+      "sha256": "ea4576576f55b2068e9b00dd49f53cd574914d7f1787c40c768bc679d621e948",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "loading-startup-failed.png",
+      "sha256": "9397c3f559de4b1f1288cdacbffe2fdf5aa64f97b6d374be739f55599d0da098",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "loading-startup-held.png",
+      "sha256": "e313b6b2a3e2cfcb08ab31b32793e0c470cd159cec0a310af28a4d608623d64d",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "loading-startup-cancelled.png",
+      "sha256": "1dbbcf73f02b0bfd892e75f7919b33facfa578581756f49dd7cdade62b5bacc3",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "loading-session-held.png",
+      "sha256": "8da6fecf5201e7ef2fea9de6627bf16444efb655447d457f2b0138f58290b18b",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    }
+  ],
+  "local_loading": {
+    "bounded_real_read": true,
+    "held_after_decode": true,
+    "responsive_roundtrips_ms": [
+      0.1497,
+      0.0983,
+      0.0965,
+      0.0982,
+      0.0966,
+      0.0968
+    ],
+    "cancelled_without_install": true,
+    "current_notes_after_cancel": 21,
+    "opened_after_cancel": true
+  },
+  "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+  "data": {
+    "native_ui_verified": true,
+    "native_checks": 107,
+    "rendered_windows": 7,
+    "cache_plan_confirm_verified": true,
+    "stale_plan_refusal_verified": true,
+    "protected_files_preserved": true,
+    "synthetic_cache_files_removed": 3,
+    "partial_apply_verified": true,
+    "locked_candidate_preserved": true,
+    "fresh_retry_verified": true,
+    "synthetic_removal_events": 6,
+    "synthetic_logical_bytes_removed": 746,
+    "companion_sha256": "4db55dcb5c2419fdc7de8954e242ba22a0306a06d521739dad570163b2a44883",
+    "physical_input_verified": false,
+    "physical_disk_reclaim_verified": false
+  },
+  "data_pngs": [
+    {
+      "file": "data-initial-compact.png",
+      "sha256": "a2b212ae4314bb6c1fc0c080af06f9e781b0b9373080d96a6e72cad1d10624d5",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "data-native-compact.png",
+      "sha256": "0bf8f9fe278c34f12edca15beaf7567e5d39bafd4475e68c2d68fda6d925bc39",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "data-review-compact.png",
+      "sha256": "1819399a1563fdab559357b0cf89873d654f87d938d058689e2bc6d1d40aef40",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "data-confirm-compact.png",
+      "sha256": "0b437fb3a2ffbe628809f412112098420ea57ad472f395bb2e5e2eef4372b85f",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "data-stale-refused.png",
+      "sha256": "f72ea7d07a91d0355b2249aadd9fec1ef2889a3621ee4a0204916658429f0a2b",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "data-result-wide.png",
+      "sha256": "a52f0d2a761ce522b4ea1d68860215ee2a17636692d45caf923c1c979c9983b2",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96
+    },
+    {
+      "file": "data-partial-compact.png",
+      "sha256": "38fd99498379a964126fd595cc18bb965d1eea8159db598ef77ed9c5a7170ca6",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    }
+  ],
+  "data_inventories": [
+    {
+      "file": "data-fixture-before.json",
+      "sha256": "bfdf090ddd559366587fc38ef3405380610efe8c9cbead7c1c2e303582f7bb78"
+    },
+    {
+      "file": "data-fixture-stale.json",
+      "sha256": "40176bd86b36807d7716fa3f08ed80508bfb2e2ce672edf87bdf4fa88bad8bff"
+    },
+    {
+      "file": "data-fixture-after.json",
+      "sha256": "871dfdca5d71e04d7002449d484955d32655e787a0afee5df3e145163ca377fe"
+    },
+    {
+      "file": "data-fixture-partial.json",
+      "sha256": "a5d925278c1985e524b51121aab515f05da15bc0e25e680e47e8ac5aa696698d"
+    },
+    {
+      "file": "data-fixture-retried.json",
+      "sha256": "73967568ad3f767499de469bc554736bfe674ab70ba28de01b7c4edefd914546"
+    }
+  ],
+  "catalog": {
+    "native_ui_verified": true,
+    "native_checks": 107,
+    "rendered_windows": 8,
+    "fixture_search_verified": true,
+    "query_history_restart_verified": true,
+    "legacy_queue_copy_verified": true,
+    "fresh_cache_navigation_verified": true,
+    "cache_fixture_restored_verified": true,
+    "queue_cancel_retry_clear_verified": true,
+    "queue_stale_corrupt_refusal_verified": true,
+    "live_network_verified": false,
+    "download_execution_verified": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false
+  },
+  "notifications": {
+    "native_ui_verified": true,
+    "native_checks": 72,
+    "rendered_windows": 6,
+    "profile_save_restart_verified": true,
+    "legacy_values_preserved": true,
+    "physical_input_verified": false,
+    "physical_sound_verified": false
+  },
+  "p09": {
+    "native_ui_verified": true,
+    "native_checks": 156,
+    "typed_report_export_verified": true,
+    "focused_shortcuts_verified": true,
+    "physical_audio_verified": false,
+    "physical_game_verified": false,
+    "t43_accepted": false
+  },
+  "p09_report_uploaded": true,
+  "p09_shortcuts_uploaded": true,
+  "legacy_oracles": [
+    {
+      "schema": "pianino.catalog-sequence.interop.v1",
+      "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+      "importer_sha256": "4903b658b548b7de1f1aa01605b189580686e7bf0cbda7ffddcb95d31618aa80",
+      "regression_sha256": "66ae8e323413f1c45d735bbe96308db86615e7ee8a5899361ac02495aa2b9378",
+      "source_sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9",
+      "legacy_probe_sha256": "44276c1e398fd40a21f32352f622bab966aab6eacb5096efd03c676d574aa055",
+      "legacy_receipt_sha256": "bcef6f29e27b57d00002f86ae0fb767cebcff145a726c4eff6d71441fd69e689",
+      "native_receipt_sha256": "459b31c85fec98ff8a1f3e175181162f459adfd7bab66cea9c39e8984ec7dd8a",
+      "raw_decoder_interop_verified": true,
+      "original_bytes": 46,
+      "native_notes": 2,
+      "raw_events": 4,
+      "base_bpm": 120,
+      "duration_ms": 750.0,
+      "duration_ms_bits": "4087700000000000",
+      "exact_binary64_clocks_verified": true,
+      "rational_tempo_verified": false,
+      "legacy_keyboard_notes": 2,
+      "legacy_notation": "8t",
+      "native_keyboard_projection_compared": false,
+      "source_unchanged": true,
+      "live_network_verified": false,
+      "physical_audio_verified": false,
+      "physical_input_verified": false
+    },
+    {
+      "schema": "pianino.catalog-sequence.interop.v1",
+      "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+      "importer_sha256": "4903b658b548b7de1f1aa01605b189580686e7bf0cbda7ffddcb95d31618aa80",
+      "regression_sha256": "66ae8e323413f1c45d735bbe96308db86615e7ee8a5899361ac02495aa2b9378",
+      "source_sha256": "3a24eaab9fb1337c283605afa3677371f9a70ffa61f397e9688cb439e4812db1",
+      "legacy_probe_sha256": "44276c1e398fd40a21f32352f622bab966aab6eacb5096efd03c676d574aa055",
+      "legacy_receipt_sha256": "fb2de8d2d2b08e7880b0605303d786b23d5236762d43a18599b7569ec09bf576",
+      "native_receipt_sha256": "1448aa421b1aa5451563ef294c3635a1888deec20ebb62cd4ea3cb1c7188129a",
+      "raw_decoder_interop_verified": true,
+      "original_bytes": 46,
+      "native_notes": 2,
+      "raw_events": 4,
+      "base_bpm": 110,
+      "duration_ms": 818.1818181818182,
+      "duration_ms_bits": "408991745d1745d2",
+      "exact_binary64_clocks_verified": true,
+      "rational_tempo_verified": true,
+      "legacy_keyboard_notes": 2,
+      "legacy_notation": "8t",
+      "native_keyboard_projection_compared": false,
+      "source_unchanged": true,
+      "live_network_verified": false,
+      "physical_audio_verified": false,
+      "physical_input_verified": false
+    }
+  ],
+  "recorded_native_oracle_probe_sha256": "7cce084dd5ac79c94944e9a7dc365ec9858509cc348c8633baaac8c2a2f38f82",
+  "oracle_probe_binaries_bundled": false,
+  "top_level_receipts": 19,
+  "png_receipt_hashes_verified": 369,
+  "all_png_format_and_crc_verified": 370,
+  "direct_files_without_receipt_digest": [
+    {
+      "file": "window/playing-direct.png",
+      "sha256": "51b15c56848049ed14773108a44d43725c0b07e5dc90701f4f1d8f7f460eea70"
+    }
+  ],
+  "reference_render_wavs_not_bundled": [
+    "dettato.wav",
+    "basic-pitch.wav"
+  ],
+  "historical_stock_fixture_only": true,
+  "current_user_playlist_verified": false,
+  "current_playlist_context": {
+    "active": 65,
+    "trash": 90,
+    "combined": 155,
+    "live_playlist_accepted": false
+  },
+  "main_client_frames": 295,
+  "hud_frames": 13,
+  "main_rendered_pngs": 357,
+  "main_added_loader_pngs": 6,
+  "full_clean_exits": 157,
+  "elapsed_ms": 376379,
+  "virtual_download_pngs": [
+    {
+      "file": "catalog-virtual-download-draft.png",
+      "sha256": "e47f08b1074ed56da530c1e0aaf4be3ff6b7b0dc10485e287c136a4ca3725409",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-download-waiting.png",
+      "sha256": "49ab2b9562e9f1cca778401e5cd074e3cb5d6854f57230bf07a4dd61503f28e5",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-download-paused.png",
+      "sha256": "c27d79506c34c7cfa9898ecf09c4ef688981952e1b5ff8905048f6828c2c0bd2",
+      "width": 1040,
+      "height": 640,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-download-canceled.png",
+      "sha256": "9bc745c1dd5dbef092d65bdf51f405c2e035ba8fb3a48a0b043103cb6c242684",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-download-receipt.png",
+      "sha256": "c17006cdbd2673087a03530d893801dce59bd8f79d928da904febd3dca52b103",
+      "width": 1040,
+      "height": 640,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-download-failed.png",
+      "sha256": "8b9ab1cbe874145c377226cff34ed39a9f365e021e12ef72a684b180fa42e1ff",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-download-recovered.png",
+      "sha256": "26f0de18af7a4cb39e14416b2e9245ae872802d95366826d6d365c8465589477",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    }
+  ],
+  "virtual_pngs": [
+    {
+      "file": "catalog-virtual-ready.png",
+      "sha256": "f8612b625119f5fa81debf362b108ae45445062cfc021880990566893a8abefd",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-independent.png",
+      "sha256": "f9289d0ebbf25264eab21a816d213eef328105d2afc5b379501eef7c31c2d906",
+      "width": 1040,
+      "height": 640,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-saved.png",
+      "sha256": "11813fdb6b661d8fff4cc2596dba331c1a8435c4a17d0d2ef4d8916a96a0362a",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-challenge.png",
+      "sha256": "c5baa1223e015a79da171054fca836897a50442825deff3e833b02e537dcc797",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-studio.png",
+      "sha256": "51e3038fb85c8c11b9986fcac783773aa409447a62e9785a11a6e936c32efe2e",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-virtual-reopened.png",
+      "sha256": "77c8a1d79be84eb7f63d27df02a6acc21c3a8d7843eacf1fc7cb2157050e97c0",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    }
+  ],
+  "queue_pngs": [
+    {
+      "file": "catalog-download-draft.png",
+      "sha256": "8d7475ef93a21033371df7e3b06781dd26b4b8941613480e0a555e8e5ea2dc31",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-download-waiting.png",
+      "sha256": "0d6195c11b928a976e75474adbd53f9db2ea9a03acc3986bfe7006e6b6a1f899",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-download-paused.png",
+      "sha256": "affa713313f77e5220796aa58c9cf3013d518bdd9e314c5570c7c05e320c09fe",
+      "width": 1040,
+      "height": 640,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-download-canceled.png",
+      "sha256": "1af58f1ce32fd6e3271f400bc06a0dfc26869c73a1cb98b334bcaed9c935504e",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-download-receipt.png",
+      "sha256": "28fd93ac058adbc0f806e5359f3b57845b33bcb67c96b6aae3613e3a8e90dd01",
+      "width": 1040,
+      "height": 640,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-download-failed.png",
+      "sha256": "861b70d5e36c5a31c16e305b8f0da32e56511f76367491f30de4ffdbe6a65b4e",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-download-recovered.png",
+      "sha256": "b69723f10c111ae7fafc19cfc347e601693a57fcb38293daaf06d4d9c301bb17",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    }
+  ],
+  "material_pngs": [
+    {
+      "file": "catalog-material-ready.png",
+      "sha256": "b31b6639882bdb96acacd37df7e6b3ec6f8a2d9cab1b7729f9ae1516d3dcfc6e",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-material-independent.png",
+      "sha256": "9ec8b9a1bd6ed843d69181cd7c75e8e4cd0e2f74f993cf59ffe1290d888cb25b",
+      "width": 1040,
+      "height": 640,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-material-saved.png",
+      "sha256": "09febfefc5d2bf0f28e333ba6624737d1dc257f4429974cbe63fdd973d90e123",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-material-rejected.png",
+      "sha256": "099c3e222690c38223f61f18734e0d2c9ae9c92a1ee8c63bdb15c6a1c63eeff2",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-material-dirty-refused.png",
+      "sha256": "9807ceb2fd99287a1c7aaa6c9e8e4db3915a47f92059bece375bd3976aa8af0c",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-material-studio.png",
+      "sha256": "21ad24df67a4fa5f7e310c5bffaf3f550e104b69966bbab9f7714fe0e41ee633",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "catalog-material-reopened.png",
+      "sha256": "f02fd65ee8fa39c707c5b13f0bbb9f51df84c888727d114bcc006cd571281c3b",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    }
+  ],
+  "release_accepted": false,
+  "unsigned": true,
+  "physical_audio_verified": false,
+  "live_network_verified": false,
+  "fixture_queue_execution_verified": true,
+  "live_download_queue_execution_verified": false,
+  "schema": "pianino.document-loading.browser.readback.v1",
+  "date": "2026-12-18",
+  "rust_ci": {
+    "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+    "tree": "619fa49be1c17a2dc644cda6ad8463ef4051f170",
+    "run": 50361634591,
+    "conclusion": "success",
+    "format": "success",
+    "clippy_all_targets": "success",
+    "numeric_review": "success",
+    "windows": {
+      "source": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+      "job": 155364909556,
+      "debug_release_each": {
+        "passed": 1688,
+        "failed": 0,
+        "ignored": 32
+      },
+      "suites_each": 47,
+      "debug": {
+        "totals": {
+          "passed": 1688,
+          "failed": 0,
+          "ignored": 32
+        },
+        "suites": 47,
+        "doc_test_suites": 6,
+        "doc_test_crates": [
+          "pianino_assist",
+          "pianino_midi",
+          "pianino_neon",
+          "pianino_output",
+          "pianino_preview",
+          "pianino_recognition"
+        ]
+      },
+      "release": {
+        "totals": {
+          "passed": 1688,
+          "failed": 0,
+          "ignored": 32
+        },
+        "suites": 47,
+        "doc_test_suites": 6,
+        "doc_test_crates": [
+          "pianino_assist",
+          "pianino_midi",
+          "pianino_neon",
+          "pianino_output",
+          "pianino_preview",
+          "pianino_recognition"
+        ]
+      },
+      "log": {
+        "file": "rust-windows.log",
+        "bytes": 710507,
+        "sha256": "5b6133bf33228ac946d689ad16a0329eb1f898605cb5c86bc84c4ec80058e8c0"
+      },
+      "excluded_non_workspace_steps": [
+        {
+          "command": "cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture",
+          "suites": 2,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+          "suites": 3,
+          "totals": {
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "set -o pipefail",
+          "suites": 1,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "set -o pipefail",
+          "suites": 1,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "set -o pipefail",
+          "suites": 1,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "set -o pipefail",
+          "suites": 2,
+          "totals": {
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+          "suites": 5,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        }
+      ]
+    },
+    "linux": {
+      "source": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+      "job": 155364909335,
+      "debug_release_each": {
+        "passed": 1508,
+        "failed": 0,
+        "ignored": 28
+      },
+      "suites_each": 47,
+      "debug": {
+        "totals": {
+          "passed": 1508,
+          "failed": 0,
+          "ignored": 28
+        },
+        "suites": 47,
+        "doc_test_suites": 6,
+        "doc_test_crates": [
+          "pianino_assist",
+          "pianino_midi",
+          "pianino_neon",
+          "pianino_output",
+          "pianino_preview",
+          "pianino_recognition"
+        ]
+      },
+      "release": {
+        "totals": {
+          "passed": 1508,
+          "failed": 0,
+          "ignored": 28
+        },
+        "suites": 47,
+        "doc_test_suites": 6,
+        "doc_test_crates": [
+          "pianino_assist",
+          "pianino_midi",
+          "pianino_neon",
+          "pianino_output",
+          "pianino_preview",
+          "pianino_recognition"
+        ]
+      },
+      "log": {
+        "file": "rust-linux.log",
+        "bytes": 625363,
+        "sha256": "7ea67880f05c98bd949ac0066132fe4f40a0bc9201fccc4c01d9ed34f58856c3"
+      },
+      "excluded_non_workspace_steps": [
+        {
+          "command": "set -o pipefail",
+          "suites": 1,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "set -o pipefail",
+          "suites": 1,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "set -o pipefail",
+          "suites": 1,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "set -o pipefail",
+          "suites": 2,
+          "totals": {
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0
+          }
+        },
+        {
+          "command": "cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+          "suites": 5,
+          "totals": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          }
+        }
+      ]
+    },
+    "count_scope": "Only the Debug and Release cargo test --workspace CI steps; include all six doc-test suites per profile, exclude separate endpoint/P09 and explicit numeric probes",
+    "support_jobs": {
+      "format": {
+        "job": 155364908904,
+        "conclusion": "success",
+        "log": {
+          "file": "rust-format.log",
+          "bytes": 24801,
+          "sha256": "05b3bc2b0a9805dd02b0e9829a63052334cf5654876f31447b0ed167e74395d3"
+        }
+      },
+      "numeric-review": {
+        "job": 155371532821,
+        "conclusion": "success",
+        "log": {
+          "file": "rust-numeric-review.log",
+          "bytes": 46225,
+          "sha256": "4c0dea54156ae3a972a612688d36bc1649e514019cebef957ccbf95cac819c3b"
+        }
+      }
+    },
+    "metadata": {
+      "github-rust-run-final.json": "f566cdcc21015353c10b1f4c470814ade00155c1ac0f4074f453b1e2f1894a69",
+      "github-rust-jobs-final.json": "01d64ccf071766d7c651f5898b752e6821a25d872d650ec50e3101c27efe8d3e"
+    }
+  },
+  "visual_review": {
+    "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+    "workflow_run": 50361634536,
+    "artifact_id": 17257535161,
+    "reviewed": true,
+    "reviewer": "root",
+    "method": "Direct visual inspection of all nine new screenshots from the downloaded final artifact using view_image; receipt digests verified by exact-source readback.",
+    "frames": [
+      {
+        "file": "loading-catalog-held.png",
+        "sha256": "04db78bd5904b14e5e1e80ce90d6d5d45a7c33bb7e52e446c4d2f6a4c135f644",
+        "assessment": "Сохранённая карточка остаётся на экране; строка открытия и Esc читаются, элементы не перекрываются."
+      },
+      {
+        "file": "loading-catalog-stale.png",
+        "sha256": "ea4576576f55b2068e9b00dd49f53cd574914d7f1787c40c768bc679d621e948",
+        "assessment": "Ошибка индекса показана в карточке; текст причины и нижние действия видны, ложного перехода в Studio нет."
+      },
+      {
+        "file": "loading-startup-failed.png",
+        "sha256": "9397c3f559de4b1f1288cdacbffe2fdf5aa64f97b6d374be739f55599d0da098",
+        "assessment": "Пустая студия и причина отказа видны одновременно; действия выбора другой композиции остаются на экране."
+      },
+      {
+        "file": "loading-startup-held.png",
+        "sha256": "e313b6b2a3e2cfcb08ab31b32793e0c470cd159cec0a310af28a4d608623d64d",
+        "assessment": "В заголовке показано открытие композиции, постоянная строка содержит Esc — отмена; текст не зависит от отдельного окна уведомления."
+      },
+      {
+        "file": "loading-startup-cancelled.png",
+        "sha256": "1dbbcf73f02b0bfd892e75f7919b33facfa578581756f49dd7cdade62b5bacc3",
+        "assessment": "После отмены восстановлен заголовок пустой студии и обычная подсказка; состояние открытия исчезло."
+      },
+      {
+        "file": "loading-session-held.png",
+        "sha256": "8da6fecf5201e7ef2fea9de6627bf16444efb655447d457f2b0138f58290b18b",
+        "assessment": "Показанные композиция, ID и позиция читаются; строка открытия и Esc видна отдельно от карточек и нижних кнопок."
+      },
+      {
+        "file": "browser-startup-cancelled.png",
+        "sha256": "296df5126b7e6f4c5cceee6a1d3296aab0cc5053d1f23a1421f8615f86619b4f",
+        "assessment": "Открытие сайта явно остановлено; Повторить доступно, готового материала нет, адрес и пояснения помещаются."
+      },
+      {
+        "file": "browser-process-failed.png",
+        "sha256": "063fbf16436f3562c1c6fac97f8f2251773b5453edaf56ddc260b8d340dae453",
+        "assessment": "Причина отказа процесса и действие Повторить читаются; отказавшая страница скрыта, пояснения не перекрывают адрес и нижнюю строку."
+      },
+      {
+        "file": "browser-recovered.png",
+        "sha256": "f76654f9a36b4706f8810b28454f408ff53372789ee83299416aefef744a6fe2",
+        "assessment": "Настоящий WebView2 показывает локальную проверочную страницу и cookie OS; панель действий и содержимое разделены, передача в каталог предлагается явно."
+      }
+    ],
+    "blocking_visual_findings": [],
+    "scope": "Only these nine new captured states; not all display scales, live provider pages, physical audio or the final user acceptance test."
+  },
+  "loading_roundtrip_summary": {
+    "samples": 18,
+    "median_ms": 0.14045,
+    "maximum_ms": 1.4089,
+    "scope": "Cross-process UI roundtrips while a small decoded fixture is held; not file throughput, disk speed or physical latency"
+  },
+  "compatibility_ci": {
+    "controller_origin_commit": "fb0c5505472762c986bc0b1ba8e672755868443f",
+    "controller_origin_tree": "85695c30afff2005218d331cd42687d02d098af2",
+    "run": 50361144968,
+    "conclusion": "success",
+    "scope": "Historical pinned older executable roundtrip; workflow/controller/fixture Git bytes match the final source, not a test of the new Rust executable",
+    "source_equivalence": {
+      "controller_origin_commit": "fb0c5505472762c986bc0b1ba8e672755868443f",
+      "compared_to_commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+      "ancestor_verified": true,
+      "paths": [
+        ".github/workflows/pianino-portable-roundtrip.yml",
+        ".github/scripts",
+        "Release3187",
+        "Release3187Upgrade/Rust",
+        "rust/baseline/tools",
+        "rust/scripts",
+        "rust/fixtures",
+        "rust/progress/M1-hud",
+        "rust/crates/neon/src/trial_receipt.rs"
+      ],
+      "files": 276,
+      "git_tree_projection_sha256": "b5e148acc171525015830edae15dba2c354c988ebe89a6db0d746d0b6f78f0f7",
+      "verification": "Exact Git path, mode, object type and blob ID equality for every selected input"
+    }
+  },
+  "ci_urls": {
+    "native": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50361634536",
+    "rust": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50361634591",
+    "compatibility": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50361144968"
+  },
+  "history": [
+    {
+      "commit": "8b67aa29c0d9b0f13447b297fe7319022281043c",
+      "change": "Initial implementation of both blocks"
+    },
+    {
+      "commit": "32a40663277d84d1be2d6e4226dfc669e4a6b648",
+      "change": "Wait for loader only on the explicit startup protocol; older pinned EXEs return -1 for unknown metrics"
+    },
+    {
+      "commit": "32a40663277d84d1be2d6e4226dfc669e4a6b648",
+      "failed_native_run": 50355979733,
+      "failed_native_job": 155345302361,
+      "reason": "PowerShell parameter Home collided with the read-only HOME variable",
+      "accepted": false,
+      "fix": "Rename to HomeScreen and reject immutable-variable parameter names in the early AST gate"
+    },
+    {
+      "commit": "4fd02f0bd968e7a227465e651cbbab1c9657ec4e",
+      "workflow_run": 50357376511,
+      "workflow_result": "failure",
+      "native_scenarios_result": "success",
+      "main_clean_exits": 157,
+      "loading_observations": 19,
+      "browser_lifecycle_result": "success",
+      "portable_created": true,
+      "package_stock_result": "failure",
+      "accepted": false,
+      "reason": "The second Python launcher checked note count immediately after HWND creation, before async score readiness"
+    },
+    {
+      "commit": "fb0c5505472762c986bc0b1ba8e672755868443f",
+      "change": "Share Window.studio_ready across both packaged Studio launchers and Preview subclasses; preserve the recognition queue class/control checks and all package gates"
+    },
+    {
+      "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
+      "change": "Show active loading status inline on the home and Studio canvas even when loading notifications are disabled"
+    }
+  ],
+  "readiness": {
+    "estimate_percent": 80,
+    "range_percent": [
+      75,
+      85
+    ],
+    "basis": "Engineering estimate of software readiness for one overall manual test; not accepted requirement fraction",
+    "active_routes": 42,
+    "partially_implemented_routes": 40,
+    "partially_implemented_not_accepted_routes": 1,
+    "open_routes": 1,
+    "accepted_routes": 0
+  },
+  "boundaries": {
+    "full_user_playlist_migrated": false,
+    "full_size_final_acceptance": false,
+    "live_provider_acceptance": false,
+    "physical_audio_game_acceptance": false,
+    "runtime_absence_acceptance": false,
+    "runtime_auto_installation": false,
+    "full_t16_accepted": false,
+    "full_t18_accepted": false,
+    "final_release_accepted": false
+  }
+}
