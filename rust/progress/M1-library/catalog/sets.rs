@@ -10,6 +10,13 @@ pub fn verify(mut lib: Library) {
     let index = || fs::read("index/music.pnlib").unwrap();
     let queue = || fs::read("index/queue.pnq").unwrap();
     let ids: Vec<Id> = lib.songs().iter().map(|s| s.id).collect();
+    let details = |lib: &Library| {
+        lib.songs()
+            .iter()
+            .map(|song| (song.id, lib.tags(song.id).to_vec(), lib.checked(song.id)))
+            .collect::<Vec<_>>()
+    };
+    let original_details = details(&lib);
     let old = index();
     assert_eq!(&old[..8], b"PNMUSIC1");
     lib.edit_tags(&ids, "Концерт, Полночь", TagEdit::Add)
@@ -18,6 +25,7 @@ pub fn verify(mut lib: Library) {
     lib.verify(&checked, true).unwrap();
     let annotated = index();
     assert_eq!(&annotated[..8], b"PNMUSIC2");
+    let annotated_details = details(&lib);
     let a = lib.create_set("Репетиция", &ids).unwrap();
     let shared: Vec<_> = ids.iter().copied().step_by(2).collect();
     let b = lib.create_set("Сцена", &shared).unwrap();
@@ -123,10 +131,27 @@ pub fn verify(mut lib: Library) {
     }
     lib.delete_set(a).unwrap();
     lib.delete_set(b).unwrap();
-    assert_eq!(index(), annotated);
+    lib = open();
+    assert!(lib.sets().is_empty());
+    assert_eq!(lib.songs(), songs);
+    assert_eq!(details(&lib), annotated_details);
+    assert!(!lib.can_undo() && !lib.can_undo_exclude());
     lib.edit_tags(&ids, "", TagEdit::Replace).unwrap();
     lib.verify(&checked, false).unwrap();
-    assert_eq!(index(), old);
+    lib = open();
+    assert!(lib.sets().is_empty());
+    assert_eq!(lib.songs(), songs);
+    assert_eq!(details(&lib), original_details);
+    // Empty collections keep their allocation high-water mark. Restoring all
+    // song metadata must not revive an ID captured by a pending destination.
+    assert_eq!(&index()[..8], b"PNMUSIC3");
+    let next = lib.create_set("Следующая подборка", &[]).unwrap();
+    assert_eq!(next, b + 1);
+    lib.delete_set(next).unwrap();
+    lib = open();
+    assert!(lib.sets().is_empty());
+    assert_eq!(lib.songs(), songs);
+    assert_eq!(details(&lib), original_details);
     assert_eq!(queue(), saved_queue);
     eprintln!(
         "cycles=1024 transfers=512 exclusions=512 group_members={total} shared_in_target={old_links} hidden_group_members={old_hidden} visible_members={rows} exact_restores=1024 queue_unchanged=1024"

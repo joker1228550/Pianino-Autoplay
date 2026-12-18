@@ -1,5 +1,6 @@
 //! Catalog browsing owns no musical document, transport or input target.
 //! Results are accepted only by the request generation that created them.
+pub(crate) mod downloads;
 pub(crate) mod material;
 #[cfg(test)]
 mod tests;
@@ -7,7 +8,8 @@ mod worker;
 
 use super::*;
 use crate::catalog::{self as domain, Format, Query, Session, SourceId};
-use crate::catalog_queue::{Job, Queue};
+use crate::catalog_download::{Stage, View};
+use crate::catalog_queue::Job;
 use std::{
     sync::{
         Arc,
@@ -46,6 +48,13 @@ pub enum Hit {
     QueueCancel,
     QueueRetry,
     QueueClear,
+    QueueStart,
+    QueuePause,
+    QueueReload,
+    QueueEnqueue,
+    QueueDestination,
+    QueueConfirm,
+    QueueDraftCancel,
     Stop,
     Prepare,
     MaterialBack,
@@ -74,7 +83,8 @@ pub struct Panel {
     pub top: usize,
     pub note: String,
     pub error: bool,
-    pub queue: Option<Queue>,
+    pub downloads: Arc<View>,
+    pub queue_draft: Option<downloads::Draft>,
     pub material: material::State,
     root: Option<PathBuf>,
     history_store: Option<domain::Store>,
@@ -86,9 +96,6 @@ pub struct Panel {
     pressed: Option<Hit>,
     job: Option<worker::Search>,
     pending: Option<domain::Request>,
-    queue_work: Option<JoinHandle<worker::QueueResult>>,
-    queue_snapshot: Arc<[Job]>,
-    queue_note: Option<(String, bool)>,
     link: Option<Link>,
 }
 
@@ -134,7 +141,8 @@ impl Panel {
             top: 0,
             note: warning.clone(),
             error: !warning.is_empty(),
-            queue: None,
+            downloads: Arc::new(View::default()),
+            queue_draft: None,
             material: material::State::default(),
             root,
             history_store,
@@ -146,9 +154,6 @@ impl Panel {
             pressed: None,
             job: None,
             pending: None,
-            queue_work: None,
-            queue_snapshot: Arc::from([]),
-            queue_note: None,
             link: None,
         }
     }
@@ -157,19 +162,45 @@ impl Panel {
         self.job.is_some() || self.pending.is_some()
     }
     pub fn queue_busy(&self) -> bool {
-        self.queue_work.is_some()
+        self.downloads.loading || self.downloads.commands_pending
     }
     pub fn writing(&self) -> bool {
-        self.queue_busy() || self.material.writing()
+        self.material.writing()
+            || self
+                .downloads
+                .active
+                .as_ref()
+                .is_some_and(|active| active.stage == Stage::Publishing)
     }
     pub fn polls(&self) -> bool {
-        self.busy() || self.queue_busy() || self.material.polls()
+        self.busy() || self.material.polls()
     }
     pub fn can_prepare(&self) -> bool {
         self.tab == 1
             && self.session.view().query.source == SourceId::OnlineSequencer
             && self.session.view().selected_item().is_some()
             && !self.material.writing()
+            && self.downloads.active.is_none()
+    }
+    pub fn queue_item(&self) -> Option<domain::Item> {
+        if self.material.open {
+            self.material.item.clone()
+        } else if self.tab == 3 {
+            self.jobs().get(self.row).and_then(|job| {
+                domain::Item::new(SourceId::OnlineSequencer, &job.url, job.title()).ok()
+            })
+        } else if self.tab == 1 && self.session.view().query.source == SourceId::OnlineSequencer {
+            self.session.view().selected_item().cloned()
+        } else {
+            None
+        }
+    }
+    pub fn can_queue(&self) -> bool {
+        self.downloads.available
+            && self.downloads.library_available
+            && !self.queue_busy()
+            && !self.material.writing()
+            && self.queue_item().is_some()
     }
     fn now(&self) -> u64 {
         self.epoch.elapsed().as_millis().min(u128::from(u64::MAX)) as u64
@@ -178,9 +209,7 @@ impl Panel {
         domain::sources::find(&self.find, self.format)
     }
     pub fn jobs(&self) -> Arc<[Job]> {
-        self.queue
-            .as_ref()
-            .map_or_else(|| self.queue_snapshot.clone(), Queue::snapshot)
+        self.downloads.jobs.clone()
     }
     pub fn rows(&self) -> usize {
         match self.tab {
@@ -333,17 +362,12 @@ impl Panel {
         if tab == 1 {
             self.restore_position();
         }
-        if tab == 3
-            && let Some((text, error)) = self.queue_note.clone()
-        {
-            self.message(text, error);
-        }
-        if tab == 3 && self.queue.is_none() && self.queue_work.is_none() {
-            self.queue_load();
+        if tab == 3 {
+            self.message(self.downloads.message.clone(), self.downloads.error);
         }
     }
     fn type_text(&mut self, text: &str) {
-        if self.material.open {
+        if self.material.open || self.queue_draft.is_some() {
             return;
         }
         if self.focus != Hit::Search
@@ -379,7 +403,11 @@ impl Panel {
         }
     }
     fn char_unit(&mut self, unit: u16) {
-        if self.material.open || self.focus != Hit::Search || self.tab > 1 {
+        if self.material.open
+            || self.queue_draft.is_some()
+            || self.focus != Hit::Search
+            || self.tab > 1
+        {
             return;
         }
         let previous = self.surrogate.take();
@@ -453,6 +481,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         sc::location().and_then(|p| p.parent().map(Path::to_owned))
     };
     app.catalog = Some(Panel::new(app.ci, root));
+    downloads::attach(hwnd, app);
     app.hover = None;
     app.focus = None;
     app.pressed = None;
@@ -500,6 +529,23 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
     }
     if matches!(
         hit,
+        Hit::QueueImport
+            | Hit::QueueCancel
+            | Hit::QueueRetry
+            | Hit::QueueClear
+            | Hit::QueueStart
+            | Hit::QueuePause
+            | Hit::QueueReload
+            | Hit::QueueEnqueue
+            | Hit::QueueDestination
+            | Hit::QueueConfirm
+            | Hit::QueueDraftCancel
+    ) {
+        downloads::activate(hwnd, app, hit);
+        return;
+    }
+    if matches!(
+        hit,
         Hit::Prepare
             | Hit::MaterialBack
             | Hit::MaterialCancel
@@ -527,26 +573,6 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
         }
         close(hwnd, app);
         document::request(hwnd, app, None);
-        return;
-    }
-    if hit == Hit::QueueImport {
-        let chosen = if app.ci {
-            Ok(std::env::var_os("PIANINO_CATALOG_QUEUE_SOURCE")
-                .map(PathBuf::from)
-                .into_iter()
-                .collect::<Vec<_>>())
-        } else {
-            document::pick_folder(hwnd, false)
-        };
-        if let Some(panel) = app.catalog.as_mut() {
-            match chosen {
-                Ok(paths) if paths.len() == 1 => panel.queue_import(paths[0].clone()),
-                Ok(_) => {}
-                Err(error) => panel.message(error, true),
-            }
-        }
-        arm(hwnd, app);
-        invalidate(hwnd);
         return;
     }
     let Some(panel) = app.catalog.as_mut() else {
@@ -638,7 +664,6 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
             }
         }
         Hit::Site => panel.stage_link(),
-        Hit::QueueCancel | Hit::QueueRetry | Hit::QueueClear => panel.queue_action(hit),
         _ => {}
     }
     arm(hwnd, app);
@@ -646,6 +671,7 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
 }
 
 fn arm(hwnd: Handle, app: &App) {
+    downloads::arm(hwnd, app);
     if app.catalog.as_ref().is_some_and(Panel::polls) {
         unsafe {
             SetTimer(hwnd, TIMER, 50, 0);
@@ -661,6 +687,9 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> Option<isize> {
+    if let Some(result) = downloads::route(hwnd, app, msg, wp) {
+        return Some(result);
+    }
     if app.ci && msg == CI_ACTION {
         if wp == 0 {
             open(hwnd, app);
@@ -700,6 +729,13 @@ pub(super) fn route(
             34 => Hit::MaterialResume,
             35 => Hit::MaterialUp,
             36 => Hit::MaterialDown,
+            37 => Hit::QueueStart,
+            38 => Hit::QueuePause,
+            39 => Hit::QueueEnqueue,
+            40 => Hit::QueueDestination,
+            41 => Hit::QueueConfirm,
+            42 => Hit::QueueDraftCancel,
+            43 => Hit::QueueReload,
             100..=599 => Hit::Row(wp - 100),
             _ => return Some(-1),
         };
@@ -710,6 +746,9 @@ pub(super) fn route(
         return Some(1);
     }
     if app.ci && msg == CI_METRIC {
+        if (60..=77).contains(&wp) {
+            return Some(downloads::metric(app, wp));
+        }
         let Some(panel) = app.catalog.as_ref() else {
             return Some(if wp == 0 { 0 } else { -1 });
         };
@@ -828,12 +867,27 @@ pub(super) fn route(
                 arm(hwnd, app);
                 return Some(0);
             }
-            if ctrl && wp == 0x41 && panel.focus == Hit::Search {
+            if ctrl
+                && wp == 0x41
+                && panel.focus == Hit::Search
+                && panel.queue_draft.is_none()
+                && !panel.material.open
+            {
                 panel.select_all = true;
-            } else if ctrl && matches!(wp, 0x46 | 0x4b) && panel.tab < 2 && !panel.material.open {
+            } else if ctrl
+                && matches!(wp, 0x46 | 0x4b)
+                && panel.tab < 2
+                && !panel.material.open
+                && panel.queue_draft.is_none()
+            {
                 panel.focus = Hit::Search;
                 panel.select_all = true;
-            } else if ctrl && wp == 0x56 && panel.focus == Hit::Search {
+            } else if ctrl
+                && wp == 0x56
+                && panel.focus == Hit::Search
+                && panel.queue_draft.is_none()
+                && !panel.material.open
+            {
                 match clipboard::paste(hwnd) {
                     Ok(text) => panel.type_text(&text),
                     Err(error) => panel.message(error, true),
@@ -841,7 +895,9 @@ pub(super) fn route(
             } else if !ctrl {
                 match wp {
                     27 => {
-                        if panel.material.open {
+                        if panel.queue_draft.is_some() {
+                            activate(hwnd, app, layout, Hit::QueueDraftCancel);
+                        } else if panel.material.open {
                             let hit = if panel.material.loading() {
                                 Hit::MaterialCancel
                             } else {
@@ -872,9 +928,10 @@ pub(super) fn route(
                         let hit = panel.focus;
                         activate(hwnd, app, layout, hit);
                     }
-                    13 if panel.tab == 1 && !panel.material.open => {
+                    13 if panel.tab == 1 && !panel.material.open && panel.queue_draft.is_none() => {
                         activate(hwnd, app, layout, Hit::Go)
                     }
+                    0x26 | 0x28 | 0x21 | 0x22 | 0x23 | 0x24 if panel.queue_draft.is_some() => {}
                     0x26 | 0x28 | 0x21 | 0x22 | 0x23 | 0x24 if panel.material.open => {
                         let hit = if matches!(wp, 0x26 | 0x21 | 0x24) {
                             Hit::MaterialUp
@@ -915,7 +972,7 @@ pub(super) fn route(
             return Some(0);
         }
         ime::START => {
-            if panel.material.open {
+            if panel.material.open || panel.queue_draft.is_some() {
                 return Some(0);
             }
             panel.composing = true;
@@ -932,6 +989,9 @@ pub(super) fn route(
             return None;
         }
         ime::UPDATE if lp & ime::RESULT != 0 => {
+            if panel.material.open || panel.queue_draft.is_some() {
+                return Some(0);
+            }
             panel.surrogate = None;
             match ime::result(hwnd) {
                 Ok(text) => panel.type_text(&text),
@@ -969,6 +1029,9 @@ pub(super) fn route(
             return Some(0);
         }
         0x20a => {
+            if panel.queue_draft.is_some() {
+                return Some(0);
+            }
             let down = ((wp >> 16) as i16) < 0;
             if panel.material.open {
                 let hit = if down {

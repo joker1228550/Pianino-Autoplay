@@ -21,6 +21,11 @@ impl Layout {
             [PAD + 316, 134, 208, 32],
             s.data.is_some() && !s.loading() && !s.writing(),
         );
+        add(
+            Hit::QueueEnqueue,
+            [PAD + 532, 134, width - 532, 32],
+            p.can_queue(),
+        );
         add(Hit::MaterialUp, [self.w - 62, 282, 24, 28], s.scroll > 0);
         let lines = text_lines(s, self.material_columns());
         add(
@@ -37,7 +42,7 @@ impl Layout {
         add(
             Hit::MaterialPreview,
             [142, y, 148, 32],
-            s.playable().is_some() && !s.loading(),
+            s.playable().is_some() && !s.loading() && p.downloads.active.is_none(),
         );
         add(
             Hit::MaterialStop,
@@ -46,7 +51,11 @@ impl Layout {
                 .as_ref()
                 .is_some_and(|p| p.player.read().0.busy()),
         );
-        add(Hit::MaterialSave, [418, y, 194, 32], s.can_save());
+        add(
+            Hit::MaterialSave,
+            [418, y, 194, 32],
+            s.can_save() && p.downloads.active.is_none(),
+        );
         add(
             Hit::MaterialOpen,
             [620, y, self.w - 656, 32],
@@ -251,6 +260,7 @@ impl Canvas<'_> {
                 Hit::MaterialPreview => preview_label(s).into(),
                 Hit::MaterialStop => "Остановить".into(),
                 Hit::MaterialSave => "В библиотеку".into(),
+                Hit::QueueEnqueue => "В очередь…".into(),
                 Hit::MaterialOpen => "Открыть в студии".into(),
                 Hit::MaterialUp => "↑".into(),
                 Hit::MaterialDown => "↓".into(),

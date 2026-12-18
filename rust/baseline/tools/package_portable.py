@@ -16,6 +16,7 @@ from p09_receipt import verify_native_receipt as verify_p09_receipt
 from notifications_receipt import verify_native_receipt as verify_notifications_receipt
 from catalog_receipt import verify_native_receipt as verify_catalog_receipt
 from catalog_material_receipt import verify_native_receipt as verify_material_receipt
+from catalog_download_receipt import verify_native_receipt as verify_download_receipt
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
@@ -119,6 +120,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     notifications = verify_notifications_receipt(proof, receipt.parent)
     catalog = verify_catalog_receipt(proof, receipt.parent)
     material = verify_material_receipt(proof, receipt.parent)
+    downloads = verify_download_receipt(proof, receipt.parent)
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -135,6 +137,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "notifications": notifications,
             "catalog": catalog,
             "catalog_material": material,
+            "catalog_download": downloads,
             "release_accepted": False,
         }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
     }

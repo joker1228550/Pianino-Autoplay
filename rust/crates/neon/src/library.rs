@@ -958,9 +958,8 @@ impl Library {
                 undo.added.clear();
             }
         }
-        if next.sets.is_empty() {
-            next.next_set = 1;
-        }
+        // Queue destinations keep these IDs after the set disappears. Never
+        // recycle the last ID for a different set, including after restart.
         self.commit(next)
     }
 
@@ -1450,7 +1449,7 @@ impl Index {
     fn read_sets(&mut self, data: &mut &[u8], ids: &HashSet<Id>, ordered: bool) -> Option<()> {
         self.next_set = u64::from_le_bytes(*field(data)?);
         let count = u32::from_le_bytes(*field(data)?) as usize;
-        if count > SET_LIMIT || count == 0 && (!ordered || self.next_set != 1) {
+        if count > SET_LIMIT || self.next_set == 0 || count == 0 && !ordered && self.next_set == 1 {
             return None;
         }
         let mut titles = HashSet::new();
@@ -1544,7 +1543,7 @@ impl Index {
         let mut expanded = 0usize;
         let mut data = if !self.orders.is_empty() {
             ORDERED
-        } else if !self.sets.is_empty() {
+        } else if !self.sets.is_empty() || self.next_set > 1 {
             WITH_SETS
         } else if self.details.is_empty() {
             MAGIC
@@ -1574,7 +1573,11 @@ impl Index {
                 data.extend(s.as_bytes());
             }
         }
-        if !self.details.is_empty() || !self.sets.is_empty() || !self.orders.is_empty() {
+        if !self.details.is_empty()
+            || !self.sets.is_empty()
+            || self.next_set > 1
+            || !self.orders.is_empty()
+        {
             data.extend((self.details.len() as u32).to_le_bytes());
             for (id, m) in &self.details {
                 data.extend(id.to_le_bytes());
@@ -1588,7 +1591,7 @@ impl Index {
                 }
             }
         }
-        if !self.sets.is_empty() || !self.orders.is_empty() {
+        if !self.sets.is_empty() || self.next_set > 1 || !self.orders.is_empty() {
             self.write_sets(&mut data)?;
         }
         if !self.orders.is_empty() {

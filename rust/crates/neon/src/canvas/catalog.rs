@@ -4,6 +4,7 @@ use crate::{
     catalog::SourceId,
     win::catalog::{Hit, Panel},
 };
+mod downloads;
 mod material;
 
 pub(crate) struct Control {
@@ -32,6 +33,9 @@ impl Layout {
     }
 
     pub(crate) fn catalog_controls(&self, p: &Panel) -> Vec<Control> {
+        if p.queue_draft.is_some() {
+            return self.catalog_queue_draft_controls(p);
+        }
         if p.material.open {
             return self.catalog_material_controls(p);
         }
@@ -71,7 +75,28 @@ impl Layout {
                 }
             }
             3 => {
-                add(Hit::QueueImport, [PAD, 125, 190, 32], !p.queue_busy());
+                let idle = !p.downloads.running && p.downloads.active.is_none() && !p.queue_busy();
+                let waiting = p
+                    .jobs()
+                    .iter()
+                    .any(|job| job.state == crate::catalog_queue::State::Waiting);
+                let prepared =
+                    p.downloads.active.as_ref().is_some_and(|active| {
+                        active.stage == crate::catalog_download::Stage::Prepared
+                    });
+                add(
+                    Hit::QueueStart,
+                    [PAD, 125, 136, 32],
+                    p.downloads.available
+                        && p.downloads.library_available
+                        && !p.queue_busy()
+                        && !p.downloads.running
+                        && (waiting || prepared),
+                );
+                add(Hit::QueueImport, [180, 125, 186, 32], idle);
+                add(Hit::QueuePause, [374, 125, 122, 32], p.downloads.running);
+                add(Hit::QueueReload, [504, 125, 128, 32], idle);
+                add(Hit::QueueEnqueue, [640, 125, w - 676, 32], p.can_queue());
             }
             _ => {}
         }
@@ -129,7 +154,7 @@ impl Layout {
                             .is_some_and(|page| page.has_more),
                 );
                 add(Hit::Prepare, [430, y, w - 676, 32], p.can_prepare());
-                add(Hit::Import, [w - 238, y, 202, 32], !p.writing());
+                add(Hit::QueueEnqueue, [w - 238, y, 202, 32], p.can_queue());
             }
             2 => {
                 add(Hit::Go, [142, y, 226, 32], p.rows() != 0);
@@ -138,21 +163,41 @@ impl Layout {
             _ => {
                 let jobs = p.jobs();
                 let job = jobs.get(p.row);
-                let ready = !p.queue_busy() && p.queue.is_some();
+                let ready = !p.queue_busy() && p.downloads.available;
+                let publishing = p.downloads.active.as_ref().is_some_and(|active| {
+                    active.stage == crate::catalog_download::Stage::Publishing
+                });
+                let pending = p.downloads.active.as_ref().is_some_and(|active| {
+                    active.stage == crate::catalog_download::Stage::ReceiptPending
+                        && job.is_some_and(|job| job.id == active.id)
+                });
+                let retry_active = p.downloads.error
+                    && p.downloads.active.as_ref().is_some_and(|active| {
+                        matches!(
+                            active.stage,
+                            crate::catalog_download::Stage::Prepared
+                                | crate::catalog_download::Stage::ReceiptPending
+                        ) && job.is_some_and(|job| job.id == active.id)
+                    });
                 add(
                     Hit::QueueCancel,
                     [142, y, 116, 32],
-                    ready && job.is_some_and(|j| j.state.active()),
+                    !p.downloads.loading
+                        && p.downloads.available
+                        && !publishing
+                        && !pending
+                        && job.is_some_and(|j| j.state.active()),
                 );
                 add(
                     Hit::QueueRetry,
                     [266, y, 184, 32],
-                    ready && job.is_some_and(|j| j.state.retryable()),
+                    ready && (retry_active || job.is_some_and(|j| j.state.retryable())),
                 );
                 add(
                     Hit::QueueClear,
                     [458, y, 152, 32],
                     ready
+                        && p.downloads.active.is_none()
                         && jobs.iter().any(|j| {
                             matches!(
                                 j.state,
@@ -226,6 +271,10 @@ impl Canvas<'_> {
         }
     }
     pub(super) fn catalog(&mut self, p: &Panel) {
+        if p.queue_draft.is_some() {
+            self.catalog_queue_draft(p);
+            return;
+        }
         if p.material.open {
             self.catalog_material(p);
             return;
@@ -318,8 +367,13 @@ impl Canvas<'_> {
                 Hit::Import => "Открыть локальный файл…".into(),
                 Hit::Back => "Назад".into(),
                 Hit::QueueImport => "Из прежнего профиля…".into(),
+                Hit::QueueStart => "Запустить".into(),
+                Hit::QueuePause => "Пауза очереди".into(),
+                Hit::QueueReload => "Обновить".into(),
+                Hit::QueueEnqueue if p.tab == 3 => "Новое задание…".into(),
+                Hit::QueueEnqueue => "В очередь…".into(),
                 Hit::QueueCancel => "Отменить".into(),
-                Hit::QueueRetry => "Вернуть в ожидание".into(),
+                Hit::QueueRetry => "Повторить".into(),
                 Hit::QueueClear => "Убрать завершённые".into(),
                 Hit::Stop => "Стоп".into(),
                 Hit::Row(at) => {
@@ -352,10 +406,15 @@ impl Canvas<'_> {
                                 q.source.source().name.into(),
                             )
                         }),
-                        _ => p
-                            .jobs()
-                            .get(at)
-                            .map(|j| (j.title().to_owned(), j.state.caption().into())),
+                        _ => p.jobs().get(at).map(|j| {
+                            let state = p
+                                .downloads
+                                .active
+                                .as_ref()
+                                .filter(|active| active.id == j.id)
+                                .map_or(j.state.caption(), |active| active.stage.caption());
+                            (j.title().to_owned(), state.into())
+                        }),
                     }
                     .unwrap_or_default();
                     let right = ((cw - 24) / 3).min(240);
@@ -396,7 +455,9 @@ impl Canvas<'_> {
                 1 => "Введите название и нажмите «Найти».",
                 2 => "Здесь появятся последние десять запросов.",
                 _ if p.queue_busy() => "Читаем очередь…",
-                _ => "Очередь пуста. Можно открыть копию очереди из прежнего профиля.",
+                _ => {
+                    "Очередь пуста. Выберите композицию в поиске или импортируйте прежнюю очередь."
+                }
             };
             self.label(
                 (
@@ -497,14 +558,6 @@ impl Canvas<'_> {
                 }
             }
             _ => {
-                self.label(
-                    (242, 141, w - 278),
-                    "Копия прежней очереди · загрузки не запускаются автоматически",
-                    13,
-                    500,
-                    MUTED,
-                    0,
-                );
                 if let Some(job) = p.jobs().get(p.row) {
                     self.label(
                         (PAD + 10, detail + 10, w - 2 * PAD - 20),
@@ -518,7 +571,21 @@ impl Canvas<'_> {
                         CYAN,
                         0,
                     );
-                    self.catalog_lines(job.message(), detail + 34, 2, WHITE);
+                    let failed_active = p.downloads.error
+                        && p.downloads
+                            .active
+                            .as_ref()
+                            .is_some_and(|active| active.id == job.id);
+                    self.catalog_lines(
+                        if failed_active {
+                            &p.downloads.message
+                        } else {
+                            job.message()
+                        },
+                        detail + 34,
+                        2,
+                        if failed_active { 0xff929d } else { WHITE },
+                    );
                     self.label(
                         (PAD + 10, detail + 72, w - 2 * PAD - 20),
                         &job.url,
@@ -536,7 +603,7 @@ impl Canvas<'_> {
                     "Справочник: 29.11.2026 · условия файла уточняйте на сайте. PDF доступен для чтения."
                 }
                 3 => {
-                    "Сейчас доступны просмотр и сохранение очереди. Для скачивания откройте сайт композиции."
+                    "«Запустить» начинает очередь. «Пауза» сохраняет текущую загрузку и останавливает следующие."
                 }
                 _ => "Tab — выбор   ↑ ↓ — список   Enter — действие   Esc — отмена / назад",
             }

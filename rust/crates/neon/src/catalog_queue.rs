@@ -249,6 +249,15 @@ impl Queue {
         self.warning
     }
 
+    /// Read-only optimistic check used immediately before an external
+    /// transaction. It never performs Downloading recovery or opens an owner.
+    pub fn verify_current(&self) -> Result<()> {
+        if self.store.read()?.as_deref().map(storage::Fingerprint::of) != self.expected {
+            return Err(Error::Changed);
+        }
+        Ok(())
+    }
+
     fn commit(&mut self, next: Document, cancel: &AtomicBool) -> Result<()> {
         check(cancel)?;
         let bytes = codec::encode(&next)?;
@@ -405,6 +414,51 @@ impl Queue {
             now_ticks,
             cancel,
         )
+    }
+
+    /// Reacquire exactly one already prepared attempt after process recovery.
+    /// The caller must bind its durable snapshot to this complete immutable
+    /// job snapshot first. No attempt is added and no other waiting job moves.
+    pub fn resume_prepared(
+        &mut self,
+        expected: &Job,
+        now_ticks: i64,
+        cancel: &AtomicBool,
+    ) -> Result<Lease> {
+        check(cancel)?;
+        if now_ticks < 0 || expected.attempts <= 0 || expected.state != State::Waiting {
+            return Err(Error::Invalid);
+        }
+        if self.active.is_some()
+            || self
+                .document
+                .jobs
+                .iter()
+                .any(|job| job.state == State::Downloading)
+        {
+            return Err(Error::Busy);
+        }
+        let at = self
+            .document
+            .jobs
+            .iter()
+            .position(|job| job == expected)
+            .ok_or(Error::Changed)?;
+        let generation = self.generation.checked_add(1).ok_or(Error::Exhausted)?;
+        let mut next = self.document.clone();
+        let job = &mut Arc::make_mut(&mut next.jobs)[at];
+        job.state = State::Downloading;
+        job.message = Some("Завершение подготовленного задания".into());
+        job.updated_utc_ticks = now_ticks;
+        let lease = Lease {
+            job: job.clone(),
+            owner: self.owner,
+            generation,
+        };
+        self.commit(next, cancel)?;
+        self.generation = generation;
+        self.active = Some(lease.clone());
+        Ok(lease)
     }
 
     pub fn fail(

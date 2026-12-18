@@ -2,7 +2,7 @@
 
 Дата: **18 декабря 2026**. Ветка: `implementation/neon-studio-20261207`.
 База блока: `578f9aeba73ae0b419d46e77461571b28ea36eab`.
-**T16: частично; `release_accepted=false`.** Функциональный исходник опубликован в `1f1d8e8ba56bfad44858fcd0002614cf98c49518`; исправленный оконный стенд требует повторного CI и readback.
+**T16: частично; `release_accepted=false`.** Функциональный исходник опубликован в `1f1d8e8ba56bfad44858fcd0002614cf98c49518`; исправленный оконный стенд и Portable подтверждены на `9bfee42d6142879992d86759949dc5a8695441b4`.
 
 Это продолжение [T16-CATALOGS.md](T16-CATALOGS.md): выбранная карточка Online Sequencer теперь может дать
 исходный `.sequence`, подготовленную клавиатурную партию, отдельный предпросмотр и явный импорт в Library.
@@ -125,8 +125,8 @@ SHA-256 `6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9`, 120 
 | Целевые material / endpoint / duplicate Retry-After | **5 / 2 / 1 passed**; подмена ID/endpoint, challenge, пределы, отмена, fixture-only, retry/redirect и typed 503. |
 | Декодер / keyboard bridge | **8 / 6 targeted tests passed**; мост проверяет reopen, времена и исходник. |
 | Локальный Windows GNU Clippy | **PASS**, все targets Neon, `--frozen --no-deps -- -D warnings`; это cross-check компиляции, не исполнение окна Windows. |
-| Два tiny oracle, 120 и 110 BPM | Один opt-in Rust integration test **PASS**, по 46 байт на случай; receipt self-test отвергает **44** подмены. Выполнение закреплённого C# и сравнение binary64 ожидают Windows CI. |
-| Новый material native harness | Подготовлены **119 проверок, 10 SHA-256 наблюдений, 7 кадров и 3 коротких запуска**; receipt self-test **PASS**, после исправления launch evidence отвергнуты **36** подмен. Полное исполнение ожидает повторного CI. |
+| Два tiny oracle, 120 и 110 BPM | Реальные закреплённые C# и Rust исполнялись на Windows: оба случая **PASS**, включая точные binary64 timestamps; по 46 байт на случай. Receipt self-test отвергает **44** подмены. |
+| Новый material native harness | На `9bfee42`: **119 проверок, 10 SHA-256 наблюдений, 7 кадров и 3 чистых выхода — PASS**. Receipt self-test после исправления launch evidence отвергает **36** подмен. |
 | Форматирование и независимый review | `cargo fmt --all --check`, `git diff --check` и review C#/PowerShell, binary receipts, идентичности и portable gate — **PASS**. |
 
 Независимый review исправил классификацию 503, повторный Retry-After, соответствие preview label ID+digest
@@ -153,7 +153,39 @@ Portable gate не запускался после отказа, Portable это
 Прежний корпус 128 файлов в CI — историческая совместимость. Актуальные данные владельца определены
 отдельно в [реестре нового плейлиста](CURRENT-PLAYLIST-20261218.md): 65 активных и 90 записей корзины.
 
+### Повторный native запуск и полный readback
+
+Проверенный исходник: `9bfee42d6142879992d86759949dc5a8695441b4`, дерево
+`cd7589ba19e9d76d04f7a0b42e35973afedd75e9`. [Rust checks 50278662519](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50278662519)
+и [Windows Reference / Portable 50278662382](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50278662382)
+завершились **SUCCESS**, push attempt 1. Проверка окна, упаковка и запуск из распакованного ZIP прошли.
+
+Строгие validators material, catalog, notifications и P09 приняли фактические receipts. Окно подтвердило
+119 material checks, 103 catalog checks, 72 notification checks и 156 P09 checks; общий стенд —
+288 main-client кадров, 13 HUD и 146 чистых выходов. Семь новых material PNG просмотрены: шесть 880×520,
+один 1040×640, все 96 DPI; видимых наложений, пустых кадров или обрезанных основных действий нет.
+Dirty refusal, явное открытие сохранённого проекта, отдельный перезапуск и точный экспорт `.original.sequence` подтверждены.
+
+[Артефакт 17219226199](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50278662382/artifacts/17219226199)
+скачан полностью: **50 910 950 байт, 381 файл**, SHA-256
+`404568ee0cbbdfbfe403ba5f5a8e1895ee23e42c79554727b7ab919dc5b5e95c` совпал с GitHub.
+Проверены CRC внешнего ZIP, Portable и Stock Import, все шесть внутренних manifest hashes.
+Полный packaging gate повторён offline на скачанных данных с validators exact commit; все семь members
+повторно собранного Portable побайтно совпали с опубликованными. EXE повторно не исполнялся при readback.
+
+| Файл | SHA-256 |
+| --- | --- |
+| Portable ZIP, 26 628 496 байт | `a0a42f310016e7e4243802beb2fcd404effa48bd23fb33b1e21c3819e63f2d2a` |
+| `Pianino_Studio.exe` | `872edd394aa97cabd89fb5ac701b43364374e9dd914643ba7c6c2cc30f0be85f` |
+| `pianino-profile.exe` | `7456d0e25821bf64c718ea1fc13653a7009735ec91dede78b9039964c1603dff` |
+| `window-check.json` | `99493a3defd24c666a306e48f3bcbaf0eac0b16af7e717e6b860d4bf5f57b473` |
+
+Оба ранее пропущенных P09 proofs — `p09-report.txt` и `p09-shortcuts.bin` — теперь присутствуют и строго проверены.
+Все семь новых PNG имеют собственные подтверждённые SHA-256 и owner RGB comparison. У прежнего
+`playing-direct.png` остаётся owner RGB comparison и CRC без отдельного PNG digest; это ограничение старого receipt.
+Текущие 65 active / 90 trash не включались в этот native acceptance. Сборка внутренняя и неподписанная.
+
 Открыты выполнение прежней очереди загрузок, получение материала Virtual Piano и остальных провайдеров,
-встроенный браузер с профилями/навигацией, разрешённые живые Windows проверки, нативная приёмка нового UI,
-IME/фокус/размеры/DPI/доступность и физические проверки звука и игрового ввода. Эти ограничения сохраняют
+встроенный браузер с профилями/навигацией, живые Windows проверки,
+полная приёмка IME/фокуса/размеров/DPI/доступности и физические проверки звука и игрового ввода. Эти ограничения сохраняют
 статус T16 «частично» и `release_accepted=false` до отдельного подтверждения соответствующих этапов.

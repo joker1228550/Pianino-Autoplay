@@ -36,6 +36,7 @@ jobs:
           python -B baseline/tools/notifications_receipt.py
           python -B baseline/tools/catalog_receipt.py
           python -B baseline/tools/catalog_material_receipt.py --self-test
+          python -B baseline/tools/catalog_download_receipt.py --self-test
           python -B baseline/tools/catalog_sequence_oracle.py --self-test
       - name: Verify formatting and retain exact source-only patch
         working-directory: rust

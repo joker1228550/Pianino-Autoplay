@@ -10,12 +10,13 @@ param(
     [string]$FirstStart,
     [switch]$P09Only,
     [switch]$CatalogOnly,
-    [switch]$CatalogMaterialOnly
+    [switch]$CatalogMaterialOnly,
+    [switch]$CatalogDownloadOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw 'Run in PowerShell 7 on Windows.' }
-if (@($P09Only,$CatalogOnly,$CatalogMaterialOnly | Where-Object { $_ }).Count -gt 1) {
+if (@($P09Only,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly | Where-Object { $_ }).Count -gt 1) {
     throw 'Choose one isolated window probe.'
 }
 Add-Type -AssemblyName System.Drawing
@@ -1091,6 +1092,17 @@ try {
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $fixtureDir = Split-Path -Parent $Midi
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    if (-not $P09Only -and -not $CatalogOnly -and -not $CatalogMaterialOnly) {
+        . "$PSScriptRoot/catalog_download_window.ps1"
+        Test-CatalogDownloadIsolated
+        if ($CatalogDownloadOnly) {
+            # Fixture queue execution alone never satisfies the full package gate.
+            $evidence.schema='pianino.catalog-download.window.v1'
+            $evidence.closed_cleanly=$true
+            $evidence.passed=$true
+            return
+        }
+    }
     if (-not $P09Only -and -not $CatalogOnly) {
         . "$PSScriptRoot/catalog_material_window.ps1"
         Test-CatalogMaterialIsolated

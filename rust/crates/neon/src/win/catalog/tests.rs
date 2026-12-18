@@ -135,9 +135,19 @@ fn compact_catalog_controls_keep_disjoint_hit_rectangles_at_supported_scales() {
     ] {
         let layout = canvas::Layout::new(w, h, dpi);
         let (logical_width, logical_height) = layout.logical_point(w, h);
-        for tab in 0..5 {
+        for tab in 0..6 {
             panel.tab = tab.min(3);
             panel.material.open = tab == 4;
+            panel.queue_draft = (tab == 5).then(|| downloads::Draft {
+                item: domain::Item::new(
+                    SourceId::OnlineSequencer,
+                    "https://onlinesequencer.net/318701",
+                    "Captured title",
+                )
+                .unwrap(),
+                destination: None,
+                request: None,
+            });
             let controls = layout.catalog_controls(&panel);
             for (i, a) in controls.iter().enumerate() {
                 let [x, y, width, height] = a.rect;
@@ -161,4 +171,151 @@ fn compact_catalog_controls_keep_disjoint_hit_rectangles_at_supported_scales() {
             }
         }
     }
+}
+
+#[test]
+fn queue_draft_keeps_captured_item_and_ignores_hidden_search_input() {
+    let mut panel = Panel::new(true, None);
+    panel.change_tab(1);
+    panel.query.search = "Original search".into();
+    let item = domain::Item::new(
+        SourceId::OnlineSequencer,
+        "https://onlinesequencer.net/318701",
+        "Captured title",
+    )
+    .unwrap();
+    panel.queue_draft = Some(downloads::Draft {
+        item: item.clone(),
+        destination: None,
+        request: None,
+    });
+    panel.focus = Hit::Search;
+    panel.select_all = true;
+    panel.type_text("replacement");
+    panel.char_unit(8);
+    panel.char_unit(0x41);
+    assert_eq!(panel.query.search, "Original search");
+    assert_eq!(panel.queue_draft.as_ref().unwrap().item, item);
+    let layout = canvas::Layout::new(880, 520, 96);
+    assert!(layout.catalog_controls(&panel).iter().all(|c| {
+        matches!(
+            c.hit,
+            Hit::Stop | Hit::QueueDestination | Hit::QueueDraftCancel | Hit::QueueConfirm
+        )
+    }));
+}
+
+#[test]
+fn prepared_job_can_retry_but_published_result_cannot_cancel() {
+    let mut panel = Panel::new(true, None);
+    panel.change_tab(3);
+    let mut job = Job::default();
+    job.id = "captured-job".into();
+    job.state = crate::catalog_queue::State::Downloading;
+    let mut view = View {
+        available: true,
+        library_available: true,
+        jobs: vec![job].into(),
+        error: true,
+        ..View::default()
+    };
+    let layout = canvas::Layout::new(880, 520, 96);
+    for (stage, cancel, retry) in [
+        (Stage::Prepared, true, true),
+        (Stage::ReceiptPending, false, true),
+        (Stage::Publishing, false, false),
+    ] {
+        view.active = Some(crate::catalog_download::Active {
+            id: "captured-job".into(),
+            stage,
+            cancel_requested: false,
+            published_id: (stage == Stage::ReceiptPending).then_some(1),
+        });
+        panel.downloads = Arc::new(view.clone());
+        let controls = layout.catalog_controls(&panel);
+        assert_eq!(
+            controls
+                .iter()
+                .find(|c| c.hit == Hit::QueueCancel)
+                .unwrap()
+                .enabled,
+            cancel
+        );
+        assert_eq!(
+            controls
+                .iter()
+                .find(|c| c.hit == Hit::QueueRetry)
+                .unwrap()
+                .enabled,
+            retry
+        );
+    }
+    view.commands_pending = true;
+    panel.downloads = Arc::new(view);
+    assert!(
+        layout
+            .catalog_controls(&panel)
+            .iter()
+            .filter(|c| { matches!(c.hit, Hit::QueueRetry | Hit::QueueClear | Hit::QueueStart) })
+            .all(|c| !c.enabled)
+    );
+    let mut pending_cancel = panel.downloads.as_ref().clone();
+    pending_cancel.active.as_mut().unwrap().stage = Stage::Fetching;
+    panel.downloads = Arc::new(pending_cancel);
+    assert!(
+        layout
+            .catalog_controls(&panel)
+            .iter()
+            .find(|c| c.hit == Hit::QueueCancel)
+            .unwrap()
+            .enabled
+    );
+}
+
+#[test]
+fn queue_confirmation_waits_for_its_own_durable_outcome_and_preserves_rejected_draft() {
+    let mut panel = Panel::new(true, None);
+    panel.change_tab(1);
+    panel.queue_draft = Some(downloads::Draft {
+        item: domain::Item::new(
+            SourceId::OnlineSequencer,
+            "https://onlinesequencer.net/318701",
+            "Captured title",
+        )
+        .unwrap(),
+        destination: Some(7),
+        request: Some(4),
+    });
+    let mut view = View {
+        last_enqueue: Some(crate::catalog_download::EnqueueOutcome {
+            request: 3,
+            accepted: true,
+            message: "Earlier job saved".into(),
+        }),
+        ..View::default()
+    };
+    assert!(!downloads::accept_draft_result(&mut panel, &view));
+    assert_eq!(panel.queue_draft.as_ref().unwrap().request, Some(4));
+    view.last_enqueue = Some(crate::catalog_download::EnqueueOutcome {
+        request: 4,
+        accepted: false,
+        message: "Target collection was removed".into(),
+    });
+    assert!(downloads::accept_draft_result(&mut panel, &view));
+    let draft = panel.queue_draft.as_mut().unwrap();
+    assert_eq!(draft.item.id, "https://onlinesequencer.net/318701");
+    assert_eq!(draft.destination, Some(7));
+    assert_eq!(draft.request, None);
+    draft.request = Some(5);
+    assert_eq!(panel.tab, 1);
+    assert!(panel.error);
+    view.last_enqueue = Some(crate::catalog_download::EnqueueOutcome {
+        request: 5,
+        accepted: true,
+        message: "Job saved".into(),
+    });
+    assert!(downloads::accept_draft_result(&mut panel, &view));
+    assert!(panel.queue_draft.is_none());
+    assert_eq!(panel.tab, 3);
+    assert!(!panel.error);
 }

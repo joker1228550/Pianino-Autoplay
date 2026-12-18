@@ -13,6 +13,12 @@ mod canvas;
 use pianino_neon::catalog;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod catalog_destination;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod catalog_download;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod catalog_fetch;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -20,7 +26,7 @@ mod catalog_material;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod catalog_project;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 use pianino_neon::catalog_queue;
 #[cfg(any(windows, test))]
 mod changes;

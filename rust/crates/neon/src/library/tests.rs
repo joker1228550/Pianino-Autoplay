@@ -463,7 +463,7 @@ fn ten_thousand_titles_follow_the_callers_order_without_touching_paths() {
 }
 
 #[test]
-fn empty_sets_and_named_membership_round_trip_to_the_minimal_schema() {
+fn empty_sets_and_named_membership_preserve_metadata_and_retired_ids() {
     let dir = temp("sets-v3");
     let mut lib = Library::open(dir.clone()).unwrap();
     let empty = lib.create_set(&"🎹".repeat(64), &[]).unwrap();
@@ -502,9 +502,13 @@ fn empty_sets_and_named_membership_round_trip_to_the_minimal_schema() {
     assert_eq!(fs::read(&lib.path).unwrap(), v3);
     lib.delete_set(a).unwrap();
     lib.delete_set(b).unwrap();
-    assert_eq!(fs::read(&lib.path).unwrap(), v2);
+    let mut expected = Index::decode(&v2[..v2.len() - 32], &dir).unwrap();
+    expected.next_set = b + 1;
+    assert_eq!(Library::open(dir.clone()).unwrap().index, expected);
     lib.verify(&[2], false).unwrap();
-    assert_eq!(fs::read(&lib.path).unwrap(), v1);
+    let mut expected = Index::decode(&v1[..v1.len() - 32], &dir).unwrap();
+    expected.next_set = b + 1;
+    assert_eq!(Library::open(dir.clone()).unwrap().index, expected);
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -590,6 +594,40 @@ fn failed_set_writes_do_not_mutate_membership_or_the_previous_undo() {
     assert!(lib.rename_set(b, "Замена").is_err());
     assert_eq!(lib.index, before);
     assert_eq!(Library::open(dir.clone()).unwrap().index, other.index);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn deleting_the_last_set_keeps_its_id_retired_after_restart() {
+    let dir = temp("set-id-highwater");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    // The old empty representation remains readable and allocates its first ID.
+    let old = lib.index.encode(&dir).unwrap();
+    assert_eq!(&old[..8], MAGIC);
+    assert_eq!(
+        Index::decode(&old[..old.len() - 32], &dir)
+            .unwrap()
+            .next_set,
+        1
+    );
+    let first = lib.create_set("Повторяемое название", &[]).unwrap();
+    lib.delete_set(first).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert!(lib.sets().is_empty());
+    assert_eq!(lib.index.next_set, first + 1);
+    let second = lib.create_set("Повторяемое название", &[]).unwrap();
+    assert_eq!(second, first + 1);
+    lib.delete_set(second).unwrap();
+    let reopened = Library::open(dir.clone()).unwrap();
+    assert_eq!(reopened.index.next_set, second + 1);
+    let mut exhausted = reopened.index.clone();
+    exhausted.next_set = u64::MAX;
+    let encoded = exhausted.encode(&dir).unwrap();
+    fs::write(&lib.path, encoded).unwrap();
+    let mut exhausted = Library::open(dir.clone()).unwrap();
+    let before = fs::read(&exhausted.path).unwrap();
+    assert!(exhausted.create_set("Не переиспользовать", &[]).is_err());
+    assert_eq!(fs::read(&exhausted.path).unwrap(), before);
     fs::remove_dir_all(dir).unwrap();
 }
 
