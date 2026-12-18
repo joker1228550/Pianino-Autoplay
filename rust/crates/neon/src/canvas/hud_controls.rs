@@ -60,23 +60,46 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hit_targets_match_visible_buttons_at_fractional_dpi() {
-        for (w, h, dpi) in [
-            (850, 500, 96),
-            (1237, 720, 120),
-            (1320, 760, 192),
-            (1920, 1080, 144),
+    fn hud_controls_and_notifications_remain_separate_at_each_scale() {
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (960, 600),
+            (1024, 640),
+            (1280, 720),
+            (1920, 1080),
+            (2560, 1440),
         ] {
-            let layout = Layout::new(w, h, dpi);
-            for (i, (_, pair)) in GROUPS.iter().enumerate() {
-                let left = layout.hud_left(i);
+            for dpi in [96, 120, 144, 168, 192, 240] {
+                let layout = Layout::new(width, height, dpi);
                 let cy = layout.px(32);
-                assert_eq!(layout.hud_hit(layout.px(left + 95), cy), None);
-                for ((key, _), offset) in pair.iter().zip([22, 168]) {
-                    let cx = layout.px(left + offset);
-                    assert_eq!(layout.hud_hit(cx, cy), Some(*key));
-                    assert_eq!(layout.hud_hit(cx, layout.px(51)), None);
-                    assert_eq!(layout.hit(cx, cy), None);
+                let (bell_x, bell_y, bell_w, bell_h) = layout.notification_bell_rect(true);
+                assert!(bell_x >= 0 && bell_x + bell_w <= layout.w);
+                assert!(bell_y >= 0 && bell_y + bell_h < 63);
+                for (i, (_, pair)) in GROUPS.iter().enumerate() {
+                    let left = layout.hud_left(i);
+                    assert_eq!(layout.hud_hit(layout.px(left + 95), cy), None);
+                    for ((key, _), offset) in pair.iter().zip([22, 168]) {
+                        let cx = layout.px(left + offset);
+                        assert_eq!(layout.hud_hit(cx, cy), Some(*key));
+                        assert!(!layout.notification_bell_hit(cx, cy, true));
+                        assert_eq!(layout.hud_hit(cx, layout.px(51)), None);
+                        assert_eq!(layout.hit(cx, cy), None);
+                        assert!(left + offset + 18 + 4 <= bell_x);
+                    }
+                }
+                let center = (
+                    layout.px(bell_x + bell_w / 2),
+                    layout.px(bell_y + bell_h / 2),
+                );
+                assert!(layout.notification_bell_hit(center.0, center.1, true));
+                assert_eq!(layout.hud_hit(center.0, center.1), None);
+                for x in 0..width {
+                    assert!(
+                        !layout.notification_bell_hit(x, cy, true)
+                            || layout.hud_hit(x, cy).is_none(),
+                        "HUD pointer target intercepted at {width}x{height}, DPI {dpi}"
+                    );
                 }
             }
         }

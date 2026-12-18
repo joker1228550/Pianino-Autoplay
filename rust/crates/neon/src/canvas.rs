@@ -139,11 +139,13 @@ impl HeaderAction {
 }
 
 impl Layout {
-    fn notification_bell_rect(&self) -> (i32, i32, i32, i32) {
-        (239, 13, 34, 38)
+    fn notification_bell_rect(&self, hud_editing: bool) -> (i32, i32, i32, i32) {
+        // The HUD editor uses the brand row for four centered control groups.
+        // Its right corner retains a separate notification target at every scale.
+        (if hud_editing { self.w - 43 } else { 239 }, 13, 34, 38)
     }
-    pub fn notification_bell_hit(&self, x: i32, y: i32) -> bool {
-        let (left, top, width, height) = self.notification_bell_rect();
+    pub fn notification_bell_hit(&self, x: i32, y: i32, hud_editing: bool) -> bool {
+        let (left, top, width, height) = self.notification_bell_rect(hud_editing);
         (self.px(left)..self.px(left + width)).contains(&x)
             && (self.px(top)..self.px(top + height)).contains(&y)
     }
@@ -459,9 +461,9 @@ fn mmss(frame: u64) -> String {
 }
 impl Canvas<'_> {
     fn notification_bell(&self, app: &App) {
-        // Every page reserves this brand gap. Painting and pointer routing
-        // use the same rectangle, including fractional DPI scaling.
-        let (x, y, width, height) = self.layout.notification_bell_rect();
+        // Painting and pointer routing share the page-appropriate rectangle,
+        // including the HUD toolbar and fractional DPI scaling.
+        let (x, y, width, height) = self.layout.notification_bell_rect(app.placement.editing());
         let focused = app.focus == Some(10);
         self.round(x, y, width, height, 9, if focused { PURPLE } else { BG });
         self.round(x + 1, y + 1, width - 2, height - 2, 8, BG);

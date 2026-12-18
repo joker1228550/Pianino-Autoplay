@@ -125,9 +125,13 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
         );
         return true;
     }
+    let was_editing = app.placement.editing();
     let result = app.placement.key(key, repeat);
     if !app.placement.editing() {
         app.desktop.hud_snapshot = None;
+        if was_editing && key == 27 && !repeat {
+            app.hud_error = None;
+        }
     }
     result
 }

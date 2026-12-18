@@ -807,7 +807,7 @@ mod tests {
         ] {
             for dpi in [96, 120, 144, 168, 192, 240] {
                 let layout = Layout::new(width, height, dpi);
-                let (bell_x, bell_y, bell_w, bell_h) = layout.notification_bell_rect();
+                let (bell_x, bell_y, bell_w, bell_h) = layout.notification_bell_rect(false);
                 for arranging in [false, true] {
                     for saving in [false, true] {
                         let buttons = layout.music_header_buttons(arranging, saving);
@@ -833,18 +833,18 @@ mod tests {
                             }
                             let (cx, cy) = (layout.px(x + span / 2), layout.px(y));
                             assert_eq!(hit(cx, cy), Some(action));
-                            assert!(!layout.notification_bell_hit(cx, cy));
+                            assert!(!layout.notification_bell_hit(cx, cy, false));
                         }
                         let bell_center = (
                             layout.px(bell_x + bell_w / 2),
                             layout.px(bell_y + bell_h / 2),
                         );
-                        assert!(layout.notification_bell_hit(bell_center.0, bell_center.1));
+                        assert!(layout.notification_bell_hit(bell_center.0, bell_center.1, false));
                         assert_eq!(hit(bell_center.0, bell_center.1), None);
                         for x in 0..width {
                             let y = layout.px(32);
                             assert!(
-                                !layout.notification_bell_hit(x, y) || hit(x, y).is_none(),
+                                !layout.notification_bell_hit(x, y, false) || hit(x, y).is_none(),
                                 "header click is intercepted at {width}x{height}, DPI {dpi}"
                             );
                         }

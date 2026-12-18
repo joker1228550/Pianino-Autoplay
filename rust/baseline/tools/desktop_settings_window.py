@@ -38,6 +38,7 @@ class Proof:
         self.output = Path(output).resolve(strict=True)
         require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
         self.ui, self.process, self.hwnd = Win32(), None, None
+        self.waiting_for, self.expected = "initialization", {}
         self.started = time.monotonic()
         self.evidence = dict(schema="pianino.desktop-settings.native.v1", commit=commit,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
@@ -56,7 +57,8 @@ class Proof:
             require(data == pinned, f"uncommitted proof source: {name}")
             self.evidence["source_files"].append(dict(file=name, sha256=sha256(data).hexdigest()))
 
-    def wait(self, test, why, seconds=8):
+    def wait(self, test, why, seconds=8, expected=None):
+        self.waiting_for, self.expected = why, expected or {}
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             require(self.process is not None and self.process.poll() is None, f"child exited: {why}")
@@ -117,11 +119,23 @@ class Proof:
         self.work = work
 
     def observe(self, step, expected):
-        self.wait(lambda: all(self.metric(int(k)) == v for k, v in expected.items()), step)
+        self.wait(lambda: all(self.metric(int(k)) == v for k, v in expected.items()), step, expected=expected)
         values = {str(k): self.metric(k) for k in range(710, 723)}
         require(self.metric(0) == 0 and self.metric(43) == 0, f"unexpected playback at {step}")
         self.evidence["observations"].append(dict(step=step, values=values,
             sound_open=self.sound(80), sound_phase=self.sound(85), frame=0, audition=0))
+
+    def failure_state(self):
+        state = dict(step=self.waiting_for, expected={str(k): v for k, v in self.expected.items()},
+            child_exit_code=self.process.poll() if self.process else None)
+        if self.process is not None and self.process.poll() is None and self.hwnd:
+            try:
+                state.update(values={str(k): self.metric(k) for k in range(710, 723)},
+                    frame=self.metric(0), audition=self.metric(43),
+                    sound_open=self.sound(80), sound_phase=self.sound(85))
+            except Exception as error:
+                state["readback_error"] = f"{type(error).__name__}: {error}"
+        return state
 
     def capture(self, name):
         direct, submitted = self.work / "direct.bgra", self.work / "submitted.bgra"
@@ -229,7 +243,7 @@ class Proof:
         require(profile.read_bytes() == saved, "refused HUD save changed audio/settings")
         stage.unlink()
         self.key(27)
-        self.observe("hud_error_cancel", {710:0, 712:55, 716:1, 717:55, 718:1})
+        self.observe("hud_error_cancel", {710:0, 712:55, 716:1, 717:55, 718:1, 719:0})
         self.close()
         fresh = work / "SecondProfile/desktop-settings.v1"
         self.launch(work / "SecondProfile", fresh)
@@ -272,6 +286,7 @@ def main():
         proof.run(Path(work.name))
     except BaseException as error:
         proof.evidence["failure"] = f"{type(error).__name__}: {error}"
+        proof.evidence["failure_state"] = proof.failure_state()
         raise
     finally:
         if proof.process is not None and proof.process.poll() is None:

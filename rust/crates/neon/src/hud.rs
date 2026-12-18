@@ -183,6 +183,31 @@ impl Placement {
     }
 }
 
+/// The overlay may clear only the message from its own previous failure.
+/// Rendering success does not acknowledge a preference or document error.
+#[derive(Default)]
+pub struct LayerError(Option<String>);
+
+impl LayerError {
+    pub fn failed(&mut self, visible: &mut Option<String>, reason: String) {
+        self.0 = Some(reason.clone());
+        *visible = Some(reason);
+    }
+
+    pub fn redrawn(&mut self, visible: &mut Option<String>) -> bool {
+        if self
+            .0
+            .take()
+            .is_some_and(|previous| visible.as_deref() == Some(previous.as_str()))
+        {
+            *visible = None;
+            true
+        } else {
+            false
+        }
+    }
+}
+
 /// Alpha coverage for the top-down BGRA DIB. Composite **over** the
 /// previous premultiplied destination, never infer opacity from a color.
 pub fn over(dst: u32, rgb: u32, a: u32) -> u32 {
@@ -200,6 +225,70 @@ pub fn over(dst: u32, rgb: u32, a: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn successful_redraw_keeps_refused_settings_and_editable_draft() {
+        use crate::desktop_settings::{Hud, Store};
+        use std::fs;
+
+        struct Folder(std::path::PathBuf);
+        impl Drop for Folder {
+            fn drop(&mut self) {
+                fs::remove_dir_all(&self.0).unwrap();
+            }
+        }
+        let path = std::env::temp_dir().join(format!(
+            "pianino-hud-save-redraw-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+        ));
+        fs::create_dir(&path).unwrap();
+        let folder = Folder(path);
+        let file = folder.0.join("desktop-settings.v1");
+        let store = Store::new(file.clone());
+        let saved = store
+            .save_hud(
+                Hud {
+                    x: 55,
+                    ..Hud::default()
+                },
+                &store.load().unwrap(),
+            )
+            .unwrap();
+        let original = fs::read(&file).unwrap();
+        let mut placement = Placement::from_stored(saved.settings.hud);
+        placement.key(0x50, false);
+        placement.key(0x27, false);
+        fs::write(
+            folder.0.join("desktop-settings.v1.writing"),
+            b"other writer",
+        )
+        .unwrap();
+        let reason = store
+            .save_hud(placement.settings().stored(), &saved)
+            .unwrap_err()
+            .to_owned();
+        let mut visible = Some(reason.clone());
+        let mut layer = LayerError::default();
+        for _ in 0..3 {
+            assert!(!layer.redrawn(&mut visible));
+            assert_eq!(visible.as_deref(), Some(reason.as_str()));
+            assert!(placement.editing());
+            assert_eq!(placement.settings().stored().x, 60);
+            assert_eq!(placement.saved.stored().x, 55);
+            assert_eq!(fs::read(&file).unwrap(), original);
+        }
+        layer.failed(&mut visible, "overlay unavailable".into());
+        assert!(layer.redrawn(&mut visible));
+        assert!(visible.is_none());
+        layer.failed(&mut visible, "overlay unavailable".into());
+        visible = Some(reason.clone());
+        assert!(!layer.redrawn(&mut visible));
+        assert_eq!(visible, Some(reason));
+    }
 
     #[test]
     fn restored_settings_never_activate_hud_and_cancel_keeps_them() {

@@ -192,6 +192,7 @@ pub struct App {
     pub placement: Placement,
     pub overlay: canvas::overlay::Storage,
     pub hud_error: Option<String>,
+    hud_layer_error: crate::hud::LayerError,
     pub import: Option<import::Panel>,
     pub catalog: Option<catalog::Panel>,
     pub catalog_download: Option<crate::catalog_download::Runner>,
@@ -480,6 +481,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             placement: Placement::from_stored(desktop.initial.hud),
             overlay: canvas::overlay::Storage::default(),
             hud_error: desktop.warning.clone(),
+            hud_layer_error: crate::hud::LayerError::default(),
             import: None,
             catalog: None,
             catalog_download: None,
@@ -690,11 +692,13 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
     });
     if let Err(reason) = result {
         layer.hide();
-        app.hud_error = Some(reason);
+        app.hud_layer_error.failed(&mut app.hud_error, reason);
         app.placement.cancel();
         app.placement.active = false;
         invalidate(hwnd);
-    } else if app.hud_error.take().is_some() {
+    } else if app.hud_layer_error.redrawn(&mut app.hud_error) {
+        // A successful overlay redraw only clears its own previous failure.
+        // Preference read/write errors remain visible until an explicit action.
         invalidate(hwnd);
     }
     app.layer = layer;
