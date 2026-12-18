@@ -128,6 +128,19 @@ class Window:
         check(ok, f"Window message {msg:#x} timed out")
         return I(result.value).value
 
+    def studio_ready(self):
+        """For Preview subclasses: HWND creation precedes explicit file loading."""
+        if self.hwnd is None:
+            return False
+        # Older pinned executables return -1 for unknown metrics. Only the
+        # explicit startup kind opts into this document-loading protocol.
+        metric = lambda key: self.message(self.hwnd, 0x8152, key)
+        if metric(695) == 3:
+            if metric(690) or metric(691):
+                return False
+            check(metric(697) == 1, "explicit startup did not install its document")
+        return True
+
     def control(self, id):
         hwnd = child(self.hwnd, id)
         check(hwnd, f"Missing control {id}")

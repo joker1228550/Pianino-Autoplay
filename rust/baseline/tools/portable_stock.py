@@ -86,7 +86,7 @@ def packaged_window(exe, local, *args, **environment):
                         self.hwnd = hwnd
                 return True
             enum_windows(inspect, 0)
-            return self.hwnd is not None
+            return self.studio_ready()
 
     return Studio()
 
