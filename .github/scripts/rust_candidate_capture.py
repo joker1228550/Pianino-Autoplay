@@ -1,8 +1,9 @@
 """Capture the real owned Studio window within the runner's virtual desktop.
 
 The candidate proof exercises update/acknowledgement, not oversized layouts.
-Its main window is larger than the recognition window whose pixel gate it
-reuses. Keep that gate and preserve rejected rasters as failure evidence.
+Use the explicitly requested scene's native palette and preserve rejected
+rasters as failure evidence. A selected Library row has a different fill
+from the unselected surface used by Home and the recognition window.
 All Win32 bindings are obtained from the caller's recognition_window module.
 """
 from collections import Counter
@@ -12,6 +13,7 @@ import struct
 
 
 CLIENT = (960, 600)
+SCENES = ("home", "library-selected-one")
 PALETTE = (("background", (8, 9, 20), 1000),
            ("surface", (20, 22, 43), 1000),
            ("border", (43, 48, 75), 30),
@@ -90,13 +92,45 @@ def fit(view, win):
     return dict(requested_client=list(CLIENT), before=before, after=after)
 
 
-def _valid(colors, high):
-    # Identical acceptance thresholds to recognition_window.Window.capture.
-    return (len(colors) >= 8 if high else
-            len(colors) >= 16 and all(colors[rgb] > floor for _, rgb, floor in PALETTE))
+def _scene_region(rgb, width, height, scene):
+    if scene not in SCENES:
+        raise AssertionError("unknown candidate capture scene")
+    if scene == "home":
+        return None
+    # canvas/music.rs::music_rows: TOP=150, row height37, x36, width=w-72;
+    # selected fill=0x28274b. Check its location, not an unrelated matching
+    # pixel elsewhere in the window. The receipt also requires one marked row.
+    if width <= 72 or height < 187 or len(rgb) != width * height * 3:
+        raise AssertionError("candidate Library raster cannot contain its selected row")
+    rect, color = [36, 150, width - 36, 187], [40, 39, 75]
+    pixels = sum(rgb[offset] == color[0] and rgb[offset + 1] == color[1]
+                 and rgb[offset + 2] == color[2]
+                 for y in range(rect[1], rect[3])
+                 for offset in range((y * width + rect[0]) * 3, (y * width + rect[2]) * 3, 3))
+    return dict(rect=rect, rgb=color, pixels=pixels)
 
 
-def _failed(path, win, geometry, attempts):
+def _valid(colors, high, scene, region):
+    if scene not in SCENES:
+        raise AssertionError("unknown candidate capture scene")
+    if scene == "home":
+        if region is not None:
+            return False
+    else:
+        if region is None:
+            return False
+        left, top, right, bottom = region["rect"]
+        if region["pixels"] <= (right - left) * (bottom - top) // 2:
+            return False
+    if high:
+        return len(colors) >= 8
+    # Home retains the recognition palette gate. Library explicitly requires
+    # its selected-row fill instead of an unselected surface that is absent.
+    palette = PALETTE if scene == "home" else [row for row in PALETTE if row[0] != "surface"]
+    return len(colors) >= 16 and all(colors[rgb] > floor for _, rgb, floor in palette)
+
+
+def _failed(path, win, geometry, scene, attempts):
     rows = []
     for metadata, rgb in attempts:
         name = f"{path.stem}.failed-flags{metadata['capture_flags']}.png"
@@ -105,15 +139,16 @@ def _failed(path, win, geometry, attempts):
             file.write(data)
         rows.append(dict(metadata, file=name, bytes=len(data), sha256=hashlib.sha256(data).hexdigest()))
     document = dict(schema="pianino.rust-candidate.capture-failure.v1", accepted=False,
-                    geometry=geometry, attempts=rows)
+                    scene=scene, geometry=geometry, attempts=rows)
     with (path.parent / f"{path.stem}.capture-failure.json").open("x", encoding="utf-8") as file:
         json.dump(document, file, ensure_ascii=False, indent=2)
         file.write("\n")
 
 
-def capture(view, win, path):
+def capture(view, win, path, scene):
     import ctypes as C
 
+    win.check(scene in SCENES, "unknown candidate capture scene")
     _owner(view, win)
     geometry = _geometry(view, win)
     win.check(geometry["client"] == list(CLIENT) and _inside(geometry),
@@ -141,22 +176,25 @@ def capture(view, win, path):
             rgb = bytearray(width * height * 3)
             rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
             colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+            region = _scene_region(rgb, width, height, scene)
+            palette = {name: colors[color] for name, color, _ in PALETTE}
             after = _geometry(view, win)
             stable = after == geometry
-            if printed and stable and _valid(colors, high):
+            if printed and stable and _valid(colors, high, scene, region):
                 _owner(view, win)
                 data = win.png_bytes(width, height, rgb)
                 with path.open("xb") as file:
                     file.write(data)
                 return dict(file=path.name, sha256=hashlib.sha256(data).hexdigest(),
                             width=width, height=height, colors=len(colors),
-                            theme="system-high-contrast" if high else "neon", capture_flags=flags)
+                            theme="system-high-contrast" if high else "neon", capture_flags=flags,
+                            scene=scene, palette=palette, scene_region=region)
             attempts.append((dict(accepted=False, pid=view.process.pid, hwnd=int(view.hwnd),
                                   capture_flags=flags, print_succeeded=printed, winerror=error,
                                   geometry_after=after, geometry_stable=stable, colors=len(colors),
                                   high_contrast=high, black_pixels=colors[(0, 0, 0)],
-                                  palette={name: colors[color] for name, color, _ in PALETTE}), rgb))
-        _failed(path, win, geometry, attempts)
+                                  scene=scene, palette=palette, scene_region=region), rgb))
+        _failed(path, win, geometry, scene, attempts)
         raise AssertionError("Blank/clipped or wrong-theme native candidate frame; rejected rasters saved")
     finally:
         if old:

@@ -199,8 +199,8 @@ def windows_api():
                           "unexpected native client DPI")
             return dict(client=[rect.right, rect.bottom], dpi=96)
 
-        def capture(self, path):
-            return capture_tools.capture(self, win, path)
+        def capture(self, path, scene):
+            return capture_tools.capture(self, win, path, scene)
 
         def library(self):
             width, height = self.geometry()["client"]
@@ -211,7 +211,9 @@ def windows_api():
         def observe(self):
             return dict(home=self.metric(315), notes=self.metric(70), frame=self.metric(0),
                         audio=self.metric(43), library_open=self.metric(190),
-                        library_count=self.metric(191), binding_error=self.metric(129),
+                        library_count=self.metric(191), library_rows=self.metric(192),
+                        library_marked=self.metric(193), library_current=self.metric(194),
+                        binding_error=self.metric(129),
                         bindings=[self.metric(122, i) for i in range(3)])
 
         def close(self):
@@ -349,7 +351,10 @@ class NativeProof:
         self.record["observations"].append(dict(step=step, slot=slot, pid=view.process.pid,
                                                 client=view.geometry()["client"], **value))
         if capture:
-            image = view.capture(self.output / capture)
+            proof.exact([value[k] for k in ("library_open", "library_count", "library_rows",
+                                            "library_marked", "library_current")],
+                        [1, 1, 1, 1, 0], "explicit selected-one library capture scene")
+            image = view.capture(self.output / capture, "library-selected-one")
             image["bytes"] = (self.output / capture).stat().st_size
             self.record["captures"].append(dict(step=step, pid=view.process.pid,
                                                 capture="PrintWindow-owned-client", **image))
@@ -607,7 +612,7 @@ class NativeProof:
                 view = self.View(child, instrumented=False)
                 view.wait(view.locate, "ordinary Full visible HWND")
                 proof.require(len(lines.records) == 2, "ordinary HWND alone acknowledged startup")
-                capture = view.capture(self.output / proof.FRAME_NAMES[0])
+                capture = view.capture(self.output / proof.FRAME_NAMES[0], "home")
                 capture["bytes"] = (self.output / proof.FRAME_NAMES[0]).stat().st_size
                 self.record["captures"].append(dict(step="ordinary-full-home", pid=child.pid,
                     capture="PrintWindow-owned-client", **capture))

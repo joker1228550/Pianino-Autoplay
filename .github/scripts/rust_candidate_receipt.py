@@ -5,6 +5,7 @@ only the exact inner Portable in the native test channel. Never accepts a
 publisher release, installs software, opens a user profile or executes a PE.
 """
 from hashlib import sha256
+from collections import Counter
 import argparse
 import json
 from pathlib import Path, PurePosixPath
@@ -272,7 +273,8 @@ def verify_signatures(folder, parsed, commit):
     return record
 
 
-def png(raw, width, height):
+def png(raw, width, height, scene):
+    require(scene in ("home", "library-selected-one"), "unknown native capture scene")
     require(raw.startswith(b"\x89PNG\r\n\x1a\n") and len(raw) >= 45, "missing native PNG")
     offset, kinds, image = 8, [], bytearray()
     while offset < len(raw):
@@ -300,12 +302,28 @@ def png(raw, width, height):
     require(len(pixels) == cap and decoder.eof and not decoder.unused_data
             and not decoder.unconsumed_tail, "PNG raster size differs")
     require(all(pixels[i * (width * 3 + 1)] == 0 for i in range(height)), "unexpected PNG filter")
-    colors = set()
+    colors = Counter()
+    selected_pixels = 0
     for row in range(height):
         scan = pixels[row * (width * 3 + 1) + 1:(row + 1) * (width * 3 + 1)]
         colors.update(zip(scan[::3], scan[1::3], scan[2::3]))
+        if scene == "library-selected-one" and 150 <= row < 187:
+            region = scan[36 * 3:(width - 36) * 3]
+            selected_pixels += sum(rgb == (40, 39, 75) for rgb in zip(region[::3], region[1::3], region[2::3]))
     require(len(colors) >= 16, "blank native window image")
-    return len(colors)
+    palette = {name: colors[rgb] for name, rgb in (
+        ("background", (8, 9, 20)), ("surface", (20, 22, 43)),
+        ("border", (43, 48, 75)), ("cyan", (68, 255, 223)))}
+    require(palette["background"] > 1000 and palette["border"] > 30 and palette["cyan"] > 20,
+            "native frame lost its shared Neon palette")
+    scene_region = None
+    if scene == "home":
+        require(palette["surface"] > 1000, "Home frame lost its surface palette")
+    else:
+        require(selected_pixels > ((width - 72) * 37) // 2,
+                "selected Library row does not dominate its exact rendered rectangle")
+        scene_region = dict(rect=[36, 150, width - 36, 187], rgb=[40, 39, 75], pixels=selected_pixels)
+    return dict(colors=len(colors), palette=palette, scene_region=scene_region)
 
 
 TRIALS = (
@@ -610,9 +628,11 @@ def _verify_frames(document, trials, folder):
         require(row["step"] == step and row["pid"] == trials[label]["pid"]
                 and row["capture"] == "PrintWindow-owned-client", "capture is not from the acknowledged owned HWND")
         require(type(row["width"]) is int and type(row["height"]) is int, "invalid native PNG geometry")
+        scene = "home" if label == "ordinary-full" else "library-selected-one"
+        exact(row["scene"], scene, "explicit capture scene")
         raw = load_file(folder, row, 8 << 20)
-        colors = png(raw, row["width"], row["height"])
-        exact(row["colors"], colors, "actual PNG distinct colors")
+        observed_pixels = png(raw, row["width"], row["height"], scene)
+        exact({key: row[key] for key in observed_pixels}, observed_pixels, "actual PNG scene pixels")
         require(row["theme"] == "neon" and row["capture_flags"] in (1, 3), "unexpected native capture contract")
         if label != "ordinary-full":
             observation = next(r for r in document["observations"] if r["step"] == step)
@@ -778,6 +798,8 @@ def verify(path, packages, commit):
         damaged_keys = step.startswith("bad-keys-")
         expected = dict(step=step, slot=slot, home=1, notes=0, frame=0, audio=0,
                         library_open=int(library), library_count=1 if library else -1,
+                        library_rows=1 if library else -1, library_marked=1 if library else -1,
+                        library_current=0 if library else -1,
                         binding_error=int(damaged_keys),
                         bindings=[113, 114, 115] if step == "full-home" or damaged_keys else [117, 115, 114])
         exact({key: row[key] for key in expected}, expected, "observed application state")
