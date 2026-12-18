@@ -463,10 +463,10 @@ impl Panel {
                     "Очистка отменена при предварительной проверке. Удалено 0 файлов; оставшиеся не измерены.".into()),
                 CleanupOutcome::Measured(result) => {
                     let incomplete = result.cancelled || result.interrupted || result.failures > 0
-                        || result.remaining > 0 || result.skipped_preflight > 0 || result.skipped_changed_or_in_use > 0;
+                        || result.remaining > 0 || result.skipped_changed_or_in_use > 0;
                     (if incomplete { Category::Warnings } else { Category::Results },
                         format!("{} Удалено {} файлов, {} логических байт. Подробности в панели данных.",
-                            if incomplete { "Очистка выполнена не полностью." } else { "Очистка завершена." },
+                            if incomplete { "Очистка выполнена не полностью." } else { "Очистка по плану завершена." },
                             result.removed.files, result.removed.logical_bytes))
                 }
             }
@@ -595,13 +595,10 @@ impl Panel {
                         "Очистка прервана"
                     } else if result.failures > 0 {
                         "Очистка завершилась с ошибками"
-                    } else if result.remaining > 0
-                        || result.skipped_preflight > 0
-                        || result.skipped_changed_or_in_use > 0
-                    {
+                    } else if result.remaining > 0 || result.skipped_changed_or_in_use > 0 {
                         "Очистка выполнена частично"
                     } else {
-                        "Очистка завершена"
+                        "Очистка по плану завершена"
                     };
                     (
                         title.into(),

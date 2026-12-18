@@ -433,7 +433,11 @@ fn invoke(
         return Err(BAD.into());
     }
     if !status.success() {
-        let error = String::from_utf8_lossy(&stderr.bytes)
+        let error = String::from_utf8_lossy(&stderr.bytes);
+        let error = error.trim_start();
+        let error = error
+            .strip_prefix("Стенд переключения: ")
+            .unwrap_or(error)
             .trim()
             .chars()
             .filter(|c| !c.is_control())
