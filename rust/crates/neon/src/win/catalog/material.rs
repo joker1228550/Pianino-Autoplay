@@ -8,7 +8,7 @@ use crate::{
     runtime::Phase,
 };
 use pianino_midi::project_file;
-use pianino_neon::catalog_sequence;
+use pianino_neon::{catalog::SourceId, catalog_sequence};
 use pianino_preview::{Preview, bank::Bank};
 
 pub struct Ready {
@@ -70,6 +70,9 @@ pub struct State {
 }
 
 impl State {
+    pub fn provider(&self) -> Option<SourceId> {
+        self.item.as_ref().and_then(item_provider)
+    }
     pub fn loading(&self) -> bool {
         self.pending.is_some()
             || self.work.as_ref().is_some_and(|work| {
@@ -329,7 +332,7 @@ impl State {
                 })
                 .map_err(|_| "Не удалось начать сохранение исходника.")?,
         );
-        self.message("Сохраняем точную копию .sequence…", false);
+        self.message("Сохраняем точную копию исходника…", false);
         Ok(())
     }
     pub fn tick(&mut self) {
@@ -424,18 +427,37 @@ impl Drop for State {
 }
 
 fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
-    let material = crate::catalog_material::fetch(&request.item.id, cancel, request.ci)
-        .map_err(|error| error.label().to_owned())?;
-    let original = material.bytes;
-    let digest = project_file::sha256(&original);
-    let decoded = catalog_sequence::decode(original.clone(), cancel);
-    let (prepared, duration_ms, issue) = match decoded {
-        Ok(sequence) => match catalog_project::prepare(&sequence, &request.item.id, cancel) {
-            Ok(prepared) => (Some(prepared), Some(sequence.duration_ms), None),
-            Err(error) => (None, Some(sequence.duration_ms), Some(error)),
-        },
-        Err(error) => (None, None, Some(error.to_string())),
+    let (original, prepared, duration_ms, issue) = match item_provider(&request.item) {
+        Some(SourceId::OnlineSequencer) => {
+            let material = crate::catalog_material::fetch(&request.item.id, cancel, request.ci)
+                .map_err(|error| error.label().to_owned())?;
+            let original = material.bytes;
+            let decoded = catalog_sequence::decode(original.clone(), cancel);
+            let (prepared, duration_ms, issue) = match decoded {
+                Ok(sequence) => match catalog_project::prepare(&sequence, &request.item.id, cancel)
+                {
+                    Ok(prepared) => (Some(prepared), Some(sequence.duration_ms), None),
+                    Err(error) => (None, Some(sequence.duration_ms), Some(error)),
+                },
+                Err(error) => (None, None, Some(error.to_string())),
+            };
+            (original, prepared, duration_ms, issue)
+        }
+        Some(SourceId::VirtualPiano) => {
+            let material =
+                crate::catalog_virtual_fetch::fetch(&request.item.id, cancel, request.ci)?;
+            let ready = catalog_project::prepare_virtual_piano(&material, cancel);
+            match ready {
+                Ok(prepared) => {
+                    let duration = prepared.project.sheet().map(|s| s.duration_ms);
+                    (material.bytes, Some(prepared), duration, None)
+                }
+                Err(error) => (material.bytes, None, None, Some(error)),
+            }
+        }
+        _ => return Err("Подготовка этого источника ещё не подключена.".into()),
     };
+    let digest = project_file::sha256(&original);
     if cancel.load(Ordering::Acquire) {
         return Err("Подготовка отменена.".into());
     }
@@ -495,7 +517,12 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
                 state.message(error, true);
             }
         }
-        Hit::MaterialOriginal => match document::pick_sequence_export(hwnd, ci) {
+        Hit::MaterialOriginal => match document::pick_catalog_original(
+            hwnd,
+            ci,
+            app.catalog.as_ref().and_then(|p| p.material.provider())
+                == Some(SourceId::VirtualPiano),
+        ) {
             Ok(Some(path)) => {
                 let state = &mut app.catalog.as_mut().unwrap().material;
                 if let Err(error) = state.export_original(path) {
@@ -538,4 +565,18 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
     }
     arm(hwnd, app);
     invalidate(hwnd);
+}
+
+pub(super) fn item_provider(item: &domain::Item) -> Option<SourceId> {
+    [SourceId::OnlineSequencer, SourceId::VirtualPiano]
+        .into_iter()
+        .find(|source| source.page_url(&item.id).is_ok_and(|url| url == item.id))
+}
+
+pub(super) fn provider_number(provider: Option<SourceId>) -> isize {
+    match provider {
+        Some(SourceId::OnlineSequencer) => 1,
+        Some(SourceId::VirtualPiano) => 2,
+        _ => 0,
+    }
 }

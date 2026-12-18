@@ -275,15 +275,23 @@ impl Book {
             return Err("Сначала откройте или создайте композицию.");
         }
         if let Some(original) = crate::catalog_project::original(self.original_book().root())
-            .map_err(
-                |_| "Встроенный исходник .sequence повреждён. Проект сохранён без изменений.",
-            )?
+            .map_err(|_| "Встроенный исходный материал повреждён. Проект сохранён без изменений.")?
         {
+            let (extension, message) = match original.provider {
+                pianino_neon::catalog::SourceId::VirtualPiano => (
+                    "original.html",
+                    "Сохранена исходная страница .original.html без изменений.",
+                ),
+                _ => (
+                    "original.sequence",
+                    "Сохранён исходный .original.sequence без изменений.",
+                ),
+            };
             project_file::export_source_bytes(
-                &self.path.with_extension("original.sequence"),
+                &self.path.with_extension(extension),
                 &original.bytes,
             )?;
-            self.message = Some("Сохранён исходный .original.sequence без изменений.");
+            self.message = Some(message);
             return Ok(());
         }
         let ext = if self.original_book().root().sheet().is_none() {

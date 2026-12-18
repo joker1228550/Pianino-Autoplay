@@ -1,6 +1,43 @@
 use super::*;
 
 #[test]
+fn virtual_piano_material_is_preparable_but_never_enters_online_sequencer_queue() {
+    let mut panel = Panel::new(true, None);
+    panel.change_tab(1);
+    panel.switch_source(SourceId::VirtualPiano);
+    panel.query.search = "fixture".into();
+    let request = panel.session.begin(panel.query.clone(), 0).unwrap();
+    let mut page = domain::Page::new(&panel.query);
+    let item = domain::Item::new(
+        SourceId::VirtualPiano,
+        "https://virtualpiano.net/music-sheet/fixture-vp-one/",
+        "Selected VP sheet",
+    )
+    .unwrap();
+    page.items.push(item.clone());
+    panel.session.accept(&request, Ok(page), 1).unwrap();
+    panel.position(0, 1);
+    panel.downloads = Arc::new(View {
+        available: true,
+        library_available: true,
+        ..View::default()
+    });
+    assert!(panel.can_prepare());
+    assert!(!panel.can_queue());
+    panel.material.open = true;
+    panel.material.item = Some(item);
+    assert_eq!(panel.material.provider(), Some(SourceId::VirtualPiano));
+    assert!(panel.queue_item().is_none());
+    assert!(!panel.can_queue());
+    let controls = canvas::Layout::new(880, 520, 96).catalog_controls(&panel);
+    assert!(
+        controls
+            .iter()
+            .any(|c| c.hit == Hit::QueueEnqueue && !c.enabled)
+    );
+}
+
+#[test]
 fn provider_drafts_keep_original_defaults_without_triggering_search() {
     let mut panel = Panel::new(true, None);
     assert_eq!(

@@ -3,6 +3,7 @@ pub mod acapella;
 pub mod catalog;
 pub mod catalog_queue;
 pub mod catalog_sequence;
+pub mod catalog_virtual;
 pub mod keys;
 pub mod manual;
 pub mod notifications;

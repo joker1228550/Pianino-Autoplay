@@ -436,6 +436,11 @@ internal static class LegacyProbe
                 MetadataCase(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
                 return 0;
             }
+            if (args[0] == "--catalog-virtual")
+            {
+                LegacyVirtualProbe.Run(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), args[3]);
+                return 0;
+            }
             if (args[0] == "--catalog-sequence")
             {
                 CatalogSequenceCase(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), args[3]);

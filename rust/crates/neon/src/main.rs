@@ -27,6 +27,9 @@ mod catalog_material;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod catalog_project;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod catalog_virtual_fetch;
+#[cfg(any(windows, test))]
 use pianino_neon::catalog_queue;
 #[cfg(any(windows, test))]
 mod changes;

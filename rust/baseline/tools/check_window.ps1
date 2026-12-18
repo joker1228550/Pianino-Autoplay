@@ -11,12 +11,13 @@ param(
     [switch]$P09Only,
     [switch]$CatalogOnly,
     [switch]$CatalogMaterialOnly,
-    [switch]$CatalogDownloadOnly
+    [switch]$CatalogDownloadOnly,
+    [switch]$CatalogVirtualOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw 'Run in PowerShell 7 on Windows.' }
-if (@($P09Only,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly | Where-Object { $_ }).Count -gt 1) {
+if (@($P09Only,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly,$CatalogVirtualOnly | Where-Object { $_ }).Count -gt 1) {
     throw 'Choose one isolated window probe.'
 }
 Add-Type -AssemblyName System.Drawing
@@ -1092,6 +1093,17 @@ try {
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $fixtureDir = Split-Path -Parent $Midi
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    if (-not $P09Only -and -not $CatalogOnly -and -not $CatalogMaterialOnly -and -not $CatalogDownloadOnly) {
+        . "$PSScriptRoot/catalog_virtual_window.ps1"
+        Test-CatalogVirtualIsolated
+        if ($CatalogVirtualOnly) {
+            # A scoped VP material receipt cannot satisfy the full package gate.
+            $evidence.schema='pianino.catalog-virtual.window.v1'
+            $evidence.closed_cleanly=$true
+            $evidence.passed=$true
+            return
+        }
+    }
     if (-not $P09Only -and -not $CatalogOnly -and -not $CatalogMaterialOnly) {
         . "$PSScriptRoot/catalog_download_window.ps1"
         Test-CatalogDownloadIsolated

@@ -66,6 +66,7 @@ enum Dialog {
     Report,
     P09Report,
     Sequence,
+    Html,
     Open,
     Create,
     SaveAs,
@@ -89,11 +90,15 @@ pub(super) fn pick_vocal(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, Stri
     pick(hwnd, Dialog::Vocal)
 }
 
-pub(super) fn pick_sequence_export(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+pub(super) fn pick_catalog_original(
+    hwnd: Handle,
+    ci: bool,
+    html: bool,
+) -> Result<Option<PathBuf>, String> {
     let chosen = if ci {
         std::env::var_os("PIANINO_CATALOG_ORIGINAL_OUTPUT").map(PathBuf::from)
     } else {
-        pick(hwnd, Dialog::Sequence)?
+        pick(hwnd, if html { Dialog::Html } else { Dialog::Sequence })?
     };
     chosen
         .map(|path| {
@@ -193,6 +198,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Исходник Online Sequencer\0*.sequence\0"),
             wide("Сохранить исходник · выберите свободное имя"),
         ),
+        Dialog::Html => (
+            wide("Исходная страница Virtual Piano\0*.html\0"),
+            wide("Сохранить исходник · выберите свободное имя"),
+        ),
         Dialog::Open => (
             wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0"),
             wide("Открыть партию"),
@@ -210,6 +219,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         Dialog::ExportZip => "pianino.zip",
         Dialog::Report | Dialog::P09Report => "txt",
         Dialog::Sequence => "sequence",
+        Dialog::Html => "html",
         _ => "pianino",
     });
     let mut buf = vec![0u16; 32768];
@@ -240,7 +250,8 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::ExportZip
         | Dialog::Report
         | Dialog::P09Report
-        | Dialog::Sequence => {
+        | Dialog::Sequence
+        | Dialog::Html => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
             // SAFETY: same buffers and a live NUL-terminated default extension.

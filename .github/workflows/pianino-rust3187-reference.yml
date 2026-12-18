@@ -14,6 +14,9 @@ on:
       - "rust/baseline/tools/catalog_receipt.py"
       - "rust/baseline/tools/catalog_material_window.ps1"
       - "rust/baseline/tools/catalog_material_receipt.py"
+      - "rust/baseline/tools/catalog_virtual_window.ps1"
+      - "rust/baseline/tools/catalog_virtual_receipt.py"
+      - "rust/baseline/tools/catalog_virtual_oracle.py"
       - "rust/baseline/tools/catalog_download_window.ps1"
       - "rust/baseline/tools/catalog_download_receipt.py"
       - "rust/baseline/tools/catalog_sequence_oracle.py"
@@ -185,6 +188,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/*.mid
             ${{ runner.temp }}/reference3187/proof/*.zip
             ${{ runner.temp }}/reference3187/proof/catalog-sequence-*.sequence
+            ${{ runner.temp }}/reference3187/proof/catalog-virtual-oracle-cases.tsv
             ${{ runner.temp }}/reference3187/proof/recognition-*.png
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json
@@ -192,6 +196,8 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/catalog-material-*.sequence
             ${{ runner.temp }}/reference3187/proof/window/catalog-material-saved.pianino
             ${{ runner.temp }}/reference3187/proof/window/catalog-material-library.pnlib
+            ${{ runner.temp }}/reference3187/proof/window/catalog-virtual-saved.pianino
+            ${{ runner.temp }}/reference3187/proof/window/catalog-virtual-library.pnlib
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-*.sequence
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-song-*.pianino
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-library-*.pnlib

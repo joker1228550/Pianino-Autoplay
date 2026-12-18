@@ -108,14 +108,16 @@ fn text_lines(s: &State, width: usize) -> Vec<String> {
         flow(&s.note, width, &mut lines);
     }
     if let Some(prepared) = s.playable() {
-        flow(
-            &format!(
+        let details = if s.provider() == Some(SourceId::VirtualPiano) {
+            "Буквенные ноты · исходная HTML-страница сохранена в проекте. Тайминги приблизительные."
+                .into()
+        } else {
+            format!(
                 "Клавиатурная партия · сдвиг октав: {:+}. Исходный .sequence и отдельный поток нот сохраняются в проекте.",
                 prepared.octave_offset
-            ),
-            width,
-            &mut lines,
-        );
+            )
+        };
+        flow(&details, width, &mut lines);
         for warning in &prepared.warnings {
             flow(warning, width, &mut lines);
         }
@@ -195,7 +197,11 @@ impl Canvas<'_> {
         let cell = (w - 2 * PAD - 24) / 4;
         for (i, (label, value)) in [
             (
-                "Мелодических нот",
+                if s.provider() == Some(SourceId::VirtualPiano) {
+                    "Нот после разбора"
+                } else {
+                    "Мелодических нот"
+                },
                 counts.map_or_else(|| "—".into(), |v| v.0.to_string()),
             ),
             (
@@ -203,7 +209,11 @@ impl Canvas<'_> {
                 counts.map_or_else(|| "—".into(), |v| v.1.to_string()),
             ),
             (
-                "Длительность",
+                if s.provider() == Some(SourceId::VirtualPiano) {
+                    "Оценка времени"
+                } else {
+                    "Длительность"
+                },
                 duration(s.data.as_ref().and_then(|d| d.duration_ms)),
             ),
             (
@@ -248,7 +258,12 @@ impl Canvas<'_> {
                 }
                 .into(),
                 Hit::MaterialSite => "Открыть сайт".into(),
-                Hit::MaterialOriginal => "Сохранить .sequence…".into(),
+                Hit::MaterialOriginal => if s.provider() == Some(SourceId::VirtualPiano) {
+                    "Сохранить .html…"
+                } else {
+                    "Сохранить .sequence…"
+                }
+                .into(),
                 Hit::MaterialDestination => {
                     if s.library.is_some() {
                         format!("Подборка · {}  ›", s.destination_name())

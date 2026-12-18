@@ -43,6 +43,7 @@ try {
     }
     $spec.Save($project)
     [IO.File]::Copy((Join-Path $PSScriptRoot 'LegacyProbe.cs'), (Join-Path $work "$app/LegacyProbe.cs"))
+    [IO.File]::Copy((Join-Path $PSScriptRoot '../../../crates/neon/src/catalog_virtual/LegacyVirtualProbe.cs'), (Join-Path $work "$app/LegacyVirtualProbe.cs"))
 
     # The original projects reference DarkUI, WebView2 and net48 assemblies.
     # Use the runner SDK, keeping its state out of the user's profile.

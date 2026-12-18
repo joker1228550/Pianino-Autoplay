@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "purpose": "Synthetic, handwritten selected-page Virtual Piano HTML fixtures; no downloaded music or current user playlist.",
+  "reference": {
+    "VirtualPianoImporter.cs": "c532d06d5f07f67c7e2acb12cfc981e9b4db9726257a1e2e741f81dc40d451e5",
+    "VirtualPianoWebClient.cs": "dc5e14b03a74e184ccb74cb9368f024ee444236356f7f57a89213ab85218cd24"
+  },
+  "fixtures": {
+    "virtual-piano-fixture-vp-challenge.html": {
+      "bytes": 177,
+      "sha256": "3effd01cd5caf03fd663ae3e25f9d3acd2f5c388f7a2b36a9166eaaee2c0b0ea"
+    },
+    "virtual-piano-fixture-vp-invalid.html": {
+      "bytes": 153,
+      "sha256": "1ed337ccc945f537d21f938c79a50df172df145026340e96674342ef8b9195ec"
+    },
+    "virtual-piano-fixture-vp-one.html": {
+      "bytes": 691,
+      "sha256": "60c055f255b0359f68165487b6e1798b02fe4c7aad1d8919f014cff1dfa10456"
+    },
+    "virtual-piano-fixture-vp-two.html": {
+      "bytes": 278,
+      "sha256": "39706ba62cc7b55a67faede9d183627d4eedfe6aca561ca0a908c29fe31c8e6e"
+    }
+  },
+  "expectations": {
+    "fixture-vp-one": {
+      "raw_notation": "[asdf] abc |  d\nyou for",
+      "difficulty": "Intermediate",
+      "recommended_time_ms": 12000,
+      "sheet_tempo": 120,
+      "tempo_ignored_because_duration_present": true
+    },
+    "fixture-vp-two": {
+      "raw_notation": "[a s d] !@# | e",
+      "difficulty": "Easy",
+      "recommended_time_ms": null,
+      "sheet_tempo": 120
+    }
+  },
+  "limits": {
+    "html_bytes": 6291456,
+    "total_timeout_seconds": 25,
+    "redirects": 5,
+    "html_nodes": 32768,
+    "html_depth": 128,
+    "attributes_per_tag": 128,
+    "total_rendered_text_bytes": 25165824
+  },
+  "not_proven": [
+    "live HTTP availability",
+    "browser challenge fallback",
+    "whole-site markup coverage",
+    "hardware audio",
+    "user current playlist"
+  ]
+}

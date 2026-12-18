@@ -177,14 +177,21 @@ impl Panel {
     }
     pub fn can_prepare(&self) -> bool {
         self.tab == 1
-            && self.session.view().query.source == SourceId::OnlineSequencer
+            && matches!(
+                self.session.view().query.source,
+                SourceId::OnlineSequencer | SourceId::VirtualPiano
+            )
             && self.session.view().selected_item().is_some()
             && !self.material.writing()
             && self.downloads.active.is_none()
     }
     pub fn queue_item(&self) -> Option<domain::Item> {
         if self.material.open {
-            self.material.item.clone()
+            self.material.item.clone().filter(|item| {
+                SourceId::OnlineSequencer
+                    .page_url(&item.id)
+                    .is_ok_and(|url| url == item.id)
+            })
         } else if self.tab == 3 {
             self.jobs().get(self.row).and_then(|job| {
                 domain::Item::new(SourceId::OnlineSequencer, &job.url, job.title()).ok()
@@ -819,6 +826,36 @@ pub(super) fn route(
                 pianino_midi::project_file::sha256(app.book.project.bytes()),
                 wp - 48,
             ),
+            78 => material::provider_number(if panel.material.open {
+                panel.material.provider()
+            } else {
+                panel
+                    .session
+                    .view()
+                    .selected_item()
+                    .and_then(material::item_provider)
+            }),
+            79 => {
+                if panel.material.playable().is_some() {
+                    material::provider_number(panel.material.provider())
+                } else {
+                    0
+                }
+            }
+            80 => material::provider_number(
+                panel
+                    .material
+                    .listening
+                    .as_ref()
+                    .and_then(|p| material::item_provider(&p.item)),
+            ),
+            81 => isize::from(panel.material.preview_matches()),
+            82 => panel
+                .material
+                .data
+                .as_ref()
+                .and_then(|d| d.duration_ms)
+                .map_or(-1, |ms| ms.round() as isize),
             _ => -1,
         });
     }

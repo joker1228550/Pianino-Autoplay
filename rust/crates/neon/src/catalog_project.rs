@@ -1,4 +1,4 @@
-//! Prepare a portable keyboard project from a decoded Online Sequencer source.
+//! Prepare a portable keyboard project from a selected catalog material.
 //! Publication and playback remain the caller's explicit, separate actions.
 //!
 //! Pinned final sources (already identical in the verified base archive):
@@ -19,6 +19,14 @@ mod archive;
 mod codec;
 #[path = "catalog_project/projection.rs"]
 mod projection;
+#[path = "catalog_project/virtual_piano.rs"]
+mod virtual_piano;
+pub(crate) fn prepare_virtual_piano(
+    source: &pianino_neon::catalog_virtual::Material,
+    cancel: &AtomicBool,
+) -> Result<Prepared, String> {
+    virtual_piano::prepare(source, cancel)
+}
 #[cfg(test)]
 #[path = "catalog_project/tests.rs"]
 mod tests;
@@ -34,13 +42,14 @@ pub(crate) struct Prepared {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Original {
+    pub provider: SourceId,
     pub url: String,
     pub sha256: [u8; 32],
     pub bytes: Arc<[u8]>,
 }
 
 const INVALID: &str = "Подготовленная композиция не соответствует исходным данным.";
-const TOO_LARGE: &str = "Проект с исходным .sequence превышает 32 МБ JSON. Исходный .sequence остаётся доступен; партия не усечена.";
+const TOO_LARGE: &str = "Проект с исходным материалом превышает 32 МБ JSON. Исходник остаётся доступен; партия не усечена.";
 const CANCELLED: &str = "Подготовка композиции отменена.";
 
 fn check(cancel: &AtomicBool) -> Result<(), String> {

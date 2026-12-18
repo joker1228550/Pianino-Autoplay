@@ -117,6 +117,123 @@ pub(crate) fn material_redirect(
     Ok(next)
 }
 
+fn virtual_piano_address(url: &str) -> Result<Address, Failure> {
+    let address = Address::new(url).map_err(|_| Failure::InvalidRequest)?;
+    if !matches!(
+        address.host.as_str(),
+        "virtualpiano.net" | "www.virtualpiano.net"
+    ) {
+        return Err(Failure::InvalidRequest);
+    }
+    Ok(address)
+}
+
+/// Virtual Piano may rename a sheet's slug. Keep this independent from the
+/// stricter Online Sequencer item identity: every hop still stays on the exact
+/// provider, uses HTTPS and passes the common public-DNS/TLS transport checks.
+pub(crate) fn virtual_piano_redirect(current: &str, location: &str) -> Result<String, Failure> {
+    let old = virtual_piano_address(current).map_err(|_| Failure::Redirect)?;
+    if location.is_empty()
+        || location.len() > 8192
+        || !location.is_ascii()
+        || location
+            .bytes()
+            .any(|b| !(33..=126).contains(&b) || b == b'\\')
+    {
+        return Err(Failure::Redirect);
+    }
+    // The legacy web client removes fragments and upgrades HTTP to HTTPS.
+    // A fragment-only loop remains bounded by the caller's five-hop budget.
+    let location = location.split('#').next().unwrap();
+    let absolute = if location
+        .get(..8)
+        .is_some_and(|s| s.eq_ignore_ascii_case("https://"))
+    {
+        location.to_owned()
+    } else if location
+        .get(..7)
+        .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
+    {
+        let tail = &location[7..];
+        let end = tail.find(['/', '?']).unwrap_or(tail.len());
+        let (authority, path) = tail.split_at(end);
+        let host = authority.strip_suffix(":80").unwrap_or(authority);
+        if host.contains(':') {
+            return Err(Failure::Redirect);
+        }
+        format!("https://{host}{path}")
+    } else if location.starts_with("//") {
+        format!("https:{location}")
+    } else if location.starts_with('/') {
+        format!("https://{}{location}", old.host)
+    } else if location.is_empty() {
+        format!("https://{}{}", old.host, old.path)
+    } else if location.starts_with('?') {
+        format!(
+            "https://{}{}{location}",
+            old.host,
+            old.path.split('?').next().unwrap()
+        )
+    } else {
+        if location
+            .split('/')
+            .next()
+            .is_some_and(|part| part.contains(':'))
+        {
+            return Err(Failure::Redirect);
+        }
+        let base = old.path.split('?').next().unwrap();
+        let directory = base.rsplit_once('/').map_or("", |(dir, _)| dir);
+        format!("https://{}{directory}/{location}", old.host)
+    };
+    let next = virtual_piano_address(&absolute).map_err(|_| Failure::Redirect)?;
+    let (path, query) = next
+        .path
+        .split_once('?')
+        .map_or((next.path.as_str(), None), |(p, q)| (p, Some(q)));
+    let trailing = path.ends_with('/') || path.ends_with("/.") || path.ends_with("/..");
+    let mut segments = Vec::new();
+    for part in path.split('/').skip(1) {
+        match part {
+            "." => {}
+            ".." => {
+                segments.pop();
+            }
+            _ => segments.push(part),
+        }
+    }
+    let mut path = format!("/{}", segments.join("/"));
+    if trailing && !path.ends_with('/') {
+        path.push('/');
+    }
+    if let Some(query) = query {
+        path.push('?');
+        path.push_str(query);
+    }
+    let result = format!("https://{}{path}", next.host);
+    virtual_piano_address(&result).map_err(|_| Failure::Redirect)?;
+    Ok(result)
+}
+
+pub(crate) fn get_virtual_piano_page(
+    url: &str,
+    deadline: Instant,
+    cancel: &AtomicBool,
+) -> Result<MaterialResponse, Failure> {
+    let reply = request(
+        virtual_piano_address(url)?,
+        super::Kind::Catalog,
+        deadline,
+        cancel,
+    )?;
+    Ok(MaterialResponse {
+        status: reply.status,
+        retry: reply.retry,
+        location: reply.location,
+        body: reply.body,
+    })
+}
+
 fn address(url: &str) -> Result<Address, Failure> {
     let value = Address::new(url).map_err(|_| Failure::InvalidRequest)?;
     let expected = match value.host.as_str() {
@@ -205,6 +322,80 @@ fn request(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn virtual_piano_hops_allow_renamed_slugs_without_widening_provider_access() {
+        const OLD: &str = "https://virtualpiano.net/music-sheet/old/";
+        for (location, expected) in [
+            (
+                "/music-sheet/new/",
+                "https://virtualpiano.net/music-sheet/new/",
+            ),
+            ("../new/", "https://virtualpiano.net/music-sheet/new/"),
+            (
+                "https://www.virtualpiano.net/music-sheet/new/#score",
+                "https://www.virtualpiano.net/music-sheet/new/",
+            ),
+            (
+                "http://virtualpiano.net/music-sheet/new/",
+                "https://virtualpiano.net/music-sheet/new/",
+            ),
+            (
+                "http://virtualpiano.net:80/music-sheet/new/",
+                "https://virtualpiano.net/music-sheet/new/",
+            ),
+            (
+                "//virtualpiano.net/music-sheet/new/",
+                "https://virtualpiano.net/music-sheet/new/",
+            ),
+            ("#score", OLD),
+            (
+                "?check=1",
+                "https://virtualpiano.net/music-sheet/old/?check=1",
+            ),
+        ] {
+            assert_eq!(
+                virtual_piano_redirect(OLD, location).unwrap(),
+                expected,
+                "{location}"
+            );
+        }
+        for bad in [
+            "https://evil.example/music-sheet/new/",
+            "//evil.example/",
+            "javascript:alert(1)",
+            "https://user@virtualpiano.net/",
+            "https://virtualpiano.net:444/",
+            "http://virtualpiano.net:443/",
+            "https://127.0.0.1/",
+            "https://virtualpiano.net.evil.example/",
+            "https://virtualpiano.net/a\\b",
+            " /music-sheet/new/",
+            "https://virtualpiano.net/\r\nInjected:header",
+        ] {
+            assert_eq!(
+                virtual_piano_redirect(OLD, bad),
+                Err(Failure::Redirect),
+                "{bad}"
+            );
+        }
+        assert!(matches!(
+            get_virtual_piano_page(
+                OLD,
+                Instant::now() + Duration::from_secs(1),
+                &AtomicBool::new(true)
+            ),
+            Err(Failure::Cancelled)
+        ));
+        assert!(matches!(
+            get_virtual_piano_page(
+                "https://other.example/",
+                Instant::now() + Duration::from_secs(1),
+                &AtomicBool::new(false)
+            ),
+            Err(Failure::InvalidRequest)
+        ));
+    }
 
     #[test]
     fn material_inputs_and_redirects_keep_the_captured_identity() {

@@ -13,6 +13,7 @@ $clock = [Diagnostics.Stopwatch]::StartNew()
 $oldDir = $env:PIANINO_INTEROP_DIR
 $oldPhase = $env:PIANINO_INTEROP_PHASE
 $oldCatalogOracle = $env:PIANINO_CATALOG_SEQUENCE_ORACLE_DIR
+$oldVirtualOracle = $env:PIANINO_CATALOG_VIRTUAL_ORACLE_DIR
 function Invoke-PianinoExchange([string]$Phase) {
     $env:PIANINO_INTEROP_PHASE = $Phase
     $test = 'bundle::attachments::interop::legacy_exchange'
@@ -61,6 +62,23 @@ try {
         [IO.File]::Copy($oracleNative,(Join-Path $reports "catalog-sequence-$bpm-native.json"))
         [IO.File]::Copy($oracleInput,(Join-Path $reports "catalog-sequence-$bpm.sequence"))
     }
+    # Compare the notation converter and estimated timing with the pinned C#
+    # implementation. This pure probe neither opens a profile nor requests HTTP.
+    $virtualOracle=[IO.Directory]::CreateDirectory((Join-Path $work 'virtual-oracle')).FullName
+    $virtualInput=Join-Path $virtualOracle 'oracle-cases.tsv'
+    [IO.File]::Copy((Join-Path (Get-Location) 'crates/neon/src/catalog_virtual/oracle-cases.tsv'),$virtualInput)
+    $virtualLegacy=Join-Path $virtualOracle 'catalog-virtual-legacy.json'
+    $virtualNative=Join-Path $virtualOracle 'catalog-virtual-native.json'
+    & "$work/bin/LegacyProbe.exe" --catalog-virtual $virtualInput $virtualLegacy 'https://virtualpiano.net/music-sheet/fixture-vp-two/'
+    if ($LASTEXITCODE -ne 0) { throw 'Original VP notation oracle failed' }
+    $env:PIANINO_CATALOG_VIRTUAL_ORACLE_DIR=$virtualOracle
+    cargo test --release --frozen -p pianino-neon --lib -- --exact catalog_virtual::oracle::native_legacy_oracle --ignored --nocapture
+    if ($LASTEXITCODE -ne 0) { throw 'Native VP notation oracle failed' }
+    python -B "$PSScriptRoot/../catalog_virtual_oracle.py" --legacy $virtualLegacy --native $virtualNative --source-root $SourceRoot --source $virtualInput --probe "$work/bin/LegacyProbe.exe" --output (Join-Path $reports 'catalog-virtual-comparison.json')
+    if ($LASTEXITCODE -ne 0) { throw 'Original and native VP notation or timing differ' }
+    [IO.File]::Copy($virtualLegacy,(Join-Path $reports 'catalog-virtual-legacy.json'))
+    [IO.File]::Copy($virtualNative,(Join-Path $reports 'catalog-virtual-native.json'))
+    [IO.File]::Copy($virtualInput,(Join-Path $reports 'catalog-virtual-oracle-cases.tsv'))
     Invoke-PianinoExchange 'send'
     $v1 = Get-ExchangeDigest 'rust.zip'
     $v2 = Get-ExchangeDigest 'neon2.zip'
@@ -103,5 +121,6 @@ try {
     $env:PIANINO_INTEROP_DIR = $oldDir
     $env:PIANINO_INTEROP_PHASE = $oldPhase
     $env:PIANINO_CATALOG_SEQUENCE_ORACLE_DIR = $oldCatalogOracle
+    $env:PIANINO_CATALOG_VIRTUAL_ORACLE_DIR = $oldVirtualOracle
     [IO.Directory]::Delete($work, $true)
 }

@@ -3,7 +3,7 @@ use pianino_midi::{Project, legacy::JsonReader, project_file::sha256};
 use pianino_neon::catalog::SourceId;
 use std::borrow::Cow;
 
-const BAD: &str = "Повреждены сведения об исходном .sequence в PianinoCatalogSource.";
+const BAD: &str = "Повреждены сведения об исходном материале в PianinoCatalogSource.";
 
 pub(super) fn original(project: &Project) -> Result<Option<Original>, String> {
     if !project
@@ -69,18 +69,25 @@ fn attachment(reader: &mut JsonReader<'_>) -> Result<Original, &'static str> {
             Ok(())
         },
     )?;
+    let provider = SourceId::from_id(&provider).ok_or(BAD)?;
     if version != 1.
-        || provider != SourceId::OnlineSequencer.as_str()
-        || SourceId::OnlineSequencer.page_url(&url)? != url
+        || !matches!(provider, SourceId::OnlineSequencer | SourceId::VirtualPiano)
+        || provider.page_url(&url)? != url
     {
         return Err(BAD);
     }
     let bytes = bytes.ok_or(BAD)?;
+    if provider == SourceId::VirtualPiano
+        && (bytes.is_empty() || bytes.len() > pianino_neon::catalog_virtual::MAX_BYTES)
+    {
+        return Err(BAD);
+    }
     let digest = digest.ok_or(BAD)?;
     if sha256(&bytes) != digest {
-        return Err("Контрольная сумма исходного .sequence не совпала.");
+        return Err("Контрольная сумма исходного материала не совпала.");
     }
     Ok(Original {
+        provider,
         url,
         sha256: digest,
         bytes,

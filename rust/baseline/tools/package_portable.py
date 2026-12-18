@@ -16,6 +16,7 @@ from p09_receipt import verify_native_receipt as verify_p09_receipt
 from notifications_receipt import verify_native_receipt as verify_notifications_receipt
 from catalog_receipt import verify_native_receipt as verify_catalog_receipt
 from catalog_material_receipt import verify_native_receipt as verify_material_receipt
+from catalog_virtual_receipt import verify_native_receipt as verify_virtual_receipt
 from catalog_download_receipt import verify_native_receipt as verify_download_receipt
 
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
@@ -36,11 +37,13 @@ bank.bin должен лежать рядом с программой. Внеш�
 Колокольчик открывает историю уведомлений; правая кнопка мыши — настройки.
 Обе команды также доступны через поиск Ctrl+K и редактор сочетаний.
 Всплывающий показ и история настраиваются отдельно; звук по умолчанию выключен.
-В «Каталогах» выберите результат Online Sequencer и нажмите «Подготовить».
+В «Каталогах» выберите результат Online Sequencer или Virtual Piano и нажмите «Подготовить».
 Прослушивание карточки работает отдельно от текущей партии Studio.
 Сохраните подготовленную композицию в нужную подборку, затем откройте её
 отдельной кнопкой. Исходный .sequence остаётся внутри переносимого проекта
 и доступен через экспорт исходника после повторного открытия.
+Для Virtual Piano в проекте сохраняются точный HTML страницы и расчётные
+задержки нотной записи. Такой ритм приблизителен; это не исходный MIDI.
 P09: выберите MIDI в «Моя музыка», откройте Majestic и «Акапелла».
 Включите привязку, выберите дорожку и отдельный виртуальный аудиовыход,
 проверьте голосовую клавишу и настройки игры вручную, сохраните профиль.
@@ -120,6 +123,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     notifications = verify_notifications_receipt(proof, receipt.parent)
     catalog = verify_catalog_receipt(proof, receipt.parent)
     material = verify_material_receipt(proof, receipt.parent)
+    virtual = verify_virtual_receipt(proof, receipt.parent)
     downloads = verify_download_receipt(proof, receipt.parent)
     files = {
         "Pianino_Studio.exe": exe,
@@ -137,6 +141,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "notifications": notifications,
             "catalog": catalog,
             "catalog_material": material,
+            "catalog_virtual": virtual,
             "catalog_download": downloads,
             "release_accepted": False,
         }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),

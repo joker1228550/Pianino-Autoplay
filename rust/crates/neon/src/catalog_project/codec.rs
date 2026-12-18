@@ -10,8 +10,8 @@ const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 
 // Enforce the existing source-file cap while building, before a huge decimal
 // MIDI array or base64 string could allocate an unbounded temporary buffer.
-struct Json {
-    text: String,
+pub(super) struct Json {
+    pub(super) text: String,
 }
 impl Write for Json {
     fn write_str(&mut self, value: &str) -> fmt::Result {
@@ -23,10 +23,10 @@ impl Write for Json {
     }
 }
 impl Json {
-    fn raw(&mut self, value: &str) -> Result<(), String> {
+    pub(super) fn raw(&mut self, value: &str) -> Result<(), String> {
         self.write_str(value).map_err(|_| TOO_LARGE.into())
     }
-    fn quoted(&mut self, value: &str) -> Result<(), String> {
+    pub(super) fn quoted(&mut self, value: &str) -> Result<(), String> {
         self.raw("\"")?;
         for c in value.chars() {
             match c {
@@ -41,7 +41,7 @@ impl Json {
         }
         self.raw("\"")
     }
-    fn base64(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<(), String> {
+    pub(super) fn base64(&mut self, bytes: &[u8], cancel: &AtomicBool) -> Result<(), String> {
         let encoded_len = bytes.len().div_ceil(3) * 4;
         if encoded_len + 2 > pianino_midi::MAX_FILE_BYTES - self.text.len() {
             return Err(TOO_LARGE.into());
