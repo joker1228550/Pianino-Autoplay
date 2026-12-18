@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 
+import rust_candidate_capture as capture_tools
 import rust_candidate_receipt as proof
 
 
@@ -144,7 +145,16 @@ def windows_api():
 
         def kill(self):
             if self.poll() is None:
-                proof.require(terminate(self.handle, 91), "cannot stop our synthetic trial child")
+                C.set_last_error(0)
+                stopped = terminate(self.handle, 91)
+                error = C.get_last_error()
+                if not stopped:
+                    # The helper's Job may already be terminating this exact
+                    # retained process. Access denied is not success by itself.
+                    if error == 5 and wait(self.handle, 5000) == 0:
+                        self.poll()
+                        return
+                    raise ValueError(f"cannot stop our synthetic trial child: Win32 {error}")
 
         def dispose(self):
             if self.handle:
@@ -156,6 +166,7 @@ def windows_api():
             proof.require(win.set_dpi(C.c_void_p(-4)), "cannot use physical client coordinates")
             self.process, self.hwnd, self.layout_dpi = process, None, None
             self.instrumented = instrumented
+            self.fitted = False
 
         def locate(self):
             found = []
@@ -173,6 +184,9 @@ def windows_api():
             proof.require(len(found) <= 1, "multiple main windows for one owned PID")
             if found:
                 self.hwnd = found[0]
+                if not self.fitted:
+                    capture_tools.fit(self, win)
+                    self.fitted = True
             return self.studio_ready() if self.instrumented else self.hwnd is not None
 
         def metric(self, key, index=0):
@@ -184,6 +198,9 @@ def windows_api():
             proof.require(win.get_client(self.hwnd, C.byref(rect)) and win.get_dpi(self.hwnd) == 96,
                           "unexpected native client DPI")
             return dict(client=[rect.right, rect.bottom], dpi=96)
+
+        def capture(self, path):
+            return capture_tools.capture(self, win, path)
 
         def library(self):
             width, height = self.geometry()["client"]
@@ -337,6 +354,49 @@ class NativeProof:
             self.record["captures"].append(dict(step=step, pid=view.process.pid,
                                                 capture="PrintWindow-owned-client", **image))
         return value
+
+    def finish_owned(self, label, manager, child, lines, journal, primary):
+        """Reap the owned Job before fallback; never hide the original failure."""
+        errors = []
+
+        def attempt(name, operation):
+            try:
+                return operation()
+            except Exception as error:
+                errors.append(f"{name}: {type(error).__name__}: {error}")
+                return None
+
+        if manager.poll() is None:
+            attempt("stop helper", manager.kill)
+            attempt("wait helper", lambda: manager.wait(timeout=5))
+        if child is not None:
+            if attempt("query owned child", child.poll) is None:
+                # KILL_ON_JOB_CLOSE is asynchronous. Give that actual retained
+                # handle its bounded wait before requesting another termination.
+                try:
+                    child.wait(timeout=5)
+                except Exception:
+                    attempt("stop remaining owned child", child.kill)
+                    attempt("wait remaining owned child", lambda: child.wait(timeout=5))
+            attempt("close owned process handle", child.dispose)
+        if primary is not None or errors:
+            row = dict(label=label, helper_pid=manager.pid, helper_exit_code=manager.poll(),
+                       child_pid=child.pid if child else None,
+                       child_exit_code=child.returncode if child else None,
+                       primary_type=type(primary).__name__ if primary else None,
+                       primary_error=str(primary) if primary else None, cleanup_errors=errors)
+            self.record.setdefault("process_failures", []).append(row)
+            lines.thread.join(timeout=5)
+            if lines.thread.is_alive() or lines.error:
+                row["stdout_capture_error"] = str(lines.error or "helper pipe remains open")
+            attempt("save failed stdout", lambda: row.update(stdout=self.file(
+                f"raw/failure-{label}.stdout", b"".join(lines.records))))
+            if manager.poll() is not None:
+                attempt("save failed stderr", lambda: row.update(stderr=self.file(
+                    f"raw/failure-{label}.stderr", manager.stderr.read(8193))))
+            attempt("save failed native state", lambda: self.save_state("failed-" + label, journal))
+        if primary is None and errors:
+            raise ValueError("owned process cleanup failed: " + "; ".join(errors))
 
     def verifier(self):
         for slot in ("A", "B"):
@@ -526,14 +586,7 @@ class NativeProof:
                     row["ready"] = self.file(f"raw/{label}.ready", frame)
                 self.record["trials"].append(row)
             finally:
-                if manager.poll() is None:
-                    manager.kill()
-                    manager.wait(timeout=5)
-                if child is not None:
-                    if child.poll() is None:
-                        child.kill()
-                        child.wait(timeout=5)
-                    child.dispose()
+                self.finish_owned(label, manager, child, lines, journal, sys.exc_info()[1])
         self.save_state(label + "-finished", journal)
         return frame
 
@@ -581,14 +634,7 @@ class NativeProof:
                 self.record["ordinary_helper_verified"] = True
                 self.record["clean_exits"].append(dict(label="ordinary-full", slot="B", pid=child.pid, code=0))
             finally:
-                if manager.poll() is None:
-                    manager.kill()
-                    manager.wait(timeout=5)
-                if child is not None:
-                    if child.poll() is None:
-                        child.kill()
-                        child.wait(timeout=5)
-                    child.dispose()
+                self.finish_owned("ordinary-full", manager, child, lines, journal, sys.exc_info()[1])
         self.save_state("ordinary-full-finished", journal)
         self.save_profile("ordinary-full")
 
@@ -636,14 +682,7 @@ class NativeProof:
                     stderr=self.file(f"raw/{label}.stderr", stderr)))
                 self.record["clean_exits"].append(dict(label=label, slot=slot, pid=child.pid, code=0))
             finally:
-                if manager.poll() is None:
-                    manager.kill()
-                    manager.wait(timeout=5)
-                if child is not None:
-                    if child.poll() is None:
-                        child.kill()
-                        child.wait(timeout=5)
-                    child.dispose()
+                self.finish_owned(label, manager, child, lines, journal, sys.exc_info()[1])
         self.save_state(label + "-finished", journal)
 
     def recover(self, label, journal, expected):
@@ -693,14 +732,7 @@ class NativeProof:
                     stdout=self.file(f"raw/crash-{phase}.stdout", lines.finish()),
                     stderr=self.file(f"raw/crash-{phase}.stderr", manager.stderr.read(8193))))
             finally:
-                if manager.poll() is None:
-                    manager.kill()
-                    manager.wait(timeout=5)
-                if child is not None:
-                    if child.poll() is None:
-                        child.kill()
-                        child.wait(timeout=5)
-                    child.dispose()
+                self.finish_owned("crash-" + phase, manager, child, lines, journal, sys.exc_info()[1])
         expected = "Trial" if phase == "prepid" else "RetryManually"
         self.recover("crash-" + phase + "-recover", journal, expected)
         self.save_state("crash-" + phase + "-recovered", journal)
@@ -809,7 +841,18 @@ def main():
     finally:
         # Only our new, bounded synthetic work directory, after child cleanup.
         # Preserve all exported raw evidence; do not upload duplicate binaries.
-        shutil.rmtree(controller.work)
+        primary = sys.exc_info()[1]
+        try:
+            shutil.rmtree(controller.work)
+        except Exception as error:
+            if primary is None:
+                raise
+            diagnostic = dict(primary_type=type(primary).__name__, primary_error=str(primary),
+                              cleanup_type=type(error).__name__, cleanup_error=str(error))
+            try:
+                write_json(args.output / "rust-candidate-cleanup-failure.json", diagnostic)
+            except Exception as write_error:
+                print("Could not save cleanup diagnostic: " + str(write_error), file=sys.stderr)
 
 
 if __name__ == "__main__":

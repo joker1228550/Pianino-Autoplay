@@ -42,6 +42,7 @@ FRAME_NAMES = (
 MAX_SMALL = 2 * 1024 * 1024
 SOURCE_FILES = (
     ".github/scripts/rust_candidate_receipt.py", ".github/scripts/rust_candidate_trial.py",
+    ".github/scripts/rust_candidate_capture.py",
     ".github/scripts/rust_candidate_signatures.ps1", ".github/workflows/pianino-rust-candidate.yml",
     "Release3187Package/rust_contract.py", "Release3187Package/rust_candidate.py",
     "Release3187Package/rust_inputs.json",
