@@ -764,7 +764,9 @@ mod tests {
                 assert!(stream.submit_observed(&[], capacity + 1).is_err());
                 let extra = (capacity - n).min(128);
                 let queued = stream.padding().unwrap();
-                stream.submit_observed(&[0_i16; 128][..extra], queued).unwrap();
+                stream
+                    .submit_observed(&[0_i16; 128][..extra], queued)
+                    .unwrap();
                 assert_eq!(stream.padding().unwrap(), n + extra);
                 stream.reset().unwrap();
                 assert_eq!(stream.padding().unwrap(), 0);

@@ -347,6 +347,21 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         )
     }
 
+    fn observe_frame(&mut self) -> Result<u64, String> {
+        let frame = self.audio.clock_frame()?;
+        let timeline = self.audio.timeline();
+        if frame < self.last_frame || frame > timeline.duration() {
+            return Err("Некорректная позиция звуковой шкалы.".into());
+        }
+        self.last_frame = frame;
+        // This is an observed device cursor, not acoustic latency.
+        // Pause itself may consume the first vocal frame before Stop returns.
+        if self.start_timing.vocal_observed_ms.is_none() && frame > timeline.vocal_start() {
+            self.start_timing.vocal_observed_ms = Some(self.clock.now_ms());
+        }
+        Ok(frame)
+    }
+
     fn acknowledge(&mut self, event: Event) -> Option<Effect> {
         // Sample the clock AFTER the external effect succeeds. This makes
         // the full voice lead and seating delay relative to accepted edges.
@@ -446,7 +461,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             Effect::PauseTransport => {
                 self.audio.pause()?;
                 self.keys.pause(self.session)?;
-                self.last_frame = self.audio.clock_frame()?;
+                self.observe_frame()?;
                 if let Some(driver) = &mut self.driver {
                     driver.pause(self.clock.now_ms());
                 }
@@ -454,6 +469,9 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             }
             Effect::ResumeTransport => {
                 self.audio.quiet_health()?;
+                if self.audio.clock_frame()? != self.last_frame {
+                    return Err("Звуковая шкала изменилась во время паузы.".into());
+                }
                 self.keys.resume(self.session)?;
                 if self.audio.status().state != State::Finished
                     && !self.audio.at_fence()
@@ -512,23 +530,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             if !self.safe() {
                 return self.fail(UNSAFE.into());
             }
-            let frame = match self.audio.clock_frame() {
-                Ok(frame)
-                    if frame >= self.last_frame && frame <= self.audio.timeline().duration() =>
-                {
-                    frame
-                }
-                Ok(_) => return self.fail("Некорректная позиция звуковой шкалы.".into()),
+            let frame = match self.observe_frame() {
+                Ok(frame) => frame,
                 Err(error) => return self.fail(error),
             };
-            self.last_frame = frame;
-            // A positive consumed-frame count beyond the vocal onset
-            // proves only that the route cursor passed its first frame.
-            if self.start_timing.vocal_observed_ms.is_none()
-                && frame > self.audio.timeline().vocal_start()
-            {
-                self.start_timing.vocal_observed_ms = Some(self.clock.now_ms());
-            }
             if self.manual_end.is_some_and(|end| frame >= end)
                 || self
                     .manual_step
@@ -781,6 +786,7 @@ mod tests {
         focus: Rc<Cell<bool>>,
         finish_audio: Rc<Cell<bool>>,
         requested_frame: Rc<Cell<u64>>,
+        pause_frame: Rc<Cell<Option<u64>>>,
         fail_audio_stop: Rc<Cell<bool>>,
         panic_audio_stop: Rc<Cell<bool>>,
         fail_voice_up: Rc<Cell<bool>>,
@@ -889,6 +895,9 @@ mod tests {
 
         fn pause(&mut self) -> Result<(), String> {
             self.fixture.push("audio:pause");
+            if let Some(frame) = self.fixture.pause_frame.get() {
+                self.frame = frame;
+            }
             self.state = State::Paused;
             Ok(())
         }
@@ -1242,6 +1251,58 @@ mod tests {
         p.poll().unwrap();
         assert_eq!(p.stage(), Stage::Completed);
         assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn pause_rejects_backward_or_out_of_range_primary_cursor() {
+        for invalid in [19, 101] {
+            let f = Fixture::new();
+            let mut p = playing(&f);
+            f.requested_frame.set(20);
+            p.poll().unwrap();
+            assert_eq!(p.frame(), 20);
+            f.pause_frame.set(Some(invalid));
+            assert!(p.toggle_pause(1).is_err());
+            assert!(p.cleanup_confirmed());
+            assert!(!p.voice_held());
+            assert!(!f.events.borrow().iter().any(|e| e == "audio:resume"));
+        }
+    }
+
+    #[test]
+    fn resume_rejects_cursor_movement_without_restarting_output() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        f.requested_frame.set(20);
+        p.poll().unwrap();
+        p.toggle_pause(1).unwrap();
+        assert_eq!(p.frame(), 20);
+        p.audio.frame = 21;
+        assert!(p.toggle_pause(1).is_err());
+        assert!(p.cleanup_confirmed());
+        assert!(!p.voice_held());
+        assert!(!f.events.borrow().iter().any(|e| e == "audio:resume"));
+    }
+
+    #[test]
+    fn pause_observes_vocal_onset_consumed_before_device_stop() {
+        let f = Fixture::new();
+        let timeline = Timeline::new(8820, 8820, 100).unwrap();
+        let mut p = make_with_timeline(&f, true, timeline);
+        p.install_manual_continuous().unwrap();
+        start_planned(&mut p, &f);
+        f.requested_frame.set(timeline.vocal_start());
+        p.poll().unwrap();
+        assert_eq!(p.start_timing().vocal_observed_ms, None);
+        f.clock.set(1400);
+        f.pause_frame.set(Some(timeline.vocal_start() + 1));
+        p.toggle_pause(1).unwrap();
+        assert_eq!(p.start_timing().vocal_observed_ms, Some(1400));
+        assert!(p.voice_held());
+        f.clock.set(5000);
+        p.toggle_pause(1).unwrap();
+        assert_eq!(p.start_timing().vocal_observed_ms, Some(1400));
+        p.stop(1).unwrap();
     }
 
     #[test]

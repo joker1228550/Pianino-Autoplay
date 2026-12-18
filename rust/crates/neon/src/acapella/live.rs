@@ -34,9 +34,14 @@ use std::{
 };
 
 const POLL: Duration = Duration::from_millis(5);
+const ARMED_HEALTH_INTERVAL: Duration = Duration::from_millis(50);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(30);
 const WAIT: Duration = Duration::from_secs(120);
 const RETRY: Duration = Duration::from_millis(250);
+
+fn armed_health_due(last: Option<Instant>, now: Instant) -> bool {
+    last.is_none_or(|last| now.saturating_duration_since(last) >= ARMED_HEALTH_INTERVAL)
+}
 
 fn guarded<T>(operation: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     // Do not export arbitrary panic payloads. The caller retains the
@@ -278,6 +283,10 @@ impl Job {
 
     pub fn stop(&self) {
         self.control.stop();
+        if let Some(worker) = &self.thread {
+            // A token also covers Stop arriving immediately before park.
+            worker.thread().unpark();
+        }
     }
 
     pub fn finished(&self) -> bool {
@@ -376,6 +385,7 @@ fn run(
     let voice = armed.config().voice.physical();
     let mut controls = Controls::default();
     let started_wait = Instant::now();
+    let mut last_health = None;
     // Arming does not accept a held Start key or automatically switch focus.
     reason.set(EndReason::WaitFailure);
     let wait = observe_unwind(reason, || {
@@ -395,16 +405,25 @@ fn run(
                     super::profile::key_label(commands.start)
                 ));
             }
-            armed.check_health()?;
+            if armed_health_due(last_health, Instant::now()) {
+                armed.check_health()?;
+                last_health = Some(Instant::now());
+            }
             match controls.sample(&target, commands)? {
-                Some(Command::Start) => return Ok(true),
+                Some(Command::Start) => {
+                    // Never use the idle health cache to authorize Start.
+                    armed.check_health()?;
+                    return Ok(true);
+                }
                 Some(Command::Stop) => {
                     reason.set(EndReason::StopKey);
                     return Ok(false);
                 }
                 _ => {}
             }
-            thread::sleep(POLL);
+            if !control.cancelled() {
+                thread::park_timeout(POLL);
+            }
         }
     });
     match wait {
@@ -568,6 +587,50 @@ mod tests {
             snapshot: Mutex::new(snapshot),
             scan: Arc::new(ScanProgress::default()),
         }
+    }
+
+    #[test]
+    fn armed_health_has_bounded_cadence_without_throttling_keyboard_polling() {
+        let start = Instant::now();
+        let mut last = None;
+        let mut checked = 0;
+        for ms in (0..1000).step_by(POLL.as_millis() as usize) {
+            let now = start + Duration::from_millis(ms);
+            if armed_health_due(last, now) {
+                last = Some(now);
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 20);
+        assert!(!armed_health_due(Some(start), start + Duration::from_millis(49)));
+        assert!(armed_health_due(Some(start), start + Duration::from_millis(50)));
+    }
+
+    #[test]
+    fn stop_wakes_a_waiting_worker_without_waiting_for_timeout() {
+        use std::sync::mpsc;
+
+        let control = Arc::new(control(Snapshot::default()));
+        let owner = Arc::clone(&control);
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (done_tx, done_rx) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            ready_tx.send(()).unwrap();
+            let start = Instant::now();
+            while !owner.cancelled() && start.elapsed() < Duration::from_secs(10) {
+                thread::park_timeout(Duration::from_secs(10));
+            }
+            done_tx.send(owner.cancelled()).unwrap();
+            Ok(())
+        });
+        let job = Job {
+            control,
+            thread: Some(worker),
+        };
+        ready_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        job.stop();
+        assert_eq!(done_rx.recv_timeout(Duration::from_secs(3)), Ok(true));
+        job.finish().unwrap();
     }
 
     #[test]
