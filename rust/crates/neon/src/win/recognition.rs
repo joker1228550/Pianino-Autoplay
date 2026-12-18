@@ -1514,7 +1514,7 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
         Ok(()) => {
             notice(
                 transfer.window,
-                "MIDI передан в Студию. Воспроизведение запускается отдельно.",
+                "MIDI передан. Звук запускается отдельно. Для продолжения сеанса:\n«Моя музыка» → «Действия…» → «Из студии…» → «Подтвердить».",
             );
             unsafe { SetForegroundWindow(owner) };
         }

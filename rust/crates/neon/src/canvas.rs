@@ -120,6 +120,12 @@ pub struct Layout {
     scale: f32,
 }
 
+/// Data management may temporarily cover an open HUD draft without discarding it.
+/// The notification position follows the visible toolbar, not the retained draft.
+pub fn hud_toolbar_visible(app: &App) -> bool {
+    app.placement.editing() && app.data.is_none()
+}
+
 // Reserve space for both Ctrl shortcuts before placing the calibration
 // target. Narrow clients keep an action name alongside each accelerator.
 #[derive(Clone, Copy)]
@@ -463,7 +469,7 @@ impl Canvas<'_> {
     fn notification_bell(&self, app: &App) {
         // Painting and pointer routing share the page-appropriate rectangle,
         // including the HUD toolbar and fractional DPI scaling.
-        let (x, y, width, height) = self.layout.notification_bell_rect(app.placement.editing());
+        let (x, y, width, height) = self.layout.notification_bell_rect(hud_toolbar_visible(app));
         let focused = app.focus == Some(10);
         self.round(x, y, width, height, 9, if focused { PURPLE } else { BG });
         self.round(x + 1, y + 1, width - 2, height - 2, 8, BG);
@@ -788,7 +794,7 @@ impl Canvas<'_> {
         }
         self.score(app, if compact { 149 } else { 170 }, h - 153);
         self.transport(app);
-        if app.placement.editing() {
+        if hud_toolbar_visible(app) {
             self.hud_controls(app);
         }
     }

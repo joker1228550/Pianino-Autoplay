@@ -472,6 +472,38 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     return proof
 
 
+def read_studio_session(path):
+    """Independently read the app-written PNSTUD01; never manufacture a record."""
+    data = path.read_bytes()
+    require(41 <= len(data) <= 161 and data[:8] == b"PNSTUD01"
+            and hashlib.sha256(data[:-32]).digest() == data[-32:],
+            "Studio session signature, bounds or checksum differs")
+    flags = data[8]
+    require(1 <= flags <= 7 and (not flags & 4 or flags & 2), "Invalid Studio session flags")
+    at = 9
+    opened = None
+    draft = None
+    if flags & 1:
+        require(at + 48 <= len(data) - 32, "Truncated Studio session choice")
+        ident = struct.unpack_from("<Q", data, at)[0]
+        opened = dict(id=ident, sha256=data[at + 8:at + 40].hex(),
+                      frame=struct.unpack_from("<Q", data, at + 40)[0])
+        require(ident > 0, "Zero Studio session ID")
+        at += 48
+    if flags & 2:
+        require(at + 32 <= len(data) - 32, "Truncated Studio session pin")
+        draft = dict(sha256=data[at:at + 32].hex(), link=None)
+        at += 32
+        if flags & 4:
+            require(at + 40 <= len(data) - 32, "Truncated Studio session pin link")
+            ident = struct.unpack_from("<Q", data, at)[0]
+            require(ident > 0, "Zero Studio session pin ID")
+            draft["link"] = dict(id=ident, sha256=data[at + 8:at + 40].hex())
+            at += 40
+    require(at == len(data) - 32, "Unexpected Studio session tail")
+    return dict(opened=opened, draft=draft)
+
+
 def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
     """Reuse the exact already-computed result; never launch inference here."""
     from recognition_window import HostedWindow
@@ -592,6 +624,79 @@ def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
         ui.tap(27)
         ui.close_queue()
         require(ui.metric(692) == 3, "Closing the queue replaced the parent document")
+        # File Save does not silently add a library entry. The ordinary
+        # explicit SaveStudio command is the route to a resumable Choice.
+        library = ui.library
+        session_path = library / "studio.pns"
+        prior = read_studio_session(session_path)
+        expected_pin = dict(sha256=digest(saved_project), link=None)
+        require(prior == dict(opened=None, draft=expected_pin),
+                "Earlier Switch pin did not retain the first saved project")
+        ui.open_music()
+        require(ui.metric(191) == 0 and ui.metric(278) == 0 and ui.metric(280) == 0,
+                "File Save silently added or linked a library record")
+        ui.click_main(760, 130)  # Ordinary «Действия…».
+        ui.wait(lambda: ui.metric(261) == 1, "library actions opened")
+        before_confirmation = snapshot(library)
+        ui.click_main(720, 32)  # Ordinary «Из студии…».
+        ui.wait(lambda: ui.metric(277) == 1, "explicit library Save confirmation")
+        require(ui.metric(280) == 0 and snapshot(library) == before_confirmation,
+                "Library Save published before confirmation")
+        ui.click_main(720, 32)  # Ordinary «Подтвердить».
+        ui.wait(lambda: ui.metric(280) == 1 and ui.metric(198) == 0,
+                "exact edited project saved into My music")
+        require(ui.metric(197) == 0 and ui.metric(278) == 1 and ui.metric(279) == 1
+                and ui.state() == "Ready" and ui.metric(0) == 0 and ui.metric(43) == 0,
+                "Explicit library Save failed or changed playback")
+        saved_library = list(library.glob("*.pianino"))
+        require(len(saved_library) == 1 and saved_library[0].read_bytes() == second_project.read_bytes()
+                and read_studio_session(session_path) == prior,
+                "Library snapshot lost edits or changed the previous session pin")
+        ui.tap(27)  # Leave actions, then return to the unchanged Studio.
+        ui.tap(27)
+        ui.wait(lambda: ui.metric(190) == 0, "saved project returned from My music")
+        first_pid = ui.process.pid
+    # Close writes the ordinary library Choice and keeps the prior Switch pin.
+    saved_choice = dict(id=1, sha256=digest(second_project.read_bytes()), frame=0)
+    session_readback = read_studio_session(session_path)
+    require(session_readback == dict(opened=saved_choice, draft=expected_pin),
+            "Close did not publish the saved edited Choice or replaced the prior pin")
+    library_before_resume = snapshot(library)
+    retained_projects = (project.read_bytes(), second_project.read_bytes())
+    with HostedWindow(neon, bank, profile, open_queue=False) as resumed:
+        require(resumed.process.pid != first_pid and resumed.library == library
+                and resumed.metric(315) == 1 and resumed.metric(286) == 0
+                and resumed.state() == "Ready" and resumed.metric(0) == 0,
+                "Relaunch did not start a separate, silent Home in the same profile")
+        resumed.open_music()
+        resumed.click_main(320, 32)  # The real «Сеанс» button.
+        resumed.wait(lambda: resumed.metric(281) == 1, "explicit saved session shown")
+        require(resumed.metric(282) == 1 and resumed.metric(283) == 0
+                and resumed.metric(284) == 1 and resumed.metric(285) == 0,
+                "Displayed saved Choice or previous draft differs")
+        width, _ = resumed.logical_size()
+        resumed.click_main(width - 163, 194)  # The real «Продолжить» button.
+        resumed.wait(lambda: resumed.metric(190) == 0 and resumed.metric(692) == 1
+                     and resumed.metric(697) == 1, "saved edited Choice continued")
+        resumed_state = dict(installed=resumed.metric(692), active=resumed.metric(690),
+                             worker=resumed.metric(691), kind=resumed.metric(695),
+                             terminal=resumed.metric(697), home=resumed.metric(315),
+                             notes=resumed.metric(70), frame=resumed.metric(0),
+                             audition=resumed.metric(43), edits=resumed.metric(42),
+                             velocity=resumed.metric(33), saved=resumed.metric(37),
+                             linked=resumed.metric(286), transport=resumed.state())
+        require(resumed_state == dict(installed=1, active=0, worker=0, kind=5, terminal=1,
+                                      home=0, notes=53, frame=0, audition=0, edits=1,
+                                      velocity=82, saved=1, linked=1, transport="Ready")
+                and resumed.source_hash() == result_hash,
+                "Continue lost the saved edit, source identity or silent transport")
+        resumed.wait(lambda: rw.foreground_window() == resumed.main and rw.is_visible(resumed.main),
+                     "visible foreground resumed Studio")
+        captures.append(resumed.capture_studio(frames / "recognition-studio-resumed.png"))
+    require(snapshot(library) == library_before_resume
+            and (project.read_bytes(), second_project.read_bytes()) == retained_projects
+            and read_studio_session(session_path) == session_readback,
+            "Continuing changed the saved library, prior pin or either working project")
     require(snapshot(queue / "jobs") == immutable, "Opening or repeating changed queue attempts")
     require(snapshot(staged) == staged_before,
             "Editing in Studio rewrote the immutable recognition result")
@@ -604,7 +709,17 @@ def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
                          ("recognition-studio-project-second.pianino", second_project)):
         shutil.copyfile(source, frames / name)
         project_files[name] = digest((frames / name).read_bytes())
-    print("T18_RESULT_STUDIO_PASS exact owned result, same process/profile, repeat without inference, dirty-score refusal, no autoplay")
+    session_files = {}
+    for name, source in (("recognition-studio-library.pianino", saved_library[0]),
+                         ("recognition-studio-session.pns", session_path)):
+        shutil.copyfile(source, frames / name)
+        session_files[name] = digest((frames / name).read_bytes())
+    session_proof = dict(explicit_library_save=True, confirmation_required=True, restarted=True,
+                         same_profile=True, saved_edits_restored=True, prior_pin_preserved=True,
+                         retained_projects=True, auto_playback=False, clean_exit=True,
+                         choice=saved_choice, prior_pin=expected_pin, readback=session_readback,
+                         snapshot=resumed_state, files=session_files)
+    print("T18_RESULT_STUDIO_PASS exact owned result, same process/profile, repeat without inference, dirty-score refusal, explicit library Save/Close/Continue, no autoplay")
     return dict(schema="pianino.recognition-studio.v1", passed=True, additional_inference=0, same_process=True, isolated_profile=True,
                 neon_sha256=digest(neon.read_bytes()), bank_sha256=digest(bank.read_bytes()),
                 worker_sha256=digest(neon.with_name("pianino-profile.exe").read_bytes()),
@@ -614,7 +729,7 @@ def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
                 result_sha256=result_hash, attempts_preserved=True, staging_preserved=True,
                 repeat_reused=True, dirty_score_preserved=True, auto_playback=False,
                 queue_close_kept_studio=True, clean_exit=True, geometry=geometry,
-                snapshots=observations, captures=captures)
+                snapshots=observations, captures=captures, session=session_proof)
 
 
 if __name__ == "__main__":

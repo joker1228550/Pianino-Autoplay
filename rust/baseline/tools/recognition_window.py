@@ -340,14 +340,16 @@ class Window:
 
 class HostedWindow(Window):
     """Open the ordinary Home command in one real Studio process/profile."""
-    def __init__(self, exe, bank, profile):
+    def __init__(self, exe, bank, profile, open_queue=True):
         check(set_dpi(C.c_void_p(-4)), "Cannot use physical pixel coordinates")
         self.layout_dpi = None
         self.hwnd = None
         self.main = None
         self.clicks = 0
+        self.library = profile / "PianinoStudio" / "NeonPreview" / "Music"
+        self.history = self.library.with_name("Versions")
         self.capture_root = profile.with_name(profile.name + "-capture")
-        self.capture_root.mkdir()
+        self.capture_root.mkdir(exist_ok=True)
         self.direct_frame = self.capture_root / "direct.bgra"
         self.submitted_frame = self.capture_root / "submitted.bgra"
         env = os.environ.copy()
@@ -355,13 +357,15 @@ class HostedWindow(Window):
             if key.startswith("PIANINO_"):
                 env.pop(key)
         env.update(LOCALAPPDATA=str(profile), PIANINO_OFFLINE_METADATA="1",
+                   PIANINO_LIBRARY_DIR=str(self.library), PIANINO_RECOVERY_DIR=str(self.history),
                    PIANINO_DIRECT_CLIENT_FRAME=str(self.direct_frame),
                    PIANINO_CLIENT_FRAME=str(self.submitted_frame))
         self.process = subprocess.Popen([str(exe), "--ci", "--extended-keys", str(bank)], env=env)
         try:
             self.wait(self.locate_main, "ordinary Studio home", 15)
             self.wait(lambda: self.metric(315) == 1, "empty Studio home")
-            self.open_queue()
+            if open_queue:
+                self.open_queue()
         except BaseException:
             self.abort()
             raise
@@ -388,6 +392,13 @@ class HostedWindow(Window):
     def metric(self, key):
         return self.message(self.main, 0x8152, key)
 
+    def state(self):
+        title = C.create_unicode_buffer(256)
+        self.message(self.main, 0x000D, len(title), C.addressof(title))
+        prefix = "Pianino Studio | M1 | "
+        check(title.value.startswith(prefix), "Missing Studio transport state")
+        return title.value[len(prefix):].strip()
+
     def source_hash(self):
         return b"".join(struct.pack("<I", self.message(self.main, 0x8165, 48 + i) & 0xffffffff)
                         for i in range(8)).hex()
@@ -395,6 +406,30 @@ class HostedWindow(Window):
     def tap(self, key):
         self.message(self.main, 0x100, key, 1)
         self.message(self.main, 0x101, key, (1 << 30) | (1 << 31) | 1)
+
+    def logical_size(self):
+        rect = W.RECT()
+        check(get_client(self.main, C.byref(rect)), "Missing Studio client")
+        dpi = get_dpi(self.main)
+        return rect.right * 96 // dpi, rect.bottom * 96 // dpi
+
+    def click_main(self, x, y):
+        width, height = self.logical_size()
+        check(0 <= x < width and 0 <= y < height, "Studio click outside client")
+        dpi = get_dpi(self.main)
+        point = ((y * dpi // 96) << 16) | (x * dpi // 96)
+        self.message(self.main, 0x201, 1, point)
+        self.message(self.main, 0x202, 0, point)
+
+    def open_music(self):
+        width, height = self.logical_size()
+        if self.metric(315) == 1:
+            span = min(width - 80, 720)
+            self.click_main((width - span) // 2 + (span - 24) // 6,
+                            height // 2 - 4 + 72 + 22)
+        else:
+            self.click_main(width - 250, (158 if height < 680 else 179) + 17)
+        self.wait(lambda: self.metric(190) == 1, "ordinary My music opened")
 
     def open_queue(self):
         rect = W.RECT()

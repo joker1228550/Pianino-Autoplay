@@ -247,6 +247,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/catalog-virtual-oracle-cases.tsv
             ${{ runner.temp }}/reference3187/proof/recognition-*.png
             ${{ runner.temp }}/reference3187/proof/recognition-studio-*.pianino
+            ${{ runner.temp }}/reference3187/proof/recognition-studio-*.pns
             ${{ runner.temp }}/reference3187/proof/recognition-studio-source/**
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json

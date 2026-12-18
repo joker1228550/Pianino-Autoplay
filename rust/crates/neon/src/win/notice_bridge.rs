@@ -251,7 +251,7 @@ pub(super) fn route(
     }
     if matches!(msg, 0x201 | 0x204) {
         let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
-        if layout.notification_bell_hit(x, y, app.placement.editing()) {
+        if layout.notification_bell_hit(x, y, canvas::hud_toolbar_visible(app)) {
             app.focus = Some(10);
             open(hwnd, app, msg == 0x204);
             invalidate(hwnd);

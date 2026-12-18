@@ -294,6 +294,80 @@ mod tests {
     }
 
     #[test]
+    fn recognized_project_explicit_library_save_close_and_continue_keeps_edits_and_prior_pin() {
+        let fixture = Fixture::new();
+        let path = fixture.0.join("transcription.mid");
+        fs::write(&path, SCORE).unwrap();
+        let mut snapshot = Request::VerifiedFile {
+            path: path.clone(),
+            digest: sha256(SCORE),
+        }
+        .read(&RUN)
+        .unwrap();
+        let Input::Score(book) = &mut snapshot.loaded.input else {
+            unreachable!()
+        };
+        book.begin();
+        book.adjust(0x56);
+        book.project = book.candidate(13).unwrap();
+        book.draft = None;
+        book.changed();
+        book.save().unwrap();
+        assert!(!book.dirty());
+        let saved_path = path.with_extension("pianino");
+        let saved = fs::read(&saved_path).unwrap();
+        let expected_edits = book.project.edits().clone();
+
+        let directory = fixture.0.join("Music");
+        let mut library = Library::open(directory.clone()).unwrap();
+        assert!(library.songs().is_empty());
+        let previous = crate::notes::Book::read(Path::new("previous.mid"), OTHER)
+            .unwrap()
+            .recovery_bytes()
+            .unwrap();
+        let pin = crate::session::Pin {
+            digest: sha256(&previous),
+            link: None,
+        };
+        let mut session = Store::open(directory.clone()).unwrap();
+        session.save(None, Some(pin)).unwrap();
+        // SaveStudio uses a complete recovery image only after confirmation;
+        // the ordinary file Save above did not mutate the library or session.
+        let image = book.recovery_bytes().unwrap();
+        assert_eq!(image, saved);
+        let id = library
+            .save_snapshot(&image, "Распознанная партия", None, None)
+            .unwrap();
+        let song = library.songs().iter().find(|song| song.id == id).unwrap();
+        let choice = choice(song, 0);
+        assert_ne!(song.path, path);
+        assert_ne!(song.path, saved_path);
+        assert_eq!(fs::read(&song.path).unwrap(), saved);
+        // A clean Close records the linked Choice without replacing Switch(A).
+        session.save(Some(choice), None).unwrap();
+        drop((snapshot, session, library));
+
+        let reopened = Store::open(directory.clone()).unwrap();
+        assert_eq!(reopened.draft(), Some(pin));
+        let resumed = Request::Session {
+            directory,
+            choice: reopened.opened().unwrap(),
+        }
+        .read(&RUN)
+        .unwrap();
+        assert_eq!(resumed.frame, 0);
+        assert_eq!(resumed.loaded.digest, sha256(&saved));
+        assert_eq!(bytes(&resumed), SCORE);
+        let Input::Score(book) = resumed.loaded.input else {
+            unreachable!()
+        };
+        assert_eq!(book.project.edits(), &expected_edits);
+        assert!(book.saved && !book.dirty());
+        assert_eq!(fs::read(path).unwrap(), SCORE);
+        assert_eq!(fs::read(saved_path).unwrap(), saved);
+    }
+
+    #[test]
     fn saved_request_keeps_its_library_when_another_folder_has_the_same_numeric_id() {
         let fixture = Fixture::new();
         let (first, song) = fixture.library("Первый 🎹", "song.mid", SCORE);
