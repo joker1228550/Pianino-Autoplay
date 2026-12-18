@@ -93,6 +93,7 @@ struct RoutedSink<S: Sink> {
     peak: Rc<Cell<u16>>,
     vocal_watch: DrainWatch,
     monitor_watch: DrainWatch,
+    frozen: Cell<Option<(usize, Option<usize>)>>,
 }
 
 impl<S: Sink> RoutedSink<S> {
@@ -107,6 +108,7 @@ impl<S: Sink> RoutedSink<S> {
             peak: Rc::new(Cell::new(0)),
             vocal_watch: DrainWatch::default(),
             monitor_watch: DrainWatch::default(),
+            frozen: Cell::new(None),
         }
     }
 
@@ -127,6 +129,19 @@ impl<S: Sink> RoutedSink<S> {
         let monitor = monitor_result(self.monitor.as_ref().map(Self::padding_for).transpose())?;
         if monitor.is_some_and(|n| vocal.abs_diff(n) > MAX_MONITOR_SKEW) {
             return Err("Расхождение очередей вокала и локального монитора.".into());
+        }
+        if !self.running {
+            if let Some((previous_vocal, previous_monitor)) = self.frozen.get() {
+                if vocal != previous_vocal {
+                    return Err("Основной выход: очередь изменилась на паузе.".into());
+                }
+                if monitor != previous_monitor {
+                    return Err("Локальный монитор: очередь изменилась на паузе.".into());
+                }
+            } else {
+                // First observation after both Stop calls have completed.
+                self.frozen.set(Some((vocal, monitor)));
+            }
         }
         primary_result(
             self.vocal_watch
@@ -165,7 +180,11 @@ impl<S: Sink> Sink for RoutedSink<S> {
 
     fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
         // Preflight both before a potentially partial external operation.
-        if self.capacity().saturating_sub(self.padding()?) < pcm.len() {
+        // Use each fresh observation again at its own endpoint, rather
+        // than querying the same native padding twice per block.
+        let (vocal_queued, monitor_queued) = self.paddings()?;
+        let queued = vocal_queued.max(monitor_queued.unwrap_or(0));
+        if self.capacity().saturating_sub(queued) < pcm.len() {
             return Err("Недостаточно места в аудиобуфере вокала.".into());
         }
         let next = self
@@ -175,14 +194,23 @@ impl<S: Sink> Sink for RoutedSink<S> {
         // Invalidate before the call: a failed operation can have
         // partially changed the endpoint. Only Reset may confirm cleanup.
         self.vocal_reset = false;
-        primary_result(self.vocal.submit(pcm))?;
+        primary_result(self.vocal.submit_observed(pcm, vocal_queued))?;
         if let Some(monitor) = &mut self.monitor {
             self.monitor_reset = false;
-            monitor_result(monitor.submit(pcm))?;
+            let queued = monitor_queued.ok_or("Нет показания очереди монитора.")?;
+            monitor_result(monitor.submit_observed(pcm, queued))?;
         }
         // If either write fails, Engine resets BOTH endpoints. Never retry
         // a partially accepted block or redirect it to another device.
         self.submitted = next;
+        if !self.running {
+            // A stopped endpoint must retain the old frames and every
+            // accepted new frame, including during initial priming.
+            self.frozen.set(Some((
+                vocal_queued + pcm.len(),
+                monitor_queued.map(|n| n + pcm.len()),
+            )));
+        }
         self.peak
             .set(pcm.iter().map(|s| s.unsigned_abs()).max().unwrap_or(0));
         Ok(())
@@ -196,11 +224,17 @@ impl<S: Sink> Sink for RoutedSink<S> {
             monitor_result(monitor.start())?;
         }
         self.running = true;
+        self.frozen.set(None);
         self.clear_watches();
         Ok(())
     }
 
     fn pause(&mut self) -> Result<(), String> {
+        if self.running {
+            // A device may consume its final frames before Stop returns.
+            // Establish the exact pair only after both stops succeed.
+            self.frozen.set(None);
+        }
         self.running = false;
         self.peak.set(0);
         self.clear_watches();
@@ -213,6 +247,7 @@ impl<S: Sink> Sink for RoutedSink<S> {
         // Attempt every unconfirmed route, even if another disconnected.
         // Never reopen a successfully reset route just to retry the other.
         self.running = false;
+        self.frozen.set(None);
         self.peak.set(0);
         self.clear_watches();
         let vocal = if self.vocal_reset {
@@ -587,6 +622,8 @@ mod tests {
         fail_submit: bool,
         fail_reset: bool,
         fail_start: bool,
+        padding_reads: usize,
+        observed: Vec<usize>,
     }
 
     #[derive(Clone)]
@@ -611,7 +648,9 @@ mod tests {
         }
 
         fn padding(&self) -> Result<usize, String> {
-            Ok(self.0.borrow().queue)
+            let mut d = self.0.borrow_mut();
+            d.padding_reads += 1;
+            Ok(d.queue)
         }
 
         fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
@@ -623,6 +662,16 @@ mod tests {
             d.queue += pcm.len();
             d.accepted.extend(pcm);
             Ok(())
+        }
+
+        fn submit_observed(&mut self, pcm: &[i16], queued: usize) -> Result<(), String> {
+            {
+                let mut d = self.0.borrow_mut();
+                assert!(d.queue <= queued);
+                assert!(queued + pcm.len() <= 256);
+                d.observed.push(queued);
+            }
+            self.submit(pcm)
         }
 
         fn start(&mut self) -> Result<(), String> {
@@ -832,6 +881,50 @@ mod tests {
         assert_eq!(monitor.0.borrow().accepted, expected);
         assert_eq!(primary.0.borrow().queue, 0);
         assert_eq!(monitor.0.borrow().queue, 0);
+    }
+
+    #[test]
+    fn route_reuses_individual_padding_without_a_second_read() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let mut route = RoutedSink::new(primary.clone(), Some(monitor.clone()));
+        route.submit(&[1; 256]).unwrap();
+        route.start().unwrap();
+        primary.drain();
+        monitor.0.borrow_mut().queue = 128;
+        route.submit(&[2; 64]).unwrap();
+        assert_eq!(primary.0.borrow().padding_reads, 2);
+        assert_eq!(monitor.0.borrow().padding_reads, 2);
+        assert_eq!(primary.0.borrow().observed, [0, 0]);
+        assert_eq!(monitor.0.borrow().observed, [0, 128]);
+        assert_eq!(primary.0.borrow().accepted, monitor.0.borrow().accepted);
+        assert!(route.submit(&[3; 65]).is_err());
+        assert_eq!(primary.0.borrow().accepted.len(), 320);
+        assert_eq!(monitor.0.borrow().accepted.len(), 320);
+        route.reset().unwrap();
+    }
+
+    #[test]
+    fn either_paused_route_losing_one_frame_fails_even_when_max_is_unchanged() {
+        for lose_primary in [false, true] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let (mut output, _, _) = prepare(&primary, Some(&monitor), None, None);
+            output.start().unwrap();
+            output.pause().unwrap();
+            let (lost, expected) = if lose_primary {
+                (&primary, "Основной выход:")
+            } else {
+                (&monitor, "Локальный монитор:")
+            };
+            lost.0.borrow_mut().queue -= 1;
+            let error = output.check_quiet_health().unwrap_err();
+            assert!(error.starts_with(expected));
+            assert_eq!(output.status().state, State::Failed);
+            assert_eq!(primary.0.borrow().queue, 0);
+            assert_eq!(monitor.0.borrow().queue, 0);
+            assert!(output.resume().is_err());
+        }
     }
 
     #[test]

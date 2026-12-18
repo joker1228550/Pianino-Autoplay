@@ -103,9 +103,8 @@ impl Notes {
         let pitches: [[Option<u8>; 54]; 2] = std::array::from_fn(|shift| {
             std::array::from_fn(|code| mapping.pitch((code as isize) << 16, shift != 0))
         });
-        let relevant = std::array::from_fn(|code| {
-            pitches[0][code].is_some() || pitches[1][code].is_some()
-        });
+        let relevant =
+            std::array::from_fn(|code| pitches[0][code].is_some() || pitches[1][code].is_some());
         Self {
             relevant,
             pitches,
@@ -240,7 +239,10 @@ mod tests {
                 notes.observe_into([false; 54], !shifted, &mut edges);
                 assert_eq!(
                     edges,
-                    expected.iter().map(|&(p, _)| (p, false)).collect::<Vec<_>>()
+                    expected
+                        .iter()
+                        .map(|&(p, _)| (p, false))
+                        .collect::<Vec<_>>()
                 );
                 assert_eq!(edges.capacity(), capacity);
             }

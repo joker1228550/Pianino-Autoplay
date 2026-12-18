@@ -25,6 +25,22 @@ pub trait Sink {
         self.padding()
     }
     fn submit(&mut self, pcm: &[i16]) -> Result<(), String>;
+
+    /// Reuse this endpoint's actual padding from the same owner immediately
+    /// before submission. No intervening write, reset or other producer is
+    /// permitted. The endpoint can only drain. Implementations must still
+    /// honor the capacity and propagate a failed device acquisition.
+    fn submit_observed(&mut self, pcm: &[i16], queued: usize) -> Result<(), String> {
+        if self
+            .capacity()
+            .checked_sub(queued)
+            .is_none_or(|room| pcm.len() > room)
+        {
+            return Err("invalid observed output padding".into());
+        }
+        self.submit(pcm)
+    }
+
     fn start(&mut self) -> Result<(), String>;
     fn pause(&mut self) -> Result<(), String>;
     fn reset(&mut self) -> Result<(), String>;

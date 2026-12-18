@@ -133,6 +133,8 @@ mod tests {
             ManualPlan::validate_continuous(project.song(), Mapping::Virtual, timeline).is_err()
         );
         let timeline = Timeline::from_midi(project.song(), 44_100, -100).unwrap();
-        assert!(ManualPlan::validate_continuous(project.song(), Mapping::Virtual, timeline).is_ok());
+        assert!(
+            ManualPlan::validate_continuous(project.song(), Mapping::Virtual, timeline).is_ok()
+        );
     }
 }

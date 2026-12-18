@@ -620,15 +620,28 @@ impl Sink for Wasapi {
         if pcm.is_empty() {
             return Ok(());
         }
-        if pcm.len() > self.capacity - self.padding()? {
+        let queued = self.padding()?;
+        self.submit_observed(pcm, queued)
+    }
+
+    fn submit_observed(&mut self, pcm: &[i16], queued: usize) -> Result<(), String> {
+        if self
+            .capacity
+            .checked_sub(queued)
+            .is_none_or(|room| pcm.len() > room)
+        {
             return Err("WASAPI · недостаточно места в буфере".into());
+        }
+        if pcm.is_empty() {
+            return Ok(());
         }
         let frames = pcm.len() as u32;
         let mut dst = ptr::null_mut();
         let v = self.render.table();
         let this = self.render.raw();
         // SAFETY: the sole producer runs on this thread. The queue can
-        // only drain between padding and GetBuffer. Successful acquisition
+        // only drain between observed padding and GetBuffer. GetBuffer
+        // itself must succeed before any write. Successful acquisition
         // grants exclusive access to frames * 2 bytes until ReleaseBuffer.
         // The input slice is separate Rust memory, and a byte copy does not
         // require endpoint alignment. No fallible work or user code occurs
@@ -746,6 +759,13 @@ mod tests {
                 let n = stream.capacity().min(128);
                 stream.submit(&[0_i16; 128][..n]).unwrap();
                 assert_eq!(stream.padding().unwrap(), n);
+                let capacity = stream.capacity();
+                assert!(stream.submit_observed(&[0], capacity).is_err());
+                assert!(stream.submit_observed(&[], capacity + 1).is_err());
+                let extra = (capacity - n).min(128);
+                let queued = stream.padding().unwrap();
+                stream.submit_observed(&[0_i16; 128][..extra], queued).unwrap();
+                assert_eq!(stream.padding().unwrap(), n + extra);
                 stream.reset().unwrap();
                 assert_eq!(stream.padding().unwrap(), 0);
                 eprintln!("WASAPI_PROBE=BUFFER_RESET_OK {}", stream.description());
