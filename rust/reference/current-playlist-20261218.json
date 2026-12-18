@@ -1,0 +1,152 @@
+{
+  "schema": "pianino-current-playlist-readback-v1",
+  "observed_date": "2026-12-18",
+  "method": "Read-only ZIP inventory and byte hashes; primary library.json/workspace.json only. No migration, playback, inference or source modification.",
+  "source": {
+    "filename": "playlist.zip",
+    "sha256": "27596b25842e1406963d5da12a59341a9a9cf54ab0af870fa74044bbace0ebec",
+    "archive_bytes": 4987985,
+    "file_count": 167,
+    "uncompressed_bytes": 56519512,
+    "suffix_counts": {
+      ".autoplay": 155,
+      ".bak": 6,
+      ".lock": 1,
+      ".json": 5
+    }
+  },
+  "primary_index": {
+    "filename": "library.json",
+    "version": 1,
+    "legacy_imported": true,
+    "active": {
+      "entries": 65,
+      "metadata_versions": {
+        "2": 65
+      },
+      "kinds": {
+        "MIDI": 64,
+        "Ноты": 1
+      },
+      "favorites": 1,
+      "has_metadata": 65,
+      "has_cover_flag": 3,
+      "original_midi_sha_flag": 7,
+      "custom_titles": 4,
+      "verified_in_game": 0,
+      "last_error_nonempty": 0,
+      "tagged_entries": 0,
+      "tempo_percent_histogram": {
+        "100": 65
+      },
+      "track_octave_mask_nonempty": 5
+    },
+    "trash": {
+      "entries": 90,
+      "metadata_versions": {
+        "2": 90
+      },
+      "kinds": {
+        "Ноты": 29,
+        "MIDI": 61
+      },
+      "favorites": 0,
+      "has_metadata": 90,
+      "has_cover_flag": 5,
+      "original_midi_sha_flag": 7,
+      "custom_titles": 0,
+      "verified_in_game": 0,
+      "last_error_nonempty": 0,
+      "tagged_entries": 0,
+      "tempo_percent_histogram": {
+        "100": 90
+      },
+      "track_octave_mask_nonempty": 0
+    },
+    "total_records": 155,
+    "unique_ids": 155,
+    "active_trash_id_overlap": 0,
+    "repeat": "None",
+    "shuffle": false,
+    "extended_trash_present": false
+  },
+  "integrity": {
+    "autoplay_files": 155,
+    "matched_files": 155,
+    "missing_files": 0,
+    "orphan_autoplay_files": 0,
+    "content_hash_matches": 155,
+    "content_hash_mismatches": 0,
+    "duplicate_record_ids": 0,
+    "duplicate_filename_references": 0,
+    "unique_autoplay_byte_hashes": 153,
+    "duplicate_byte_groups": [
+      {
+        "trash": 2
+      },
+      {
+        "trash": 2
+      }
+    ],
+    "duplicate_json_keys": 0,
+    "utf8_decode_errors": 0
+  },
+  "document_header_versions": {
+    "all": {
+      "3.2": 125,
+      "3.0": 22,
+      "2.2": 8
+    },
+    "active": {
+      "3.2": 64,
+      "3.0": 1
+    },
+    "trash": {
+      "3.0": 21,
+      "2.2": 8,
+      "3.2": 61
+    }
+  },
+  "workspace": {
+    "version": 1,
+    "collections": 0,
+    "active_collection_empty": true,
+    "queue_kind": "playback queue, not catalog-download queue",
+    "queue_count": 1,
+    "queue_reference_states": {
+      "trash": 1
+    },
+    "queue_at_end_count": 0,
+    "skip_unavailable": false,
+    "smart_filter": "all",
+    "session_selected_reference": "active",
+    "session_opened_reference": "active",
+    "session_search_nonempty": false,
+    "session_top_index": 0,
+    "session_sort": 1,
+    "session_position_present": true,
+    "session_revision_present": true
+  },
+  "other_metadata": {
+    "json_versions": {
+      "recent-searches3130.json": 1,
+      "view.json": 1,
+      "previous-studio.json": 1,
+      "library.json": 1,
+      "workspace.json": 1
+    },
+    "recent_search_count": 10,
+    "catalog_view_present": true,
+    "catalog_download_queue_present": false,
+    "previous_studio_snapshot_present": true,
+    "previous_studio_snapshot_utf8_sha256_matches": true,
+    "backups_are_excluded_from_current_counts": true
+  },
+  "interpretation": [
+    "The current active playlist contains 65 entries; 90 retained entries are in Trash. All 155 autoplay files belong to one of these groups.",
+    "The one playback queue reference points to Trash and is not an active entry; it is not missing from the archive.",
+    "Two exact-byte duplicate pairs are preserved as distinct indexed records; there are no duplicate record IDs.",
+    "Historical 128-entry evidence is historical compatibility evidence, not the current playlist inventory.",
+    "HasCover/OriginalMidiSha counts report primary-index metadata flags; attachment integrity was not independently decoded in this inventory."
+  ]
+}

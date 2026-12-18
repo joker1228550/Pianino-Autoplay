@@ -30,6 +30,20 @@ function Invoke-Material([int]$Operation) {
     if($window.CatalogEvent($Operation) -ne 1){throw "Catalog material action $Operation was refused"}
 }
 
+function Start-MaterialChild([string]$Stage) {
+    # E opens the editor only in the explicitly requested extended preset.
+    # Ordinary startup intentionally assigns just the transport shortcuts.
+    if($launch.ArgumentList.Count -ne 4 -or $launch.ArgumentList[0] -ne '--ci' -or
+       $launch.ArgumentList[1] -ne '--extended-keys'){
+        throw 'Material probe requires the explicit extended shortcut preset'
+    }
+    $evidence.catalog_material.launches.Add([ordered]@{
+        stage=$Stage;ci=$true;shortcut_profile='extended'
+        input_sha256=(Get-FileHash -LiteralPath $launch.ArgumentList[3]).Hash.ToLowerInvariant()
+    })
+    return [Diagnostics.Process]::Start($launch)
+}
+
 function Read-MaterialHash([string]$Step,[string]$Kind,[int]$First) {
     $bytes=[Collections.Generic.List[byte]]::new()
     for($i=0;$i -lt 8;$i++){
@@ -114,6 +128,7 @@ function Test-CatalogMaterialIsolated {
         live_network_verified=$false;download_queue_execution_verified=$false
         checks=[Collections.Generic.List[object]]::new();captures=[Collections.Generic.List[object]]::new()
         files=[Collections.Generic.List[object]]::new();hashes=[Collections.Generic.List[object]]::new()
+        launches=[Collections.Generic.List[object]]::new()
         preparation_no_autoaudio=$false;preparation_preserves_studio=$false
         canceled_generation_refused=$false;private_preview_independent=$false
         saved_destination_pinned=$false;repeat_save_unchanged=$false
@@ -128,7 +143,7 @@ function Test-CatalogMaterialIsolated {
     $launch=[Diagnostics.ProcessStartInfo]::new($Exe)
     $launch.UseShellExecute=$false
     $launch.WorkingDirectory=Split-Path -Parent $Exe
-    foreach($arg in @('--ci',$Bank,$Midi)){$launch.ArgumentList.Add($arg)}
+    foreach($arg in @('--ci','--extended-keys',$Bank,$Midi)){$launch.ArgumentList.Add($arg)}
     $launch.Environment['LOCALAPPDATA']=$local
     $launch.Environment['PIANINO_LIBRARY_DIR']=$library
     $launch.Environment['PIANINO_OFFLINE_METADATA']='1'
@@ -138,7 +153,7 @@ function Test-CatalogMaterialIsolated {
     $launch.Environment['PIANINO_CATALOG_MATERIAL_DELAY_MS']='400'
     $launch.Environment['PIANINO_CATALOG_ORIGINAL_OUTPUT']=$raw
     [void]$launch.Environment.Remove('PIANINO_CATALOG_OFFLINE')
-    $child=[Diagnostics.Process]::Start($launch)
+    $child=Start-MaterialChild 'initial'
     $window=$null
     try {
         $window=Get-PianinoWindow
@@ -314,7 +329,7 @@ function Test-CatalogMaterialIsolated {
         Close-PianinoRun Ready
         $child.Dispose();$child=$null;$window=$null
 
-        $child=[Diagnostics.Process]::Start($launch)
+        $child=Start-MaterialChild 'dirty'
         $window=Get-PianinoWindow
         Wait-PianinoState Ready 'Catalog material dirty Studio restart'
         Set-PianinoClientSize 880 520
@@ -397,8 +412,8 @@ function Test-CatalogMaterialIsolated {
         [IO.File]::Delete($recovered)
         [IO.Directory]::Delete($material,$true)
         $launch.ArgumentList.Clear()
-        foreach($arg in @('--ci',$Bank,$savedPath)){$launch.ArgumentList.Add($arg)}
-        $child=[Diagnostics.Process]::Start($launch)
+        foreach($arg in @('--ci','--extended-keys',$Bank,$savedPath)){$launch.ArgumentList.Add($arg)}
+        $child=Start-MaterialChild 'standalone'
         $window=Get-PianinoWindow
         Wait-PianinoState Ready 'Catalog material standalone restart'
         Set-PianinoClientSize 880 520

@@ -355,7 +355,7 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
     material = proof.get("catalog_material")
     fixed = fixed_evidence()
     if (not isinstance(material, dict)
-            or set(material) != set(fixed) | {"checks", "captures", "files", "hashes", "dirty"}
+            or set(material) != set(fixed) | {"checks", "captures", "files", "hashes", "dirty", "launches"}
             or any(type(material[k]) is not type(v) or material[k] != v for k, v in fixed.items())):
         raise ValueError("material evidence is incomplete or overclaims acceptance")
     dirty = material["dirty"]
@@ -368,6 +368,11 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
     if not _equal(material["checks"], checks):
         raise ValueError("material native controller transcript differs")
     saved = _read_files(material, root)
+    launches = [dict(stage=stage, ci=True, shortcut_profile="extended", input_sha256=value)
+                for stage, value in (("initial", proof["midi_sha256"]), ("dirty", proof["midi_sha256"]),
+                                     ("standalone", material["files"][4]["sha256"]))]
+    if not _equal(material["launches"], launches):
+        raise ValueError("material process inputs or explicit shortcut preset differ")
     identities = dict(midi=proof["midi_sha256"], original=SOURCE_SHA,
                       broken=sha256(BROKEN).hexdigest(), saved=saved)
     if saved == identities["midi"]:
@@ -420,12 +425,15 @@ def self_test():
                        controller, re.MULTILINE)
     assert tuple((s, "catalog" if f == "Metric" else "studio", int(m), int(v))
                  for f, s, m, v in calls) == EXPECTED
+    assert "@('--ci','--extended-keys',$Bank,$Midi)" in controller
+    assert "@('--ci','--extended-keys',$Bank,$savedPath)" in controller
+    assert controller.count("$child=Start-MaterialChild '") == 3
     assert sha256(ORIGINAL).hexdigest() == SOURCE_SHA
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         material = fixed_evidence()
         material.update(checks=[dict(step=s, surface=f, metric=m, value=v) for s, f, m, v in EXPECTED],
-                        captures=[], files=[], hashes=[],
+                        captures=[], files=[], hashes=[], launches=[],
                         dirty=dict(before_velocity=89, after_velocity=90))
         proof = dict(schema="pianino.m1.window.v1", passed=True, closed_cleanly=True,
                      commit="a" * 40, exe_sha256="b" * 64, midi_sha256="c" * 64,
@@ -433,6 +441,9 @@ def self_test():
                      catalog_material=material, client_surfaces=[])
         crate = Path(__file__).resolve().parents[2] / "crates/neon/src"
         project = _project_fixture()
+        material["launches"] = [dict(stage=stage, ci=True, shortcut_profile="extended", input_sha256=value)
+                                for stage, value in (("initial", proof["midi_sha256"]), ("dirty", proof["midi_sha256"]),
+                                                     ("standalone", sha256(project).hexdigest()))]
         files = {
             "catalog-material-search.html": (crate / "catalog_fetch/fixtures/online-sequencer.html").read_bytes(),
             "catalog-material-source-318701.html": (crate / "catalog_material/fixtures/online-sequencer-318701.html").read_bytes(),
@@ -485,10 +496,13 @@ def self_test():
             altered = copy.deepcopy(proof)
             altered["catalog_material"]["checks"][0][field] = value
             rejected(altered)
-        for field in ("checks", "captures", "files", "hashes"):
+        for field in ("checks", "captures", "files", "hashes", "launches"):
             altered = copy.deepcopy(proof)
             altered["catalog_material"][field].pop()
             rejected(altered)
+        altered = copy.deepcopy(proof)
+        altered["catalog_material"]["launches"][1]["shortcut_profile"] = "default"
+        rejected(altered)
         altered = copy.deepcopy(proof)
         altered["catalog_material"]["dirty"]["after_velocity"] = 89
         rejected(altered)
