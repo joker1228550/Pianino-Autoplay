@@ -38,7 +38,7 @@ public sealed class PianinoWindowProbe {
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr w);
     [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GuiInfo info);
     [DllImport("user32.dll", ExactSpelling=true)] private static extern IntPtr GetWindowLongPtrW(IntPtr w, int index);
-    [DllImport("user32.dll", ExactSpelling=true)]
+    [DllImport("user32.dll", ExactSpelling=true, SetLastError=true)]
     private static extern IntPtr SendMessageTimeoutW(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr w, ref Point p);
@@ -102,8 +102,11 @@ public sealed class PianinoWindowProbe {
     private int Query(uint msg, IntPtr wp, int lp) {
         CheckOwner();
         IntPtr result;
-        if (SendMessageTimeoutW(handle, msg, wp, new IntPtr(lp), 0x23, 2000, out result) == IntPtr.Zero)
-            throw new InvalidOperationException("Child did not answer overlay query " + msg);
+        if (SendMessageTimeoutW(handle, msg, wp, new IntPtr(lp), 0x23, 2000, out result) == IntPtr.Zero) {
+            int error = Marshal.GetLastWin32Error();
+            throw new InvalidOperationException("Child did not answer overlay query " + msg +
+                " wp=" + wp.ToInt64() + " lp=" + lp + " Win32=" + error);
+        }
         return unchecked((int)result.ToInt64());
     }
     public int RefreshCovers() { return Query(0x8159, new IntPtr(1), 0); }

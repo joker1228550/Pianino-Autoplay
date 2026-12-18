@@ -6,6 +6,45 @@ use crate::{keys::Mapping, manual::Guide};
 use pianino_midi::Song;
 use pianino_preview::RATE;
 
+/// A bounded view of the current chord. No physical key history or
+/// separate musical cursor is stored in this value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChordKeys {
+    required: u64,
+    accepted: u64,
+}
+
+impl ChordKeys {
+    pub fn total(self) -> u32 {
+        self.required.count_ones()
+    }
+
+    pub fn remaining(self) -> u32 {
+        (self.required & !self.accepted).count_ones()
+    }
+
+    /// Use the exact existing keyboard legends, including shifted symbols.
+    /// For very wide chords group six adjacent labels to fit the existing
+    /// compact full-width status row without omitting any pitch.
+    pub fn remaining_labels(self, mapping: Mapping) -> String {
+        let mut text = String::with_capacity(80);
+        let pending = self.required & !self.accepted;
+        let group = if self.remaining() <= 24 { 1 } else { 6 };
+        let mut count = 0;
+        for pitch in 36..=96 {
+            if pending & (1u64 << (pitch - 36)) == 0 {
+                continue;
+            }
+            if count != 0 && count % group == 0 {
+                text.push(' ');
+            }
+            text.push_str(mapping.label(pitch).unwrap_or("?"));
+            count += 1;
+        }
+        text
+    }
+}
+
 pub struct ManualPlan {
     guide: Guide,
     timeline: Timeline,
@@ -85,6 +124,11 @@ impl ManualPlan {
         self.guide.chord()
     }
 
+    pub fn chord_keys(&self) -> Option<ChordKeys> {
+        let (required, accepted) = self.guide.chord_bits();
+        (required != 0).then_some(ChordKeys { required, accepted })
+    }
+
     /// Only fresh observed user attacks at a drained fence earn credit.
     /// Earlier edges and edges on an explicit pause merely update holds.
     /// The owner must validate focus, session and provenance of events.
@@ -112,16 +156,41 @@ mod tests {
         let mut plan = ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap();
         assert_eq!(plan.fence(), 4410);
         assert_eq!(plan.progress(), (0, 3));
+        let initial = plan.chord_keys().unwrap();
+        assert_eq!(initial.total(), 3);
+        assert_eq!(initial.remaining(), 3);
+        assert_eq!(initial.remaining_labels(Mapping::Virtual), "t T u");
         assert!(!plan.observe(false, 60, true, false));
         assert!(!plan.observe(true, 60, true, false));
         assert!(!plan.observe(true, 61, true, false));
         assert!(!plan.observe(true, 64, true, false));
         assert_eq!(plan.progress(), (0, 3));
+        let partial = plan.chord_keys().unwrap();
+        assert_eq!(partial.remaining(), 1);
+        assert_eq!(partial.remaining_labels(Mapping::Virtual), "t");
         assert!(!plan.observe(true, 60, false, false));
         assert!(plan.observe(true, 60, true, false));
         assert_eq!(plan.progress(), (1, 3));
         assert_eq!(plan.fence(), 4410 + RATE as u64 / 2);
         assert!(!plan.midi_done(timeline.duration()));
+    }
+
+    #[test]
+    fn wide_chord_keeps_every_pending_keyboard_legend() {
+        let required = (1u64 << 61) - 1;
+        let chord = ChordKeys {
+            required,
+            accepted: 1 | (1u64 << 60),
+        };
+        assert_eq!(chord.total(), 61);
+        assert_eq!(chord.remaining(), 59);
+        let labels = chord.remaining_labels(Mapping::Virtual);
+        let expected: String = (37..96)
+            .map(|pitch| Mapping::Virtual.label(pitch).unwrap())
+            .collect();
+        assert_eq!(labels.replace(' ', ""), expected);
+        assert!(labels.len() <= 80);
+        assert!(labels.split(' ').all(|group| group.len() <= 6));
     }
 
     #[test]

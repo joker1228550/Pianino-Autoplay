@@ -7,7 +7,7 @@ use super::{
     audio::{Timeline, VocalRead, output::VocalOutput},
     input::{InputBackend, Ledger, Phase},
     launch::{Config, Effect, Event, Launch, Stage},
-    manual_sync::ManualPlan,
+    manual_sync::{ChordKeys, ManualPlan},
     scheduler::{Driver, TimingStats},
     voice_key::PhysicalKey,
 };
@@ -285,6 +285,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     pub fn manual_chord(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
         self.manual_step.iter().flat_map(ManualPlan::chord)
+    }
+
+    pub fn manual_chord_keys(&self) -> Option<ChordKeys> {
+        self.manual_step.as_ref()?.chord_keys()
     }
 
     pub fn stage(&self) -> Stage {
@@ -1383,13 +1387,16 @@ mod tests {
         start_planned(&mut p, &f);
         assert!(p.waiting_for_chord());
         assert_eq!(p.manual_progress(), Some((0, 3)));
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 3);
         assert!(p.music_down(1, A).is_err());
         assert!(p.midi_finished(1).is_err());
         assert!(p.manual_note(2, 60, true, false).is_err());
         p.manual_note(1, 60, true, false).unwrap();
         p.manual_note(1, 61, true, false).unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 1);
         p.toggle_pause(1).unwrap();
         p.manual_note(1, 64, true, false).unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 1);
         p.toggle_pause(1).unwrap();
         assert!(p.waiting_for_chord());
         p.manual_note(1, 64, true, true).unwrap();

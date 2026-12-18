@@ -689,6 +689,19 @@ impl Canvas<'_> {
             );
         } else {
             self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
+            if let Some(chord) = s.and_then(|s| s.chord_keys) {
+                self.p09_label(
+                    Slot::Stats,
+                    &format!(
+                        "Осталось {}/{} · Shift: верхний знак",
+                        chord.remaining(),
+                        chord.total()
+                    ),
+                    600,
+                    CYAN,
+                    2,
+                );
+            }
         }
         let (audio, audio_error) = p.audio_availability();
         let cells = [
@@ -782,17 +795,34 @@ impl Canvas<'_> {
             key_label(p.profile.commands.stop)
         );
         self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
-        self.p09_label(
-            Slot::LiveHint,
-            if s.is_some_and(|s| s.timing.is_some()) {
-                "MIC — клавиша; AUDIO — выход; VOCAL — PCM; Δ — сроки, не звук игры."
+        if let Some((state, chord)) = s.and_then(|s| s.chord_keys.map(|keys| (s, keys))) {
+            let prefix = if state.waiting {
+                "Нажмите"
+            } else if state.phase == Phase::Running(Stage::Paused) {
+                "После паузы"
             } else {
-                "MIC — клавиша; AUDIO — выход; VOCAL — PCM, не звук игры."
-            },
-            600,
-            MUTED,
-            0,
-        );
+                "Следом"
+            };
+            self.p09_label(
+                Slot::LiveHint,
+                &format!("{prefix}: {}", p.chord_labels(chord)),
+                600,
+                if state.waiting { CYAN } else { MUTED },
+                0,
+            );
+        } else {
+            self.p09_label(
+                Slot::LiveHint,
+                if s.is_some_and(|s| s.timing.is_some()) {
+                    "MIC — клавиша; AUDIO — выход; VOCAL — PCM; Δ — сроки, не звук игры."
+                } else {
+                    "MIC — клавиша; AUDIO — выход; VOCAL — PCM, не звук игры."
+                },
+                600,
+                MUTED,
+                0,
+            );
+        }
         if let Some(t) = s.map(|s| s.start_timing).filter(|t| t.voice_ms.is_some()) {
             let ms = |at| t.since_voice(at).map_or("—".into(), |v| v.to_string());
             let entry = t.interaction_down_ms.or(t.manual_ready_ms);

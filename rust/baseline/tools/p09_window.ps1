@@ -30,7 +30,16 @@ function New-P09Fixture([string]$Path) {
 function Wait-P09Metric([string]$Step,[int]$Metric,[int]$Expected,[switch]$Library) {
     $deadline=$clock.ElapsedMilliseconds+6000
     do {
-        $value=if($Library){$window.Practice($Metric,0)}else{$window.Rehearsal($Metric)}
+        try {
+            $value=if($Library){$window.Practice($Metric,0)}else{$window.Rehearsal($Metric)}
+        } catch {
+            $evidence.p09['query_failure']=[ordered]@{
+                step=$Step;metric=$Metric;expected=$Expected;library=[bool]$Library
+                completed=$evidence.p09.checks.Count;elapsed_ms=$clock.ElapsedMilliseconds
+                detail=$_.Exception.Message
+            }
+            throw "P09 $Step. Query $Metric failed after $($evidence.p09.checks.Count) successful checks: $($_.Exception.Message)"
+        }
         if($value -eq $Expected){
             $evidence.p09.checks.Add([ordered]@{step=$Step;metric=$Metric;value=$value;library=[bool]$Library})
             return

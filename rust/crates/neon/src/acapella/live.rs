@@ -11,6 +11,7 @@ use super::{
     },
     launch::Stage,
     live_input::{Command, Controls, Notes, voice_still_down},
+    manual_sync::ChordKeys,
     performance::{Monotonic, StartTiming},
     profile::{Mode, Profile},
     receipt::{EndReason, Receipt},
@@ -90,6 +91,7 @@ pub struct Snapshot {
     pub signal_peak: u16,
     pub waiting: bool,
     pub chord: Option<(usize, usize)>,
+    pub chord_keys: Option<ChordKeys>,
     pub timing: Option<TimingStats>,
     pub start_timing: StartTiming,
     pub cleanup_confirmed: bool,
@@ -110,6 +112,7 @@ impl Default for Snapshot {
             signal_peak: 0,
             waiting: false,
             chord: None,
+            chord_keys: None,
             timing: None,
             start_timing: StartTiming::default(),
             cleanup_confirmed: true, // No resources have been started.
@@ -129,6 +132,7 @@ impl Snapshot {
             || self.audio != previous.audio
             || self.waiting != previous.waiting
             || self.chord != previous.chord
+            || self.chord_keys != previous.chord_keys
             || self.start_timing != previous.start_timing
             || self.cleanup_confirmed != previous.cleanup_confirmed
             || self.cleanup_failures != previous.cleanup_failures
@@ -180,6 +184,7 @@ impl Control {
         }
         snapshot.phase = Phase::Closed;
         snapshot.waiting = false;
+        snapshot.chord_keys = None;
         snapshot.audio = if snapshot.cleanup_confirmed {
             State::Stopped
         } else {
@@ -322,6 +327,7 @@ fn close_armed(
 ) -> Result<(), String> {
     control.stop();
     snapshot.waiting = false;
+    snapshot.chord_keys = None;
     loop {
         match guarded(&mut stop) {
             Ok(()) => {
@@ -476,6 +482,14 @@ fn run(
             snapshot.midi_done = performance.midi_done();
             snapshot.waiting = performance.waiting_for_chord();
             snapshot.chord = performance.manual_progress();
+            snapshot.chord_keys = if matches!(
+                snapshot.phase,
+                Phase::Running(Stage::Playing | Stage::Paused)
+            ) {
+                performance.manual_chord_keys()
+            } else {
+                None
+            };
             snapshot.timing = performance.timing_stats();
             snapshot.start_timing = performance.start_timing();
             snapshot.cleanup_confirmed = performance.cleanup_confirmed();
@@ -545,6 +559,7 @@ fn run(
             snapshot.audio = performance.audio_status().state;
             snapshot.signal_peak = 0;
             snapshot.waiting = false;
+            snapshot.chord_keys = None;
             snapshot.start_timing = performance.start_timing();
             snapshot.error = Some(error);
             snapshot.cleanup_confirmed = false;
@@ -562,6 +577,8 @@ fn run(
     snapshot.frame = performance.frame();
     snapshot.voice_held = false;
     snapshot.waiting = false;
+    snapshot.chord = performance.manual_progress();
+    snapshot.chord_keys = None;
     snapshot.audio = performance.audio_status().state;
     snapshot.signal_peak = 0;
     snapshot.midi_done = performance.midi_done();
@@ -602,8 +619,14 @@ mod tests {
             }
         }
         assert_eq!(checked, 20);
-        assert!(!armed_health_due(Some(start), start + Duration::from_millis(49)));
-        assert!(armed_health_due(Some(start), start + Duration::from_millis(50)));
+        assert!(!armed_health_due(
+            Some(start),
+            start + Duration::from_millis(49)
+        ));
+        assert!(armed_health_due(
+            Some(start),
+            start + Duration::from_millis(50)
+        ));
     }
 
     #[test]
@@ -723,6 +746,32 @@ mod tests {
         assert_eq!(attempts.get(), 2);
         assert!(control.read().cleanup_confirmed);
         assert_eq!(control.read().phase, Phase::Closed);
+    }
+
+    #[test]
+    fn accepted_chord_keys_are_urgent_even_without_a_step_change() {
+        use super::super::{audio::Timeline, manual_sync::ManualPlan};
+
+        let project =
+            pianino_midi::Project::open(include_bytes!("../../../../fixtures/t10-chords.mid"))
+                .unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 44_100, 0).unwrap();
+        let mut plan = ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap();
+        let previous = Snapshot {
+            phase: Phase::Running(Stage::Playing),
+            waiting: true,
+            chord: Some(plan.progress()),
+            chord_keys: plan.chord_keys(),
+            ..Snapshot::default()
+        };
+        assert!(!plan.observe(true, 60, true, false));
+        let current = Snapshot {
+            chord_keys: plan.chord_keys(),
+            ..previous.clone()
+        };
+        assert_eq!(current.chord, previous.chord);
+        assert!(current.publish_due(&previous, Duration::ZERO));
     }
 
     #[test]

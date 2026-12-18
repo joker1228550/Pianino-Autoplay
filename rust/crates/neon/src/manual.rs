@@ -93,11 +93,15 @@ impl Guide {
             .get(self.play.at)
             .map_or(duration, |s| s.frame.min(duration))
     }
+    pub(crate) fn chord_bits(&self) -> (u64, u64) {
+        let required = self.steps.get(self.play.at).map_or(0, |s| s.chord);
+        (required, required & self.play.accepted)
+    }
     pub fn chord(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
-        let mask = self.steps.get(self.play.at).map_or(0, |s| s.chord);
+        let (required, accepted) = self.chord_bits();
         (36..=96)
-            .filter(move |&p| mask & bit(p) != 0)
-            .map(|p| (p, self.play.accepted & bit(p) != 0))
+            .filter(move |&p| required & bit(p) != 0)
+            .map(move |p| (p, accepted & bit(p) != 0))
     }
     pub fn held(&self) -> &Held {
         &self.play.held

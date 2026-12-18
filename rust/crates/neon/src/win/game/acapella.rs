@@ -465,6 +465,13 @@ impl Panel {
         }
     }
 
+    pub(crate) fn chord_labels(
+        &self,
+        keys: pianino_neon::acapella::manual_sync::ChordKeys,
+    ) -> String {
+        keys.remaining_labels(self.mapping)
+    }
+
     pub fn live_active(&self) -> bool {
         self.live_job.is_some()
     }
