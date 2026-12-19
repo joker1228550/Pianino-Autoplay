@@ -34,6 +34,36 @@ fn scroll_target(scroll: crate::accessibility::Scroll, op: &Operation) -> Result
         crate::accessibility::ScrollError::Axis => ffi::INVALID_OPERATION,
     })
 }
+fn import_permission(
+    panel: Option<&import::Panel>,
+    key: usize,
+    revision: u64,
+    operation: &Operation,
+) -> i32 {
+    let Some(panel) = panel else {
+        return ffi::UNAVAILABLE;
+    };
+    if panel.accessibility_revision() != revision || !panel.visible(key) {
+        return ffi::UNAVAILABLE;
+    }
+    if !panel.enabled(key) {
+        return ffi::NOT_ENABLED;
+    }
+    let selection = panel.draft && matches!(key, 6..=8 | 13..=15);
+    let toggle = key == 12 || panel.tab == 0 && !panel.draft && (6..=8).contains(&key);
+    match operation {
+        Operation::Focus => ffi::OK,
+        Operation::Invoke if !toggle => ffi::OK,
+        Operation::Toggle if toggle => ffi::OK,
+        Operation::Select(mode) if selection => match mode {
+            0 => ffi::OK,
+            1 if panel.chosen(key) => ffi::OK,
+            1 | 2 => ffi::INVALID_OPERATION,
+            _ => ffi::NOT_SUPPORTED,
+        },
+        _ => ffi::NOT_SUPPORTED,
+    }
+}
 pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 {
     if !node.enabled {
         return ffi::NOT_ENABLED;
@@ -73,6 +103,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         return focus(app, command);
     }
     match (command, op) {
+        (Command::Import { key, revision }, operation) => {
+            let guard = import_permission(app.import.as_ref(), *key, *revision, operation);
+            if guard != ffi::OK {
+                return guard;
+            }
+            if app.loading.active() {
+                return ffi::NOT_ENABLED;
+            }
+            if import::accessibility_action(hwnd, app, *key).is_err() {
+                return ffi::UNAVAILABLE;
+            }
+        }
         (
             Command::Text,
             Operation::TextSelect(text, span) | Operation::TextScroll(text, span, _),
@@ -317,6 +359,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Import { key, revision } => {
+            let guard = import_permission(app.import.as_ref(), *key, *revision, &Operation::Focus);
+            if guard != ffi::OK {
+                return guard;
+            }
+            if app.loading.active() {
+                return ffi::NOT_ENABLED;
+            }
+            if import::accessibility_focus(app, *key).is_err() {
+                return ffi::UNAVAILABLE;
+            }
+        }
         Command::Catalog(hit) => {
             let Some(panel) = &mut app.catalog else {
                 return ffi::UNAVAILABLE;
@@ -427,4 +481,76 @@ fn focus(app: &mut App, command: &Command) -> i32 {
         }
     }
     ffi::OK
+}
+
+#[cfg(test)]
+mod import_tests {
+    use super::*;
+
+    #[test]
+    fn import_commands_refuse_missing_stale_hidden_and_disabled_owners() {
+        let mut panel = import::Panel::default();
+        let revision = panel.accessibility_revision();
+        assert_eq!(
+            import_permission(None, 3, revision, &Operation::Invoke),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(
+            import_permission(
+                Some(&panel),
+                3,
+                revision.wrapping_add(1),
+                &Operation::Invoke
+            ),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 3, revision, &Operation::Invoke),
+            ffi::OK
+        );
+        panel.draft = true;
+        assert!(!panel.visible(4));
+        assert_eq!(
+            import_permission(Some(&panel), 4, revision, &Operation::Invoke),
+            ffi::UNAVAILABLE
+        );
+        assert!(!panel.enabled(10));
+        assert_eq!(
+            import_permission(Some(&panel), 10, revision, &Operation::Invoke),
+            ffi::NOT_ENABLED
+        );
+    }
+
+    #[test]
+    fn import_permissions_do_not_convert_unsupported_patterns_into_actions() {
+        let panel = import::Panel::default();
+        let revision = panel.accessibility_revision();
+        assert_eq!(
+            import_permission(Some(&panel), 6, revision, &Operation::Toggle),
+            ffi::OK
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 6, revision, &Operation::Invoke),
+            ffi::NOT_SUPPORTED
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 3, revision, &Operation::Toggle),
+            ffi::NOT_SUPPORTED
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 3, revision, &Operation::Select(0)),
+            ffi::NOT_SUPPORTED
+        );
+        assert_eq!(
+            import_permission(
+                Some(&panel),
+                3,
+                revision,
+                &Operation::Value("ignored".into())
+            ),
+            ffi::NOT_SUPPORTED
+        );
+        assert_eq!(panel.focus, 0);
+        assert!(panel.from.is_none() && panel.to.is_none());
+    }
 }

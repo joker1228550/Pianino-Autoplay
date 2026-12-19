@@ -55,6 +55,7 @@ impl Guard {
 }
 enum Destination {
     Document,
+    Recovery { bytes: Arc<[u8]> },
     Library(Song, Option<[u8; 32]>),
     Startup,
     Catalog { directory: PathBuf, song: Song },
@@ -68,6 +69,7 @@ impl Destination {
             Self::Startup => 3,
             Self::Catalog { .. } => 4,
             Self::Session { .. } => 5,
+            Self::Recovery { .. } => 6,
         }
     }
 }
@@ -151,6 +153,26 @@ pub(in crate::win) fn verified(
         app,
         selection::Request::VerifiedFile { path, digest },
         Destination::Document,
+        None,
+    )
+}
+pub(in crate::win) fn recovered(
+    hwnd: Handle,
+    app: &mut App,
+    path: PathBuf,
+    bytes: Vec<u8>,
+    digest: [u8; 32],
+) -> Result<(), String> {
+    let bytes: Arc<[u8]> = bytes.into();
+    start(
+        hwnd,
+        app,
+        selection::Request::VerifiedRecovery {
+            path,
+            bytes: bytes.clone(),
+            digest,
+        },
+        Destination::Recovery { bytes },
         None,
     )
 }
@@ -329,7 +351,9 @@ fn start(
 }
 fn notice(hwnd: Handle, app: &mut App, kind: usize, text: impl Into<String>, error: bool) {
     let text = text.into();
-    if matches!(kind, 2 | 5) && app.music.is_some() {
+    if kind == 6 && app.import.is_some() {
+        import::recovery_notice(app, text, error);
+    } else if matches!(kind, 2 | 5) && app.music.is_some() {
         music::load_notice(app, text, error);
     } else if kind == 4 && app.catalog.is_some() {
         app.catalog.as_mut().unwrap().material.message(text, error);
@@ -373,6 +397,19 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
         imported,
     } = ready;
     match pending.destination {
+        Destination::Recovery { bytes } => {
+            let Input::Score(book) = snapshot.loaded.input else {
+                return Err(CHANGED.into());
+            };
+            let take = prepared.ok_or(CHANGED)?.finish(app)?;
+            versions::protect(app, crate::recovery::Reason::Restore)?;
+            // Publish only after the owned request and audio preparation pass;
+            // an occupied target is never replaced. The archive stays read-only.
+            pianino_midi::project_file::writing::publish_recovery(&snapshot.path, &bytes)?;
+            app.import = None;
+            install(hwnd, app, snapshot.path, *book, take);
+            Ok(())
+        }
         Destination::Library(song, accepted) => {
             music::finish_loaded(hwnd, app, song, snapshot.loaded, prepared, accepted)
         }

@@ -4,6 +4,8 @@ use crate::accessibility::{Bounds, Node, Range, Role, Scene, Scroll};
 use std::collections::BTreeMap;
 #[path = "catalog.rs"]
 mod catalog_scene;
+#[path = "import.rs"]
+mod import_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
@@ -31,6 +33,7 @@ pub(super) enum Command {
     ShortcutValue,
     Catalog(catalog::Hit),
     CatalogValue,
+    Import { key: usize, revision: u64 },
 }
 pub struct Frame {
     pub(super) scene: Scene,
@@ -833,13 +836,21 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     );
     root.parent.clear();
     root.help = app.title.clone();
+    let mut identity = format!(
+        "{context}:{:p}:{:p}",
+        app.book.root().bytes().as_ptr(),
+        app.book.project.bytes().as_ptr(),
+    );
+    if context == "import"
+        && let Some(panel) = &app.import
+    {
+        // A retained confirmation must never become a later proposal. The
+        // panel advances this owner revision when its request or result changes.
+        identity.push_str(&format!(":{}", panel.accessibility_revision()));
+    }
     let frame = Frame {
         scene: Scene {
-            context: format!(
-                "{context}:{:p}:{:p}",
-                app.book.root().bytes().as_ptr(),
-                app.book.project.bytes().as_ptr(),
-            ),
+            context: identity,
             nodes: vec![],
         },
         commands: BTreeMap::new(),
@@ -855,6 +866,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     b.add(root, None);
     match context {
         "home" => b.home(),
+        "import" => b.import(),
         "studio" => b.studio(),
         "hud" => {
             b.tools();

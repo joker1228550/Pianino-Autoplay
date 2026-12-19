@@ -19,6 +19,7 @@ on:
       - "rust/baseline/tools/accessibility*"
       - "rust/baseline/tools/settings_search*"
       - "rust/baseline/tools/draft_recovery*"
+      - "rust/baseline/tools/draft_transfer*"
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
       - "rust/baseline/tools/playback_repeat*"
@@ -387,8 +388,30 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/catalog_transfer_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Catalog transfer native verification failed' }
+      - name: Check primary and backup draft transfer on the exact Portable executables
+        id: draft_transfer
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $draftRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $draftBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/draft_transfer_inputs.py $draftRoot $draftBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Portable draft-transfer pinned input verification failed' }
+          $draftLogs = Join-Path $draftRoot 'proof/logs'
+          python -B rust/baseline/tools/draft_transfer_window.py "$draftBinary/pianino-neon.exe" "$draftRoot/piano.bin" rust/fixtures/neon-etude.mid "$draftRoot/proof/window" $env:GITHUB_SHA 1> "$draftLogs/draft-transfer.stdout.log" 2> "$draftLogs/draft-transfer.stderr.log"
+          $draftCode = $LASTEXITCODE
+          "exit_code=$draftCode" | Set-Content -Encoding utf8 "$draftLogs/draft-transfer.exit.txt"
+          Get-Content -LiteralPath "$draftLogs/draft-transfer.stdout.log", "$draftLogs/draft-transfer.stderr.log"
+          if ($draftCode -ne 0) { throw 'Portable draft-transfer native verification failed' }
+          python -B rust/baseline/tools/draft_transfer_receipt.py "$draftRoot/proof/window/draft-transfer/check.json" "$draftBinary/pianino-neon.exe" "$draftBinary/pianino-profile.exe" $env:GITHUB_SHA 1> "$draftLogs/draft-transfer-readback.stdout.log" 2> "$draftLogs/draft-transfer-readback.stderr.log"
+          $draftReadCode = $LASTEXITCODE
+          "exit_code=$draftReadCode" | Set-Content -Encoding utf8 "$draftLogs/draft-transfer-readback.exit.txt"
+          Get-Content -LiteralPath "$draftLogs/draft-transfer-readback.stdout.log", "$draftLogs/draft-transfer-readback.stderr.log"
+          if ($draftReadCode -ne 0) { throw 'Portable draft-transfer independent readback failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -436,6 +459,9 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/settings-search/**
             ${{ runner.temp }}/reference3187/proof/window/accessibility-text/**
             ${{ runner.temp }}/reference3187/proof/window/draft-recovery/**
+            ${{ runner.temp }}/reference3187/proof/window/draft-transfer/**
+            ${{ runner.temp }}/reference3187/proof/bin/**
+            ${{ runner.temp }}/reference3187/proof/logs/draft-transfer*
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
             ${{ runner.temp }}/reference3187/proof/window/playback-repeat/**

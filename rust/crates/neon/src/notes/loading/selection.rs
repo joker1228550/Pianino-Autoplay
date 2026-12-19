@@ -7,7 +7,10 @@ use crate::{
     notes::writing::Input,
     session::Choice,
 };
-use std::{path::PathBuf, sync::atomic::AtomicBool};
+use std::{
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 const CHANGED: &str = "Запись библиотеки изменилась. Откройте композицию ещё раз.";
 const CONTENT: &str = "Сохранённый проект изменён. Текущая партия осталась в студии.";
@@ -17,10 +20,29 @@ const DRAFT: &str = "Сначала примените текст и созда�
 // Library value in the API rather than add an allocation to every Saved call.
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum Request {
-    File { path: PathBuf, library: bool },
-    VerifiedFile { path: PathBuf, digest: [u8; 32] },
-    Saved { library: Library, song: Song },
-    Session { directory: PathBuf, choice: Choice },
+    File {
+        path: PathBuf,
+        library: bool,
+    },
+    VerifiedFile {
+        path: PathBuf,
+        digest: [u8; 32],
+    },
+    /// Immutable bytes from an explicitly checked recovery archive. The
+    /// destination is unused; reading this request never publishes a file.
+    VerifiedRecovery {
+        path: PathBuf,
+        bytes: Arc<[u8]>,
+        digest: [u8; 32],
+    },
+    Saved {
+        library: Library,
+        song: Song,
+    },
+    Session {
+        directory: PathBuf,
+        choice: Choice,
+    },
 }
 
 pub(crate) struct Snapshot {
@@ -80,6 +102,37 @@ impl Request {
                 Snapshot {
                     path,
                     loaded,
+                    library: None,
+                    song: None,
+                    frame: 0,
+                }
+            }
+            Self::VerifiedRecovery {
+                path,
+                bytes,
+                digest,
+            } => {
+                // A dangling link is still an occupied directory entry. Do not
+                // treat it as an unused destination by following its target.
+                let unused = matches!(
+                    std::fs::symlink_metadata(&path),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound
+                );
+                if bytes.len() > pianino_midi::project_file::writing::MAX_BYTES
+                    || pianino_midi::project_file::sha256(&bytes) != digest
+                    || !unused
+                {
+                    return Err(CONTENT.into());
+                }
+                let input = crate::notes::Book::recover_copy(&path, &bytes)?;
+                // V2 exports a checked score with its separate raw editor;
+                // it never manufactures a loose text-only composition.
+                if !matches!(input, Input::Score(_)) {
+                    return Err(CONTENT.into());
+                }
+                Snapshot {
+                    path,
+                    loaded: Loaded { input, digest },
                     library: None,
                     song: None,
                     frame: 0,
@@ -168,6 +221,9 @@ mod tests {
 
     const SCORE: &[u8] = include_bytes!("../../../../../fixtures/neon-etude.mid");
     const OTHER: &[u8] = include_bytes!("../../../../../fixtures/p06-dusk.mid");
+    const LEGACY_RECOVERY: &[u8] = include_bytes!(
+        "../../../../../progress/studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/archive/primary.pianino"
+    );
     static NEXT: AtomicU64 = AtomicU64::new(0);
     static RUN: AtomicBool = AtomicBool::new(false);
 
@@ -222,6 +278,219 @@ mod tests {
 
     fn error(request: Request) -> String {
         request.read(&RUN).err().expect("request must fail")
+    }
+
+    fn recovery(path: PathBuf, bytes: &[u8]) -> Request {
+        Request::VerifiedRecovery {
+            path,
+            bytes: Arc::from(bytes),
+            digest: sha256(bytes),
+        }
+    }
+
+    #[test]
+    fn verified_recovery_keeps_raw_last_good_rules_and_manual_pauses_until_explicit_publication() {
+        use pianino_midi::project_file::writing::{self, Dialect};
+        let fixture = Fixture::new();
+        let path = fixture.0.join("Рабочий черновик 🎹.pianino");
+        let original = writing::open(LEGACY_RECOVERY).unwrap().unwrap();
+        assert!(original.active.is_none());
+        assert!(original.draft.resume && original.draft.compile().is_err());
+        let expected =
+            crate::notes::Book::read(Path::new("source.pianino"), original.source).unwrap();
+        let request = recovery(path.clone(), LEGACY_RECOVERY);
+        let (mut snapshot, imported) = request
+            .read_with_import(Err("повреждены глобальные настройки MIDI"), &RUN)
+            .unwrap();
+        assert!(imported.is_none());
+        assert_eq!(snapshot.path, path);
+        assert_eq!(snapshot.loaded.digest, sha256(LEGACY_RECOVERY));
+        assert_eq!(snapshot.frame, 0);
+        assert!(snapshot.library.is_none() && snapshot.song.is_none());
+        snapshot.verify().unwrap();
+        let Input::Score(book) = &mut snapshot.loaded.input else {
+            panic!("lost score")
+        };
+        assert_eq!(book.path, path);
+        assert_eq!(book.project.bytes(), expected.project.bytes());
+        assert_eq!(book.project.song(), expected.project.song());
+        assert_eq!(book.recovery_bytes().unwrap(), LEGACY_RECOVERY);
+        let editor = book.text.as_ref().unwrap();
+        assert_eq!(editor.snapshot(true), original.draft);
+        assert!(editor.error.is_some() && !editor.playing);
+        let Dialect::LegacyTextV1(rules) = &editor.snapshot(true).dialect else {
+            panic!("lost legacy grammar")
+        };
+        assert_eq!(
+            (rules.normal_ms, rules.fast_ms, rules.hold_ms),
+            (55, 95, 81)
+        );
+        assert_eq!(rules.delays.iter().filter(|pause| pause.manual).count(), 1);
+        assert!(
+            rules
+                .delays
+                .iter()
+                .any(|pause| pause.character == ';' && pause.milliseconds == 55 && pause.manual)
+        );
+        // Decode and verification are read-only, including the staging path.
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
+        writing::publish_recovery(&path, LEGACY_RECOVERY).unwrap();
+        book.save().unwrap();
+        assert_eq!(fs::read(&path).unwrap(), LEGACY_RECOVERY);
+        let reopened = Request::File {
+            path,
+            library: false,
+        }
+        .read(&RUN)
+        .unwrap();
+        let Input::Score(reopened) = reopened.loaded.input else {
+            panic!("lost reopened score")
+        };
+        assert_eq!(reopened.recovery_bytes().unwrap(), LEGACY_RECOVERY);
+        assert_eq!(
+            reopened.text.as_ref().unwrap().snapshot(true),
+            original.draft
+        );
+        assert_eq!(reopened.project.song(), expected.project.song());
+    }
+
+    #[test]
+    fn verified_recovery_refuses_changed_digest_loose_text_and_occupied_output_without_writes() {
+        use pianino_midi::project_file::writing::{self, Dialect, Draft};
+        let fixture = Fixture::new();
+        let path = fixture.0.join("copy.pianino");
+        let mut wrong = sha256(LEGACY_RECOVERY);
+        wrong[0] ^= 1;
+        assert_eq!(
+            error(Request::VerifiedRecovery {
+                path: path.clone(),
+                bytes: Arc::from(LEGACY_RECOVERY),
+                digest: wrong,
+            }),
+            CONTENT
+        );
+        let mut damaged = LEGACY_RECOVERY.to_vec();
+        let last = damaged.len() - 1;
+        damaged[last] ^= 1;
+        assert!(recovery(path.clone(), &damaged).read(&RUN).is_err());
+        let loose = writing::encode_loose(&Draft {
+            text: "q [we".into(),
+            anchor: 0,
+            caret: 0,
+            top: 0,
+            resume: true,
+            dialect: Dialect::StudioV1,
+        })
+        .unwrap();
+        assert_eq!(error(recovery(path.clone(), &loose)), CONTENT);
+        assert!(
+            recovery(path.with_extension("txt"), LEGACY_RECOVERY)
+                .read(&RUN)
+                .is_err()
+        );
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
+        fs::write(&path, b"existing work").unwrap();
+        assert_eq!(error(recovery(path.clone(), LEGACY_RECOVERY)), CONTENT);
+        assert_eq!(fs::read(&path).unwrap(), b"existing work");
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert_eq!(error(recovery(path.clone(), LEGACY_RECOVERY)), CONTENT);
+        assert_eq!(fs::read_dir(&path).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn verified_recovery_refuses_even_a_dangling_output_link() {
+        let fixture = Fixture::new();
+        let path = fixture.0.join("copy.pianino");
+        let missing = fixture.0.join("other.pianino");
+        std::os::unix::fs::symlink(&missing, &path).unwrap();
+        assert_eq!(error(recovery(path.clone(), LEGACY_RECOVERY)), CONTENT);
+        assert_eq!(fs::read_link(&path).unwrap(), missing);
+        assert!(!missing.exists());
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn verified_recovery_keeps_owned_bytes_and_ignores_midi_import_defaults() {
+        let fixture = Fixture::new();
+        let original = crate::notes::Book::read(Path::new("etude.mid"), SCORE).unwrap();
+        let image = original.recovery_bytes().unwrap();
+        for settings in [
+            Ok(crate::midi_import_settings::Settings {
+                automatic: false,
+                octave: 3,
+            }),
+            Err("неподтверждённые настройки импорта MIDI"),
+        ] {
+            let (snapshot, applied) = recovery(fixture.0.join("copy.pianino"), &image)
+                .read_with_import(settings, &RUN)
+                .unwrap();
+            assert!(applied.is_none());
+            let Input::Score(book) = snapshot.loaded.input else {
+                panic!("lost MIDI source")
+            };
+            assert_eq!(book.project.bytes(), SCORE);
+            assert_eq!(book.project.song(), original.project.song());
+            assert_eq!(book.project.mix(), original.project.mix());
+            assert_eq!(book.project.edits(), original.project.edits());
+            assert_eq!(book.recovery_bytes().unwrap(), image);
+        }
+        let source = fixture.0.join("archived.pianino");
+        fs::write(&source, LEGACY_RECOVERY).unwrap();
+        let owned = recovery(
+            fixture.0.join("detached.pianino"),
+            &fs::read(&source).unwrap(),
+        );
+        fs::write(&source, b"changed after capture").unwrap();
+        let snapshot = owned.read(&RUN).unwrap();
+        let Input::Score(book) = snapshot.loaded.input else {
+            panic!("lost captured score")
+        };
+        assert_eq!(book.recovery_bytes().unwrap(), LEGACY_RECOVERY);
+        assert_eq!(fs::read(&source).unwrap(), b"changed after capture");
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn verified_recovery_cancellation_before_and_after_decode_never_publishes() {
+        use std::{
+            sync::mpsc,
+            time::{Duration, Instant},
+        };
+        let fixture = Fixture::new();
+        let path = fixture.0.join("copy.pianino");
+        assert_eq!(
+            recovery(path.clone(), LEGACY_RECOVERY)
+                .read(&AtomicBool::new(true))
+                .err()
+                .unwrap(),
+            super::super::CANCELLED
+        );
+        let (decoded, wait_decode) = mpsc::channel();
+        let (release, wait_release) = mpsc::channel();
+        let request = recovery(path, LEGACY_RECOVERY);
+        let mut task = super::super::Task::spawn(move |cancel| {
+            let snapshot = request.read(cancel)?;
+            decoded.send(()).unwrap();
+            wait_release.recv_timeout(Duration::from_secs(5)).unwrap();
+            Ok(snapshot)
+        })
+        .unwrap();
+        wait_decode.recv_timeout(Duration::from_secs(5)).unwrap();
+        task.cancel();
+        release.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let result = loop {
+            if let Some(result) = task.poll() {
+                break result;
+            }
+            assert!(Instant::now() < deadline, "cancelled reader did not finish");
+            std::thread::yield_now();
+        };
+        assert_eq!(result.err().unwrap(), super::super::CANCELLED);
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 0);
     }
 
     #[test]

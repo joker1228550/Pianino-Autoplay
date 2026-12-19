@@ -2,6 +2,7 @@
 //! A preview authorizes only one explicit attempt with the same plan hash.
 use super::*;
 use std::ffi::OsString;
+mod drafts;
 
 const TIMER: usize = 56;
 const BAD: &str = "Не удалось подтвердить результат. Проверьте выбранные папки.";
@@ -12,6 +13,7 @@ const BLOCKED: &str = "Проверка не пройдена. Проверьт�
 #[derive(Default)]
 pub(crate) struct Panel {
     pub tab: usize,
+    pub draft: bool,
     pub skill: bool,
     pub focus: usize,
     pub from: Option<PathBuf>,
@@ -28,6 +30,8 @@ pub(crate) struct Panel {
     session: Option<(String, String)>,
     selected: Option<PathBuf>,
     resume: bool,
+    epoch: u64,
+    drafts: drafts::State,
 }
 
 fn digest(text: &str, prefix: &str) -> Result<String, String> {
@@ -42,14 +46,30 @@ fn digest(text: &str, prefix: &str) -> Result<String, String> {
 
 impl Panel {
     pub fn busy(&self) -> bool {
-        self.job.is_some()
+        self.job.is_some() || self.drafts.job.is_some()
     }
 
     pub fn ready(&self) -> bool {
-        self.plan.is_some()
+        if self.draft {
+            self.drafts.plan.is_some() && self.drafts.archive.is_none()
+        } else {
+            self.plan.is_some()
+        }
     }
 
     pub fn visible(&self, key: usize) -> bool {
+        if key >= 16 {
+            return false;
+        }
+        if key == 12 {
+            return self.tab == 0;
+        }
+        if self.draft {
+            return self.draft_visible(key);
+        }
+        if key >= 13 {
+            return false;
+        }
         if key == 11 {
             return self.tab != 1 && !self.ready();
         }
@@ -61,6 +81,8 @@ impl Panel {
     }
 
     fn reset(&mut self) {
+        self.epoch = self.epoch.wrapping_add(1);
+        self.drafts.clear();
         self.selected = None;
         self.resume = false;
         self.plan = None;
@@ -82,6 +104,9 @@ impl Panel {
     }
 
     fn pick(&mut self, hwnd: Handle, ci: bool, key: usize) -> Result<(), String> {
+        if self.draft {
+            return self.pick_draft(hwnd, ci, key);
+        }
         let selected = if ci {
             let name = ["PIANINO_OLD_APP", "PIANINO_OLD_PROFILE", "PIANINO_STAGING"][key - 3];
             std::env::var_os(name).map(PathBuf::from)
@@ -107,6 +132,9 @@ impl Panel {
     }
 
     fn start(&mut self, hwnd: Handle) -> Result<(), String> {
+        if self.draft {
+            return self.start_draft(hwnd);
+        }
         if self.done {
             self.reset();
             return Ok(());
@@ -162,6 +190,7 @@ impl Panel {
     }
 
     fn submit(&mut self, hwnd: Handle, args: Vec<OsString>) -> Result<(), String> {
+        self.epoch = self.epoch.wrapping_add(1);
         let exe = recognition::companion()?;
         // SAFETY: the timer belongs to this window. Reserve it before
         // spawning so timer exhaustion cannot leave an unobserved writer.
@@ -394,14 +423,32 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
     let Some(p) = &mut app.import else {
         return;
     };
-    if p.busy() || !p.visible(key) {
+    if !p.enabled(key) {
         return;
     }
     p.focus = key;
+    if p.draft && key == 9 && p.busy() {
+        p.cancel_draft();
+        invalidate(hwnd);
+        return;
+    }
+    if p.draft && matches!(key, 6..=8 | 13..=15) {
+        p.choose_draft(key);
+        invalidate(hwnd);
+        return;
+    }
+    if p.draft && key == 11 {
+        if let Err(reason) = p.open_draft(hwnd, app.ci) {
+            p.error(reason);
+        }
+        invalidate(hwnd);
+        return;
+    }
     match key {
         0..=2 if p.tab != key => {
             p.reset();
             p.tab = key;
+            p.draft = false;
             p.skill = false;
             p.from = None;
             p.profile = None;
@@ -437,6 +484,19 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
                 p.error(reason);
             }
         }
+        12 => {
+            p.reset();
+            p.draft = !p.draft;
+            p.from = None;
+            p.profile = None;
+            p.recover = [false; 3];
+            p.focus = 3;
+            p.note = if p.draft {
+                "Выберите папку с черновиками и папку для отдельного архива.".into()
+            } else {
+                CHECK.into()
+            };
+        }
         _ => {}
     }
     invalidate(hwnd);
@@ -450,6 +510,13 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> Option<isize> {
+    if app.ci && msg == 0x8152 && (850..=858).contains(&wp) {
+        return Some(drafts::metric(app, wp));
+    }
+    if msg == 0x113 && wp == TIMER && app.import.as_ref().is_some_and(|p| p.drafts.job.is_some()) {
+        drafts::poll(hwnd, app);
+        return Some(0);
+    }
     let p = app.import.as_mut()?;
     match msg {
         0x113 if wp == TIMER => {
@@ -457,6 +524,7 @@ pub(super) fn route(
                 stop_timer(hwnd);
                 let work = p.job.take().unwrap();
                 let outcome = work.join().unwrap_or_else(|_| Err(BAD.into()));
+                p.epoch = p.epoch.wrapping_add(1);
                 if let Err(reason) = outcome.and_then(|text| p.finish(text)) {
                     if p.selected.is_some() {
                         p.error("Выберите pianino-… с доступной копией Studio-… рядом.".into());
@@ -470,20 +538,24 @@ pub(super) fn route(
             }
         }
         0x10 if p.busy() => {
-            p.note = "Дождитесь окончания проверки перед закрытием.".into();
+            if p.draft && p.drafts.cancellable() {
+                p.cancel_draft();
+            } else {
+                p.note = "Дождитесь окончания записи перед закрытием.".into();
+            }
             invalidate(hwnd);
         }
-        0x100 if lp & (1 << 30) == 0 && !p.busy() => match wp {
+        0x100 if lp & (1 << 30) == 0 => match wp {
             9 => {
                 // SAFETY: only the Shift state on this UI thread is queried.
                 let step = if unsafe { GetKeyState(16) } < 0 {
-                    11
+                    15
                 } else {
                     1
                 };
-                loop {
-                    p.focus = (p.focus + step) % 12;
-                    if p.visible(p.focus) {
+                for _ in 0..16 {
+                    p.focus = (p.focus + step) % 16;
+                    if p.enabled(p.focus) {
                         break;
                     }
                 }
@@ -509,4 +581,29 @@ pub(super) fn route(
         _ => return None,
     }
     Some(0)
+}
+
+pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
+    if !app.import.as_ref().is_some_and(|p| p.enabled(key)) {
+        return Err(BAD.into());
+    }
+    activate(hwnd, app, key);
+    Ok(())
+}
+
+pub(super) fn accessibility_focus(app: &mut App, key: usize) -> Result<(), String> {
+    let p = app.import.as_mut().ok_or(BAD)?;
+    if !p.enabled(key) {
+        return Err(BAD.into());
+    }
+    p.focus = key;
+    Ok(())
+}
+
+pub(super) fn recovery_notice(app: &mut App, text: String, failed: bool) {
+    if let Some(p) = &mut app.import {
+        p.note = text;
+        p.failed = failed;
+        p.epoch = p.epoch.wrapping_add(1);
+    }
 }

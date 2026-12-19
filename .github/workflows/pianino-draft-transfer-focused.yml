@@ -1,0 +1,100 @@
+name: Pianino legacy draft transfer focused Windows proof
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - .github/workflows/pianino-draft-transfer-focused.yml
+      - rust/baseline/tools/draft_transfer_*.py
+      - rust/crates/neon/src/draft_transfer*
+      - rust/crates/neon/src/draft_transfer/**
+      - rust/crates/neon/src/win/import.rs
+      - rust/crates/neon/src/win/import/**
+      - rust/crates/neon/src/canvas/import.rs
+      - rust/crates/neon/src/win/accessibility/import.rs
+      - rust/crates/neon/src/notes/loading/selection.rs
+      - rust/crates/neon/src/win/document/loading.rs
+      - rust/baseline/tools/package_portable.py
+      - .github/workflows/pianino-rust3187-reference.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-draft-transfer-focused-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned source piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $draftRoot = Join-Path $env:RUNNER_TEMP 'draft-transfer3187'
+          python -B Release3187/native.py prepare --root $draftRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned draft-transfer source assets unavailable' }
+      - name: Check the independent editable-project reader on preserved small fixtures
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/draft_transfer_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Independent draft-transfer reader controls failed' }
+      - name: Build the exact UI and companion for the bounded route
+        id: build
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Prepare verified assets and retain tested executable identities
+        id: assets
+        shell: pwsh
+        run: |
+          $draftRoot = Join-Path $env:RUNNER_TEMP 'draft-transfer3187'
+          $draftBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $draftBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader readback failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $draftRoot $draftBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Draft-transfer pinned input verification failed' }
+      - name: Exercise current primary and backup through the production native route
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $draftRoot = Join-Path $env:RUNNER_TEMP 'draft-transfer3187'
+          $draftLogs = Join-Path $draftRoot 'proof/logs'
+          python -B rust/baseline/tools/draft_transfer_window.py rust/target/release/pianino-neon.exe "$draftRoot/piano.bin" rust/fixtures/neon-etude.mid "$draftRoot/proof/window" $env:GITHUB_SHA 1> "$draftLogs/window.stdout.log" 2> "$draftLogs/window.stderr.log"
+          $draftCode = $LASTEXITCODE
+          "exit_code=$draftCode" | Set-Content -Encoding utf8 "$draftLogs/window.exit.txt"
+          Get-Content -LiteralPath "$draftLogs/window.stdout.log", "$draftLogs/window.stderr.log"
+          if ($draftCode -ne 0) { throw 'Native draft-transfer route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/draft_transfer_receipt.py "$draftRoot/proof/window/draft-transfer/check.json" "$draftRoot/proof/bin/pianino-neon.exe" "$draftRoot/proof/bin/pianino-profile.exe" $env:GITHUB_SHA 1> "$draftLogs/readback.stdout.log" 2> "$draftLogs/readback.stderr.log"
+          $draftReadCode = $LASTEXITCODE
+          "exit_code=$draftReadCode" | Set-Content -Encoding utf8 "$draftLogs/readback.exit.txt"
+          Get-Content -LiteralPath "$draftLogs/readback.stdout.log", "$draftLogs/readback.stderr.log"
+          if ($draftReadCode -ne 0) { throw 'Independent draft-transfer readback failed' }
+      - name: Retain bounded evidence and exact tested binaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-draft-transfer-focused-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/draft-transfer3187/proof/**

@@ -33,6 +33,7 @@ from accessibility_versions_receipt import verify as verify_accessibility_versio
 from accessibility_text_receipt import verify as verify_accessibility_text_receipt
 from settings_search_receipt import verify as verify_settings_search_receipt
 from draft_recovery_receipt import verify as verify_draft_recovery_receipt
+from draft_transfer_receipt import verify as verify_draft_transfer_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -272,6 +273,11 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         raise ValueError("maintenance companion differs from the exact T22 window proof")
     if digest(worker) != legacy_recovery["companion_sha256"]:
         raise ValueError("maintenance companion differs from the legacy restoration window proof")
+    draft_transfer = verify_draft_transfer_receipt(
+        receipt.parent / "draft-transfer/check.json", exe_path, worker_path, commit)
+    if any(draft_transfer[key] != digest(raw) for key, raw in (
+            ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact draft-transfer proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -302,6 +308,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "accessibility_text": accessibility_text,
             "settings_search": settings_search,
             "draft_recovery": draft_recovery,
+            "draft_transfer": draft_transfer,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,
