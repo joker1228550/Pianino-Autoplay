@@ -4,6 +4,24 @@ use std::sync::{Mutex, Once};
 static GUARD: Mutex<()> = Mutex::new(());
 static CLASS_ONCE: Once = Once::new();
 
+unsafe extern "system" fn fixture_procedure(
+    hwnd: Handle,
+    message: u32,
+    wp: usize,
+    lp: isize,
+) -> isize {
+    let result = unsafe { super::procedure(hwnd, message, wp, lp) };
+    if message == 0x24 && lp != 0 {
+        // Font fixtures intentionally extend beyond a small CI desktop. Keep
+        // production minimum/layout behavior, but do not let the monitor's
+        // maximum tracking size clamp the exact client dimensions under test.
+        let bounds = unsafe { &mut *(lp as *mut Minimum) };
+        bounds.maximum_size = Point { x: 4096, y: 4096 };
+        bounds.maximum = Point { x: 4096, y: 4096 };
+    }
+    result
+}
+
 #[link(name = "user32")]
 unsafe extern "system" {
     fn GetWindowRect(hwnd: Handle, rect: *mut Rect) -> i32;
@@ -42,7 +60,7 @@ impl Fixture {
         CLASS_ONCE.call_once(|| {
             let class = Class {
                 style: 3,
-                procedure,
+                procedure: fixture_procedure,
                 class_extra: 0,
                 window_extra: 0,
                 instance,

@@ -71,9 +71,9 @@ class Proof(NativeProof):
             require(data == subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT), "uncommitted text proof source: " + name)
             self.evidence["source_files"].append(dict(file=name, sha256=sha256(data).hexdigest()))
 
-    def call(self, label, operation, **args):
+    def call(self, label, op, **args):
         self.waiting_for = label
-        return self.client.call(label, operation, **args)
+        return self.client.call(label, op, **args)
 
     def capture(self, name):
         super().capture(name)
