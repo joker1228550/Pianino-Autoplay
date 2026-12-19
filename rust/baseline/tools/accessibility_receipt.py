@@ -109,6 +109,21 @@ def number(value):
     return type(value) in (int, float) and math.isfinite(value)
 
 
+def node_bounds(row):
+    bounds = row.get("bounds")
+    require(type(row.get("bounds_empty")) is bool and type(row.get("offscreen")) is bool,
+            "UIA empty bounds state malformed")
+    require(isinstance(bounds, list) and len(bounds) == 4 and all(number(v) for v in bounds)
+            and bounds[2] >= 0 and bounds[3] >= 0, "UIA bounds malformed")
+    if row["bounds_empty"]:
+        require(row["offscreen"] and bounds == [0, 0, 0, 0],
+                "UIA empty bounds are not canonical or are visible")
+    if not row["offscreen"]:
+        require(not row["bounds_empty"] and bounds[2] > 0 and bounds[3] > 0,
+                "visible UIA node has no area")
+    return bounds
+
+
 def tree(snapshot, pid):
     require(isinstance(snapshot, dict) and snapshot.get("process_id") == pid,
             "UIA tree process differs")
@@ -132,11 +147,7 @@ def tree(snapshot, pid):
                 "UIA control role differs")
         for key in ("enabled", "focusable", "focused", "offscreen", "control", "content"):
             require(type(row.get(key)) is bool, "UIA state is not boolean: " + key)
-        bounds = row.get("bounds")
-        require(isinstance(bounds, list) and len(bounds) == 4 and all(number(v) for v in bounds)
-                and bounds[2] >= 0 and bounds[3] >= 0, "UIA bounds malformed")
-        if not row["offscreen"]:
-            require(bounds[2] > 0 and bounds[3] > 0, "visible UIA node has no area")
+        node_bounds(row)
         patterns = row.get("patterns")
         require(isinstance(patterns, list) and len(patterns) <= 32
                 and len(patterns) == len(set(patterns))
@@ -410,6 +421,8 @@ def verify(path, exe, commit):
                     "UIA expected refusal missing: " + label)
         elif request["op"] != "snapshot":
             require(response["ok"] is True, "UIA command failed: " + label)
+        if response["ok"] and request["op"] in {"bind", "node", "keep", "retained", "point"}:
+            node_bounds(response.get("result", {}))
         by_label.setdefault(label, []).append((command, response))
         responses.append(response)
     for label in NEGATIVE:

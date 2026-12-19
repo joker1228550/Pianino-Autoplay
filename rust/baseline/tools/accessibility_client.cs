@@ -149,10 +149,29 @@ public static class PianinoUiaClient
         return result;
     }
 
+    static double[] Bounds(Rect rect, bool offscreen)
+    {
+        // Rect.Empty uses infinities in .NET, but JSON has no such numbers.
+        // Preserve that state explicitly instead of serializing its coordinates.
+        // https://learn.microsoft.com/en-us/dotnet/api/system.windows.rect.empty
+        if (rect.IsEmpty)
+        {
+            if (!offscreen)
+                throw new InvalidOperationException("Visible UIA element has an empty rectangle.");
+            return new double[] { 0, 0, 0, 0 };
+        }
+        double[] bounds = { rect.X, rect.Y, rect.Width, rect.Height };
+        if (Array.Exists(bounds, value => Double.IsNaN(value) || Double.IsInfinity(value)) ||
+            rect.Width < 0 || rect.Height < 0 || (!offscreen && (rect.Width == 0 || rect.Height == 0)))
+            throw new InvalidOperationException("UIA bounding rectangle is non-finite or has invalid area.");
+        return bounds;
+    }
+
     static Dictionary<string, object> Read(AutomationElement element)
     {
         AutomationElement.AutomationElementInformation info = element.Current;
         Rect rect = info.BoundingRectangle;
+        bool offscreen = info.IsOffscreen;
         Dictionary<string, object> row = Map();
         row["automation_id"] = info.AutomationId;
         row["name"] = info.Name;
@@ -160,11 +179,12 @@ public static class PianinoUiaClient
         row["enabled"] = info.IsEnabled;
         row["focusable"] = info.IsKeyboardFocusable;
         row["focused"] = info.HasKeyboardFocus;
-        row["offscreen"] = info.IsOffscreen;
+        row["offscreen"] = offscreen;
         row["control"] = info.IsControlElement;
         row["content"] = info.IsContentElement;
         row["process_id"] = info.ProcessId;
-        row["bounds"] = new double[] { rect.X, rect.Y, rect.Width, rect.Height };
+        row["bounds_empty"] = rect.IsEmpty;
+        row["bounds"] = Bounds(rect, offscreen);
         row["runtime_id"] = element.GetRuntimeId();
         row["framework"] = info.FrameworkId;
         row["help"] = info.HelpText;
