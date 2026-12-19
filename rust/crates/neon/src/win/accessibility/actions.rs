@@ -284,7 +284,7 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             panel.focus = *action;
         }
         Command::VersionItem(entry) => {
-            if !versions::accessibility_select(app, entry) {
+            if !versions::accessibility_focus(app, entry) {
                 return ffi::UNAVAILABLE;
             }
         }

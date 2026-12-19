@@ -306,10 +306,10 @@ public static class PianinoUiaClient
         return true;
     }
 
-    // Exercise AddToSelection with the observed selection left intact. The
-    // legacy export documents single-select replacement; default COM automatic
-    // focus can also select a Versions row before AddToSelection runs. Disable
-    // that side effect and read back the setting on this isolated COM client.
+    // Request and read back AutoSetFocus=false on this isolated COM client.
+    // Windows can still deliver provider Focus before AddToSelection, as the
+    // bounded provider trace records. Application focus must not select a row;
+    // the strict Add refusal must preserve the observed single selection.
     // https://learn.microsoft.com/en-us/windows/win32/api/uiautomationcoreapi/nf-uiautomationcoreapi-selectionitempattern_addtoselection
     // https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-put_autosetfocus
     // ABI slots/GUIDs: Microsoft SDK UIAutomationClient.h (IUnknown included).

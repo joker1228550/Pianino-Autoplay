@@ -222,7 +222,7 @@ impl Canvas<'_> {
                 for (i, entry) in p.rows.iter().enumerate().skip(first).take(n) {
                     let (x, y, width, height) = self.layout.version_row(p, i).unwrap();
                     let active = i == p.selected;
-                    if active && p.focus == Action::Row(i) {
+                    if p.focus == Action::Row(i) {
                         self.round(35, y - 1, w - 70, 43, 12, PURPLE);
                     }
                     self.round(

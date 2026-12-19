@@ -548,11 +548,7 @@ impl Builder<'_> {
             list.selection_required = !p.rows.is_empty();
             self.add(list, Some(Command::VersionScroll));
             let end = first.saturating_add(count).min(p.rows.len());
-            let rows = (first..end).chain(
-                (p.selected < p.rows.len() && !(first..end).contains(&p.selected))
-                    .then_some(p.selected),
-            );
-            for index in rows {
+            for index in p.accessible_rows(count) {
                 let entry = &p.rows[index];
                 let mut node = Node::new(
                     format!("versions.item.{}", entry.name()),
@@ -564,7 +560,7 @@ impl Builder<'_> {
                 node.identity = format!("{entry:?}");
                 node.help = self.layout.accessible_version_description(entry);
                 node.focusable = true;
-                node.tab_stop = index == p.selected;
+                node.tab_stop = index == p.tab_row();
                 node.focused = p.focus == versions::Action::Row(index);
                 node.offscreen = !(first..end).contains(&index);
                 node.selected = Some(index == p.selected);

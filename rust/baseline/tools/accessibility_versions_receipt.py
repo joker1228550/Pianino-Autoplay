@@ -23,7 +23,7 @@ METRICS = (0, 31, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 47, 70,
            180, 181, 182, 183, 184, 185, 186, 315)
 PROJECT_METRICS = (0, 31, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 47, 70, 315)
 FRAMES = ("versions-list-top.png", "versions-list-bottom.png",
-          "versions-name-draft.png", "versions-restored.png")
+          "versions-focus-independent.png", "versions-name-draft.png", "versions-restored.png")
 SOURCE_FILES = (
     *("rust/crates/neon/src/" + name for name in (
         "accessibility.rs", "recovery.rs", "recovery/view.rs", "main.rs", "win.rs",
@@ -45,7 +45,7 @@ SOURCE_FILES = (
 )
 STEPS = (
     "studio_ready", "versions_open", "versions_bottom", "versions_tab_offscreen",
-    "versions_revealed", "versions_end", "versions_home", "versions_tab_restore",
+    "versions_revealed", "versions_end", "versions_home", "versions_focus_independent", "versions_tab_restore",
     "versions_refusals", "versions_refreshed", "versions_name_empty", "versions_name_draft",
     "versions_name_refusals", "versions_name_tab_save", "versions_cancelled", "studio_back",
     "versions_reopened", "versions_save_ready", "versions_saved", "versions_restore_selected",
@@ -57,6 +57,7 @@ ACTIONS = (
     ("versions_to_bottom", "scroll-percent", "versions.list"),
     ("versions_reveal", "retained-scroll-item", "original-version"),
     ("focus_for_navigation", "focus", TOP),
+    ("focus_unselected", "focus", OTHER),
     ("selected_add_is_idempotent", "com-add-selection", TOP),
     ("required_selection", "remove-selection", TOP),
     ("second_selection", "com-add-selection", OTHER),
@@ -91,7 +92,7 @@ NEGATIVE = {
 KEYS = (("tab_from_offscreen", 9, "versions_bottom"),
         ("end_of_versions", 0x23, "versions_revealed"),
         ("home_of_versions", 0x24, "versions_end"),
-        ("tab_to_restore", 9, "versions_home"),
+        ("tab_to_restore", 9, "versions_focus_independent"),
         ("tab_to_save", 9, "versions_name_refusals"),
         ("cancel_name", 27, "versions_name_tab_save"))
 
@@ -190,8 +191,9 @@ def list_state(nodes, selected, percent, total=COUNT):
             and abs(listing["scroll"]["vertical_view_size"] - 700 / total) < 0.000001,
             "Versions viewport differs at 960x600")
     rows = [row for row in nodes.values() if row["parent"] == "versions.list"]
-    require(7 <= len(rows) <= 8 and sum(not row["offscreen"] for row in rows) == 7,
-            "Versions fragment must contain only one page plus offscreen selection")
+    require(7 <= len(rows) <= 9 and sum(not row["offscreen"] for row in rows) == 7
+            and all(row["selected"] or row["focused"] for row in rows if row["offscreen"]),
+            "Versions fragment must contain one page plus selected/focused offscreen rows")
     for row in rows:
         require(row["control_type"] == 50007 and {10000, 10010, 10017} <= set(row["patterns"]),
                 "Versions row lacks native Invoke/SelectionItem/ScrollItem")
@@ -238,7 +240,7 @@ def validate_observations(report, replies, labels):
     for step in ("studio_ready", "studio_back", "studio_restored"):
         require("studio.versions" in views[step] and "versions.list" not in views[step]
                 and values[step]["180"] == 0, "Versions Back/Restore failed to leave the panel")
-    for step in ("versions_open", "versions_revealed", "versions_home", "versions_tab_restore",
+    for step in ("versions_open", "versions_revealed", "versions_home", "versions_focus_independent", "versions_tab_restore",
                  "versions_refusals", "versions_refreshed", "versions_cancelled", "versions_reopened"):
         list_state(views[step], TOP, 0)
         require(values[step]["181"] == COUNT and values[step]["182"] == 0
@@ -251,6 +253,10 @@ def validate_observations(report, replies, labels):
     require(values["versions_end"]["182"] == COUNT - 1 and views["versions_end"][LAST]["focused"],
             "Versions End did not move actual keyboard focus/selection")
     require(views["versions_home"][TOP]["focused"], "Versions Home retained an old UIA focus ticket")
+    independent = views["versions_focus_independent"]
+    require(independent[OTHER]["focused"] is True and independent[OTHER]["selected"] is False
+            and independent[TOP]["focused"] is False and independent[TOP]["selected"] is True,
+            "Versions focusing an unselected row changed the selection")
     for step in ("versions_tab_offscreen", "versions_tab_restore"):
         require(views[step]["versions.action.restore"]["focused"], "Versions Tab did not use roving list focus")
     before, after = views["versions_open"][TOP], views["versions_refreshed"][TOP]
@@ -278,7 +284,7 @@ def validate_observations(report, replies, labels):
             and values["versions_restore_selected"]["182"] == 1, "Versions save/select native state differs")
     keys = report.get("keyboard", [])
     require(len(keys) == len(KEYS), "Versions owned keyboard route count differs")
-    preceding = ("retained_offscreen", "focus_for_navigation", "versions_end", "versions_home",
+    preceding = ("retained_offscreen", "focus_for_navigation", "versions_end", "versions_focus_independent",
                  "versions_name_refusals", "versions_name_tab_save")
     last_key = 0
     for record, (label, key, step), prior_label in zip(keys, KEYS, preceding):
@@ -391,6 +397,16 @@ def verify(path, exe, commit):
         callback_trace(row.get("after"))
         require(all(row["after"][str(key)] >= row["before"][str(key)] for key in range(731, 735)),
                 "Versions callback counters moved backwards")
+        counter, kind, identity = {
+            "selected_add_is_idempotent": (733, 3, TOP),
+            "required_selection": (734, 4, TOP),
+            "second_selection": (733, 3, OTHER),
+        }[row["label"]]
+        require(all(row["after"][str(key)] - row["before"][str(key)] == int(key == counter)
+                    for key in range(732, 735))
+                and row["after"]["735"] == kind
+                and row["after"]["736"] == (views["versions_tab_restore"][identity]["runtime_id"][-1] & 0xffffffff),
+                "Versions client call did not reach the expected provider selection callback")
     require(report.get("fixture_replacement", {}).get("after_command") == one(labels, "retain_for_refresh")[0]["ordinal"]
             and one(labels, "refresh_versions")[0]["ordinal"] == one(labels, "retain_for_refresh")[0]["ordinal"] + 1,
             "Versions external replacement was not bracketed by a live retained pattern and Refresh")

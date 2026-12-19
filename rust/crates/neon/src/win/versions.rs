@@ -462,6 +462,16 @@ pub(super) fn accessibility_select(app: &mut App, entry: &Entry) -> bool {
     true
 }
 
+pub(super) fn accessibility_focus(app: &mut App, entry: &Entry) -> bool {
+    let Some(panel) = app.history.panel.as_mut() else {
+        return false;
+    };
+    let Some(index) = panel.index_of(entry) else {
+        return false;
+    };
+    panel.focus_row(index)
+}
+
 pub(super) fn accessibility_name(app: &mut App, value: &str) -> bool {
     let changed = app
         .history

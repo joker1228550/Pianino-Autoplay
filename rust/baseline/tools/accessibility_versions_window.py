@@ -293,6 +293,11 @@ class Proof(NativeProof):
         self.observe("versions_end", lambda nodes: LAST in nodes and nodes[LAST]["focused"], {182: COUNT - 1})
         self.key("home_of_versions", 0x24)
         self.observe("versions_home", lambda nodes: TOP in nodes and nodes[TOP]["focused"], {182: 0})
+        self.call("focus_unselected", "focus", id=OTHER)
+        self.observe("versions_focus_independent", lambda nodes: nodes[OTHER]["focused"]
+            and nodes[OTHER]["selected"] is False and nodes[TOP]["selected"] is True
+            and nodes[TOP]["focused"] is False, {182: 0})
+        self.capture(FRAMES[2])
         self.key("tab_to_restore", 9)
         before_selection = self.observe("versions_tab_restore",
             lambda nodes: nodes["versions.action.restore"]["focused"], {182: 0})
@@ -330,7 +335,7 @@ class Proof(NativeProof):
         self.call("set_cancelled_name", "set-value", id="versions.name", text=CANCEL_NAME)
         self.observe("versions_name_draft", lambda nodes: nodes["versions.name"]["value"] == CANCEL_NAME
             and nodes["versions.action.save"]["enabled"], {183: 1})
-        self.capture(FRAMES[2])
+        self.capture(FRAMES[3])
         self.negative("oversized_name", "set-value", ARGUMENT, id="versions.name", text="я" * 65)
         self.negative("control_in_name", "set-value", ARGUMENT, id="versions.name", text="line\nbreak")
         self.observe("versions_name_refusals", lambda nodes: nodes["versions.name"]["value"] == CANCEL_NAME, {183: 1})
@@ -369,7 +374,7 @@ class Proof(NativeProof):
         require(self.restore_target.read_bytes() == restored_bytes(), "Restore wrote the wrong selected project")
         restored = self.history("after_restore")
         self.created(saved, restored, "before_restore", 5, project_bytes(self.original))
-        self.capture(FRAMES[3])
+        self.capture(FRAMES[4])
         self.negative("stale_closed_element", "retained", STALE, key="restored-version")
         self.negative("stale_closed_pattern", "retained-scroll-item", STALE, key="restored-version")
         def events_ready():

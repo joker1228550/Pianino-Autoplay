@@ -76,6 +76,43 @@ impl Panel {
         self.notice("", false);
     }
 
+    /// UI Automation can focus a row before invoking its selection pattern.
+    /// Focus alone must preserve the selected snapshot and independent scroll.
+    pub fn focus_row(&mut self, index: usize) -> bool {
+        if self.name.is_some() || index >= self.rows.len() {
+            return false;
+        }
+        self.focus = Action::Row(index);
+        true
+    }
+
+    pub fn focused_row(&self) -> Option<usize> {
+        match self.focus {
+            Action::Row(index) if self.name.is_none() && index < self.rows.len() => Some(index),
+            _ => None,
+        }
+    }
+
+    pub fn tab_row(&self) -> usize {
+        self.focused_row().unwrap_or(self.selected)
+    }
+
+    /// One page plus at most the selected and focused rows, without duplicates.
+    pub fn accessible_rows(&self, visible: usize) -> Vec<usize> {
+        let first = self.first(visible);
+        let end = first.saturating_add(visible.max(1)).min(self.rows.len());
+        let mut rows: Vec<_> = (first..end).collect();
+        for index in [Some(self.selected), self.focused_row()]
+            .into_iter()
+            .flatten()
+        {
+            if index < self.rows.len() && !rows.contains(&index) {
+                rows.push(index);
+            }
+        }
+        rows
+    }
+
     /// Resolve a displayed snapshot, including its serial and header. Equal
     /// payload digests do not make two versions the same item.
     pub fn index_of(&self, entry: &Entry) -> Option<usize> {
@@ -162,7 +199,7 @@ impl Panel {
             &[Action::NameField, Action::Name, Action::Back]
         } else {
             &[
-                Action::Row(self.selected),
+                Action::Row(self.tab_row()),
                 Action::Restore,
                 Action::Name,
                 Action::Refresh,
@@ -208,7 +245,7 @@ impl Panel {
                 self.focus
             });
         }
-        let selected = self.selected;
+        let selected = self.tab_row();
         Some(match key {
             0x26 => Action::Row(selected.saturating_sub(1)),
             0x28 => Action::Row(
@@ -224,7 +261,10 @@ impl Panel {
                     .saturating_add(page.max(1))
                     .min(self.rows.len().saturating_sub(1)),
             ),
-            13 if matches!(self.focus, Action::Row(_)) => Action::Restore,
+            13 if self.focused_row().is_some() => {
+                self.select(selected);
+                Action::Restore
+            }
             13 => self.focus,
             _ => return None,
         })
@@ -247,6 +287,87 @@ mod tests {
                 digest: [7; 32],
             })
             .collect()
+    }
+
+    #[test]
+    fn row_focus_preserves_selection_scroll_notice_and_bounded_offscreen_identities() {
+        let mut panel = Panel::new(entries(24), None);
+        panel.select(2);
+        panel.scroll_to(7, 7);
+        panel.notice("Сохранённое сообщение", true);
+        let rows = panel.rows.clone();
+        assert!(panel.focus_row(19));
+        assert_eq!(
+            (panel.selected, panel.focus, panel.first(7)),
+            (2, Action::Row(19), 7)
+        );
+        assert_eq!(
+            (panel.message.as_str(), panel.error),
+            ("Сохранённое сообщение", true)
+        );
+        assert_eq!(panel.rows, rows);
+        assert_eq!(
+            panel.accessible_rows(7),
+            (7..14).chain([2, 19]).collect::<Vec<_>>()
+        );
+        assert_eq!(panel.tab_order(true)[0], Action::Row(19));
+        assert!(!panel.focus_row(24));
+        assert_eq!(panel.focus, Action::Row(19));
+        assert!(panel.focus_row(2));
+        assert_eq!(
+            panel.accessible_rows(7),
+            (7..14).chain([2]).collect::<Vec<_>>()
+        );
+        assert!(panel.focus_row(8));
+        assert_eq!(
+            panel.accessible_rows(7),
+            (7..14).chain([2]).collect::<Vec<_>>()
+        );
+        panel.begin_name();
+        assert!(!panel.focus_row(3));
+        assert_eq!(panel.focus, Action::NameField);
+        assert_eq!(panel.selected, 2);
+    }
+
+    #[test]
+    fn keyboard_uses_independent_row_focus_and_only_explicit_activation_selects_it() {
+        for (key, target) in [
+            (0x26, 9),
+            (0x28, 11),
+            (0x21, 3),
+            (0x22, 17),
+            (0x24, 0),
+            (0x23, 23),
+        ] {
+            let mut panel = Panel::new(entries(24), None);
+            panel.select(2);
+            assert!(panel.focus_row(10));
+            assert_eq!(panel.key(key, 7, false, true), Some(Action::Row(target)));
+            assert_eq!(panel.selected, 2);
+            // The owner applies this explicit row action through select().
+            panel.select(target);
+            assert_eq!((panel.selected, panel.focus), (target, Action::Row(target)));
+        }
+        let mut panel = Panel::new(entries(24), None);
+        panel.select(2);
+        panel.scroll_to(17, 7);
+        assert!(panel.focus_row(10));
+        assert_eq!(panel.key(9, 7, false, true), None);
+        assert_eq!(
+            (panel.selected, panel.focus, panel.first(7)),
+            (2, Action::Restore, 17)
+        );
+        assert_eq!(panel.key(9, 7, true, true), None);
+        assert_eq!((panel.selected, panel.focus), (2, Action::Row(2)));
+        assert!(panel.focus_row(10));
+        assert_eq!(panel.key(9, 7, true, true), None);
+        assert_eq!((panel.selected, panel.focus), (2, Action::Back));
+        assert!(panel.focus_row(10));
+        assert_eq!(panel.key(13, 7, false, true), Some(Action::Restore));
+        assert_eq!(
+            (panel.selected, panel.focus, panel.first(7)),
+            (10, Action::Row(10), 7)
+        );
     }
 
     #[test]
