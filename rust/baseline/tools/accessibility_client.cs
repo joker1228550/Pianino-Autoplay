@@ -306,10 +306,12 @@ public static class PianinoUiaClient
         return true;
     }
 
-    // The deprecated SelectionItemPattern_AddToSelection export used by .NET
-    // replaces selection in a single-select container. Exercise the provider's
-    // AddToSelection contract through the current COM client API instead.
+    // Exercise AddToSelection with the observed selection left intact. The
+    // legacy export documents single-select replacement; default COM automatic
+    // focus can also select a Versions row before AddToSelection runs. Disable
+    // that side effect and read back the setting on this isolated COM client.
     // https://learn.microsoft.com/en-us/windows/win32/api/uiautomationcoreapi/nf-uiautomationcoreapi-selectionitempattern_addtoselection
+    // https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-put_autosetfocus
     // ABI slots/GUIDs: Microsoft SDK UIAutomationClient.h (IUnknown included).
     static class NativeSelection
     {
@@ -330,6 +332,8 @@ public static class PianinoUiaClient
         delegate int FindAll(IntPtr self, int scope, IntPtr condition, out IntPtr elements);
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         delegate int Integer(IntPtr self, out int value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int SetBoolean(IntPtr self, int value);
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         delegate int ElementAt(IntPtr self, int index, out IntPtr element);
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
@@ -357,8 +361,8 @@ public static class PianinoUiaClient
             if (!id.StartsWith("versions.item.", StringComparison.Ordinal))
                 throw new ArgumentException("The focused COM probe accepts Versions items only.");
             int[] expectedRuntime = expected.GetRuntimeId();
-            Guid clsid = new Guid("ff48dba4-60ef-4201-aa87-54103eef594e");
-            Guid automationIid = new Guid("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee");
+            Guid clsid = new Guid("e22ad333-b25f-460c-83d0-0581107395c9");
+            Guid automationIid = new Guid("34723aff-0c9d-49d0-9896-7ab52df8cd8a");
             Guid patternIid = new Guid("a8efa66a-0fda-421a-9194-38021f3578ea");
             IntPtr automation = IntPtr.Zero, nativeRoot = IntPtr.Zero, condition = IntPtr.Zero;
             IntPtr matches = IntPtr.Zero, element = IntPtr.Zero, pattern = IntPtr.Zero;
@@ -371,6 +375,11 @@ public static class PianinoUiaClient
                 if (initialization != 0 && initialization != 1)
                     throw new InvalidOperationException("Unexpected COM initialization result.");
                 Check(CoCreateInstance(ref clsid, IntPtr.Zero, 1, ref automationIid, out automation));
+                Check(Method<SetBoolean>(automation, 59)(automation, 0));
+                int autoFocus;
+                Check(Method<Integer>(automation, 58)(automation, out autoFocus));
+                if (autoFocus != 0)
+                    throw new InvalidOperationException("COM UIA automatic focus was not disabled.");
                 Check(Method<FromHandle>(automation, 6)(automation, ownerWindow, out nativeRoot));
                 int ownerPid;
                 Check(Method<Integer>(nativeRoot, 20)(nativeRoot, out ownerPid));
@@ -401,6 +410,9 @@ public static class PianinoUiaClient
                 evidence["api"] = "IUIAutomationSelectionItemPattern";
                 evidence["method"] = "AddToSelection";
                 evidence["initialization_hresult"] = initialization;
+                evidence["automation_clsid"] = clsid.ToString();
+                evidence["automation_iid"] = automationIid.ToString();
+                evidence["auto_set_focus"] = autoFocus != 0;
                 evidence["owner_hwnd"] = ownerWindow.ToInt64();
                 evidence["owner_pid"] = ownerPid;
                 evidence["target_pid"] = targetPid;

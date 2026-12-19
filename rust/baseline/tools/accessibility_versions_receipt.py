@@ -145,11 +145,14 @@ def one(labels, label):
 
 
 def com_selection(response, hwnd, pid, identity, runtime, hresult):
-    """An expected exception must come from the actual native pattern callback."""
+    """Require the actual COM pattern result with automatic focus disabled."""
     row = response.get("native_selection") if hresult < 0 else response.get("result")
     require(isinstance(row, dict) and row.get("api") == "IUIAutomationSelectionItemPattern"
             and row.get("method") == "AddToSelection"
             and type(row.get("initialization_hresult")) is int and row["initialization_hresult"] in (0, 1)
+            and row.get("automation_clsid") == "e22ad333-b25f-460c-83d0-0581107395c9"
+            and row.get("automation_iid") == "34723aff-0c9d-49d0-9896-7ab52df8cd8a"
+            and row.get("auto_set_focus") is False
             and row.get("owner_hwnd") == hwnd
             and row.get("owner_pid") == pid and row.get("target_pid") == pid
             and row.get("automation_id") == identity and row.get("runtime_id") == runtime
