@@ -1,0 +1,89 @@
+{
+  "schema": "pianino.studio3187.block-i-partial-visual-review.v1",
+  "source_commit": "061570f6fe552cd10af2456e54ddd5d0995307e8",
+  "run_id": 50521786693,
+  "run_conclusion": "failure",
+  "reviewer": "independent",
+  "scope": "application-partial/run-failed",
+  "passed": false,
+  "all_captures_reviewed": true,
+  "final_acceptance": false,
+  "production_acceptance": false,
+  "blocking_findings": [
+    {
+      "id": "rules-footer-below-visible-field",
+      "files": [
+        "window/catalog-transfer/transfer-append.png",
+        "window/catalog-transfer/transfer-preview.png",
+        "window/catalog-transfer/transfer-no-timing.png",
+        "window/catalog-transfer/transfer-stale.png"
+      ],
+      "finding": "The final summary of other pauses, hold and mappings is not visible without scrolling in the 116 px rules field.",
+      "source_fix": "Root-authorized geometry-only fix applied: TEXT height156→124; rules heading y332→300; RULES y356/height116→y324/height148, same bottom472. Separate-Apply help, buttons and status unchanged.",
+      "fix_native_verified": false
+    }
+  ],
+  "run_failure_note": "Run failed later at the exact-MIDI proof entry because studio.catalog exists only within studio.controls. This review is preliminary evidence, not native acceptance.",
+  "captures": [
+    {
+      "file": "window/catalog-transfer/transfer-append.png",
+      "bytes": 17906,
+      "sha256": "032c5560c9fdabcb0e8b97618c693f897a726c9353798bdfd0216ff765a8aeca",
+      "reviewed": true,
+      "notes": [
+        "Append radio is visibly selected with keyboard focus. Combined notation and the explanation that existing timing is preserved are readable. Normal/Fast, manual semicolon, zero colon and missing comma are visible.",
+        "Confirmed issue: the final rules paragraph about all other pauses, hold and mappings is below the visible 116 px field. No overlap with the separate-Apply help or buttons."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-preview.png",
+      "bytes": 18034,
+      "sha256": "a06b8b0a7fb752949882387f44d1824a4ff57e3f2ec826a5ade419f8516c9f0a",
+      "reviewed": true,
+      "notes": [
+        "Replace is visibly selected. Candidate notation, the page recommendation, before/after Normal/Fast and three recommended/protected pauses are readable. Source title and canonical URL are complete.",
+        "Confirmed issue: the final rules paragraph about other pauses, hold and mappings is hidden below the field. Apply and Cancel are distinct and fully visible."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-editor.png",
+      "bytes": 42263,
+      "sha256": "e4d21555595a1d8a8a84308bddc4b1b185938fd40de70f69790eba6cdd695f92",
+      "reviewed": true,
+      "notes": [
+        "Legacy text editor shows the replaced notation and caret on the next line without clipping or overlapping controls. Undo is enabled; Redo and empty-selection actions are visibly muted.",
+        "The saved-draft status explicitly says that changing the active performance requires Apply. Save, preview and Apply controls fit within the client."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-no-timing.png",
+      "bytes": 17797,
+      "sha256": "43af58bcc6227ec0fb72f204d3ce98d518325a91b6595a58dd8a5a57d81e076d",
+      "reviewed": true,
+      "notes": [
+        "The no-timing explanation is explicit and the unchanged 500/250 ms steps, manual semicolon and other displayed pauses are readable. Replace selection and action labels are clear.",
+        "Confirmed issue: the final other-pauses/hold/mappings paragraph is hidden below the 116 px rules field."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-stale.png",
+      "bytes": 17495,
+      "sha256": "e8ba3bdfa10313cc3eece99525db92cbbb65094f1047d34b4bc3bb8123c2837a",
+      "reviewed": true,
+      "notes": [
+        "Refusal status clearly states that text, rules or the source performance changed and asks for a fresh preparation. Candidate remains a preview, and the owner error does not obscure the action row.",
+        "Confirmed issue: the final rules paragraph is hidden below the rules field. The cyan status remains readable; no further visual blocker observed."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-restored.png",
+      "bytes": 40709,
+      "sha256": "d89dca345d14ede187aae57a7cdb97fe0a60feff630e0208525be8e63abaee4b",
+      "reviewed": true,
+      "notes": [
+        "Restored invalid legacy draft is visible, including the unmatched bracket and caret. Saved-draft state and the red unclosed-chord error are both readable and describe different states.",
+        "Editor toolbar, help, Save and Apply row fit without overlap. Disabled Undo/Redo and enabled Paste are visually distinguishable."
+      ]
+    }
+  ]
+}

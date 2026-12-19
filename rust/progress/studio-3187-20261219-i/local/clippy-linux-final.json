@@ -1,0 +1,19 @@
+{
+  "command": [
+    "cargo",
+    "clippy",
+    "--offline",
+    "-p",
+    "pianino-neon",
+    "--all-targets",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "cwd": "/workspace/scratch/a6f351180446/Pianino-Autoplay/rust",
+  "exit_code": 0,
+  "seconds": 15.139,
+  "log": "clippy-linux-final.log",
+  "bytes": 12996,
+  "sha256": "77337a7313dafe63827acceb6c3d16481bc050f21a6e28f7c453bf5a8cd01eb7"
+}

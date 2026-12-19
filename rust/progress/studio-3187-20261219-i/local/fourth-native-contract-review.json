@@ -1,0 +1,181 @@
+{
+  "schema": "pianino.studio3187.block-i-partial-native-contract-review.v1",
+  "source_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+  "run_id": 50524906859,
+  "run_conclusion": "failure",
+  "scope": "Read-only native node and binding diagnosis; not whole receipt acceptance.",
+  "reviewer": "independent",
+  "native_acceptance": false,
+  "commands": 134,
+  "all_command_replies_ok": true,
+  "client_exit": 0,
+  "preview_node_replies": [
+    {
+      "label": "preview_cancel_text",
+      "ordinal": 28,
+      "automation_id": "1303",
+      "control_type": 50030,
+      "patterns": [
+        10004,
+        10014
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2360022
+    },
+    {
+      "label": "preview_cancel_apply",
+      "ordinal": 29,
+      "automation_id": "1305",
+      "control_type": 50000,
+      "patterns": [
+        10000
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2360022
+    },
+    {
+      "label": "preview_append_text",
+      "ordinal": 45,
+      "automation_id": "1303",
+      "control_type": 50030,
+      "patterns": [
+        10004,
+        10014
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 4849990
+    },
+    {
+      "label": "preview_append_apply",
+      "ordinal": 46,
+      "automation_id": "1305",
+      "control_type": 50000,
+      "patterns": [
+        10000
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 4849990
+    },
+    {
+      "label": "preview_replace_text",
+      "ordinal": 61,
+      "automation_id": "1303",
+      "control_type": 50030,
+      "patterns": [
+        10004,
+        10014
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 1835702
+    },
+    {
+      "label": "preview_replace_apply",
+      "ordinal": 62,
+      "automation_id": "1305",
+      "control_type": 50000,
+      "patterns": [
+        10000
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 1835702
+    },
+    {
+      "label": "preview_untimed_text",
+      "ordinal": 79,
+      "automation_id": "1303",
+      "control_type": 50030,
+      "patterns": [
+        10004,
+        10014
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 3080868
+    },
+    {
+      "label": "preview_untimed_apply",
+      "ordinal": 80,
+      "automation_id": "1305",
+      "control_type": 50000,
+      "patterns": [
+        10000
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 3080868
+    },
+    {
+      "label": "preview_stale_text",
+      "ordinal": 93,
+      "automation_id": "1303",
+      "control_type": 50030,
+      "patterns": [
+        10004,
+        10014
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2687110
+    },
+    {
+      "label": "preview_stale_apply",
+      "ordinal": 94,
+      "automation_id": "1305",
+      "control_type": 50000,
+      "patterns": [
+        10000
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2687110
+    },
+    {
+      "label": "stale_rules_text",
+      "ordinal": 105,
+      "automation_id": "1303",
+      "control_type": 50030,
+      "patterns": [
+        10004,
+        10014
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2687110
+    },
+    {
+      "label": "stale_rules_apply",
+      "ordinal": 106,
+      "automation_id": "1305",
+      "control_type": 50000,
+      "patterns": [
+        10000
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2687110
+    },
+    {
+      "label": "stale_refused_text",
+      "ordinal": 108,
+      "automation_id": "1303",
+      "control_type": 50030,
+      "patterns": [
+        10004,
+        10014
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2687110
+    },
+    {
+      "label": "stale_refused_apply",
+      "ordinal": 109,
+      "automation_id": "1305",
+      "control_type": 50000,
+      "patterns": [
+        10000
+      ],
+      "pid": 4544,
+      "bound_panel_hwnd": 2687110
+    }
+  ],
+  "findings": [
+    "Every preview node was read after binding its exact panel HWND and owner PID. The stale preview was explicitly rebound after the timing panel.",
+    "Every text node is native Win32 Document50030 with Scroll10004/Text10014, not Edit50004/Value10002. Native text labels preserve the exact candidate including CRLF normalization.",
+    "Every Apply node is Button50000 with Invoke10000 and exact label/PID/bounds.",
+    "The radio Select call succeeds through SelectionItemPattern and the recorded native checks/mode confirm the selected Append state. Separate radio node type metadata was not recorded and is not claimed."
+  ]
+}

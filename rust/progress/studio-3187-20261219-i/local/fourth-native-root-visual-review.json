@@ -1,0 +1,58 @@
+{
+  "schema": "pianino.studio3187.block-i-visual-review.v1",
+  "source_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+  "reviewer": "root",
+  "scope": "application",
+  "source_run": 50524906859,
+  "workflow_passed": false,
+  "passed": true,
+  "blocking_findings": [],
+  "captures": [
+    {
+      "file": "window/catalog-transfer/transfer-append.png",
+      "bytes": 19453,
+      "sha256": "d97a34d65f3d6d92131d75abed2648566d1b87c2981565d29ac7c5d4488e95d8",
+      "reviewed": true,
+      "notes": "Append values and protected semicolon are legible; the complete other-pauses/hold/mappings footer is now visible without scrolling. Controls and status do not overlap."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-preview.png",
+      "bytes": 19570,
+      "sha256": "061b02ed2ffe9c9902593040a221ccbbf10d1d956080cf0bf9518f4f7ad94ae0",
+      "reviewed": true,
+      "notes": "Replace recommendations, manual pause and complete footer are visible. Source, candidate text, rules and separate Apply instruction are readable."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-editor.png",
+      "bytes": 42263,
+      "sha256": "e4d21555595a1d8a8a84308bddc4b1b185938fd40de70f69790eba6cdd695f92",
+      "reviewed": true,
+      "notes": "Compact editor toolbar and distinct Save/Apply actions fit 880x520; imported text and saved-draft notice are unobscured."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-no-timing.png",
+      "bytes": 19348,
+      "sha256": "fd8e64511a1c37a4049ab5e5aa7c9593e7e63b91a82cc028362608f0194b5338",
+      "reviewed": true,
+      "notes": "No-recommendation explanation, unchanged values and complete footer are visible; Cancel and transfer remain separate."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-stale.png",
+      "bytes": 19053,
+      "sha256": "ab6a6e1bec07212220000352bfdd1069a3f9051566d7d78016653929b83a4ece",
+      "reviewed": true,
+      "notes": "Stale refusal is fully readable; the complete rules footer is visible and controls stay within the client."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-restored.png",
+      "bytes": 40709,
+      "sha256": "d89dca345d14ede187aae57a7cdb97fe0a60feff630e0208525be8e63abaee4b",
+      "reviewed": true,
+      "notes": "Restored invalid draft and exact unclosed-chord error are legible, with separate Save/Apply and no overlapping controls."
+    }
+  ],
+  "native_acceptance": false,
+  "final_review": false,
+  "native_visual_fix_verified": true,
+  "physical_dpi_review": false
+}

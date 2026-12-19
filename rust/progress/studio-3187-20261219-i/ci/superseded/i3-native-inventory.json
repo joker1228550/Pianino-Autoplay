@@ -1,0 +1,20 @@
+{
+  "archive": {
+    "file": "i3-native-proof.zip",
+    "bytes": 1475514,
+    "sha256": "00b3e47d428784d18df208e4154876bedaf0eaa82d7fa502f3bcc66ef677a784"
+  },
+  "api_matched": true,
+  "members": [
+    {
+      "file": "neon-etude.wav",
+      "bytes": 1687310,
+      "sha256": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65"
+    },
+    {
+      "file": "receipt.json",
+      "bytes": 1268,
+      "sha256": "2b97c9776e850cd6105caa08e466722d7f3d0a98608f974bfedc84cb83a6f9e3"
+    }
+  ]
+}

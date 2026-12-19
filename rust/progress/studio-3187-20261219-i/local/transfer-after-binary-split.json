@@ -1,0 +1,18 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "pianino-neon",
+    "--bin",
+    "pianino-neon",
+    "catalog_transfer::tests"
+  ],
+  "cwd": "/workspace/scratch/a6f351180446/Pianino-Autoplay/rust",
+  "exit_code": 0,
+  "seconds": 17.538,
+  "log": "transfer-after-binary-split.log",
+  "bytes": 14885,
+  "sha256": "e906622109886cbb5d3371de2f11f047844b270a9d578d203df0cc9d4c3fd45a"
+}

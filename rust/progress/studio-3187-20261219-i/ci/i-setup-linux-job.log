@@ -1,0 +1,152 @@
+﻿2026-12-19T19:32:22.6674511Z Current runner version: '2.338.2'
+2026-12-19T19:32:22.6691687Z ##[group]Runner Image Provisioner
+2026-12-19T19:32:22.6692321Z Hosted Compute Agent
+2026-12-19T19:32:22.6692739Z Version: 20261111.635
+2026-12-19T19:32:22.6693214Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-19T19:32:22.6693728Z Build Date: 2026-11-11T01:49:01Z
+2026-12-19T19:32:22.6694217Z Worker ID: {d2bc47c7-46aa-4e87-8f8a-4ea1f67b5bad}
+2026-12-19T19:32:22.6694749Z Region: us-west-2
+2026-12-19T19:32:22.6695131Z Cloud: AWS
+2026-12-19T19:32:22.6695524Z ##[endgroup]
+2026-12-19T19:32:22.6696505Z ##[group]Operating System
+2026-12-19T19:32:22.6696931Z Ubuntu
+2026-12-19T19:32:22.6697299Z 24.04.5
+2026-12-19T19:32:22.6697664Z LTS
+2026-12-19T19:32:22.6698038Z ##[endgroup]
+2026-12-19T19:32:22.6698410Z ##[group]Runner Image
+2026-12-19T19:32:22.6698850Z Image: ubuntu-24.04
+2026-12-19T19:32:22.6699300Z Version: 20261129.29.1
+2026-12-19T19:32:22.6700216Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-19T19:32:22.6701470Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-19T19:32:22.6702337Z ##[endgroup]
+2026-12-19T19:32:22.6703301Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T19:32:22.6705049Z Actions: read
+2026-12-19T19:32:22.6705461Z Contents: read
+2026-12-19T19:32:22.6705857Z Metadata: read
+2026-12-19T19:32:22.6706246Z ##[endgroup]
+2026-12-19T19:32:22.6707786Z Secret source: Actions
+2026-12-19T19:32:22.6708445Z Cache mode: write
+2026-12-19T19:32:22.6708914Z Prepare workflow directory
+2026-12-19T19:32:22.6941591Z Prepare all required actions
+2026-12-19T19:32:22.6977610Z Getting action download info
+2026-12-19T19:32:23.1724155Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-19T19:32:23.8737016Z Download action repository 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-19T19:32:24.2607300Z Complete job name: readback
+2026-12-19T19:32:24.3309490Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-19T19:32:24.3311183Z with:
+2026-12-19T19:32:24.3311980Z   persist-credentials: false
+2026-12-19T19:32:24.3312937Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:32:24.3319678Z   token: ***
+2026-12-19T19:32:24.3320583Z   ssh-strict: true
+2026-12-19T19:32:24.3321358Z   ssh-user: git
+2026-12-19T19:32:24.3322098Z   clean: true
+2026-12-19T19:32:24.3322858Z   sparse-checkout-cone-mode: true
+2026-12-19T19:32:24.3323748Z   fetch-depth: 1
+2026-12-19T19:32:24.3324531Z   fetch-tags: false
+2026-12-19T19:32:24.3325283Z   show-progress: true
+2026-12-19T19:32:24.3326059Z   lfs: false
+2026-12-19T19:32:24.3326781Z   submodules: false
+2026-12-19T19:32:24.3327536Z   set-safe-directory: true
+2026-12-19T19:32:24.3328584Z ##[endgroup]
+2026-12-19T19:32:25.9367328Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:32:25.9369157Z ##[group]Getting Git version info
+2026-12-19T19:32:25.9370027Z Working directory is '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay'
+2026-12-19T19:32:25.9371140Z [command]/usr/bin/git version
+2026-12-19T19:32:26.0594608Z git version 2.56.1
+2026-12-19T19:32:26.0607981Z ##[endgroup]
+2026-12-19T19:32:26.0618098Z Temporarily overriding HOME='/home/runner/work/_temp/c125682b-87de-4193-879d-f0c797158c74' before making global git config changes
+2026-12-19T19:32:26.0618796Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T19:32:26.0621997Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-19T19:32:26.0995751Z Deleting the contents of '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay'
+2026-12-19T19:32:26.0998226Z ##[group]Initializing the repository
+2026-12-19T19:32:26.1001610Z [command]/usr/bin/git init /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-19T19:32:26.2102989Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-19T19:32:26.2104052Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-19T19:32:26.2104669Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-19T19:32:26.2105055Z hint: call:
+2026-12-19T19:32:26.2105327Z hint:
+2026-12-19T19:32:26.2105695Z hint: 	git config --global init.defaultBranch <name>
+2026-12-19T19:32:26.2106010Z hint:
+2026-12-19T19:32:26.2106379Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-19T19:32:26.2106841Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-19T19:32:26.2107182Z hint:
+2026-12-19T19:32:26.2107481Z hint: 	git branch -m <name>
+2026-12-19T19:32:26.2107752Z hint:
+2026-12-19T19:32:26.2108112Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-19T19:32:26.2122084Z Initialized empty Git repository in /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-19T19:32:26.2129923Z [command]/usr/bin/git remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T19:32:26.2181488Z ##[endgroup]
+2026-12-19T19:32:26.2182058Z ##[group]Disabling automatic garbage collection
+2026-12-19T19:32:26.2184811Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-19T19:32:26.2207314Z ##[endgroup]
+2026-12-19T19:32:26.2207959Z ##[group]Setting up auth
+2026-12-19T19:32:26.2212745Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T19:32:26.2241026Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T19:32:26.4020257Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T19:32:26.4045831Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T19:32:26.4199366Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-19T19:32:26.4234507Z ##[endgroup]
+2026-12-19T19:32:26.4235095Z ##[group]Fetching the repository
+2026-12-19T19:32:26.4243423Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +c551cdf3f3de03a93b92c749f3e41b4af1053a17:refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T19:32:27.8455904Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T19:32:27.8456743Z  * [new ref]         c551cdf3f3de03a93b92c749f3e41b4af1053a17 -> origin/implementation/neon-studio-20261207
+2026-12-19T19:32:27.8459765Z ##[endgroup]
+2026-12-19T19:32:27.8460359Z ##[group]Determining the checkout info
+2026-12-19T19:32:27.8462271Z ##[endgroup]
+2026-12-19T19:32:27.8467643Z [command]/usr/bin/git sparse-checkout disable
+2026-12-19T19:32:27.8537175Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-19T19:32:27.8559747Z ##[group]Checking out the ref
+2026-12-19T19:32:27.8564016Z [command]/usr/bin/git checkout --progress --force -B implementation/neon-studio-20261207 refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T19:32:28.2658145Z Switched to a new branch 'implementation/neon-studio-20261207'
+2026-12-19T19:32:28.2666651Z branch 'implementation/neon-studio-20261207' set up to track 'origin/implementation/neon-studio-20261207'.
+2026-12-19T19:32:28.2681541Z ##[endgroup]
+2026-12-19T19:32:28.2721351Z [command]/usr/bin/git log -1 --format=%H
+2026-12-19T19:32:28.2743885Z c551cdf3f3de03a93b92c749f3e41b4af1053a17
+2026-12-19T19:32:28.2749391Z ##[group]Removing auth
+2026-12-19T19:32:28.2752476Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T19:32:28.2774448Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T19:32:28.2928751Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T19:32:28.2951280Z http.https://github.com/.extraheader
+2026-12-19T19:32:28.2957090Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-19T19:32:28.2979997Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T19:32:28.3127068Z ##[endgroup]
+2026-12-19T19:32:28.3315727Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-19T19:32:28.3316090Z with:
+2026-12-19T19:32:28.3316346Z   name: pianino-rust-setup-proof-50530102528-1
+2026-12-19T19:32:28.3316668Z   path: /home/runner/work/_temp/rust-setup
+2026-12-19T19:32:28.3316958Z   merge-multiple: false
+2026-12-19T19:32:28.3317238Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:32:28.3317523Z   run-id: 50530102528
+2026-12-19T19:32:28.3317740Z ##[endgroup]
+2026-12-19T19:32:28.4473415Z Downloading single artifact
+2026-12-19T19:32:28.4736575Z (node:2162) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T19:32:28.4737366Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T19:32:28.7932095Z Preparing to download the following artifacts:
+2026-12-19T19:32:28.7933271Z - pianino-rust-setup-proof-50530102528-1 (ID: 17326931875, Size: 118384723, Expected Digest: sha256:9e56668cac6ceb746a0dadf1705991506b3a453052c7c51c28ee41178018020a)
+2026-12-19T19:32:29.1422560Z Redirecting to blob download url: https://productionresultssa2.blob.core.windows.net/actions-results/466d11f8-9a0b-8c46-a987-40d92a293585/workflow-job-run-09aa8b91-77c2-574c-b68d-7e7b4267a4d9/artifacts/03275e234a97b7bcbbc6e80fe3ef92f54e2b933b60ab79ae76182cca67c6790e.zip
+2026-12-19T19:32:29.5301555Z (node:2162) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T19:32:29.5302700Z Starting download of artifact to: /home/runner/work/_temp/rust-setup
+2026-12-19T19:32:36.3135066Z SHA256 digest of downloaded artifact is 9e56668cac6ceb746a0dadf1705991506b3a453052c7c51c28ee41178018020a
+2026-12-19T19:32:36.3135800Z Artifact download completed successfully.
+2026-12-19T19:32:36.3136329Z Total of 1 artifact(s) downloaded
+2026-12-19T19:32:36.3140040Z Download artifact has finished successfully
+2026-12-19T19:32:36.3258992Z ##[group]Run python -B .github/scripts/rust_setup_receipt.py --self-test
+2026-12-19T19:32:36.3259634Z [36;1mpython -B .github/scripts/rust_setup_receipt.py --self-test[0m
+2026-12-19T19:32:36.3260030Z [36;1mpython -B .github/scripts/rust_setup_receipt.py \[0m
+2026-12-19T19:32:36.3261028Z [36;1m  --proof "$RUNNER_TEMP/rust-setup/proof/rust-setup-native.json" --commit "$GITHUB_SHA"[0m
+2026-12-19T19:32:36.6714486Z shell: /usr/bin/bash -e {0}
+2026-12-19T19:32:36.6714777Z ##[endgroup]
+2026-12-19T19:32:36.7328793Z {"negative_controls": 16, "passed": true, "scope": "bounded-reader-only-no-native-claim"}
+2026-12-19T19:32:38.2228367Z {"actual_ready_frames": 3, "application_commits": {"A": "bcb7f61cd9cde776f33062e0f567e02b490e537b", "B": "9a5e6316158607cd95200c7d0a14501c996e3bf2"}, "durable_snapshots": 20, "explicit_confirmation": true, "legacy_timing_setting_preserved": true, "local_wizard": true, "native_helper_commands": 11, "native_launches": 6, "native_pngs": 8, "neon": {"actual_dpi": 96, "captures": 7, "disabled_invoke_refusals": 1, "font_fixture_scales": [100, 125, 150, 200], "keyboard_routes": 6, "monitor_dpi_changed": false, "native_button_provider": true, "os_high_contrast_changed": false, "states": 7, "uia_commands": 49}, "ordinary_channel_configured": false, "owned_wizard_crash_recovered": true, "passed": true, "playback_setting_preserved": true, "profile_files": 7, "profile_snapshots": 8, "publisher_trust": false, "release_accepted": false, "retained_launcher": true, "rollback_preserves_high_water": true, "setup_commit": "c551cdf3f3de03a93b92c749f3e41b4af1053a17", "tests": 32}
+2026-12-19T19:32:38.2404471Z Post job cleanup.
+2026-12-19T19:32:38.3104396Z [command]/usr/bin/git version
+2026-12-19T19:32:38.3139074Z git version 2.56.1
+2026-12-19T19:32:38.3169882Z Temporarily overriding HOME='/home/runner/work/_temp/bad84e72-f182-4b56-b9e3-4f3ab2c8f021' before making global git config changes
+2026-12-19T19:32:38.3170892Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T19:32:38.3174854Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-19T19:32:38.3205159Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T19:32:38.3229409Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T19:32:38.3396592Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T19:32:38.3419167Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T19:32:38.3756590Z Cleaning up orphan processes
+2026-12-19T19:32:38.4037571Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

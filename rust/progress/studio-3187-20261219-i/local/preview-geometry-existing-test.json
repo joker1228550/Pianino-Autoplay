@@ -1,0 +1,10 @@
+{
+  "schema": "pianino.studio3187.block-i-targeted-ui-geometry.v1",
+  "source": "/workspace/scratch/a6f351180446/Pianino-Autoplay/rust/crates/neon/src/win/catalog/transfer.rs",
+  "source_sha256": "6ebe313c3b7bc0d500efba5ef0c128f677b9a1ce3dd8f6b172bc61b08f32edda",
+  "method": "Run existing production controls() and unchanged geometry test in a dependency-free host harness; no native glyph-rendering claim.",
+  "test": "preview_controls_have_unique_ids_and_no_overlaps",
+  "exit_code": 0,
+  "passed": true,
+  "native_visual_fix_verified": false
+}

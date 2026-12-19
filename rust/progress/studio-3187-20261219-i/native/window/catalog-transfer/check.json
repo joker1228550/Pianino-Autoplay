@@ -1,0 +1,6664 @@
+{
+  "schema": "pianino.catalog-transfer.native.v1",
+  "commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+  "passed": true,
+  "clean_exits": 4,
+  "exe_sha256": "7668631b79886b230159701747b92acd3e1d412b34bad037a9662767681d0c86",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "main_window_bound": true,
+  "main_window_sha256": "7f888375cb1186cd8e6cbaa1056d1d9b51cfcacffebcb61d378122f63bdaf238",
+  "fixture_clocked_output": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "narrator_manual": false,
+  "production_acceptance": false,
+  "diagnostic_only": false,
+  "live_network": false,
+  "user_playlist": false,
+  "full_corpus": false,
+  "rules_only_stale_native": false,
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "830fcf3e3e4b24b22c1509fe597a46f48aea2ab7bf54d5bc9b409c7108abd639"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "sha256": "ea25507b8d8cbcf5f9426816b3be027e2c42fceadca213574b326b839f0c2f11"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "f95fbcc68266ef0431f71b5f65d5bac98e282338ec5670c6262c6d387065b425"
+    },
+    {
+      "file": "rust/crates/neon/src/legacy_timing_settings.rs",
+      "sha256": "35e641dcc4f502afd02638239351a42283dc55eb1c44b520021ecb9b8955f67d"
+    },
+    {
+      "file": "rust/crates/neon/src/legacy_timing_settings/tests.rs",
+      "sha256": "c1a980e48d6e99ba4af34cbc576b84992da418189ec5b7ff4ed614dcd90bf848"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings/disk.rs",
+      "sha256": "5df52577ebead9504d73e2d6899e16b8b4ff02d40a984fd69a4f190f047dc894"
+    },
+    {
+      "file": "rust/crates/neon/src/legacy_settings.rs",
+      "sha256": "f665207c50afb25098290b5142ad7b45b1a00bfa89704ef5c6033c42fbce4fed"
+    },
+    {
+      "file": "rust/crates/neon/src/text_commands.rs",
+      "sha256": "2a90878238926ec84b232169ba789bb4a6069e90a4d6d0160010dbd629265eb3"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading.rs",
+      "sha256": "6f9047da008897a85d384f1d06eb1359ed75e25375953c42fb9574a5781a883c"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad.rs",
+      "sha256": "e508b984e458d12153a16f712f4ee774df16c24e2480338364ce4ce23f9911d6"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/history.rs",
+      "sha256": "80415bd27d487f09724019d2c868af553edb6d3aa447194c12a6588110c86c44"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/syntax.rs",
+      "sha256": "fe552f5b638da3db497e629cdd29b3c7e758d79fc0250f0ea9cf9eaffd740ae2"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/accessibility.rs",
+      "sha256": "347e5bfee2ebe1a40fb89b34d533a2566d2f5dfb295388c67b838667849f39b1"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "sha256": "015d69d592cf181815f45caa11408b115af1422df90efc234a8eb77a44e67bcf"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/timing.rs",
+      "sha256": "0057b3bd6f15897b07b37f257da6089c40cde2e988eac0168ebb142f0de93180"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/timing/tests.rs",
+      "sha256": "caf3f5fc2e225ec475f5ffd0898de48018a5d5ed7dae57bffb3aefd7f7bb040d"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/composition.rs",
+      "sha256": "936340ff1d4967dee9c444c4be1d36c1dea523f9123c6d1f3157499aecfe2593"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/recovery.rs",
+      "sha256": "a78e1b38ef19c3e0920593ab43a2e7cb0d531b3117b7d5a3c82220f8dd645428"
+    },
+    {
+      "file": "rust/crates/neon/src/recovery.rs",
+      "sha256": "9a5c5d185ce8e21c45f9a608578435ce99e4a7e02b6cedb8db90f9fcc517056b"
+    },
+    {
+      "file": "rust/crates/neon/src/recovery/preview.rs",
+      "sha256": "06e2cd5a24b085088af6da6a872c53e42366526856b7152fefc3132985e8c8c5"
+    },
+    {
+      "file": "rust/crates/neon/src/session.rs",
+      "sha256": "f10b0f581412ed1258836c4676b605add6c8f6f08e31787d8a742098e563e38e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/legacy_timing.rs",
+      "sha256": "8401ce77b0fd28bbeb42d6c8edd3fc2d2269d6478cfebd567782c0973f3aa308"
+    },
+    {
+      "file": "rust/crates/neon/src/win/native_checkboxes.rs",
+      "sha256": "b8ffef8b46458be8d1358868c1fc8a0afa4fd0f4fad7ef4c7217986f5825709b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/writing.rs",
+      "sha256": "0f1b0e4fdfc64023887b02fc83d5d07392e0edff606be846fec80913c2f50f35"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "53e777bdd99c19e70e5924df0da92661c5469e34c68fa59baa2eaeb41e00ba6f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "78e3bc3f1c6fdd3d6fb3787c8ee5010800fa3d261ed029d92eb5c881318202bd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "sha256": "d79b55c448ab58bfe0698e525a00017ce814760a992ec900d5068e5299571a98"
+    },
+    {
+      "file": "rust/crates/neon/src/win/versions.rs",
+      "sha256": "ec950a3162a28489ab03f0d3f4d028a71ec0f204223691477986d0e5b485bb15"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "4cc7f38d53acdedc16b81916dab66da8b3e89a196199a6fe0c72d7accc67a41b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "c1187fd769dbef37f432da2ba7b52c0edda5af2c3d97af76de76fd5da660f519"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "20eb9d7e7db59624992a0d5d4c76287b9d3a464ddf45096a5e0f91a99122ea87"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider/text.rs",
+      "sha256": "ff4bdb4a29ef60ef9776e45157bd9105fecbad7ea68939636f808a93fbb19475"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "sha256": "703fc994c0559d1be319a3c9158972f420f917effe32b887c97f022397ba6aec"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source/notation.rs",
+      "sha256": "696c40cdfd0c95de82ca21e63c149f5167c11057259be48461a41ca93fb9dba3"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "81c5c6d37dd4a03da9588c74634639360ce27893a86081801fd75f8cc1e07eac"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility/text.rs",
+      "sha256": "c183856037e7f2bf6838e1b3defc1eea64926a7618f170fdf6be0b5585498e40"
+    },
+    {
+      "file": "rust/crates/midi/src/lib.rs",
+      "sha256": "0c46f15050dfa5f40325f7126562270ae9c2b5a5586e8e737f35b93f2fdf4e32"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy.rs",
+      "sha256": "2b88a18644e18d5334b653c873187a82edad3335357096857206167f01c1c500"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/text.rs",
+      "sha256": "61e24bb7859b29cabe37dbc944b2a7dfd8129e9a6064c95a81f510cf43c50994"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/json.rs",
+      "sha256": "a2c6f84d2c111773e0c70dc3b7530fbfaf406847f4a294e4fdc50261b2d9eb0e"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/timing.rs",
+      "sha256": "161a39b668a276e7b18725486e5c4d8a74d3b7cd8b2f0b9a0ad4147283c0c2e1"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy/timing/codec.rs",
+      "sha256": "630443cda9909d16b07669078dc0cf807a904bf42bdb0725bc4963718691b350"
+    },
+    {
+      "file": "rust/crates/midi/src/notation.rs",
+      "sha256": "647d375b51a5db5470cf2a94dc36ed405a708b42c02adfaba5ff597b26e2e56f"
+    },
+    {
+      "file": "rust/crates/midi/src/legacy_stream.rs",
+      "sha256": "ca4d84ff6eefee7f8c8e9ae7112589da712027c934c1d29f8f18e65107b00906"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "67cf55f89d5dc2cba262f87d8f901ebbbe12b006d126ce241615b4df21b192b3"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/writing.rs",
+      "sha256": "293416eb9004686c6187c0f9359f5c58b4a1c40a82e595cf17488e40dd3eed3e"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/layers.rs",
+      "sha256": "00eaa6556b0b871be6211918ddebbcfbd8db20f3d77fbd0a1ee08f60ffe64faf"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_timing_window.py",
+      "sha256": "04a0421a0a2fac201b6fba72959dc8cc83f9bebdc9808e323c3b4651cf0c6a97"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_timing_receipt.py",
+      "sha256": "12830f1242deb263cb298794fc34d0c2519fc501d9fed7b4829138de299740f8"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_timing_tests.py",
+      "sha256": "db3c72de51b1c7e4b34cb30e4a0a71260e466f5500567e49b1ee91c1d755d7b7"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "21421b3320e619054ebe718196c00686285177c6e448f18096b777ea448fc107"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": "rust/baseline/tools/preparation_settings_receipt.py",
+      "sha256": "3244a41717ccd9fe88e1253011f0c876ca96f2bbb7b133f950c71cd6f43e5844"
+    },
+    {
+      "file": "rust/baseline/tools/check_window.ps1",
+      "sha256": "525434599b9784865185f1eab2460050fb7df1d5eef96e02891696dde25ac2c6"
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog.rs",
+      "sha256": "3e1e9e36c66dc5485df092ad4e96656374de1dbb651009c90055f22386808a21"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog/browse.rs",
+      "sha256": "1eaa28f49f94d4d2f3eaefbfe4bfd1a1495fd98dbe81c38a3002cd23ba018d50"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog/query.rs",
+      "sha256": "8d24a0bdecdf3f154222d4157a2aa85f4aacb63db286f5972b84df8ec956fe5d"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog/sources.rs",
+      "sha256": "084b6a261ebd5158192346ac329e490231f8f624141d11cff247ac4f813ff6ed"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog/history.rs",
+      "sha256": "93a243c18c21f6d84cfe05171ffe3d0b1fced35f6f92b1388b24f6a4e8037391"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_fetch.rs",
+      "sha256": "0abbebc72ce6b5b5d532136f350f2992ce3af6e30b19db2733ccc3ffa32e85e4"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_fetch/virtual_piano.rs",
+      "sha256": "9eb9ac1fb355dbfe308d380de885f3b6efa16025581967e39ec8cea0e538c750"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_fetch/html.rs",
+      "sha256": "e96c3282bcbc4988fadbd45d5d040a7a9dd3a913aede2230e7813399c9719844"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_browser.rs",
+      "sha256": "59b47fc5781c4e74e2d4557346e9e4325b7b9239e0aaf5e57ad0fb2ee4351923"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_project.rs",
+      "sha256": "55af4433c3bc8017380fff9f1b6ede42ff7b5545a31d30e47c4ef32b3a2bea21"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_project/codec.rs",
+      "sha256": "13fc117c7d9404fdad5a176cf08005f6b7a43f60bd6943cb5da9621d2e30ed21"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_project/virtual_piano.rs",
+      "sha256": "e25396114f9cf4f4a09f10d8247df3f4961154ac79e796afd94269fb1152d96b"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_transfer.rs",
+      "sha256": "30c12c6647e851d93c5c0933940680cdbc55505f8ae1b46f40f550e99322a88c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/catalog.rs",
+      "sha256": "cc37de47ce69a7c995b3f35192031ce3b1c0daaafb710df7fd532d6ff2fafb5c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/catalog/material.rs",
+      "sha256": "4a6b1e4d65236723d87e2a6858cd92c4a81e3b84a18e8850c268302e99d7c68e"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcuts.rs",
+      "sha256": "eeca8b1c73abd8f6d5f0e92818e669c913a1f02d64043f7bc028a6a555b51cc7"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcut_bindings.rs",
+      "sha256": "632d13f0ea60d846f8b18f34694490e3520bc9b62666f8b53deb7bd57d589373"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "sha256": "6c711c3df93de9f6df373c4ee28ae5acf5e503de2925038245505547f29faa66"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "sha256": "09435e901d5058a397a4cc4869aa65d649eba20022a8b12502bece2ffded3b07"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_virtual.rs",
+      "sha256": "9493e34ffefe1f81f4ef771d3eb3ac684f645291831e2c20051de04ecc02e9c1"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_virtual/notation.rs",
+      "sha256": "c234012ef54a6059f925b5214f8e5775eccadbf157576eaae46fa29eb2bf8e72"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_virtual/timing.rs",
+      "sha256": "7a913877f249067f64d3004d8d36a80f5ea97db0e6efce33d8bd2c5eed599e09"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_virtual_fetch.rs",
+      "sha256": "78594e80a4888000bcb3cdb59bbdef04b9479764fee318168e3b33afd84acce1"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_virtual_fetch/html.rs",
+      "sha256": "71e9936ce08e47adc0d771c040b83a4a2dfe029fec41062d6d0daed631dba624"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_virtual_fetch/page.rs",
+      "sha256": "d6619ae616b86a3763da032b1ce4d89824062d29bf255e3513e52a700414088a"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_virtual_fetch/entities.rs",
+      "sha256": "aa3446b96ac7d73709f624a306df2cf8b4337872d02011892309dc54237000d2"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_download/snapshot.rs",
+      "sha256": "7211d2a2eab6cee3997555efbad06a808c85112ff3946a4b8a2dda0c67a7f2e9"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog.rs",
+      "sha256": "6c6575709cd6ad7144dc52c300595a2576cb9c3d495315441648b99dafb1cd19"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/material.rs",
+      "sha256": "9186a8de8d9062346b330494a7b2f04345a7213f214433397c8e1ac23feab1fa"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/worker.rs",
+      "sha256": "472409b3573805e88ebefa15af52df733e830803ab638215a3c0107ca645f162"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/transfer.rs",
+      "sha256": "6ebe313c3b7bc0d500efba5ef0c128f677b9a1ce3dd8f6b172bc61b08f32edda"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/catalog.rs",
+      "sha256": "53014ed81e2b98539797e1bedf42c933762dc65f6aa7a044b4b7b79c5a43a900"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/catalog_transfer.rs",
+      "sha256": "4475599b02209045035f738e646914b31ed76b56597b0a5f5a0e938b5a9fd830"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/catalog_transfer/tests.rs",
+      "sha256": "74c1e046e8271dcdc11995cc48e18b519568df397aab1e5ee48babb16ae18ceb"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_transfer_window.py",
+      "sha256": "fdb0493b5cc1d7aa049da13acdd53f4849e3c183cf781e584fdb2a82bdbc2b3f"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_transfer_receipt.py",
+      "sha256": "6967e6758f71ee2a4017bdf2410fc844640c82d040b053b83a821c288b3d0819"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_transfer_tests.py",
+      "sha256": "c6287ff00bbede6638b111ef54c88a5c5f3a60589e02c5b9d3f171be9e6213ee"
+    }
+  ],
+  "processes": [
+    {
+      "label": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100
+    },
+    {
+      "label": "valid_restart",
+      "pid": 4348,
+      "hwnd": 1180058
+    },
+    {
+      "label": "invalid_restart",
+      "pid": 5912,
+      "hwnd": 17039550
+    },
+    {
+      "label": "midi",
+      "pid": 8108,
+      "hwnd": 5243338
+    }
+  ],
+  "process_exits": [
+    {
+      "label": "ordinary",
+      "pid": 7600,
+      "code": 0
+    },
+    {
+      "label": "valid_restart",
+      "pid": 4348,
+      "code": 0
+    },
+    {
+      "label": "invalid_restart",
+      "pid": 5912,
+      "code": 0
+    },
+    {
+      "label": "midi",
+      "pid": 8108,
+      "code": 0
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind_ordinary",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 391,
+      "response_sha256": "fc8157b1fa85e29e4003810b3a4519d4ebb7c445253a489d5294bd4c50c8757a"
+    },
+    {
+      "ordinal": 2,
+      "label": "source_open",
+      "request": {
+        "op": "invoke",
+        "id": "studio.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "df07886051b3be9dbdc00e170fcc6ad1f9f94b278cb40cfdb98c18d6515dd69f"
+    },
+    {
+      "ordinal": 3,
+      "label": "legacy_entry",
+      "request": {
+        "op": "node",
+        "id": "source.action.legacy-text"
+      },
+      "response_bytes": 414,
+      "response_sha256": "1fed742e6b004d5c230def0d6a9e19d405114105a848b998b702d9994b9eee5a"
+    },
+    {
+      "ordinal": 4,
+      "label": "legacy_edit",
+      "request": {
+        "op": "invoke",
+        "id": "source.action.legacy-text",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "37d96dcd9bbde6bbe0a8f6f4f91baae91e8a5224e6ec163e77bdd324eb77df36"
+    },
+    {
+      "ordinal": 5,
+      "label": "transfer_entry",
+      "request": {
+        "op": "node",
+        "id": "source.text.catalog"
+      },
+      "response_bytes": 417,
+      "response_sha256": "667ebfee4122ee368b8f4a5957f61fe5cc2591ed0474cf76b527153845fcda06"
+    },
+    {
+      "ordinal": 6,
+      "label": "prepare_rules_open",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.timing",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "f6cce424a3befdd53a5c58913daaabfba5bc338d21b1fef506f935653177d32f"
+    },
+    {
+      "ordinal": 7,
+      "label": "prepare_rules_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 4850360,
+        "pid": 7600
+      },
+      "response_bytes": 430,
+      "response_sha256": "0bcbb26fcc8fab4913d2a248b6e86bb80dd609259612a64d2e44e1cb59ec81df"
+    },
+    {
+      "ordinal": 8,
+      "label": "pause_character",
+      "request": {
+        "op": "set-value",
+        "id": "1104",
+        "text": ";",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "bcdd5c0f638442de4a7a24e343ac98ef1e982b25095ddcba1cb5a0183c0d4c78"
+    },
+    {
+      "ordinal": 9,
+      "label": "pause_milliseconds",
+      "request": {
+        "op": "set-value",
+        "id": "1105",
+        "text": "55",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "6432a8ff3dc12d7afe03ca9073113907f8d823cd2621bce171a274270dca1ef9"
+    },
+    {
+      "ordinal": 10,
+      "label": "pause_set",
+      "request": {
+        "op": "invoke",
+        "id": "1106",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "beb9c1e2265fd57aa8c36d35ec98112b2e5f861c3a1dd05b444c862670014c04"
+    },
+    {
+      "ordinal": 11,
+      "label": "remove_character",
+      "request": {
+        "op": "set-value",
+        "id": "1104",
+        "text": ",",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "db6a1530d2706b34f412df6ddb34d83403e3bb3ce1ce50cb1f8a74dcd03a672c"
+    },
+    {
+      "ordinal": 12,
+      "label": "remove_milliseconds",
+      "request": {
+        "op": "set-value",
+        "id": "1105",
+        "text": "100",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "680dc380e306298752c60cff4b1f65e7dcfcf8ecf618abd6dc595f7389403493"
+    },
+    {
+      "ordinal": 13,
+      "label": "remove_select",
+      "request": {
+        "op": "invoke",
+        "id": "1106",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "d27076f9de27edcb6938cbf85aed70030b246ace61a06eccfac299f75983975b"
+    },
+    {
+      "ordinal": 14,
+      "label": "pause_remove",
+      "request": {
+        "op": "invoke",
+        "id": "1107",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "92d0d62687335c2ccbc48f8b60adee57dfe9dd2f67226bf049e858b61224e7d1"
+    },
+    {
+      "ordinal": 15,
+      "label": "prepare_rules_apply",
+      "request": {
+        "op": "invoke",
+        "id": "1115",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "0cfae6bc1fc5e6a29cbced69620a15cbdaf5f70806231c220f367ac59abc22c4"
+    },
+    {
+      "ordinal": 16,
+      "label": "prepare_rules_cancel",
+      "request": {
+        "op": "invoke",
+        "id": "1116",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "b68d3c6e45686e904c3731a0e84b5f8eb2f8f059322825d367b20de9119eda84"
+    },
+    {
+      "ordinal": 17,
+      "label": "prepare_rules_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 402,
+      "response_sha256": "6df83289e945cd48aca4cdf408e482d76e3182ea50679983d4d14dc4bc700b9d"
+    },
+    {
+      "ordinal": 18,
+      "label": "baseline_save_as",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save-as",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "e5cf7e3e3fa4b6c1dd9e02f6a9caba0cf3ddc7986d13f23a945e12a36434619f"
+    },
+    {
+      "ordinal": 19,
+      "label": "cancel_catalog_open",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.catalog",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "3c28e8631e3ef878efb05a7a3cb27c92aa4d7d0590c5ec7160ff9440140272db"
+    },
+    {
+      "ordinal": 20,
+      "label": "cancel_catalog_tab",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.tab.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "df1a6907619aab711bdbf71e9d3e5af5480fa85e78944cfce8fe2c6febb58d8b"
+    },
+    {
+      "ordinal": 21,
+      "label": "cancel_catalog_source",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "939f37593476228473abbf22fbc11e3ad027d99fd9b70a05615793ba43897f0d"
+    },
+    {
+      "ordinal": 22,
+      "label": "cancel_catalog_query",
+      "request": {
+        "op": "set-value",
+        "id": "catalog.search",
+        "text": "fixture",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "b52b9b50a2025bf3cdc097bb373eb81919926fba4146233cb970256d5403e707"
+    },
+    {
+      "ordinal": 23,
+      "label": "cancel_catalog_search",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.go",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "ea894e90ef08c40ebdb5d04c1751b816dea5635eb987e241425222983e0a5ada"
+    },
+    {
+      "ordinal": 24,
+      "label": "cancel_catalog_row",
+      "request": {
+        "op": "select",
+        "id": "catalog.row.1.0.6b7b073a666a6da209f3fd2e1a5e31e9b7e9dce4d468aa567b7d9b92b5893bbf",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "aa4ed2048ec002295b908ecfa596774458d21b268d6e2ccebb25d2213831f2c5"
+    },
+    {
+      "ordinal": 25,
+      "label": "cancel_catalog_prepare",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.prepare",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "5fb67e515e933a6da10ded1adf6b4a56181af3ff90c1971560bcb37f03fda217"
+    },
+    {
+      "ordinal": 26,
+      "label": "preview_cancel_open",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.material.transfer",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "e55e6c9358b0908234279fdacb716951726ae192ad8b122657f7a8c2bcbc25a0"
+    },
+    {
+      "ordinal": 27,
+      "label": "preview_cancel_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 2491018,
+        "pid": 7600
+      },
+      "response_bytes": 425,
+      "response_sha256": "2ca78228c34451cfd503fcb04556954869bb5a0d7e55e49f2d9eae93b40e48af"
+    },
+    {
+      "ordinal": 28,
+      "label": "preview_cancel_text",
+      "request": {
+        "op": "node",
+        "id": "1303"
+      },
+      "response_bytes": 578,
+      "response_sha256": "3567f06f8d1a1a299b026f419117be1a2a298c2fa3df72d26c8e8272fa8512f9"
+    },
+    {
+      "ordinal": 29,
+      "label": "preview_cancel_apply",
+      "request": {
+        "op": "node",
+        "id": "1305"
+      },
+      "response_bytes": 397,
+      "response_sha256": "9a47940ca129c4b2049d9c88c2b41225eed51160c440fc59394847aa30301772"
+    },
+    {
+      "ordinal": 30,
+      "label": "cancel_preview",
+      "request": {
+        "op": "invoke",
+        "id": "1306",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "fff73fb67e9ca20c926c83cd3a5b84a8d527f1b811c3843c7bf634b22226401b"
+    },
+    {
+      "ordinal": 31,
+      "label": "cancel_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 398,
+      "response_sha256": "c532ef7b2225057ef7c6470dd19183ba3758b1aef6c0c0b36fda37e1adf638a9"
+    },
+    {
+      "ordinal": 32,
+      "label": "cancel_back_material",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.material.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "d23e86c904c14f0b8e709dad5387beacdab0ba174e04ac6cbfafe5ddbf833ab1"
+    },
+    {
+      "ordinal": 33,
+      "label": "cancel_back_catalog",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "1b12a96dd11ed83447652718a28dac54cdea0b33961830661c26101d1791f8e1"
+    },
+    {
+      "ordinal": 34,
+      "label": "cancel_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "ccfc49fcc00d7e05b1f67db9d6f3fa235644b6e0825c4a1bf52e3f7b7f279151"
+    },
+    {
+      "ordinal": 35,
+      "label": "append_catalog_open",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.catalog",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "0f2b7faccde41dac06232b902f885ce02c054a7cc54cfc9ab786c229eaae150c"
+    },
+    {
+      "ordinal": 36,
+      "label": "append_catalog_tab",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.tab.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "c4a03fc60556dfb7959518199468295b56c23b34608c61dad43cf8baec64646a"
+    },
+    {
+      "ordinal": 37,
+      "label": "append_catalog_source",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "5cd9c7ceb6fc0676334a12d85b357a9fdbf7771fb62ae1f39a2fd8f2da441e0b"
+    },
+    {
+      "ordinal": 38,
+      "label": "append_catalog_query",
+      "request": {
+        "op": "set-value",
+        "id": "catalog.search",
+        "text": "fixture",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "2266ee2d426708e54138d64ec8d9353cab63520019cbb893dc673eaec8f7b561"
+    },
+    {
+      "ordinal": 39,
+      "label": "append_catalog_search",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.go",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "d29c2de67eebaf55a23b7e038ed28facb1792901a0f3b68d3c5843156a0443d9"
+    },
+    {
+      "ordinal": 40,
+      "label": "append_catalog_row",
+      "request": {
+        "op": "select",
+        "id": "catalog.row.1.0.6b7b073a666a6da209f3fd2e1a5e31e9b7e9dce4d468aa567b7d9b92b5893bbf",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "60b7d654973077ab53a3359dde1f208387c914371cb4d078641f356eb2d4090e"
+    },
+    {
+      "ordinal": 41,
+      "label": "append_catalog_prepare",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.prepare",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c12122a02b3ffa0fd9d9eccfd1fcbe2c8b23d52e3ba8aff3d7828fbd4516efd5"
+    },
+    {
+      "ordinal": 42,
+      "label": "preview_append_open",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.material.transfer",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "3518857e64b9ff3608efdd540145d23c44364950c955ce8b4ec4bbe110019c3b"
+    },
+    {
+      "ordinal": 43,
+      "label": "preview_append_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 5111902,
+        "pid": 7600
+      },
+      "response_bytes": 425,
+      "response_sha256": "5e65f6fd41d7df619ebdee70325204cade75b854e8203960d2c5c1e4b013a258"
+    },
+    {
+      "ordinal": 44,
+      "label": "preview_append_mode",
+      "request": {
+        "op": "select",
+        "id": "1302",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "cc7acb88ac99298c635ca73f8f313346851741b4bb2c4aa4c074c9a86af974dd"
+    },
+    {
+      "ordinal": 45,
+      "label": "preview_append_text",
+      "request": {
+        "op": "node",
+        "id": "1303"
+      },
+      "response_bytes": 579,
+      "response_sha256": "004404e1c38fa4f990ba096baff0de288a1d660ded17bdc975a91b1ad3f3bd7a"
+    },
+    {
+      "ordinal": 46,
+      "label": "preview_append_apply",
+      "request": {
+        "op": "node",
+        "id": "1305"
+      },
+      "response_bytes": 385,
+      "response_sha256": "7f25b4d0bcfe86175f8cced7fa11c678f951d2019f1921908be3d113ccba536c"
+    },
+    {
+      "ordinal": 47,
+      "label": "append_preview_apply",
+      "request": {
+        "op": "invoke",
+        "id": "1305",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "29c75a9e712421885d9de41f4f5395643d378fedb0b3a247c371974a4d228870"
+    },
+    {
+      "ordinal": 48,
+      "label": "append_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 398,
+      "response_sha256": "1c528f0a1964e34c244338513853fb8118fc8314aa8c5dc1ee6174bade5eba10"
+    },
+    {
+      "ordinal": 49,
+      "label": "append_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "cde4a88fc6a842bd8bb7e41a754ff06550ae6b876620cdbdc74c85f1eea5173b"
+    },
+    {
+      "ordinal": 50,
+      "label": "append_undo",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.undo",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "53a3fb0fd9ddecbc169e83d22a5df42efc8bf2727031b46d4260d297e11d0128"
+    },
+    {
+      "ordinal": 51,
+      "label": "append_undo_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "b88d93ad9869b721e54bcba81eb57f703bcc6cfd79eb153f6a8019efbaa6e01d"
+    },
+    {
+      "ordinal": 52,
+      "label": "replace_catalog_open",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.catalog",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "230ee66f67846c480e496c7d55bc7bbce08a202bfab797f13fdc068e121aa9c9"
+    },
+    {
+      "ordinal": 53,
+      "label": "replace_catalog_tab",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.tab.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "c3b7efaded5552e5d961d27247042d82d45ca18c06abe37e529c7ea60352a067"
+    },
+    {
+      "ordinal": 54,
+      "label": "replace_catalog_source",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "8b683391ce4ae17db3d24b56f4745097e541a83730878f122faeadb9765f5416"
+    },
+    {
+      "ordinal": 55,
+      "label": "replace_catalog_query",
+      "request": {
+        "op": "set-value",
+        "id": "catalog.search",
+        "text": "fixture",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "8ae551836a9526e37106d9d0c232ba9e54d0bc02affa5987be5b79e20028ae3e"
+    },
+    {
+      "ordinal": 56,
+      "label": "replace_catalog_search",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.go",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "1ba3dfdcb38520dbcc4324c6841f732275b25f227846f2d2491690b9c9ddbe25"
+    },
+    {
+      "ordinal": 57,
+      "label": "replace_catalog_row",
+      "request": {
+        "op": "select",
+        "id": "catalog.row.1.0.6b7b073a666a6da209f3fd2e1a5e31e9b7e9dce4d468aa567b7d9b92b5893bbf",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "f288645a8758352e75ee14f9dfe38766e227d42bc789329b817d031385eaaf27"
+    },
+    {
+      "ordinal": 58,
+      "label": "replace_catalog_prepare",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.prepare",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "8d98ad1c1a98a453a62b68f768cfb7f41bf553e08a55a92f396816317e46df2d"
+    },
+    {
+      "ordinal": 59,
+      "label": "preview_replace_open",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.material.transfer",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "82ee4008249388b6becc317a800eb3eb244e330e8e8a7e4b1f5db5179453786f"
+    },
+    {
+      "ordinal": 60,
+      "label": "preview_replace_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 3211822,
+        "pid": 7600
+      },
+      "response_bytes": 437,
+      "response_sha256": "b261947e21cb7f8d6db52dffb04a18ba532fa056375ab34f9a8bd34119f7101f"
+    },
+    {
+      "ordinal": 61,
+      "label": "preview_replace_text",
+      "request": {
+        "op": "node",
+        "id": "1303"
+      },
+      "response_bytes": 579,
+      "response_sha256": "970490d2f7cf03af95f2b0655f7e1eb8510dda133991d42afa6dae641eeb4a7d"
+    },
+    {
+      "ordinal": 62,
+      "label": "preview_replace_apply",
+      "request": {
+        "op": "node",
+        "id": "1305"
+      },
+      "response_bytes": 396,
+      "response_sha256": "cc29d6ffa4a91819ad23bc55c34b3871d746fe2a571783b22a218900933fee8e"
+    },
+    {
+      "ordinal": 63,
+      "label": "replace_preview_apply",
+      "request": {
+        "op": "invoke",
+        "id": "1305",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "e1667815d649cb65351253c953bbf45d2f1b478c686ab66d3743ced634293e28"
+    },
+    {
+      "ordinal": 64,
+      "label": "replace_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 398,
+      "response_sha256": "9eeb4e605b030ecdebc4587ce76127da9710e08afece19fba9cd5e6a68af24a5"
+    },
+    {
+      "ordinal": 65,
+      "label": "replace_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "8bd2c0e01a4f09618d7e38bbbeff28a7264b7d11ce46b8c47e612b690781e3f5"
+    },
+    {
+      "ordinal": 66,
+      "label": "replace_undo",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.undo",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "423fa24210bcf0a7e16e12273791657623ed19060c9ac4bf444ed0992fbd4533"
+    },
+    {
+      "ordinal": 67,
+      "label": "replace_undo_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "ffae7e5eb85e16df888e737b9cd354c91cce60dc897d11a08dfd2ee29c4e1338"
+    },
+    {
+      "ordinal": 68,
+      "label": "replace_redo",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.redo",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "86f573c5bb8f5af2f1c45ca3368f14c5c3a6d8282eaeb8e955124ca4af90aec1"
+    },
+    {
+      "ordinal": 69,
+      "label": "replace_redo_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "aa35ae8f31b592f3eb793356d3b7d8c2a0ebee1aa6bb1354c2c0d5ff4cd88cbf"
+    },
+    {
+      "ordinal": 70,
+      "label": "untimed_catalog_open",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.catalog",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "530d17053a808d26b3f058073533e7e0d3dad38bdb0303ca794e27925ab61586"
+    },
+    {
+      "ordinal": 71,
+      "label": "untimed_catalog_tab",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.tab.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "e6002fa281baf48815e156cef3fbe8a99ba12abd8ae0e65f1afcefac84578684"
+    },
+    {
+      "ordinal": 72,
+      "label": "untimed_catalog_source",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "6319262af48247252806b7a04d306c068e50bbc4fe3028ac3fce360e4dbc6835"
+    },
+    {
+      "ordinal": 73,
+      "label": "untimed_catalog_query",
+      "request": {
+        "op": "set-value",
+        "id": "catalog.search",
+        "text": "fixture",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "8686a1a8bbfdcdae27ec0203bbb6fd204296a5289eea6f9087bd34ebd5ea326c"
+    },
+    {
+      "ordinal": 74,
+      "label": "untimed_catalog_search",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.go",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "76d5832091aff536cdfa8246d27663df0957cd9ac6ca7000adeba4394e1c3b04"
+    },
+    {
+      "ordinal": 75,
+      "label": "untimed_catalog_row",
+      "request": {
+        "op": "select",
+        "id": "catalog.row.1.1.f83919a725786bab0e9435c4f2e74abe3376c4cea6000defb905c678c45f2ddd",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "2f78ac3367e442cb1da30595577d95465a8b1647f8338856bd9bc0a748cb8f4d"
+    },
+    {
+      "ordinal": 76,
+      "label": "untimed_catalog_prepare",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.prepare",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c72ec26ce01560fd4ecb7a046baf4218c568be768db99e1e01071341e97e3921"
+    },
+    {
+      "ordinal": 77,
+      "label": "preview_untimed_open",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.material.transfer",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "a0f7b0bb07c294bf2bde504ad1326bbd4dd497da86663818963e18b43cd9819a"
+    },
+    {
+      "ordinal": 78,
+      "label": "preview_untimed_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 4194998,
+        "pid": 7600
+      },
+      "response_bytes": 424,
+      "response_sha256": "5d106a4d8c91743decf524fa108c0443ae40b5709ffe59c517b824271881242d"
+    },
+    {
+      "ordinal": 79,
+      "label": "preview_untimed_text",
+      "request": {
+        "op": "node",
+        "id": "1303"
+      },
+      "response_bytes": 590,
+      "response_sha256": "f534c14493edf32f24b971465180cadea49551aeff480fc393e9c9dd5cc6e505"
+    },
+    {
+      "ordinal": 80,
+      "label": "preview_untimed_apply",
+      "request": {
+        "op": "node",
+        "id": "1305"
+      },
+      "response_bytes": 385,
+      "response_sha256": "7934d2abcca26b6b3c49176484fc9b81f1d3339c0e942289478a0d7c3e277474"
+    },
+    {
+      "ordinal": 81,
+      "label": "untimed_preview_apply",
+      "request": {
+        "op": "invoke",
+        "id": "1305",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "b4f5a24a17f73015c61bb6f0f9d82858b4c953b948bae31294c84858e4a0f642"
+    },
+    {
+      "ordinal": 82,
+      "label": "untimed_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 398,
+      "response_sha256": "87fbcbf863c53cd4fe6b298ebe8e96bf7b216651efcf31549aa7681a575f85fa"
+    },
+    {
+      "ordinal": 83,
+      "label": "untimed_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "47452fdff6f088be436fa4275ebe793459d067eceac8fa88acc3c8a6415e2c8b"
+    },
+    {
+      "ordinal": 84,
+      "label": "stale_catalog_open",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.catalog",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "de7412a2f7e62b6381fa9b83fbd946fc578c1101bafc880279e1642ce5e83ac5"
+    },
+    {
+      "ordinal": 85,
+      "label": "stale_catalog_tab",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.tab.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "055a0f35325afd08a66a26d77c7af3a4a418864bfd543800b52b9ba05bb9cf4f"
+    },
+    {
+      "ordinal": 86,
+      "label": "stale_catalog_source",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "a6c080c18d1f225189757a7289022c9f0d1e7e106838989db733a5ade608ebce"
+    },
+    {
+      "ordinal": 87,
+      "label": "stale_catalog_query",
+      "request": {
+        "op": "set-value",
+        "id": "catalog.search",
+        "text": "fixture",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "7917832baaf00a256314b8532c362933573a1b98c6635fc927e9291ea21efc5a"
+    },
+    {
+      "ordinal": 88,
+      "label": "stale_catalog_search",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.go",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "49868ac500d798ab0bf39ec99de1eaebb64fedb5c9a10bf3d0b940c5633a099d"
+    },
+    {
+      "ordinal": 89,
+      "label": "stale_catalog_row",
+      "request": {
+        "op": "select",
+        "id": "catalog.row.1.0.6b7b073a666a6da209f3fd2e1a5e31e9b7e9dce4d468aa567b7d9b92b5893bbf",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "653019c57fb1d9a4ce3ed331746db83db645b69c496b378738a2f640e7d736b7"
+    },
+    {
+      "ordinal": 90,
+      "label": "stale_catalog_prepare",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.prepare",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "5869629240f192752bfdfd2ba066ed9c46cb7fbb247ad04fbf4940223f688e48"
+    },
+    {
+      "ordinal": 91,
+      "label": "preview_stale_open",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.material.transfer",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "4de9d448b2a935bddc35fcf208f5e195fe85b555aa20b127b4a50222d0b42568"
+    },
+    {
+      "ordinal": 92,
+      "label": "preview_stale_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 5178040,
+        "pid": 7600
+      },
+      "response_bytes": 437,
+      "response_sha256": "217e75ec975d4ab6e5bb80eb99a7de82b9773238e73e8df587a0e853e6ba16c6"
+    },
+    {
+      "ordinal": 93,
+      "label": "preview_stale_text",
+      "request": {
+        "op": "node",
+        "id": "1303"
+      },
+      "response_bytes": 579,
+      "response_sha256": "a4ebcd8bd27b8ba697bcab29d5ac9560da94998962df0603ebd1fb69bd162af7"
+    },
+    {
+      "ordinal": 94,
+      "label": "preview_stale_apply",
+      "request": {
+        "op": "node",
+        "id": "1305"
+      },
+      "response_bytes": 396,
+      "response_sha256": "79ef5fc4dadfcfcbc68deac485edf470fce4aab3a0d312f8d3d39cc51448d2b9"
+    },
+    {
+      "ordinal": 95,
+      "label": "stale_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 396,
+      "response_sha256": "44f9f8d4315f90e2ff95a04e7e90d1dcafccea68983a6912a6452f027f8bad4b"
+    },
+    {
+      "ordinal": 96,
+      "label": "stale_back_material",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.material.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "c8b8aa413728b0a962824ec334893fb05318827aa9ed92496d0432255ffcccca"
+    },
+    {
+      "ordinal": 97,
+      "label": "stale_back_catalog",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "cec640f77db0239a3cdfb7d2a409e676d700d8cd345379226a33636ed552296e"
+    },
+    {
+      "ordinal": 98,
+      "label": "stale_rules_edit_open",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.timing",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "9af5698eea18142caf5ffd20b0c19191c4cdad8d5f06a43aaf3f6842f7e01091"
+    },
+    {
+      "ordinal": 99,
+      "label": "stale_rules_edit_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 2687612,
+        "pid": 7600
+      },
+      "response_bytes": 430,
+      "response_sha256": "b9a8f44c479558fecc6281989c69a84d1fbb602ea4dfc78344cb027752feb883"
+    },
+    {
+      "ordinal": 100,
+      "label": "stale_normal",
+      "request": {
+        "op": "set-value",
+        "id": "1101",
+        "text": "501",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "881834c943425dee4dc4d02830477e228d7984ddda05ad02c11000a4118f8bd3"
+    },
+    {
+      "ordinal": 101,
+      "label": "stale_rules_edit_apply",
+      "request": {
+        "op": "invoke",
+        "id": "1115",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "f788d01e67d04ebb36d738e9c0939b147373d1c224fd4241e8b1dcee77c3405c"
+    },
+    {
+      "ordinal": 102,
+      "label": "stale_rules_edit_cancel",
+      "request": {
+        "op": "invoke",
+        "id": "1116",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "7f397b394a1728f9c679178eb1431cbe6ff29965a264bf5ddea675dafb6ca073"
+    },
+    {
+      "ordinal": 103,
+      "label": "stale_rules_edit_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 398,
+      "response_sha256": "a6a603445aa1a190bddc8a1266f412e35b5bae49836f1d13dd98dd34eedbbccb"
+    },
+    {
+      "ordinal": 104,
+      "label": "stale_preview_rebind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 5178040,
+        "pid": 7600
+      },
+      "response_bytes": 425,
+      "response_sha256": "1229115c476b28d1e7dd07fd0926a9766a9956f79d07fda90a9ba626851ad4a0"
+    },
+    {
+      "ordinal": 105,
+      "label": "stale_rules_text",
+      "request": {
+        "op": "node",
+        "id": "1303"
+      },
+      "response_bytes": 579,
+      "response_sha256": "b191c74b8d45ca14565c796414becb1c74a0585dc8ad90514f7b3f7edbb2ac73"
+    },
+    {
+      "ordinal": 106,
+      "label": "stale_rules_apply",
+      "request": {
+        "op": "node",
+        "id": "1305"
+      },
+      "response_bytes": 385,
+      "response_sha256": "cf47398719e21cf44c4df0dcc78f62cb6c82be7a042e1643fef1dfacd2632251"
+    },
+    {
+      "ordinal": 107,
+      "label": "stale_preview_apply",
+      "request": {
+        "op": "invoke",
+        "id": "1305",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "ed9b7d87333a4efdfcdea2d44b9ab05178b93a338ccafdf40947e24fdf85ce28"
+    },
+    {
+      "ordinal": 108,
+      "label": "stale_refused_text",
+      "request": {
+        "op": "node",
+        "id": "1303"
+      },
+      "response_bytes": 579,
+      "response_sha256": "b3c31e4bfe362a24e9e5e579dbd60182b5d51ff280904e97b196bd4904d816b4"
+    },
+    {
+      "ordinal": 109,
+      "label": "stale_refused_apply",
+      "request": {
+        "op": "node",
+        "id": "1305"
+      },
+      "response_bytes": 395,
+      "response_sha256": "1e17ca300254b012e6f5dcb5a7b6115726e158f1cfd3439fa0cea33c869f590a"
+    },
+    {
+      "ordinal": 110,
+      "label": "stale_preview_cancel",
+      "request": {
+        "op": "invoke",
+        "id": "1306",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "32df7fe5e2ddef3e269aabef9536353258afe16b794de22c234733e50c1e63c7"
+    },
+    {
+      "ordinal": 111,
+      "label": "stale_saved_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 3998100,
+        "pid": 7600
+      },
+      "response_bytes": 398,
+      "response_sha256": "177eaddf7a7327aa506b090460f444722b4631f90cedc88a463505782167cb31"
+    },
+    {
+      "ordinal": 112,
+      "label": "stale_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "ff5f348deaf349ad9e44cacd5ec9cb7aaa5d655496efe6cf0ccbe51e51988384"
+    },
+    {
+      "ordinal": 113,
+      "label": "stale_rule_undo",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.undo",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "49306257b572691f42524dc3e9735a1bc318778aee5b3bcb802c0750865e6ae7"
+    },
+    {
+      "ordinal": 114,
+      "label": "music_apply",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.apply",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "376379ba949bbf7c0c19bfed7499cfbffcd591f6a8639bd7491846540c2a7ee4"
+    },
+    {
+      "ordinal": 115,
+      "label": "active_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.action.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "a0b41ec2995fdea301a75b49907858a5693a63d0e1a791ee92af4e7e18ff2920"
+    },
+    {
+      "ordinal": 116,
+      "label": "active_reopen",
+      "request": {
+        "op": "invoke",
+        "id": "source.action.legacy-text",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "a21e892631d860733e532a70fdaae7189937d074c06e248300fbcf390cb584cf"
+    },
+    {
+      "ordinal": 117,
+      "label": "active_resume_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "5f3a8905cf9c6c75a1902e5d3a3418515445c9d24f41ca2f6cd839a83854b470"
+    },
+    {
+      "ordinal": 118,
+      "label": "bind_valid_restart",
+      "request": {
+        "op": "bind",
+        "hwnd": 1180058,
+        "pid": 4348
+      },
+      "response_bytes": 409,
+      "response_sha256": "fa0500df73720b8182fb3de537918a03324876cd29238714bbae1f284f3c0ac0"
+    },
+    {
+      "ordinal": 119,
+      "label": "append_invalid_focus",
+      "request": {
+        "op": "focus",
+        "id": "source.text",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "c418f53b722d1781f3463c5067550dae351b2ee72bec1da82e40d6ba057b7866"
+    },
+    {
+      "ordinal": 120,
+      "label": "invalid_save",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.save",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "581859aa36a3ae97462317c06d0564c558351cca3b1946fbe745c573649bea4e"
+    },
+    {
+      "ordinal": 121,
+      "label": "bind_invalid_restart",
+      "request": {
+        "op": "bind",
+        "hwnd": 17039550,
+        "pid": 5912
+      },
+      "response_bytes": 399,
+      "response_sha256": "6b561aa18e1ccd145dfb2bb84e3003d253ca82fe26a21cce002fec84b8c11ef9"
+    },
+    {
+      "ordinal": 122,
+      "label": "bind_midi",
+      "request": {
+        "op": "bind",
+        "hwnd": 5243338,
+        "pid": 8108
+      },
+      "response_bytes": 419,
+      "response_sha256": "d6bd6a27995d681df42f9a33a7a62799c0110110f0e52554bb806c005a12bb75"
+    },
+    {
+      "ordinal": 123,
+      "label": "midi_source_open",
+      "request": {
+        "op": "invoke",
+        "id": "studio.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "13982bbf8dc7b9259023058aa8ac6b06152ec893bbed5272dd05d1f35107f6b7"
+    },
+    {
+      "ordinal": 124,
+      "label": "midi_source_tree",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8349,
+      "response_sha256": "114d7f838658534e489a4c5a9eb37f491bc895716a7f3fa4eee414c59a286f40"
+    },
+    {
+      "ordinal": 125,
+      "label": "midi_catalog_controls_open",
+      "request": {
+        "op": "invoke",
+        "id": "studio.controls",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "9d1f0b3dce3be9f82379ba22717f86b6c0c38d5ba8ea48f13d67b50d72ede67f"
+    },
+    {
+      "ordinal": 126,
+      "label": "midi_catalog_open",
+      "request": {
+        "op": "invoke",
+        "id": "studio.catalog",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "23b10907156068e5fad68c8f837a28144a9ce17cf8b619fae02b846f5432e1ab"
+    },
+    {
+      "ordinal": 127,
+      "label": "midi_catalog_tab",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.tab.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "15f02b4a791abaec43eceaf529223edd4bc74897f2de557dbf65424c2efa88aa"
+    },
+    {
+      "ordinal": 128,
+      "label": "midi_catalog_source",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "ba504ef2988e0403a238120fdc9939642d44a8d45b2e752b1a490caaff3e0927"
+    },
+    {
+      "ordinal": 129,
+      "label": "midi_catalog_query",
+      "request": {
+        "op": "set-value",
+        "id": "catalog.search",
+        "text": "fixture",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "43e564a54cf52272af49a980baed06db7d74f11cfb572e1b54d01fcc5f96f0f2"
+    },
+    {
+      "ordinal": 130,
+      "label": "midi_catalog_search",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.go",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "dfa7be740e766eb813454ccbb8728f369a4ad328777cbc90d157239c61c58bc7"
+    },
+    {
+      "ordinal": 131,
+      "label": "midi_catalog_row",
+      "request": {
+        "op": "select",
+        "id": "catalog.row.1.0.6b7b073a666a6da209f3fd2e1a5e31e9b7e9dce4d468aa567b7d9b92b5893bbf",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "818cb821df49a1aac560257ec310661c648fa604a0385b2a0cb1329f5f61a533"
+    },
+    {
+      "ordinal": 132,
+      "label": "midi_catalog_prepare",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.prepare",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "7a9cea3fa72c2059a5c16d5fc699b24b8ee20fc772b4e13cac7683f89d3db320"
+    },
+    {
+      "ordinal": 133,
+      "label": "midi_catalog_tree",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5759,
+      "response_sha256": "896a453409b3e2b215f7a217d7bd43dcb9c5d51e879bbdf174f8234036611654"
+    },
+    {
+      "ordinal": 134,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "1c34a1ffce8ac3804ffaf0e2e793eb421562325c25b20bc242afe52136d76b57"
+    }
+  ],
+  "native_actions": [
+    {
+      "label": "append_invalid_end_down",
+      "process": "valid_restart",
+      "pid": 4348,
+      "hwnd": 1180058,
+      "message": 256,
+      "wp": 35,
+      "lp": 1,
+      "result": 0
+    },
+    {
+      "label": "append_invalid_end_up",
+      "process": "valid_restart",
+      "pid": 4348,
+      "hwnd": 1180058,
+      "message": 257,
+      "wp": 35,
+      "lp": 3221225473,
+      "result": 0
+    },
+    {
+      "label": "append_invalid_character",
+      "process": "valid_restart",
+      "pid": 4348,
+      "hwnd": 1180058,
+      "message": 258,
+      "wp": 91,
+      "lp": 1,
+      "result": 0
+    },
+    {
+      "label": "midi_source_close_down",
+      "process": "midi",
+      "pid": 8108,
+      "hwnd": 5243338,
+      "message": 256,
+      "wp": 27,
+      "lp": 1,
+      "result": 0
+    },
+    {
+      "label": "midi_source_close_up",
+      "process": "midi",
+      "pid": 8108,
+      "hwnd": 5243338,
+      "message": 257,
+      "wp": 27,
+      "lp": 3221225473,
+      "result": 0
+    },
+    {
+      "label": "midi_transfer_refused",
+      "process": "midi",
+      "pid": 8108,
+      "hwnd": 5243338,
+      "message": 33124,
+      "wp": 44,
+      "lp": 0,
+      "result": 1
+    }
+  ],
+  "observations": [
+    {
+      "step": "source_ready",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 3702,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 0,
+        "161": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "170": -1,
+        "175": 0,
+        "760": 1,
+        "761": -1,
+        "762": -1,
+        "763": -1,
+        "764": -1,
+        "765": -1,
+        "766": -1,
+        "767": -1,
+        "768": -1,
+        "769": -1,
+        "772": -1,
+        "774": 1,
+        "775": -1
+      },
+      "pauses": {
+        "32": [
+          -1,
+          -1
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          -1,
+          -1
+        ],
+        "59": [
+          -1,
+          -1
+        ],
+        "64": [
+          -1,
+          -1
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "legacy_open",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 3796,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 5,
+        "766": 0,
+        "767": 0,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          100,
+          0
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          0
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "baseline_saved",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 4280,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "timed_ready",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 4640,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "preview_cancel",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 4671,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [
+        2491018
+      ],
+      "owner_enabled": true,
+      "panel": {
+        "hwnd": 2491018,
+        "pid": 7600,
+        "owner_hwnd": 3998100,
+        "class": "Pianino.Neon.Catalog.Transfer",
+        "caption": "Pianino Studio · Перенос карточки в текст",
+        "client": [
+          720,
+          620
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": true,
+        "client_origin": [
+          108,
+          31
+        ],
+        "labels": {
+          "1301": "Заменить текст",
+          "1302": "Добавить к тексту",
+          "1303": "a;b:c\r\n",
+          "1304": "Рекомендация страницы применяется к шагам и разрешённым автоматическим паузам.\r\nОбычный шаг: 55 → 500 мс. Быстрый: 95 → 250 мс.\r\n«;»: 55 мс (ручная) → 55 мс (ручная) · ручная пауза сохранена\r\n«:»: 0 мс → 875 мс · по рекомендации страницы\r\n«,»: нет записи → 1500 мс · по рекомендации страницы\r\nДругие паузы: все 2 сохранены. Удержание 25 мс и подстановки (0) сохраняются.",
+          "1305": "Перенести в черновик",
+          "1306": "Отмена",
+          "1307": "Просмотрите результат. «Перенести в черновик» добавит одну правку в историю текста.",
+          "1308": "Transfer timing fixture\r\nhttps://virtualpiano.net/music-sheet/fixture-transfer-timed/"
+        },
+        "child_pids": {
+          "1301": 7600,
+          "1302": 7600,
+          "1303": 7600,
+          "1304": 7600,
+          "1305": 7600,
+          "1306": 7600,
+          "1307": 7600,
+          "1308": 7600
+        },
+        "child_hwnds": {
+          "1301": 15007832,
+          "1302": 2032208,
+          "1303": 3670622,
+          "1304": 3801484,
+          "1305": 14155984,
+          "1306": 5046366,
+          "1307": 3998390,
+          "1308": 3080750
+        },
+        "bounds": {
+          "1301": [
+            20,
+            104,
+            320,
+            26
+          ],
+          "1302": [
+            360,
+            104,
+            340,
+            26
+          ],
+          "1303": [
+            20,
+            164,
+            680,
+            124
+          ],
+          "1304": [
+            20,
+            324,
+            680,
+            148
+          ],
+          "1305": [
+            480,
+            514,
+            220,
+            36
+          ],
+          "1306": [
+            322,
+            514,
+            146,
+            36
+          ],
+          "1307": [
+            20,
+            564,
+            680,
+            44
+          ],
+          "1308": [
+            20,
+            44,
+            680,
+            48
+          ]
+        },
+        "enabled": {
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1304": true,
+          "1305": true,
+          "1306": true,
+          "1307": true,
+          "1308": true
+        },
+        "values": {
+          "1": 1,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 500,
+          "8": 250,
+          "9": 5,
+          "10": 1,
+          "11": 6,
+          "12": 96,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "22": 55,
+          "23": 95,
+          "24": 4,
+          "25": 1
+        },
+        "pauses": {
+          "32": [
+            20,
+            0
+          ],
+          "44": [
+            1500,
+            0
+          ],
+          "58": [
+            875,
+            0
+          ],
+          "59": [
+            55,
+            1
+          ],
+          "64": [
+            77,
+            0
+          ]
+        },
+        "checks": {
+          "1301": 1,
+          "1302": 0
+        },
+        "captured_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+        "live_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317"
+      },
+      "uia_commands": [
+        28,
+        29
+      ]
+    },
+    {
+      "step": "cancelled",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 4858,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "preview_append",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 5202,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [
+        5111902
+      ],
+      "owner_enabled": true,
+      "panel": {
+        "hwnd": 5111902,
+        "pid": 7600,
+        "owner_hwnd": 3998100,
+        "class": "Pianino.Neon.Catalog.Transfer",
+        "caption": "Pianino Studio · Перенос карточки в текст",
+        "client": [
+          720,
+          620
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": true,
+        "client_origin": [
+          108,
+          31
+        ],
+        "labels": {
+          "1301": "Заменить текст",
+          "1302": "Добавить к тексту",
+          "1303": "q;w r:sa;b:c\r\n",
+          "1304": "Добавление к существующей партии: текущие шаги и паузы сохраняются.\r\nОбычный шаг: 55 → 55 мс. Быстрый: 95 → 95 мс.\r\n«;»: 55 мс (ручная) → 55 мс (ручная) · ручная пауза сохранена\r\n«:»: 0 мс → 0 мс · текущее правило сохранено\r\n«,»: нет записи → нет записи · текущее правило сохранено\r\nДругие паузы: все 2 сохранены. Удержание 25 мс и подстановки (0) сохраняются.",
+          "1305": "Перенести в черновик",
+          "1306": "Отмена",
+          "1307": "Просмотрите результат. «Перенести в черновик» добавит одну правку в историю текста.",
+          "1308": "Transfer timing fixture\r\nhttps://virtualpiano.net/music-sheet/fixture-transfer-timed/"
+        },
+        "child_pids": {
+          "1301": 7600,
+          "1302": 7600,
+          "1303": 7600,
+          "1304": 7600,
+          "1305": 7600,
+          "1306": 7600,
+          "1307": 7600,
+          "1308": 7600
+        },
+        "child_hwnds": {
+          "1301": 14221520,
+          "1302": 4915546,
+          "1303": 3867138,
+          "1304": 4653562,
+          "1305": 3146286,
+          "1306": 15073368,
+          "1307": 4981432,
+          "1308": 4063926
+        },
+        "bounds": {
+          "1301": [
+            20,
+            104,
+            320,
+            26
+          ],
+          "1302": [
+            360,
+            104,
+            340,
+            26
+          ],
+          "1303": [
+            20,
+            164,
+            680,
+            124
+          ],
+          "1304": [
+            20,
+            324,
+            680,
+            148
+          ],
+          "1305": [
+            480,
+            514,
+            220,
+            36
+          ],
+          "1306": [
+            322,
+            514,
+            146,
+            36
+          ],
+          "1307": [
+            20,
+            564,
+            680,
+            44
+          ],
+          "1308": [
+            20,
+            44,
+            680,
+            48
+          ]
+        },
+        "enabled": {
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1304": true,
+          "1305": true,
+          "1306": true,
+          "1307": true,
+          "1308": true
+        },
+        "values": {
+          "1": 1,
+          "2": 0,
+          "3": 1,
+          "4": 1,
+          "5": 0,
+          "6": 0,
+          "7": 55,
+          "8": 95,
+          "9": 4,
+          "10": 1,
+          "11": 13,
+          "12": 96,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "22": 55,
+          "23": 95,
+          "24": 4,
+          "25": 1
+        },
+        "pauses": {
+          "32": [
+            20,
+            0
+          ],
+          "44": [
+            -1,
+            -1
+          ],
+          "58": [
+            0,
+            0
+          ],
+          "59": [
+            55,
+            1
+          ],
+          "64": [
+            77,
+            0
+          ]
+        },
+        "checks": {
+          "1301": 0,
+          "1302": 1
+        },
+        "captured_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+        "live_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317"
+      },
+      "uia_commands": [
+        45,
+        46
+      ]
+    },
+    {
+      "step": "appended",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 5405,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 13,
+        "163": 13,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "undo_append",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 5452,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 1,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "preview_replace",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 5733,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 1,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [
+        3211822
+      ],
+      "owner_enabled": true,
+      "panel": {
+        "hwnd": 3211822,
+        "pid": 7600,
+        "owner_hwnd": 3998100,
+        "class": "Pianino.Neon.Catalog.Transfer",
+        "caption": "Pianino Studio · Перенос карточки в текст",
+        "client": [
+          720,
+          620
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": true,
+        "client_origin": [
+          108,
+          31
+        ],
+        "labels": {
+          "1301": "Заменить текст",
+          "1302": "Добавить к тексту",
+          "1303": "a;b:c\r\n",
+          "1304": "Рекомендация страницы применяется к шагам и разрешённым автоматическим паузам.\r\nОбычный шаг: 55 → 500 мс. Быстрый: 95 → 250 мс.\r\n«;»: 55 мс (ручная) → 55 мс (ручная) · ручная пауза сохранена\r\n«:»: 0 мс → 875 мс · по рекомендации страницы\r\n«,»: нет записи → 1500 мс · по рекомендации страницы\r\nДругие паузы: все 2 сохранены. Удержание 25 мс и подстановки (0) сохраняются.",
+          "1305": "Перенести в черновик",
+          "1306": "Отмена",
+          "1307": "Просмотрите результат. «Перенести в черновик» добавит одну правку в историю текста.",
+          "1308": "Transfer timing fixture\r\nhttps://virtualpiano.net/music-sheet/fixture-transfer-timed/"
+        },
+        "child_pids": {
+          "1301": 7600,
+          "1302": 7600,
+          "1303": 7600,
+          "1304": 7600,
+          "1305": 7600,
+          "1306": 7600,
+          "1307": 7600,
+          "1308": 7600
+        },
+        "child_hwnds": {
+          "1301": 15138904,
+          "1302": 2163280,
+          "1303": 3801694,
+          "1304": 3932556,
+          "1305": 4129462,
+          "1306": 14287056,
+          "1307": 2622090,
+          "1308": 5046968
+        },
+        "bounds": {
+          "1301": [
+            20,
+            104,
+            320,
+            26
+          ],
+          "1302": [
+            360,
+            104,
+            340,
+            26
+          ],
+          "1303": [
+            20,
+            164,
+            680,
+            124
+          ],
+          "1304": [
+            20,
+            324,
+            680,
+            148
+          ],
+          "1305": [
+            480,
+            514,
+            220,
+            36
+          ],
+          "1306": [
+            322,
+            514,
+            146,
+            36
+          ],
+          "1307": [
+            20,
+            564,
+            680,
+            44
+          ],
+          "1308": [
+            20,
+            44,
+            680,
+            48
+          ]
+        },
+        "enabled": {
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1304": true,
+          "1305": true,
+          "1306": true,
+          "1307": true,
+          "1308": true
+        },
+        "values": {
+          "1": 1,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 500,
+          "8": 250,
+          "9": 5,
+          "10": 1,
+          "11": 6,
+          "12": 96,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "22": 55,
+          "23": 95,
+          "24": 4,
+          "25": 1
+        },
+        "pauses": {
+          "32": [
+            20,
+            0
+          ],
+          "44": [
+            1500,
+            0
+          ],
+          "58": [
+            875,
+            0
+          ],
+          "59": [
+            55,
+            1
+          ],
+          "64": [
+            77,
+            0
+          ]
+        },
+        "checks": {
+          "1301": 1,
+          "1302": 0
+        },
+        "captured_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+        "live_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317"
+      },
+      "uia_commands": [
+        61,
+        62
+      ]
+    },
+    {
+      "step": "replaced",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 5952,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 6,
+        "163": 6,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "undo_replace",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 5983,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 7,
+        "163": 0,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 55,
+        "763": 95,
+        "764": 25,
+        "765": 4,
+        "766": 1,
+        "767": 1,
+        "768": 1,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "redo_replace",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 6015,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 6,
+        "163": 6,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "untimed_ready",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 6343,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 6,
+        "163": 6,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 1,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 2,
+        "25": 2,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 206,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 550,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "a302475b43550639ee1f75229ece58d9498c1eb0e0484ff3dde0e33f334f9ad1",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "preview_untimed",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 6390,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 6,
+        "163": 6,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 1,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 2,
+        "25": 2,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 206,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 550,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "a302475b43550639ee1f75229ece58d9498c1eb0e0484ff3dde0e33f334f9ad1",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [
+        4194998
+      ],
+      "owner_enabled": true,
+      "panel": {
+        "hwnd": 4194998,
+        "pid": 7600,
+        "owner_hwnd": 3998100,
+        "class": "Pianino.Neon.Catalog.Transfer",
+        "caption": "Pianino Studio · Перенос карточки в текст",
+        "client": [
+          720,
+          620
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": true,
+        "client_origin": [
+          108,
+          31
+        ],
+        "labels": {
+          "1301": "Заменить текст",
+          "1302": "Добавить к тексту",
+          "1303": "e;f\r\n",
+          "1304": "На странице нет рекомендации времени: текущие шаги и паузы сохраняются.\r\nОбычный шаг: 500 → 500 мс. Быстрый: 250 → 250 мс.\r\n«;»: 55 мс (ручная) → 55 мс (ручная) · ручная пауза сохранена\r\n«:»: 875 мс → 875 мс · текущее правило сохранено\r\n«,»: 1500 мс → 1500 мс · текущее правило сохранено\r\nДругие паузы: все 2 сохранены. Удержание 25 мс и подстановки (0) сохраняются.",
+          "1305": "Перенести в черновик",
+          "1306": "Отмена",
+          "1307": "Просмотрите результат. «Перенести в черновик» добавит одну правку в историю текста.",
+          "1308": "Transfer plain fixture\r\nhttps://virtualpiano.net/music-sheet/fixture-transfer-plain/"
+        },
+        "child_pids": {
+          "1301": 7600,
+          "1302": 7600,
+          "1303": 7600,
+          "1304": 7600,
+          "1305": 7600,
+          "1306": 7600,
+          "1307": 7600,
+          "1308": 7600
+        },
+        "child_hwnds": {
+          "1301": 14352592,
+          "1302": 5046618,
+          "1303": 3998210,
+          "1304": 4784634,
+          "1305": 5112504,
+          "1306": 15204440,
+          "1307": 5242974,
+          "1308": 2687626
+        },
+        "bounds": {
+          "1301": [
+            20,
+            104,
+            320,
+            26
+          ],
+          "1302": [
+            360,
+            104,
+            340,
+            26
+          ],
+          "1303": [
+            20,
+            164,
+            680,
+            124
+          ],
+          "1304": [
+            20,
+            324,
+            680,
+            148
+          ],
+          "1305": [
+            480,
+            514,
+            220,
+            36
+          ],
+          "1306": [
+            322,
+            514,
+            146,
+            36
+          ],
+          "1307": [
+            20,
+            564,
+            680,
+            44
+          ],
+          "1308": [
+            20,
+            44,
+            680,
+            48
+          ]
+        },
+        "enabled": {
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1304": true,
+          "1305": true,
+          "1306": true,
+          "1307": true,
+          "1308": true
+        },
+        "values": {
+          "1": 1,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 500,
+          "8": 250,
+          "9": 5,
+          "10": 1,
+          "11": 4,
+          "12": 96,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 0,
+          "22": 500,
+          "23": 250,
+          "24": 5,
+          "25": 1
+        },
+        "pauses": {
+          "32": [
+            20,
+            0
+          ],
+          "44": [
+            1500,
+            0
+          ],
+          "58": [
+            875,
+            0
+          ],
+          "59": [
+            55,
+            1
+          ],
+          "64": [
+            77,
+            0
+          ]
+        },
+        "checks": {
+          "1301": 1,
+          "1302": 0
+        },
+        "captured_sha256": "a302475b43550639ee1f75229ece58d9498c1eb0e0484ff3dde0e33f334f9ad1",
+        "live_sha256": "a302475b43550639ee1f75229ece58d9498c1eb0e0484ff3dde0e33f334f9ad1"
+      },
+      "uia_commands": [
+        79,
+        80
+      ]
+    },
+    {
+      "step": "untimed",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 6640,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "timed_stale_ready",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 6875,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "preview_stale",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 6921,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 4,
+        "35": 90,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [
+        5178040
+      ],
+      "owner_enabled": true,
+      "panel": {
+        "hwnd": 5178040,
+        "pid": 7600,
+        "owner_hwnd": 3998100,
+        "class": "Pianino.Neon.Catalog.Transfer",
+        "caption": "Pianino Studio · Перенос карточки в текст",
+        "client": [
+          720,
+          620
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": true,
+        "client_origin": [
+          108,
+          31
+        ],
+        "labels": {
+          "1301": "Заменить текст",
+          "1302": "Добавить к тексту",
+          "1303": "a;b:c\r\n",
+          "1304": "Рекомендация страницы применяется к шагам и разрешённым автоматическим паузам.\r\nОбычный шаг: 500 → 500 мс. Быстрый: 250 → 250 мс.\r\n«;»: 55 мс (ручная) → 55 мс (ручная) · ручная пауза сохранена\r\n«:»: 875 мс → 875 мс · по рекомендации страницы\r\n«,»: 1500 мс → 1500 мс · по рекомендации страницы\r\nДругие паузы: все 2 сохранены. Удержание 25 мс и подстановки (0) сохраняются.",
+          "1305": "Перенести в черновик",
+          "1306": "Отмена",
+          "1307": "Просмотрите результат. «Перенести в черновик» добавит одну правку в историю текста.",
+          "1308": "Transfer timing fixture\r\nhttps://virtualpiano.net/music-sheet/fixture-transfer-timed/"
+        },
+        "child_pids": {
+          "1301": 7600,
+          "1302": 7600,
+          "1303": 7600,
+          "1304": 7600,
+          "1305": 7600,
+          "1306": 7600,
+          "1307": 7600,
+          "1308": 7600
+        },
+        "child_hwnds": {
+          "1301": 15269976,
+          "1302": 2294352,
+          "1303": 3932766,
+          "1304": 4063628,
+          "1305": 2753162,
+          "1306": 14418128,
+          "1307": 3342894,
+          "1308": 5308510
+        },
+        "bounds": {
+          "1301": [
+            20,
+            104,
+            320,
+            26
+          ],
+          "1302": [
+            360,
+            104,
+            340,
+            26
+          ],
+          "1303": [
+            20,
+            164,
+            680,
+            124
+          ],
+          "1304": [
+            20,
+            324,
+            680,
+            148
+          ],
+          "1305": [
+            480,
+            514,
+            220,
+            36
+          ],
+          "1306": [
+            322,
+            514,
+            146,
+            36
+          ],
+          "1307": [
+            20,
+            564,
+            680,
+            44
+          ],
+          "1308": [
+            20,
+            44,
+            680,
+            48
+          ]
+        },
+        "enabled": {
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1304": true,
+          "1305": true,
+          "1306": true,
+          "1307": true,
+          "1308": true
+        },
+        "values": {
+          "1": 1,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 500,
+          "8": 250,
+          "9": 5,
+          "10": 1,
+          "11": 6,
+          "12": 96,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1,
+          "17": 1,
+          "18": 1,
+          "22": 500,
+          "23": 250,
+          "24": 5,
+          "25": 1
+        },
+        "pauses": {
+          "32": [
+            20,
+            0
+          ],
+          "44": [
+            1500,
+            0
+          ],
+          "58": [
+            875,
+            0
+          ],
+          "59": [
+            55,
+            1
+          ],
+          "64": [
+            77,
+            0
+          ]
+        },
+        "checks": {
+          "1301": 1,
+          "1302": 0
+        },
+        "captured_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+        "live_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317"
+      },
+      "uia_commands": [
+        93,
+        94
+      ]
+    },
+    {
+      "step": "stale_rules",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 7296,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 0,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 501,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 0,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [
+        5178040
+      ],
+      "owner_enabled": true,
+      "panel": {
+        "hwnd": 5178040,
+        "pid": 7600,
+        "owner_hwnd": 3998100,
+        "class": "Pianino.Neon.Catalog.Transfer",
+        "caption": "Pianino Studio · Перенос карточки в текст",
+        "client": [
+          720,
+          620
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": true,
+        "client_origin": [
+          108,
+          31
+        ],
+        "labels": {
+          "1301": "Заменить текст",
+          "1302": "Добавить к тексту",
+          "1303": "a;b:c\r\n",
+          "1304": "Рекомендация страницы применяется к шагам и разрешённым автоматическим паузам.\r\nОбычный шаг: 500 → 500 мс. Быстрый: 250 → 250 мс.\r\n«;»: 55 мс (ручная) → 55 мс (ручная) · ручная пауза сохранена\r\n«:»: 875 мс → 875 мс · по рекомендации страницы\r\n«,»: 1500 мс → 1500 мс · по рекомендации страницы\r\nДругие паузы: все 2 сохранены. Удержание 25 мс и подстановки (0) сохраняются.",
+          "1305": "Перенести в черновик",
+          "1306": "Отмена",
+          "1307": "Просмотрите результат. «Перенести в черновик» добавит одну правку в историю текста.",
+          "1308": "Transfer timing fixture\r\nhttps://virtualpiano.net/music-sheet/fixture-transfer-timed/"
+        },
+        "child_pids": {
+          "1301": 7600,
+          "1302": 7600,
+          "1303": 7600,
+          "1304": 7600,
+          "1305": 7600,
+          "1306": 7600,
+          "1307": 7600,
+          "1308": 7600
+        },
+        "child_hwnds": {
+          "1301": 15269976,
+          "1302": 2294352,
+          "1303": 3932766,
+          "1304": 4063628,
+          "1305": 2753162,
+          "1306": 14418128,
+          "1307": 3342894,
+          "1308": 5308510
+        },
+        "bounds": {
+          "1301": [
+            20,
+            104,
+            320,
+            26
+          ],
+          "1302": [
+            360,
+            104,
+            340,
+            26
+          ],
+          "1303": [
+            20,
+            164,
+            680,
+            124
+          ],
+          "1304": [
+            20,
+            324,
+            680,
+            148
+          ],
+          "1305": [
+            480,
+            514,
+            220,
+            36
+          ],
+          "1306": [
+            322,
+            514,
+            146,
+            36
+          ],
+          "1307": [
+            20,
+            564,
+            680,
+            44
+          ],
+          "1308": [
+            20,
+            44,
+            680,
+            48
+          ]
+        },
+        "enabled": {
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1304": true,
+          "1305": true,
+          "1306": true,
+          "1307": true,
+          "1308": true
+        },
+        "values": {
+          "1": 1,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 500,
+          "8": 250,
+          "9": 5,
+          "10": 1,
+          "11": 6,
+          "12": 96,
+          "13": 1,
+          "14": -1,
+          "15": 0,
+          "16": 0,
+          "17": 1,
+          "18": 1,
+          "22": 500,
+          "23": 250,
+          "24": 5,
+          "25": 1
+        },
+        "pauses": {
+          "32": [
+            20,
+            0
+          ],
+          "44": [
+            1500,
+            0
+          ],
+          "58": [
+            875,
+            0
+          ],
+          "59": [
+            55,
+            1
+          ],
+          "64": [
+            77,
+            0
+          ]
+        },
+        "checks": {
+          "1301": 1,
+          "1302": 0
+        },
+        "captured_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+        "live_sha256": null
+      },
+      "uia_commands": [
+        105,
+        106
+      ]
+    },
+    {
+      "step": "stale_refused",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 7375,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 0,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 501,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 0,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [
+        5178040
+      ],
+      "owner_enabled": true,
+      "panel": {
+        "hwnd": 5178040,
+        "pid": 7600,
+        "owner_hwnd": 3998100,
+        "class": "Pianino.Neon.Catalog.Transfer",
+        "caption": "Pianino Studio · Перенос карточки в текст",
+        "client": [
+          720,
+          620
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": true,
+        "client_origin": [
+          108,
+          31
+        ],
+        "labels": {
+          "1301": "Заменить текст",
+          "1302": "Добавить к тексту",
+          "1303": "a;b:c\r\n",
+          "1304": "Рекомендация страницы применяется к шагам и разрешённым автоматическим паузам.\r\nОбычный шаг: 500 → 500 мс. Быстрый: 250 → 250 мс.\r\n«;»: 55 мс (ручная) → 55 мс (ручная) · ручная пауза сохранена\r\n«:»: 875 мс → 875 мс · по рекомендации страницы\r\n«,»: 1500 мс → 1500 мс · по рекомендации страницы\r\nДругие паузы: все 2 сохранены. Удержание 25 мс и подстановки (0) сохраняются.",
+          "1305": "Перенести в черновик",
+          "1306": "Отмена",
+          "1307": "Текст, правила или исходная партия изменились. Подготовьте перенос заново.",
+          "1308": "Transfer timing fixture\r\nhttps://virtualpiano.net/music-sheet/fixture-transfer-timed/"
+        },
+        "child_pids": {
+          "1301": 7600,
+          "1302": 7600,
+          "1303": 7600,
+          "1304": 7600,
+          "1305": 7600,
+          "1306": 7600,
+          "1307": 7600,
+          "1308": 7600
+        },
+        "child_hwnds": {
+          "1301": 15269976,
+          "1302": 2294352,
+          "1303": 3932766,
+          "1304": 4063628,
+          "1305": 2753162,
+          "1306": 14418128,
+          "1307": 3342894,
+          "1308": 5308510
+        },
+        "bounds": {
+          "1301": [
+            20,
+            104,
+            320,
+            26
+          ],
+          "1302": [
+            360,
+            104,
+            340,
+            26
+          ],
+          "1303": [
+            20,
+            164,
+            680,
+            124
+          ],
+          "1304": [
+            20,
+            324,
+            680,
+            148
+          ],
+          "1305": [
+            480,
+            514,
+            220,
+            36
+          ],
+          "1306": [
+            322,
+            514,
+            146,
+            36
+          ],
+          "1307": [
+            20,
+            564,
+            680,
+            44
+          ],
+          "1308": [
+            20,
+            44,
+            680,
+            48
+          ]
+        },
+        "enabled": {
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1304": true,
+          "1305": true,
+          "1306": true,
+          "1307": true,
+          "1308": true
+        },
+        "values": {
+          "1": 1,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 1,
+          "6": 0,
+          "7": 500,
+          "8": 250,
+          "9": 5,
+          "10": 1,
+          "11": 6,
+          "12": 96,
+          "13": 1,
+          "14": -1,
+          "15": 0,
+          "16": 0,
+          "17": 1,
+          "18": 1,
+          "22": 500,
+          "23": 250,
+          "24": 5,
+          "25": 1
+        },
+        "pauses": {
+          "32": [
+            20,
+            0
+          ],
+          "44": [
+            1500,
+            0
+          ],
+          "58": [
+            875,
+            0
+          ],
+          "59": [
+            55,
+            1
+          ],
+          "64": [
+            77,
+            0
+          ]
+        },
+        "checks": {
+          "1301": 1,
+          "1302": 0
+        },
+        "captured_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+        "live_sha256": null
+      },
+      "uia_commands": [
+        108,
+        109
+      ]
+    },
+    {
+      "step": "stale_saved",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 7593,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 501,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "rule_restored",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 7608,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 0,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 0,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 1,
+        "769": 0,
+        "772": 295000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "music_applied",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 7671,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 0,
+        "161": 1,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "170": -1,
+        "175": 0,
+        "760": 1,
+        "761": -1,
+        "762": -1,
+        "763": -1,
+        "764": -1,
+        "765": -1,
+        "766": -1,
+        "767": -1,
+        "768": -1,
+        "769": -1,
+        "772": -1,
+        "774": 1,
+        "775": -1
+      },
+      "pauses": {
+        "32": [
+          -1,
+          -1
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          -1,
+          -1
+        ],
+        "59": [
+          -1,
+          -1
+        ],
+        "64": [
+          -1,
+          -1
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "1538f55392136fd69a8b67c9e7ef595da03eab8077fc1ac802c54b3217380838",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "applied_saved",
+      "process": "ordinary",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "ms": 7718,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 1,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 0,
+        "768": 0,
+        "769": 1,
+        "772": 1055000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "1538f55392136fd69a8b67c9e7ef595da03eab8077fc1ac802c54b3217380838",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "valid_restart",
+      "process": "valid_restart",
+      "pid": 4348,
+      "hwnd": 1180058,
+      "ms": 8250,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 1,
+        "162": 4,
+        "163": 4,
+        "164": -1,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 0,
+        "768": 0,
+        "769": 1,
+        "772": 1055000,
+        "774": 1,
+        "775": 0
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "1538f55392136fd69a8b67c9e7ef595da03eab8077fc1ac802c54b3217380838",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "invalid_saved",
+      "process": "valid_restart",
+      "pid": 4348,
+      "hwnd": 1180058,
+      "ms": 8296,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 1,
+        "162": 5,
+        "163": 5,
+        "164": 4,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 1,
+        "768": 0,
+        "769": 1,
+        "772": 1055000,
+        "774": 1,
+        "775": 1
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "1538f55392136fd69a8b67c9e7ef595da03eab8077fc1ac802c54b3217380838",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "invalid_restart",
+      "process": "invalid_restart",
+      "pid": 5912,
+      "hwnd": 17039550,
+      "ms": 8827,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 1,
+        "161": 1,
+        "162": 5,
+        "163": 5,
+        "164": 4,
+        "165": 1,
+        "170": 0,
+        "175": 0,
+        "760": 0,
+        "761": 1,
+        "762": 500,
+        "763": 250,
+        "764": 25,
+        "765": 5,
+        "766": 1,
+        "767": 0,
+        "768": 0,
+        "769": 1,
+        "772": 1055000,
+        "774": 1,
+        "775": 1
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "1538f55392136fd69a8b67c9e7ef595da03eab8077fc1ac802c54b3217380838",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "midi_source",
+      "process": "midi",
+      "pid": 8108,
+      "hwnd": 5243338,
+      "ms": 9436,
+      "values": {
+        "0": 0,
+        "30": 1,
+        "43": 0,
+        "160": 0,
+        "161": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "170": -1,
+        "175": 0,
+        "760": 0,
+        "761": -1,
+        "762": -1,
+        "763": -1,
+        "764": -1,
+        "765": -1,
+        "766": -1,
+        "767": -1,
+        "768": -1,
+        "769": -1,
+        "772": -1,
+        "774": 1,
+        "775": -1
+      },
+      "pauses": {
+        "32": [
+          -1,
+          -1
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          -1,
+          -1
+        ],
+        "59": [
+          -1,
+          -1
+        ],
+        "64": [
+          -1,
+          -1
+        ]
+      },
+      "catalog": {
+        "0": 0,
+        "1": -1,
+        "2": -1,
+        "3": -1,
+        "4": -1,
+        "6": -1,
+        "11": -1,
+        "12": -1,
+        "20": -1,
+        "21": -1,
+        "22": -1,
+        "23": -1,
+        "24": -1,
+        "25": -1,
+        "26": -1,
+        "29": -1,
+        "32": -1,
+        "34": -1,
+        "35": -1,
+        "36": -1,
+        "37": -1,
+        "38": -1,
+        "39": -1,
+        "78": -1,
+        "79": -1,
+        "82": -1,
+        "86": -1,
+        "87": -1
+      },
+      "project_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "prepared_sha256": null,
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "midi_ready",
+      "process": "midi",
+      "pid": 8108,
+      "hwnd": 5243338,
+      "ms": 10030,
+      "values": {
+        "0": 0,
+        "30": 0,
+        "43": 0,
+        "160": 0,
+        "161": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "170": -1,
+        "175": 0,
+        "760": 0,
+        "761": -1,
+        "762": -1,
+        "763": -1,
+        "764": -1,
+        "765": -1,
+        "766": -1,
+        "767": -1,
+        "768": -1,
+        "769": -1,
+        "772": -1,
+        "774": 1,
+        "775": -1
+      },
+      "pauses": {
+        "32": [
+          -1,
+          -1
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          -1,
+          -1
+        ],
+        "59": [
+          -1,
+          -1
+        ],
+        "64": [
+          -1,
+          -1
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 83,
+        "35": 983,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 0
+      },
+      "project_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    },
+    {
+      "step": "midi_refused",
+      "process": "midi",
+      "pid": 8108,
+      "hwnd": 5243338,
+      "ms": 10171,
+      "values": {
+        "0": 0,
+        "30": 0,
+        "43": 0,
+        "160": 0,
+        "161": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "170": -1,
+        "175": 0,
+        "760": 0,
+        "761": -1,
+        "762": -1,
+        "763": -1,
+        "764": -1,
+        "765": -1,
+        "766": -1,
+        "767": -1,
+        "768": -1,
+        "769": -1,
+        "772": -1,
+        "774": 1,
+        "775": -1
+      },
+      "pauses": {
+        "32": [
+          -1,
+          -1
+        ],
+        "44": [
+          -1,
+          -1
+        ],
+        "58": [
+          -1,
+          -1
+        ],
+        "59": [
+          -1,
+          -1
+        ],
+        "64": [
+          -1,
+          -1
+        ]
+      },
+      "catalog": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "6": 6,
+        "11": 7,
+        "12": 0,
+        "20": 1,
+        "21": 0,
+        "22": 1,
+        "23": 0,
+        "24": 3,
+        "25": 3,
+        "26": -1,
+        "29": 0,
+        "32": -1,
+        "34": 83,
+        "35": 983,
+        "36": 0,
+        "37": 0,
+        "38": 238,
+        "39": -1,
+        "78": 2,
+        "79": 2,
+        "82": 2750,
+        "86": 1,
+        "87": 0
+      },
+      "project_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "prepared_sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "source_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "transfer_hwnds": [],
+      "owner_enabled": true,
+      "panel": null
+    }
+  ],
+  "timing_panels": [
+    {
+      "hwnd": 4850360,
+      "pid": 7600,
+      "owner_hwnd": 3998100,
+      "class": "Pianino.Neon.Legacy.Timing",
+      "caption": "Pianino Studio · Паузы и темп старого текста",
+      "client": [
+        680,
+        590
+      ],
+      "dpi": 96,
+      "visible": true,
+      "owner_enabled": false,
+      "client_origin": [
+        128,
+        31
+      ],
+      "labels": {
+        "201": "Старый текст · паузы и темп",
+        "202": "Меняются правила текстового черновика.\nЧтобы они прозвучали, примените текст к партии в основном окне.",
+        "203": "Обычный шаг, мс",
+        "204": "Быстрый шаг, мс",
+        "205": "Таблица пауз · «Паузы длиннее/короче»: только ; : ,",
+        "206": "Символ паузы",
+        "207": "Длительность, мс",
+        "1101": "55",
+        "1102": "95",
+        "1103": "Паузы",
+        "1104": " ",
+        "1105": "20",
+        "1106": "Записать в таблицу",
+        "1107": "Удалить паузу",
+        "1108": "Удалить все",
+        "1109": "Темп ниже",
+        "1110": "Темп выше",
+        "1111": "Паузы длиннее",
+        "1112": "Паузы короче",
+        "1113": "Изменять паузы ; : , вместе с общим темпом",
+        "1114": "Прежний выбор",
+        "1115": "Применить",
+        "1116": "Отмена",
+        "1117": "Выберите правила черновика. «Отмена» закрывает панель без изменений.",
+        "1118": "Прежнее значение не предложено. Выбор сохраняется в текущем профиле.",
+        "1119": "Удержание: 25 мс · Подстановок: 0 · Сохраняются вместе с правилами",
+        "1120": "Сброс выбора"
+      },
+      "child_pids": {
+        "201": 7600,
+        "202": 7600,
+        "203": 7600,
+        "204": 7600,
+        "205": 7600,
+        "206": 7600,
+        "207": 7600,
+        "1101": 7600,
+        "1102": 7600,
+        "1103": 7600,
+        "1104": 7600,
+        "1105": 7600,
+        "1106": 7600,
+        "1107": 7600,
+        "1108": 7600,
+        "1109": 7600,
+        "1110": 7600,
+        "1111": 7600,
+        "1112": 7600,
+        "1113": 7600,
+        "1114": 7600,
+        "1115": 7600,
+        "1116": 7600,
+        "1117": 7600,
+        "1118": 7600,
+        "1119": 7600,
+        "1120": 7600
+      },
+      "child_hwnds": {
+        "201": 3277490,
+        "202": 5439996,
+        "203": 4194858,
+        "204": 5308808,
+        "205": 4653444,
+        "206": 6160934,
+        "207": 3932854,
+        "1101": 6488144,
+        "1102": 13959562,
+        "1103": 2622038,
+        "1104": 2622076,
+        "1105": 14090448,
+        "1106": 4980830,
+        "1107": 4784474,
+        "1108": 3735948,
+        "1109": 3604686,
+        "1110": 3670526,
+        "1111": 7668110,
+        "1112": 3604936,
+        "1113": 11403412,
+        "1114": 4522490,
+        "1115": 14942296,
+        "1116": 2425482,
+        "1117": 3015214,
+        "1118": 3605086,
+        "1119": 3736066,
+        "1120": 1966672
+      },
+      "bounds": {
+        "1106": [
+          344,
+          314,
+          316,
+          34
+        ],
+        "1107": [
+          344,
+          360,
+          154,
+          34
+        ],
+        "1108": [
+          508,
+          360,
+          152,
+          34
+        ],
+        "1109": [
+          20,
+          126,
+          148,
+          34
+        ],
+        "1110": [
+          178,
+          126,
+          148,
+          34
+        ],
+        "1111": [
+          344,
+          126,
+          154,
+          34
+        ],
+        "1112": [
+          508,
+          126,
+          152,
+          34
+        ],
+        "1113": [
+          20,
+          172,
+          640,
+          28
+        ],
+        "1114": [
+          20,
+          484,
+          176,
+          38
+        ],
+        "1115": [
+          508,
+          484,
+          152,
+          38
+        ],
+        "1116": [
+          344,
+          484,
+          154,
+          38
+        ],
+        "1120": [
+          206,
+          484,
+          128,
+          38
+        ]
+      },
+      "enabled": {
+        "1106": true,
+        "1107": true,
+        "1108": true,
+        "1109": true,
+        "1110": true,
+        "1111": true,
+        "1112": true,
+        "1113": true,
+        "1114": false,
+        "1115": true,
+        "1116": true,
+        "1120": true
+      },
+      "values": {
+        "1": 1,
+        "2": 1,
+        "3": 55,
+        "4": 95,
+        "5": 5,
+        "6": 0,
+        "7": 1,
+        "8": 1,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 96
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          100,
+          0
+        ],
+        "58": [
+          0,
+          0
+        ],
+        "59": [
+          55,
+          0
+        ],
+        "63": [
+          -1,
+          -1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "check": 1,
+      "style": 1342242819,
+      "label": "prepare_rules"
+    },
+    {
+      "hwnd": 2687612,
+      "pid": 7600,
+      "owner_hwnd": 3998100,
+      "class": "Pianino.Neon.Legacy.Timing",
+      "caption": "Pianino Studio · Паузы и темп старого текста",
+      "client": [
+        680,
+        590
+      ],
+      "dpi": 96,
+      "visible": true,
+      "owner_enabled": false,
+      "client_origin": [
+        128,
+        31
+      ],
+      "labels": {
+        "201": "Старый текст · паузы и темп",
+        "202": "Меняются правила текстового черновика.\nЧтобы они прозвучали, примените текст к партии в основном окне.",
+        "203": "Обычный шаг, мс",
+        "204": "Быстрый шаг, мс",
+        "205": "Таблица пауз · «Паузы длиннее/короче»: только ; : ,",
+        "206": "Символ паузы",
+        "207": "Длительность, мс",
+        "1101": "500",
+        "1102": "250",
+        "1103": "Паузы",
+        "1104": " ",
+        "1105": "20",
+        "1106": "Записать в таблицу",
+        "1107": "Удалить паузу",
+        "1108": "Удалить все",
+        "1109": "Темп ниже",
+        "1110": "Темп выше",
+        "1111": "Паузы длиннее",
+        "1112": "Паузы короче",
+        "1113": "Изменять паузы ; : , вместе с общим темпом",
+        "1114": "Прежний выбор",
+        "1115": "Применить",
+        "1116": "Отмена",
+        "1117": "Выберите правила черновика. «Отмена» закрывает панель без изменений.",
+        "1118": "Прежнее значение не предложено. Выбор сохраняется в текущем профиле.",
+        "1119": "Удержание: 25 мс · Подстановок: 0 · Сохраняются вместе с правилами",
+        "1120": "Сброс выбора"
+      },
+      "child_pids": {
+        "201": 7600,
+        "202": 7600,
+        "203": 7600,
+        "204": 7600,
+        "205": 7600,
+        "206": 7600,
+        "207": 7600,
+        "1101": 7600,
+        "1102": 7600,
+        "1103": 7600,
+        "1104": 7600,
+        "1105": 7600,
+        "1106": 7600,
+        "1107": 7600,
+        "1108": 7600,
+        "1109": 7600,
+        "1110": 7600,
+        "1111": 7600,
+        "1112": 7600,
+        "1113": 7600,
+        "1114": 7600,
+        "1115": 7600,
+        "1116": 7600,
+        "1117": 7600,
+        "1118": 7600,
+        "1119": 7600,
+        "1120": 7600
+      },
+      "child_hwnds": {
+        "201": 6226470,
+        "202": 2687574,
+        "203": 4718980,
+        "204": 3670472,
+        "205": 4260394,
+        "206": 3343026,
+        "207": 5767772,
+        "1101": 11468948,
+        "1102": 7733646,
+        "1103": 5505532,
+        "1104": 2032264,
+        "1105": 1311406,
+        "1106": 3342994,
+        "1107": 1245840,
+        "1108": 1114720,
+        "1109": 3736062,
+        "1110": 3670222,
+        "1111": 14025098,
+        "1112": 5374344,
+        "1113": 6553680,
+        "1114": 4260396,
+        "1115": 1508002,
+        "1116": 1573494,
+        "1117": 918128,
+        "1118": 3342990,
+        "1119": 6554038,
+        "1120": 1638912
+      },
+      "bounds": {
+        "1106": [
+          344,
+          314,
+          316,
+          34
+        ],
+        "1107": [
+          344,
+          360,
+          154,
+          34
+        ],
+        "1108": [
+          508,
+          360,
+          152,
+          34
+        ],
+        "1109": [
+          20,
+          126,
+          148,
+          34
+        ],
+        "1110": [
+          178,
+          126,
+          148,
+          34
+        ],
+        "1111": [
+          344,
+          126,
+          154,
+          34
+        ],
+        "1112": [
+          508,
+          126,
+          152,
+          34
+        ],
+        "1113": [
+          20,
+          172,
+          640,
+          28
+        ],
+        "1114": [
+          20,
+          484,
+          176,
+          38
+        ],
+        "1115": [
+          508,
+          484,
+          152,
+          38
+        ],
+        "1116": [
+          344,
+          484,
+          154,
+          38
+        ],
+        "1120": [
+          206,
+          484,
+          128,
+          38
+        ]
+      },
+      "enabled": {
+        "1106": true,
+        "1107": true,
+        "1108": true,
+        "1109": true,
+        "1110": true,
+        "1111": true,
+        "1112": true,
+        "1113": true,
+        "1114": false,
+        "1115": true,
+        "1116": true,
+        "1120": true
+      },
+      "values": {
+        "1": 1,
+        "2": 1,
+        "3": 500,
+        "4": 250,
+        "5": 5,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 96
+      },
+      "pauses": {
+        "32": [
+          20,
+          0
+        ],
+        "44": [
+          1500,
+          0
+        ],
+        "58": [
+          875,
+          0
+        ],
+        "59": [
+          55,
+          1
+        ],
+        "63": [
+          -1,
+          -1
+        ],
+        "64": [
+          77,
+          0
+        ]
+      },
+      "check": 1,
+      "style": 1342242819,
+      "label": "stale_rules_edit"
+    }
+  ],
+  "captures": [
+    {
+      "file": "transfer-append.png",
+      "sha256": "d97a34d65f3d6d92131d75abed2648566d1b87c2981565d29ac7c5d4488e95d8",
+      "width": 720,
+      "height": 620,
+      "colors": 242,
+      "theme": "neon",
+      "capture_flags": 3,
+      "capture": "PrintWindow/owned native catalog transfer",
+      "dpi": 96,
+      "step": "preview_append",
+      "pid": 7600,
+      "hwnd": 5111902,
+      "bytes": 19453
+    },
+    {
+      "file": "transfer-preview.png",
+      "sha256": "061b02ed2ffe9c9902593040a221ccbbf10d1d956080cf0bf9518f4f7ad94ae0",
+      "width": 720,
+      "height": 620,
+      "colors": 237,
+      "theme": "neon",
+      "capture_flags": 3,
+      "capture": "PrintWindow/owned native catalog transfer",
+      "dpi": 96,
+      "step": "preview_replace",
+      "pid": 7600,
+      "hwnd": 3211822,
+      "bytes": 19570
+    },
+    {
+      "file": "transfer-editor.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "e4d21555595a1d8a8a84308bddc4b1b185938fd40de70f69790eba6cdd695f92",
+      "colors": 1313,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "step": "redo_replace",
+      "pid": 7600,
+      "hwnd": 3998100,
+      "bytes": 42263
+    },
+    {
+      "file": "transfer-no-timing.png",
+      "sha256": "fd8e64511a1c37a4049ab5e5aa7c9593e7e63b91a82cc028362608f0194b5338",
+      "width": 720,
+      "height": 620,
+      "colors": 237,
+      "theme": "neon",
+      "capture_flags": 3,
+      "capture": "PrintWindow/owned native catalog transfer",
+      "dpi": 96,
+      "step": "preview_untimed",
+      "pid": 7600,
+      "hwnd": 4194998,
+      "bytes": 19348
+    },
+    {
+      "file": "transfer-stale.png",
+      "sha256": "ab6a6e1bec07212220000352bfdd1069a3f9051566d7d78016653929b83a4ece",
+      "width": 720,
+      "height": 620,
+      "colors": 239,
+      "theme": "neon",
+      "capture_flags": 3,
+      "capture": "PrintWindow/owned native catalog transfer",
+      "dpi": 96,
+      "step": "stale_refused",
+      "pid": 7600,
+      "hwnd": 5178040,
+      "bytes": 19053
+    },
+    {
+      "file": "transfer-restored.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "d89dca345d14ede187aae57a7cdb97fe0a60feff630e0208525be8e63abaee4b",
+      "colors": 1305,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "step": "invalid_restart",
+      "pid": 5912,
+      "hwnd": 17039550,
+      "bytes": 40709
+    }
+  ],
+  "files": [
+    {
+      "file": "source.autoplay",
+      "bytes": 90,
+      "sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e"
+    },
+    {
+      "file": "search.json",
+      "bytes": 234,
+      "sha256": "b3e3ca84bab2a0370872a2599abc77a2522627c58673b79218983556f57856f5"
+    },
+    {
+      "file": "timed.html",
+      "bytes": 238,
+      "sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317"
+    },
+    {
+      "file": "untimed.html",
+      "bytes": 206,
+      "sha256": "a302475b43550639ee1f75229ece58d9498c1eb0e0484ff3dde0e33f334f9ad1"
+    },
+    {
+      "file": "profile-before.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "before.pianino",
+      "bytes": 364,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8"
+    },
+    {
+      "file": "cancel.pianino",
+      "bytes": 364,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8"
+    },
+    {
+      "file": "replace.pianino",
+      "bytes": 370,
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae"
+    },
+    {
+      "file": "undo.pianino",
+      "bytes": 364,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8"
+    },
+    {
+      "file": "redo.pianino",
+      "bytes": 370,
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae"
+    },
+    {
+      "file": "append.pianino",
+      "bytes": 370,
+      "sha256": "439da81c9cf63bf8ebdb49d5a674534f9c1fce9240dc6813a34ff75c0c1012f8"
+    },
+    {
+      "file": "untimed.pianino",
+      "bytes": 368,
+      "sha256": "515f6027795061575d1d3b7e3bcbe119750861e62dbc1fb19102f0a283cc417f"
+    },
+    {
+      "file": "stale-refused.pianino",
+      "bytes": 368,
+      "sha256": "eaf665b27c045634fcfc1ad9a169b86cfd0f9fcc1ac0cf3e8ae7695790e7fb72"
+    },
+    {
+      "file": "applied.pianino",
+      "bytes": 549,
+      "sha256": "434a72cbae85b5565adfd7dd8304d6543bf26fc2c95dbd42c48ae7069ca26d93"
+    },
+    {
+      "file": "invalid.pianino",
+      "bytes": 550,
+      "sha256": "684554c6d9a984fbdd99093c2139d659614df677c047b0d69c0a575471f7d6a9"
+    },
+    {
+      "file": "profile-after.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "source-after.autoplay",
+      "bytes": 90,
+      "sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e"
+    }
+  ],
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 34998,
+    "sha256": "52a53d6d4969538cd0861135fcb162e9aa8fbbdd3b08459bd99dd6d422115abf"
+  }
+}

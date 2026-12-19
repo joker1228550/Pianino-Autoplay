@@ -1,0 +1,101 @@
+{
+  "schema": "pianino.studio3187.block-i-partial-visual-review.v1",
+  "source_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+  "run_id": 50524906859,
+  "run_conclusion": "failure",
+  "reviewer": "independent",
+  "scope": "application-partial/run-failed",
+  "passed": true,
+  "visual_passed": true,
+  "all_captures_reviewed": true,
+  "final_acceptance": false,
+  "native_acceptance": false,
+  "production_acceptance": false,
+  "blocking_findings": [],
+  "fixed_finding": {
+    "id": "rules-footer-below-visible-field",
+    "previous_source": "061570f6fe552cd10af2456e54ddd5d0995307e8",
+    "current_rules_height": 148,
+    "native_visual_fit_verified": true,
+    "scope": "The four actual 96-DPI 720x620 preview captures for these bounded fixtures."
+  },
+  "reader_failure": {
+    "error": "ValueError: transfer native UIA pattern binding",
+    "actual_text_control_type": 50030,
+    "actual_text_patterns": [
+      10004,
+      10014
+    ],
+    "expected_by_failed_reader": [
+      50004,
+      10002
+    ],
+    "actual_apply_control_type": 50000,
+    "actual_apply_patterns": [
+      10000
+    ],
+    "binding_race_observed": false
+  },
+  "captures": [
+    {
+      "file": "window/catalog-transfer/transfer-append.png",
+      "bytes": 19453,
+      "sha256": "d97a34d65f3d6d92131d75abed2648566d1b87c2981565d29ac7c5d4488e95d8",
+      "reviewed": true,
+      "notes": [
+        "Append is selected and focused. The combined text, preserved 55/95 steps, manual semicolon, zero colon and absent comma are readable.",
+        "Fixed: the full final paragraph about both other pauses, hold25 and mappings0 is visible without scrolling. Separate-Apply help, Cancel, primary Apply and status fit with clear spacing."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-preview.png",
+      "bytes": 19570,
+      "sha256": "061b02ed2ffe9c9902593040a221ccbbf10d1d956080cf0bf9518f4f7ad94ae0",
+      "reviewed": true,
+      "notes": [
+        "Replace is selected. Source URL, replacement notation, page recommendations and protected manual pause are readable.",
+        "The full other-pauses/hold/mappings paragraph now fits in the 148 px rules field; no clipping or overlap observed."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-editor.png",
+      "bytes": 42263,
+      "sha256": "e4d21555595a1d8a8a84308bddc4b1b185938fd40de70f69790eba6cdd695f92",
+      "reviewed": true,
+      "notes": [
+        "Legacy editor, caret, active Undo and muted unavailable selection/Redo commands are distinct.",
+        "The saved-draft status clearly directs the user to the separate Apply command for changing the performance. All lower controls fit."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-no-timing.png",
+      "bytes": 19348,
+      "sha256": "fd8e64511a1c37a4049ab5e5aa7c9593e7e63b91a82cc028362608f0194b5338",
+      "reviewed": true,
+      "notes": [
+        "The no-recommendation status explicitly preserves current timing. Normal/Fast and all displayed pauses remain readable.",
+        "The final preservation paragraph is fully visible without scrolling. Shorter notation viewport retains ample space for this fixture; controls do not overlap."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-stale.png",
+      "bytes": 19053,
+      "sha256": "ab6a6e1bec07212220000352bfdd1069a3f9051566d7d78016653929b83a4ece",
+      "reviewed": true,
+      "notes": [
+        "The stale refusal status is fully readable and requests fresh preparation. The retained candidate remains visibly a preview.",
+        "The corrected rules field shows its full last paragraph. Focus and primary action border are distinguishable; no overlapping status or buttons."
+      ]
+    },
+    {
+      "file": "window/catalog-transfer/transfer-restored.png",
+      "bytes": 40709,
+      "sha256": "d89dca345d14ede187aae57a7cdb97fe0a60feff630e0208525be8e63abaee4b",
+      "reviewed": true,
+      "notes": [
+        "The restored raw draft includes the unmatched bracket and visible caret. Saved state and red syntax error are readable and distinct.",
+        "Toolbar, editing area, notation help and lower Apply/Save row fit. Disabled Undo/Redo are visually distinct from enabled Paste."
+      ]
+    }
+  ]
+}

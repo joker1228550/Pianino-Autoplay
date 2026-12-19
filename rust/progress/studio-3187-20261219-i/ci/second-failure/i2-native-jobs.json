@@ -1,0 +1,313 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 155888562391,
+      "run_id": 50521786693,
+      "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50521786693",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkS66w1w",
+      "head_sha": "061570f6fe552cd10af2456e54ddd5d0995307e8",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155888562391",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50521786693/job/155888562391",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-19T18:10:39Z",
+      "started_at": "2026-12-19T18:10:42Z",
+      "completed_at": "2026-12-19T18:30:48Z",
+      "name": "verify",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-19T18:10:44Z",
+          "completed_at": "2026-12-19T18:10:45Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-19T18:10:45Z",
+          "completed_at": "2026-12-19T18:10:57Z"
+        },
+        {
+          "name": "Parse native Windows verification scripts before building",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-19T18:10:57Z",
+          "completed_at": "2026-12-19T18:10:59Z"
+        },
+        {
+          "name": "Reject invalid settings-search and text-accessibility evidence before building",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-19T18:10:59Z",
+          "completed_at": "2026-12-19T18:11:09Z"
+        },
+        {
+          "name": "Restore the pinned 3.18.7 source without starting legacy binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-19T18:11:09Z",
+          "completed_at": "2026-12-19T18:11:28Z"
+        },
+        {
+          "name": "Build Rust preview and recognition probes in release mode",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-19T18:11:28Z",
+          "completed_at": "2026-12-19T18:13:56Z"
+        },
+        {
+          "name": "Verify the pinned SDK loader without installing a browser runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-19T18:13:56Z",
+          "completed_at": "2026-12-19T18:13:57Z"
+        },
+        {
+          "name": "Compare original performance history and backup recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-19T18:13:57Z",
+          "completed_at": "2026-12-19T18:14:04Z"
+        },
+        {
+          "name": "Compare three renders using the verified stock piano",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-19T18:14:04Z",
+          "completed_at": "2026-12-19T18:14:05Z"
+        },
+        {
+          "name": "Compare legacy tempo rounding with the original CLR methods",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-19T18:14:05Z",
+          "completed_at": "2026-12-19T18:14:35Z"
+        },
+        {
+          "name": "Compare migration proposals with the pinned legacy hotkey resolver",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-19T18:14:35Z",
+          "completed_at": "2026-12-19T18:14:37Z"
+        },
+        {
+          "name": "Check ZIP exchange with the pinned 3.18.7 library service",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-19T18:14:37Z",
+          "completed_at": "2026-12-19T18:18:06Z"
+        },
+        {
+          "name": "Check the original 128 stock scores through direct migration and restore",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-19T18:18:06Z",
+          "completed_at": "2026-12-19T18:18:39Z"
+        },
+        {
+          "name": "Check native recognition, exact MIDI and practice audio on the tested build",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-19T18:18:39Z",
+          "completed_at": "2026-12-19T18:19:04Z"
+        },
+        {
+          "name": "Check the actual Neon client with a clocked test output",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-19T18:19:04Z",
+          "completed_at": "2026-12-19T18:25:33Z"
+        },
+        {
+          "name": "Check explicit desktop settings, cancellation and restart in the actual window",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-19T18:25:33Z",
+          "completed_at": "2026-12-19T18:25:38Z"
+        },
+        {
+          "name": "Check reviewed legacy preparation settings and future-party application",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-19T18:25:38Z",
+          "completed_at": "2026-12-19T18:25:43Z"
+        },
+        {
+          "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-19T18:25:43Z",
+          "completed_at": "2026-12-19T18:25:49Z"
+        },
+        {
+          "name": "Check reviewed keyboard timings and immutable future preparation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-19T18:25:49Z",
+          "completed_at": "2026-12-19T18:25:56Z"
+        },
+        {
+          "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-19T18:25:56Z",
+          "completed_at": "2026-12-19T18:26:31Z"
+        },
+        {
+          "name": "Check accessible version selection, named copies and explicit restoration",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-19T18:26:31Z",
+          "completed_at": "2026-12-19T18:26:38Z"
+        },
+        {
+          "name": "Check installed WebView2 and isolated provider profiles in the actual window",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-12-19T18:26:38Z",
+          "completed_at": "2026-12-19T18:26:56Z"
+        },
+        {
+          "name": "Check command and settings search with explicit native destinations",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-19T18:26:56Z",
+          "completed_at": "2026-12-19T18:27:06Z"
+        },
+        {
+          "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-12-19T18:27:06Z",
+          "completed_at": "2026-12-19T18:27:11Z"
+        },
+        {
+          "name": "Check idle draft recovery after a process exit and explicit restoration",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-12-19T18:27:11Z",
+          "completed_at": "2026-12-19T18:27:21Z"
+        },
+        {
+          "name": "Check path-free acapella transfer and explicit audio identity relinking",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26,
+          "started_at": "2026-12-19T18:27:21Z",
+          "completed_at": "2026-12-19T18:27:28Z"
+        },
+        {
+          "name": "Check native checkbox painting and standard UI Automation behavior",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27,
+          "started_at": "2026-12-19T18:27:28Z",
+          "completed_at": "2026-12-19T18:29:43Z"
+        },
+        {
+          "name": "Check natural Studio repeat and explicit playback settings",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 28,
+          "started_at": "2026-12-19T18:29:43Z",
+          "completed_at": "2026-12-19T18:30:19Z"
+        },
+        {
+          "name": "Check explicit legacy timing edits, Undo and saved last-good performance",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 29,
+          "started_at": "2026-12-19T18:30:19Z",
+          "completed_at": "2026-12-19T18:30:27Z"
+        },
+        {
+          "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 30,
+          "started_at": "2026-12-19T18:30:27Z",
+          "completed_at": "2026-12-19T18:30:38Z"
+        },
+        {
+          "name": "Package the exact tested portable binary",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 31,
+          "started_at": "2026-12-19T18:30:38Z",
+          "completed_at": "2026-12-19T18:30:38Z"
+        },
+        {
+          "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 32,
+          "started_at": "2026-12-19T18:30:38Z",
+          "completed_at": "2026-12-19T18:30:38Z"
+        },
+        {
+          "name": "Save the receipts, etude stems and owned window frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33,
+          "started_at": "2026-12-19T18:30:38Z",
+          "completed_at": "2026-12-19T18:30:44Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 66,
+          "started_at": "2026-12-19T18:30:44Z",
+          "completed_at": "2026-12-19T18:30:45Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 67,
+          "started_at": "2026-12-19T18:30:45Z",
+          "completed_at": "2026-12-19T18:30:45Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155888562391",
+      "labels": [
+        "windows-2022"
+      ],
+      "runner_id": 1000003123,
+      "runner_name": "GitHub Actions 1000003123",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

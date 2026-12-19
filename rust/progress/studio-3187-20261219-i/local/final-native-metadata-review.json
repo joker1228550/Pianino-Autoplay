@@ -1,0 +1,454 @@
+{
+  "schema": "pianino.studio3187.block-i-final-native-metadata-review.v1",
+  "date": "2026-12-19",
+  "reviewer": "editor_timing_model",
+  "source_commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+  "run_id": 50527306003,
+  "attempt": 1,
+  "job_id": 155905722468,
+  "metadata_and_log_verified": true,
+  "checks": {
+    "run_exact_source_and_identity": true,
+    "run_completed_success": true,
+    "one_exact_verify_job": true,
+    "all_35_steps_success": true,
+    "all_git_workflow_named_steps_present": true,
+    "workflow_has_no_continue_on_error": true,
+    "log_exact_checkout": true,
+    "log_has_no_error_or_nonzero_exit_marker": true,
+    "artifact_exact_api_identity": true,
+    "artifact_api_matches_upload_log": true,
+    "transfer_success_summary_exact_source": true,
+    "legacy_success_summary_exact_source": true,
+    "oracle216_logged_once": true
+  },
+  "workflow_git_object": {
+    "file": ".github/workflows/pianino-rust3187-reference.yml",
+    "bytes": 30168,
+    "sha256": "76d6b7f81109d38c88276b78c794d0791f57a72bc3f9380edab6f83beaea8a8f"
+  },
+  "raw_files": [
+    {
+      "file": "i-native-run.json",
+      "bytes": 14992,
+      "sha256": "edff19eff00661fd8d22ab72d548e0bd203f7c187a321f640855338182bc89c9"
+    },
+    {
+      "file": "i-native-jobs.json",
+      "bytes": 11563,
+      "sha256": "ca17033411b3b7a6eb1249f01546e1f5b95b95526b881b02408af63fd765698e"
+    },
+    {
+      "file": "i-native-artifact.json",
+      "bytes": 835,
+      "sha256": "1150878bfee9a6635394fe31c30861e282d445e3ad8f01900590612f04a0080b"
+    },
+    {
+      "file": "i-native-job.log",
+      "bytes": 425292,
+      "sha256": "3175a20668e6059f2ecde6c71275378cda7bbf1cb853e1ebc96b9e0dec1565c2"
+    }
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-19T19:03:28Z",
+      "completed_at": "2026-12-19T19:03:29Z"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-19T19:03:29Z",
+      "completed_at": "2026-12-19T19:03:36Z"
+    },
+    {
+      "name": "Parse native Windows verification scripts before building",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-19T19:03:36Z",
+      "completed_at": "2026-12-19T19:03:38Z"
+    },
+    {
+      "name": "Reject invalid settings-search and text-accessibility evidence before building",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 4,
+      "started_at": "2026-12-19T19:03:38Z",
+      "completed_at": "2026-12-19T19:03:46Z"
+    },
+    {
+      "name": "Restore the pinned 3.18.7 source without starting legacy binaries",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 5,
+      "started_at": "2026-12-19T19:03:46Z",
+      "completed_at": "2026-12-19T19:04:07Z"
+    },
+    {
+      "name": "Build Rust preview and recognition probes in release mode",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6,
+      "started_at": "2026-12-19T19:04:07Z",
+      "completed_at": "2026-12-19T19:06:30Z"
+    },
+    {
+      "name": "Verify the pinned SDK loader without installing a browser runtime",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 7,
+      "started_at": "2026-12-19T19:06:30Z",
+      "completed_at": "2026-12-19T19:06:31Z"
+    },
+    {
+      "name": "Compare original performance history and backup recovery",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 8,
+      "started_at": "2026-12-19T19:06:31Z",
+      "completed_at": "2026-12-19T19:06:42Z"
+    },
+    {
+      "name": "Compare three renders using the verified stock piano",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 9,
+      "started_at": "2026-12-19T19:06:42Z",
+      "completed_at": "2026-12-19T19:06:43Z"
+    },
+    {
+      "name": "Compare legacy tempo rounding with the original CLR methods",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 10,
+      "started_at": "2026-12-19T19:06:43Z",
+      "completed_at": "2026-12-19T19:07:12Z"
+    },
+    {
+      "name": "Compare migration proposals with the pinned legacy hotkey resolver",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 11,
+      "started_at": "2026-12-19T19:07:12Z",
+      "completed_at": "2026-12-19T19:07:14Z"
+    },
+    {
+      "name": "Check ZIP exchange with the pinned 3.18.7 library service",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 12,
+      "started_at": "2026-12-19T19:07:14Z",
+      "completed_at": "2026-12-19T19:10:33Z"
+    },
+    {
+      "name": "Check the original 128 stock scores through direct migration and restore",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 13,
+      "started_at": "2026-12-19T19:10:33Z",
+      "completed_at": "2026-12-19T19:11:07Z"
+    },
+    {
+      "name": "Check native recognition, exact MIDI and practice audio on the tested build",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 14,
+      "started_at": "2026-12-19T19:11:07Z",
+      "completed_at": "2026-12-19T19:11:31Z"
+    },
+    {
+      "name": "Check the actual Neon client with a clocked test output",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 15,
+      "started_at": "2026-12-19T19:11:31Z",
+      "completed_at": "2026-12-19T19:18:10Z"
+    },
+    {
+      "name": "Check explicit desktop settings, cancellation and restart in the actual window",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 16,
+      "started_at": "2026-12-19T19:18:10Z",
+      "completed_at": "2026-12-19T19:18:15Z"
+    },
+    {
+      "name": "Check reviewed legacy preparation settings and future-party application",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 17,
+      "started_at": "2026-12-19T19:18:15Z",
+      "completed_at": "2026-12-19T19:18:19Z"
+    },
+    {
+      "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 18,
+      "started_at": "2026-12-19T19:18:19Z",
+      "completed_at": "2026-12-19T19:18:24Z"
+    },
+    {
+      "name": "Check reviewed keyboard timings and immutable future preparation",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 19,
+      "started_at": "2026-12-19T19:18:24Z",
+      "completed_at": "2026-12-19T19:18:31Z"
+    },
+    {
+      "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 20,
+      "started_at": "2026-12-19T19:18:31Z",
+      "completed_at": "2026-12-19T19:19:04Z"
+    },
+    {
+      "name": "Check accessible version selection, named copies and explicit restoration",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 21,
+      "started_at": "2026-12-19T19:19:04Z",
+      "completed_at": "2026-12-19T19:19:11Z"
+    },
+    {
+      "name": "Check installed WebView2 and isolated provider profiles in the actual window",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 22,
+      "started_at": "2026-12-19T19:19:11Z",
+      "completed_at": "2026-12-19T19:19:28Z"
+    },
+    {
+      "name": "Check command and settings search with explicit native destinations",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 23,
+      "started_at": "2026-12-19T19:19:28Z",
+      "completed_at": "2026-12-19T19:19:38Z"
+    },
+    {
+      "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 24,
+      "started_at": "2026-12-19T19:19:38Z",
+      "completed_at": "2026-12-19T19:19:42Z"
+    },
+    {
+      "name": "Check idle draft recovery after a process exit and explicit restoration",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 25,
+      "started_at": "2026-12-19T19:19:42Z",
+      "completed_at": "2026-12-19T19:19:52Z"
+    },
+    {
+      "name": "Check path-free acapella transfer and explicit audio identity relinking",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 26,
+      "started_at": "2026-12-19T19:19:52Z",
+      "completed_at": "2026-12-19T19:19:58Z"
+    },
+    {
+      "name": "Check native checkbox painting and standard UI Automation behavior",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 27,
+      "started_at": "2026-12-19T19:19:58Z",
+      "completed_at": "2026-12-19T19:22:03Z"
+    },
+    {
+      "name": "Check natural Studio repeat and explicit playback settings",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 28,
+      "started_at": "2026-12-19T19:22:03Z",
+      "completed_at": "2026-12-19T19:22:38Z"
+    },
+    {
+      "name": "Check explicit legacy timing edits, Undo and saved last-good performance",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 29,
+      "started_at": "2026-12-19T19:22:38Z",
+      "completed_at": "2026-12-19T19:22:45Z"
+    },
+    {
+      "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 30,
+      "started_at": "2026-12-19T19:22:45Z",
+      "completed_at": "2026-12-19T19:22:59Z"
+    },
+    {
+      "name": "Package the exact tested portable binary",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 31,
+      "started_at": "2026-12-19T19:22:59Z",
+      "completed_at": "2026-12-19T19:23:19Z"
+    },
+    {
+      "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 32,
+      "started_at": "2026-12-19T19:23:19Z",
+      "completed_at": "2026-12-19T19:23:50Z"
+    },
+    {
+      "name": "Save the receipts, etude stems and owned window frames",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 33,
+      "started_at": "2026-12-19T19:23:50Z",
+      "completed_at": "2026-12-19T19:23:55Z"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 66,
+      "started_at": "2026-12-19T19:23:55Z",
+      "completed_at": "2026-12-19T19:23:56Z"
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 67,
+      "started_at": "2026-12-19T19:23:56Z",
+      "completed_at": "2026-12-19T19:23:56Z"
+    }
+  ],
+  "artifact_api": {
+    "id": 17326366295,
+    "node_id": "MDg6QXJ0aWZhY3QxNzMyNjM2NjI5NQ==",
+    "name": "windows-piano-proof-50527306003-1",
+    "size_in_bytes": 58088017,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17326366295",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17326366295/zip",
+    "expired": false,
+    "digest": "sha256:4a184074a39dfcc7a14aa5e20dac428aec4a713994a5f6cd9c16fdeb113d6e6b",
+    "created_at": "2026-12-19T19:23:55Z",
+    "updated_at": "2026-12-19T19:23:55Z",
+    "expires_at": "2027-01-02T19:23:51Z",
+    "workflow_run": {
+      "id": 50527306003,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "9a5e6316158607cd95200c7d0a14501c996e3bf2"
+    }
+  },
+  "transfer_log_summary": {
+    "line": 5734,
+    "value": {
+      "passed": true,
+      "commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+      "native_acceptance": true,
+      "main_window_bound": true,
+      "receipt_sha256": "48f27a009962cb4450c459956bf2f54bae4ef55eec97a3d1c3c8cac716f8b603",
+      "source_files": 102,
+      "observations": 30,
+      "commands": 134,
+      "native_actions": 6,
+      "captures": 6,
+      "clean_exits": 4,
+      "saved_projects": 10,
+      "original_duration_us": 295000,
+      "active_duration_us": 1055000,
+      "preview_cancel": true,
+      "manual_pause_preserved": true,
+      "automatic_pauses_updated": true,
+      "removed_pause_recreated": true,
+      "one_undo_redo_text_and_rules": true,
+      "append_existing_music_preserves_rules": true,
+      "no_timing_preserves_rules": true,
+      "stale_preview_refused": true,
+      "rules_only_stale_native": false,
+      "last_good_preserved": true,
+      "restart_no_autoplay": true,
+      "midi_excluded": true,
+      "fixture_clocked_output": true,
+      "physical_input": false,
+      "physical_sound": false,
+      "physical_game": false,
+      "production_acceptance": false,
+      "live_network": false,
+      "user_playlist": false,
+      "full_corpus": false
+    }
+  },
+  "legacy_log_summary": {
+    "line": 5719,
+    "value": {
+      "passed": true,
+      "commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+      "native_acceptance": true,
+      "main_window_bound": true,
+      "receipt_sha256": "3580bbfbaa7abb4b7f673e024e40d5ec61c3296415fc3431f0382c64b730dd99",
+      "source_files": 65,
+      "observations": 28,
+      "commands": 58,
+      "captures": 6,
+      "clean_exits": 4,
+      "original_duration_us": 375000,
+      "active_duration_us": 471000,
+      "chronological_undo": true,
+      "manual_markers": true,
+      "last_good_preserved": true,
+      "restart_no_autoplay": true,
+      "midi_excluded": true,
+      "fixture_clocked_output": true,
+      "physical_sound": false,
+      "physical_game": false,
+      "production_acceptance": false,
+      "live_recommendation_claim": false
+    }
+  },
+  "artifact_zip_opened": false,
+  "artifact_bytes_independently_verified": false,
+  "artifact_receipt_independently_verified": false,
+  "visual_review_performed": false,
+  "pe_executed": false,
+  "tests_started": false,
+  "ci_launched_or_rerun": false,
+  "repository_modified": false,
+  "historical_outcomes_preserved": [
+    {
+      "attempt": 1,
+      "run_id": 50519203545,
+      "source_commit": "8eeefa43727607adec65411cc19b424454f18f70",
+      "conclusion": "failure"
+    },
+    {
+      "attempt": 2,
+      "run_id": 50521786693,
+      "source_commit": "061570f6fe552cd10af2456e54ddd5d0995307e8",
+      "conclusion": "failure"
+    },
+    {
+      "attempt": 3,
+      "run_id": 50524532664,
+      "source_commit": "68a1e534645d7f55368d0326ce34837457855e3e",
+      "conclusion": "cancelled"
+    },
+    {
+      "attempt": 4,
+      "run_id": 50524906859,
+      "source_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+      "conclusion": "failure"
+    }
+  ]
+}

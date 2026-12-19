@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python",
+    "-B",
+    "baseline/tools/catalog_transfer_tests.py"
+  ],
+  "cwd": "/workspace/scratch/a6f351180446/Pianino-Autoplay/rust",
+  "exit_code": 0,
+  "seconds": 0.238,
+  "log": "reader-controls-final.log",
+  "bytes": 137,
+  "sha256": "e73b70f1a50daa49d22335329df2faee03694dd4602079267a1a841ee777740b"
+}

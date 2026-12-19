@@ -1,0 +1,506 @@
+{
+  "schema": "pianino.studio3187.block-i-final-native-artifact-review.v1",
+  "date": "2026-12-19",
+  "reviewer": "editor_timing_model",
+  "passed": true,
+  "scope": "Independent bounded artifact/receipt/source/profile/project/MIDI binding review; no execution or visual acceptance",
+  "source_commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+  "run_id": 50527306003,
+  "attempt": 1,
+  "archive": {
+    "file": "i-native-proof.zip",
+    "bytes": 58088017,
+    "sha256": "4a184074a39dfcc7a14aa5e20dac428aec4a713994a5f6cd9c16fdeb113d6e6b"
+  },
+  "archive_api_bound": true,
+  "archive_members_crc_read_and_extraction_compared": 914,
+  "archive_uncompressed_bytes_compared": 107653441,
+  "receipt": {
+    "file": "i-native/window/catalog-transfer/check.json",
+    "bytes": 166728,
+    "sha256": "48f27a009962cb4450c459956bf2f54bae4ef55eec97a3d1c3c8cac716f8b603"
+  },
+  "main_receipt": {
+    "file": "i-native/window/window-check.json",
+    "bytes": 1035436,
+    "sha256": "7f888375cb1186cd8e6cbaa1056d1d9b51cfcacffebcb61d378122f63bdaf238"
+  },
+  "source_git_files_verified": 102,
+  "trusted_python_git_files_verified": 155,
+  "portable": {
+    "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 27645469,
+    "sha256": "fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f",
+    "members_checked": 8,
+    "internal_checksums_checked": 7,
+    "actual_exe_sha256": "7668631b79886b230159701747b92acd3e1d412b34bad037a9662767681d0c86",
+    "actual_bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "repacking_reexecuted": false
+  },
+  "retained_file_pins_verified": 17,
+  "projects_decoded": [
+    {
+      "file": "before.pianino",
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8",
+      "text": "q;w r:s",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "cancel.pianino",
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8",
+      "text": "q;w r:s",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "replace.pianino",
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae",
+      "text": "a;b:c\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "undo.pianino",
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8",
+      "text": "q;w r:s",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "redo.pianino",
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae",
+      "text": "a;b:c\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "append.pianino",
+      "sha256": "439da81c9cf63bf8ebdb49d5a674534f9c1fce9240dc6813a34ff75c0c1012f8",
+      "text": "q;w r:sa;b:c\n",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "untimed.pianino",
+      "sha256": "515f6027795061575d1d3b7e3bcbe119750861e62dbc1fb19102f0a283cc417f",
+      "text": "e;f\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "stale-refused.pianino",
+      "sha256": "eaf665b27c045634fcfc1ad9a169b86cfd0f9fcc1ac0cf3e8ae7695790e7fb72",
+      "text": "e;f\n",
+      "rules": {
+        "normal": 501,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "resume_editor": true
+    },
+    {
+      "file": "applied.pianino",
+      "sha256": "434a72cbae85b5565adfd7dd8304d6543bf26fc2c95dbd42c48ae7069ca26d93",
+      "text": "e;f\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 181,
+      "active_sha256": "eed7079ab4fe37e7089bc1601740f8a550f7e52ea30f0baed38ceff01607c11f",
+      "resume_editor": true
+    },
+    {
+      "file": "invalid.pianino",
+      "sha256": "684554c6d9a984fbdd99093c2139d659614df677c047b0d69c0a575471f7d6a9",
+      "text": "e;f\n[",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 181,
+      "active_sha256": "eed7079ab4fe37e7089bc1601740f8a550f7e52ea30f0baed38ceff01607c11f",
+      "resume_editor": true
+    }
+  ],
+  "source_before_after_equal": true,
+  "profile_before_after_equal": true,
+  "profile_exact_bytes_hex": "504e54494d45310001",
+  "original_sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+  "profile_sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+  "last_good": {
+    "active_bytes_identical_after_invalid_draft": true,
+    "active_midi_sha256": "1538f55392136fd69a8b67c9e7ef595da03eab8077fc1ac802c54b3217380838",
+    "duration_us": 1055000,
+    "notes": [
+      [
+        57,
+        0,
+        25000
+      ],
+      [
+        76,
+        555000,
+        580000
+      ]
+    ],
+    "pntr_channel_events": 4
+  },
+  "observations": 30,
+  "processes": 4,
+  "clean_exits": 4,
+  "forced_exits": 0,
+  "transcript": {
+    "commands": 134,
+    "successful_responses": 134,
+    "raw_lines": 135,
+    "all_response_pins_verified": true,
+    "client_exit": 0,
+    "preview_nodes_bound": 14,
+    "text_provider": "Win32 Document / Text+Scroll; no Value or TextRange text retrieval claimed"
+  },
+  "native_actions": 6,
+  "original_midi": {
+    "git_path": "rust/fixtures/neon-etude.mid",
+    "bytes": 983,
+    "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "matches_parent_and_case_receipts": true,
+    "all_three_midi_observations_match": true,
+    "positive_catalog_anchors_present": true,
+    "legacy_transfer_routes_absent": true,
+    "production_refusal_recorded": true,
+    "midi_before_after_disk_copy_retained": false
+  },
+  "screenshots": {
+    "count": 6,
+    "pins_dimensions_owner_bindings_verified": true,
+    "visual_review_by_this_agent": false
+  },
+  "application_report_summary_equals_portable_build_and_ci_log": true,
+  "visual_review_complete_at_snapshot": true,
+  "application_report_snapshot": {
+    "file": "i-application-readback.json",
+    "bytes": 56999,
+    "sha256": "4a55b018a406349795abf35c483d62568adf1635e6787326025cce0ae6fd0939"
+  },
+  "limitations": [
+    "Bounded fixture with clocked output; no physical input/audio/game, live network, user playlist, full corpus, or production acceptance.",
+    "Native stale proof combines loss of material ownership with a rules edit; isolated rules-only staleness is not claimed by the native receipt.",
+    "Exact MIDI is Git/parent/observation bound; there is no retained before/after copy of its original on-disk fixture.",
+    "Portable repacking and the full committed receipt verifier were not reexecuted in this independent audit.",
+    "PNG byte, dimensions and owner bindings were checked; visual approval belongs to the separately assigned reviewers."
+  ],
+  "tests_started": false,
+  "pe_executed": false,
+  "ci_launched_or_rerun": false,
+  "receipt_bytes_preserved": true,
+  "repository_modified": false,
+  "historical_failure_reports_modified": false
+}

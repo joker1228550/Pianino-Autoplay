@@ -1,0 +1,21 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":3700,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,17760390],"framework":"Pianino.Win32","help":"source","parent":"","patterns":[10009,10016]},"elapsed_ms":48.827000000000005}
+{"ok":true,"result":true,"elapsed_ms":13.7802}
+{"ok":true,"result":{"automation_id":"source.action.legacy-text","name":"С паузами…","control_type":50000,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":3700,"bounds_empty":false,"bounds":[64,433,138,32],"runtime_id":[42,17760390,4,26],"framework":"Pianino.Win32","help":"","parent":"pianino.studio","patterns":[10000]},"elapsed_ms":8.9326}
+{"ok":true,"result":true,"elapsed_ms":3.8994}
+{"ok":true,"result":{"automation_id":"source.text.catalog","name":"Каталог…","control_type":50000,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":3700,"bounds_empty":false,"bounds":[765,166,107,32],"runtime_id":[42,17760390,4,59],"framework":"Pianino.Win32","help":"","parent":"pianino.studio","patterns":[10000]},"elapsed_ms":6.6341}
+{"ok":true,"result":true,"elapsed_ms":3.7121000000000004}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Паузы и темп старого текста","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":3700,"bounds_empty":false,"bounds":[120,0,696,629],"runtime_id":[42,11272792],"framework":"Win32","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":5.1727}
+{"ok":true,"result":true,"elapsed_ms":19.8155}
+{"ok":true,"result":true,"elapsed_ms":23.578500000000002}
+{"ok":true,"result":true,"elapsed_ms":35.3645}
+{"ok":true,"result":true,"elapsed_ms":19.6854}
+{"ok":true,"result":true,"elapsed_ms":19.406100000000002}
+{"ok":true,"result":true,"elapsed_ms":36.4874}
+{"ok":true,"result":true,"elapsed_ms":32.1898}
+{"ok":true,"result":true,"elapsed_ms":30.0807}
+{"ok":true,"result":true,"elapsed_ms":37.866600000000005}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":3700,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,17760390],"framework":"Pianino.Win32","help":"source","parent":"","patterns":[10009,10016]},"elapsed_ms":9.2746000000000013}
+{"ok":true,"result":true,"elapsed_ms":4.1858}
+{"ok":true,"result":true,"elapsed_ms":5.0108000000000006}
+{"ok":true,"result":true,"elapsed_ms":38.9493}

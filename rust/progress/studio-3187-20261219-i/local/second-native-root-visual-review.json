@@ -1,0 +1,58 @@
+{
+  "schema": "pianino.studio3187.block-i-visual-review.v1",
+  "source_commit": "061570f6fe552cd10af2456e54ddd5d0995307e8",
+  "reviewer": "root",
+  "scope": "application",
+  "source_run": 50521786693,
+  "workflow_passed": false,
+  "passed": false,
+  "blocking_findings": [
+    "Rules summary footer is not fully visible at 96 DPI in the four 720x620 transfer captures; enlarge its viewport before final review."
+  ],
+  "captures": [
+    {
+      "file": "window/catalog-transfer/transfer-append.png",
+      "bytes": 17906,
+      "sha256": "032c5560c9fdabcb0e8b97618c693f897a726c9353798bdfd0216ff765a8aeca",
+      "reviewed": true,
+      "notes": "Append preserves visible 55/95 timings and manual semicolon. Other pauses/hold/mappings footer is below the visible rules area; increase that area before acceptance."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-preview.png",
+      "bytes": 18034,
+      "sha256": "a06b8b0a7fb752949882387f44d1824a4ff57e3f2ec826a5ade419f8516c9f0a",
+      "reviewed": true,
+      "notes": "Replace shows 500/250, protected manual semicolon and recommended colon/comma. Summary footer is hidden below the rules viewport; buttons and status remain legible."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-editor.png",
+      "bytes": 42263,
+      "sha256": "e4d21555595a1d8a8a84308bddc4b1b185938fd40de70f69790eba6cdd695f92",
+      "reviewed": true,
+      "notes": "880x520 editor shows imported text, separate pauses/catalog controls and distinct Save/Apply with no overlapping toolbar or footer."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-no-timing.png",
+      "bytes": 17797,
+      "sha256": "43af58bcc6227ec0fb72f204d3ce98d518325a91b6595a58dd8a5a57d81e076d",
+      "reviewed": true,
+      "notes": "No-timing explanation and preserved values are visible. The other-pause/hold/mappings footer still requires scrolling and must be made visible."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-stale.png",
+      "bytes": 17495,
+      "sha256": "e8ba3bdfa10313cc3eece99525db92cbbb65094f1047d34b4bc3bb8123c2837a",
+      "reviewed": true,
+      "notes": "Stale refusal is visible in the status line; no clipping there. Rules summary footer is hidden and is covered by the shared layout correction."
+    },
+    {
+      "file": "window/catalog-transfer/transfer-restored.png",
+      "bytes": 40709,
+      "sha256": "d89dca345d14ede187aae57a7cdb97fe0a60feff630e0208525be8e63abaee4b",
+      "reviewed": true,
+      "notes": "Restored invalid draft is visible with its exact unclosed-chord message; Save and Apply remain separate and unobscured."
+    }
+  ],
+  "native_acceptance": false,
+  "final_review": false
+}

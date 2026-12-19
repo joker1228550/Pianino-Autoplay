@@ -1,0 +1,3 @@
+# Retained small public fixture keys only.
+!*.bin
+!**/*.bin

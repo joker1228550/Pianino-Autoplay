@@ -1,0 +1,20 @@
+{
+  "id": 17326931875,
+  "node_id": "MDg6QXJ0aWZhY3QxNzMyNjkzMTg3NQ==",
+  "name": "pianino-rust-setup-proof-50530102528-1",
+  "size_in_bytes": 118384723,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17326931875",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17326931875/zip",
+  "expired": false,
+  "digest": "sha256:9e56668cac6ceb746a0dadf1705991506b3a453052c7c51c28ee41178018020a",
+  "created_at": "2026-12-19T19:32:15Z",
+  "updated_at": "2026-12-19T19:32:15Z",
+  "expires_at": "2027-01-02T19:32:08Z",
+  "workflow_run": {
+    "id": 50530102528,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "c551cdf3f3de03a93b92c749f3e41b4af1053a17"
+  }
+}

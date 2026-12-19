@@ -1,0 +1,43 @@
+{
+  "schema": "pianino.studio3187.block-i-preview-geometry-validation.v1",
+  "source": "rust/crates/neon/src/win/catalog/transfer.rs",
+  "source_sha256": "6ebe313c3b7bc0d500efba5ef0c128f677b9a1ce3dd8f6b172bc61b08f32edda",
+  "change": {
+    "text": [
+      20,
+      164,
+      680,
+      124
+    ],
+    "rules_heading": [
+      20,
+      300,
+      680,
+      20
+    ],
+    "rules": [
+      20,
+      324,
+      680,
+      148
+    ]
+  },
+  "geometry_test": {
+    "path": "preview-geometry-existing-test.json",
+    "passed": true,
+    "tests_passed": 1,
+    "method": "Existing controls() and unchanged geometry test extracted into dependency-free host harness."
+  },
+  "rustfmt": {
+    "command": "rustfmt --edition 2024 --check crates/neon/src/win/catalog/transfer.rs",
+    "exit_code": 0
+  },
+  "windows_compile": {
+    "command": "CARGO_INCREMENTAL=0 cargo check --offline -p pianino-neon --bin pianino-neon --target x86_64-pc-windows-gnu",
+    "exit_code": 0,
+    "elapsed_seconds": 8.12,
+    "warnings": "Existing vendor tinyvec/lewton warnings; no application diagnostics."
+  },
+  "native_visual_fix_verified": false,
+  "note": "Fixed coordinates compile and satisfy existing no-overlap test. Actual footer visibility requires a new native capture."
+}

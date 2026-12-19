@@ -1,0 +1,100 @@
+{
+  "schema": "pianino.studio3187.superseded-ci-readback.v1",
+  "run_id": 50524532668,
+  "attempt": 1,
+  "source_commit": "68a1e534645d7f55368d0326ce34837457855e3e",
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50524532668",
+  "status": "superseded",
+  "workflow_status": "completed",
+  "workflow_conclusion": "cancelled",
+  "superseded_by": {
+    "source_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+    "rust_run_id": 50524906885,
+    "native_run_id": 50524906859
+  },
+  "reason": "Final MIDI native-proof expectation was corrected: source-page metric 30 must be 0 after Escape for midi_ready/midi_refused; this candidate was replaced and GitHub concurrency cancelled its Rust workflow.",
+  "final_readback_at_utc": "2026-12-19T18:41:54.432Z",
+  "jobs": [
+    {
+      "id": 155897040057,
+      "name": "rust (windows-2022)",
+      "head_sha": "68a1e534645d7f55368d0326ce34837457855e3e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50524532668/job/155897040057"
+    },
+    {
+      "id": 155897040316,
+      "name": "format",
+      "head_sha": "68a1e534645d7f55368d0326ce34837457855e3e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50524532668/job/155897040316"
+    },
+    {
+      "id": 155897040326,
+      "name": "rust (ubuntu-24.04)",
+      "head_sha": "68a1e534645d7f55368d0326ce34837457855e3e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50524532668/job/155897040326"
+    },
+    {
+      "id": 155898502143,
+      "name": "numeric-review",
+      "head_sha": "68a1e534645d7f55368d0326ce34837457855e3e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50524532668/job/155898502143"
+    }
+  ],
+  "retained_raw_files": [
+    {
+      "file": "rust-run.json",
+      "bytes": 13637,
+      "sha256": "c97bcc729e1a32ef546ba158e7e8faa2d00c152523d3e719454fbb4359abc081"
+    },
+    {
+      "file": "rust-jobs.json",
+      "bytes": 13533,
+      "sha256": "c54a3618165231f90bb63ebd35db3bf76fb670c0448f2accd24ce5304e54753e"
+    },
+    {
+      "file": "format.log",
+      "bytes": 25297,
+      "sha256": "c5d56e078b2dc033eff2ccf404349389607f268655e93a59fb02ce33beabcfb7"
+    },
+    {
+      "file": "rust-linux.log",
+      "bytes": 709638,
+      "sha256": "0457345faaf7e181d018d7af4e5c4c2b0c7001f5e6111e4bed808f126f6d045d"
+    },
+    {
+      "file": "rust-windows.log",
+      "bytes": 456116,
+      "sha256": "6d9215b2b2177ec01df926e1afc7662b0f6d78505d3a8af33838b0730d968cd3"
+    }
+  ],
+  "unavailable_job_logs": [
+    {
+      "name": "numeric-review",
+      "file_not_created": "numeric-review.log",
+      "transport": "mcp__codex_apps__github_fetch_workflow_job_logs",
+      "job_id": 155898502143,
+      "detail": "GitHub API error 404: ﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:4b1bdbed-601e-005d-25e8-8fb1f9000000\nTime:2026-12-19T18:41:53.6576011Z</Message></Error>",
+      "observed_at": "2026-12-19T18:41:53.727Z"
+    }
+  ],
+  "transport": "GitHub connector GETs; exact returned strings re-encoded as UTF-8 without BOM/newline normalization",
+  "workspace_recount_performed": false,
+  "workspace_pass_claimed": false,
+  "incomplete_profiles_not_counted": true,
+  "ci_launch_or_rerun_performed": false,
+  "tests_started": false,
+  "pe_executed": false,
+  "repository_modified": false
+}

@@ -1,0 +1,356 @@
+{
+  "schema": "pianino.studio3187.block-i-final-setup-artifact-review.v1",
+  "date": "2026-12-19",
+  "reviewer": "editor_timing_model",
+  "passed": true,
+  "setup_commit": "c551cdf3f3de03a93b92c749f3e41b4af1053a17",
+  "run_id": 50530102528,
+  "attempt": 1,
+  "jobs": [
+    {
+      "id": 155914464587,
+      "name": "windows",
+      "successful_steps": 15
+    },
+    {
+      "id": 155914970585,
+      "name": "readback",
+      "successful_steps": 6
+    }
+  ],
+  "archives": [
+    {
+      "file": "i-setup.zip",
+      "bytes": 118384723,
+      "sha256": "9e56668cac6ceb746a0dadf1705991506b3a453052c7c51c28ee41178018020a",
+      "members": 361,
+      "artifact_id": 17326931875
+    },
+    {
+      "file": "i-setup-kit.zip",
+      "bytes": 244708,
+      "sha256": "1e2328319e4495ea9f2ccee1de2ad296b76201e147127b9a66868252adef1f63",
+      "members": 4,
+      "artifact_id": 17326563211
+    }
+  ],
+  "receipt": {
+    "file": "i-setup/proof/rust-setup-native.json",
+    "bytes": 194936,
+    "sha256": "572a59fa52b652f892e0775843d3dda5ea832d3d9b205af9de8f2e9c5cc2cbb0"
+  },
+  "source_git_files_verified": 48,
+  "trusted_python_git_files_verified": 155,
+  "application_pins": {
+    "A": {
+      "commit": "bcb7f61cd9cde776f33062e0f567e02b490e537b",
+      "portable_sha256": "b9fb63e604dbdbc7fd56921856e5fe3c1669583fe460c3a77fc17050f64b36c7",
+      "run_id": 50512419467,
+      "run_attempt": 1,
+      "sequence": 10
+    },
+    "B": {
+      "commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+      "portable_sha256": "fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f",
+      "run_id": 50527306003,
+      "run_attempt": 1,
+      "sequence": 11
+    }
+  },
+  "input_portables": [
+    {
+      "slot": "A",
+      "bytes": 27604013,
+      "sha256": "b9fb63e604dbdbc7fd56921856e5fe3c1669583fe460c3a77fc17050f64b36c7",
+      "inventory_sha256": "172d1f88b80d6fe482a5c0b97e29d35d653ffbc20949e50d17f1a4f3ca95e8d3",
+      "members": 8,
+      "checksums": 7
+    },
+    {
+      "slot": "B",
+      "bytes": 27645469,
+      "sha256": "fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f",
+      "inventory_sha256": "81df3e4770dbce7d4a5132bd845ccf703070d3939831373b522075d4b92364b7",
+      "members": 8,
+      "checksums": 7
+    }
+  ],
+  "internal_signatures": {
+    "verified": 2,
+    "public_anchor": "bdd6aaf8c2fa559fc5ed3f93165c4097e99bcf3e072da3c81c10351d76c0c588",
+    "publisher_trust": false
+  },
+  "ordinary_kit": {
+    "files": 4,
+    "checksums": 3,
+    "helper_matches_ordinary": true,
+    "helper_sha256": "b1ce5cbb04bf9c479131e4731885507d482414424bc20a462352e6c23fef4d5a",
+    "internal_helper_sha256": "dbf48b6f4b754581db493edd17877f0f6c9c25325b7f4338c8adf2e4f4c02185",
+    "metadata": {
+      "schema": "pianino.rust-setup.kit.v1",
+      "setup_commit": "c551cdf3f3de03a93b92c749f3e41b4af1053a17",
+      "channel_configured": false,
+      "publisher_signature_verified": false,
+      "public_release": false,
+      "payload_included": false,
+      "runtime_trust_override": false
+    }
+  },
+  "profile": {
+    "snapshots": 8,
+    "files": 7,
+    "all_byte_identical": true,
+    "stages": [
+      "initial",
+      "first-A",
+      "launcher-A",
+      "update-B",
+      "rollback-A",
+      "interrupted-A",
+      "retry-A",
+      "final"
+    ],
+    "file_pins": [
+      {
+        "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+        "bytes": 264,
+        "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+      },
+      {
+        "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+        "bytes": 748,
+        "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+      },
+      {
+        "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+        "bytes": 9,
+        "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+      },
+      {
+        "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+        "bytes": 146,
+        "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+      },
+      {
+        "path": "User-preserved/opaque-new-format.json",
+        "bytes": 51,
+        "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+      },
+      {
+        "path": "User-preserved/original.txt",
+        "bytes": 88,
+        "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+      }
+    ],
+    "playback_hex": "504e504c4159310001",
+    "legacy_timing_hex": "504e54494d45310001"
+  },
+  "durable": {
+    "snapshots": 20,
+    "immutable_bytes_preserved": true,
+    "main_final": {
+      "active": "A",
+      "pending": null,
+      "previous": null,
+      "high_water": 11,
+      "events": [
+        [
+          "Initialize",
+          "A"
+        ],
+        [
+          "Offer",
+          "B"
+        ],
+        [
+          "Activate",
+          "B"
+        ],
+        [
+          "Rollback",
+          "B"
+        ]
+      ]
+    },
+    "interrupted_final": {
+      "active": "A",
+      "pending": null,
+      "previous": null,
+      "high_water": 10,
+      "events": [
+        [
+          "Initialize",
+          "A"
+        ]
+      ]
+    },
+    "rollback_cancel_unchanged": true,
+    "update_after_exact_Ready": true,
+    "explicit_recovery": true
+  },
+  "retained_payload_members": 24,
+  "helper_modes": {
+    "main": {
+      "first": 1,
+      "install-first": 1,
+      "install-init": 1,
+      "launch-installed": 2,
+      "offer-installed": 1,
+      "rollback-installed": 1
+    },
+    "interrupted": {
+      "first": 1,
+      "install-init": 1,
+      "manual-retry": 1,
+      "recover": 1
+    }
+  },
+  "native_launches": 6,
+  "actual_ready_frames": 3,
+  "normal_clean_app_exits": 5,
+  "owned_interruption": {
+    "label": "interrupted-A",
+    "wait_timeout_ms": 5000,
+    "before": [
+      {
+        "role": "manager",
+        "pid": 1772,
+        "exit_code": null
+      },
+      {
+        "role": "helper",
+        "pid": 4036,
+        "exit_code": null
+      },
+      {
+        "role": "child",
+        "pid": 5476,
+        "exit_code": null
+      }
+    ],
+    "after": [
+      {
+        "role": "manager",
+        "pid": 1772,
+        "exit_code": 1
+      },
+      {
+        "role": "helper",
+        "pid": 4036,
+        "exit_code": 0
+      },
+      {
+        "role": "child",
+        "pid": 5476,
+        "exit_code": 0
+      }
+    ]
+  },
+  "observations": 11,
+  "uia": {
+    "commands": 49,
+    "successful_responses": 48,
+    "expected_disabled_refusals": 1,
+    "all_raw_response_pins_verified": true,
+    "keyboard_routes": 6,
+    "client_exit": 0
+  },
+  "saved_helper_test_logs": {
+    "current": {
+      "passed": 19,
+      "ignored": 1
+    },
+    "model": {
+      "passed": 4,
+      "ignored": 0
+    },
+    "ui": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "archive": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "job": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "publication": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "paths": {
+      "passed": 1,
+      "ignored": 0
+    }
+  },
+  "existing_tests_passed": 32,
+  "tests_reexecuted": false,
+  "summary_matches_os_logs": {
+    "i-setup-native-job.log": 2,
+    "i-setup-linux-job.log": 1
+  },
+  "captures": {
+    "count": 8,
+    "pins_dimensions_verified": true,
+    "visual_review_by_this_agent": false
+  },
+  "readback_snapshot": {
+    "file": "i-setup-readback.json",
+    "bytes": 54769,
+    "sha256": "2374f047334d9f6886064bbaba7f71e67d15a98c23a026a76a8ce2bf997490ea"
+  },
+  "visual_review_complete_at_snapshot": true,
+  "raw_metadata_logs": [
+    {
+      "file": "i-setup-run.json",
+      "bytes": 14506,
+      "sha256": "9354e2621cc1a526efbbc4f1e0cf31c96f0b7526846979f06b135b5be76badd6"
+    },
+    {
+      "file": "i-setup-jobs.json",
+      "bytes": 8458,
+      "sha256": "c31113437b871abacc80c568cfffba0f22cf2e714da65bf13dd1f689675c606f"
+    },
+    {
+      "file": "i-setup-artifact.json",
+      "bytes": 841,
+      "sha256": "95d5185c9783300f1a77bd420d8f6f1127dcd9befcd156a589e03b7091c59f22"
+    },
+    {
+      "file": "i-setup-kit-artifact.json",
+      "bytes": 847,
+      "sha256": "46255e5a1d1d46f7f82aca02f6908a44e6f5bd1b719505e089d7d8c30039a35f"
+    },
+    {
+      "file": "i-setup-native-job.log",
+      "bytes": 48150,
+      "sha256": "d138639242578ddd14ab793bee20f93e0f4b5fa4fc297955ccdb2abbb431bc8f"
+    },
+    {
+      "file": "i-setup-linux-job.log",
+      "bytes": 14345,
+      "sha256": "077419d2e2e7a4c01697693752071f6cb6e1c49f8f0862381bbb93a43cf290c0"
+    }
+  ],
+  "limitations": [
+    "Synthetic one-song profile; no physical input/audio/game or real user playlist acceptance.",
+    "Ephemeral internal-test RSA signatures only; ordinary channel/publisher trust/public release/payload/runtime trust override remain false.",
+    "Rollback preserves files and high-water 11; it does not add new decoders to an older build.",
+    "Actual DPI is 96; font fixture scales do not claim OS monitor DPI/high-contrast changes.",
+    "PNG bytes/dimensions checked; visual review is separate.",
+    "No tests, PE, repacking, full reader entry point, workflows, reruns or repository edits."
+  ],
+  "receipt_bytes_preserved": true,
+  "historical_evidence_modified": false,
+  "repository_modified": false,
+  "pe_executed": false,
+  "repacking_performed": false,
+  "ci_launched_or_rerun": false
+}

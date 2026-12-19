@@ -1,0 +1,128 @@
+{
+  "schema": "pianino.studio3187.github-connector-readback.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "run_id": 50527306075,
+  "attempt": 1,
+  "source_commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+  "event": "push",
+  "final_readback_at_utc": "2026-12-19T19:12:54.421Z",
+  "metadata_transport": "mcp__codex_apps__github_fetch",
+  "metadata_get_urls": [
+    "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50527306075/attempts/1",
+    "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50527306075/attempts/1/jobs?per_page=100"
+  ],
+  "job_logs_transport": "mcp__codex_apps__github_fetch_workflow_job_logs",
+  "job_log_get_requests": [
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155905722744
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155905722940
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155905722967
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155908513688
+    }
+  ],
+  "job_log_fetch_times_utc": {
+    "format": "2026-12-19T19:06:20.585Z",
+    "linux": "2026-12-19T19:09:08.855Z",
+    "windows": "2026-12-19T19:12:52.752Z",
+    "numeric": "2026-12-19T19:12:53.867Z"
+  },
+  "retention": "Exact structuredContent.content strings returned by the connector, re-encoded as UTF-8 without newline or BOM normalization; raw HTTP/binary transport was not independently observed.",
+  "raw_evidence": [
+    {
+      "file": "rust-run.json",
+      "bytes": 13663,
+      "sha256": "4449f18b47090f849fdc7888da5c92a156d14ae3c90fed43157390d20e045a4d"
+    },
+    {
+      "file": "rust-jobs.json",
+      "bytes": 16050,
+      "sha256": "c896d2d2e34f1cd949b40853cf2894f161d6e7450a2d69707d70077eaf376798"
+    },
+    {
+      "file": "rust-linux.log",
+      "bytes": 709704,
+      "sha256": "713e99b11702e928d92eaa29a9c9ae74615dd3516cc8405d2e3aaf3c911876f8",
+      "job_id": 155905722744
+    },
+    {
+      "file": "format.log",
+      "bytes": 25297,
+      "sha256": "b97d23b0d363e232eb9cccd4c71aad545ad6d9723e3934dee163079b02a4dff6",
+      "job_id": 155905722940
+    },
+    {
+      "file": "rust-windows.log",
+      "bytes": 798580,
+      "sha256": "253d06a442779fe402cbf82afe8e8e7f81f4b0c8cf13f21c8dce072821e603dd",
+      "job_id": 155905722967
+    },
+    {
+      "file": "numeric-review.log",
+      "bytes": 39882,
+      "sha256": "0a39c4a8974c09d6b196fc1de122a749c18912490996e51490e95ab5c2fb31b9",
+      "job_id": 155908513688
+    }
+  ],
+  "polling": "Read-only attempt-specific metadata at approximately 60-second intervals; completed job logs fetched once. No individual wait exceeded 55 seconds.",
+  "cli_fetch_used": false,
+  "ci_launch_or_rerun_performed": false,
+  "tests_started": false,
+  "pe_executed": false,
+  "source_files_changed": false,
+  "local_helper_selftest": {
+    "file": "../helper-self-test.log",
+    "tests": 4,
+    "result": "PASS",
+    "scope": "Previously executed offline Python regression against retained H evidence; not rerun for this readback and not a Rust/native test run."
+  },
+  "previous_reports_preserved": [
+    {
+      "directory": "run-50519203531-attempt-1",
+      "report": "rust-ci-recount.json",
+      "sha256": "539490e6ed038fc023ddba151aad081b999c15534fdc349280769c9f3b27dc74",
+      "raw_files_reverified": 6,
+      "outcome": "success",
+      "workspace_count_claimed": true
+    },
+    {
+      "directory": "run-50521786708-attempt-1",
+      "report": "rust-ci-recount.json",
+      "sha256": "5908b12046052284ed5363ab9a101928ab34ae96b35c75c3934ef44dcaa1fcee",
+      "raw_files_reverified": 6,
+      "outcome": "success",
+      "workspace_count_claimed": true
+    },
+    {
+      "directory": "run-50524532668-attempt-1",
+      "report": "superseded.json",
+      "sha256": "36044687a72fc4448d7f0693f73767a5bf2e2b479938172e0b2ae97f563ee097",
+      "raw_files_reverified": 5,
+      "outcome": "cancelled/superseded",
+      "workspace_count_claimed": false
+    },
+    {
+      "directory": "run-50524906885-attempt-1",
+      "report": "rust-ci-recount.json",
+      "sha256": "c7c2bfb2e78a9d21d1a787cad1048e9dfa041d63fd51e7fff53d146136e32ba3",
+      "raw_files_reverified": 6,
+      "outcome": "success",
+      "workspace_count_claimed": true
+    }
+  ],
+  "native_acceptance_claimed": false,
+  "native_run_not_verified_by_this_task": 50527306003,
+  "documentation_files": [
+    "README.md",
+    "READBACK.md"
+  ]
+}

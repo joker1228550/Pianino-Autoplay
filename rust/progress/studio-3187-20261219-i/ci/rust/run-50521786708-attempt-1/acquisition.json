@@ -1,0 +1,94 @@
+{
+  "schema": "pianino.studio3187.github-connector-readback.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "run_id": 50521786708,
+  "attempt": 1,
+  "source_commit": "061570f6fe552cd10af2456e54ddd5d0995307e8",
+  "event": "push",
+  "final_readback_at_utc": "2026-12-19T18:24:23.309Z",
+  "metadata_transport": "mcp__codex_apps__github_fetch",
+  "metadata_get_urls": [
+    "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50521786708/attempts/1",
+    "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50521786708/attempts/1/jobs?per_page=100"
+  ],
+  "job_logs_transport": "mcp__codex_apps__github_fetch_workflow_job_logs",
+  "job_log_get_requests": [
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155888562461
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155888562624
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155888562682
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155892833413
+    }
+  ],
+  "job_log_fetch_times_utc": {
+    "format": "2026-12-19T18:14:06.748Z",
+    "linux": "2026-12-19T18:14:57.627Z",
+    "windows": "2026-12-19T18:24:21.715Z",
+    "numeric": "2026-12-19T18:24:22.868Z"
+  },
+  "retention": "Exact structuredContent.content strings returned by the connector, re-encoded as UTF-8 without newline or BOM normalization; raw HTTP/binary transport was not independently observed.",
+  "raw_evidence": [
+    {
+      "file": "rust-run.json",
+      "bytes": 13533,
+      "sha256": "f0ddbd2bf41af6fdf0199c051e5f95a81c7577a82d5df2174929d1721d901f09"
+    },
+    {
+      "file": "rust-jobs.json",
+      "bytes": 16050,
+      "sha256": "9819afecb3c95085de6edec8dd14951528a95ffba44edee578042b0491b6bcb3"
+    },
+    {
+      "file": "rust-linux.log",
+      "bytes": 709700,
+      "sha256": "b3e5593b9e265c8d1a8e2262e36bea18367c213108d6954a2491f6e1d7f7d55f",
+      "job_id": 155888562461
+    },
+    {
+      "file": "rust-windows.log",
+      "bytes": 798524,
+      "sha256": "cbed02fe9b4ebeb8fa339528bdfc6994dc08ad5e985bb0ccf8c4fbc677d0c31b",
+      "job_id": 155888562624
+    },
+    {
+      "file": "format.log",
+      "bytes": 25356,
+      "sha256": "45116b76eaf43a6a9c0b8f440cadfbc8b72f2157e617b4705692d94aef6de1df",
+      "job_id": 155888562682
+    },
+    {
+      "file": "numeric-review.log",
+      "bytes": 39887,
+      "sha256": "3232fc4c62abda468fe2a7143629b3400802d9f4ab023170712ecf579c60dc80",
+      "job_id": 155892833413
+    }
+  ],
+  "polling": "Read-only attempt-specific metadata at approximately 60-second intervals; completed job logs fetched once. No individual wait exceeded 55 seconds.",
+  "cli_fetch_used": false,
+  "ci_launch_or_rerun_performed": false,
+  "source_files_changed": false,
+  "local_helper_selftest": {
+    "file": "../helper-self-test.log",
+    "tests": 4,
+    "result": "PASS",
+    "scope": "Previously executed offline Python regression against retained H evidence; not rerun for this readback and not a Rust/native test run."
+  },
+  "previous_run_retained": {
+    "directory": "run-50519203531-attempt-1",
+    "run_id": 50519203531,
+    "commit": "8eeefa43727607adec65411cc19b424454f18f70",
+    "report_sha256": "539490e6ed038fc023ddba151aad081b999c15534fdc349280769c9f3b27dc74",
+    "six_raw_files_reverified": true
+  },
+  "native_acceptance_claimed": false
+}

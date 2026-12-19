@@ -1,0 +1,261 @@
+﻿2026-12-19T19:12:08.6751627Z Current runner version: '2.338.2'
+2026-12-19T19:12:08.6769308Z ##[group]Runner Image Provisioner
+2026-12-19T19:12:08.6769979Z Hosted Compute Agent
+2026-12-19T19:12:08.6770387Z Version: 20261111.635
+2026-12-19T19:12:08.6770904Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-19T19:12:08.6771598Z Build Date: 2026-11-11T01:49:01Z
+2026-12-19T19:12:08.6772090Z Worker ID: {2df42531-37c8-4130-8d02-9373b96b3eb9}
+2026-12-19T19:12:08.6772793Z Region: us-west-2
+2026-12-19T19:12:08.6773185Z Cloud: AWS
+2026-12-19T19:12:08.6773772Z ##[endgroup]
+2026-12-19T19:12:08.6774944Z ##[group]Operating System
+2026-12-19T19:12:08.6775383Z Ubuntu
+2026-12-19T19:12:08.6775764Z 24.04.5
+2026-12-19T19:12:08.6776130Z LTS
+2026-12-19T19:12:08.6776497Z ##[endgroup]
+2026-12-19T19:12:08.6776903Z ##[group]Runner Image
+2026-12-19T19:12:08.6777317Z Image: ubuntu-24.04
+2026-12-19T19:12:08.6777721Z Version: 20261129.29.1
+2026-12-19T19:12:08.6778651Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-19T19:12:08.6779756Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-19T19:12:08.6780432Z ##[endgroup]
+2026-12-19T19:12:08.6781343Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T19:12:08.6782920Z Actions: read
+2026-12-19T19:12:08.6783328Z Contents: read
+2026-12-19T19:12:08.6783973Z Metadata: read
+2026-12-19T19:12:08.6784357Z ##[endgroup]
+2026-12-19T19:12:08.6785920Z Secret source: Actions
+2026-12-19T19:12:08.6786560Z Cache mode: write
+2026-12-19T19:12:08.6787066Z Prepare workflow directory
+2026-12-19T19:12:08.7011896Z Prepare all required actions
+2026-12-19T19:12:08.7048336Z Getting action download info
+2026-12-19T19:12:09.1768855Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-19T19:12:10.4659625Z Download action repository 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-19T19:12:10.7998437Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-19T19:12:11.1384160Z Complete job name: numeric-review
+2026-12-19T19:12:11.1973382Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-19T19:12:11.1974268Z with:
+2026-12-19T19:12:11.1974626Z   persist-credentials: false
+2026-12-19T19:12:11.1974950Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:12:11.1977177Z   token: ***
+2026-12-19T19:12:11.1977457Z   ssh-strict: true
+2026-12-19T19:12:11.1977707Z   ssh-user: git
+2026-12-19T19:12:11.1977983Z   clean: true
+2026-12-19T19:12:11.1978258Z   sparse-checkout-cone-mode: true
+2026-12-19T19:12:11.1978562Z   fetch-depth: 1
+2026-12-19T19:12:11.1978849Z   fetch-tags: false
+2026-12-19T19:12:11.1979134Z   show-progress: true
+2026-12-19T19:12:11.1979438Z   lfs: false
+2026-12-19T19:12:11.1979688Z   submodules: false
+2026-12-19T19:12:11.1979960Z   set-safe-directory: true
+2026-12-19T19:12:11.1980413Z ##[endgroup]
+2026-12-19T19:12:14.3835098Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:12:14.3836943Z ##[group]Getting Git version info
+2026-12-19T19:12:14.3837806Z Working directory is '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay'
+2026-12-19T19:12:14.3838728Z [command]/usr/bin/git version
+2026-12-19T19:12:14.5629287Z git version 2.56.1
+2026-12-19T19:12:14.5642478Z ##[endgroup]
+2026-12-19T19:12:14.5652429Z Temporarily overriding HOME='/home/runner/work/_temp/00dc3368-7f8b-408a-9ba5-97fb1cd74ac2' before making global git config changes
+2026-12-19T19:12:14.5653251Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T19:12:14.5656777Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-19T19:12:14.6121898Z Deleting the contents of '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay'
+2026-12-19T19:12:14.6124936Z ##[group]Initializing the repository
+2026-12-19T19:12:14.6128637Z [command]/usr/bin/git init /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-19T19:12:14.7418900Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-19T19:12:14.7419712Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-19T19:12:14.7420256Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-19T19:12:14.7420725Z hint: call:
+2026-12-19T19:12:14.7420940Z hint:
+2026-12-19T19:12:14.7421254Z hint: 	git config --global init.defaultBranch <name>
+2026-12-19T19:12:14.7421540Z hint:
+2026-12-19T19:12:14.7421819Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-19T19:12:14.7422271Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-19T19:12:14.7422645Z hint:
+2026-12-19T19:12:14.7422919Z hint: 	git branch -m <name>
+2026-12-19T19:12:14.7423181Z hint:
+2026-12-19T19:12:14.7423469Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-19T19:12:14.7444682Z Initialized empty Git repository in /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-19T19:12:14.7455110Z [command]/usr/bin/git remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T19:12:14.7515961Z ##[endgroup]
+2026-12-19T19:12:14.7517036Z ##[group]Disabling automatic garbage collection
+2026-12-19T19:12:14.7518276Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-19T19:12:14.7541814Z ##[endgroup]
+2026-12-19T19:12:14.7542491Z ##[group]Setting up auth
+2026-12-19T19:12:14.7547418Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T19:12:14.7578533Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T19:12:15.0294527Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T19:12:15.0318813Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T19:12:15.0467052Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-19T19:12:15.0492948Z ##[endgroup]
+2026-12-19T19:12:15.0495488Z ##[group]Fetching the repository
+2026-12-19T19:12:15.0507848Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9a5e6316158607cd95200c7d0a14501c996e3bf2:refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T19:12:16.7030349Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T19:12:16.7031062Z  * [new ref]         9a5e6316158607cd95200c7d0a14501c996e3bf2 -> origin/implementation/neon-studio-20261207
+2026-12-19T19:12:16.7033173Z ##[endgroup]
+2026-12-19T19:12:16.7033997Z ##[group]Determining the checkout info
+2026-12-19T19:12:16.7045419Z ##[endgroup]
+2026-12-19T19:12:16.7046275Z [command]/usr/bin/git sparse-checkout disable
+2026-12-19T19:12:16.7123234Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-19T19:12:16.7147139Z ##[group]Checking out the ref
+2026-12-19T19:12:16.7150938Z [command]/usr/bin/git checkout --progress --force -B implementation/neon-studio-20261207 refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T19:12:17.1248886Z Switched to a new branch 'implementation/neon-studio-20261207'
+2026-12-19T19:12:17.1259085Z branch 'implementation/neon-studio-20261207' set up to track 'origin/implementation/neon-studio-20261207'.
+2026-12-19T19:12:17.1275954Z ##[endgroup]
+2026-12-19T19:12:17.1344663Z [command]/usr/bin/git log -1 --format=%H
+2026-12-19T19:12:17.1361662Z 9a5e6316158607cd95200c7d0a14501c996e3bf2
+2026-12-19T19:12:17.1363009Z ##[group]Removing auth
+2026-12-19T19:12:17.1363449Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T19:12:17.1383813Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T19:12:17.1543424Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T19:12:17.1579478Z http.https://github.com/.extraheader
+2026-12-19T19:12:17.1585120Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-19T19:12:17.1606800Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T19:12:17.1751159Z ##[endgroup]
+2026-12-19T19:12:17.1942470Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-19T19:12:17.1942831Z with:
+2026-12-19T19:12:17.1943141Z   name: pianino-rust-ubuntu-24.04-50527306075-1
+2026-12-19T19:12:17.1943431Z   path: /home/runner/work/_temp/numeric-linux
+2026-12-19T19:12:17.1943986Z   merge-multiple: false
+2026-12-19T19:12:17.1944286Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:12:17.1944560Z   run-id: 50527306075
+2026-12-19T19:12:17.1944792Z ##[endgroup]
+2026-12-19T19:12:17.3094111Z Downloading single artifact
+2026-12-19T19:12:17.3354052Z (node:2129) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T19:12:17.3354670Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T19:12:17.6500898Z Preparing to download the following artifacts:
+2026-12-19T19:12:17.6502097Z - pianino-rust-ubuntu-24.04-50527306075-1 (ID: 17325297792, Size: 2677838, Expected Digest: sha256:f8d137a0aba442551ef6234cc2a5c4a36ffc034cf122bc8f456d08859bcc1777)
+2026-12-19T19:12:18.0509440Z Redirecting to blob download url: https://productionresultssa30.blob.core.windows.net/actions-results/dcc99721-f4d0-851f-9253-53964c7f8754/workflow-job-run-d8e70f71-a750-5c14-89fa-a6a0f75c6495/artifacts/4d7bb3da4b3d8ac20f1241755c15f7295d599bad5aab927ac81980c3c8348a90.zip
+2026-12-19T19:12:18.0510440Z Starting download of artifact to: /home/runner/work/_temp/numeric-linux
+2026-12-19T19:12:18.4814148Z (node:2129) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T19:12:19.5074690Z SHA256 digest of downloaded artifact is f8d137a0aba442551ef6234cc2a5c4a36ffc034cf122bc8f456d08859bcc1777
+2026-12-19T19:12:19.5075458Z Artifact download completed successfully.
+2026-12-19T19:12:19.5076160Z Total of 1 artifact(s) downloaded
+2026-12-19T19:12:19.5079191Z Download artifact has finished successfully
+2026-12-19T19:12:19.5215937Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-19T19:12:19.5216375Z with:
+2026-12-19T19:12:19.5216624Z   name: pianino-rust-windows-2022-50527306075-1
+2026-12-19T19:12:19.5216934Z   path: /home/runner/work/_temp/numeric-windows
+2026-12-19T19:12:19.5217247Z   merge-multiple: false
+2026-12-19T19:12:19.5217567Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:12:19.5217862Z   run-id: 50527306075
+2026-12-19T19:12:19.5218086Z ##[endgroup]
+2026-12-19T19:12:19.6324574Z Downloading single artifact
+2026-12-19T19:12:19.6435987Z (node:2142) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T19:12:19.6437066Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T19:12:19.9280839Z Preparing to download the following artifacts:
+2026-12-19T19:12:19.9281888Z - pianino-rust-windows-2022-50527306075-1 (ID: 17325544335, Size: 6902126, Expected Digest: sha256:b113bde5815412db00599d4231454ae4ae8bc1225f522a940e857fa2b2ee8b38)
+2026-12-19T19:12:20.1963430Z Redirecting to blob download url: https://productionresultssa30.blob.core.windows.net/actions-results/dcc99721-f4d0-851f-9253-53964c7f8754/workflow-job-run-d253ccf1-f0ce-51da-b4c9-edc8abf7ab67/artifacts/c51c2eb45c878a7e1c8fa02ad7407caeba09d690a67f5438d12698bdedf8b53c.zip
+2026-12-19T19:12:20.1964839Z Starting download of artifact to: /home/runner/work/_temp/numeric-windows
+2026-12-19T19:12:20.5675559Z (node:2142) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T19:12:21.8895800Z SHA256 digest of downloaded artifact is b113bde5815412db00599d4231454ae4ae8bc1225f522a940e857fa2b2ee8b38
+2026-12-19T19:12:21.8896301Z Artifact download completed successfully.
+2026-12-19T19:12:21.8896743Z Total of 1 artifact(s) downloaded
+2026-12-19T19:12:21.8899727Z Download artifact has finished successfully
+2026-12-19T19:12:21.9021426Z ##[group]Run python -B rust/baseline/tools/dettato_numeric_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/numeric-review.json"
+2026-12-19T19:12:21.9022889Z [36;1mpython -B rust/baseline/tools/dettato_numeric_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/numeric-review.json"[0m
+2026-12-19T19:12:22.3074984Z shell: /usr/bin/bash -e {0}
+2026-12-19T19:12:22.3075296Z ##[endgroup]
+2026-12-19T19:12:22.4111152Z M1_NUMERIC_REVIEW {"schema":"pianino-dettato-numeric-review-v2","same_components":["fft_first_magnitude","fft_periodic_window","fft_symmetric_window","fixed_hcqt_power","fixed_log_input","fixed_pcen_exp","fixed_pcen_long_input","fixed_pcen_mean","fixed_ratio_pcm","fixed_short_bands","fixed_standardise","math_exp32","math_harmonic_ordered_candidate","math_harmonic_powi","math_hypot_ordered_candidate","math_pcen_tail","pcm_input","tuning_grid","tuning_peak_indices","tuning_spectra","tuning_tap_indices"],"differing_components":["fft_first_frame","fft_roots","fixed_grouper_log","fixed_hcqt_log","fixed_pcen","fixed_pcen_denom","fixed_pcen_long","fixed_pcen_prelog","math_atan2","math_hypot","math_ln32","math_log2","math_powf32","math_powf64","math_sin_cos","tuning_accumulator","tuning_circular_vectors","tuning_peak_values","tuning_result","tuning_salience","tuning_tap_weights"],"stage_chains":[{"chain":"tuning_plan","first_different":"tuning_tap_weights","differing":["tuning_tap_weights"]},{"chain":"tuning_frames","first_different":"tuning_salience","differing":["tuning_salience","tuning_peak_values","tuning_circular_vectors","tuning_accumulator","tuning_result"]},{"chain":"pcen_240_frames","first_different":"fixed_pcen_denom","differing":["fixed_pcen_denom","fixed_pcen_prelog","fixed_pcen_long"]}],"alternatives":[{"original":"math_hypot","candidate":"math_hypot_ordered_candidate","original_cross_os_exact":false,"candidate_cross_os_exact":true,"candidate_linux_exact":false,"candidate_windows_exact":true,"promoted":false},{"original":"math_harmonic_powi","candidate":"math_harmonic_ordered_candidate","original_cross_os_exact":true,"candidate_cross_os_exact":true,"candidate_linux_exact":true,"candidate_windows_exact":true,"promoted":false}],"synthetic_frontend":[{"rate":16000,"frames":272000,"exact":false,"contexts":[{"core":[0,256000],"context":[0,272000],"exact":false,"first_different_stage":"tuning","differing_stages":[{"stage":"tuning","changed":["tuning_bits"]},{"stage":"retune","changed":["retuned_pcm"]},{"stage":"lane_frontend","changed":["lane_power","lane_log"]},{"stage":"grouper_frontend","changed":["grouper_power","grouper_log"]}]},{"core":[256000,272000],"context":[192000,272000],"exact":false,"first_different_stage":"tuning","differing_stages":[{"stage":"tuning","changed":["tuning_bits"]},{"stage":"retune","changed":["retuned_pcm"]},{"stage":"lane_frontend","changed":["lane_power","lane_log"]},{"stage":"grouper_frontend","changed":["grouper_power","grouper_log"]}]}],"scope":"unpadded-context-frontend-not-neural-trace"},{"rate":44100,"frames":88200,"exact":false,"contexts":[{"core":[0,88200],"context":[0,88200],"exact":false,"first_different_stage":"tuning","differing_stages":[{"stage":"tuning","changed":["tuning_bits"]},{"stage":"retune","changed":["retuned_pcm"]},{"stage":"lane_frontend","changed":["lane_power","lane_log"]},{"stage":"grouper_frontend","changed":["grouper_power","grouper_log"]}]}],"scope":"unpadded-context-frontend-not-neural-trace"}],"inputs_exact":true,"root_cause_proven":false,"historical_gate_changed":false,"production_dispatch_changed":false,"promoted":false,"release_accepted":false,"commit":"9a5e6316158607cd95200c7d0a14501c996e3bf2"}
+2026-12-19T19:12:22.4219221Z ##[group]Run python -B rust/baseline/tools/dettato_frontend_math_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-math-review.json"
+2026-12-19T19:12:22.4220535Z [36;1mpython -B rust/baseline/tools/dettato_frontend_math_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-math-review.json"[0m
+2026-12-19T19:12:22.4248229Z shell: /usr/bin/bash -e {0}
+2026-12-19T19:12:22.4248519Z ##[endgroup]
+2026-12-19T19:12:22.5232917Z M1_FRONTEND_MATH_REVIEW {"schema":"pianino-dettato-frontend-math-review-v1","cases":[{"rate":16000,"frames":32000,"policies":[{"policy":"native","log_exact":false,"group_exact":false,"linux_native_exact":true,"windows_native_exact":true,"linux_difference":{"log_changed":0,"group_changed":0,"log_max_abs":0,"group_max_abs":0},"windows_difference":{"log_changed":0,"group_changed":0,"log_max_abs":0,"group_max_abs":0}},{"policy":"log_only","log_exact":true,"group_exact":false,"linux_native_exact":false,"windows_native_exact":false,"linux_difference":{"log_changed":2550,"group_changed":15372,"log_max_abs":9.5367431640625e-07,"group_max_abs":5.245208740234375e-06},"windows_difference":{"log_changed":773,"group_changed":4465,"log_max_abs":4.76837158203125e-07,"group_max_abs":1.5497207641601562e-06}},{"policy":"power_only","log_exact":false,"group_exact":false,"linux_native_exact":false,"windows_native_exact":false,"linux_difference":{"log_changed":0,"group_changed":4058,"log_max_abs":0,"group_max_abs":1.0728836059570312e-06},"windows_difference":{"log_changed":0,"group_changed":161,"log_max_abs":0,"group_max_abs":6.854534149169922e-07}},{"policy":"all_portable","log_exact":true,"group_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_difference":{"log_changed":2550,"group_changed":17325,"log_max_abs":9.5367431640625e-07,"group_max_abs":5.245208740234375e-06},"windows_difference":{"log_changed":773,"group_changed":4485,"log_max_abs":4.76837158203125e-07,"group_max_abs":1.5497207641601562e-06}}]},{"rate":44100,"frames":132300,"policies":[{"policy":"native","log_exact":false,"group_exact":false,"linux_native_exact":true,"windows_native_exact":true,"linux_difference":{"log_changed":0,"group_changed":0,"log_max_abs":0,"group_max_abs":0},"windows_difference":{"log_changed":0,"group_changed":0,"log_max_abs":0,"group_max_abs":0}},{"policy":"log_only","log_exact":true,"group_exact":false,"linux_native_exact":false,"windows_native_exact":false,"linux_difference":{"log_changed":765,"group_changed":1770,"log_max_abs":9.5367431640625e-07,"group_max_abs":4.887580871582031e-06},"windows_difference":{"log_changed":340,"group_changed":1013,"log_max_abs":9.5367431640625e-07,"group_max_abs":1.430511474609375e-06}},{"policy":"power_only","log_exact":false,"group_exact":false,"linux_native_exact":false,"windows_native_exact":false,"linux_difference":{"log_changed":0,"group_changed":619,"log_max_abs":0,"group_max_abs":9.5367431640625e-07},"windows_difference":{"log_changed":0,"group_changed":234,"log_max_abs":0,"group_max_abs":7.152557373046875e-07}},{"policy":"all_portable","log_exact":true,"group_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_difference":{"log_changed":765,"group_changed":1774,"log_max_abs":9.5367431640625e-07,"group_max_abs":4.887580871582031e-06},"windows_difference":{"log_changed":340,"group_changed":1066,"log_max_abs":9.5367431640625e-07,"group_max_abs":1.430511474609375e-06}}]}],"candidate_cross_os_exact":["all_portable"],"candidate_requires_musical_ab":true,"production_dispatch_changed":false,"inference":false,"promoted":false,"release_accepted":false,"commit":"9a5e6316158607cd95200c7d0a14501c996e3bf2"}
+2026-12-19T19:12:22.5349622Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-19T19:12:22.5350014Z with:
+2026-12-19T19:12:22.5352194Z   github-token: ***
+2026-12-19T19:12:22.5352398Z   run-id: 49536104053
+2026-12-19T19:12:22.5352665Z   name: pianino-rust-ubuntu-24.04-49536104053-1
+2026-12-19T19:12:22.5353020Z   path: /home/runner/work/_temp/tuning-prior-linux
+2026-12-19T19:12:22.5353323Z   merge-multiple: false
+2026-12-19T19:12:22.5353809Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:12:22.5354102Z ##[endgroup]
+2026-12-19T19:12:22.6492662Z Downloading single artifact
+2026-12-19T19:12:22.6560184Z (node:2160) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T19:12:22.6560869Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T19:12:22.6734661Z (node:2160) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T19:12:22.8913919Z Preparing to download the following artifacts:
+2026-12-19T19:12:22.8915054Z - pianino-rust-ubuntu-24.04-49536104053-1 (ID: 16875739952, Size: 1604913, Expected Digest: sha256:03b8b00641df0172cbb85bcdf29e850c1cbe2ee519ad302e98e3308e98c32b35)
+2026-12-19T19:12:22.8938274Z Downloading artifact '16875739952' from 'joker1228550/Pianino-Autoplay'
+2026-12-19T19:12:23.1794043Z Redirecting to blob download url: https://productionresultssa6.blob.core.windows.net/actions-results/0073dea3-f105-8fb6-b101-4fcdf2446037/workflow-job-run-0c561e75-89aa-51f6-884e-2fb0875d2403/artifacts/f56ee50bba9e30fe8ffbd60c7c25fdb52cb6b08e30a16a1d8a0bff8a44a5d942.zip
+2026-12-19T19:12:23.1795200Z Starting download of artifact to: /home/runner/work/_temp/tuning-prior-linux
+2026-12-19T19:12:23.5762622Z (node:2160) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T19:12:24.5875352Z SHA256 digest of downloaded artifact is 03b8b00641df0172cbb85bcdf29e850c1cbe2ee519ad302e98e3308e98c32b35
+2026-12-19T19:12:24.5876068Z Artifact download completed successfully.
+2026-12-19T19:12:24.5876512Z Total of 1 artifact(s) downloaded
+2026-12-19T19:12:24.5879753Z Download artifact has finished successfully
+2026-12-19T19:12:24.6002725Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-19T19:12:24.6003141Z with:
+2026-12-19T19:12:24.6005707Z   github-token: ***
+2026-12-19T19:12:24.6005950Z   run-id: 49536104053
+2026-12-19T19:12:24.6006246Z   name: pianino-rust-windows-2022-49536104053-1
+2026-12-19T19:12:24.6006591Z   path: /home/runner/work/_temp/tuning-prior-windows
+2026-12-19T19:12:24.6006909Z   merge-multiple: false
+2026-12-19T19:12:24.6007212Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T19:12:24.6007485Z ##[endgroup]
+2026-12-19T19:12:24.7173255Z Downloading single artifact
+2026-12-19T19:12:24.7260789Z (node:2172) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T19:12:24.7261614Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T19:12:24.7445961Z (node:2172) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T19:12:24.9580675Z Preparing to download the following artifacts:
+2026-12-19T19:12:24.9581556Z - pianino-rust-windows-2022-49536104053-1 (ID: 16877989287, Size: 3458736, Expected Digest: sha256:ce5de295dbc99b38321e73696cd996b3d219d0bd619b531d8a508e93b2a49b50)
+2026-12-19T19:12:24.9605247Z Downloading artifact '16877989287' from 'joker1228550/Pianino-Autoplay'
+2026-12-19T19:12:25.2089845Z Redirecting to blob download url: https://productionresultssa6.blob.core.windows.net/actions-results/0073dea3-f105-8fb6-b101-4fcdf2446037/workflow-job-run-da11d0db-eb7a-5bed-b113-30023c1b51a0/artifacts/1df16f1a4f173b721a9af52930c4f309742ee61824dbb5410475542f24bea995.zip
+2026-12-19T19:12:25.2091574Z Starting download of artifact to: /home/runner/work/_temp/tuning-prior-windows
+2026-12-19T19:12:25.5886523Z (node:2172) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T19:12:26.8435636Z SHA256 digest of downloaded artifact is ce5de295dbc99b38321e73696cd996b3d219d0bd619b531d8a508e93b2a49b50
+2026-12-19T19:12:26.8436323Z Artifact download completed successfully.
+2026-12-19T19:12:26.8436731Z Total of 1 artifact(s) downloaded
+2026-12-19T19:12:26.8439588Z Download artifact has finished successfully
+2026-12-19T19:12:26.8548573Z ##[group]Run python -B rust/baseline/tools/dettato_tuning_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --prior-linux "$RUNNER_TEMP/tuning-prior-linux/evidence" --prior-windows "$RUNNER_TEMP/tuning-prior-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/tuning-review.json"
+2026-12-19T19:12:26.8550303Z [36;1mpython -B rust/baseline/tools/dettato_tuning_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --prior-linux "$RUNNER_TEMP/tuning-prior-linux/evidence" --prior-windows "$RUNNER_TEMP/tuning-prior-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/tuning-review.json"[0m
+2026-12-19T19:12:26.8579819Z shell: /usr/bin/bash -e {0}
+2026-12-19T19:12:26.8580145Z ##[endgroup]
+2026-12-19T19:12:26.9600169Z M1_TUNING_REVIEW {"schema":"pianino-dettato-tuning-review-v1","cases":[{"id":"flat-16k","active":true,"mono_exact":true,"policies":{"native":{"tuning_exact":false,"retuned_exact":false},"portable":{"tuning_exact":true,"retuned_exact":true}}},{"id":"sharp-44100","active":true,"mono_exact":true,"policies":{"native":{"tuning_exact":false,"retuned_exact":false},"portable":{"tuning_exact":true,"retuned_exact":true}}},{"id":"reference-48000","active":false,"mono_exact":true,"policies":{"native":{"tuning_exact":false,"retuned_exact":true},"portable":{"tuning_exact":true,"retuned_exact":true}}},{"id":"silence-16k","active":false,"mono_exact":true,"policies":{"native":{"tuning_exact":true,"retuned_exact":true},"portable":{"tuning_exact":true,"retuned_exact":true}}},{"id":"short-16k","active":false,"mono_exact":true,"policies":{"native":{"tuning_exact":true,"retuned_exact":true},"portable":{"tuning_exact":true,"retuned_exact":true}}}],"portable_all_exact":true,"plan_measurements":{"linux":{"trials":7,"build_median_ns":329933,"fresh_median_ns":1890076,"cached_median_ns":1563116,"exact":true,"speedup":1.2091719360559292},"windows":{"trials":7,"build_median_ns":407800,"fresh_median_ns":1638000,"cached_median_ns":1233800,"exact":true,"speedup":1.327605770789431}},"native_resampler":true,"production_math_changed":false,"historical_midi_verified":false,"inference":false,"promoted":false,"release_accepted":false,"native_regression":{"linux":{"changed_components":[],"frontend":[{"rate":16000,"frames":272000,"exact":true,"contexts":[{"core":[0,256000],"context":[0,272000],"exact":true,"first_different_stage":null,"differing_stages":[]},{"core":[256000,272000],"context":[192000,272000],"exact":true,"first_different_stage":null,"differing_stages":[]}],"scope":"unpadded-context-frontend-not-neural-trace"},{"rate":44100,"frames":88200,"exact":true,"contexts":[{"core":[0,88200],"context":[0,88200],"exact":true,"first_different_stage":null,"differing_stages":[]}],"scope":"unpadded-context-frontend-not-neural-trace"}],"exact":true},"windows":{"changed_components":[],"frontend":[{"rate":16000,"frames":272000,"exact":true,"contexts":[{"core":[0,256000],"context":[0,272000],"exact":true,"first_different_stage":null,"differing_stages":[]},{"core":[256000,272000],"context":[192000,272000],"exact":true,"first_different_stage":null,"differing_stages":[]}],"scope":"unpadded-context-frontend-not-neural-trace"},{"rate":44100,"frames":88200,"exact":true,"contexts":[{"core":[0,88200],"context":[0,88200],"exact":true,"first_different_stage":null,"differing_stages":[]}],"scope":"unpadded-context-frontend-not-neural-trace"}],"exact":true}},"native_historical_controls_exact":true,"commit":"9a5e6316158607cd95200c7d0a14501c996e3bf2","prior_commit":"6bbb35728df06cb145679a40c0d90bfcfb214ebe"}
+2026-12-19T19:12:26.9710362Z ##[group]Run python -B rust/baseline/tools/dettato_arithmetic_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/arithmetic-review.json"
+2026-12-19T19:12:26.9711664Z [36;1mpython -B rust/baseline/tools/dettato_arithmetic_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/arithmetic-review.json"[0m
+2026-12-19T19:12:26.9739349Z shell: /usr/bin/bash -e {0}
+2026-12-19T19:12:26.9739630Z ##[endgroup]
+2026-12-19T19:12:27.0772128Z M1_ARITHMETIC_REVIEW {"schema":"pianino-dettato-arithmetic-review-v1","commit":"9a5e6316158607cd95200c7d0a14501c996e3bf2","log":{"primitive":{"split":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":31,"linux_max_ulp":0,"windows_max_ulp":1},"fused":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":31,"linux_max_ulp":0,"windows_max_ulp":1},"wide":{"cross_os_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_changed":26,"windows_changed":11,"linux_max_ulp":1,"windows_max_ulp":1}},"cases":[{"rate":16000,"frames":32000,"windows":[{"start":0,"power_exact":true,"native_log_exact":false,"policies":{"split":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":1993,"linux_max_ulp":0,"windows_max_ulp":1},"fused":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":1993,"linux_max_ulp":0,"windows_max_ulp":1},"wide":{"cross_os_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_changed":1764,"windows_changed":699,"linux_max_ulp":1,"windows_max_ulp":1}}},{"start":32000,"power_exact":true,"native_log_exact":false,"policies":{"split":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":1993,"linux_max_ulp":0,"windows_max_ulp":1},"fused":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":1993,"linux_max_ulp":0,"windows_max_ulp":1},"wide":{"cross_os_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_changed":1764,"windows_changed":699,"linux_max_ulp":1,"windows_max_ulp":1}}},{"start":64000,"power_exact":true,"native_log_exact":false,"policies":{"split":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":1962,"linux_max_ulp":0,"windows_max_ulp":1},"fused":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":1962,"linux_max_ulp":0,"windows_max_ulp":1},"wide":{"cross_os_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_changed":1742,"windows_changed":690,"linux_max_ulp":1,"windows_max_ulp":1}}}]},{"rate":44100,"frames":44100,"windows":[{"start":0,"power_exact":true,"native_log_exact":false,"policies":{"split":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":479,"linux_max_ulp":0,"windows_max_ulp":1},"fused":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":479,"linux_max_ulp":0,"windows_max_ulp":1},"wide":{"cross_os_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_changed":471,"windows_changed":152,"linux_max_ulp":1,"windows_max_ulp":1}}},{"start":32000,"power_exact":true,"native_log_exact":false,"policies":{"split":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":479,"linux_max_ulp":0,"windows_max_ulp":1},"fused":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":479,"linux_max_ulp":0,"windows_max_ulp":1},"wide":{"cross_os_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_changed":471,"windows_changed":152,"linux_max_ulp":1,"windows_max_ulp":1}}},{"start":64000,"power_exact":true,"native_log_exact":false,"policies":{"split":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":460,"linux_max_ulp":0,"windows_max_ulp":1},"fused":{"cross_os_exact":true,"linux_native_exact":true,"windows_native_exact":false,"linux_changed":0,"windows_changed":460,"linux_max_ulp":0,"windows_max_ulp":1},"wide":{"cross_os_exact":true,"linux_native_exact":false,"windows_native_exact":false,"linux_changed":452,"windows_changed":152,"linux_max_ulp":1,"windows_max_ulp":1}}}]}],"candidates_matching_linux_native_and_cross_os":["split","fused"],"historical_midi_verified":false},"tuning":{"plans":{"native":{"interpolation":{"first_different":"tap_weights","differing":["tap_weights"]},"fft":{"first_different":"fft_roots","differing":["fft_roots"]}},"portable":{"interpolation":{"first_different":null,"differing":[]},"fft":{"first_different":null,"differing":[]}}},"cases":[{"rate":16000,"frequency":433,"fixed_ratio_pcm_exact":true,"policies":{"native":{"first_different":"first_complex","differing":["first_complex","spectra","salience","peak_values","vectors","accumulator","result"]},"portable":{"first_different":null,"differing":[]}}},{"rate":44100,"frequency":448,"fixed_ratio_pcm_exact":true,"policies":{"native":{"first_different":"first_complex","differing":["first_complex","spectra","salience","peak_values","vectors","accumulator","result"]},"portable":{"first_different":null,"differing":[]}}}],"root_cause_proven":false},"inference":false,"historical_midi_verified":false,"production_math_changed":false,"promoted":false,"release_accepted":false}
+2026-12-19T19:12:27.0895393Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-19T19:12:27.0895773Z with:
+2026-12-19T19:12:27.0896109Z   name: dettato-numeric-review-50527306075-1
+2026-12-19T19:12:27.0896405Z   retention-days: 7
+2026-12-19T19:12:27.0897038Z   path: /home/runner/work/_temp/numeric-review.json
+/home/runner/work/_temp/frontend-math-review.json
+/home/runner/work/_temp/tuning-review.json
+/home/runner/work/_temp/arithmetic-review.json
+
+2026-12-19T19:12:27.0897742Z   if-no-files-found: warn
+2026-12-19T19:12:27.0897997Z   compression-level: 6
+2026-12-19T19:12:27.0898283Z   overwrite: false
+2026-12-19T19:12:27.0898501Z   include-hidden-files: false
+2026-12-19T19:12:27.0898769Z ##[endgroup]
+2026-12-19T19:12:27.2152357Z (node:2194) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T19:12:27.2153115Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T19:12:27.2208676Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-19T19:12:27.2211299Z The least common ancestor is /home/runner/work/_temp. This will be the root directory of the artifact
+2026-12-19T19:12:27.2212115Z With the provided path, there will be 4 files uploaded
+2026-12-19T19:12:27.2215002Z Artifact name is valid!
+2026-12-19T19:12:27.2215458Z Root directory input is valid!
+2026-12-19T19:12:27.7146394Z Beginning upload of artifact content to blob storage
+2026-12-19T19:12:27.7312098Z (node:2194) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T19:12:28.0620266Z Uploaded bytes 3836
+2026-12-19T19:12:28.1522364Z Finished uploading artifact content to blob storage!
+2026-12-19T19:12:28.1522959Z SHA256 digest of uploaded artifact zip is 9cbbd585c4474a905349e884c0ea009ae088bb31ff87d0172044a51a5cdcb108
+2026-12-19T19:12:28.1524084Z Finalizing artifact upload
+2026-12-19T19:12:28.5408444Z Artifact dettato-numeric-review-50527306075-1.zip successfully finalized. Artifact ID 17325578137
+2026-12-19T19:12:28.5409185Z Artifact dettato-numeric-review-50527306075-1 has been successfully uploaded! Final size is 3836 bytes. Artifact ID is 17325578137
+2026-12-19T19:12:28.5413062Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50527306075/artifacts/17325578137
+2026-12-19T19:12:28.5554395Z Post job cleanup.
+2026-12-19T19:12:28.6202950Z [command]/usr/bin/git version
+2026-12-19T19:12:28.6232086Z git version 2.56.1
+2026-12-19T19:12:28.6258574Z Temporarily overriding HOME='/home/runner/work/_temp/6558e16c-2c3f-4642-a3e1-c1fa8ce3f6c1' before making global git config changes
+2026-12-19T19:12:28.6259564Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T19:12:28.6260584Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay
+2026-12-19T19:12:28.6287987Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T19:12:28.6311210Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T19:12:28.6475042Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T19:12:28.6510862Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T19:12:28.6833038Z Cleaning up orphan processes
+2026-12-19T19:12:28.7104990Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

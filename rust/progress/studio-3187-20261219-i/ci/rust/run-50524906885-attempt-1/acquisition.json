@@ -1,0 +1,116 @@
+{
+  "schema": "pianino.studio3187.github-connector-readback.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "run_id": 50524906885,
+  "attempt": 1,
+  "source_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+  "event": "push",
+  "final_readback_at_utc": "2026-12-19T18:53:12.285Z",
+  "metadata_transport": "mcp__codex_apps__github_fetch",
+  "metadata_get_urls": [
+    "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50524906885/attempts/1",
+    "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50524906885/attempts/1/jobs?per_page=100"
+  ],
+  "job_logs_transport": "mcp__codex_apps__github_fetch_workflow_job_logs",
+  "job_log_get_requests": [
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155898502758
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155898503095
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155898503159
+    },
+    {
+      "repo_full_name": "joker1228550/Pianino-Autoplay",
+      "job_id": 155902080384
+    }
+  ],
+  "job_log_fetch_times_utc": {
+    "format": "2026-12-19T18:42:56.057Z",
+    "linux": "2026-12-19T18:44:49.004Z",
+    "windows": "2026-12-19T18:52:15.199Z",
+    "numeric": "2026-12-19T18:53:11.829Z"
+  },
+  "retention": "Exact structuredContent.content strings returned by the connector, re-encoded as UTF-8 without newline or BOM normalization; raw HTTP/binary transport was not independently observed.",
+  "raw_evidence": [
+    {
+      "file": "rust-run.json",
+      "bytes": 13581,
+      "sha256": "83362d0f44e1d7decee8843c9ba0bfc879c31524e142d9e88ff1b411f9dff34f"
+    },
+    {
+      "file": "rust-jobs.json",
+      "bytes": 16050,
+      "sha256": "651a4c58a875cad92ae48f077816dfd0075cce92a53141f189c1a39f3fa1a51a"
+    },
+    {
+      "file": "rust-windows.log",
+      "bytes": 798581,
+      "sha256": "6f62dda2121c63179b06b07b0dcaae8b1ca7b335ea48146c198db73ca7b24d16",
+      "job_id": 155898502758
+    },
+    {
+      "file": "format.log",
+      "bytes": 25295,
+      "sha256": "9f674156c2ab94af19ecc9616d1f4b03cdc78ad3a446268aa33b53a128a39f96",
+      "job_id": 155898503095
+    },
+    {
+      "file": "rust-linux.log",
+      "bytes": 709634,
+      "sha256": "60c7686c3dee4ae04487014843bfbceeffd57342320474f1bc445526e692544a",
+      "job_id": 155898503159
+    },
+    {
+      "file": "numeric-review.log",
+      "bytes": 39881,
+      "sha256": "0a7878a96af11150c1f39087c52d455162114933b765ff0e7fd16440626cf45c",
+      "job_id": 155902080384
+    }
+  ],
+  "polling": "Read-only attempt-specific metadata at approximately 60-second intervals; completed job logs fetched once. No individual wait exceeded 55 seconds.",
+  "cli_fetch_used": false,
+  "ci_launch_or_rerun_performed": false,
+  "tests_started": false,
+  "pe_executed": false,
+  "source_files_changed": false,
+  "local_helper_selftest": {
+    "file": "../helper-self-test.log",
+    "tests": 4,
+    "result": "PASS",
+    "scope": "Previously executed offline Python regression against retained H evidence; not rerun for this readback and not a Rust/native test run."
+  },
+  "previous_reports_preserved": [
+    {
+      "directory": "run-50519203531-attempt-1",
+      "report": "rust-ci-recount.json",
+      "sha256": "539490e6ed038fc023ddba151aad081b999c15534fdc349280769c9f3b27dc74",
+      "raw_files_reverified": 6,
+      "outcome": "success",
+      "workspace_count_claimed": true
+    },
+    {
+      "directory": "run-50521786708-attempt-1",
+      "report": "rust-ci-recount.json",
+      "sha256": "5908b12046052284ed5363ab9a101928ab34ae96b35c75c3934ef44dcaa1fcee",
+      "raw_files_reverified": 6,
+      "outcome": "success",
+      "workspace_count_claimed": true
+    },
+    {
+      "directory": "run-50524532668-attempt-1",
+      "report": "superseded.json",
+      "sha256": "36044687a72fc4448d7f0693f73767a5bf2e2b479938172e0b2ae97f563ee097",
+      "raw_files_reverified": 5,
+      "outcome": "cancelled/superseded",
+      "workspace_count_claimed": false
+    }
+  ],
+  "native_acceptance_claimed": false,
+  "native_run_not_verified_by_this_task": 50524906859
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "pianino-neon",
+    "--bin",
+    "pianino-neon",
+    "catalog_"
+  ],
+  "cwd": "/workspace/scratch/a6f351180446/Pianino-Autoplay/rust",
+  "exit_code": 0,
+  "seconds": 45.979,
+  "log": "catalog-regression.log",
+  "bytes": 25376,
+  "sha256": "c7a02a6402254ed0b4ca84ad0d92c22ae439025e8b8550728b476fcb8d3e996a"
+}

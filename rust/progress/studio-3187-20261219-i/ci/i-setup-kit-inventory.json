@@ -1,0 +1,30 @@
+{
+  "archive": {
+    "file": "i-setup-kit.zip",
+    "bytes": 244708,
+    "sha256": "1e2328319e4495ea9f2ccee1de2ad296b76201e147127b9a66868252adef1f63"
+  },
+  "api_matched": true,
+  "members": [
+    {
+      "file": "README_RU.md",
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "file": "build.json",
+      "bytes": 277,
+      "sha256": "5cc739d962d1db8e40290e8be0aaaa27a4f32655a1c6621abd3f4f9dfc2d82ba"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 247,
+      "sha256": "85e16d7dcf6bfc089e797e1bf47d8cadc27a701fe22944fb5a6bfc9d8a89f4a8"
+    },
+    {
+      "file": "Pianino_Studio_Setup.exe",
+      "bytes": 536576,
+      "sha256": "b1ce5cbb04bf9c479131e4731885507d482414424bc20a462352e6c23fef4d5a"
+    }
+  ]
+}

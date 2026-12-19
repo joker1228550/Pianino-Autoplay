@@ -1,0 +1,470 @@
+{
+  "schema": "pianino.studio3187.block-i-focused-ci.v1",
+  "source_commit": "8eeefa43727607adec65411cc19b424454f18f70",
+  "scope": "Read-only GitHub Actions run/job source identity and raw-log diagnostic marker verification",
+  "passed": true,
+  "runs": {
+    "settings-text": {
+      "run_id": 50519203599,
+      "run_attempt": 1,
+      "run_number": 6,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50519203599",
+      "workflow_path": ".github/workflows/pianino-studio-accessibility-focused.yml",
+      "head_sha": "8eeefa43727607adec65411cc19b424454f18f70",
+      "head_branch": "implementation/neon-studio-20261207",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-19T17:50:07Z",
+      "job": {
+        "id": 155880513176,
+        "name": "diagnose",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50519203599/job/155880513176",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-19T17:45:48Z",
+        "completed_at": "2026-12-19T17:50:07Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-19T17:45:49Z",
+            "completed_at": "2026-12-19T17:45:50Z"
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-19T17:45:50Z",
+            "completed_at": "2026-12-19T17:46:00Z"
+          },
+          {
+            "name": "Recover only the pinned source assets for the two isolated probes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-19T17:46:00Z",
+            "completed_at": "2026-12-19T17:46:23Z"
+          },
+          {
+            "name": "Build the exact Windows application without a Portable package",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-19T17:46:23Z",
+            "completed_at": "2026-12-19T17:48:21Z"
+          },
+          {
+            "name": "Prepare and read back the verified loader fonts and source piano",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-19T17:48:21Z",
+            "completed_at": "2026-12-19T17:48:22Z"
+          },
+          {
+            "name": "Diagnose real SAFEARRAY text-range ownership before cross-process clients",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-19T17:48:22Z",
+            "completed_at": "2026-12-19T17:49:41Z"
+          },
+          {
+            "name": "Diagnose settings search independently of the TextPattern result",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-19T17:49:41Z",
+            "completed_at": "2026-12-19T17:49:59Z"
+          },
+          {
+            "name": "Diagnose TextPattern independently of the settings search result",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-19T17:49:59Z",
+            "completed_at": "2026-12-19T17:50:03Z"
+          },
+          {
+            "name": "Always retain both diagnostic traces without a native acceptance claim",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-19T17:50:03Z",
+            "completed_at": "2026-12-19T17:50:04Z"
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18,
+            "started_at": "2026-12-19T17:50:04Z",
+            "completed_at": "2026-12-19T17:50:05Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19,
+            "started_at": "2026-12-19T17:50:05Z",
+            "completed_at": "2026-12-19T17:50:05Z"
+          }
+        ]
+      },
+      "markers": {
+        "M1_SETTINGS_SEARCH_DIAGNOSTIC": {
+          "line": 1111,
+          "value": {
+            "binding_commands": 73,
+            "clean_exits": 1,
+            "commit": "8eeefa43727607adec65411cc19b424454f18f70",
+            "data_routes": 2,
+            "destinations": 4,
+            "diagnostic_only": true,
+            "dirty_draft_refused": true,
+            "legacy_data_search_preserved": true,
+            "main_window_bound": false,
+            "native_acceptance": false,
+            "native_dialogs": 3,
+            "native_keys": 9,
+            "native_pngs": 6,
+            "observations": 31,
+            "passed": true,
+            "physical_game": false,
+            "physical_input": false,
+            "physical_sound": false,
+            "prepared_midi_equal": true,
+            "production_acceptance": false,
+            "protected_files": 7,
+            "scenario_completed": true,
+            "schema": "pianino.settings-search.diagnostic.v1",
+            "source_files": 64,
+            "uia_commands": 54
+          }
+        },
+        "M1_ACCESSIBILITY_TEXT_DIAGNOSTIC": {
+          "line": 1132,
+          "value": {
+            "clean_exits": 1,
+            "commands": 52,
+            "diagnostic_only": true,
+            "event_observer": "System.Windows.Automation",
+            "main_window_bound": false,
+            "narrator_manual": false,
+            "native_acceptance": false,
+            "native_passed": false,
+            "observations": 11,
+            "physical_game": false,
+            "physical_input": false,
+            "physical_sound": false,
+            "raw_utf16_units": 2528,
+            "raw_utf8_bytes": 3632,
+            "scenario_completed": true,
+            "schema": "pianino.accessibility-text.diagnostic.v1",
+            "screenshots": 4,
+            "source_files": 48,
+            "stale_refusals": 54,
+            "text_api": "IUIAutomationTextPattern/IUIAutomationTextRange"
+          }
+        }
+      },
+      "exact_safearray_test": {
+        "name": "win::accessibility::provider::text::tests::text_safearray_ranges_survive_array_release_with_exact_com_ownership",
+        "test_line": 672,
+        "line": 674,
+        "text": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 725 filtered out; finished in 0.00s",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "artifact": {
+        "id": 17322546805,
+        "node_id": "MDg6QXJ0aWZhY3QxNzMyMjU0NjgwNQ==",
+        "name": "pianino-studio-accessibility-diagnosis-50519203599-1",
+        "size_in_bytes": 409880,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17322546805",
+        "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17322546805/zip",
+        "expired": false,
+        "digest": "sha256:e8a4ddf9429b95943fd6a796c5c821f60e061d1eacd163a01d5eb407e4190ea7",
+        "created_at": "2026-12-19T17:50:04Z",
+        "updated_at": "2026-12-19T17:50:04Z",
+        "expires_at": "2026-12-26T17:50:03Z",
+        "workflow_run": {
+          "id": 50519203599,
+          "repository_id": 1306090009,
+          "head_repository_id": 1306090009,
+          "head_branch": "implementation/neon-studio-20261207",
+          "head_sha": "8eeefa43727607adec65411cc19b424454f18f70"
+        }
+      },
+      "raw_log": {
+        "file": "settings-text.log",
+        "bytes": 84975,
+        "sha256": "0628b489cbd4fc22536c5af430a42a4301e47e844c5c0c9773b392f30b98b78c"
+      },
+      "raw_metadata": [
+        {
+          "file": "settings-text-run.json",
+          "bytes": 13652,
+          "sha256": "7ead877de463af87eae0f0602e7e0a9d0c4aaff7f9867daeb1f0dc6d5b782e2b"
+        },
+        {
+          "file": "settings-text-jobs.json",
+          "bytes": 3192,
+          "sha256": "a0a41123daebbb67b80371ccfce3ca4d5928582d2c395b8dabfa7514ac706759"
+        },
+        {
+          "file": "settings-text-artifacts.json",
+          "bytes": 801,
+          "sha256": "292b2238560a1077e7ef80afa8ae8eac0b659414d9b8e0b97a2412061143c918"
+        }
+      ],
+      "diagnostic_only": true,
+      "native_acceptance": false,
+      "main_window_bound": false
+    },
+    "versions": {
+      "run_id": 50519203712,
+      "run_attempt": 1,
+      "run_number": 12,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50519203712",
+      "workflow_path": ".github/workflows/pianino-versions-proof.yml",
+      "head_sha": "8eeefa43727607adec65411cc19b424454f18f70",
+      "head_branch": "implementation/neon-studio-20261207",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-19T17:48:34Z",
+      "job": {
+        "id": 155880520442,
+        "name": "diagnose",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50519203712/job/155880520442",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-19T17:45:50Z",
+        "completed_at": "2026-12-19T17:48:34Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-19T17:45:51Z",
+            "completed_at": "2026-12-19T17:45:52Z"
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-19T17:45:52Z",
+            "completed_at": "2026-12-19T17:46:01Z"
+          },
+          {
+            "name": "Recover only the pinned source assets for the isolated probe",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-19T17:46:01Z",
+            "completed_at": "2026-12-19T17:46:17Z"
+          },
+          {
+            "name": "Build the exact Windows application for callback diagnosis",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-19T17:46:17Z",
+            "completed_at": "2026-12-19T17:48:16Z"
+          },
+          {
+            "name": "Prepare the verified loader and source piano assets",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-19T17:48:16Z",
+            "completed_at": "2026-12-19T17:48:17Z"
+          },
+          {
+            "name": "Diagnose real Versions callbacks without a main-window acceptance claim",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-19T17:48:17Z",
+            "completed_at": "2026-12-19T17:48:29Z"
+          },
+          {
+            "name": "Retain the bounded diagnostic receipt and actual frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-19T17:48:29Z",
+            "completed_at": "2026-12-19T17:48:30Z"
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-19T17:48:30Z",
+            "completed_at": "2026-12-19T17:48:32Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-19T17:48:32Z",
+            "completed_at": "2026-12-19T17:48:32Z"
+          }
+        ]
+      },
+      "markers": {
+        "M1_VERSIONS_DIAGNOSTIC": {
+          "line": 603,
+          "value": {
+            "schema": "pianino.accessibility-versions.diagnostic.v1",
+            "scenario_completed": true,
+            "native_acceptance": false,
+            "main_window_bound": false,
+            "provider_callbacks": [
+              {
+                "label": "selected_add_is_idempotent",
+                "command": 20,
+                "before": {
+                  "730": 1,
+                  "731": 3,
+                  "732": 0,
+                  "733": 0,
+                  "734": 0,
+                  "735": 1,
+                  "736": 57,
+                  "737": 0
+                },
+                "after": {
+                  "730": 1,
+                  "731": 4,
+                  "732": 0,
+                  "733": 1,
+                  "734": 0,
+                  "735": 3,
+                  "736": 56,
+                  "737": 0
+                }
+              },
+              {
+                "label": "required_selection",
+                "command": 21,
+                "before": {
+                  "730": 1,
+                  "731": 4,
+                  "732": 0,
+                  "733": 1,
+                  "734": 0,
+                  "735": 3,
+                  "736": 56,
+                  "737": 0
+                },
+                "after": {
+                  "730": 1,
+                  "731": 5,
+                  "732": 0,
+                  "733": 1,
+                  "734": 1,
+                  "735": 4,
+                  "736": 56,
+                  "737": 0
+                }
+              },
+              {
+                "label": "second_selection",
+                "command": 22,
+                "before": {
+                  "730": 1,
+                  "731": 5,
+                  "732": 0,
+                  "733": 1,
+                  "734": 1,
+                  "735": 4,
+                  "736": 56,
+                  "737": 0
+                },
+                "after": {
+                  "730": 1,
+                  "731": 6,
+                  "732": 0,
+                  "733": 2,
+                  "734": 1,
+                  "735": 3,
+                  "736": 57,
+                  "737": 0
+                }
+              }
+            ]
+          }
+        }
+      },
+      "exact_safearray_test": null,
+      "artifact": {
+        "id": 17322172595,
+        "node_id": "MDg6QXJ0aWZhY3QxNzMyMjE3MjU5NQ==",
+        "name": "pianino-versions-diagnosis-50519203712-1",
+        "size_in_bytes": 745425,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17322172595",
+        "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17322172595/zip",
+        "expired": false,
+        "digest": "sha256:b6e5a2e1224e28b0d8cb8fed88b8010a05540269069d28d457bf940fc1886995",
+        "created_at": "2026-12-19T17:48:30Z",
+        "updated_at": "2026-12-19T17:48:30Z",
+        "expires_at": "2026-12-26T17:48:29Z",
+        "workflow_run": {
+          "id": 50519203712,
+          "repository_id": 1306090009,
+          "head_repository_id": 1306090009,
+          "head_branch": "implementation/neon-studio-20261207",
+          "head_sha": "8eeefa43727607adec65411cc19b424454f18f70"
+        }
+      },
+      "raw_log": {
+        "file": "versions.log",
+        "bytes": 47656,
+        "sha256": "489ea2101bfd83022f6d8ac36569fd1858f29cb559f4322bfe5f962fdd3e012d"
+      },
+      "raw_metadata": [
+        {
+          "file": "versions-run.json",
+          "bytes": 13623,
+          "sha256": "24837b92e79b639d987de00c1b0eb4f213206ab29f93035bb98d121a9048b072"
+        },
+        {
+          "file": "versions-jobs.json",
+          "bytes": 2727,
+          "sha256": "a0674963cdeb4c0223d9449723cd7fb7360365d4ef806c56e37f7a55dc5ffc7f"
+        },
+        {
+          "file": "versions-artifacts.json",
+          "bytes": 789,
+          "sha256": "2940dec9dfe0619203a544aad2d0edad5692c4d1506b4994ff8fca5fb0b55d1b"
+        }
+      ],
+      "diagnostic_only": true,
+      "native_acceptance": false,
+      "main_window_bound": false
+    }
+  },
+  "no_workflow_dispatched": true,
+  "source_unchanged": true,
+  "diagnostic_only": true,
+  "native_acceptance": false,
+  "production_acceptance": false,
+  "full_workspace_test_count_claim": false,
+  "independent_artifact_readback_claim": false,
+  "verifier": {
+    "file": "summarize_focused.py",
+    "bytes": 6154,
+    "sha256": "e6277e42bd05418217776bccea05fa95b07c70fc5c0b2c0b94584b3eefb0b1e1"
+  }
+}

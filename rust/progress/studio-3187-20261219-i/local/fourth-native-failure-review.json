@@ -1,0 +1,1667 @@
+{
+  "schema": "pianino.studio3187.fourth-native-failure-review.v1",
+  "source_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+  "run_id": 50524906859,
+  "attempt": 1,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50524906859",
+  "readback_verified": true,
+  "workflow_result": "failure",
+  "receipt_passed": false,
+  "native_acceptance": false,
+  "all_actions_completed_is_not_acceptance": true,
+  "api_artifact": {
+    "id": 17325690280,
+    "name": "windows-piano-proof-50524906859-1",
+    "size_in_bytes": 30420257,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17325690280",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17325690280/zip",
+    "expired": false,
+    "created_at": "2026-12-19T18:55:19Z",
+    "expires_at": "2027-01-02T18:55:17Z",
+    "updated_at": "2026-12-19T18:55:19Z",
+    "digest": "sha256:3d02b6abf16865532524fd7f7c0e3e75b2cb64a09819c5ab259b148e1a4508ae",
+    "workflow_run": {
+      "id": 50524906859,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903"
+    }
+  },
+  "api_refresh": {
+    "tool": "mcp__codex_apps__github_fetch_workflow_run_artifacts",
+    "observed_at_utc": "2026-12-19T19:00:30.726Z",
+    "matches_retained_metadata": true
+  },
+  "archive": {
+    "file": "i4-native-proof.zip",
+    "bytes": 30420257,
+    "sha256": "3d02b6abf16865532524fd7f7c0e3e75b2cb64a09819c5ab259b148e1a4508ae",
+    "api_size_and_sha256_match": true
+  },
+  "selected_archive_members": [
+    {
+      "file": "i4-native/window/catalog-transfer/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_member": "window/catalog-transfer/accessibility-client-stderr.txt",
+      "zip_crc32": "00000000"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/accessibility-client-transcript.jsonl",
+      "bytes": 34917,
+      "sha256": "9a0f12cf7d41b0c5d9beb6ddb753d486bb0fe135e3eac4eb3b3e0ba287388a9e",
+      "zip_member": "window/catalog-transfer/accessibility-client-transcript.jsonl",
+      "zip_crc32": "df638c16"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/append.pianino",
+      "bytes": 370,
+      "sha256": "439da81c9cf63bf8ebdb49d5a674534f9c1fce9240dc6813a34ff75c0c1012f8",
+      "zip_member": "window/catalog-transfer/append.pianino",
+      "zip_crc32": "2a382dcf"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/applied.pianino",
+      "bytes": 549,
+      "sha256": "434a72cbae85b5565adfd7dd8304d6543bf26fc2c95dbd42c48ae7069ca26d93",
+      "zip_member": "window/catalog-transfer/applied.pianino",
+      "zip_crc32": "c964547d"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/before.pianino",
+      "bytes": 364,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8",
+      "zip_member": "window/catalog-transfer/before.pianino",
+      "zip_crc32": "a8e2eb88"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/cancel.pianino",
+      "bytes": 364,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8",
+      "zip_member": "window/catalog-transfer/cancel.pianino",
+      "zip_crc32": "a8e2eb88"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/check.json",
+      "bytes": 167226,
+      "sha256": "8c48ae4931f5538cac1bf862e889603f01add429999d2848732b079465e2d9c4",
+      "zip_member": "window/catalog-transfer/check.json",
+      "zip_crc32": "7079567c"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/invalid.pianino",
+      "bytes": 550,
+      "sha256": "684554c6d9a984fbdd99093c2139d659614df677c047b0d69c0a575471f7d6a9",
+      "zip_member": "window/catalog-transfer/invalid.pianino",
+      "zip_crc32": "c837a51f"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/profile-after.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "zip_member": "window/catalog-transfer/profile-after.v1",
+      "zip_crc32": "098698c1"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/profile-before.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "zip_member": "window/catalog-transfer/profile-before.v1",
+      "zip_crc32": "098698c1"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/redo.pianino",
+      "bytes": 370,
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae",
+      "zip_member": "window/catalog-transfer/redo.pianino",
+      "zip_crc32": "6e033622"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/replace.pianino",
+      "bytes": 370,
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae",
+      "zip_member": "window/catalog-transfer/replace.pianino",
+      "zip_crc32": "6e033622"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/search.json",
+      "bytes": 234,
+      "sha256": "b3e3ca84bab2a0370872a2599abc77a2522627c58673b79218983556f57856f5",
+      "zip_member": "window/catalog-transfer/search.json",
+      "zip_crc32": "538499f0"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/source-after.autoplay",
+      "bytes": 90,
+      "sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "zip_member": "window/catalog-transfer/source-after.autoplay",
+      "zip_crc32": "6473c888"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/source.autoplay",
+      "bytes": 90,
+      "sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "zip_member": "window/catalog-transfer/source.autoplay",
+      "zip_crc32": "6473c888"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/stale-refused.pianino",
+      "bytes": 368,
+      "sha256": "eaf665b27c045634fcfc1ad9a169b86cfd0f9fcc1ac0cf3e8ae7695790e7fb72",
+      "zip_member": "window/catalog-transfer/stale-refused.pianino",
+      "zip_crc32": "56738518"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/timed.html",
+      "bytes": 238,
+      "sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "zip_member": "window/catalog-transfer/timed.html",
+      "zip_crc32": "1315d640"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/transfer-append.png",
+      "bytes": 19453,
+      "sha256": "d97a34d65f3d6d92131d75abed2648566d1b87c2981565d29ac7c5d4488e95d8",
+      "zip_member": "window/catalog-transfer/transfer-append.png",
+      "zip_crc32": "eb9911b9"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/transfer-editor.png",
+      "bytes": 42263,
+      "sha256": "e4d21555595a1d8a8a84308bddc4b1b185938fd40de70f69790eba6cdd695f92",
+      "zip_member": "window/catalog-transfer/transfer-editor.png",
+      "zip_crc32": "fc3ab40f"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/transfer-no-timing.png",
+      "bytes": 19348,
+      "sha256": "fd8e64511a1c37a4049ab5e5aa7c9593e7e63b91a82cc028362608f0194b5338",
+      "zip_member": "window/catalog-transfer/transfer-no-timing.png",
+      "zip_crc32": "4d9817a2"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/transfer-preview.png",
+      "bytes": 19570,
+      "sha256": "061b02ed2ffe9c9902593040a221ccbbf10d1d956080cf0bf9518f4f7ad94ae0",
+      "zip_member": "window/catalog-transfer/transfer-preview.png",
+      "zip_crc32": "cdd38071"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/transfer-restored.png",
+      "bytes": 40709,
+      "sha256": "d89dca345d14ede187aae57a7cdb97fe0a60feff630e0208525be8e63abaee4b",
+      "zip_member": "window/catalog-transfer/transfer-restored.png",
+      "zip_crc32": "af4c9c66"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/transfer-stale.png",
+      "bytes": 19053,
+      "sha256": "ab6a6e1bec07212220000352bfdd1069a3f9051566d7d78016653929b83a4ece",
+      "zip_member": "window/catalog-transfer/transfer-stale.png",
+      "zip_crc32": "9e5272fe"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/undo.pianino",
+      "bytes": 364,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8",
+      "zip_member": "window/catalog-transfer/undo.pianino",
+      "zip_crc32": "a8e2eb88"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/untimed.html",
+      "bytes": 206,
+      "sha256": "a302475b43550639ee1f75229ece58d9498c1eb0e0484ff3dde0e33f334f9ad1",
+      "zip_member": "window/catalog-transfer/untimed.html",
+      "zip_crc32": "73d553d4"
+    },
+    {
+      "file": "i4-native/window/catalog-transfer/untimed.pianino",
+      "bytes": 368,
+      "sha256": "515f6027795061575d1d3b7e3bcbe119750861e62dbc1fb19102f0a283cc417f",
+      "zip_member": "window/catalog-transfer/untimed.pianino",
+      "zip_crc32": "642a67d2"
+    }
+  ],
+  "selected_member_count": 26,
+  "selected_uncompressed_bytes": 367452,
+  "selected_zip_crc_and_extracted_bytes_verified": true,
+  "job": {
+    "id": 155898274472,
+    "failed_step": {
+      "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+      "status": "completed",
+      "conclusion": "failure",
+      "number": 30,
+      "started_at": "2026-12-19T18:55:06Z",
+      "completed_at": "2026-12-19T18:55:17Z"
+    }
+  },
+  "counts": {
+    "observations": 30,
+    "uia_commands": 134,
+    "successful_uia_responses": 134,
+    "failed_uia_responses": 0,
+    "transcript_rows": 135,
+    "ready_rows": 1,
+    "clean_exits": 4,
+    "processes": 4,
+    "client_exit": 0,
+    "retained_files": 17,
+    "saved_projects": 10,
+    "pngs": 6,
+    "native_messages": 6
+  },
+  "failure": {
+    "message": "ValueError: transfer native UIA pattern binding",
+    "failure_state_last_observation": "midi_refused",
+    "actual_stage": "post-run receipt verifier",
+    "function": "verify_transcript",
+    "source_line": 525,
+    "first_affected_command": 28,
+    "first_affected_label": "preview_cancel_text",
+    "expected_control_type": 50004,
+    "expected_pattern": 10002,
+    "actual_control_type": 50030,
+    "actual_patterns": [
+      10004,
+      10014
+    ],
+    "expected_names": "Edit / Value",
+    "actual_names": "Win32 Document / Scroll + Text",
+    "log_line": 5710,
+    "no_failed_native_uia_command": true,
+    "finally_reset_passed_false": true
+  },
+  "verifier_boundary": {
+    "basis": "Exact ef4 Git source control flow plus CI traceback; not a local execution of the full verifier",
+    "reached_before_failure": [
+      "source/build/main-window/source-file closure gates",
+      "four process exits",
+      "all 17 retained files and 10 decoded projects",
+      "all 30 state observations and timing panel ownership",
+      "all 134 expected command identities and successful responses",
+      "UIA client exit 0"
+    ],
+    "not_reached_after_failure": [
+      "preview text/apply native geometry and candidate Value text checks",
+      "observation-to-UIA index checks",
+      "explicit legacy/catalog UIA entry checks",
+      "MIDI positive catalog anchors and forbidden-route absence",
+      "owned native message identity and MIDI refusal return",
+      "PNG coverage/provenance/pixel nonblank/distinctness checks",
+      "final native_acceptance=True return and PASS print"
+    ]
+  },
+  "postpattern_observations": {
+    "preview_nodes": [
+      {
+        "step": "preview_cancel",
+        "text_command": 28,
+        "apply_command": 29,
+        "actual_text_node": {
+          "automation_id": "1303",
+          "name": "Текст после переноса · просмотр",
+          "control_type": 50030,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            128,
+            195,
+            680,
+            124
+          ],
+          "runtime_id": [
+            42,
+            13042160
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10004,
+            10014
+          ],
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        "apply_node": {
+          "automation_id": "1305",
+          "name": "Перенести в черновик",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            588,
+            545,
+            220,
+            36
+          ],
+          "runtime_id": [
+            42,
+            6881710
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10000
+          ]
+        },
+        "geometry_matches": true,
+        "owner_matches": true,
+        "win32_label_text_matches_candidate": true,
+        "uia_value_payload_present": false,
+        "uia_text_range_payload_captured": false
+      },
+      {
+        "step": "preview_append",
+        "text_command": 45,
+        "apply_command": 46,
+        "actual_text_node": {
+          "automation_id": "1303",
+          "name": "Текст после переноса · просмотр",
+          "control_type": 50030,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            128,
+            195,
+            680,
+            124
+          ],
+          "runtime_id": [
+            42,
+            2884228
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10004,
+            10014
+          ],
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        "apply_node": {
+          "automation_id": "1305",
+          "name": "Перенести в черновик",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            588,
+            545,
+            220,
+            36
+          ],
+          "runtime_id": [
+            42,
+            1770166
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10000
+          ]
+        },
+        "geometry_matches": true,
+        "owner_matches": true,
+        "win32_label_text_matches_candidate": true,
+        "uia_value_payload_present": false,
+        "uia_text_range_payload_captured": false
+      },
+      {
+        "step": "preview_replace",
+        "text_command": 61,
+        "apply_command": 62,
+        "actual_text_node": {
+          "automation_id": "1303",
+          "name": "Текст после переноса · просмотр",
+          "control_type": 50030,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            128,
+            195,
+            680,
+            124
+          ],
+          "runtime_id": [
+            42,
+            13173232
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10004,
+            10014
+          ],
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        "apply_node": {
+          "automation_id": "1305",
+          "name": "Перенести в черновик",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            588,
+            545,
+            220,
+            36
+          ],
+          "runtime_id": [
+            42,
+            3015332
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10000
+          ]
+        },
+        "geometry_matches": true,
+        "owner_matches": true,
+        "win32_label_text_matches_candidate": true,
+        "uia_value_payload_present": false,
+        "uia_text_range_payload_captured": false
+      },
+      {
+        "step": "preview_untimed",
+        "text_command": 79,
+        "apply_command": 80,
+        "actual_text_node": {
+          "automation_id": "1303",
+          "name": "Текст после переноса · просмотр",
+          "control_type": 50030,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            128,
+            195,
+            680,
+            124
+          ],
+          "runtime_id": [
+            42,
+            3015300
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10004,
+            10014
+          ],
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        "apply_node": {
+          "automation_id": "1305",
+          "name": "Перенести в черновик",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            588,
+            545,
+            220,
+            36
+          ],
+          "runtime_id": [
+            42,
+            2621574
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10000
+          ]
+        },
+        "geometry_matches": true,
+        "owner_matches": true,
+        "win32_label_text_matches_candidate": true,
+        "uia_value_payload_present": false,
+        "uia_text_range_payload_captured": false
+      },
+      {
+        "step": "preview_stale",
+        "text_command": 93,
+        "apply_command": 94,
+        "actual_text_node": {
+          "automation_id": "1303",
+          "name": "Текст после переноса · просмотр",
+          "control_type": 50030,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            128,
+            195,
+            680,
+            124
+          ],
+          "runtime_id": [
+            42,
+            13304304
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10004,
+            10014
+          ],
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        "apply_node": {
+          "automation_id": "1305",
+          "name": "Перенести в черновик",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            588,
+            545,
+            220,
+            36
+          ],
+          "runtime_id": [
+            42,
+            2622166
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10000
+          ]
+        },
+        "geometry_matches": true,
+        "owner_matches": true,
+        "win32_label_text_matches_candidate": true,
+        "uia_value_payload_present": false,
+        "uia_text_range_payload_captured": false
+      },
+      {
+        "step": "stale_rules",
+        "text_command": 105,
+        "apply_command": 106,
+        "actual_text_node": {
+          "automation_id": "1303",
+          "name": "Текст после переноса · просмотр",
+          "control_type": 50030,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            128,
+            195,
+            680,
+            124
+          ],
+          "runtime_id": [
+            42,
+            13304304
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10004,
+            10014
+          ],
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        "apply_node": {
+          "automation_id": "1305",
+          "name": "Перенести в черновик",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            588,
+            545,
+            220,
+            36
+          ],
+          "runtime_id": [
+            42,
+            2622166
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10000
+          ]
+        },
+        "geometry_matches": true,
+        "owner_matches": true,
+        "win32_label_text_matches_candidate": true,
+        "uia_value_payload_present": false,
+        "uia_text_range_payload_captured": false
+      },
+      {
+        "step": "stale_refused",
+        "text_command": 108,
+        "apply_command": 109,
+        "actual_text_node": {
+          "automation_id": "1303",
+          "name": "Текст после переноса · просмотр",
+          "control_type": 50030,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            128,
+            195,
+            680,
+            124
+          ],
+          "runtime_id": [
+            42,
+            13304304
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10004,
+            10014
+          ],
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        "apply_node": {
+          "automation_id": "1305",
+          "name": "Перенести в черновик",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": true,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            588,
+            545,
+            220,
+            36
+          ],
+          "runtime_id": [
+            42,
+            2622166
+          ],
+          "framework": "Win32",
+          "help": "",
+          "parent": "",
+          "patterns": [
+            10000
+          ]
+        },
+        "geometry_matches": true,
+        "owner_matches": true,
+        "win32_label_text_matches_candidate": true,
+        "uia_value_payload_present": false,
+        "uia_text_range_payload_captured": false
+      }
+    ],
+    "explicit_entry_nodes": [
+      {
+        "label": "legacy_entry",
+        "node": {
+          "automation_id": "source.action.legacy-text",
+          "name": "С паузами…",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            64,
+            433,
+            138,
+            32
+          ],
+          "runtime_id": [
+            42,
+            4850164,
+            4,
+            26
+          ],
+          "framework": "Pianino.Win32",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        }
+      },
+      {
+        "label": "transfer_entry",
+        "node": {
+          "automation_id": "source.text.catalog",
+          "name": "Каталог…",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4544,
+          "bounds_empty": false,
+          "bounds": [
+            765,
+            166,
+            107,
+            32
+          ],
+          "runtime_id": [
+            42,
+            4850164,
+            4,
+            59
+          ],
+          "framework": "Pianino.Win32",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        }
+      }
+    ],
+    "midi_source_node_count": 21,
+    "midi_catalog_node_count": 15,
+    "midi_positive_anchors": [
+      {
+        "automation_id": "catalog.material.back",
+        "name": "Назад",
+        "control_type": 50000,
+        "enabled": true,
+        "focusable": true,
+        "focused": true,
+        "offscreen": false,
+        "control": true,
+        "content": true,
+        "process_id": 7608,
+        "bounds_empty": false,
+        "bounds": [
+          64,
+          523,
+          96,
+          32
+        ],
+        "runtime_id": [
+          42,
+          17170598,
+          4,
+          125
+        ],
+        "framework": "Pianino.Win32",
+        "help": "",
+        "parent": "pianino.studio",
+        "patterns": [
+          10000
+        ]
+      },
+      {
+        "automation_id": "catalog.material.preview",
+        "name": "Прослушать карточку",
+        "control_type": 50000,
+        "enabled": true,
+        "focusable": true,
+        "focused": false,
+        "offscreen": false,
+        "control": true,
+        "content": true,
+        "process_id": 7608,
+        "bounds_empty": false,
+        "bounds": [
+          170,
+          523,
+          148,
+          32
+        ],
+        "runtime_id": [
+          42,
+          17170598,
+          4,
+          126
+        ],
+        "framework": "Pianino.Win32",
+        "help": "",
+        "parent": "pianino.studio",
+        "patterns": [
+          10000
+        ]
+      }
+    ],
+    "midi_forbidden_entries_absent": true,
+    "native_messages": [
+      {
+        "label": "append_invalid_end_down",
+        "process": "valid_restart",
+        "pid": 5068,
+        "hwnd": 3015270,
+        "message": 256,
+        "wp": 35,
+        "lp": 1,
+        "result": 0
+      },
+      {
+        "label": "append_invalid_end_up",
+        "process": "valid_restart",
+        "pid": 5068,
+        "hwnd": 3015270,
+        "message": 257,
+        "wp": 35,
+        "lp": 3221225473,
+        "result": 0
+      },
+      {
+        "label": "append_invalid_character",
+        "process": "valid_restart",
+        "pid": 5068,
+        "hwnd": 3015270,
+        "message": 258,
+        "wp": 91,
+        "lp": 1,
+        "result": 0
+      },
+      {
+        "label": "midi_source_close_down",
+        "process": "midi",
+        "pid": 7608,
+        "hwnd": 17170598,
+        "message": 256,
+        "wp": 27,
+        "lp": 1,
+        "result": 0
+      },
+      {
+        "label": "midi_source_close_up",
+        "process": "midi",
+        "pid": 7608,
+        "hwnd": 17170598,
+        "message": 257,
+        "wp": 27,
+        "lp": 3221225473,
+        "result": 0
+      },
+      {
+        "label": "midi_transfer_refused",
+        "process": "midi",
+        "pid": 7608,
+        "hwnd": 17170598,
+        "message": 33124,
+        "wp": 44,
+        "lp": 0,
+        "result": 1
+      }
+    ],
+    "native_identity_matches_exact_source": true,
+    "midi_refusal_result": 1,
+    "midi_before_after_observable_state_identical": true,
+    "pngs": [
+      {
+        "file": "transfer-append.png",
+        "sha256": "d97a34d65f3d6d92131d75abed2648566d1b87c2981565d29ac7c5d4488e95d8",
+        "bytes": 19453,
+        "width": 720,
+        "height": 620,
+        "provenance_matches": true,
+        "visual_review_performed": false,
+        "unique_colors": 242,
+        "bright_pixels": 20145,
+        "nonblank_content_observed": true
+      },
+      {
+        "file": "transfer-preview.png",
+        "sha256": "061b02ed2ffe9c9902593040a221ccbbf10d1d956080cf0bf9518f4f7ad94ae0",
+        "bytes": 19570,
+        "width": 720,
+        "height": 620,
+        "provenance_matches": true,
+        "visual_review_performed": false,
+        "unique_colors": 237,
+        "bright_pixels": 20400,
+        "nonblank_content_observed": true
+      },
+      {
+        "file": "transfer-editor.png",
+        "sha256": "e4d21555595a1d8a8a84308bddc4b1b185938fd40de70f69790eba6cdd695f92",
+        "bytes": 42263,
+        "width": 880,
+        "height": 520,
+        "provenance_matches": true,
+        "visual_review_performed": false,
+        "unique_colors": 1313,
+        "bright_pixels": 16514,
+        "nonblank_content_observed": true
+      },
+      {
+        "file": "transfer-no-timing.png",
+        "sha256": "fd8e64511a1c37a4049ab5e5aa7c9593e7e63b91a82cc028362608f0194b5338",
+        "bytes": 19348,
+        "width": 720,
+        "height": 620,
+        "provenance_matches": true,
+        "visual_review_performed": false,
+        "unique_colors": 237,
+        "bright_pixels": 20149,
+        "nonblank_content_observed": true
+      },
+      {
+        "file": "transfer-stale.png",
+        "sha256": "ab6a6e1bec07212220000352bfdd1069a3f9051566d7d78016653929b83a4ece",
+        "bytes": 19053,
+        "width": 720,
+        "height": 620,
+        "provenance_matches": true,
+        "visual_review_performed": false,
+        "unique_colors": 239,
+        "bright_pixels": 20664,
+        "nonblank_content_observed": true
+      },
+      {
+        "file": "transfer-restored.png",
+        "sha256": "d89dca345d14ede187aae57a7cdb97fe0a60feff630e0208525be8e63abaee4b",
+        "bytes": 40709,
+        "width": 880,
+        "height": 520,
+        "provenance_matches": true,
+        "visual_review_performed": false,
+        "unique_colors": 1305,
+        "bright_pixels": 15350,
+        "nonblank_content_observed": true
+      }
+    ],
+    "png_sha256_distinct": true,
+    "uia_candidate_text_limitation": "No value, value_readonly or TextPattern range text is serialized for control 1303. Candidate text is separately present in Win32 panel.labels[1303] and saved project payloads; do not claim a captured UIA text-range read."
+  },
+  "observed_steps": [
+    "source_ready",
+    "legacy_open",
+    "baseline_saved",
+    "timed_ready",
+    "preview_cancel",
+    "cancelled",
+    "preview_append",
+    "appended",
+    "undo_append",
+    "preview_replace",
+    "replaced",
+    "undo_replace",
+    "redo_replace",
+    "untimed_ready",
+    "preview_untimed",
+    "untimed",
+    "timed_stale_ready",
+    "preview_stale",
+    "stale_rules",
+    "stale_refused",
+    "stale_saved",
+    "rule_restored",
+    "music_applied",
+    "applied_saved",
+    "valid_restart",
+    "invalid_saved",
+    "invalid_restart",
+    "midi_source",
+    "midi_ready",
+    "midi_refused"
+  ],
+  "process_exits": [
+    {
+      "label": "ordinary",
+      "pid": 4544,
+      "code": 0
+    },
+    {
+      "label": "valid_restart",
+      "pid": 5068,
+      "code": 0
+    },
+    {
+      "label": "invalid_restart",
+      "pid": 2568,
+      "code": 0
+    },
+    {
+      "label": "midi",
+      "pid": 7608,
+      "code": 0
+    }
+  ],
+  "immutable_inputs": {
+    "source_before": {
+      "file": "i4-native/window/catalog-transfer/source.autoplay",
+      "bytes": 90,
+      "sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e"
+    },
+    "source_after": {
+      "file": "i4-native/window/catalog-transfer/source-after.autoplay",
+      "bytes": 90,
+      "sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e"
+    },
+    "source_bytes_identical": true,
+    "profile_before": {
+      "file": "i4-native/window/catalog-transfer/profile-before.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    "profile_after": {
+      "file": "i4-native/window/catalog-transfer/profile-after.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    "profile_bytes_identical": true,
+    "profile_payload_hex": "504e54494d45310001",
+    "midi_git_file": "rust/fixtures/neon-etude.mid",
+    "midi_git_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903",
+    "midi_git_bytes": 983,
+    "midi_git_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "midi_receipt_and_three_observation_digests_match": true,
+    "archived_named_midi_entries": [],
+    "separate_midi_disk_before_after_snapshots_present_in_case": false
+  },
+  "saved_projects": [
+    {
+      "file": "before.pianino",
+      "text": "q;w r:s",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8"
+    },
+    {
+      "file": "cancel.pianino",
+      "text": "q;w r:s",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8"
+    },
+    {
+      "file": "replace.pianino",
+      "text": "a;b:c\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae"
+    },
+    {
+      "file": "undo.pianino",
+      "text": "q;w r:s",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8"
+    },
+    {
+      "file": "redo.pianino",
+      "text": "a;b:c\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "23b56998d77434bd93c0df00a46fe204c0af4fa00e879abaa35fbed7d4fdd9ae"
+    },
+    {
+      "file": "append.pianino",
+      "text": "q;w r:sa;b:c\n",
+      "rules": {
+        "normal": 55,
+        "fast": 95,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "439da81c9cf63bf8ebdb49d5a674534f9c1fce9240dc6813a34ff75c0c1012f8"
+    },
+    {
+      "file": "untimed.pianino",
+      "text": "e;f\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "515f6027795061575d1d3b7e3bcbe119750861e62dbc1fb19102f0a283cc417f"
+    },
+    {
+      "file": "stale-refused.pianino",
+      "text": "e;f\n",
+      "rules": {
+        "normal": 501,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 0,
+      "active_sha256": null,
+      "sha256": "eaf665b27c045634fcfc1ad9a169b86cfd0f9fcc1ac0cf3e8ae7695790e7fb72"
+    },
+    {
+      "file": "applied.pianino",
+      "text": "e;f\n",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 181,
+      "active_sha256": "eed7079ab4fe37e7089bc1601740f8a550f7e52ea30f0baed38ceff01607c11f",
+      "sha256": "434a72cbae85b5565adfd7dd8304d6543bf26fc2c95dbd42c48ae7069ca26d93"
+    },
+    {
+      "file": "invalid.pianino",
+      "text": "e;f\n[",
+      "rules": {
+        "normal": 500,
+        "fast": 250,
+        "hold": 25,
+        "pauses": [
+          [
+            32,
+            20,
+            0
+          ],
+          [
+            44,
+            1500,
+            0
+          ],
+          [
+            58,
+            875,
+            0
+          ],
+          [
+            59,
+            55,
+            1
+          ],
+          [
+            64,
+            77,
+            0
+          ]
+        ],
+        "mappings": []
+      },
+      "active_bytes": 181,
+      "active_sha256": "eed7079ab4fe37e7089bc1601740f8a550f7e52ea30f0baed38ceff01607c11f",
+      "sha256": "684554c6d9a984fbdd99093c2139d659614df677c047b0d69c0a575471f7d6a9"
+    }
+  ],
+  "last_good_performance": {
+    "duration_us": 1055000,
+    "notes": [
+      [
+        57,
+        0,
+        25000
+      ],
+      [
+        76,
+        555000,
+        580000
+      ]
+    ]
+  },
+  "applied_invalid_active_payload_identical": true,
+  "reported_source_files": 102,
+  "source_files_independently_rehashed": [
+    {
+      "file": "rust/baseline/tools/catalog_transfer_receipt.py",
+      "sha256": "6d0da64c0ddd24e4dfe4d7b7a6cb2e25b3a27485505103ae2c45e6c32a7e8812",
+      "receipt_pin_matches": true,
+      "exact_git_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_transfer_window.py",
+      "sha256": "fdb0493b5cc1d7aa049da13acdd53f4849e3c183cf781e584fdb2a82bdbc2b3f",
+      "receipt_pin_matches": true,
+      "exact_git_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_timing_receipt.py",
+      "sha256": "12830f1242deb263cb298794fc34d0c2519fc501d9fed7b4829138de299740f8",
+      "receipt_pin_matches": true,
+      "exact_git_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/transfer.rs",
+      "sha256": "6ebe313c3b7bc0d500efba5ef0c128f677b9a1ce3dd8f6b172bc61b08f32edda",
+      "receipt_pin_matches": true,
+      "exact_git_commit": "ef4bb52aff0e5ea9441c6d6eb7117bb0f3b1c903"
+    }
+  ],
+  "raw_readback_files": [
+    {
+      "file": "i4-native-artifact.json",
+      "bytes": 786,
+      "sha256": "103202b0ae5d952ea66fea30a8c94b405170b2cf8ec653b6543ca475c2c8dc99"
+    },
+    {
+      "file": "i4-native-inventory.json",
+      "bytes": 156674,
+      "sha256": "de0bfca2abccfad5facb2527b315ae29b8ffcf3629b173bcf0f25746abbd209f"
+    },
+    {
+      "file": "i4-native-run.json",
+      "bytes": 13581,
+      "sha256": "e8eafd6fe93c601e2dac277d03dfa737d076dfcfef9d6a8f9d2ffb67d77c26dc"
+    },
+    {
+      "file": "i4-native-jobs.json",
+      "bytes": 8183,
+      "sha256": "881a4a9a023c715b34c4b8084026ab3bc3b4ae5367859514a41491236e9fd8bd"
+    },
+    {
+      "file": "i4-native-job.log",
+      "bytes": 420089,
+      "sha256": "e421f8836033509233cc5deb84d15e798c568455ae2a4861105556b70c55f1bf"
+    }
+  ],
+  "limits": {
+    "pe_members_opened": 0,
+    "pe_executed": false,
+    "full_receipt_verifier_executed": false,
+    "tests_started": false,
+    "ci_started_or_rerun": false,
+    "repository_modified": false,
+    "previous_ci_reports_modified": false,
+    "png_visual_review_performed": false,
+    "physical_input_sound_game_claimed": false,
+    "full_corpus_claimed": false
+  }
+}

@@ -1,0 +1,9 @@
+test_exact_h_profiles_and_exclusions_are_unchanged (test_recount_ci.Recount.test_exact_h_profiles_and_exclusions_are_unchanged) ... ok
+test_filtered_workspace_results_cannot_be_counted_as_full_suite (test_recount_ci.Recount.test_filtered_workspace_results_cannot_be_counted_as_full_suite) ... ok
+test_metadata_must_bind_commit_run_attempt_repository_and_all_jobs (test_recount_ci.Recount.test_metadata_must_bind_commit_run_attempt_repository_and_all_jobs) ... ok
+test_missing_or_duplicated_workspace_section_is_rejected (test_recount_ci.Recount.test_missing_or_duplicated_workspace_section_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.067s
+
+OK

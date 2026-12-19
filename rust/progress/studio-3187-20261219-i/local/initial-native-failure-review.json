@@ -1,0 +1,243 @@
+{
+  "schema": "pianino.studio3187.initial-native-failure-review.v1",
+  "source_commit": "8eeefa43727607adec65411cc19b424454f18f70",
+  "run_id": 50519203545,
+  "attempt": 1,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50519203545",
+  "readback_verified": true,
+  "native_result": "failure",
+  "native_acceptance": false,
+  "api_artifact": {
+    "id": 17322882659,
+    "name": "windows-piano-proof-50519203545-1",
+    "size_in_bytes": 30257841,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17322882659",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17322882659/zip",
+    "expired": false,
+    "created_at": "2026-12-19T18:02:01Z",
+    "expires_at": "2027-01-02T18:01:59Z",
+    "updated_at": "2026-12-19T18:02:01Z",
+    "digest": "sha256:3cf3aa3a5c2124bac69cdc991daa6f8d4dc4c78b09be3e0a1d99a50dd4d2a9b4",
+    "workflow_run": {
+      "id": 50519203545,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "8eeefa43727607adec65411cc19b424454f18f70"
+    }
+  },
+  "api_refresh": {
+    "tool": "mcp__codex_apps__github_fetch_workflow_run_artifacts",
+    "observed_at_utc": "2026-12-19T18:11:37.160Z",
+    "repo_full_name": "joker1228550/Pianino-Autoplay",
+    "run_id": 50519203545,
+    "name": "windows-piano-proof-50519203545-1",
+    "matches_retained_metadata": true
+  },
+  "archive": {
+    "file": "i1-native-proof.zip",
+    "bytes": 30257841,
+    "sha256": "3cf3aa3a5c2124bac69cdc991daa6f8d4dc4c78b09be3e0a1d99a50dd4d2a9b4",
+    "api_size_matches": true,
+    "api_digest_matches": true,
+    "upload_log_size_matches": true,
+    "upload_log_digest_matches": true
+  },
+  "job": {
+    "id": 155880512964,
+    "name": "verify",
+    "conclusion": "failure",
+    "failed_step": {
+      "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+      "status": "completed",
+      "conclusion": "failure",
+      "number": 30,
+      "started_at": "2026-12-19T18:01:55Z",
+      "completed_at": "2026-12-19T18:01:59Z"
+    }
+  },
+  "failure": {
+    "proof_step": "cancel_catalog_tab",
+    "error": "ValueError: new catalog source should be Online Sequencer",
+    "catalog_metric": 6,
+    "actual_source_id": 0,
+    "harness_expected_source_id": 5,
+    "production_online_sequencer_source_id": 0,
+    "classification": "proof assertion uses the wrong SourceId; observed 0 agrees with exact production source",
+    "stage": "catalog opened and tab selected, before source switch/search/material preparation/transfer preview or commit"
+  },
+  "actual_evidence": {
+    "observations": 3,
+    "observation_steps": [
+      "source_ready",
+      "legacy_open",
+      "baseline_saved"
+    ],
+    "uia_commands": 20,
+    "transcript_rows": 21,
+    "ready_rows": 1,
+    "response_rows": 20,
+    "response_bytes_and_sha256_match": true,
+    "responses_all_ok": true,
+    "last_command": {
+      "ordinal": 20,
+      "label": "cancel_catalog_tab",
+      "request": {
+        "op": "invoke",
+        "id": "catalog.tab.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "af93646392d1385545eac77f012ee651f907f945ded5502970e1af978b9ebedb"
+    },
+    "processes": 1,
+    "clean_exits": 0,
+    "captures": 0,
+    "transfer_panels": 0,
+    "prepared_material_observed": false,
+    "baseline_active_duration_us": 295000,
+    "baseline_rules": {
+      "normal_ms": 55,
+      "fast_ms": 95,
+      "hold_ms": 25,
+      "semicolon_ms": 55,
+      "semicolon_manual": true,
+      "comma_deleted": true,
+      "colon_ms": 0,
+      "colon_manual": false
+    }
+  },
+  "log_evidence": {
+    "failure_line": 5711,
+    "wrong_assertion_line": 5720,
+    "upload_size_line": 5816,
+    "upload_sha256_line": 5818,
+    "failure_matches_check_json": true
+  },
+  "selected_archive_members": [
+    {
+      "file": "i1-native/window/catalog-transfer/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_member": "window/catalog-transfer/accessibility-client-stderr.txt",
+      "zip_crc32": "00000000"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/accessibility-client-transcript.jsonl",
+      "bytes": 2898,
+      "sha256": "a461b8042c549dc77297e3886aab0d7958171e0bb1e7b416ac3c8c040e8cfeb8",
+      "zip_member": "window/catalog-transfer/accessibility-client-transcript.jsonl",
+      "zip_crc32": "3527106d"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/before.pianino",
+      "bytes": 364,
+      "sha256": "90b01f0a07cc8c011b822c24c0aa29cccbba3487534cf73c49534888ec31d5f8",
+      "zip_member": "window/catalog-transfer/before.pianino",
+      "zip_crc32": "a8e2eb88"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/check.json",
+      "bytes": 37104,
+      "sha256": "1621048a7b7e6f39c4c3f39d566d9da9810272f8a2d609482e0ad4ef9228133a",
+      "zip_member": "window/catalog-transfer/check.json",
+      "zip_crc32": "f8bfc447"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/profile-before.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+      "zip_member": "window/catalog-transfer/profile-before.v1",
+      "zip_crc32": "098698c1"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/search.json",
+      "bytes": 234,
+      "sha256": "b3e3ca84bab2a0370872a2599abc77a2522627c58673b79218983556f57856f5",
+      "zip_member": "window/catalog-transfer/search.json",
+      "zip_crc32": "538499f0"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/timed.html",
+      "bytes": 238,
+      "sha256": "2e611bd060d4d17c84a483c76592552290871adc0f808a6b9dbc4d04ad66a317",
+      "zip_member": "window/catalog-transfer/timed.html",
+      "zip_crc32": "1315d640"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/source.autoplay",
+      "bytes": 90,
+      "sha256": "f0f3255d4809446985c27d826ec795838d3f0001ead4db8a17c0c14e62772b6e",
+      "zip_member": "window/catalog-transfer/source.autoplay",
+      "zip_crc32": "6473c888"
+    },
+    {
+      "file": "i1-native/window/catalog-transfer/untimed.html",
+      "bytes": 206,
+      "sha256": "a302475b43550639ee1f75229ece58d9498c1eb0e0484ff3dde0e33f334f9ad1",
+      "zip_member": "window/catalog-transfer/untimed.html",
+      "zip_crc32": "73d553d4"
+    }
+  ],
+  "selected_members_verified": 9,
+  "pe_members_opened": 0,
+  "pe_identity_independently_verified": false,
+  "reported_source_files": 98,
+  "source_files_independently_rehashed": [
+    {
+      "file": "rust/crates/neon/src/catalog/sources.rs",
+      "sha256": "084b6a261ebd5158192346ac329e490231f8f624141d11cff247ac4f813ff6ed",
+      "matches_exact_commit_and_receipt": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog.rs",
+      "sha256": "6c6575709cd6ad7144dc52c300595a2576cb9c3d495315441648b99dafb1cd19",
+      "matches_exact_commit_and_receipt": true
+    },
+    {
+      "file": "rust/baseline/tools/catalog_transfer_window.py",
+      "sha256": "bc9763794b84388ca2d13aea8d86b8d5abc79e7b90802850898d98488a8acedc",
+      "matches_exact_commit_and_receipt": true
+    }
+  ],
+  "raw_readback_files": [
+    {
+      "file": "i1-native-artifact.json",
+      "bytes": 786,
+      "sha256": "05b78b3272dd76472dda42988b6f1f90df14ccdadd9b09af4d698bf5c5e7d48e"
+    },
+    {
+      "file": "i1-native-run.json",
+      "bytes": 14965,
+      "sha256": "5852815ad8d0cbf8bddbdc938db5abdbee1475756ca489c24a9ca043d5252b6c"
+    },
+    {
+      "file": "i1-native-jobs.json",
+      "bytes": 11563,
+      "sha256": "afc6ae11138ab162bfac55013b0207de6b0e32c44ccf5a1141cb03957307448a"
+    },
+    {
+      "file": "i1-native-job.log",
+      "bytes": 420502,
+      "sha256": "ffe6b6c5905bab3ab74a215575e7cc1a2f1d9b2bad7517ecf0a9fb60973c4684"
+    }
+  ],
+  "not_exercised": [
+    "Virtual Piano search/material preparation",
+    "transfer preview and Cancel",
+    "Replace/Append and timing suggestions",
+    "compound undo/redo",
+    "rule-only stale Apply refusal",
+    "post-transfer save/restart/last-good"
+  ],
+  "limits": {
+    "tests_started": false,
+    "ci_started_or_rerun": false,
+    "repository_modified": false,
+    "pe_executed": false,
+    "screenshots_reviewed": false,
+    "physical_input_sound_game_claimed": false,
+    "full_corpus_claimed": false
+  }
+}

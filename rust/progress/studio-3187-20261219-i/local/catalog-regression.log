@@ -1,0 +1,528 @@
+    Blocking waiting for file lock on build directory
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+   Compiling pianino-neon v3.18.7 (/workspace/scratch/a6f351180446/Pianino-Autoplay/rust/crates/neon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.39s
+     Running unittests src/main.rs (/workspace/scratch/a6f351180446/target/debug/deps/pianino_neon-1c89369a64ecc14f)
+
+running 109 tests
+test catalog_browser::tests::browser_page_requires_exact_material_identity_and_success_status ... ok
+test catalog_browser::tests::challenge_or_wrong_proto_cannot_become_ready_material ... ok
+test catalog_browser::tests::virtual_piano_renamed_sheet_keeps_request_and_visible_final_identity ... ok
+test catalog_destination::tests::malformed_receipts_bounded_reads_and_changed_files_do_not_guess_a_target ... ok
+test catalog_download::actor::tests::ordinary_command_errors_keep_the_previous_scheduling_behavior ... ok
+test catalog_destination::tests::native_ids_are_exact_and_deleted_last_sets_cannot_retarget_waiting_jobs ... ok
+test catalog_download::actor::tests::partial_mixed_retry_keeps_the_committed_view_and_stops_next_job ... ok
+test catalog_download::execution::test_gate::tests::production_and_non_fixture_paths_ignore_gate ... ok
+test catalog_download::execution::test_gate::tests::exact_attempt_release_is_read_only ... ok
+test catalog_download::execution::tests::both_dispatchers_honor_cancellation_before_any_network_request ... ok
+test catalog_download::execution::test_gate::tests::foreign_contents_oversize_and_non_regular_marker_are_errors ... ok
+test catalog_destination::tests::legacy_mapping_is_sealed_and_changed_old_lineage_needs_explicit_assignment ... ok
+test catalog_download::actor::tests::partial_clear_preserves_published_song_and_does_not_start_remaining_waiter ... ok
+test catalog_download::execution::tests::validation_has_a_shared_byte_limit_and_can_cancel_before_recompiling ... ok
+test catalog_download::execution::tests::dispatch_requires_exact_canonical_identity_and_accepts_maximum_virtual_slug ... ok
+test catalog_destination::tests::working_and_recovery_receipts_bind_the_exact_root_without_reading_live_queue ... ok
+test catalog_download::actor::tests::partial_other_retry_retains_receipt_pending_intent_and_published_result ... ok
+test catalog_download::execution::tests::providers_cannot_borrow_each_others_snapshot_or_rename_it_into_another_job ... ok
+test catalog_download::execution::tests::edited_and_layered_projects_are_never_queue_results ... ok
+test catalog_download::intent::tests::intent_rejects_truncation_extra_data_hash_changes_and_noncanonical_urls ... ok
+test catalog_download::intent::tests::existing_online_sequencer_v1_bytes_round_trip_without_a_format_upgrade ... ok
+test catalog_download::execution::tests::redirected_virtual_snapshot_binds_requested_identity_and_final_filename ... ok
+test catalog_download::intent::tests::intent_version_and_provider_tag_cannot_be_exchanged_even_with_valid_checksums ... ok
+test catalog_download::execution::test_gate::tests::missing_or_another_attempt_times_out ... ok
+test catalog_download::execution::test_gate::tests::cancellation_interrupts_a_held_attempt_and_wins_over_release ... ok
+test catalog_download::execution::tests::virtual_source_must_be_the_same_html_that_produced_the_playable_notes ... ok
+test catalog_download::intent::tests::virtual_cas_and_terminal_receipt_cannot_replace_another_saved_result ... ok
+test catalog_download::intent::tests::virtual_v2_round_trips_maximum_slug_and_redirected_source_through_disk ... ok
+test catalog_download::intent::tests::stage_cas_rechecks_both_files_before_adoption_and_cancellation_writes_nothing ... ok
+test catalog_download::intent::tests::validated_virtual_stage_can_recover_and_publish_without_any_external_material ... ok
+test catalog_download::intent::tests::rehashed_cross_job_or_changed_project_is_refused_before_install_and_on_recovery ... ok
+test catalog_download::execution::tests::virtual_metadata_and_notes_must_reproduce_saved_html_even_with_fresh_envelope_hashes ... ok
+test catalog_download::intent::tests::invalid_or_unrelated_virtual_stage_is_preserved_and_never_promoted ... ok
+test catalog_download::tests::cancel_after_unmarked_publication_only_completes_its_receipt ... ok
+test catalog_download::tests::cancel_recovered_prepared_intent_precedes_any_library_write ... ok
+test catalog_download::tests::prepared_lease_preserves_attempt_and_refuses_changed_identity_or_old_owner ... ok
+test catalog_download::tests::process_owner_child ... ignored, disposable child for the bounded OS ownership test
+test catalog_download::tests::operating_system_owner_blocks_other_process_and_recovers_after_abrupt_exit ... ok
+test catalog_download::tests::canceled_intent_finishes_only_cancel_and_cleanup_across_both_commit_boundaries ... ok
+test catalog_download::tests::cancel_during_acquisition_never_publishes_and_second_owner_cannot_recover_it ... ok
+test catalog_download::tests::enqueue_ack_confirms_durable_result_and_survives_unrelated_commands ... ok
+test catalog_download::tests::modified_or_mismatched_intent_is_preserved_without_automatic_publication ... ok
+test catalog_download::tests::process_shutdown_drains_fetch_and_next_owner_recovers_waiting_without_auto_start ... ok
+test catalog_download::tests::published_result_survives_receipt_failure_cancel_and_retry_without_fetch ... ok
+test catalog_fetch::online::tests::exact_metrics_do_not_invent_missing_or_abbreviated_numbers ... ok
+test catalog_fetch::online::tests::pagination_is_one_next_public_catalog_page_only ... ok
+test catalog_fetch::tests::bounded_page_furniture_never_becomes_a_card_title_or_metric ... ok
+test catalog_download::tests::virtual_queue::mixed_or_noncanonical_enqueue_is_rejected_before_any_store_mutation ... ok
+test catalog_fetch::tests::measured_bounded_catalog_parse ... ignored, bounded local parser measurement; no network, playlist or timing gate
+test catalog_fetch::tests::hidden_template_and_disabled_pagination_never_add_rows_or_pages ... ok
+test catalog_fetch::tests::query_encoding_body_budget_and_active_request_guard_are_bounded ... ok
+test catalog_fetch::tests::reference_cards_keep_independent_exact_and_unknown_metrics ... ok
+test catalog_fetch::tests::scoped_nodes_stop_at_void_and_implicitly_closed_element_boundaries ... ok
+test catalog_fetch::tests::stale_markup_denial_and_legitimate_empty_are_distinct ... ok
+test catalog_fetch::tests::virtual_piano_live_derived_schema_preserves_empty_and_rejects_foreign_links ... ok
+test catalog_material::tests::cancellation_deadline_and_active_owner_stop_before_the_next_transfer ... ok
+test catalog_download::tests::queue_import_and_local_crud_need_no_music_directory_and_never_start_downloads ... ok
+test catalog_material::tests::exact_same_id_reference_preserves_only_a_validated_revision ... ok
+test catalog_material::tests::private_fixtures_keep_source_bytes_and_never_fall_back_to_live ... ok
+test catalog_material::tests::retry_after_and_redirects_are_bounded_to_the_selected_material ... ok
+test catalog_project::tests::basic_project_reopens_with_exact_events_notes_and_embedded_source ... ok
+test catalog_project::tests::changed_attachment_metadata_is_rejected_without_reinterpreting_the_score ... ok
+test catalog_project::tests::imported_unicode_archive_can_recover_the_same_original_and_cancel_is_atomic ... ok
+test catalog_project::tests::sixteen_native_voices_keep_channel_nine_and_separate_keyboard_count ... ok
+test catalog_project::tests::source_base64_requires_canonical_padding_and_bits ... ok
+test catalog_material::tests::challenge_invalid_markup_and_binary_substitution_remain_typed ... ok
+test catalog_download::tests::explicit_start_block_and_pause_preserve_the_current_attempt ... ok
+test catalog_project::tests::unisons_fold_and_auto_octave_match_the_reference_projection ... ok
+test catalog_project::virtual_piano::tests::page_tempo_compiles_fast_groups_and_custom_pauses_through_legacy_reader ... ok
+test catalog_project::virtual_piano::tests::missing_timing_is_explicit_and_cancelled_or_invalid_source_never_prepares ... ok
+test catalog_project::virtual_piano::tests::reopened_studio_exports_original_html_without_overwriting_or_mutating_project ... ok
+test catalog_project::virtual_piano::tests::virtual_attachment_cannot_be_relabeled_as_online_sequencer_or_replaced ... ok
+test catalog_project::virtual_piano::tests::virtual_sheet_reopens_as_keyboard_notation_with_exact_html_and_no_midi_stream ... ok
+test catalog_transfer::tests::changed_snapshot_or_project_and_cancellation_preserve_the_source ... ok
+test catalog_download::tests::late_music_block_and_external_queue_change_each_prevent_library_publication ... ok
+test catalog_transfer::tests::no_metadata_keeps_defaults_distinct_from_recommendations ... ok
+test catalog_transfer::tests::copied_timing_or_notation_cannot_override_the_original_html ... ok
+test catalog_virtual_fetch::tests::authoritative_sheet_preserves_inline_adjacency_and_real_prose_keys ... ok
+test catalog_virtual_fetch::tests::block_and_br_boundaries_entities_and_hidden_regions_keep_the_score ... ok
+test catalog_virtual_fetch::tests::challenges_are_not_imported_even_if_they_contain_fake_score_elements ... ok
+test catalog_virtual_fetch::tests::fallback_is_line_based_stops_at_feedback_and_ignores_hidden_nodes ... ok
+test catalog_virtual_fetch::tests::fallback_markers_accept_mixed_single_separators_from_the_pinned_regex ... ok
+test catalog_virtual_fetch::tests::fixture_selection_and_delay_are_ci_guarded_without_live_fallback ... ok
+test catalog_virtual_fetch::tests::html4_title_entities_do_not_silently_expand_unknown_score_text ... ok
+test catalog_virtual_fetch::tests::invalid_or_empty_main_score_never_selects_recommendation ... ok
+test catalog_transfer::tests::recommendations_match_reparsed_html_and_captured_redirect ... ok
+test catalog_virtual_fetch::tests::redirected_page_query_is_retained_in_transport_but_not_portable_identity ... ok
+test catalog_virtual_fetch::tests::redirects_keep_provider_allow_renamed_slug_and_share_one_deadline ... ok
+test catalog_virtual_fetch::tests::metadata_priority_matches_pinned_duration_then_tempo_inputs ... ok
+test catalog_transfer::tests::wrong_digest_request_or_provider_cannot_reuse_a_ready_card ... ok
+test catalog_virtual_fetch::tests::whole_page_fallback_reuses_visible_text_with_unchanged_metadata_and_score ... ok
+test network::catalog::tests::catalog_entry_never_expands_cover_or_untrusted_page_access ... ok
+test notes::writing::catalog_transfer::tests::append_preserves_rules_when_active_music_exists_even_if_raw_draft_is_empty ... ok
+test notes::writing::catalog_transfer::tests::cancel_invalid_size_or_invalid_combined_text_preserve_draft_and_last_good ... ok
+test notes::writing::catalog_transfer::tests::executable_defaults_without_timing_metadata_never_recreate_or_change_rules ... ok
+test catalog_virtual_fetch::tests::transfer_does_not_retry_denial_limit_or_error_and_checks_after_io ... ok
+test notes::writing::catalog_transfer::tests::changed_material_source_or_editor_identity_cannot_receive_a_valid_candidate ... ok
+test notes::writing::catalog_transfer::tests::only_legacy_editor_accepts_capture_and_its_toolbar_has_a_round_trip_catalog_stop ... ok
+test notes::writing::catalog_transfer::tests::replace_can_repair_a_broken_draft_and_one_undo_restores_its_exact_raw_text ... ok
+test notes::writing::catalog_transfer::tests::manual_and_automatic_recommendations_form_one_chronological_text_rules_undo ... ok
+test notes::writing::catalog_transfer::tests::rules_only_change_and_undo_invalidate_captured_transfer_even_at_identical_values ... ok
+test shortcuts::tests::catalog_binding_appends_v7_and_preserves_notification_v6_bytes ... ok
+test catalog_download::tests::exact_completed_stage_recovers_but_foreign_and_truncated_stages_stay_untouched ... ok
+test notes::writing::catalog_transfer::tests::transfer_save_restart_and_recovery_preserve_last_good_until_explicit_text_apply ... ok
+test catalog_download::tests::virtual_queue::both_providers_share_one_owner_and_follow_captured_fifo_without_autostart ... ok
+test catalog_download::tests::restart_at_four_publication_boundaries_keeps_snapshot_identity_and_never_fetches ... ok
+test catalog_download::tests::virtual_queue::redirected_long_vp_intent_recovers_at_four_publication_boundaries_without_refetch ... ok
+test catalog_fetch::tests::quoted_attributes_and_utf8_are_text_not_spurious_elements ... ok
+test catalog_virtual_fetch::tests::page_size_utf8_complexity_and_cancellation_are_bounded ... ok
+
+test result: ok. 107 passed; 0 failed; 2 ignored; 0 measured; 474 filtered out; finished in 5.54s
+
