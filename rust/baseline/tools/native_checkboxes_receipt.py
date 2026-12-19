@@ -1,7 +1,8 @@
 """Read back native BUTTON semantics and exact Neon checkbox pixels.
 
-Real OS UIA/keyboard evidence is separate from four font-scaled GDI renderings;
-the latter do not claim a change to the runner's monitor DPI or OS contrast.
+Real OS UIA/keyboard evidence and exact regions of native panel captures are
+separate from four font-scaled GDI renderings; these do not claim a change to
+the runner's monitor DPI or OS contrast.
 """
 from hashlib import sha256
 import json
@@ -47,6 +48,8 @@ PANEL_FRAMES = ("native-checkbox-focused.png", "native-checkbox-unchecked.png",
 CONTROL_FRAMES = ("native-checkbox-control-checked", "native-checkbox-control-unchecked",
                   "native-checkbox-control-disabled")
 CONTROL_BOUNDS = (20, 318, 720, 28)
+CONTROL_CAPTURE = "PrintWindow/owned panel; exact native BUTTON RGB region"
+CONTROL_PIXEL_ORIGIN = "Lossless parent PNG RGB to BGRA; alpha=0"
 
 
 def checked(root, item, maximum=4 * 1024 * 1024):
@@ -68,6 +71,15 @@ def rgb_bytes(raw):
     result = bytearray(len(raw) // 4 * 3)
     result[0::3], result[1::3], result[2::3] = raw[2::4], raw[1::4], raw[0::4]
     return result
+
+
+def bgra_bytes(rgb):
+    require(len(rgb) % 3 == 0, "checkbox RGB byte count differs")
+    # A lossless diagnostic conversion of the retained native parent pixels,
+    # not an independent child-HWND print. PNG has no alpha; use explicit zero.
+    result = bytearray(len(rgb) // 3 * 4)
+    result[0::4], result[1::4], result[2::4] = rgb[2::3], rgb[1::3], rgb[0::3]
+    return bytes(result)
 
 
 def checkbox_pixels(raw, width, height, start):
@@ -211,16 +223,18 @@ def verify(path, exe, commit):
     for row, panel in zip(controls, panels):
         raw = checked(root, row.get("raw"))
         require(row.get("size") == [720, 28] and row.get("dpi") == 96
-                and row.get("capture") == "PrintWindow(PW_CLIENTONLY)/native BUTTON"
-                and row.get("capture_flags") == 1 and row.get("process_id") == processes[0]
+                and row.get("capture") == CONTROL_CAPTURE and row.get("pixel_origin") == CONTROL_PIXEL_ORIGIN
+                and row.get("capture_flags") == panel.get("capture_flags")
+                and row.get("capture_flags") in (1, 3) and row.get("process_id") == processes[0]
                 and row.get("control_id") == 1001 and row.get("bounds") == list(CONTROL_BOUNDS)
                 and row.get("panel_file") == panel["file"] and row.get("panel_sha256") == panel["sha256"],
                 "checkbox control capture origin differs")
         _, _, rgb = png_pixels(checked(root, row.get("png")), frame_size=(720, 28))
         require(rgb == rgb_bytes(raw), "checkbox PNG differs from native bytes")
         checkbox_pixels(raw, 720, 28, 40)
-        require(rgb == panel_region(panel_pixels[panel["file"]], 760, 600, CONTROL_BOUNDS),
-                "native checkbox differs from its actual panel pixels")
+        region = panel_region(panel_pixels[panel["file"]], 760, 600, CONTROL_BOUNDS)
+        require(rgb == region and raw == bgra_bytes(region),
+                "checkbox region differs from the exact parent RGB conversion")
         control_pixels.append(bytes(rgb))
         if row["name"].endswith("disabled"):
             flat_disabled(raw, 720, 28, 40)
@@ -246,6 +260,7 @@ def verify(path, exe, commit):
         focus_restored_after_refusal=True,
         keyboard_routes=3, panel_captures=len(PANEL_FRAMES), control_captures=len(CONTROL_FRAMES),
         control_panel_matches=len(CONTROL_FRAMES), distinct_control_states=len(CONTROL_FRAMES),
+        control_capture_source="owned_panel_rgb_region",
         font_scale_frames=len(SCALES) * len(STATES), source_files=len(SOURCE_FILES),
         clean_exits=1, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
 

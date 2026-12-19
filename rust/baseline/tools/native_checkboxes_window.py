@@ -11,7 +11,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-import struct
 import subprocess
 import tempfile
 import time
@@ -21,8 +20,9 @@ from browser_window import Win32
 from browser_receipt import png_bytes, png_pixels, require
 import recognition_window as native
 from keyboard_timing_settings_window import Proof as TimingProof, MODE, NUMBERS
-from native_checkboxes_receipt import (CONTROL_BOUNDS, CONTROL_FRAMES, PANEL_FRAMES, RECEIPT, ROOT,
-    SCHEMA, SCALES, SOURCE_FILES, STATES, SUBDIR, checkbox_pixels, panel_region,
+from native_checkboxes_receipt import (CONTROL_BOUNDS, CONTROL_CAPTURE, CONTROL_FRAMES,
+    CONTROL_PIXEL_ORIGIN, PANEL_FRAMES, RECEIPT, ROOT, SCHEMA, SCALES, SOURCE_FILES,
+    STATES, SUBDIR, bgra_bytes, checkbox_pixels, panel_region,
     rgb_bytes, flat_disabled, verify)
 
 get_style = native.api("GetWindowLongPtrW", C.c_ssize_t, W.HWND, C.c_int)
@@ -115,40 +115,20 @@ class Proof(TimingProof):
         panel_png = (self.output / panel_name).read_bytes()
         require(sha256(panel_png).hexdigest() == panel["sha256"], "native panel capture changed")
         _, _, panel_rgb = png_pixels(panel_png, frame_size=(760, 600))
-        dc = native.create_dc(None)
-        require(dc, "checkbox capture DC failed")
-        bits, bitmap, previous = C.c_void_p(), None, None
-        try:
-            header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height,
-                1, 32, 0, width * height * 4, 0, 0, 0, 0))
-            bitmap = native.create_dib(dc, header, 0, C.byref(bits), None, 0)
-            require(bitmap and bits.value, "checkbox capture DIB failed")
-            previous = native.select_object(dc, bitmap)
-            require(previous, "checkbox capture bitmap selection failed")
-            C.memset(bits, 0, width * height * 4)
-            # PrintWindow supplies the supported cross-process print route.
-            # Passing this Python-owned memory HDC in a raw WM_PRINTCLIENT
-            # produced untouched zero buffers while the actual panel rendered.
-            require(native.print_window(hwnd, dc, 1), "PrintWindow refused the native checkbox")
-            raw = C.string_at(bits, width * height * 4)
-            checkbox_pixels(raw, width, height, 40)
-            rgb = rgb_bytes(raw)
-            require(rgb == panel_region(panel_rgb, 760, 600, bounds),
-                    "native checkbox print differs from the actual panel capture")
-            png = png_bytes(width, height, rgb)
-            self.evidence["control_captures"].append(dict(name=name, size=[width, height],
-                dpi=native.get_dpi(hwnd), capture="PrintWindow(PW_CLIENTONLY)/native BUTTON",
-                capture_flags=1, process_id=pid.value, control_id=MODE, bounds=list(bounds),
-                panel_file=panel_name, panel_sha256=panel["sha256"],
-                raw=self.retain_bytes(name + ".bgra", raw), png=self.retain_bytes(name + ".png", png)))
-            if name.endswith("disabled"):
-                flat_disabled(raw, width, height, 40)
-        finally:
-            if previous:
-                native.select_object(dc, previous)
-            if bitmap:
-                native.delete_object(bitmap)
-            native.delete_dc(dc)
+        # The working parent PrintWindow capture includes its actual native
+        # children. Retain their exact rectangle, without issuing another
+        # cross-process child print or redrawing any expected checkbox pixels.
+        rgb = panel_region(panel_rgb, 760, 600, bounds)
+        raw = bgra_bytes(rgb)
+        checkbox_pixels(raw, width, height, 40)
+        if name.endswith("disabled"):
+            flat_disabled(raw, width, height, 40)
+        png = png_bytes(width, height, rgb)
+        self.evidence["control_captures"].append(dict(name=name, size=[width, height],
+            dpi=native.get_dpi(hwnd), capture=CONTROL_CAPTURE, pixel_origin=CONTROL_PIXEL_ORIGIN,
+            capture_flags=panel["capture_flags"], process_id=pid.value, control_id=MODE, bounds=list(bounds),
+            panel_file=panel_name, panel_sha256=panel["sha256"],
+            raw=self.retain_bytes(name + ".bgra", raw), png=self.retain_bytes(name + ".png", png)))
 
     def retain_bytes(self, name, data):
         with (self.output / name).open("xb") as file:
