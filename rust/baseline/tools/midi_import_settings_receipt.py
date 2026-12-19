@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.midi-import-settings.native.v1"
 SOURCE_FILES = (
     "rust/crates/neon/src/main.rs", "rust/crates/neon/src/win.rs",
+    "rust/crates/neon/src/canvas.rs", "rust/crates/neon/src/layer.rs",
     "rust/crates/neon/src/bin/pianino-profile.rs", "rust/crates/neon/src/legacy_settings.rs",
     "rust/crates/neon/src/desktop_settings.rs", "rust/crates/neon/src/desktop_settings/disk.rs",
     "rust/crates/neon/src/midi_import_settings.rs", "rust/crates/neon/src/midi_import_settings/tests.rs",
@@ -173,17 +174,41 @@ def verify(path, exe, commit):
     for row in sources:
         source = ROOT / row["file"]
         require(source.is_file() and not source.is_symlink() and sha256(source.read_bytes()).hexdigest() == row.get("sha256"), f"MIDI-import source differs: {row['file']}")
+    processes = report.get("processes", [])
+    require(isinstance(processes, list) and len(processes) == 3 and len(set(processes)) == 3
+            and all(type(pid) is int and pid > 0 for pid in processes), "MIDI-import owned processes differ")
     captures = report.get("captures", [])
     require([row.get("file") for row in captures] == list(FRAMES), "MIDI-import capture inventory differs")
     for row in captures:
         data = checked(receipt.parent, row, 4 * 1024 * 1024)
         width, height, rgb = png_pixels(data, frame_size=FRAMES[row["file"]])
         colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
-        require(row.get("width") == width and row.get("height") == height and row.get("colors") == len(colors) and len(colors) >= 16 and row.get("capture_flags") in (1, 3), "MIDI-import capture differs")
+        require(row.get("width") == width and row.get("height") == height and row.get("colors") == len(colors) and len(colors) >= 16, "MIDI-import capture differs")
         geometry = row.get("geometry", {})
         require(geometry.get("client") == [width, height] and geometry.get("dpi") == 96, "MIDI-import geometry differs")
         if width == 680:
-            require(geometry.get("controls") == 22 and geometry.get("overlaps") == 0 and geometry.get("labels_fitted") == 22, "MIDI-import native controls differ")
+            require(row.get("capture_flags") in (1, 3) and geometry.get("controls") == 22
+                    and geometry.get("overlaps") == 0 and geometry.get("labels_fitted") == 22,
+                    "MIDI-import native controls differ")
+        else:
+            require(row.get("capture") == "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+                    and row.get("matched_pixels") == width * height and row.get("same_owner_capture") is True
+                    and row.get("foreground") is True and row.get("visible") is True
+                    and type(row.get("owner_pid")) is int and row["owner_pid"] == processes[1]
+                    and row.get("theme") == "neon" and colors[(8, 9, 20)] > 1000,
+                    "MIDI-import Studio capture origin, owner or palette differs")
+            raster = {}
+            for label in ("direct", "submitted"):
+                part = row.get(label, {})
+                require(part.get("file") == str(Path(row["file"]).with_suffix(f".{label}.bgra"))
+                        and part.get("bytes") == width * height * 4, "MIDI-import raw capture inventory differs")
+                raster[label] = checked(receipt.parent, part, width * height * 4)
+            raw = raster["direct"]
+            require(len(raw) == width * height * 4 and raw == raster["submitted"],
+                    "MIDI-import native destination differs from submitted bytes")
+            actual = bytearray(width * height * 3)
+            actual[0::3], actual[1::3], actual[2::3] = raw[2::4], raw[1::4], raw[0::4]
+            require(rgb == actual, "MIDI-import PNG differs from the actual native destination")
     files = report.get("files", [])
     require([row.get("file") for row in files] == list(FILES), "MIDI-import file inventory differs")
     for row in files:

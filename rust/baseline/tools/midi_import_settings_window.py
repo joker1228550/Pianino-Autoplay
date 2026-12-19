@@ -5,6 +5,7 @@ Usage: python -B midi_import_settings_window.py EXE BANK MIDI OUTPUTDIR COMMIT
 Three owned Studio processes, isolated profiles, no physical playback or input.
 """
 import argparse
+from collections import Counter
 import ctypes as C
 from ctypes import wintypes as W
 from hashlib import sha256
@@ -90,12 +91,64 @@ class Panel(native.Window):
 
 
 class MainFrame(Panel):
+    def __init__(self, process, hwnd, direct_frame, submitted_frame):
+        super().__init__(process, hwnd)
+        self.direct_frame, self.submitted_frame = direct_frame, submitted_frame
+
     def geometry(self):
         client = W.RECT()
+        owner = W.DWORD()
+        require(native.window_pid(self.hwnd, C.byref(owner)) and owner.value == self.process.pid,
+                "Studio capture left the owned process")
         require(native.get_client(self.hwnd, C.byref(client))
                 and (client.right, client.bottom) == (880, 520) and native.get_dpi(self.hwnd) == 96,
                 "unexpected Studio capture geometry")
         return dict(client=[880, 520], dpi=96)
+
+    def capture(self, path):
+        geometry = self.geometry()
+        width, height = geometry["client"]
+        require(native.foreground_window() == self.hwnd and native.is_visible(self.hwnd),
+                "Studio capture is not visible in the foreground")
+        self.direct_frame.unlink(missing_ok=True)
+        self.submitted_frame.unlink(missing_ok=True)
+        # Use Studio's existing owned-DIB WM_PRINTCLIENT route. A foreign
+        # memory HDC and a native settings-panel palette do not describe this
+        # custom canvas. Retain actual bytes before any raster assertion.
+        captured = self.message(self.hwnd, 0x815a)
+        retained = {}
+        raw = submitted = None
+        for label, source in (("direct", self.direct_frame), ("submitted", self.submitted_frame)):
+            if source.is_file():
+                data = source.read_bytes()
+                diagnostic = path.with_suffix(f".{label}.bgra")
+                with diagnostic.open("xb") as output:
+                    output.write(data)
+                retained[label] = dict(file=diagnostic.name, bytes=len(data), sha256=sha256(data).hexdigest())
+                if label == "direct":
+                    raw = data
+                else:
+                    submitted = data
+        png = rgb = None
+        if raw is not None and len(raw) == width * height * 4:
+            rgb = bytearray(width * height * 3)
+            rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
+            png = native.png_bytes(width, height, rgb)
+            with path.open("xb") as output:
+                output.write(png)
+        require(captured == 1, "owned Studio destination capture refused; retained diagnostic files")
+        require(raw is not None and len(raw) == width * height * 4 and raw == submitted,
+                "Studio destination differs from exact submitted bytes; retained diagnostic files")
+        require(self.geometry() == geometry and native.foreground_window() == self.hwnd
+                and native.is_visible(self.hwnd), "Studio changed ownership, size or visibility during capture")
+        colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+        require(len(colors) >= 16 and colors[(8, 9, 20)] > 1000,
+                "blank or incorrect Studio raster; retained diagnostic PNG and BGRA")
+        return dict(file=path.name, sha256=sha256(png).hexdigest(), width=width, height=height,
+                    colors=len(colors), theme="neon", owner_pid=self.process.pid,
+                    capture="WM_PRINTCLIENT/owned destination; exact submitted bytes",
+                    matched_pixels=width * height, same_owner_capture=True, foreground=True, visible=True,
+                    **retained)
 
 
 class Proof:
@@ -112,7 +165,7 @@ class Proof:
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             production_acceptance=False, full_legacy_adapter_parity=False, passed=False, clean_exits=0,
-            source_files=[], observations=[], main_observations=[], captures=[], files=[])
+            processes=[], source_files=[], observations=[], main_observations=[], captures=[], files=[])
         main = json.loads((self.output / "window-check.json").read_bytes())
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
             require(main[key] == self.evidence[key], f"main/MIDI-import proof {key} differs")
@@ -150,10 +203,12 @@ class Proof:
             self.ui.message(self.hwnd, message, flag, point)
 
     def launch(self, work, profile, source, dropdir):
+        self.direct_frame, self.submitted_frame = work / "midi-import-direct.bgra", work / "midi-import-submitted.bgra"
         env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PIANINO_")}
         env.update(LOCALAPPDATA=str(work / "LocalAppData"), PIANINO_MIDI_IMPORT_PROFILE=str(profile),
             PIANINO_DESKTOP_PROFILE=str(profile.with_name("desktop-settings.v1")),
             PIANINO_LIBRARY_DIR=str(work / "Music"), PIANINO_OFFLINE_METADATA="1",
+            PIANINO_DIRECT_CLIENT_FRAME=str(self.direct_frame), PIANINO_CLIENT_FRAME=str(self.submitted_frame),
             PIANINO_DROP_DIR=str(dropdir), PIANINO_NEW_PROJECT=str(dropdir / "Этюд 🎵.pianino"),
             PIANINO_PAUSE_LOCAL_LOAD="Этюд 🎵.mid")
         self.process = subprocess.Popen([str(self.exe), "--ci", "--extended-keys", str(self.bank), str(source)],
@@ -162,6 +217,7 @@ class Proof:
         windows = self.ui.find(self.process, MAIN_CLASS)
         require(len(windows) == 1, "ambiguous owned Studio")
         self.hwnd = windows[0]
+        self.evidence["processes"].append(self.process.pid)
         self.wait(lambda: self.metric(695) == 3 and self.metric(697) == 1 and not self.metric(690), "initial document", 20)
         client, outer = W.RECT(), W.RECT()
         require(self.ui.get_client(self.hwnd, C.byref(client))
@@ -216,7 +272,13 @@ class Proof:
         self.evidence["main_observations"].append(row)
 
     def capture(self, name, studio=False):
-        target = MainFrame(self.process, self.hwnd) if studio else self.panel
+        if studio:
+            self.ui.foreground(self.hwnd)
+            self.wait(lambda: native.foreground_window() == self.hwnd and native.is_visible(self.hwnd),
+                      "owned Studio capture foreground")
+            target = MainFrame(self.process, self.hwnd, self.direct_frame, self.submitted_frame)
+        else:
+            target = self.panel
         geometry = target.geometry()
         item = target.capture(self.output / name)
         item["geometry"] = geometry
