@@ -1,6 +1,6 @@
 """Drive the actual native setup pages, retained launcher and owned Job recovery.
 
-Two pinned Portable inputs, one synthetic six-file profile, no physical I/O,
+Two pinned Portable inputs, one synthetic seven-file profile, no physical I/O,
 model, user playlist, network update, publisher authority or Release upload.
 """
 import argparse

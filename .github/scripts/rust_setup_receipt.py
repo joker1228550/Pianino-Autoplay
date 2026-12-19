@@ -54,9 +54,10 @@ UIA_PREFLIGHT = ("101", "103", "202", "203", "302")
 
 
 def fixture_files():
-    """Retain the Studio listening preference through A → B → A as exact bytes."""
+    """Retain listening and legacy-tempo preferences through A → B → A exactly."""
     return {**common.fixture_files(),
-            common.PROFILE + "/playback-settings.v1": b"PNPLAY1\0\x01"}
+            common.PROFILE + "/playback-settings.v1": b"PNPLAY1\0\x01",
+            common.PROFILE + "/legacy-timing-settings.v1": b"PNTIME1\0\x01"}
 
 
 def flags(value):
@@ -704,6 +705,7 @@ def verify(path, commit):
     exact([r["stage"] for r in value["profile_inventories"]], expected_profiles, "profile readback coverage")
     fixture = fixture_files()
     for snapshot in value["profile_inventories"]:
+        exact(len(snapshot["files"]), len(fixture), "exact profile file count " + snapshot["stage"])
         files = {row["path"]: common.load_file(folder, row) for row in snapshot["files"]}
         exact(files, fixture, "unchanged selected profile " + snapshot["stage"])
     ui = {row["label"]: row for row in value["ui"]}
@@ -740,13 +742,18 @@ def verify(path, commit):
     return dict(passed=True, setup_commit=commit, application_commits=value["application_commits"],
                 native_launches=6, native_helper_commands=11, actual_ready_frames=3, durable_snapshots=len(states),
                 profile_snapshots=len(expected_profiles), profile_files=len(fixture),
-                playback_setting_preserved=True, native_pngs=8, tests=32, neon=appearance,
+                playback_setting_preserved=True, legacy_timing_setting_preserved=True,
+                native_pngs=8, tests=32, neon=appearance,
                 local_wizard=True, retained_launcher=True, explicit_confirmation=True,
                 owned_wizard_crash_recovered=True, rollback_preserves_high_water=True,
                 ordinary_channel_configured=False, publisher_trust=False, release_accepted=False)
 
 
 def self_test():
+    fixture = fixture_files()
+    exact(len(fixture), 7, "seven-file synthetic profile")
+    exact(fixture[common.PROFILE + "/legacy-timing-settings.v1"], b"PNTIME1\0\x01",
+          "explicit legacy-tempo setting fixture")
     pins = {s: dict(sequence=i, commit=s.lower()*40, portable_sha256=s.lower()*64,
                     run_id=i, run_attempt=1) for i, s in enumerate("AB", 1)}
     packages = {s: SimpleNamespace(raw=b"fixture-only", inventory_sha256="f"*64) for s in "AB"}
