@@ -526,7 +526,7 @@ def verify(path, commit):
         if name == "ui":
             for marker in ("native_buttons_keep_dialog_contract_and_render_states", "native_setup_fits_actual_fonts_and_compact_bounds",
                            "high_contrast_button_branch_delegates_to_windows", "SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true",
-                           "SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1000@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false",
+                           "SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1200@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false",
                            "SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false"):
                 require(marker in raw, "missing actual setup UI test: " + marker)
     states, raw_states = {}, {}

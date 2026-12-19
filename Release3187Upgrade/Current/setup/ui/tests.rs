@@ -277,7 +277,10 @@ fn native_setup_fits_actual_fonts_and_compact_bounds() {
         (100, 840, 600),
         (125, 1024, 640),
         (150, 1280, 760),
-        (200, 1680, 1000),
+        // The native minimum is measured at the narrowest supported width.
+        // At 200% font size it needs 1182 px on the CI font fixture, even
+        // though the wider layout itself would fit in a shorter window.
+        (200, 1680, 1200),
     ] {
         let fonts = [(15, 400), (22, 600)].map(|(h, weight)| unsafe {
             CreateFontW(
@@ -354,7 +357,7 @@ fn native_setup_fits_actual_fonts_and_compact_bounds() {
         }
     }
     println!(
-        "SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1000@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false"
+        "SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1200@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false"
     );
 }
 
