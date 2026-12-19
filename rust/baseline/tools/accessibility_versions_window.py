@@ -43,6 +43,7 @@ class Proof(NativeProof):
         require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
         self.ui, self.process, self.hwnd, self.client = Win32(), None, None, None
         self.waiting_for, self.expected = "initialization", {}
+        self.last_snapshot = None
         self.started = time.monotonic()
         self.evidence = dict(schema=SCHEMA, commit=commit,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
@@ -118,9 +119,17 @@ class Proof(NativeProof):
         def matches():
             nonlocal latest
             response = self.call(step, "snapshot", allow_error=True)
+            self.last_snapshot = dict(step=step, command=len(self.evidence["commands"]),
+                                      ok=response.get("ok"))
             if response.get("ok") is not True:
+                self.last_snapshot.update(error=response.get("error"), message=str(response.get("message", ""))[:512])
                 return False
             latest = tree(response["result"], self.process.pid)
+            self.last_snapshot.update(node_count=len(latest), ids=list(latest)[:64],
+                focused=[key for key, node in latest.items() if node["focused"]][:64],
+                client_focus=response["result"].get("focused"),
+                selection=latest.get("versions.list", {}).get("selection"),
+                scroll=latest.get("versions.list", {}).get("scroll"))
             return check(latest) and all(self.metric(key) == value for key, value in (expected or {}).items())
         self.wait(matches, step, expected=expected)
         values = {str(key): self.metric(key) for key in METRICS}
@@ -216,7 +225,8 @@ class Proof(NativeProof):
 
     def failure_state(self):
         state = dict(step=self.waiting_for, expected=self.expected,
-                     child_exit_code=self.process.poll() if self.process else None)
+                     child_exit_code=self.process.poll() if self.process else None,
+                     last_snapshot=self.last_snapshot)
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
                 state.update(values={str(key): self.metric(key) for key in METRICS}, source_sha256=self.source_hash())
@@ -364,6 +374,8 @@ def main():
     except BaseException as error:
         proof.evidence["failure"] = f"{type(error).__name__}: {error}"
         proof.evidence["failure_state"] = proof.failure_state()
+        print("M1_VERSIONS_FAILURE " + json.dumps(dict(failure=proof.evidence["failure"],
+            state=proof.evidence["failure_state"]), ensure_ascii=False, allow_nan=False), flush=True)
         raise
     finally:
         if proof.process is not None and proof.process.poll() is None:

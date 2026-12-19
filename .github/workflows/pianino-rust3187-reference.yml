@@ -307,6 +307,8 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/desktop-settings-*.v1
             ${{ runner.temp }}/reference3187/proof/window/preparation-settings-*.v1
             ${{ runner.temp }}/reference3187/proof/window/midi-import-*
+            ${{ runner.temp }}/reference3187/proof/window/keyboard-timing-*
+            ${{ runner.temp }}/reference3187/proof/window/accessibility-versions/**
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.jsonl
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.txt
             ${{ runner.temp }}/reference3187/proof/window/accessibility-*.pnlib

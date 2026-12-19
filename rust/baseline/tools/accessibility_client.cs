@@ -28,7 +28,7 @@ public static class PianinoUiaClient
 
     static bool Ours(string id)
     {
-        string[] prefixes = { "home.", "studio.", "library.", "source.", "hud.", "controls.", "session.", "screen." };
+        string[] prefixes = { "home.", "studio.", "library.", "source.", "hud.", "controls.", "session.", "screen.", "versions." };
         if (id == "pianino.studio") return true;
         foreach (string prefix in prefixes)
             if (id.StartsWith(prefix, StringComparison.Ordinal)) return true;
