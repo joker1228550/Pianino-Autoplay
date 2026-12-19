@@ -1,0 +1,4 @@
+{"fixture":"before","query":"Прокрутка 048","ids":[36, 48],"selected":36,"marked":[36],"clear_count":48,"clear_selected":1,"index_unchanged":true}
+{"fixture":"before","query":"Прокрутка завершающая","ids":[],"selected":null,"marked":[],"clear_count":48,"clear_selected":1,"index_unchanged":true}
+{"fixture":"after","query":"Прокрутка 048","ids":[36, 48],"selected":36,"marked":[36],"clear_count":48,"clear_selected":1,"index_unchanged":true}
+{"fixture":"after","query":"Прокрутка завершающая","ids":[48],"selected":48,"marked":[48],"clear_count":48,"clear_selected":1,"index_unchanged":true}
