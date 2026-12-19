@@ -1,0 +1,113 @@
+{
+  "schema": "pianino.studio3187.block-g.failed-native-independent-visual.v1",
+  "source_commit": "53c510534b7af94f1ee12f8afd0e308a4d28fad1",
+  "run_id": 50502651186,
+  "artifact": {
+    "id": 17315683671
+  },
+  "review_scope": "Four original PNGs retained before failure of the first mandatory native G scenario; preliminary visual inspection only.",
+  "diagnostic_only": true,
+  "preliminary": true,
+  "passed_for_stated_visual_scope": true,
+  "requested_subset_visual_review_complete": true,
+  "final_native_visual_review_complete": false,
+  "native_workflow_conclusion": "failure",
+  "native_receipt_passed": false,
+  "native_acceptance": false,
+  "portable_acceptance": false,
+  "release_accepted": false,
+  "blockers": [],
+  "blocking_visual_defects": [],
+  "frames": [
+    {
+      "file": "window/playback-repeat/data-menu.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 43222,
+      "sha256": "90f9bede9bff53101508a2deb8429da79b6ac9e0d86ec45fa43480d59d9cb9db",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "native_receipt_step": "data_menu",
+      "native_receipt_capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "dpi": 96,
+      "observation": "Раздел «Данные» в 880×520: новая кнопка «Повтор прослушивания…» занимает отдельную строку между «Открыть данные» и «Параметры подготовки…». Пояснение об объёме профиля и очистке расположено выше кнопок и не перекрывает их. Нижние подсказки, кнопки отмены/сохранения и все пять переходов целиком видны. Видимого наложения или обрезания текста нет.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "window/playback-repeat/legacy-draft.png",
+      "width": 680,
+      "height": 430,
+      "bytes": 15471,
+      "sha256": "ed1ebe84e8f27cc029c53d5276a6e74175909e1732b2d610f6fba0cb5c9e7954",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "native_receipt_step": "legacy_draft",
+      "native_receipt_capture": "PrintWindow/owned native repeat settings",
+      "dpi": 96,
+      "observation": "Вся native-панель 680×430 читается. Сохранённое значение явно показано как «Выключен», прежнее предложение — «Включён», а флажок черновика отмечен. Бирюзовый checkbox и подпись выглядят плоскими и чёткими, двойной или рельефной подписи не видно. Пояснения об отдельном повторе очереди/тренировок и отсутствии самозапуска помещаются. Четыре кнопки не перекрываются; рамка фокуса у «Прежнее → черновик» различима. Нижнее сообщение просит явно сохранить предложенное значение.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "window/playback-repeat/whole-cycle.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 32608,
+      "sha256": "2641ea18054551a8a591cba1c609047f9e124f0dc5d5aa63c77760411e17e685",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "native_receipt_step": "whole_cycle_one",
+      "native_receipt_capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "dpi": 96,
+      "observation": "Обычное прослушивание: бирюзовая отметка «Повтор» отчётливо видна справа от HUD. Ноты, клавиатура, шкала времени и громкость помещаются в 880×520. «Слушать» визуально приглушена, «Пауза» и «Стоп» читаются и отделены друг от друга. Видимого обрезания и наложения нет. Из одного кадра не делается вывод о количестве естественных проходов или слышимом выводе.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "window/playback-repeat/selected-cycle.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 39942,
+      "sha256": "b681884b2b2a0992a6b0bca2c64235c6c65c61714935110a6208829a445761a9",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "native_receipt_step": "range_cycle_one",
+      "native_receipt_capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "dpi": 96,
+      "observation": "Экран выделения: в таблице отмечена и выделена строка E4, справа показано «Выбрано 1» и время 0:00.500–0:00.600. Кнопки «Сначала», «Пауза», «Стоп», выделения и возврата различимы, текст и подсказки помещаются в 880×520. Видимых наложений/обрезания нет. Кадр показывает выбранный фрагмент, но сам по себе не доказывает полное воспроизведение или итоговую семантику повторов.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    }
+  ],
+  "requested_frames": 4,
+  "viewed_frames": 4,
+  "eventual_required_g_frames": 6,
+  "missing_final_frames": [
+    "window/playback-repeat/source-refused.png",
+    "window/playback-repeat/corrupt-settings.png"
+  ],
+  "receipt": {
+    "file": "window/playback-repeat/check.json",
+    "bytes": 148125,
+    "sha256": "c39e75101365eb3d8bfad3f6973de3b0b6f22d8d53b07b6682ab4989894526f2",
+    "failure_error": "ValueError: ordinary document drop refused",
+    "failure_step": "replacement_stopped"
+  },
+  "limitations": [
+    "The parent workflow failed at ordinary document drop after Stop; this visual review does not turn that workflow or its incomplete receipt into success.",
+    "The review diagnostic_only flag describes this preliminary visual report. The underlying attempted native scenario was the mandatory, non-diagnostic route and failed.",
+    "Only these four original frames at recorded 96 DPI were actually viewed; source-refusal, corrupt-disabled panel, later restart/queue/training and final setup frames are outside this review.",
+    "No physical monitor DPI change, operating-system high-contrast change, screen-reader session, physical input, audible sound or game was tested.",
+    "The existing native/Neon font and chrome differences are not declared fully unified. No new blocking visual defect is visible in this four-frame subset.",
+    "No source code, repository document or original PNG was modified; no application or test suite was run for this review."
+  ]
+}

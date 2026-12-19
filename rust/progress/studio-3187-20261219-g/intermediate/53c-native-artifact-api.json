@@ -1,0 +1,19 @@
+{
+  "id": 17315683671,
+  "name": "windows-piano-proof-50502651186-1",
+  "size_in_bytes": 29840584,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17315683671",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17315683671/zip",
+  "expired": false,
+  "created_at": "2026-12-19T15:21:24Z",
+  "expires_at": "2027-01-02T15:21:22Z",
+  "updated_at": "2026-12-19T15:21:24Z",
+  "digest": "sha256:67ea4ef11253a6d38ceccc911b54e60f1e9138bd6a212a75fda2e452e1f5fab6",
+  "workflow_run": {
+    "id": 50502651186,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "53c510534b7af94f1ee12f8afd0e308a4d28fad1"
+  }
+}

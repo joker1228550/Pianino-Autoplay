@@ -1,0 +1,441 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+   Compiling pianino-neon v3.18.7 (/workspace/scratch/faf6ca846472/Pianino-Autoplay/rust/crates/neon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.34s
+     Running unittests src/main.rs (rust/target/debug/deps/pianino_neon-0b97d437102ea4d4)
+
+running 23 tests
+test runtime::repeat_tests::configuration_is_captured_and_cancelled_open_can_be_replaced_immediately ... ok
+test runtime::repeat_tests::cancelled_or_focus_paused_late_open_cannot_start_audio ... ok
+test runtime::repeat_tests::repeat_refuses_queue_manual_and_assigned_but_allows_one_explicit_count_in ... ok
+test runtime::repeat_tests::disabled_repeat_finishes_once_with_one_completed_pass ... ok
+test runtime::repeat_tests::cancellation_or_failed_reset_at_drain_never_completes_or_restarts ... ok
+test runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private ... ok
+test runtime::tests::cancelled_pending_open_can_be_replaced_before_worker_runs ... ok
+test runtime::tests::excerpt_has_no_monitor_and_starts_only_once ... ok
+test runtime::repeat_tests::pause_arriving_after_endpoint_start_keeps_the_already_played_prefix ... ok
+test runtime::tests::fragment_repeats_have_fresh_count_in_and_unscaled_boundaries ... ok
+test runtime::repeat_tests::stop_during_repeat_priming_flushes_without_an_extra_device_start ... ok
+test runtime::tests::focus_loss_is_idempotent_during_open_play_pending_resume_and_intro ... ok
+test runtime::tests::paused_count_in_is_shared_and_enqueues_exactly_once ... ok
+test runtime::tests::manual_clock_ignores_song_anchor_and_completion_never_leaks_to_the_next_take ... ok
+test runtime::tests::queue_rejects_wrong_modes_and_invalid_or_rounded_past_end_cues_atomically ... ok
+test runtime::tests::rapid_resume_keeps_polling_until_its_phase_is_observed ... ok
+test runtime::tests::stopping_in_intro_or_on_its_pause_never_enqueues_audio ... ok
+test runtime::tests::queue_cues_from_original_frames_without_count_in_or_live_input ... ok
+test runtime::tests::studio_cue_is_bounded_and_never_combined_with_another_origin ... ok
+test runtime::tests::studio_cue_stays_silent_until_play_and_is_consumed_only_once ... ok
+test runtime::tests::studio_stop_discards_the_cue_before_play_during_count_in_and_in_flight ... ok
+test runtime::repeat_tests::three_drained_passes_reuse_the_exact_cue_or_range_pcm_and_generation ... ok
+test runtime::repeat_tests::pause_during_drain_or_next_priming_waits_for_explicit_resume_without_duplicate_pcm ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 524 filtered out; finished in 0.02s
+

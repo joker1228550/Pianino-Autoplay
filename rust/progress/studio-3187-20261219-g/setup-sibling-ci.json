@@ -1,0 +1,1246 @@
+{
+  "schema": "pianino.studio3187.block-g-setup-sibling-ci.v1",
+  "passed": true,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+  "source_tree": "8297059bdf540d0e46636d7da0fcedcc7c07b1f7",
+  "recorded_at_utc": "2026-12-19T15:55:30.436132+00:00",
+  "runs": [
+    {
+      "kind": "resume",
+      "passed": true,
+      "run": {
+        "id": 50507405232,
+        "name": "Pianino Rust explicit signed package resume",
+        "node_id": "WFR_kwLOTdlaGc8AAAALwnnXsA",
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+        "path": ".github/workflows/pianino-rust-setup-resume.yml",
+        "display_title": "Verify repeat preference preservation through native setup update and…",
+        "run_number": 8,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 460130414,
+        "check_suite_id": 136489628709,
+        "check_suite_node_id": "CS_kwDOTdlaGc8AAAAfx2p0JQ",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50507405232",
+        "pull_requests": [],
+        "created_at": "2026-12-19T15:52:11Z",
+        "updated_at": "2026-12-19T15:53:56Z",
+        "actor": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "run_attempt": 1,
+        "referenced_workflows": [],
+        "run_started_at": "2026-12-19T15:52:11Z",
+        "triggering_actor": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232/jobs",
+        "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232/logs",
+        "check_suite_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-suites/136489628709",
+        "artifacts_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232/artifacts",
+        "cancel_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232/cancel",
+        "rerun_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232/rerun",
+        "previous_attempt_url": null,
+        "workflow_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/workflows/460130414",
+        "head_commit": {
+          "id": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+          "tree_id": "8297059bdf540d0e46636d7da0fcedcc7c07b1f7",
+          "message": "Verify repeat preference preservation through native setup update and rollback",
+          "timestamp": "2026-12-19T15:52:07Z",
+          "author": {
+            "name": "joker1228550",
+            "email": "joker1228550@gmail.com"
+          },
+          "committer": {
+            "name": "joker1228550",
+            "email": "joker1228550@gmail.com"
+          }
+        },
+        "repository": {
+          "id": 1306090009,
+          "node_id": "R_kgDOTdlaGQ",
+          "name": "Pianino-Autoplay",
+          "full_name": "joker1228550/Pianino-Autoplay",
+          "private": false,
+          "owner": {
+            "login": "joker1228550",
+            "id": 306911976,
+            "node_id": "U_kgDOEksa6A",
+            "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/joker1228550",
+            "html_url": "https://github.com/joker1228550",
+            "followers_url": "https://api.github.com/users/joker1228550/followers",
+            "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+            "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+            "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+            "repos_url": "https://api.github.com/users/joker1228550/repos",
+            "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+            "type": "User",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+          "description": null,
+          "fork": false,
+          "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+          "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+          "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+          "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+          "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+          "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+          "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+          "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+          "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+          "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+          "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+          "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+          "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+          "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+          "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+          "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+          "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+          "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+          "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+          "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+          "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+          "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+          "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+          "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+          "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+          "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+          "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+          "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+          "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+          "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+          "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+          "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+          "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+          "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+          "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+        },
+        "head_repository": {
+          "id": 1306090009,
+          "node_id": "R_kgDOTdlaGQ",
+          "name": "Pianino-Autoplay",
+          "full_name": "joker1228550/Pianino-Autoplay",
+          "private": false,
+          "owner": {
+            "login": "joker1228550",
+            "id": 306911976,
+            "node_id": "U_kgDOEksa6A",
+            "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/joker1228550",
+            "html_url": "https://github.com/joker1228550",
+            "followers_url": "https://api.github.com/users/joker1228550/followers",
+            "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+            "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+            "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+            "repos_url": "https://api.github.com/users/joker1228550/repos",
+            "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+            "type": "User",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+          "description": null,
+          "fork": false,
+          "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+          "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+          "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+          "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+          "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+          "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+          "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+          "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+          "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+          "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+          "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+          "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+          "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+          "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+          "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+          "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+          "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+          "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+          "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+          "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+          "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+          "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+          "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+          "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+          "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+          "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+          "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+          "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+          "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+          "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+          "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+          "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+          "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+          "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+          "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+        }
+      },
+      "jobs_api": {
+        "total_count": 2,
+        "jobs": [
+          {
+            "id": 155843923333,
+            "run_id": 50507405232,
+            "workflow_name": "Pianino Rust explicit signed package resume",
+            "head_branch": "implementation/neon-studio-20261207",
+            "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232",
+            "run_attempt": 1,
+            "node_id": "CR_kwDOTdlaGc8AAAAkSQWNhQ",
+            "head_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+            "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155843923333",
+            "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50507405232/job/155843923333",
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-19T15:52:11Z",
+            "started_at": "2026-12-19T15:52:14Z",
+            "completed_at": "2026-12-19T15:53:38Z",
+            "name": "windows",
+            "steps": [
+              {
+                "name": "Set up job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 1,
+                "started_at": "2026-12-19T15:52:15Z",
+                "completed_at": "2026-12-19T15:52:17Z"
+              },
+              {
+                "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 2,
+                "started_at": "2026-12-19T15:52:17Z",
+                "completed_at": "2026-12-19T15:52:32Z"
+              },
+              {
+                "name": "Bind the already successful D/E setup fixture to its immutable artifact",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 3,
+                "started_at": "2026-12-19T15:52:32Z",
+                "completed_at": "2026-12-19T15:52:37Z"
+              },
+              {
+                "name": "Download exact earlier signed fixtures without rebuilding or resigning them",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 4,
+                "started_at": "2026-12-19T15:52:37Z",
+                "completed_at": "2026-12-19T15:52:40Z"
+              },
+              {
+                "name": "Verify D/E hashes and existing signatures before compiling the new helper",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 5,
+                "started_at": "2026-12-19T15:52:40Z",
+                "completed_at": "2026-12-19T15:52:42Z"
+              },
+              {
+                "name": "Build separate unconfigured and compile-time loopback test executables",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 6,
+                "started_at": "2026-12-19T15:52:42Z",
+                "completed_at": "2026-12-19T15:53:06Z"
+              },
+              {
+                "name": "Exercise owned partial resume, exact Range, 200 restart, Stop and explicit native confirmation",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 7,
+                "started_at": "2026-12-19T15:53:06Z",
+                "completed_at": "2026-12-19T15:53:30Z"
+              },
+              {
+                "name": "Independently read back resumed bytes, source identity, exclusive ownership and actual Ready",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 8,
+                "started_at": "2026-12-19T15:53:30Z",
+                "completed_at": "2026-12-19T15:53:31Z"
+              },
+              {
+                "name": "Retain source-bound evidence including failed attempts",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 9,
+                "started_at": "2026-12-19T15:53:31Z",
+                "completed_at": "2026-12-19T15:53:35Z"
+              },
+              {
+                "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 18,
+                "started_at": "2026-12-19T15:53:35Z",
+                "completed_at": "2026-12-19T15:53:36Z"
+              },
+              {
+                "name": "Complete job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 19,
+                "started_at": "2026-12-19T15:53:36Z",
+                "completed_at": "2026-12-19T15:53:36Z"
+              }
+            ],
+            "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155843923333",
+            "labels": [
+              "windows-2022"
+            ],
+            "runner_id": 1000003096,
+            "runner_name": "GitHub Actions 1000003096",
+            "runner_group_id": 0,
+            "runner_group_name": "GitHub Actions"
+          },
+          {
+            "id": 155844375709,
+            "run_id": 50507405232,
+            "workflow_name": "Pianino Rust explicit signed package resume",
+            "head_branch": "implementation/neon-studio-20261207",
+            "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405232",
+            "run_attempt": 1,
+            "node_id": "CR_kwDOTdlaGc8AAAAkSQx0nQ",
+            "head_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+            "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155844375709",
+            "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50507405232/job/155844375709",
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-19T15:53:38Z",
+            "started_at": "2026-12-19T15:53:41Z",
+            "completed_at": "2026-12-19T15:53:56Z",
+            "name": "readback",
+            "steps": [
+              {
+                "name": "Set up job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 1,
+                "started_at": "2026-12-19T15:53:42Z",
+                "completed_at": "2026-12-19T15:53:43Z"
+              },
+              {
+                "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 2,
+                "started_at": "2026-12-19T15:53:43Z",
+                "completed_at": "2026-12-19T15:53:48Z"
+              },
+              {
+                "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 3,
+                "started_at": "2026-12-19T15:53:48Z",
+                "completed_at": "2026-12-19T15:53:52Z"
+              },
+              {
+                "name": "Recompute exact source, fixed signatures and observed download evidence without running Windows code",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 4,
+                "started_at": "2026-12-19T15:53:52Z",
+                "completed_at": "2026-12-19T15:53:53Z"
+              },
+              {
+                "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 8,
+                "started_at": "2026-12-19T15:53:53Z",
+                "completed_at": "2026-12-19T15:53:53Z"
+              },
+              {
+                "name": "Complete job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 9,
+                "started_at": "2026-12-19T15:53:53Z",
+                "completed_at": "2026-12-19T15:53:53Z"
+              }
+            ],
+            "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155844375709",
+            "labels": [
+              "ubuntu-24.04"
+            ],
+            "runner_id": 1000003098,
+            "runner_name": "GitHub Actions 1000003098",
+            "runner_group_id": 0,
+            "runner_group_name": "GitHub Actions"
+          }
+        ]
+      },
+      "raw_logs": {
+        "windows": {
+          "file": "g-setup-resume-windows.log",
+          "bytes": 30867,
+          "sha256": "348c6502b2541b01164ff59e740638aa642c5f96c7c194c62ba5eeaa793e9936",
+          "crlf": 336,
+          "lf": 339,
+          "bare_lf": 3,
+          "checkout_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+          "checkout_line": 100
+        },
+        "linux": {
+          "file": "g-setup-resume-linux.log",
+          "bytes": 14137,
+          "sha256": "245da8ba396a70de5d3e0e732db030e6635b197794c32d932cff3dd0b7b2ed3e",
+          "crlf": 0,
+          "lf": 152,
+          "bare_lf": 152,
+          "checkout_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+          "checkout_line": 104
+        }
+      },
+      "windows_test_summaries": [
+        {
+          "log_line": 236,
+          "result": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 40
+        },
+        {
+          "log_line": 244,
+          "result": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 40
+        }
+      ],
+      "summary": {
+        "actual_http_requests": 51,
+        "actual_ready_frames": 1,
+        "application_commits": {
+          "A": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+          "B": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6"
+        },
+        "bounded_deadline": true,
+        "cancellation_discards_partial": true,
+        "explicit_confirmation": true,
+        "explicit_continuation": true,
+        "native_pngs": 2,
+        "native_resume_cases": 8,
+        "ordinary_channel_configured": false,
+        "owned_file_guards": 3,
+        "passed": true,
+        "policy_tests": 6,
+        "production_download_channel": false,
+        "release_accepted": false,
+        "restart_200_exact_zip": true,
+        "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+        "signature_before_range": true,
+        "upstream_setup_commit": "341197116a2422b93f6ddc388b7e0c64ae90d399"
+      },
+      "summary_evidence": {
+        "windows": [
+          {
+            "log_line": 263,
+            "json_sha256": "72f21505a8a9f4d399f7253f8d41423194b2786fc79fd9a46df53f9c2209fe64",
+            "document": {
+              "actual_http_requests": 51,
+              "actual_ready_frames": 1,
+              "application_commits": {
+                "A": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+                "B": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6"
+              },
+              "bounded_deadline": true,
+              "cancellation_discards_partial": true,
+              "explicit_confirmation": true,
+              "explicit_continuation": true,
+              "native_pngs": 2,
+              "native_resume_cases": 8,
+              "ordinary_channel_configured": false,
+              "owned_file_guards": 3,
+              "passed": true,
+              "policy_tests": 6,
+              "production_download_channel": false,
+              "release_accepted": false,
+              "restart_200_exact_zip": true,
+              "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+              "signature_before_range": true,
+              "upstream_setup_commit": "341197116a2422b93f6ddc388b7e0c64ae90d399"
+            }
+          },
+          {
+            "log_line": 279,
+            "json_sha256": "72f21505a8a9f4d399f7253f8d41423194b2786fc79fd9a46df53f9c2209fe64",
+            "document": {
+              "actual_http_requests": 51,
+              "actual_ready_frames": 1,
+              "application_commits": {
+                "A": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+                "B": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6"
+              },
+              "bounded_deadline": true,
+              "cancellation_discards_partial": true,
+              "explicit_confirmation": true,
+              "explicit_continuation": true,
+              "native_pngs": 2,
+              "native_resume_cases": 8,
+              "ordinary_channel_configured": false,
+              "owned_file_guards": 3,
+              "passed": true,
+              "policy_tests": 6,
+              "production_download_channel": false,
+              "release_accepted": false,
+              "restart_200_exact_zip": true,
+              "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+              "signature_before_range": true,
+              "upstream_setup_commit": "341197116a2422b93f6ddc388b7e0c64ae90d399"
+            }
+          }
+        ],
+        "linux": [
+          {
+            "log_line": 140,
+            "json_sha256": "72f21505a8a9f4d399f7253f8d41423194b2786fc79fd9a46df53f9c2209fe64",
+            "document": {
+              "actual_http_requests": 51,
+              "actual_ready_frames": 1,
+              "application_commits": {
+                "A": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+                "B": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6"
+              },
+              "bounded_deadline": true,
+              "cancellation_discards_partial": true,
+              "explicit_confirmation": true,
+              "explicit_continuation": true,
+              "native_pngs": 2,
+              "native_resume_cases": 8,
+              "ordinary_channel_configured": false,
+              "owned_file_guards": 3,
+              "passed": true,
+              "policy_tests": 6,
+              "production_download_channel": false,
+              "release_accepted": false,
+              "restart_200_exact_zip": true,
+              "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+              "signature_before_range": true,
+              "upstream_setup_commit": "341197116a2422b93f6ddc388b7e0c64ae90d399"
+            }
+          }
+        ]
+      },
+      "windows_and_linux_summary_identical": true,
+      "reader_negative_controls": {
+        "windows": [
+          {
+            "log_line": 129,
+            "document": {
+              "negative_controls": 22,
+              "passed": true,
+              "scope": "bounded-reader-only-no-native-claim"
+            }
+          }
+        ],
+        "linux": [
+          {
+            "log_line": 139,
+            "document": {
+              "negative_controls": 22,
+              "passed": true,
+              "scope": "bounded-reader-only-no-native-claim"
+            }
+          }
+        ]
+      },
+      "fixture": {
+        "application_commits": {
+          "A": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+          "B": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6"
+        },
+        "sequences": {
+          "A": 4,
+          "B": 5
+        },
+        "upstream_setup_commit": "341197116a2422b93f6ddc388b7e0c64ae90d399",
+        "source_file": ".github/scripts/rust_setup_resume_receipt.py",
+        "source_file_sha256": "341f0191f97cd99ef17300854faad51ea47c216c1ed62ceed64e85fb61807e0a"
+      },
+      "scope": "Current setup source with fixed historical signed package fixtures; this workflow does not build, prove or publish the G application package.",
+      "g_application_payload": false
+    },
+    {
+      "kind": "download",
+      "passed": true,
+      "run": {
+        "id": 50507405235,
+        "name": "Pianino Rust explicit signed package download",
+        "node_id": "WFR_kwLOTdlaGc8AAAALwnnXsw",
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+        "path": ".github/workflows/pianino-rust-setup-download.yml",
+        "display_title": "Verify repeat preference preservation through native setup update and…",
+        "run_number": 9,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 460036244,
+        "check_suite_id": 136489628717,
+        "check_suite_node_id": "CS_kwDOTdlaGc8AAAAfx2p0LQ",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50507405235",
+        "pull_requests": [],
+        "created_at": "2026-12-19T15:52:11Z",
+        "updated_at": "2026-12-19T15:54:03Z",
+        "actor": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "run_attempt": 1,
+        "referenced_workflows": [],
+        "run_started_at": "2026-12-19T15:52:11Z",
+        "triggering_actor": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235/jobs",
+        "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235/logs",
+        "check_suite_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-suites/136489628717",
+        "artifacts_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235/artifacts",
+        "cancel_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235/cancel",
+        "rerun_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235/rerun",
+        "previous_attempt_url": null,
+        "workflow_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/workflows/460036244",
+        "head_commit": {
+          "id": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+          "tree_id": "8297059bdf540d0e46636d7da0fcedcc7c07b1f7",
+          "message": "Verify repeat preference preservation through native setup update and rollback",
+          "timestamp": "2026-12-19T15:52:07Z",
+          "author": {
+            "name": "joker1228550",
+            "email": "joker1228550@gmail.com"
+          },
+          "committer": {
+            "name": "joker1228550",
+            "email": "joker1228550@gmail.com"
+          }
+        },
+        "repository": {
+          "id": 1306090009,
+          "node_id": "R_kgDOTdlaGQ",
+          "name": "Pianino-Autoplay",
+          "full_name": "joker1228550/Pianino-Autoplay",
+          "private": false,
+          "owner": {
+            "login": "joker1228550",
+            "id": 306911976,
+            "node_id": "U_kgDOEksa6A",
+            "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/joker1228550",
+            "html_url": "https://github.com/joker1228550",
+            "followers_url": "https://api.github.com/users/joker1228550/followers",
+            "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+            "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+            "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+            "repos_url": "https://api.github.com/users/joker1228550/repos",
+            "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+            "type": "User",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+          "description": null,
+          "fork": false,
+          "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+          "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+          "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+          "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+          "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+          "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+          "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+          "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+          "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+          "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+          "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+          "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+          "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+          "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+          "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+          "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+          "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+          "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+          "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+          "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+          "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+          "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+          "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+          "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+          "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+          "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+          "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+          "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+          "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+          "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+          "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+          "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+          "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+          "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+          "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+        },
+        "head_repository": {
+          "id": 1306090009,
+          "node_id": "R_kgDOTdlaGQ",
+          "name": "Pianino-Autoplay",
+          "full_name": "joker1228550/Pianino-Autoplay",
+          "private": false,
+          "owner": {
+            "login": "joker1228550",
+            "id": 306911976,
+            "node_id": "U_kgDOEksa6A",
+            "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/joker1228550",
+            "html_url": "https://github.com/joker1228550",
+            "followers_url": "https://api.github.com/users/joker1228550/followers",
+            "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+            "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+            "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+            "repos_url": "https://api.github.com/users/joker1228550/repos",
+            "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+            "type": "User",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+          "description": null,
+          "fork": false,
+          "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+          "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+          "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+          "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+          "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+          "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+          "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+          "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+          "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+          "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+          "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+          "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+          "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+          "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+          "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+          "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+          "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+          "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+          "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+          "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+          "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+          "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+          "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+          "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+          "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+          "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+          "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+          "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+          "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+          "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+          "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+          "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+          "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+          "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+          "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+        }
+      },
+      "jobs_api": {
+        "total_count": 2,
+        "jobs": [
+          {
+            "id": 155843923196,
+            "run_id": 50507405235,
+            "workflow_name": "Pianino Rust explicit signed package download",
+            "head_branch": "implementation/neon-studio-20261207",
+            "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235",
+            "run_attempt": 1,
+            "node_id": "CR_kwDOTdlaGc8AAAAkSQWM_A",
+            "head_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+            "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155843923196",
+            "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50507405235/job/155843923196",
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-19T15:52:11Z",
+            "started_at": "2026-12-19T15:52:14Z",
+            "completed_at": "2026-12-19T15:53:40Z",
+            "name": "windows",
+            "steps": [
+              {
+                "name": "Set up job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 1,
+                "started_at": "2026-12-19T15:52:16Z",
+                "completed_at": "2026-12-19T15:52:18Z"
+              },
+              {
+                "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 2,
+                "started_at": "2026-12-19T15:52:18Z",
+                "completed_at": "2026-12-19T15:52:27Z"
+              },
+              {
+                "name": "Bind the already successful C/D setup fixture to its immutable artifact",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 3,
+                "started_at": "2026-12-19T15:52:27Z",
+                "completed_at": "2026-12-19T15:52:33Z"
+              },
+              {
+                "name": "Download exact earlier signed fixtures without rebuilding or resigning them",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 4,
+                "started_at": "2026-12-19T15:52:33Z",
+                "completed_at": "2026-12-19T15:52:36Z"
+              },
+              {
+                "name": "Verify C/D hashes and existing signatures before compiling the new helper",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 5,
+                "started_at": "2026-12-19T15:52:36Z",
+                "completed_at": "2026-12-19T15:52:39Z"
+              },
+              {
+                "name": "Build separate unconfigured and compile-time loopback test executables",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 6,
+                "started_at": "2026-12-19T15:52:39Z",
+                "completed_at": "2026-12-19T15:53:06Z"
+              },
+              {
+                "name": "Exercise real WinHTTP, signature-before-ZIP, cancellation, deadline and explicit native confirmation",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 7,
+                "started_at": "2026-12-19T15:53:06Z",
+                "completed_at": "2026-12-19T15:53:30Z"
+              },
+              {
+                "name": "Independently read back requests, signatures, sources, owned exits, journal and native frames",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 8,
+                "started_at": "2026-12-19T15:53:30Z",
+                "completed_at": "2026-12-19T15:53:32Z"
+              },
+              {
+                "name": "Retain source-bound evidence including failed attempts",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 9,
+                "started_at": "2026-12-19T15:53:32Z",
+                "completed_at": "2026-12-19T15:53:37Z"
+              },
+              {
+                "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 18,
+                "started_at": "2026-12-19T15:53:37Z",
+                "completed_at": "2026-12-19T15:53:38Z"
+              },
+              {
+                "name": "Complete job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 19,
+                "started_at": "2026-12-19T15:53:38Z",
+                "completed_at": "2026-12-19T15:53:38Z"
+              }
+            ],
+            "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155843923196",
+            "labels": [
+              "windows-2022"
+            ],
+            "runner_id": 1000003095,
+            "runner_name": "GitHub Actions 1000003095",
+            "runner_group_id": 0,
+            "runner_group_name": "GitHub Actions"
+          },
+          {
+            "id": 155844385112,
+            "run_id": 50507405235,
+            "workflow_name": "Pianino Rust explicit signed package download",
+            "head_branch": "implementation/neon-studio-20261207",
+            "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50507405235",
+            "run_attempt": 1,
+            "node_id": "CR_kwDOTdlaGc8AAAAkSQyZWA",
+            "head_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+            "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155844385112",
+            "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50507405235/job/155844385112",
+            "status": "completed",
+            "conclusion": "success",
+            "created_at": "2026-12-19T15:53:40Z",
+            "started_at": "2026-12-19T15:53:43Z",
+            "completed_at": "2026-12-19T15:54:02Z",
+            "name": "readback",
+            "steps": [
+              {
+                "name": "Set up job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 1,
+                "started_at": "2026-12-19T15:53:44Z",
+                "completed_at": "2026-12-19T15:53:46Z"
+              },
+              {
+                "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 2,
+                "started_at": "2026-12-19T15:53:46Z",
+                "completed_at": "2026-12-19T15:53:51Z"
+              },
+              {
+                "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 3,
+                "started_at": "2026-12-19T15:53:51Z",
+                "completed_at": "2026-12-19T15:53:58Z"
+              },
+              {
+                "name": "Recompute exact source, fixed signatures and observed download evidence without running Windows code",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 4,
+                "started_at": "2026-12-19T15:53:58Z",
+                "completed_at": "2026-12-19T15:54:00Z"
+              },
+              {
+                "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 8,
+                "started_at": "2026-12-19T15:54:00Z",
+                "completed_at": "2026-12-19T15:54:00Z"
+              },
+              {
+                "name": "Complete job",
+                "status": "completed",
+                "conclusion": "success",
+                "number": 9,
+                "started_at": "2026-12-19T15:54:00Z",
+                "completed_at": "2026-12-19T15:54:00Z"
+              }
+            ],
+            "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155844385112",
+            "labels": [
+              "ubuntu-24.04"
+            ],
+            "runner_id": 1000003099,
+            "runner_name": "GitHub Actions 1000003099",
+            "runner_group_id": 0,
+            "runner_group_name": "GitHub Actions"
+          }
+        ]
+      },
+      "raw_logs": {
+        "windows": {
+          "file": "g-setup-download-windows.log",
+          "bytes": 32865,
+          "sha256": "2b5334909ceeee2350a3cc25c56edfd5bb4e198be618833ad822807924685177",
+          "crlf": 369,
+          "lf": 372,
+          "bare_lf": 3,
+          "checkout_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+          "checkout_line": 133
+        },
+        "linux": {
+          "file": "g-setup-download-linux.log",
+          "bytes": 14099,
+          "sha256": "dffc0dbae6e31fc6723cd17fad8839f5f5bd47b19529760e8ac93264934957e2",
+          "crlf": 0,
+          "lf": 152,
+          "bare_lf": 152,
+          "checkout_sha": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+          "checkout_line": 104
+        }
+      },
+      "windows_test_summaries": [
+        {
+          "log_line": 269,
+          "result": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 40
+        },
+        {
+          "log_line": 277,
+          "result": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 40
+        }
+      ],
+      "summary": {
+        "actual_http_requests": 39,
+        "actual_ready_frames": 1,
+        "application_commits": {
+          "A": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+          "B": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a"
+        },
+        "bounded_deadline": true,
+        "cancellation_owned_job": true,
+        "explicit_confirmation": true,
+        "native_download_cases": 16,
+        "native_pngs": 2,
+        "ordinary_channel_configured": false,
+        "passed": true,
+        "policy_tests": 6,
+        "production_download_channel": false,
+        "release_accepted": false,
+        "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+        "signature_before_archive": true,
+        "upstream_setup_commit": "b5f16d59a3ded3bd78ae61d8d6823df5403e21ee"
+      },
+      "summary_evidence": {
+        "windows": [
+          {
+            "log_line": 296,
+            "json_sha256": "f6733f0d6ef97d5193f724adbb4f1ababc95c25f40a19918a03ec3e822e2e948",
+            "document": {
+              "actual_http_requests": 39,
+              "actual_ready_frames": 1,
+              "application_commits": {
+                "A": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+                "B": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a"
+              },
+              "bounded_deadline": true,
+              "cancellation_owned_job": true,
+              "explicit_confirmation": true,
+              "native_download_cases": 16,
+              "native_pngs": 2,
+              "ordinary_channel_configured": false,
+              "passed": true,
+              "policy_tests": 6,
+              "production_download_channel": false,
+              "release_accepted": false,
+              "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+              "signature_before_archive": true,
+              "upstream_setup_commit": "b5f16d59a3ded3bd78ae61d8d6823df5403e21ee"
+            }
+          },
+          {
+            "log_line": 312,
+            "json_sha256": "f6733f0d6ef97d5193f724adbb4f1ababc95c25f40a19918a03ec3e822e2e948",
+            "document": {
+              "actual_http_requests": 39,
+              "actual_ready_frames": 1,
+              "application_commits": {
+                "A": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+                "B": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a"
+              },
+              "bounded_deadline": true,
+              "cancellation_owned_job": true,
+              "explicit_confirmation": true,
+              "native_download_cases": 16,
+              "native_pngs": 2,
+              "ordinary_channel_configured": false,
+              "passed": true,
+              "policy_tests": 6,
+              "production_download_channel": false,
+              "release_accepted": false,
+              "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+              "signature_before_archive": true,
+              "upstream_setup_commit": "b5f16d59a3ded3bd78ae61d8d6823df5403e21ee"
+            }
+          }
+        ],
+        "linux": [
+          {
+            "log_line": 140,
+            "json_sha256": "f6733f0d6ef97d5193f724adbb4f1ababc95c25f40a19918a03ec3e822e2e948",
+            "document": {
+              "actual_http_requests": 39,
+              "actual_ready_frames": 1,
+              "application_commits": {
+                "A": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+                "B": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a"
+              },
+              "bounded_deadline": true,
+              "cancellation_owned_job": true,
+              "explicit_confirmation": true,
+              "native_download_cases": 16,
+              "native_pngs": 2,
+              "ordinary_channel_configured": false,
+              "passed": true,
+              "policy_tests": 6,
+              "production_download_channel": false,
+              "release_accepted": false,
+              "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+              "signature_before_archive": true,
+              "upstream_setup_commit": "b5f16d59a3ded3bd78ae61d8d6823df5403e21ee"
+            }
+          }
+        ]
+      },
+      "windows_and_linux_summary_identical": true,
+      "reader_negative_controls": {
+        "windows": [
+          {
+            "log_line": 162,
+            "document": {
+              "negative_controls": 36,
+              "passed": true,
+              "scope": "flags-artifact-request-worker-stage-validators-only-no-native-claim"
+            }
+          }
+        ],
+        "linux": [
+          {
+            "log_line": 139,
+            "document": {
+              "negative_controls": 36,
+              "passed": true,
+              "scope": "flags-artifact-request-worker-stage-validators-only-no-native-claim"
+            }
+          }
+        ]
+      },
+      "fixture": {
+        "application_commits": {
+          "A": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+          "B": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a"
+        },
+        "sequences": {
+          "A": 3,
+          "B": 4
+        },
+        "upstream_setup_commit": "b5f16d59a3ded3bd78ae61d8d6823df5403e21ee",
+        "source_file": ".github/scripts/rust_setup_download_receipt.py",
+        "source_file_sha256": "c8afdc2ddc9e149a73bbb483843d007423fe8b2daf6b6e4bbec53c4264926bbf"
+      },
+      "scope": "Current setup source with fixed historical signed package fixtures; this workflow does not build, prove or publish the G application package.",
+      "g_application_payload": false
+    }
+  ],
+  "raw_logs_saved_without_line_ending_normalization": true,
+  "scope": "Final source-bound Actions API and exact raw logs for automatically triggered resume/download workflows using their historical fixtures.",
+  "local_actions": {
+    "completed_evidence_only": true,
+    "new_tests_run": false,
+    "inference_run": false,
+    "artifact_programs_executed": false,
+    "artifacts_downloaded": false,
+    "repository_modified": false
+  }
+}

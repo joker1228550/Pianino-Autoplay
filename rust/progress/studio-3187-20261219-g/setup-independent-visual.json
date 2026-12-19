@@ -1,0 +1,366 @@
+{
+  "schema": "pianino.studio3187.block-g-setup-independent-visual.v1",
+  "source_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+  "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+  "run_id": 50507405215,
+  "artifact_id": 17317367394,
+  "artifact": {
+    "id": 17317367394,
+    "bytes": 118037207,
+    "sha256": "c111a4800ab573cd5c6a87b88a656f7ce83da426b4199a964510fd394d8708f4"
+  },
+  "ordinary_kit_artifact": {
+    "id": 17317278739,
+    "bytes": 244708,
+    "sha256": "f07d002fb7e08d98870b2b4322fd27bfce0aeb999e7d54bd67ad570bfc9923c2"
+  },
+  "application_commits": {
+    "A": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "B": "081586fc20936ea99387ca55367996dd7b9c7303"
+  },
+  "application_pins": {
+    "A": {
+      "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+      "portable_sha256": "5a792d51c9a0409d530fdaddfeb12904d26046bfc237e6b5825b6f365e684fc6",
+      "run_id": 50495024874,
+      "run_attempt": 1,
+      "sequence": 8
+    },
+    "B": {
+      "commit": "081586fc20936ea99387ca55367996dd7b9c7303",
+      "portable_sha256": "a76476c11ab7251b62c1491f0fa1900dde17dfbc0438fb0695a4bc9cd3fcafcd",
+      "run_id": 50504864493,
+      "run_attempt": 1,
+      "sequence": 9
+    }
+  },
+  "review_scope": "Independent readback of final G native setup and actual visual review of seven setup states plus the updated application library.",
+  "visual_review_complete": true,
+  "passed_for_stated_scope": true,
+  "visual_layout_pass": true,
+  "blockers": [],
+  "blocking_visual_defects": [],
+  "frames": [
+    {
+      "file": "proof/setup-unconfigured.png",
+      "label": "ordinary-refused",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "width": 924,
+      "height": 665,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "native setup/helper UI",
+      "recorded_dpi": 96,
+      "observation": "Обычный комплект 924×665: заголовок, три поля, верхний и нижний ряды кнопок помещаются. Фиолетовая строка явно сообщает, что канал не настроен. В области состояния читается отказ из-за отсутствующего доверенного издателя; подтверждение и запуск выглядят недоступными, активная проверка плана выделена бирюзовым. Перекрытий и непреднамеренного обрезания текста не видно. Справа остаётся светлая системная полоса прокрутки.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-unconfigured-compact.png",
+      "label": "ordinary-compact",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+      "width": 840,
+      "height": 600,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "native setup/helper UI",
+      "recorded_dpi": 96,
+      "observation": "Обычный комплект 840×600 сохраняет все поля и оба ряда действий. Рамка фокуса источника отчётлива, отказ установки переносится на вторую строку внутри области состояния. Кнопки и подписи не пересекаются и не выходят за края. Светлая native-прокрутка остаётся видимой.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-initial-plan.png",
+      "label": "initial-plan",
+      "bytes": 30983,
+      "sha256": "f12db53a4622dcb78e5b563039e98787811099dbffb5b22c59cccb18113bf4ba",
+      "width": 924,
+      "height": 665,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "native setup/helper UI",
+      "recorded_dpi": 96,
+      "observation": "Внутренний план 924×665 явно обозначен как комплект только для CI без подписи издателя и публичного выпуска. Видны первичная установка, исходник A68a1, номер 8, точный SHA Portable и каталоги. Кнопка подтверждения выделена, остальные нижние недоступные действия различимы. Контент плана находится в прокручиваемой области; наложений и непреднамеренного обрезания нет.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-plan-compact.png",
+      "label": "plan-compact",
+      "bytes": 26988,
+      "sha256": "5074b135da21f904cec4e9d6c97270b9c52793dbea91e1bc1e690390587e55ac",
+      "width": 840,
+      "height": 600,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "native setup/helper UI",
+      "recorded_dpi": 96,
+      "observation": "Компактный внутренний план 840×600: длинное предупреждение корректно занимает две строки, поля и кнопки сдвинуты вниз без пересечений. Номер8, исходник A и полный показанный SHA читаются в видимой части плана. Остальные строки доступны через предусмотренную вертикальную прокрутку; это ограниченный viewport, а не обрезание компоновки. Светлая системная полоса прокрутки сохранена.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-confirmation.png",
+      "label": "confirmation",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+      "width": 410,
+      "height": 179,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "native setup/helper UI",
+      "recorded_dpi": 96,
+      "observation": "Подтверждение 410×179: вопрос и пояснение о пробном запуске, сохранении профиля и прежней принятой версии помещаются. Две отдельные кнопки Yes/No видимы; No имеет бирюзовую рамку фокуса. Стандартный значок вопроса с белой подложкой и английские системные подписи остаются native chrome; полностью единая Neon/русская локализация этим кадром не подтверждается. Перекрытий текста и кнопок нет.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-install-busy.png",
+      "label": "install-busy",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486",
+      "width": 924,
+      "height": 741,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "native setup/helper UI",
+      "recorded_dpi": 96,
+      "observation": "Состояние установки/пробного запуска 924×741: три поля и недоступные действия приглушены, «Остановить» выделена и отделена от остальных нижних кнопок. Сообщение шага 3 просит открыть «Моя музыка» и затем штатно закрыть приложение; оно целиком помещается в две строки. Видимых наложений/обрезания нет; светлая полоса прокрутки остаётся.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-after-rollback.png",
+      "label": "after-rollback",
+      "bytes": 28022,
+      "sha256": "7b91db4e02f70096fd6077428d6f6fa07c932ab3350ac8932cc1958a63b6d847",
+      "width": 924,
+      "height": 665,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "native setup/helper UI",
+      "recorded_dpi": 96,
+      "observation": "После отката 924×665 показано «Действие завершено», текущая A68a1 с номером 8, наибольший использованный номер 9 и Accepted. Профиль показан отдельно; «Запустить Studio» выделена, повторный возврат приглушён. Поля и сообщения читаются, нижние кнопки не пересекаются. Светлая системная полоса прокрутки остаётся.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-updated-library.png",
+      "label": "updated-application",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "width": 960,
+      "height": 600,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "original_png_preserved": true,
+      "source_role": "application B launched by native setup",
+      "recorded_dpi": null,
+      "observation": "Обновлённое приложение B в библиотеке 960×600: видна одна выбранная синтетическая партия, счётчики 1/1 и «Выбрано 1», отдельные группы верхних действий и нижняя «Открыть». Заголовок/колокольчик/«Сеанс» не перекрываются. Длинные идентификатор и путь сокращены предусмотренным многоточием; подписи действий и название партии читаются, непреднамеренной обрезки не видно.",
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "blocking_visual_defects": []
+    }
+  ],
+  "viewed_frames": 8,
+  "setup_frames": 7,
+  "updated_application_frames": 1,
+  "independent_mechanical_readback": {
+    "file": "g-setup-independent-readback.json",
+    "bytes": 54666,
+    "sha256": "df414f32c95304418c61bd9544d4582bf9f91ddbd173bfabd0963ca48a9a18fc",
+    "passed": true,
+    "equal_to_root": true
+  },
+  "native_receipt": {
+    "file": "proof/rust-setup-native.json",
+    "bytes": 192568,
+    "sha256": "4898721965da1b23c42d4c06e2241a6e71e648d28c90949971bf52c00f444deb"
+  },
+  "strict_reader_summary": {
+    "passed": true,
+    "setup_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+    "application_commits": {
+      "A": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+      "B": "081586fc20936ea99387ca55367996dd7b9c7303"
+    },
+    "native_launches": 6,
+    "native_helper_commands": 11,
+    "actual_ready_frames": 3,
+    "durable_snapshots": 20,
+    "profile_snapshots": 8,
+    "profile_files": 6,
+    "playback_setting_preserved": true,
+    "native_pngs": 8,
+    "tests": 32,
+    "neon": {
+      "states": 7,
+      "captures": 7,
+      "uia_commands": 49,
+      "keyboard_routes": 6,
+      "native_button_provider": true,
+      "disabled_invoke_refusals": 1,
+      "actual_dpi": 96,
+      "font_fixture_scales": [
+        100,
+        125,
+        150,
+        200
+      ],
+      "monitor_dpi_changed": false,
+      "os_high_contrast_changed": false
+    },
+    "local_wizard": true,
+    "retained_launcher": true,
+    "explicit_confirmation": true,
+    "owned_wizard_crash_recovered": true,
+    "rollback_preserves_high_water": true,
+    "ordinary_channel_configured": false,
+    "publisher_trust": false,
+    "release_accepted": false
+  },
+  "source_files": 48,
+  "python_sources_verified_before_reader": 208,
+  "preserved_playback_setting": {
+    "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+    "bytes": 9,
+    "hex": "504e504c4159310001",
+    "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+    "exact_original_bytes_retained": true,
+    "profile_files": 6,
+    "profile_snapshots": [
+      {
+        "stage": "initial",
+        "profile_files": 6,
+        "file": "proof/profiles/initial/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "stage": "first-A",
+        "profile_files": 6,
+        "file": "proof/profiles/first-A/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "stage": "launcher-A",
+        "profile_files": 6,
+        "file": "proof/profiles/launcher-A/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "stage": "update-B",
+        "profile_files": 6,
+        "file": "proof/profiles/update-B/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "stage": "rollback-A",
+        "profile_files": 6,
+        "file": "proof/profiles/rollback-A/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "stage": "interrupted-A",
+        "profile_files": 6,
+        "file": "proof/profiles/interrupted-A/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "stage": "retry-A",
+        "profile_files": 6,
+        "file": "proof/profiles/retry-A/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      },
+      {
+        "stage": "final",
+        "profile_files": 6,
+        "file": "proof/profiles/final/PianinoStudio/NeonPreview/playback-settings.v1",
+        "bytes": 9,
+        "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+      }
+    ],
+    "setting_applied_by_setup_claim": false
+  },
+  "nonblocking_visual_gaps": [
+    {
+      "kind": "system_scrollbar",
+      "frames": [
+        "proof/setup-unconfigured.png",
+        "proof/setup-unconfigured-compact.png",
+        "proof/setup-initial-plan.png",
+        "proof/setup-plan-compact.png",
+        "proof/setup-install-busy.png",
+        "proof/setup-after-rollback.png"
+      ],
+      "observation": "A light standard Win32 scrollbar remains on all six full/compact/busy/rollback wizard frames; functional layout is intact."
+    },
+    {
+      "kind": "system_confirmation_icon",
+      "frames": [
+        "proof/setup-confirmation.png"
+      ],
+      "observation": "The standard question icon retains a light rectangular background."
+    },
+    {
+      "kind": "system_confirmation_labels",
+      "frames": [
+        "proof/setup-confirmation.png"
+      ],
+      "observation": "Native Yes/No labels use the runner system language. Full Russian localization/native chrome unification is not claimed."
+    }
+  ],
+  "dpi_and_theme_scope": {
+    "wizard_actual_dpi": 96,
+    "updated_application_dpi_recorded_in_capture": false,
+    "retained_font_fixture_scales": [
+      100,
+      125,
+      150,
+      200
+    ],
+    "font_fixture_tests_are_not_physical_dpi_changes": true,
+    "monitor_dpi_changed": false,
+    "os_high_contrast_changed": false,
+    "full_neon_uniformity_accepted": false
+  },
+  "limitations": [
+    "The setup scenario preserves the exact selected-profile bytes through A68a1 sequence 8 → B081586f sequence 9 → A, launcher, interruption and retry. It does not prove application of playback=true by setup.",
+    "The ordinary kit remains UNCONFIGURED; publisher trust and public Release acceptance remain open.",
+    "Seven wizard states were inspected at the recorded 96 DPI. The updated application frame is 960×600; its retained image row does not record DPI, so no DPI value is inferred for that frame.",
+    "Text below the compact plan viewport is available through its native scrollbar; no claim that all plan text is simultaneously visible is made.",
+    "No physical monitor DPI change, system high-contrast change, screen-reader session, physical MIDI/audio/game or full user corpus was exercised locally."
+  ],
+  "local_actions": {
+    "executed_committed_python_receipt_reader_only": true,
+    "artifact_programs_executed": false,
+    "new_test_suite_run": false,
+    "repository_modified": false,
+    "original_png_modified": false
+  },
+  "ordinary_channel_configured": false,
+  "publisher_trust": false,
+  "release_accepted": false
+}

@@ -1,0 +1,19 @@
+{
+  "commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+  "tree": "8297059bdf540d0e46636d7da0fcedcc7c07b1f7",
+  "parent": "081586fc20936ea99387ca55367996dd7b9c7303",
+  "files": 3,
+  "bytes": 93280,
+  "ref_result": {
+    "success": true
+  },
+  "readback": {
+    "commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+    "tree": "8297059bdf540d0e46636d7da0fcedcc7c07b1f7",
+    "files": 3,
+    "bytes": 93280,
+    "github_readback": true,
+    "unchanged_rust_crates": true,
+    "clean": true
+  }
+}

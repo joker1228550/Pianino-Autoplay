@@ -1,0 +1,10 @@
+{
+  "commit": "081586fc20936ea99387ca55367996dd7b9c7303",
+  "tree": "16b8b3f097f5cc3204ee79497c33a81459ebcb52",
+  "parent": "53c510534b7af94f1ee12f8afd0e308a4d28fad1",
+  "files": 4,
+  "bytes": 85840,
+  "remote_readback": true,
+  "working_tree_clean": true,
+  "rust_crates_unchanged": true
+}

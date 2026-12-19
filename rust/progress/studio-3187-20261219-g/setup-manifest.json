@@ -1,0 +1,28 @@
+{
+  "parent": "081586fc20936ea99387ca55367996dd7b9c7303",
+  "base_tree": "16b8b3f097f5cc3204ee79497c33a81459ebcb52",
+  "tree": "8297059bdf540d0e46636d7da0fcedcc7c07b1f7",
+  "files": [
+    {
+      "path": ".github/scripts/rust_setup_receipt.py",
+      "bytes": 56399,
+      "sha": "d58b21c6c660358ec4a1df9a5e57b12289bd5bf2",
+      "sha256": "fd7c4e72df87ec2658cb6324693d95f16c7a1eab74065e484aa4723121901eaf",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/scripts/rust_setup_trial.py",
+      "bytes": 36329,
+      "sha": "0b94de5bc070e53c1a8229890b7533a0806f95a8",
+      "sha256": "b82103362908c845ac5665ce8ba99b2bf820ee73282512f4b077f2b06816123a",
+      "mode": "100644"
+    },
+    {
+      "path": "Release3187Package/rust_setup_inputs.json",
+      "bytes": 552,
+      "sha": "e006e86803fb0aae4068f69a3dd4df3f6ce068d9",
+      "sha256": "a3629fc744d82cb82380081ba44ca44a899adad1e45e00db69d664636f5d8484",
+      "mode": "100644"
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "schema": "pianino.studio3187.block-g-fix1-review.v1",
+  "recorded_at_utc": "2026-12-19T15:29:05.672115+00:00",
+  "reviewer": "release_review",
+  "source_commit": "081586fc20936ea99387ca55367996dd7b9c7303",
+  "previous_source_commit": "53c510534b7af94f1ee12f8afd0e308a4d28fad1",
+  "production_crates_tree": "0193f88163618401c514d4c76796291fe57c7710",
+  "production_crates_tree_unchanged": true,
+  "scope": "Proof writer, independent receipt reader and reader controls only; no application changes or local PE execution.",
+  "published_proof_files": [
+    {
+      "file": "rust/baseline/tools/playback_repeat_window.py",
+      "bytes": 30948,
+      "sha256": "2f4ac5dae3035d1eded067c50af3720438ce0f37c651b69086d37c11c7f1e59c",
+      "matches_published_git_object": true
+    },
+    {
+      "file": "rust/baseline/tools/playback_repeat_receipt.py",
+      "bytes": 37511,
+      "sha256": "4fec2bce7d491bae29d11e6fd18bea8cc45c949852bf052dfb11084e6f6026fa",
+      "matches_published_git_object": true
+    },
+    {
+      "file": "rust/baseline/tools/playback_repeat_tests.py",
+      "bytes": 8994,
+      "sha256": "6c44bcf37e4eacd679af1f64efcf1262dd6863db9c2ff71e0f2a9738b90d63db",
+      "matches_published_git_object": true
+    }
+  ],
+  "validation": {
+    "tests": {
+      "command": "python -B rust/baseline/tools/playback_repeat_tests.py",
+      "passed": 20,
+      "failed": 0,
+      "result": "PASS",
+      "performed_before_publication": true,
+      "reexecuted_for_this_record": false,
+      "evidence": "Observed tool stdout: Ran 20 tests in 0.014s; OK."
+    },
+    "syntax_and_import": {
+      "result": "PASS",
+      "files": [
+        "rust/baseline/tools/playback_repeat_window.py",
+        "rust/baseline/tools/playback_repeat_receipt.py",
+        "rust/baseline/tools/playback_repeat_tests.py"
+      ],
+      "reader_import_passed": true,
+      "performed_before_publication": true,
+      "reexecuted_for_this_record": false
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "PASS",
+      "performed_before_publication": true,
+      "reexecuted_for_this_record": false
+    },
+    "native_windows_executed_locally": false
+  },
+  "failed_native_evidence": {
+    "run_id": 50502651186,
+    "source_commit": "53c510534b7af94f1ee12f8afd0e308a4d28fad1",
+    "artifact_id": 17315683671,
+    "archive_sha256": "67ea4ef11253a6d38ceccc911b54e60f1e9138bd6a212a75fda2e452e1f5fab6",
+    "archive_identity_provenance": "Parent supplied API-bound artifact identity; this review read the downloaded local receipt/transcript.",
+    "receipt": {
+      "file": "/workspace/scratch/faf6ca846472/g-53c-native-failed/window/playback-repeat/check.json",
+      "bytes": 148125,
+      "sha256": "c39e75101365eb3d8bfad3f6973de3b0b6f22d8d53b07b6682ab4989894526f2"
+    },
+    "transcript": {
+      "file": "/workspace/scratch/faf6ca846472/g-53c-native-failed/window/playback-repeat/accessibility-client-transcript.jsonl",
+      "bytes": 11377,
+      "sha256": "f2b5ab87fa712372996baa8005e6aba353474000c9d2c5ccb42e016360900a55"
+    },
+    "observed_rows": 44,
+    "receipt_passed": false,
+    "last_retained_observation": {
+      "step": "replacement_stopped",
+      "ms": 18250,
+      "player": {
+        "740": 4,
+        "741": 7,
+        "742": 1,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "persisted_default": 1
+    },
+    "independent_early_readback": {
+      "result": "PASS",
+      "performed_before_publication": true,
+      "reexecuted_for_this_record": false,
+      "native_panel_states_checked": 12,
+      "steps": [
+        "legacy_review",
+        "keyboard_on",
+        "uia_off",
+        "modal_refused",
+        "legacy_draft",
+        "save_ready",
+        "save_draft",
+        "save_refused",
+        "saved_on",
+        "range_settings",
+        "range_draft",
+        "range_saved"
+      ],
+      "assertions": [
+        "Native panel state, controls, PID/owner, metric values and labels matched the strict reader.",
+        "All 12 actual UIA checkbox rectangles matched client origin plus [20,196,640,28].",
+        "All 12 actual checkbox nodes reported Win32 framework and CheckBox control type 50002.",
+        "Data menu actual UIA node had the expected name, enabled/visible state and client-origin-relative [275,250,280,38] bounds."
+      ]
+    }
+  },
+  "finding": {
+    "confirmed": "The first proof waited only for immediate repeat disarm (metric 744=0) before the document drop. The ordinary document guard also requires the owner-published application state to be idle.",
+    "cached_state_at_first_refusal": "unknown",
+    "limitation": "The original failure receipt did not retain the main window title, so the precise cached phase at the instant of the failed drop was not observed and is not claimed.",
+    "diagnostic_issue": "The original exception handler ran after TemporaryDirectory cleanup. Its printed persisted default 748=0 read a now-missing file; the last retained observation instead showed the saved ON profile and 748=1."
+  },
+  "correction": {
+    "immediate_stop_observation_preserved": true,
+    "new_observation": "replacement_ready",
+    "required_worker_phase": 4,
+    "required_owner_title": "Pianino Studio | M1 | Stopped",
+    "ordinary_drop_attempts": 1,
+    "required_drop_result": 1,
+    "reader_requires_owner_publication": true,
+    "new_negative_control": "test_drop_requires_published_stopped_owner_not_only_worker",
+    "temporary_fixture_survives_failure_readback_and_process_cleanup": true,
+    "forced_phase_or_timer_injection": false,
+    "natural_completion_gates_weakened": false
+  },
+  "final_contract": {
+    "source_files": 77,
+    "observations": 71,
+    "native_panel_states": 22,
+    "actual_pngs": 6,
+    "processes": 3
+  },
+  "subsequent_sequence_review": {
+    "result": "No additional concrete blocker found.",
+    "basis": [
+      "Document installation occurs in the owner callback.",
+      "Settings operations wait for actual metric transitions.",
+      "Queue transitions use owner-published Deck.phase.",
+      "Queue/training completion is followed by a stable 1900ms hold before closure."
+    ]
+  },
+  "followup_ci": {
+    "rust_run_id": 50504864469,
+    "native_run_id": 50504864493,
+    "terminal_status_reviewed": false
+  },
+  "accepted_as_final_native_evidence": false,
+  "passed": true
+}

@@ -1,0 +1,128 @@
+{
+  "schema": "pianino.studio3187.block-g-setup-root-visual.v1",
+  "source_commit": "75f1d7ec760869c3111b7ebaa70613cdfa9abd4c",
+  "run_id": 50507405215,
+  "artifact_id": 17317367394,
+  "visual_review_complete": true,
+  "passed_for_stated_scope": true,
+  "blocking_visual_defects": [],
+  "frames": [
+    {
+      "file": "proof/setup-unconfigured.png",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "width": 924,
+      "height": 665,
+      "label": "ordinary-refused",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Заголовок, пути, причина отказа и нижние действия помещаются; недоступные операции показаны приглушёнными. Светлая системная полоса прокрутки остаётся известным ограничением оформления."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-unconfigured-compact.png",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+      "width": 840,
+      "height": 600,
+      "label": "ordinary-compact",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "При 840×600 все поля, объяснение ненастроенного канала и кнопки помещаются. Видна рамка фокуса поля; наложений нет."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-initial-plan.png",
+      "bytes": 30983,
+      "sha256": "f12db53a4622dcb78e5b563039e98787811099dbffb5b22c59cccb18113bf4ba",
+      "width": 924,
+      "height": 665,
+      "label": "initial-plan",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Шаг 2, первичная установка, выбранная версия 68a1/8, SHA Portable и пути читаются; кнопка подтверждения выделена. Длинный план имеет собственную прокрутку."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-plan-compact.png",
+      "bytes": 26988,
+      "sha256": "5074b135da21f904cec4e9d6c97270b9c52793dbea91e1bc1e690390587e55ac",
+      "width": 840,
+      "height": 600,
+      "label": "plan-compact",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "При 840×600 предупреждение о внутреннем CI переносится на вторую строку и сдвигает поля без перекрытий. План прокручивается внутри своей области; кнопки доступны."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-confirmation.png",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+      "width": 410,
+      "height": 179,
+      "label": "confirmation",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Текст явного подтверждения и две кнопки помещаются; No имеет видимый фокус. Системный значок вопроса и подписи Yes/No сохраняются и не объявляются полностью Neon/локализованными."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-install-busy.png",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486",
+      "width": 924,
+      "height": 741,
+      "label": "install-busy",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Состояние шага 3 и ожидание готовности/штатного закрытия читаются; поля и недоступные действия приглушены, Остановить выделена и не обрезана."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-after-rollback.png",
+      "bytes": 28022,
+      "sha256": "7b91db4e02f70096fd6077428d6f6fa07c932ab3350ac8932cc1958a63b6d847",
+      "width": 924,
+      "height": 665,
+      "label": "after-rollback",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "После отката показана текущая версия 68a1/8 и наибольший использованный номер 9; состояние Accepted и профиль читаются. Запустить Studio доступна."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "file": "proof/setup-updated-library.png",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "width": 960,
+      "height": 600,
+      "label": "updated-application",
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Обновлённое приложение показывает одну выбранную тестовую партию, счётчик 1/1, верхние действия и Открыть. Длинные идентификатор/путь сокращены многоточием в своих областях; элементы не перекрываются."
+      ],
+      "blocking_visual_defects": []
+    }
+  ],
+  "known_open_limits": [
+    "System light scrollbar and question icon remain; Yes/No labels follow the native dialog.",
+    "Physical DPI/high contrast/Narrator and complete Neon acceptance remain open."
+  ],
+  "scope": "Actual eight retained native setup frames; fixture font scaling does not constitute physical monitor DPI acceptance."
+}

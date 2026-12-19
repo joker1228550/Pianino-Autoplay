@@ -1,0 +1,62 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,4522400],"framework":"Pianino.Win32","help":"source-a","parent":"","patterns":[10009,10016]},"elapsed_ms":39.5276}
+{"ok":true,"result":true,"elapsed_ms":11.731200000000001}
+{"ok":true,"result":true,"elapsed_ms":45.726400000000005}
+{"ok":true,"result":true,"elapsed_ms":4.3581}
+{"ok":true,"result":true,"elapsed_ms":3.1358}
+{"ok":true,"result":true,"elapsed_ms":3.1275}
+{"ok":true,"result":{"automation_id":"controls.open-playback","name":"Повтор прослушивания","control_type":50000,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[303,301,280,38],"runtime_id":[42,4522400,4,60],"framework":"Pianino.Win32","help":"","parent":"pianino.studio","patterns":[10000]},"elapsed_ms":7.2903}
+{"ok":true,"result":true,"elapsed_ms":4.4777000000000005}
+{"ok":true,"result":true,"elapsed_ms":3.6607000000000003}
+{"ok":true,"result":true,"elapsed_ms":7.0664000000000007}
+{"ok":true,"result":true,"elapsed_ms":4.721}
+{"ok":true,"result":true,"elapsed_ms":3.0188}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Повтор прослушивания","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[120,65,696,469],"runtime_id":[42,12386790],"framework":"Win32","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":4.897}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2687706],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":0},"elapsed_ms":8.1283000000000012}
+{"ok":true,"result":true,"elapsed_ms":6.4353000000000007}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2687706],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":1},"elapsed_ms":8.0123}
+{"ok":true,"result":{"automation_id":"1006","name":"Сбросить","control_type":50000,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,416,122,38],"runtime_id":[42,2949740],"framework":"Win32","help":"","parent":"","patterns":[10000]},"elapsed_ms":8.5042}
+{"ok":true,"result":true,"elapsed_ms":11.449100000000001}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2687706],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":0},"elapsed_ms":8.8922}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":false,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,4522400],"framework":"Pianino.Win32","help":"source-a","parent":"","patterns":[10009,10016]},"elapsed_ms":4.9704000000000006}
+{"ok":false,"error":"System.Windows.Automation.ElementNotEnabledException","message":"Unrecognized error.","hresult":-2147220992,"elapsed_ms":24.0499}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Повтор прослушивания","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[120,65,696,469],"runtime_id":[42,12386790],"framework":"Win32","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":2.1757}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2687706],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":0},"elapsed_ms":6.8387}
+{"ok":true,"result":true,"elapsed_ms":12.9466}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2687706],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":1},"elapsed_ms":7.2212000000000005}
+{"ok":true,"result":true,"elapsed_ms":31.7424}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,4522400],"framework":"Pianino.Win32","help":"source-a","parent":"","patterns":[10009,10016]},"elapsed_ms":5.7504}
+{"ok":true,"result":true,"elapsed_ms":4.2812}
+{"ok":true,"result":true,"elapsed_ms":3.4443}
+{"ok":true,"result":true,"elapsed_ms":3.9320000000000004}
+{"ok":true,"result":true,"elapsed_ms":4.251}
+{"ok":true,"result":true,"elapsed_ms":2.8515}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Повтор прослушивания","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[120,65,696,469],"runtime_id":[42,1376930],"framework":"Win32","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":2.3308}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2294376],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":0},"elapsed_ms":6.7838}
+{"ok":true,"result":true,"elapsed_ms":25.322300000000002}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2294376],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":1},"elapsed_ms":7.6592}
+{"ok":true,"result":true,"elapsed_ms":16.747}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2294376],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":1},"elapsed_ms":7.4652}
+{"ok":true,"result":true,"elapsed_ms":23.185100000000002}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2294376],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":1},"elapsed_ms":7.8892000000000007}
+{"ok":true,"result":true,"elapsed_ms":18.2207}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,4522400],"framework":"Pianino.Win32","help":"source-a","parent":"","patterns":[10009,10016]},"elapsed_ms":5.654}
+{"ok":true,"result":true,"elapsed_ms":3.9942}
+{"ok":true,"result":true,"elapsed_ms":3.119}
+{"ok":true,"result":true,"elapsed_ms":4.3749}
+{"ok":true,"result":true,"elapsed_ms":4.1363}
+{"ok":true,"result":true,"elapsed_ms":3.3676000000000004}
+{"ok":true,"result":true,"elapsed_ms":4.2359}
+{"ok":true,"result":true,"elapsed_ms":2.7171000000000003}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Повтор прослушивания","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[120,65,696,469],"runtime_id":[42,2294416],"framework":"Win32","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":2.5387}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2360030],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":0},"elapsed_ms":6.8984000000000005}
+{"ok":true,"result":true,"elapsed_ms":6.7936000000000005}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2360030],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":1},"elapsed_ms":7.3097}
+{"ok":true,"result":true,"elapsed_ms":19.5774}
+{"ok":true,"result":{"automation_id":"1001","name":"Повтор прослушивания","control_type":50002,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[148,292,640,28],"runtime_id":[42,2360030],"framework":"Win32","help":"","parent":"","patterns":[10015],"toggle":1},"elapsed_ms":7.1544000000000008}
+{"ok":true,"result":true,"elapsed_ms":19.6374}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":7852,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,4522400],"framework":"Pianino.Win32","help":"source-a","parent":"","patterns":[10009,10016]},"elapsed_ms":5.6299}
+{"ok":true,"result":true,"elapsed_ms":4.376}
+{"ok":true,"result":true,"elapsed_ms":3.311}
+{"ok":true,"result":true,"elapsed_ms":3.8905000000000003}
+{"ok":true,"result":true,"elapsed_ms":3.878}

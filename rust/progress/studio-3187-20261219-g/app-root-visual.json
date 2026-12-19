@@ -1,0 +1,96 @@
+{
+  "schema": "pianino.studio3187.block-g-root-visual.v1",
+  "source_commit": "081586fc20936ea99387ca55367996dd7b9c7303",
+  "run_id": 50504864493,
+  "artifact_id": 17317556616,
+  "visual_review_complete": true,
+  "passed_for_stated_scope": true,
+  "blocking_visual_defects": [],
+  "frames": [
+    {
+      "section": "playback_repeat",
+      "file": "window/playback-repeat/corrupt-settings.png",
+      "bytes": 15692,
+      "sha256": "95857900c78abacedee6a1d4a8df60f1185e5f983dcf619203b60d1af1f7344a",
+      "width": 680,
+      "height": 430,
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Недоступные значения и отключённые флажок/сохранение различимы. Сообщение о повреждённой или неизвестной версии и сохранении исходного файла помещается целиком; Отмена доступна."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "section": "playback_repeat",
+      "file": "window/playback-repeat/data-menu.png",
+      "bytes": 43222,
+      "sha256": "90f9bede9bff53101508a2deb8429da79b6ac9e0d86ec45fa43480d59d9cb9db",
+      "width": 880,
+      "height": 520,
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Повтор прослушивания доступен отдельной кнопкой; пояснение о профиле размещено выше кнопок; соседние переходы и нижняя строка действий не перекрываются."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "section": "playback_repeat",
+      "file": "window/playback-repeat/legacy-draft.png",
+      "bytes": 15471,
+      "sha256": "ed1ebe84e8f27cc029c53d5276a6e74175909e1732b2d610f6fba0cb5c9e7954",
+      "width": 680,
+      "height": 430,
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Сохранённое Выключен, прежнее Включён и включённый черновик визуально разделены. Checkbox caption без дублирования; фокус на импорте видим; все пояснения и действия помещаются."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "section": "playback_repeat",
+      "file": "window/playback-repeat/selected-cycle.png",
+      "bytes": 39942,
+      "sha256": "b681884b2b2a0992a6b0bca2c64235c6c65c61714935110a6208829a445761a9",
+      "width": 880,
+      "height": 520,
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Выбранная E4, счётчик Выбрано 1 и диапазон 0:00.500–0:00.600 читаются; список нот, диапазон и нижние действия не перекрываются."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "section": "playback_repeat",
+      "file": "window/playback-repeat/source-refused.png",
+      "bytes": 15532,
+      "sha256": "da3536621625b6ca223b6213084191f149d47b00ea50fe6facc64eac68cb90f9",
+      "width": 680,
+      "height": 430,
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "Сообщение об изменении прежних настроек и несохранённом черновике полностью помещается. Сохранить имеет видимую рамку фокуса; таблица значений не перекрыта."
+      ],
+      "blocking_visual_defects": []
+    },
+    {
+      "section": "playback_repeat",
+      "file": "window/playback-repeat/whole-cycle.png",
+      "bytes": 32473,
+      "sha256": "87378ce98e13fad4012cdfe8b2a07489aea84c244cf7607b3000e36098e63f31",
+      "width": 880,
+      "height": 520,
+      "actual_viewed": true,
+      "root_reviewed": true,
+      "observations": [
+        "HUD Повтор читается; шкала, клавиши и transport помещаются. Слушать приглушена, Пауза и Стоп различимы."
+      ],
+      "blocking_visual_defects": []
+    }
+  ],
+  "scope": "Six actual native Windows G repeat frames only; physical audio, game, DPI/high contrast and Narrator remain open."
+}

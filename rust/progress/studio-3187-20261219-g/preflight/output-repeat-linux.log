@@ -1,0 +1,9 @@
+   Compiling pianino-output v3.18.7 (/workspace/scratch/faf6ca846472/Pianino-Autoplay/rust/crates/output)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+     Running tests/transport.rs (rust/target/debug/deps/transport-87ab7728f4155c79)
+
+running 1 test
+test repeat_recues_only_a_drained_offline_output_and_never_a_failed_reset ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+

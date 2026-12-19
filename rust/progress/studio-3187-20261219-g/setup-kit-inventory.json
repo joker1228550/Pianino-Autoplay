@@ -1,0 +1,30 @@
+{
+  "archive": {
+    "file": "g-setup-kit.zip",
+    "bytes": 244708,
+    "sha256": "f07d002fb7e08d98870b2b4322fd27bfce0aeb999e7d54bd67ad570bfc9923c2"
+  },
+  "api_matched": true,
+  "members": [
+    {
+      "file": "build.json",
+      "bytes": 277,
+      "sha256": "b9ca7aa1e831d32e46cdc2238287b526c8462c910495e1e90e39836aab63851a"
+    },
+    {
+      "file": "README_RU.md",
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "file": "Pianino_Studio_Setup.exe",
+      "bytes": 536576,
+      "sha256": "17c0b2dafa1f40e140a4edd2c309ff09d3729ede723755a9babce4113f61a356"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 247,
+      "sha256": "1a1d98319d599e55a61378f11f1abb9a60fbb3dc136e35daf8b052d1d68358f6"
+    }
+  ]
+}

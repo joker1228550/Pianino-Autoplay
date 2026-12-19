@@ -1,0 +1,173 @@
+{
+  "source_commit": "53c510534b7af94f1ee12f8afd0e308a4d28fad1",
+  "workflow_runs": [
+    {
+      "id": 50502651238,
+      "name": "Pianino Versions focused Windows diagnosis",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 10,
+      "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50502651238/jobs",
+      "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50502651238/logs",
+      "workflow_id": 460171546
+    },
+    {
+      "id": 50502651216,
+      "name": "Pianino Studio settings and text focused Windows diagnosis",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 4,
+      "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50502651216/jobs",
+      "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50502651216/logs",
+      "workflow_id": 460390057
+    }
+  ],
+  "settings_jobs": {
+    "jobs": [
+      {
+        "id": 155829194946,
+        "name": "diagnose",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50502651216,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Recover only the pinned source assets for the two isolated probes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Build the exact Windows application without a Portable package",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Prepare and read back the verified loader fonts and source piano",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Diagnose real SAFEARRAY text-range ownership before cross-process clients",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Diagnose settings search independently of the TextPattern result",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Diagnose TextPattern independently of the settings search result",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Always retain both diagnostic traces without a native acceptance claim",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          }
+        ]
+      }
+    ]
+  },
+  "versions_jobs": {
+    "jobs": [
+      {
+        "id": 155829195016,
+        "name": "diagnose",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50502651238,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Recover only the pinned source assets for the isolated probe",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Build the exact Windows application for callback diagnosis",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Prepare the verified loader and source piano assets",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Diagnose real Versions callbacks without a main-window acceptance claim",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Retain the bounded diagnostic receipt and actual frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "pianino.studio3187.block-g-root-ci-recount.v1",
+  "source_commit": "081586fc20936ea99387ca55367996dd7b9c7303",
+  "source_run_id": 50504864469,
+  "source_run_attempt": 1,
+  "workspace_profiles": {
+    "linux_debug": {
+      "groups": 48,
+      "passed": 1742,
+      "failed": 0,
+      "ignored": 28,
+      "first_line": 515,
+      "last_line": 3003
+    },
+    "linux_release": {
+      "groups": 48,
+      "passed": 1742,
+      "failed": 0,
+      "ignored": 28,
+      "first_line": 3004,
+      "last_line": 5909
+    },
+    "windows_debug": {
+      "groups": 48,
+      "passed": 1925,
+      "failed": 0,
+      "ignored": 32,
+      "first_line": 503,
+      "last_line": 3180
+    },
+    "windows_release": {
+      "groups": 48,
+      "passed": 1925,
+      "failed": 0,
+      "ignored": 32,
+      "first_line": 3661,
+      "last_line": 6755
+    }
+  },
+  "raw_logs": [
+    {
+      "file": "g-final-ci-linux.log",
+      "bytes": 688293,
+      "sha256": "d69516b14cf899421451ee1aee6e5bb04f87f8f40d52cd8c6be2cec9327a4a7c"
+    },
+    {
+      "file": "g-final-ci-windows.log",
+      "bytes": 775664,
+      "sha256": "2cc4541977ddb32d2c94dc0e73ef871978ef74c0abfd304a806d25aaaf3469d7"
+    }
+  ],
+  "focused_summaries_not_added": true,
+  "passed": true
+}

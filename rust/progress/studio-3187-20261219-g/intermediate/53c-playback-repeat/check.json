@@ -1,0 +1,5699 @@
+{
+  "schema": "pianino.playback-repeat.native.v1",
+  "commit": "53c510534b7af94f1ee12f8afd0e308a4d28fad1",
+  "passed": false,
+  "clean_exits": 0,
+  "exe_sha256": "e93193612a05431c2acb394b773eda6a06b2ddfb1d06206a401fd4e5721636c3",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "main_window_bound": true,
+  "main_window_sha256": "3aa379db229ebd1bf56aa0583694a895ff31fc131959ab6d930490d6dae65e2c",
+  "fixture_clocked_output": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "narrator_manual": false,
+  "production_acceptance": false,
+  "diagnostic_only": false,
+  "forced_completion": false,
+  "queued_worker_race_claim": false,
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "c25569e8c1be50f75033c9b8f9b56545052090f81401ba794f438e44507fe0a2"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "sha256": "ea25507b8d8cbcf5f9426816b3be027e2c42fceadca213574b326b839f0c2f11"
+    },
+    {
+      "file": "rust/crates/neon/src/runtime.rs",
+      "sha256": "e338c500fb9ecd907383d14e20127518b955c2ff463e522fdceeea370cfedefb"
+    },
+    {
+      "file": "rust/crates/neon/src/runtime/repeat_tests.rs",
+      "sha256": "ea479193b273084685bfe943d1477f51846e2de6039b8f4021ec37e75a985925"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "ba06afd2e2da29a0a9c41c5faf3114df0769265fcaaa88381d7bedc1e97e4e3a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playback.rs",
+      "sha256": "02bf74f721fb34303247e4579743bcf15ed447ff2cb50a51816a88cb881e0cae"
+    },
+    {
+      "file": "rust/crates/neon/src/playback_settings.rs",
+      "sha256": "e4d5a078d9a5fa62d1944625110da93b557a5c18808b24207f4cd0d93fa67c64"
+    },
+    {
+      "file": "rust/crates/neon/src/playback_settings/tests.rs",
+      "sha256": "ac22445180b3f3d07cbd0474129dc2f0fee8aed359f674cf12097fdb2118b0ed"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playback_settings.rs",
+      "sha256": "1de5c307a653a1b2c97948392a6f94cb2a43b5580f714fec86f825054ce8765c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playback_settings/theme.rs",
+      "sha256": "4c5a390d32f909780785e4623add9f259d16755eafe286903a21883648825888"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings.rs",
+      "sha256": "6a2a85342f06adbf50c69e692447e30e007e22598da161e34cb170b8b85faaad"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings/disk.rs",
+      "sha256": "5df52577ebead9504d73e2d6899e16b8b4ff02d40a984fd69a4f190f047dc894"
+    },
+    {
+      "file": "rust/crates/neon/src/legacy_settings.rs",
+      "sha256": "f665207c50afb25098290b5142ad7b45b1a00bfa89704ef5c6033c42fbce4fed"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcuts.rs",
+      "sha256": "eeca8b1c73abd8f6d5f0e92818e669c913a1f02d64043f7bc028a6a555b51cc7"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcut_bindings.rs",
+      "sha256": "632d13f0ea60d846f8b18f34694490e3520bc9b62666f8b53deb7bd57d589373"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "sha256": "09435e901d5058a397a4cc4869aa65d649eba20022a8b12502bece2ffded3b07"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "sha256": "6a929be330d224d1e223c677ea69c26af0f46142202c0066f97281087f7c8ef3"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "sha256": "6c711c3df93de9f6df373c4ee28ae5acf5e503de2925038245505547f29faa66"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "sha256": "15a1343a633eabb03aca16227b96873bba5884864434cad78aff237ec15849a0"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source/selection.rs",
+      "sha256": "7b108b3e2960793b5aba0cf92a4eded727183b19b761513862b6912da01298f9"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/music.rs",
+      "sha256": "9ff75f05aaa0282d81132ac9680e89b4020cfa5df52f0e9db687b57e25000802"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/playlist.rs",
+      "sha256": "21028887f23ac3d8e3ce1c18e3bcc617e09c7148cea0e07fb6856a8368c75aa2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/accessibility.rs",
+      "sha256": "4d4d2772459846899cb31854c0c4c46e0e2330eff2a47f629e96b165bf48961a"
+    },
+    {
+      "file": "rust/crates/neon/src/layer.rs",
+      "sha256": "fa478bffea9c68f13ce472fb10972ae13d31ae7599651b057ce9e091ee320be2"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "81c5c6d37dd4a03da9588c74634639360ce27893a86081801fd75f8cc1e07eac"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility/text.rs",
+      "sha256": "c183856037e7f2bf6838e1b3defc1eea64926a7618f170fdf6be0b5585498e40"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "4cc7f38d53acdedc16b81916dab66da8b3e89a196199a6fe0c72d7accc67a41b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/ffi.rs",
+      "sha256": "497892a39503a7881b4e3c535eb46727bb166bd07adc8cf251292a47fecf8a95"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider/text.rs",
+      "sha256": "ff4bdb4a29ef60ef9776e45157bd9105fecbad7ea68939636f808a93fbb19475"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "33321cc91e84b777b3a776830292ee059fea7b1e268e5b14ba947f0c2a990bf9"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "de0d80190457c3ba2e155582441bb77cf0328dae6b28343a21a1195e14e6ff97"
+    },
+    {
+      "file": "rust/crates/neon/src/win/native_checkboxes.rs",
+      "sha256": "b8ffef8b46458be8d1358868c1fc8a0afa4fd0f4fad7ef4c7217986f5825709b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "5766a4d31749022369b17559a041a2e67af18dfe99f2ca0c65b64ffec1177ffa"
+    },
+    {
+      "file": "rust/crates/neon/src/win/writing.rs",
+      "sha256": "b07b194f7feef63a1cca04b1998006cd2e622f813e21adb0f5223622f4d70f9e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "78e3bc3f1c6fdd3d6fb3787c8ee5010800fa3d261ed029d92eb5c881318202bd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "sha256": "1063b1716a820ec719ac245e709f268c3ae29fd357380d64e166fd5451152737"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game.rs",
+      "sha256": "3567a6725e863c11b565c48843790342930cf1736040798f2dae72d71c4e34ed"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/selection.rs",
+      "sha256": "f11b69e032074438143b224a8d0e6e8b65759266ab241d612a05ed4712890384"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading.rs",
+      "sha256": "6f9047da008897a85d384f1d06eb1359ed75e25375953c42fb9574a5781a883c"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/tracks.rs",
+      "sha256": "5449a72961f18aceb53fcc90bd9dc36c2636913ce60ac945e21ec946a416c930"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad.rs",
+      "sha256": "079c3f78a8dd816f9f2b75dc7e209f1f82503fb43e198fb4ca8cce6f92fa766a"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/accessibility.rs",
+      "sha256": "347e5bfee2ebe1a40fb89b34d533a2566d2f5dfb295388c67b838667849f39b1"
+    },
+    {
+      "file": "rust/crates/neon/src/library.rs",
+      "sha256": "011a58fb8d24b62cdad656be4396adbb630a5272f85716fb7fface5b2c776ccc"
+    },
+    {
+      "file": "rust/crates/neon/src/queue.rs",
+      "sha256": "0116e47f9bef237bb0eacdc276b247d4e05924e22cb3f2c212902b882621ab6a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "sha256": "627522195fe461177351612181f198f8d4338be2d417e4d5dd911b94414cd991"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist.rs",
+      "sha256": "be731438f8964042ef0fa99184545c3cf02d0968bf3d54930820e353ac4a2b61"
+    },
+    {
+      "file": "rust/crates/neon/src/training.rs",
+      "sha256": "14295f55910e751a01a73473ae89bb86a92b2d0832ccd65bcdfbe616f597a178"
+    },
+    {
+      "file": "rust/crates/neon/src/desk.rs",
+      "sha256": "cf2edb1c7e416db52a48ac01f12cd68f92f77d3d66467572caa2c711c990bf3a"
+    },
+    {
+      "file": "rust/crates/preview/src/lib.rs",
+      "sha256": "5d7489adecf6f9f4042041e89e1357ddf34f5aeb95bc1deea8cd60dd3667ce83"
+    },
+    {
+      "file": "rust/crates/preview/src/window.rs",
+      "sha256": "8cd28ae20710bd7cedc79e5a3409fd40230ea332ba1cb2ac5d3b64d3d9d031c4"
+    },
+    {
+      "file": "rust/crates/preview/src/practice.rs",
+      "sha256": "64e8c8e83dad1734c7ccfc6b165fb95c3ce387b8135f149fa8e4d22a5ca6450f"
+    },
+    {
+      "file": "rust/crates/preview/src/bank.rs",
+      "sha256": "2d6a3cea258ee17d119d512959b9223c3be6da28436cdfac1149c8dc0031285a"
+    },
+    {
+      "file": "rust/crates/output/src/lib.rs",
+      "sha256": "53865b5550cb82b3d58b942e560c05008422ed20ec2dcd89556580eee9280513"
+    },
+    {
+      "file": "rust/crates/output/tests/transport.rs",
+      "sha256": "ef0666e36514de859fbad4eefeb602cab5c139104fd3a62c6aec9911a18ba602"
+    },
+    {
+      "file": "rust/crates/midi/src/lib.rs",
+      "sha256": "0c46f15050dfa5f40325f7126562270ae9c2b5a5586e8e737f35b93f2fdf4e32"
+    },
+    {
+      "file": "rust/crates/midi/src/editor.rs",
+      "sha256": "8376376b8367ccfd340ab04e4626a4f9f60d4149af613fb58f982a3d49482e6c"
+    },
+    {
+      "file": "rust/crates/midi/src/mix.rs",
+      "sha256": "54d3c7f1d288d2e36264119de25f70a6a7d47b50a406818be189cdb6f5ccb090"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "d1ad6528c784f3629ed94fb5902ff67fd0066fa4e3a0bf5342c8c3ba7ac6b8c0"
+    },
+    {
+      "file": "rust/baseline/tools/playback_repeat_window.py",
+      "sha256": "2f79a88fa05c8525284276e7ec08a75afc407af542324d47b6ed7b17bc2620eb"
+    },
+    {
+      "file": "rust/baseline/tools/playback_repeat_receipt.py",
+      "sha256": "4e1525abe80ed5010aa51c54e14a65e1781575da1bf4cef8f661019dddc2189a"
+    },
+    {
+      "file": "rust/baseline/tools/playback_repeat_tests.py",
+      "sha256": "deecd01f5416715a65b2cb266d14d2f97740450c79f1077ff1379505c88ccfd5"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/browser_lifecycle.py",
+      "sha256": "d0bf217af2ab27a19facd95a85edcedb7314362fb9d5f9ab54399caa8bc85a0b"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "40010ae3133c94490f3ac12a1431f56f398c40b4cad7de379de92fed3581af0b"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": "rust/baseline/tools/preparation_settings_receipt.py",
+      "sha256": "3244a41717ccd9fe88e1253011f0c876ca96f2bbb7b133f950c71cd6f43e5844"
+    },
+    {
+      "file": "rust/baseline/tools/check_window.ps1",
+      "sha256": "525434599b9784865185f1eab2460050fb7df1d5eef96e02891696dde25ac2c6"
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    }
+  ],
+  "processes": [
+    {
+      "label": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400
+    }
+  ],
+  "process_exits": [],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind_ordinary",
+      "request": {
+        "op": "bind",
+        "hwnd": 4522400,
+        "pid": 7852
+      },
+      "response_bytes": 393,
+      "response_sha256": "ca9493f81d1cdce0d739f3aa17dc5956264e14c406d2651e11be97d254a9095c"
+    },
+    {
+      "ordinal": 2,
+      "label": "data_controls",
+      "request": {
+        "op": "invoke",
+        "id": "studio.controls",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "cb07eb5c7c2d8b7af0ac9974b7213121ba1849065941eb3e66cfc8c056c9d11e"
+    },
+    {
+      "ordinal": 3,
+      "label": "data_find",
+      "request": {
+        "op": "invoke",
+        "id": "controls.find",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "c61c2ea999249004273c9a9b613f89af05579593edb0965b803d82d6a368a27c"
+    },
+    {
+      "ordinal": 4,
+      "label": "data_query",
+      "request": {
+        "op": "set-value",
+        "id": "controls.find",
+        "text": "повтор прослушивания",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "05b391ebe5f57eef6e4f750793064986dcf2f0391985cae6c060d3379c697cc8"
+    },
+    {
+      "ordinal": 5,
+      "label": "data_exit_search",
+      "request": {
+        "op": "invoke",
+        "id": "controls.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "aa082c3ba0a5f067b29124a79b05136b37aef88ef76d74252f227b0e3199fec4"
+    },
+    {
+      "ordinal": 6,
+      "label": "data_group",
+      "request": {
+        "op": "invoke",
+        "id": "controls.group.13",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c627f0e5088fa1c5a9ea9b262fa65fcb1f0254016f81dd5ab277caf13a36d01b"
+    },
+    {
+      "ordinal": 7,
+      "label": "data_menu_node",
+      "request": {
+        "op": "node",
+        "id": "controls.open-playback"
+      },
+      "response_bytes": 430,
+      "response_sha256": "857c229457322c28b8648643d833d38fee5451802711a91d10561efcd1fd3f55"
+    },
+    {
+      "ordinal": 8,
+      "label": "data_close",
+      "request": {
+        "op": "invoke",
+        "id": "controls.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "a32f0a56c80b4cf757f27c3b03d1cf14ef1187d1eda19b165f399b53bb20caaf"
+    },
+    {
+      "ordinal": 9,
+      "label": "legacy_review_controls",
+      "request": {
+        "op": "invoke",
+        "id": "studio.controls",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "c4a19139b49c9ae5b3faef3d33d651a36af2ace5713b515740c6c23213e93d22"
+    },
+    {
+      "ordinal": 10,
+      "label": "legacy_review_find",
+      "request": {
+        "op": "invoke",
+        "id": "controls.find",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "d01a81e0a9f7365a78afb9b9cf875cc1bb3d38fb04c40420baed030ae035e691"
+    },
+    {
+      "ordinal": 11,
+      "label": "legacy_review_query",
+      "request": {
+        "op": "set-value",
+        "id": "controls.find",
+        "text": "повтор прослушивания",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "dabfb4b42e014b6744c97449033cb03d3075bd48d781ad422568866736e96842"
+    },
+    {
+      "ordinal": 12,
+      "label": "legacy_review_open",
+      "request": {
+        "op": "invoke",
+        "id": "controls.open-playback",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c9ad1725a77b621ffd24e64771cb1de2a247146d7ca67f185c95234c70895eda"
+    },
+    {
+      "ordinal": 13,
+      "label": "legacy_review_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 12386790,
+        "pid": 7852
+      },
+      "response_bytes": 420,
+      "response_sha256": "86d01f4cdebf38c784a9a1135316162449969bcc41edc9e62ea24fbd40bac62a"
+    },
+    {
+      "ordinal": 14,
+      "label": "legacy_review_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 407,
+      "response_sha256": "aca47ad16bd76973d511d62da14393a1d70807323dd413a28b7348c2c1c7fbb3"
+    },
+    {
+      "ordinal": 15,
+      "label": "keyboard_focus",
+      "request": {
+        "op": "focus",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "ae60b963026e39175522266dd7e8ff73fe183212e55a6e8bb09bda79e72b9f30"
+    },
+    {
+      "ordinal": 16,
+      "label": "keyboard_on_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 395,
+      "response_sha256": "d9bd7672edf7a9748563bc1a7a5ec9b1e7ad97e05b12e27bd7bd4add1bce4f99"
+    },
+    {
+      "ordinal": 17,
+      "label": "keyboard_tab_focus",
+      "request": {
+        "op": "node",
+        "id": "1006"
+      },
+      "response_bytes": 361,
+      "response_sha256": "cf5a3757f0b31569acd58ba07da7e5d0fb8ad233aa13ac56132ccd65cdada879"
+    },
+    {
+      "ordinal": 18,
+      "label": "uia_toggle_off",
+      "request": {
+        "op": "toggle",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "edc04aa19ae5b2ed9d9ba6a97b0541ec326a457d64a2334833d67e219802155d"
+    },
+    {
+      "ordinal": 19,
+      "label": "uia_off_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 395,
+      "response_sha256": "11f48330fb9e3d082058785afaba35311dc4da59812afddc2f8a4fdeb47b6a91"
+    },
+    {
+      "ordinal": 20,
+      "label": "modal_main_bind",
+      "request": {
+        "op": "bind",
+        "hwnd": 4522400,
+        "pid": 7852
+      },
+      "response_bytes": 405,
+      "response_sha256": "74b049b444cef1953c26889a16d0f0fb73383fab8634fbe1e1cc431caae5b15f"
+    },
+    {
+      "ordinal": 21,
+      "label": "modal_main_refused",
+      "request": {
+        "op": "invoke",
+        "id": "controls.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 152,
+      "response_sha256": "0476b23f0caacb687581ed4d48c50239b38b3084ef9c449272787fe833f8fff1"
+    },
+    {
+      "ordinal": 22,
+      "label": "modal_panel_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 12386790,
+        "pid": 7852
+      },
+      "response_bytes": 421,
+      "response_sha256": "a211139d0c65f77e52da1d237f90ee343e217d75f018aabfcd5a0de4b710facd"
+    },
+    {
+      "ordinal": 23,
+      "label": "modal_refused_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 396,
+      "response_sha256": "4642883f3c5e95cdc1eb1ac8818ad49764a9327781aa498c32eb13fbd6d2d61c"
+    },
+    {
+      "ordinal": 24,
+      "label": "legacy_import",
+      "request": {
+        "op": "invoke",
+        "id": "1003",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "c0fd7ff3681f151d2393e11bcb77b60dba6d4f0bb55b2f6e66b055260685c6d3"
+    },
+    {
+      "ordinal": 25,
+      "label": "legacy_draft_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 408,
+      "response_sha256": "8bf79ce3652e95da04047c1e445cb207e453a4b39e2512cd20c92db073aca457"
+    },
+    {
+      "ordinal": 26,
+      "label": "legacy_cancel",
+      "request": {
+        "op": "invoke",
+        "id": "1005",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "6e60d9aa0c4eec4e446b236c782d0d90a3acc68270d74bf790df61f2696d42eb"
+    },
+    {
+      "ordinal": 27,
+      "label": "legacy_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 4522400,
+        "pid": 7852
+      },
+      "response_bytes": 392,
+      "response_sha256": "b9784d0dd6091b2b4d752672e27ff19aec96eeb8dc508e1e7140a294ea975426"
+    },
+    {
+      "ordinal": 28,
+      "label": "legacy_close_controls",
+      "request": {
+        "op": "invoke",
+        "id": "controls.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "3a409fad7968a00b29fc960090c34e26feb3c9f067a939dcd0c53246b00f91fa"
+    },
+    {
+      "ordinal": 29,
+      "label": "save_ready_controls",
+      "request": {
+        "op": "invoke",
+        "id": "studio.controls",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "9bd32f9534962bc5fc1d5d8577f9c125ad3749175c43e3918f389cdfd8870188"
+    },
+    {
+      "ordinal": 30,
+      "label": "save_ready_find",
+      "request": {
+        "op": "invoke",
+        "id": "controls.find",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "6a34bbd31882890d9c0c29a35a49010dd232079a28cf55844001d57516b30c41"
+    },
+    {
+      "ordinal": 31,
+      "label": "save_ready_query",
+      "request": {
+        "op": "set-value",
+        "id": "controls.find",
+        "text": "повтор прослушивания",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "8b52ab2de663449de4aa7d1ee99398572ffd626405d7b9be29fad3a003ad4265"
+    },
+    {
+      "ordinal": 32,
+      "label": "save_ready_open",
+      "request": {
+        "op": "invoke",
+        "id": "controls.open-playback",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "db0b1e7065a4ded4e5c4b4a337d961b85669e2571f335c3ec59cd90aa3da748e"
+    },
+    {
+      "ordinal": 33,
+      "label": "save_ready_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 1376930,
+        "pid": 7852
+      },
+      "response_bytes": 420,
+      "response_sha256": "9dc17ea62ea59f33955a49232cd0290ab0f8deb0d19205cb10b85b3cac8c205b"
+    },
+    {
+      "ordinal": 34,
+      "label": "save_ready_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 395,
+      "response_sha256": "ee67b110fce785e881c7d7d30ba7c13c08c6075cedf350a9e1dbf0ab570d578c"
+    },
+    {
+      "ordinal": 35,
+      "label": "save_import",
+      "request": {
+        "op": "invoke",
+        "id": "1003",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "8c44f92456ab0c1fbb38175011b85057b581181a4a4dc497415444d371b5effc"
+    },
+    {
+      "ordinal": 36,
+      "label": "save_draft_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 396,
+      "response_sha256": "468119acf5f4cccaff262e738220a1fef481309e7c8a8b03a4f2054cf3174a9d"
+    },
+    {
+      "ordinal": 37,
+      "label": "blocked_save",
+      "request": {
+        "op": "invoke",
+        "id": "1004",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "434318d6260237e1fd775dbddda73bdfa8be982252fcada66dbcc86fb49ad2c2"
+    },
+    {
+      "ordinal": 38,
+      "label": "save_refused_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 396,
+      "response_sha256": "b27038a760b108f1141f1e90416fc0d8e146690f1efa7f8f380c25cb1c467e3a"
+    },
+    {
+      "ordinal": 39,
+      "label": "successful_save",
+      "request": {
+        "op": "invoke",
+        "id": "1004",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "dfcd95ae171c1d9c1f5026612088fe5cf27bf09085d6c70eb61ada6cc060ce4e"
+    },
+    {
+      "ordinal": 40,
+      "label": "saved_on_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 408,
+      "response_sha256": "0199f38c33a08f48323c1366703eabccac8a92ca4fa7aaa19e866bfdcc639b6a"
+    },
+    {
+      "ordinal": 41,
+      "label": "saved_cancel",
+      "request": {
+        "op": "invoke",
+        "id": "1005",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "faf04942c8019b2fad8162355529f037ae16f312afee197f7a84acab6a0297a4"
+    },
+    {
+      "ordinal": 42,
+      "label": "saved_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 4522400,
+        "pid": 7852
+      },
+      "response_bytes": 391,
+      "response_sha256": "7d5b26de649d354fe3a84095f0782628da3f581702414031b75feed26025fcd5"
+    },
+    {
+      "ordinal": 43,
+      "label": "saved_close_controls",
+      "request": {
+        "op": "invoke",
+        "id": "controls.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "4b009e61dab1047e9ae84ae9abc26ec15c9dcd4f07771de187f9f66b8f73b316"
+    },
+    {
+      "ordinal": 44,
+      "label": "whole_play",
+      "request": {
+        "op": "invoke",
+        "id": "studio.play",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "fb9bb87ff36eab9f878ee258bf3e543d5c251831448d629e4c123210eb44de84"
+    },
+    {
+      "ordinal": 45,
+      "label": "off_play",
+      "request": {
+        "op": "invoke",
+        "id": "studio.play",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "8bbc63e4c71e742e6fadc8d6a7ef88f7a02d0d5d91642bef2e90267d0ba3abce"
+    },
+    {
+      "ordinal": 46,
+      "label": "range_settings_controls",
+      "request": {
+        "op": "invoke",
+        "id": "studio.controls",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "e324657e1b409902821dba05cf5a5e5777381676a6819c92128c55b6230f4115"
+    },
+    {
+      "ordinal": 47,
+      "label": "range_settings_find",
+      "request": {
+        "op": "invoke",
+        "id": "controls.find",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "62bf79c83041f0b40b62db889663bad2b57459e75c1c701099489eb16b3e41a8"
+    },
+    {
+      "ordinal": 48,
+      "label": "range_settings_query",
+      "request": {
+        "op": "set-value",
+        "id": "controls.find",
+        "text": "повтор прослушивания",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "7a5db9739dc81731c369075f5b70e0becc4ef93040cb8cb5cbd05c175e2e7271"
+    },
+    {
+      "ordinal": 49,
+      "label": "range_settings_open",
+      "request": {
+        "op": "invoke",
+        "id": "controls.open-playback",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "16ff33cc434f62b443075ecf669429e124135550e95a61376d99e683a65cb26a"
+    },
+    {
+      "ordinal": 50,
+      "label": "range_settings_bind",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 2294416,
+        "pid": 7852
+      },
+      "response_bytes": 420,
+      "response_sha256": "c2ada789ee2f9a9056d7e1706f4a036635120a0c4794db8223816da52b359a85"
+    },
+    {
+      "ordinal": 51,
+      "label": "range_settings_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 407,
+      "response_sha256": "6589a716dded5c04e375e2741202f1c71e09aefb209b759e5c02730751f3d2d1"
+    },
+    {
+      "ordinal": 52,
+      "label": "range_toggle",
+      "request": {
+        "op": "toggle",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "13ba09bf386b4446f3c6296ad809cf50e7c1d26b92749ad7719e1494781f5a01"
+    },
+    {
+      "ordinal": 53,
+      "label": "range_draft_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 395,
+      "response_sha256": "70956ed52f6807269284be1bb8fc05522305c75db13db07fd525a453458b2c3a"
+    },
+    {
+      "ordinal": 54,
+      "label": "range_save",
+      "request": {
+        "op": "invoke",
+        "id": "1004",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "daef113a62ea4d7d8714e4972372b6d736a74598c5d4c05e4238d27f63af436b"
+    },
+    {
+      "ordinal": 55,
+      "label": "range_saved_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 408,
+      "response_sha256": "5cfec3d83f99aaaacb224e14bfce819ba0924745183c4d2d981cad9d61645eec"
+    },
+    {
+      "ordinal": 56,
+      "label": "range_cancel",
+      "request": {
+        "op": "invoke",
+        "id": "1005",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "b902bc573da47204ed3ed12263d42a16ea0b9e4eb9b646632ca16f4d22d99eae"
+    },
+    {
+      "ordinal": 57,
+      "label": "range_main",
+      "request": {
+        "op": "bind",
+        "hwnd": 4522400,
+        "pid": 7852
+      },
+      "response_bytes": 392,
+      "response_sha256": "d62366e64178d0d93cfe9191df00e696fdd1b9656eabe651e88f392205d5ac06"
+    },
+    {
+      "ordinal": 58,
+      "label": "range_close_controls",
+      "request": {
+        "op": "invoke",
+        "id": "controls.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "7f23cb3b8e745c3ba5e77fafab09975c86c16ecfc6c9b04ea0bc1aa052b3189a"
+    },
+    {
+      "ordinal": 59,
+      "label": "source_open",
+      "request": {
+        "op": "invoke",
+        "id": "studio.source",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "222c5a422cbe311d9a4fe3673f73856e971ddf81cb74a8b7a15b65974c8b3cf1"
+    },
+    {
+      "ordinal": 60,
+      "label": "source_pick",
+      "request": {
+        "op": "invoke",
+        "id": "source.command.4352",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "a17ef926744b2820efdb648a0fc2d7fbd842429d4d98b82a32a4104af8a97a58"
+    },
+    {
+      "ordinal": 61,
+      "label": "replacement_play",
+      "request": {
+        "op": "invoke",
+        "id": "studio.play",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "ed2aeac628bd2e07a5b91c4e6c4178790c027689efb4a38aafe9a010311e0b52"
+    }
+  ],
+  "observations": [
+    {
+      "step": "defaults",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2171,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "data_menu",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2265,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "legacy_review",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2358,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 12386790,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Выберите значения черновика. «Отмена» закрывает панель без записи.",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 1114772,
+          "202": 14090390,
+          "203": 2687582,
+          "204": 3015360,
+          "205": 5374014,
+          "206": 6291682,
+          "207": 2228958,
+          "208": 2818680,
+          "1001": 2687706,
+          "1003": 1376868,
+          "1004": 16711848,
+          "1005": 1311394,
+          "1006": 2949740,
+          "1011": 4325970,
+          "1013": 2228840,
+          "1015": 1180320,
+          "1016": 1245826
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 1,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 0,
+        "style": 1342242819
+      },
+      "uia_command": 14
+    },
+    {
+      "step": "keyboard_on",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2405,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 12386790,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Черновик изменён. Запись произойдёт только после «Сохранить».",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 1114772,
+          "202": 14090390,
+          "203": 2687582,
+          "204": 3015360,
+          "205": 5374014,
+          "206": 6291682,
+          "207": 2228958,
+          "208": 2818680,
+          "1001": 2687706,
+          "1003": 1376868,
+          "1004": 16711848,
+          "1005": 1311394,
+          "1006": 2949740,
+          "1011": 4325970,
+          "1013": 2228840,
+          "1015": 1180320,
+          "1016": 1245826
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 0,
+          "5": 1,
+          "6": 1,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 1,
+        "style": 1342242819
+      },
+      "uia_command": 16
+    },
+    {
+      "step": "uia_off",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2436,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 12386790,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Черновик изменён. Запись произойдёт только после «Сохранить».",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 1114772,
+          "202": 14090390,
+          "203": 2687582,
+          "204": 3015360,
+          "205": 5374014,
+          "206": 6291682,
+          "207": 2228958,
+          "208": 2818680,
+          "1001": 2687706,
+          "1003": 1376868,
+          "1004": 16711848,
+          "1005": 1311394,
+          "1006": 2949740,
+          "1011": 4325970,
+          "1013": 2228840,
+          "1015": 1180320,
+          "1016": 1245826
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 1,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 0,
+        "style": 1342242819
+      },
+      "uia_command": 19
+    },
+    {
+      "step": "modal_refused",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2483,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 12386790,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Черновик изменён. Запись произойдёт только после «Сохранить».",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 1114772,
+          "202": 14090390,
+          "203": 2687582,
+          "204": 3015360,
+          "205": 5374014,
+          "206": 6291682,
+          "207": 2228958,
+          "208": 2818680,
+          "1001": 2687706,
+          "1003": 1376868,
+          "1004": 16711848,
+          "1005": 1311394,
+          "1006": 2949740,
+          "1011": 4325970,
+          "1013": 2228840,
+          "1015": 1180320,
+          "1016": 1245826
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 1,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 0,
+        "style": 1342242819
+      },
+      "uia_command": 23
+    },
+    {
+      "step": "legacy_draft",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2515,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 12386790,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Прежний повтор предложен для прослушивания. Для записи нажмите «Сохранить».",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 1114772,
+          "202": 14090390,
+          "203": 2687582,
+          "204": 3015360,
+          "205": 5374014,
+          "206": 6291682,
+          "207": 2228958,
+          "208": 2818680,
+          "1001": 2687706,
+          "1003": 1376868,
+          "1004": 16711848,
+          "1005": 1311394,
+          "1006": 2949740,
+          "1011": 4325970,
+          "1013": 2228840,
+          "1015": 1180320,
+          "1016": 1245826
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 0,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 1,
+        "style": 1342242819
+      },
+      "uia_command": 25
+    },
+    {
+      "step": "cancelled",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2640,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "save_ready",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2702,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 1376930,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Выберите значения черновика. «Отмена» закрывает панель без записи.",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 12452326,
+          "202": 1245856,
+          "203": 16777384,
+          "204": 1442404,
+          "205": 3015276,
+          "206": 1311362,
+          "207": 2294494,
+          "208": 4391506,
+          "1001": 2294376,
+          "1003": 3080896,
+          "1004": 14155926,
+          "1005": 2753118,
+          "1006": 5439550,
+          "1011": 2884216,
+          "1013": 2753242,
+          "1015": 1180308,
+          "1016": 6357218
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 1,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 0,
+        "style": 1342242819
+      },
+      "uia_command": 34
+    },
+    {
+      "step": "save_draft",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2733,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 1376930,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Прежний повтор предложен для прослушивания. Для записи нажмите «Сохранить».",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 12452326,
+          "202": 1245856,
+          "203": 16777384,
+          "204": 1442404,
+          "205": 3015276,
+          "206": 1311362,
+          "207": 2294494,
+          "208": 4391506,
+          "1001": 2294376,
+          "1003": 3080896,
+          "1004": 14155926,
+          "1005": 2753118,
+          "1006": 5439550,
+          "1011": 2884216,
+          "1013": 2753242,
+          "1015": 1180308,
+          "1016": 6357218
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 0,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 1,
+        "style": 1342242819
+      },
+      "uia_command": 36
+    },
+    {
+      "step": "save_refused",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2765,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": null,
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 1376930,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Параметры заняты: playback-settings.v1.writing. Изменения остаются в окне; проверьте папку профиля.",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 12452326,
+          "202": 1245856,
+          "203": 16777384,
+          "204": 1442404,
+          "205": 3015276,
+          "206": 1311362,
+          "207": 2294494,
+          "208": 4391506,
+          "1001": 2294376,
+          "1003": 3080896,
+          "1004": 14155926,
+          "1005": 2753118,
+          "1006": 5439550,
+          "1011": 2884216,
+          "1013": 2753242,
+          "1015": 1180308,
+          "1016": 6357218
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 0,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 0,
+          "9": 1,
+          "10": 96
+        },
+        "check": 1,
+        "style": 1342242819
+      },
+      "writer_sha256": "00b964d14b09d35e73cb5da9afc63eec889d83623041d4e8e725d56fe825485d",
+      "uia_command": 38
+    },
+    {
+      "step": "saved_on",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2796,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 1376930,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Включён",
+          "1013": "Включён",
+          "1015": "Сохранено для следующего запуска прослушивания. Воспроизведение не запущено.",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 12452326,
+          "202": 1245856,
+          "203": 16777384,
+          "204": 1442404,
+          "205": 3015276,
+          "206": 1311362,
+          "207": 2294494,
+          "208": 4391506,
+          "1001": 2294376,
+          "1003": 3080896,
+          "1004": 14155926,
+          "1005": 2753118,
+          "1006": 5439550,
+          "1011": 2884216,
+          "1013": 2753242,
+          "1015": 1180308,
+          "1016": 6357218
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 0,
+          "6": 1,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 96
+        },
+        "check": 1,
+        "style": 1342242819
+      },
+      "uia_command": 40
+    },
+    {
+      "step": "before_start",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2843,
+      "player": {
+        "740": 0,
+        "741": 0,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_started",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 2843,
+      "player": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 0,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_cycle_one",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 4577,
+      "player": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "duplicate_start",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 4608,
+      "player": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 2082
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_paused",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 4608,
+      "player": {
+        "740": 3,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 2475
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_pause_held",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 4905,
+      "player": {
+        "740": 3,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 2475
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_resumed",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 4905,
+      "player": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 2475
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_cycle_two",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 6577,
+      "player": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 2,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 686
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "default_changed_live",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 6577,
+      "player": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 2,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 686
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_cycle_three",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 8265,
+      "player": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 3,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 571
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "stop_requested",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 8280,
+      "player": {
+        "740": 4,
+        "741": 3,
+        "742": 1,
+        "743": 3,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_stopped",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 8280,
+      "player": {
+        "740": 4,
+        "741": 3,
+        "742": 1,
+        "743": 3,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "whole_stop_held",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 10218,
+      "player": {
+        "740": 4,
+        "741": 3,
+        "742": 1,
+        "743": 3,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "off_started",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 10218,
+      "player": {
+        "740": 2,
+        "741": 5,
+        "742": 0,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "off_finished",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 11952,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "off_held",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 13921,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_settings",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 13968,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 2294416,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Выберите значения черновика. «Отмена» закрывает панель без записи.",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 2818654,
+          "202": 1442466,
+          "203": 1245844,
+          "204": 14221462,
+          "205": 3146432,
+          "206": 5505086,
+          "207": 2359912,
+          "208": 2818778,
+          "1001": 2360030,
+          "1003": 3080812,
+          "1004": 16842920,
+          "1005": 1507940,
+          "1006": 1376898,
+          "1011": 6422754,
+          "1013": 4457042,
+          "1015": 1311392,
+          "1016": 2949752
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 1,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 0,
+        "style": 1342242819
+      },
+      "uia_command": 51
+    },
+    {
+      "step": "range_draft",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 13983,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 0,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 2294416,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Выключен",
+          "1013": "Включён",
+          "1015": "Черновик изменён. Запись произойдёт только после «Сохранить».",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 2818654,
+          "202": 1442466,
+          "203": 1245844,
+          "204": 14221462,
+          "205": 3146432,
+          "206": 5505086,
+          "207": 2359912,
+          "208": 2818778,
+          "1001": 2360030,
+          "1003": 3080812,
+          "1004": 16842920,
+          "1005": 1507940,
+          "1006": 1376898,
+          "1011": 6422754,
+          "1013": 4457042,
+          "1015": 1311392,
+          "1016": 2949752
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 0,
+          "5": 1,
+          "6": 1,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 96
+        },
+        "check": 1,
+        "style": 1342242819
+      },
+      "uia_command": 53
+    },
+    {
+      "step": "range_saved",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 14015,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 1,
+        "132": 0,
+        "133": 0,
+        "134": 13,
+        "135": 1,
+        "136": 1,
+        "137": 5,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": false,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": {
+        "hwnd": 2294416,
+        "pid": 7852,
+        "owner_hwnd": 4522400,
+        "class": "Pianino.Neon.Playback.Settings",
+        "caption": "Pianino Studio · Повтор прослушивания",
+        "client": [
+          680,
+          430
+        ],
+        "dpi": 96,
+        "visible": true,
+        "owner_enabled": false,
+        "client_origin": [
+          128,
+          96
+        ],
+        "labels": {
+          "201": "Повтор прослушивания",
+          "202": "Для обычной композиции или выбранного фрагмента студии.\nВыбор действует при следующем запуске прослушивания.",
+          "203": "Параметр",
+          "204": "Сохранённое значение",
+          "205": "Прежнее предложение",
+          "206": "Повтор прослушивания",
+          "207": "Черновик следующего прослушивания",
+          "208": "Очередь и тренировки управляют своим повтором.\nСохранение настройки не запускает воспроизведение.",
+          "1001": "Повтор прослушивания",
+          "1003": "Прежнее → черновик",
+          "1004": "Сохранить",
+          "1005": "Отмена",
+          "1006": "Сбросить",
+          "1011": "Включён",
+          "1013": "Включён",
+          "1015": "Сохранено для следующего запуска прослушивания. Воспроизведение не запущено.",
+          "1016": "Прежний профиль 3.18.4.0 · резервная копия · повтор ещё требует вашего выбора"
+        },
+        "child_pids": {
+          "201": 7852,
+          "202": 7852,
+          "203": 7852,
+          "204": 7852,
+          "205": 7852,
+          "206": 7852,
+          "207": 7852,
+          "208": 7852,
+          "1001": 7852,
+          "1003": 7852,
+          "1004": 7852,
+          "1005": 7852,
+          "1006": 7852,
+          "1011": 7852,
+          "1013": 7852,
+          "1015": 7852,
+          "1016": 7852
+        },
+        "child_hwnds": {
+          "201": 2818654,
+          "202": 1442466,
+          "203": 1245844,
+          "204": 14221462,
+          "205": 3146432,
+          "206": 5505086,
+          "207": 2359912,
+          "208": 2818778,
+          "1001": 2360030,
+          "1003": 3080812,
+          "1004": 16842920,
+          "1005": 1507940,
+          "1006": 1376898,
+          "1011": 6422754,
+          "1013": 4457042,
+          "1015": 1311392,
+          "1016": 2949752
+        },
+        "bounds": {
+          "1001": [
+            20,
+            196,
+            640,
+            28
+          ],
+          "1003": [
+            154,
+            320,
+            190,
+            38
+          ],
+          "1004": [
+            502,
+            320,
+            158,
+            38
+          ],
+          "1005": [
+            356,
+            320,
+            134,
+            38
+          ],
+          "1006": [
+            20,
+            320,
+            122,
+            38
+          ]
+        },
+        "enabled": {
+          "1001": true,
+          "1003": true,
+          "1004": true,
+          "1005": true,
+          "1006": true
+        },
+        "values": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "5": 0,
+          "6": 1,
+          "7": 0,
+          "8": 1,
+          "9": 0,
+          "10": 96
+        },
+        "check": 1,
+        "style": 1342242819
+      },
+      "uia_command": 55
+    },
+    {
+      "step": "middle_selected",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 14140,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 0,
+        "60": 1,
+        "70": 3,
+        "71": 60,
+        "83": 2,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_started",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 14140,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 0,
+        "744": 1,
+        "745": 7350,
+        "746": 52920,
+        "747": 0
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 1,
+        "70": 3,
+        "71": 60,
+        "83": 2,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_cycle_one",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 15186,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 7350,
+        "746": 52920,
+        "747": 309
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 1,
+        "70": 3,
+        "71": 60,
+        "83": 2,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_paused",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 15233,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 3,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 7350,
+        "746": 52920,
+        "747": 2086
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 1,
+        "70": 3,
+        "71": 60,
+        "83": 2,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_pause_held",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 15515,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 3,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 7350,
+        "746": 52920,
+        "747": 2086
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 1,
+        "70": 3,
+        "71": 60,
+        "83": 2,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_resumed",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 15515,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 7350,
+        "746": 52920,
+        "747": 2086
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 1,
+        "70": 3,
+        "71": 60,
+        "83": 2,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_cycle_two",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 16515,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 2,
+        "744": 1,
+        "745": 7350,
+        "746": 52920,
+        "747": 0
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 1,
+        "70": 3,
+        "71": 60,
+        "83": 2,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "selection_changed",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 16515,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 0,
+        "60": 3,
+        "70": 3,
+        "71": 60,
+        "83": 7,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "all_started",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 16515,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 0,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 3,
+        "70": 3,
+        "71": 60,
+        "83": 7,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "all_cycle_one",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 18233,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": 2,
+        "741": 3,
+        "742": 1,
+        "743": 1,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 5,
+        "60": 3,
+        "70": 3,
+        "71": 60,
+        "83": 7,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "range_stopped",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 18233,
+      "player": {
+        "740": 5,
+        "741": 5,
+        "742": 0,
+        "743": 1,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 74970
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 1,
+        "43": 0,
+        "60": 3,
+        "70": 3,
+        "71": 60,
+        "83": 7,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "replacement_started",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 18233,
+      "player": {
+        "740": 2,
+        "741": 7,
+        "742": 1,
+        "743": 0,
+        "744": 1,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    },
+    {
+      "step": "replacement_stopped",
+      "process": "ordinary",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "client_origin": [
+        28,
+        51
+      ],
+      "ms": 18250,
+      "player": {
+        "740": 4,
+        "741": 7,
+        "742": 1,
+        "743": 0,
+        "744": 0,
+        "745": 0,
+        "746": 74970,
+        "747": 0
+      },
+      "audition": {
+        "740": -1,
+        "741": -1,
+        "742": -1,
+        "743": -1,
+        "744": -1,
+        "745": -1,
+        "746": -1,
+        "747": -1
+      },
+      "values": {
+        "16": 0,
+        "30": 0,
+        "43": 0,
+        "60": -1,
+        "70": 3,
+        "71": 60,
+        "83": -1,
+        "120": 0,
+        "132": -1,
+        "133": 0,
+        "134": -1,
+        "135": -1,
+        "136": -1,
+        "137": -1,
+        "139": 0,
+        "190": 0,
+        "210": 0,
+        "211": -1,
+        "212": -1,
+        "214": -1,
+        "215": -1,
+        "216": -1,
+        "219": -1,
+        "748": 1,
+        "749": 0
+      },
+      "owner_enabled": true,
+      "profile_sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+      "source_a_sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae",
+      "source_b_sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532",
+      "panel": null
+    }
+  ],
+  "captures": [
+    {
+      "file": "data-menu.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "90f9bede9bff53101508a2deb8429da79b6ac9e0d86ec45fa43480d59d9cb9db",
+      "colors": 808,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "step": "data_menu",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "bytes": 43222
+    },
+    {
+      "file": "legacy-draft.png",
+      "sha256": "ed1ebe84e8f27cc029c53d5276a6e74175909e1732b2d610f6fba0cb5c9e7954",
+      "width": 680,
+      "height": 430,
+      "colors": 269,
+      "theme": "neon",
+      "capture_flags": 3,
+      "capture": "PrintWindow/owned native repeat settings",
+      "dpi": 96,
+      "step": "legacy_draft",
+      "pid": 7852,
+      "hwnd": 12386790,
+      "bytes": 15471
+    },
+    {
+      "file": "whole-cycle.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "2641ea18054551a8a591cba1c609047f9e124f0dc5d5aa63c77760411e17e685",
+      "colors": 978,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "step": "whole_cycle_one",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "bytes": 32608
+    },
+    {
+      "file": "selected-cycle.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "b681884b2b2a0992a6b0bca2c64235c6c65c61714935110a6208829a445761a9",
+      "colors": 1273,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "step": "range_cycle_one",
+      "pid": 7852,
+      "hwnd": 4522400,
+      "bytes": 39942
+    }
+  ],
+  "files": [
+    {
+      "file": "source-a.mid",
+      "bytes": 50,
+      "sha256": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae"
+    },
+    {
+      "file": "source-b.mid",
+      "bytes": 42,
+      "sha256": "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532"
+    },
+    {
+      "file": "review-on.v1",
+      "bytes": 896,
+      "sha256": "91a00c236547c9169f08e9e77c4e702b9fc791c682707c415091fb9030a67d14"
+    },
+    {
+      "file": "writer.v1",
+      "bytes": 22,
+      "sha256": "00b964d14b09d35e73cb5da9afc63eec889d83623041d4e8e725d56fe825485d"
+    },
+    {
+      "file": "saved-on.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "saved-off.v1",
+      "bytes": 9,
+      "sha256": "9d8328ee74bf5f9e9a0b165f52a0f33d5e7092d5142f2ffeb7be453bbda49d4e"
+    }
+  ],
+  "keyboard": [
+    {
+      "label": "keyboard_space",
+      "key": 32,
+      "target": "panel",
+      "control_id": 1001,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 2687706,
+      "physical": false,
+      "message": "PostMessage/WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "keyboard_tab",
+      "key": 9,
+      "target": "panel",
+      "control_id": 1001,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 2687706,
+      "physical": false,
+      "message": "PostMessage/WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "duplicate_f2",
+      "key": 113,
+      "target": "main",
+      "control_id": 0,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 4522400,
+      "physical": false,
+      "message": "WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "whole_pause",
+      "key": 114,
+      "target": "main",
+      "control_id": 0,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 4522400,
+      "physical": false,
+      "message": "WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "whole_resume",
+      "key": 114,
+      "target": "main",
+      "control_id": 0,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 4522400,
+      "physical": false,
+      "message": "WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "whole_stop",
+      "key": 115,
+      "target": "main",
+      "control_id": 0,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 4522400,
+      "physical": false,
+      "message": "WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "selection_back",
+      "key": 27,
+      "target": "main",
+      "control_id": 0,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 4522400,
+      "physical": false,
+      "message": "WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "source_back",
+      "key": 27,
+      "target": "main",
+      "control_id": 0,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 4522400,
+      "physical": false,
+      "message": "WM_KEYDOWN/WM_KEYUP"
+    },
+    {
+      "label": "replacement_stop",
+      "key": 115,
+      "target": "main",
+      "control_id": 0,
+      "pid": 7852,
+      "main_hwnd": 4522400,
+      "hwnd": 4522400,
+      "physical": false,
+      "message": "WM_KEYDOWN/WM_KEYUP"
+    }
+  ],
+  "clicks": [
+    {
+      "label": "selection_clear",
+      "x": 776,
+      "y": 312,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    },
+    {
+      "label": "selection_middle",
+      "x": 55,
+      "y": 203,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    },
+    {
+      "label": "range_play",
+      "x": 427,
+      "y": 86,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    },
+    {
+      "label": "range_pause",
+      "x": 552,
+      "y": 86,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    },
+    {
+      "label": "range_resume",
+      "x": 552,
+      "y": 86,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    },
+    {
+      "label": "selection_all",
+      "x": 776,
+      "y": 268,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    },
+    {
+      "label": "all_play",
+      "x": 427,
+      "y": 86,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    },
+    {
+      "label": "range_stop",
+      "x": 654,
+      "y": 86,
+      "pid": 7852,
+      "hwnd": 4522400,
+      "physical": false
+    }
+  ],
+  "holds": [
+    {
+      "from": "whole_paused",
+      "to": "whole_pause_held",
+      "minimum_ms": 250,
+      "samples": 8,
+      "unchanged": true
+    },
+    {
+      "from": "whole_stopped",
+      "to": "whole_stop_held",
+      "minimum_ms": 1900,
+      "samples": 54,
+      "unchanged": true
+    },
+    {
+      "from": "off_finished",
+      "to": "off_held",
+      "minimum_ms": 1900,
+      "samples": 55,
+      "unchanged": true
+    },
+    {
+      "from": "range_paused",
+      "to": "range_pause_held",
+      "minimum_ms": 250,
+      "samples": 8,
+      "unchanged": true
+    }
+  ],
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "failure": {
+    "error": "ValueError: ordinary document drop refused",
+    "step": "replacement_stopped",
+    "expected": {
+      "744": 0
+    },
+    "child_exit_code": null,
+    "player": {
+      "740": 4,
+      "741": 7,
+      "742": 1,
+      "743": 0,
+      "744": 0,
+      "745": 0,
+      "746": 74970,
+      "747": 0
+    },
+    "audition": {
+      "740": -1,
+      "741": -1,
+      "742": -1,
+      "743": -1,
+      "744": -1,
+      "745": -1,
+      "746": -1,
+      "747": -1
+    },
+    "values": {
+      "16": 0,
+      "30": 0,
+      "43": 0,
+      "60": -1,
+      "70": 3,
+      "71": 60,
+      "83": -1,
+      "120": 0,
+      "132": -1,
+      "133": 0,
+      "134": -1,
+      "135": -1,
+      "136": -1,
+      "137": -1,
+      "139": 0,
+      "190": 0,
+      "210": 0,
+      "211": -1,
+      "212": -1,
+      "214": -1,
+      "215": -1,
+      "216": -1,
+      "219": -1,
+      "748": 0,
+      "749": 0
+    },
+    "panel": null,
+    "uia_client_exit": null,
+    "uia_stderr_tail": ""
+  },
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 11377,
+    "sha256": "f2b5ab87fa712372996baa8005e6aba353474000c9d2c5ccb42e016360900a55"
+  }
+}

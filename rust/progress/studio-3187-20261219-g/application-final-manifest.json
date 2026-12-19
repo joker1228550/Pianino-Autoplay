@@ -1,0 +1,35 @@
+{
+  "parent": "53c510534b7af94f1ee12f8afd0e308a4d28fad1",
+  "base_tree": "2ea6a851086a1ed9240a1d0e5769591255fb6f0c",
+  "tree": "16b8b3f097f5cc3204ee79497c33a81459ebcb52",
+  "files": [
+    {
+      "path": "rust/baseline/tools/playback_repeat_receipt.py",
+      "bytes": 37511,
+      "sha": "1757d02a26cf7be7a877cd0b905c43d8f6132e96",
+      "sha256": "4fec2bce7d491bae29d11e6fd18bea8cc45c949852bf052dfb11084e6f6026fa",
+      "mode": "100644"
+    },
+    {
+      "path": "rust/baseline/tools/playback_repeat_tests.py",
+      "bytes": 8994,
+      "sha": "d71bb30a86f9b06ff11d512bf02242a034903a1d",
+      "sha256": "6c44bcf37e4eacd679af1f64efcf1262dd6863db9c2ff71e0f2a9738b90d63db",
+      "mode": "100644"
+    },
+    {
+      "path": "rust/baseline/tools/playback_repeat_window.py",
+      "bytes": 30948,
+      "sha": "1aba022018dcc1d004b20509a95237bbadba7aa2",
+      "sha256": "2f4ac5dae3035d1eded067c50af3720438ce0f37c651b69086d37c11c7f1e59c",
+      "mode": "100644"
+    },
+    {
+      "path": "rust/progress/Studio-3187-20261219-G.md",
+      "bytes": 8387,
+      "sha": "9ef6506e56a4b86533a6d972e6d29f6184b92177",
+      "sha256": "be2319ff5c2deac974715e82554c661e9e95af50622813a36d2908c8b138839f",
+      "mode": "100644"
+    }
+  ]
+}
