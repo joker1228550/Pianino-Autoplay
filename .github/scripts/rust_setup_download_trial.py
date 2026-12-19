@@ -209,13 +209,24 @@ class DownloadProof(local.SetupProof):
         self.ui(view, name, root, "setup-download-unconfigured.png" if ordinary else None)
         proof.require(not view.enabled(203) and not root.exists(), "refused download exposed installation")
         proof.exact(native.inventory(self.profile), before, "negative acquisition changed profile")
-        proof.exact(self.stages(), [], "negative acquisition left a partial stage")
+        retained_partial = None
+        if name == "truncated":
+            folders = self.stages()
+            proof.exact(len(folders), 1, "recoverable positive prefix has one owned stage")
+            proof.exact(view.text(202), "Продолжить", "recoverable download needs explicit retry")
+            proof.exact(view.message(view.hwnd, 0x8551, 0, 0), 1024, "retained actual prefix bytes")
+            retained_partial = dict(directory=folders[0].name, bytes=1024,
+                plan_button=view.text(202), worker_pid=view.message(view.hwnd, 0x8550, 0, 0))
+        else:
+            proof.exact(self.stages(), [], "nonrecoverable acquisition left a partial stage")
+        view.close()
+        proof.exact(self.stages(), [], "closing wizard retained its partial stage")
         outcome = dict(case=name, requests=fixture.count(name), profile_before=before,
                        profile_after=native.inventory(self.profile), root_exists=root.exists(),
                        stage_after=[p.name for p in self.stages()], elapsed_ms=elapsed)
         if owned is not None: outcome["worker"] = owned
+        if retained_partial is not None: outcome["retained_partial_before_close"] = retained_partial
         self.record["outcomes"].append(outcome)
-        view.close()
 
     def ordinary_helper(self, fixture):
         before = native.inventory(self.profile)

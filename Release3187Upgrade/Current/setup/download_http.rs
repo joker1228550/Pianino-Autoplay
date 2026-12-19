@@ -10,7 +10,7 @@ use super::{
 use std::{
     ffi::c_void,
     fs::File,
-    io::{self, Write},
+    io::{self, Seek, SeekFrom, Write},
     ptr::{null, null_mut},
 };
 
@@ -77,6 +77,35 @@ fn check(ok: i32) -> io::Result<()> {
     }
 }
 
+#[derive(Debug)]
+struct Retryable(io::Error);
+impl std::fmt::Display for Retryable {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(out)
+    }
+}
+impl std::error::Error for Retryable {}
+
+fn interrupted(error: io::Error) -> io::Error {
+    io::Error::other(Retryable(error))
+}
+
+pub fn retryable(error: &io::Error) -> bool {
+    error.get_ref().is_some_and(|inner| inner.is::<Retryable>())
+}
+
+fn transport(ok: i32) -> io::Result<()> {
+    check(ok).map_err(|error| {
+        // Bounded manual retries for timeout/name/connect/connection failures.
+        // Certificate, HTTP policy and malformed responses remain refusals.
+        if matches!(error.raw_os_error(), Some(12002 | 12007 | 12029 | 12030)) {
+            interrupted(error)
+        } else {
+            error
+        }
+    })
+}
+
 struct Internet(Handle);
 impl Internet {
     fn new(handle: Handle) -> io::Result<Self> {
@@ -136,6 +165,33 @@ impl Client {
         maximum: u64,
         exact: Option<u64>,
         out: &mut File,
+        progress: impl FnMut(u64, u64) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.request(url, suffix, maximum, exact, None, out, progress)
+    }
+
+    pub fn archive(
+        &self,
+        url: &Url,
+        signed: u64,
+        offset: u64,
+        out: &mut File,
+        progress: impl FnMut(u64, u64) -> io::Result<()>,
+    ) -> io::Result<()> {
+        if !(1..=download_policy::MAX_PACKAGE).contains(&signed) || offset >= signed {
+            return Err(bad("Недопустимая граница получения ZIP."));
+        }
+        self.request(url, "", signed, None, Some((signed, offset)), out, progress)
+    }
+
+    fn request(
+        &self,
+        url: &Url,
+        suffix: &str,
+        maximum: u64,
+        exact: Option<u64>,
+        archive: Option<(u64, u64)>,
+        out: &mut File,
         mut progress: impl FnMut(u64, u64) -> io::Result<()>,
     ) -> io::Result<()> {
         let target = format!("{}{suffix}", url.path);
@@ -158,8 +214,13 @@ impl Client {
         request.option(77, 2)?;
         // WINHTTP_OPTION_MAX_RESPONSE_HEADER_SIZE. No insecure TLS options.
         request.option(91, download_policy::MAX_HEADERS as u32)?;
-        let headers = wide("Accept-Encoding: identity\r\n");
-        check(unsafe {
+        let headers = wide(&match archive {
+            Some((_, offset)) if offset > 0 => {
+                format!("Accept-Encoding: identity\r\nRange: bytes={offset}-\r\n")
+            }
+            _ => "Accept-Encoding: identity\r\n".into(),
+        });
+        transport(unsafe {
             WinHttpSendRequest(
                 request.0,
                 headers.as_ptr(),
@@ -170,7 +231,7 @@ impl Client {
                 0,
             )
         })?;
-        check(unsafe { WinHttpReceiveResponse(request.0, null_mut()) })?;
+        transport(unsafe { WinHttpReceiveResponse(request.0, null_mut()) })?;
         let (mut status, mut length) = (0_u32, 4_u32);
         // WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER.
         check(unsafe {
@@ -183,7 +244,7 @@ impl Client {
                 null_mut(),
             )
         })?;
-        if status != 200 || length != 4 {
+        if length != 4 || (status != 200 && !(status == 206 && archive.is_some())) {
             return Err(bad(format!(
                 "Сервер вернул HTTP {status}; нужны прямой ответ 200 и отдельное новое подтверждение источника."
             )));
@@ -211,13 +272,31 @@ impl Client {
             .ok_or_else(|| bad("Нет конца заголовков."))?;
         let headers =
             String::from_utf16(&raw[..end]).map_err(|_| bad("Повреждённые заголовки."))?;
-        let total = download_policy::content_length(&headers, maximum, exact).map_err(bad)?;
+        let (offset, total, complete) = match archive {
+            Some((signed, previous)) => {
+                let (offset, body) =
+                    download_policy::archive_body(&headers, status, signed, previous)
+                        .map_err(bad)?;
+                // The inherited exclusive object was created by this wizard.
+                // A valid 200 response to Range starts over, never concatenates.
+                if offset == 0 {
+                    out.set_len(0)?;
+                }
+                out.seek(SeekFrom::Start(offset))?;
+                (offset, body, signed)
+            }
+            None => {
+                let total =
+                    download_policy::content_length(&headers, maximum, exact).map_err(bad)?;
+                (0, total, total)
+            }
+        };
         let mut buffer = [0_u8; 64 * 1024];
         let mut received = 0_u64;
-        progress(0, total)?;
+        progress(offset, complete)?;
         loop {
             let mut count = 0;
-            check(unsafe {
+            transport(unsafe {
                 WinHttpReadData(
                     request.0,
                     buffer.as_mut_ptr().cast(),
@@ -233,10 +312,12 @@ impl Client {
             }
             out.write_all(&buffer[..count as usize])?;
             received += u64::from(count);
-            progress(received, total)?;
+            progress(offset + received, complete)?;
         }
         if received != total {
-            return Err(bad("Соединение оборвалось до получения полного файла."));
+            return Err(interrupted(bad(
+                "Соединение оборвалось до получения полного файла.",
+            )));
         }
         out.sync_all()
     }

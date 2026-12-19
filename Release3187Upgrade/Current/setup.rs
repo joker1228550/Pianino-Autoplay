@@ -6,6 +6,8 @@ mod archive;
 #[cfg(windows)]
 mod download;
 #[cfg(windows)]
+mod download_file;
+#[cfg(windows)]
 mod download_http;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod download_policy;
@@ -31,7 +33,12 @@ pub fn run() -> std::io::Result<()> {
         if let [mode, source, directory] = rest
             && mode == "--download"
         {
-            return download::worker(source, directory);
+            return download::worker(source, directory, None);
+        }
+        if let [mode, source, directory, handle] = rest
+            && mode == "--download"
+        {
+            return download::worker(source, directory, Some(handle));
         }
         return crate::native::run(rest);
     }

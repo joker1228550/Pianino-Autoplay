@@ -194,7 +194,7 @@ struct Attributes<'a> {
 }
 
 impl<'a> Attributes<'a> {
-    fn new(handles: &'a mut [Handle; 3], jobs: &'a mut [Handle; 1]) -> io::Result<Self> {
+    fn new(handles: &'a mut [Handle], jobs: &'a mut [Handle; 1]) -> io::Result<Self> {
         let mut bytes = 0;
         // SAFETY: the documented sizing call writes only bytes and is
         // expected to fail with ERROR_INSUFFICIENT_BUFFER.
@@ -496,7 +496,7 @@ impl Process {
         let args = [OsString::from("--ci")];
         #[cfg(not(current_native_proof))]
         let args = [];
-        Self::create(exe, profile, token, package, nonce, &args, 0)
+        Self::create(exe, profile, token, package, nonce, &args, 0, None)
     }
 
     /// The wizard owns a second, outer Job before the helper can execute.
@@ -513,7 +513,39 @@ impl Process {
         let args: Vec<OsString> = std::iter::once(OsString::from("--supervise"))
             .chain(args.iter().map(OsString::from))
             .collect();
-        Self::create(exe, profile, None, package, nonce, &args, 0x0800_0000)
+        Self::create(exe, profile, None, package, nonce, &args, 0x0800_0000, None)
+    }
+
+    /// Only the download worker receives one extra, explicitly listed handle.
+    /// The wizard retains the original exclusive file object across retries.
+    #[cfg(current_setup)]
+    pub fn supervisor_with_file(
+        exe: &Path,
+        profile: &Path,
+        args: &[String],
+        package: &str,
+        nonce: u128,
+        file: &File,
+    ) -> io::Result<Self> {
+        let duplicate = file.try_clone()?;
+        // SAFETY: change only this new duplicate, never the retained owner.
+        checked(unsafe { SetHandleInformation(duplicate.as_raw_handle(), 1, 1) })?;
+        let args: Vec<OsString> = std::iter::once(OsString::from("--supervise"))
+            .chain(args.iter().map(OsString::from))
+            .chain(std::iter::once(OsString::from(
+                (duplicate.as_raw_handle() as usize).to_string(),
+            )))
+            .collect();
+        Self::create(
+            exe,
+            profile,
+            None,
+            package,
+            nonce,
+            &args,
+            0x0800_0000,
+            Some(duplicate.as_raw_handle()),
+        )
     }
 
     fn create(
@@ -524,6 +556,7 @@ impl Process {
         nonce: u128,
         args: &[OsString],
         additional_flags: u32,
+        owned_file: Option<Handle>,
     ) -> io::Result<Self> {
         let (application, mut command) = command_line(exe, &args)?;
         let directory = wide(exe.parent().ok_or(io::ErrorKind::InvalidInput)?.as_os_str())?;
@@ -559,11 +592,12 @@ impl Process {
         let stdin = null_device(0x8000_0000)?;
         let stderr = null_device(0x4000_0000)?;
         let (stdout, out_child) = pipe()?;
-        let mut inherited = [
+        let mut inherited = vec![
             stdin.as_raw_handle(),
             out_child.as_raw_handle(),
             stderr.as_raw_handle(),
         ];
+        inherited.extend(owned_file);
         let mut jobs = [job.as_raw_handle()];
         let attributes = Attributes::new(&mut inherited, &mut jobs)?;
         let mut startup = StartupInfoEx {
@@ -579,7 +613,8 @@ impl Process {
         };
         let mut result = ProcessInfo::default();
         // SAFETY: absolute executable, no shell, explicit UTF-16
-        // environment and only three inherited std handles. The Job handle
+        // environment, three std handles and at most the explicit owned file.
+        // The Job handle
         // is deliberately absent from HANDLE_LIST. Atomic Job assignment
         // plus CREATE_SUSPENDED closes both spawn-to-assign and pre-PID gaps.
         checked(unsafe {

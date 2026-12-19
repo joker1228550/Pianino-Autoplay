@@ -77,6 +77,7 @@ pub struct Plan {
 pub enum Event {
     Text(String),
     DownloadWorker(u32),
+    DownloadPartial(super::download::Partial, String),
     Planned(Result<Plan, String>),
     Refreshed(Result<(String, Snapshot, Option<PathBuf>, Option<PathBuf>), String>),
     Finished(Result<String, String>),

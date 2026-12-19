@@ -260,6 +260,13 @@ def verify(path, commit):
                 "portable.zip.sig": common.load_file(folder / "fixtures/signatures", envelope["signature"], 384),
             }
             stage_evidence(outcome["stage_files"], expected)
+        if name == "truncated":
+            partial = outcome["retained_partial_before_close"]
+            require(re.fullmatch(r"pianino-download-[0-9a-f]{32}", partial["directory"]), "owned partial directory identity")
+            exact(partial, dict(directory=partial["directory"], bytes=1024, plan_button="Продолжить", worker_pid=0), "recoverable prefix only until wizard close")
+            require("Сохранено 1024 из" in body and "Продолжить" in body, "explicit continuation missing")
+        else:
+            require("retained_partial_before_close" not in outcome, "unexpected retained acquisition")
         if name in ("cancel", "deadline"):
             worker_evidence(outcome["worker"], name, outcome["elapsed_ms"], body)
     exact([r["label"] for r in value["wizard_captures"]], ["ordinary", "review"], "actual native download pages")

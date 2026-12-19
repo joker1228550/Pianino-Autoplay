@@ -26,7 +26,7 @@ SOURCE_FILES = tuple(dict.fromkeys((
     ".github/scripts/rust_setup_signatures.ps1", ".github/workflows/pianino-rust-setup.yml",
     "Release3187Package/rust_setup_inputs.json", "Release3187Upgrade/Current/SETUP_RU.md",
     "Release3187Upgrade/Current/setup.rs",
-    *("Release3187Upgrade/Current/setup/" + name + ".rs" for name in ("model", "archive", "store", "ui", "tests", "download", "download_http", "download_policy")),
+    *("Release3187Upgrade/Current/setup/" + name + ".rs" for name in ("model", "archive", "store", "ui", "tests", "download", "download_file", "download_http", "download_policy")),
     "rust/crates/neon/src/bundle/zip.rs", "rust/crates/neon/src/bundle/zip/tests.rs",
     "rust/crates/midi/src/deflate.rs", *common.SOURCE_FILES,
 )))

@@ -194,6 +194,7 @@ struct Window {
     busy: bool,
     closing: bool,
     plan: Option<store::Plan>,
+    partial: Option<super::download::Partial>,
     snapshot: Option<model::Snapshot>,
     automatic: bool,
     fonts: [Handle; 2],
@@ -285,6 +286,14 @@ impl Window {
     }
 
     fn buttons(&self) {
+        self.set(
+            PLAN,
+            if self.partial.is_some() {
+                "Продолжить"
+            } else {
+                "Проверить план"
+            },
+        );
         let configured = !crate::native::ANCHOR.is_empty();
         for id in [SOURCE, ROOT, BROWSE, PLAN, REFRESH, CLOSE] {
             self.enable(id, !self.busy);
@@ -324,6 +333,7 @@ impl Window {
 
     fn refresh(&mut self) {
         self.plan = None;
+        self.partial = None;
         self.start();
         let root = PathBuf::from(self.get(ROOT));
         let tx = self.tx.clone();
@@ -349,6 +359,7 @@ impl Window {
         }
         if matches!(action, store::Manage::Recover) && !self.confirm("Восстановление установки", "Проверить, завершился ли принадлежащий установке процесс, и продолжить сохранённое решение?\n\nЖивой процесс не будет принят за завершённый. Другая версия или другой профиль не будут подставлены.") { return; }
         self.plan = None;
+        self.partial = None;
         self.start();
         let root = PathBuf::from(self.get(ROOT));
         let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
@@ -373,6 +384,9 @@ impl Window {
                 if let Some(path) = choose(self.hwnd) {
                     self.set(SOURCE, &path.to_string_lossy());
                     self.plan = None;
+                    if self.partial.take().is_some() {
+                        self.body("Поля изменены. Частичный файл удалён. Нажмите «Проверить план» для нового источника.");
+                    }
                     self.buttons();
                 }
             }
@@ -383,13 +397,23 @@ impl Window {
                     self.get(SOURCE),
                 );
                 self.plan = None;
+                let partial = self.partial.take();
                 self.start();
                 self.body("Шаг 1 из 3 — проверяю доверие, подпись, исходный ZIP, состав файлов и сохранённое состояние. Каталог установки ещё не изменяется…");
                 let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
                 std::thread::spawn(move || {
                     let result = if source.contains("://") {
-                        super::download::plan(&root, &profile, &source, &tx, &cancel)
+                        match super::download::plan(&root, &profile, &source, partial, &tx, &cancel)
+                        {
+                            Ok(super::download::Outcome::Plan(plan)) => Ok(plan),
+                            Ok(super::download::Outcome::Partial(partial, reason)) => {
+                                let _ = tx.send(store::Event::DownloadPartial(partial, reason));
+                                return;
+                            }
+                            Err(error) => Err(error),
+                        }
                     } else {
+                        drop(partial);
                         store::plan(&root, &profile, &PathBuf::from(source))
                     };
                     let _ = tx.send(store::Event::Planned(result.map_err(|e| e.to_string())));
@@ -424,6 +448,15 @@ impl Window {
             match event {
                 store::Event::Text(text) => self.body(&text),
                 store::Event::DownloadWorker(pid) => self.download_pid = pid,
+                store::Event::DownloadPartial(partial, reason) => {
+                    self.busy = false;
+                    if self.cancel.load(Ordering::Acquire) {
+                        self.body("Проверка отменена. Частичный пакет удалён; файлы установки не изменялись.");
+                    } else {
+                        self.body(&partial.describe(&reason));
+                        self.partial = Some(partial);
+                    }
+                }
                 store::Event::Planned(result) => {
                     self.busy = false;
                     match result {
@@ -653,10 +686,18 @@ unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: i
             0x8550 if wp == 0 && lp == 0 => {
                 return isize::try_from(window.download_pid).unwrap_or(0);
             }
+            #[cfg(current_setup_test)]
+            0x8551 if wp == 0 && lp == 0 => {
+                return window
+                    .partial
+                    .as_ref()
+                    .map_or(0, |p| isize::try_from(p.bytes()).unwrap_or(0));
+            }
             0x111 => {
                 let id = wp & 0xffff;
                 if [SOURCE, ROOT, PROFILE].contains(&id) && wp >> 16 == 0x300 && !window.busy {
                     window.plan = None;
+                    let discarded_partial = window.partial.take().is_some();
                     if id == ROOT {
                         window.snapshot = None;
                         if window.automatic_profile {
@@ -671,7 +712,11 @@ unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: i
                     if id == PROFILE {
                         window.automatic_profile = false;
                     }
-                    window.body("Поля изменены. Нажмите «Проверить план»; подтверждение прежнего плана отменено.");
+                    window.body(if discarded_partial {
+                        "Поля изменены. Частичный файл удалён. Нажмите «Проверить план»; прежнее получение отменено."
+                    } else {
+                        "Поля изменены. Нажмите «Проверить план»; подтверждение прежнего плана отменено."
+                    });
                     window.buttons();
                 } else if wp >> 16 == 0 {
                     window.clicked(id);
@@ -802,6 +847,7 @@ pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
         busy: false,
         closing: false,
         plan: None,
+        partial: None,
         snapshot: None,
         automatic,
         fonts: [0, 0],

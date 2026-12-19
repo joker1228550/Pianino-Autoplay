@@ -129,6 +129,53 @@ pub fn content_length(
     Ok(length)
 }
 
+/// One suffix range, ending at the signed final byte. A server may ignore
+/// Range and send 200; that response replaces this owned partial from byte 0.
+/// https://www.rfc-editor.org/rfc/rfc9110.html#section-14.4
+pub fn archive_body(
+    headers: &str,
+    status: u32,
+    signed: u64,
+    offset: u64,
+) -> Result<(u64, u64), &'static str> {
+    if !(1..=MAX_PACKAGE).contains(&signed) || offset >= signed {
+        return Err("Недопустимая граница продолжения подписанного ZIP.");
+    }
+    let length = content_length(headers, signed, None)?;
+    let mut range = None;
+    for line in headers
+        .split("\r\n")
+        .skip(1)
+        .filter(|line| !line.is_empty())
+    {
+        let (name, value) = line
+            .split_once(':')
+            .ok_or("Повреждён заголовок диапазона.")?;
+        let value = value.trim_matches([' ', '\t']);
+        if name.eq_ignore_ascii_case("content-range") {
+            if range.replace(value).is_some() {
+                return Err("Повторный Content-Range запрещён.");
+            }
+        }
+        if name.eq_ignore_ascii_case("content-type")
+            && value.to_ascii_lowercase().starts_with("multipart/")
+        {
+            return Err("Multipart-диапазоны не поддерживаются.");
+        }
+    }
+    if status == 200 && range.is_none() && length == signed {
+        return Ok((0, signed));
+    }
+    if status == 206
+        && offset > 0
+        && length == signed - offset
+        && range == Some(format!("bytes {offset}-{}/{signed}", signed - 1).as_str())
+    {
+        return Ok((offset, length));
+    }
+    Err("Ответ не совпал с точным диапазоном и подписанным размером ZIP.")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,5 +266,46 @@ mod tests {
         }
         assert!(content_length(&response("Content-Length: 383"), 384, Some(384)).is_err());
         assert!(content_length(&response(&"X".repeat(MAX_HEADERS)), 384, None).is_err());
+        let range = |value: &str, length: u64| {
+            format!(
+                "HTTP/1.1 206 Partial Content\r\nContent-Length: {length}\r\nContent-Range: {value}\r\n\r\n"
+            )
+        };
+        assert_eq!(
+            archive_body(&range("bytes 4-11/12", 8), 206, 12, 4),
+            Ok((4, 8))
+        );
+        assert_eq!(
+            archive_body(&response("Content-Length: 12"), 200, 12, 4),
+            Ok((0, 12))
+        );
+        assert_eq!(
+            archive_body(&response("Content-Length: 12"), 200, 12, 0),
+            Ok((0, 12))
+        );
+        for (value, length, status, offset) in [
+            ("bytes 3-11/12", 8, 206, 4),
+            ("bytes 4-10/12", 8, 206, 4),
+            ("bytes 4-11/13", 8, 206, 4),
+            ("bytes 04-11/12", 8, 206, 4),
+            ("bytes */12", 8, 206, 4),
+            ("bytes 4-11/*", 8, 206, 4),
+            ("bytes 4-11/12", 9, 206, 4),
+            ("bytes 4-11/12", 8, 200, 4),
+            ("bytes 0-11/12", 12, 206, 0),
+            ("bytes 4-11/12", 8, 416, 4),
+        ] {
+            assert!(archive_body(&range(value, length), status, 12, offset).is_err());
+        }
+        for extra in [
+            "Content-Range: bytes 4-11/12",
+            "Content-Type: multipart/byteranges",
+            "Content-Encoding: gzip",
+            "Transfer-Encoding: chunked",
+        ] {
+            let raw =
+                range("bytes 4-11/12", 8).replace("\r\n\r\n", &format!("\r\n{extra}\r\n\r\n"));
+            assert!(archive_body(&raw, 206, 12, 4).is_err());
+        }
     }
 }
