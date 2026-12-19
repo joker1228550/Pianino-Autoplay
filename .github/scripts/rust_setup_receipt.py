@@ -51,10 +51,25 @@ def flags(value):
         exact(value.get(key), expected, "setup claim " + key)
 
 
-def terminated(row):
+def terminated(row, interruption):
     for name in ("manager_exit_code", "helper_exit_code", "child_exit_code"):
-        require(type(row.get(name)) is int and 0 < row[name] < 2**32,
-                "unobserved or successful owned Job exit: " + name)
+        require(type(row.get(name)) is int and 0 <= row[name] < 2**32,
+                "unobserved owned process exit: " + name)
+    require(row["manager_exit_code"] != 0, "wizard was not interrupted")
+    exact(set(interruption), {"label", "wait_timeout_ms", "before", "after"}, "interruption evidence fields")
+    exact(interruption["label"], row["label"], "interrupted trial identity")
+    require(type(interruption["wait_timeout_ms"]) is int and interruption["wait_timeout_ms"] == 5000,
+            "owned process wait was not bounded")
+    for phase in ("before", "after"):
+        expected = []
+        for role, pid_key in (("manager", "manager_pid"), ("helper", "helper_pid"), ("child", "pid")):
+            expected.append(dict(role=role, pid=common.pid(row[pid_key]),
+                exit_code=None if phase == "before" else row[role + "_exit_code"]))
+        for item in interruption[phase]:
+            require(type(item.get("pid")) is int, "unobserved interrupted process identity")
+            if phase == "after":
+                require(type(item.get("exit_code")) is int, "unobserved bounded process completion")
+        exact(interruption[phase], expected, "same retained processes alive before and signalled after wizard kill")
 
 
 def pins_value(value):
@@ -403,9 +418,10 @@ def verify(path, commit):
             exact((waiting["active"], finished["active"]), (slot, slot), "ordinary retained choice")
         else:
             exact(lines[start + 1:], [], "interrupted wizard cannot emit Ready")
-            terminated(row)
+            terminated(row, value["interruption"])
             require(finished["active"] is None and finished["routes"][slot] == "Waiting", "crash invented an accepted first install")
             exact(waiting["trials"][slot][-1][1::2], (process, "Started"), "interrupted actual PID")
+            exact(raw_states[label + "-finished"], raw_states[label + "-waiting"], "Job closure changed an unacknowledged trial")
         if row["terminal"] != "Interrupted":
             exact((row["helper_exit_code"], row["child_exit_code"]), (0, 0), "native helper/application completion")
             exact(row["manager_exit_code"], None, "wizard remains available after action")
@@ -493,9 +509,20 @@ def self_test():
         controls.append(lambda changed=changed: flags(changed))
     controls.append(lambda: compiler(b"rustc 1.88.1\nhost: x86_64-pc-windows-msvc\n"))
     controls.append(lambda: compiler(b"rustc 1.88.0\nhost: x86_64-unknown-linux-gnu\n"))
-    terminated(dict(manager_exit_code=1, helper_exit_code=91, child_exit_code=91))
-    for invalid in (None, "91", True):
-        controls.append(lambda invalid=invalid: terminated(dict(manager_exit_code=invalid, helper_exit_code=91, child_exit_code=91)))
+    interrupted = dict(label="interrupted-A", manager_pid=1, helper_pid=2, pid=3,
+                       manager_exit_code=1, helper_exit_code=0, child_exit_code=0)
+    lifecycle = dict(label="interrupted-A", wait_timeout_ms=5000,
+        before=[dict(role=role, pid=i, exit_code=None) for i, role in enumerate(("manager", "helper", "child"), 1)],
+        after=[dict(role=role, pid=i, exit_code=1 if role == "manager" else 0)
+               for i, role in enumerate(("manager", "helper", "child"), 1)])
+    terminated(interrupted, lifecycle)
+    for field, invalid in (("manager_exit_code", True), ("helper_exit_code", None), ("child_exit_code", "0"),
+                           ("manager_exit_code", 0)):
+        changed = dict(interrupted, **{field: invalid})
+        controls.append(lambda changed=changed: terminated(changed, lifecycle))
+    for phase, field, invalid in (("before", "exit_code", 0), ("after", "pid", 99), ("after", "exit_code", False)):
+        changed = copy.deepcopy(lifecycle); changed[phase][-1][field] = invalid
+        controls.append(lambda changed=changed: terminated(interrupted, changed))
     for index, run in enumerate(controls):
         try: run()
         except (ValueError, UnicodeError): pass

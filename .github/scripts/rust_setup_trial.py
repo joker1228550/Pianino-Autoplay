@@ -252,10 +252,21 @@ class SetupProof(native.NativeProof):
         if terminal == "Interrupted":
             # Kill only the exact wizard we created; its outer Job, not the
             # controller, must terminate the helper and the application's Job.
+            processes = (("manager", view.process), ("helper", helper), ("child", child))
+            interruption = dict(label=label, wait_timeout_ms=5000,
+                before=[dict(role=role, pid=process.pid, exit_code=process.poll())
+                        for role, process in processes], after=[])
+            self.record["interruption"] = interruption
+            proof.require(all(row["exit_code"] is None for row in interruption["before"]),
+                          "owned process exited before wizard interruption")
             view.process.kill()
-            manager_exit = view.process.wait(timeout=5)
-            proof.require(helper.wait(timeout=5) != 0 and child.wait(timeout=5) != 0,
-                          "wizard exit leaked an owned helper/application")
+            for role, process in processes:
+                # A Job-close termination can report exit 0. Each retained
+                # process handle must independently become signalled in time;
+                # no short-circuit, PID reopen or controller child kill here.
+                code = process.wait(timeout=interruption["wait_timeout_ms"] / 1000)
+                interruption["after"].append(dict(role=role, pid=process.pid, exit_code=code))
+            manager_exit = interruption["after"][0]["exit_code"]
         else:
             app.library()
             app.wait(lambda: app.metric(190) == 1 and app.metric(191) == 1, label + " actual library")
@@ -286,6 +297,8 @@ class SetupProof(native.NativeProof):
             row["ready"] = self.file("raw/" + label + ".ready", ready)
         self.record["trials"].append(row)
         self.save_state(label + "-finished", root)
+        if terminal == "Interrupted":
+            proof.terminated(row, self.record["interruption"])
         self.save_profile(label)
         child.dispose(); helper.dispose()
 
