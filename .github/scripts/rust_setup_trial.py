@@ -1,6 +1,6 @@
 """Drive the actual native setup pages, retained launcher and owned Job recovery.
 
-Two pinned Portable inputs, one synthetic five-file profile, no physical I/O,
+Two pinned Portable inputs, one synthetic six-file profile, no physical I/O,
 model, user playlist, network update, publisher authority or Release upload.
 """
 import argparse
@@ -237,7 +237,7 @@ class SetupProof(native.NativeProof):
                                 (".sig", proof.common.load_file(args.signatures, envelope["signature"]))):
                 native.write_new(Path(str(self.sources[slot]) + suffix), raw)
         self.profile = self.work / "Selected-Profile"
-        for name, raw in proof.common.fixture_files().items():
+        for name, raw in proof.fixture_files().items():
             native.write_new(self.profile / name, raw)
         self.initial_profile = self.expected_profile = native.inventory(self.profile)
         self.Owned, self.View, self.sharing_denial = native.windows_api()

@@ -53,6 +53,12 @@ UIA_READY = dict(ready=True, apartment="MTA", api="System.Windows.Automation", s
 UIA_PREFLIGHT = ("101", "103", "202", "203", "302")
 
 
+def fixture_files():
+    """Retain the Studio listening preference through A → B → A as exact bytes."""
+    return {**common.fixture_files(),
+            common.PROFILE + "/playback-settings.v1": b"PNPLAY1\0\x01"}
+
+
 def flags(value):
     for key, expected in CLAIMS.items():
         exact(value.get(key), expected, "setup claim " + key)
@@ -696,7 +702,7 @@ def verify(path, commit):
         observation(row, slot, trial_rows[label]["pid"], library)
     expected_profiles = ["initial"] + [r[0] for r in TRIALS] + ["final"]
     exact([r["stage"] for r in value["profile_inventories"]], expected_profiles, "profile readback coverage")
-    fixture = common.fixture_files()
+    fixture = fixture_files()
     for snapshot in value["profile_inventories"]:
         files = {row["path"]: common.load_file(folder, row) for row in snapshot["files"]}
         exact(files, fixture, "unchanged selected profile " + snapshot["stage"])
@@ -733,7 +739,8 @@ def verify(path, commit):
     exact({k: image[k] for k in pixels}, pixels, "real updated app scene")
     return dict(passed=True, setup_commit=commit, application_commits=value["application_commits"],
                 native_launches=6, native_helper_commands=11, actual_ready_frames=3, durable_snapshots=len(states),
-                profile_snapshots=len(expected_profiles), native_pngs=8, tests=32, neon=appearance,
+                profile_snapshots=len(expected_profiles), profile_files=len(fixture),
+                playback_setting_preserved=True, native_pngs=8, tests=32, neon=appearance,
                 local_wizard=True, retained_launcher=True, explicit_confirmation=True,
                 owned_wizard_crash_recovered=True, rollback_preserves_high_water=True,
                 ordinary_channel_configured=False, publisher_trust=False, release_accepted=False)
