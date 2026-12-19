@@ -208,6 +208,7 @@ class Proof(NativeProof):
         require(native.client_to_screen(self.hwnd,C.byref(origin)),"repeat client origin unavailable")
         row=dict(step=step,process=self.label,pid=self.process.pid,hwnd=int(self.hwnd),
             client_origin=[origin.x,origin.y],
+            window_title=self.ui.text(self.hwnd),
             ms=int((time.monotonic()-self.started)*1000),player=self.player(),audition=self.player(1),
             values={str(k):self.metric(k) for k in EXTRA_KEYS},owner_enabled=bool(self.ui.enabled(self.hwnd)),
             profile_sha256=sha256(self.profile.read_bytes()).hexdigest() if self.profile.exists() else None,
@@ -415,9 +416,18 @@ class Proof(NativeProof):
         self.observe("replacement_started",{740:2,742:1,743:0,744:1})
         self.press("replacement_stop",115)
         self.observe("replacement_stopped",{744:0})
-        require(self.ui.message(self.hwnd,0x8157,1)==1,"ordinary document drop refused")
+        # Stop cancels the generation immediately. The document command also
+        # requires the owner to have published the worker's terminal phase;
+        # it intentionally refuses while its ordinary Studio view is busy.
+        # Wait on the existing read-only caption, never dispatch a fake timer.
+        self.wait(lambda:self.metric(740)==4 and self.ui.text(self.hwnd)=="Pianino Studio | M1 | Stopped",
+                  "stopped worker published by the ordinary Studio owner")
+        self.observe("replacement_ready",{740:4,744:0})
+        result=self.ui.message(self.hwnd,0x8157,1)
         self.evidence["document_drop"]=dict(pid=self.process.pid,hwnd=int(self.hwnd),message=0x8157,
-            fixture=1,source_sha256=sha256(MIDI_B).hexdigest(),ordinary_dropfiles=True)
+            fixture=1,source_sha256=sha256(MIDI_B).hexdigest(),ordinary_dropfiles=True,
+            ready_observation="replacement_ready",result=result)
+        require(result==1,f"ordinary document drop refused: result={result}")
         self.observe("document_replaced",{740:0,741:0,742:0,747:0},values={70:2,71:72,30:0},seconds=20)
         self.hold("document_replaced","replacement_held")
         self.close()
@@ -501,7 +511,9 @@ class Proof(NativeProof):
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
                 state.update(player=self.player(),audition=self.player(1),values={str(k):self.metric(k) for k in EXTRA_KEYS},
-                             panel=self.panel.read() if self.panel else None)
+                             panel=self.panel.read() if self.panel else None,window_title=self.ui.text(self.hwnd),
+                             profile_exists=self.profile.exists(),
+                             profile_sha256=sha256(self.profile.read_bytes()).hexdigest() if self.profile.exists() else None)
             except Exception as error:
                 state["readback_error"]=str(error)
         if self.client is not None:
@@ -519,10 +531,14 @@ def main():
         parser.add_argument(name)
     args=parser.parse_args()
     proof=None
+    work=None
     try:
         proof=Proof(args.exe,args.bank,args.midi,args.output,args.commit)
-        with tempfile.TemporaryDirectory(prefix="pianino-repeat-") as directory:
-            proof.run(Path(directory))
+        # Keep fixture files alive through failure readback and process cleanup.
+        # Otherwise a missing temporary profile misleadingly reads as default
+        # false while reporting an earlier, unrelated native failure.
+        work=tempfile.TemporaryDirectory(prefix="pianino-repeat-")
+        proof.run(Path(work.name))
         proof.evidence["passed"]=True
         (proof.output/"check.json").write_text(json.dumps(proof.evidence,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         summary=verify(proof.output,proof.exe,args.commit)
@@ -541,6 +557,8 @@ def main():
                 proof.process.kill()
                 proof.process.wait(timeout=10)
             (proof.output/"check.json").write_text(json.dumps(proof.evidence,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        if work is not None:
+            work.cleanup()
 
 
 if __name__=="__main__":

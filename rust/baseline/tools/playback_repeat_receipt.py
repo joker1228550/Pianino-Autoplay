@@ -123,7 +123,7 @@ STEPS = (
     "stop_requested", "whole_stopped", "whole_stop_held", "off_started", "off_finished", "off_held",
     "range_settings", "range_draft", "range_saved", "middle_selected", "range_started", "range_cycle_one",
     "range_paused", "range_pause_held", "range_resumed", "range_cycle_two", "selection_changed",
-    "all_started", "all_cycle_one", "range_stopped", "replacement_started", "replacement_stopped",
+    "all_started", "all_cycle_one", "range_stopped", "replacement_started", "replacement_stopped", "replacement_ready",
     "document_replaced", "replacement_held", "restart_no_autoplay", "restart_held",
     "reset_ready", "reset_draft", "reset_cancelled", "source_ready", "source_draft", "source_refused",
     "cas_ready", "cas_draft", "cas_refused", "corrupt_ready", "corrupt_refused", "corrupt_cancelled",
@@ -392,6 +392,10 @@ def verify_states(rows):
     same_run(replacement,rows["replacement_stopped"]["player"])
     require(rows["replacement_stopped"]["player"]["744"]==0
             and rows["replacement_stopped"]["player"]["740"] in (4,7),"replacement did not cancel old repeat")
+    same_run(replacement,rows["replacement_ready"]["player"])
+    subset(rows["replacement_ready"]["player"],{740:4,743:0,744:0,747:0},"replacement fully stopped")
+    require(rows["replacement_ready"].get("window_title")=="Pianino Studio | M1 | Stopped",
+            "replacement did not wait for the ordinary owner to publish Stopped")
     for step,phase,current in (("queue_ready",0,0),("queue_first",2,1),("queue_second",2,2),
                                ("queue_finished",5,2),("queue_held",5,2)):
         subset(rows[step]["values"],{210:1,211:2,212:current,215:phase,216:0,219:0,748:1},step)
@@ -569,7 +573,8 @@ def verify_actions(report, rows, owners):
                 "repeat pointer escaped owned window")
     drop=report.get("document_drop")
     require(drop==dict(pid=owners["ordinary"]["pid"],hwnd=owners["ordinary"]["hwnd"],message=0x8157,
-                      fixture=1,source_sha256=sha256(MIDI_B).hexdigest(),ordinary_dropfiles=True),
+                      fixture=1,source_sha256=sha256(MIDI_B).hexdigest(),ordinary_dropfiles=True,
+                      ready_observation="replacement_ready",result=1),
             "repeat replacement did not use bounded ordinary document fixture")
     holds=report.get("holds",[])
     expected=(("whole_paused","whole_pause_held",250),("whole_stopped","whole_stop_held",HOLD_MS),

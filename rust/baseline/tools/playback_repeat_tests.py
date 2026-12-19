@@ -64,6 +64,8 @@ def states():
         v(step,**{"70":2,"71":72,"43":0,"748":1})
     p("replacement_started",2,7,1,0,1)
     p("replacement_stopped",4,7,1,0,0)
+    p("replacement_ready",4,7,1,0,0)
+    rows["replacement_ready"]["window_title"]="Pianino Studio | M1 | Stopped"
     for step,phase,current in (("queue_ready",0,0),("queue_first",2,1),("queue_second",2,2),
                                ("queue_finished",5,2),("queue_held",5,2)):
         v(step,**{"210":1,"211":2,"212":current,"215":phase,"216":0,"219":0,"748":1})
@@ -112,6 +114,9 @@ class ReceiptControls(unittest.TestCase):
 
     def test_replacement_requires_cancelling_a_real_new_run(self):
         self.reject_state(lambda x:x["replacement_started"]["player"].update({"741":0,"740":0}))
+
+    def test_drop_requires_published_stopped_owner_not_only_worker(self):
+        self.reject_state(lambda x:x["replacement_ready"].update(window_title="Pianino Studio | M1 | Stopping"))
 
     def test_queue_cannot_adopt_global_repeat(self):
         self.reject_state(lambda x:x["queue_second"]["values"].update({"212":1,"216":1}))
