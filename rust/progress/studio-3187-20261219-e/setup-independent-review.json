@@ -1,0 +1,78 @@
+{
+  "schema": "pianino.setup.independent-visual-readback.v1",
+  "passed": true,
+  "scope": "Three retained Windows proof frames; state evidence only, not full Neon, DPI or public-release acceptance.",
+  "run_id": 50486073230,
+  "setup_commit": "a804df8e43f8bdee00812f4e66410c6cb6645a1e",
+  "reviewer": "/root/release_review",
+  "captures": [
+    {
+      "file": "/workspace/scratch/faf6ca846472/e-release-setup-proof/proof/setup-unconfigured.png",
+      "bytes": 20616,
+      "sha256": "3fbcbec9d140b0292d163f568c03d1a6ee551e845480f78d775024f92dfb668e",
+      "label": "ordinary-refused",
+      "width": 924,
+      "height": 665,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root/release_review",
+      "state_evidence_passed": true,
+      "observations": [
+        "Обычный мастер явно пишет, что канал не настроен и доверенный издатель не задан; локальная установка и запуск недоступны.",
+        "Поля Portable, каталога приложения и профиля видимы; Подтвердить план, Восстановить и Запустить Studio отображаются недоступными.",
+        "Кадр содержит реальный светлый native интерфейс; область сообщения не пустая."
+      ]
+    },
+    {
+      "file": "/workspace/scratch/faf6ca846472/e-release-setup-proof/proof/setup-initial-plan.png",
+      "bytes": 29246,
+      "sha256": "92b470410b8bb62a472871fcdccbadbe1f555b2e5b6bc35e7fb6d59bf8c43080",
+      "label": "initial-plan",
+      "width": 924,
+      "height": 665,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root/release_review",
+      "state_evidence_passed": true,
+      "observations": [
+        "План явно помечен внутренним проверочным комплектом, созданным для CI, без подписи издателя и публичного выпуска.",
+        "Видны шаг 2 из 3, первичная установка, точный коммит A 0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1, номер 6 и SHA-256 Portable 1c315f1fc31c5eac10bbfa11a525f40b26a7bb73aea83b7db330f48e01cb50c1.",
+        "Каталоги установки и профиля и доступная кнопка Подтвердить план видимы; текстовая область имеет вертикальную прокрутку.",
+        "Заголовок полностью находится внутри клиентского кадра: тёмные пиксели заголовка занимают y=23…43, сверху есть пустой отступ. Полный повторный просмотр подтвердил отсутствие предположенной обрезки."
+      ],
+      "title_pixel_bounds_checked": {
+        "dark_pixels_absent_y": [
+          0,
+          22
+        ],
+        "dark_title_pixels_y": [
+          23,
+          43
+        ],
+        "dark_title_pixels_x": [
+          27,
+          463
+        ]
+      }
+    },
+    {
+      "file": "/workspace/scratch/faf6ca846472/e-release-setup-proof/proof/setup-updated-library.png",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "label": "updated-application",
+      "width": 960,
+      "height": 600,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root/release_review",
+      "state_evidence_passed": true,
+      "observations": [
+        "Обновлённая Studio показывает тёмную библиотеку с одной выделенной синтетической записью Проверка обновления · одна партия.",
+        "Видны счётчик 1 / 1, Выбрано 1, очередь 0 и доступная кнопка Открыть; кадр не пустой и строка библиотеки читаема.",
+        "Название файла преднамеренно сокращено многоточием в отведённых полях; идентичность приложения подтверждается receipt, а не угадывается по изображению."
+      ]
+    }
+  ],
+  "frames_actually_opened": 3,
+  "visual_note": "Три состояния визуально подтверждены. Первоначальное предположение об обрезке заголовка отозвано после повторного полного просмотра и прямой проверки пикселей того же оригинального PNG.",
+  "full_visual_design_acceptance": false,
+  "publisher_trust": false,
+  "release_accepted": false
+}

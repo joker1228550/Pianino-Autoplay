@@ -1,0 +1,276 @@
+{
+  "schema": "pianino.setup.independent-ci-readback.v1",
+  "passed": true,
+  "reviewer": "/root/release_review",
+  "run": {
+    "id": 50486073230,
+    "name": "Pianino Rust local setup and retained launcher",
+    "head_sha": "a804df8e43f8bdee00812f4e66410c6cb6645a1e",
+    "run_attempt": 1,
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50486073230",
+    "created_at": "2026-12-19T12:14:45Z",
+    "updated_at": "2026-12-19T12:16:09Z"
+  },
+  "source_tree": "3836599afb882e70b4800b4f0fe681429fe539aa",
+  "run_metadata": {
+    "file": "/workspace/scratch/faf6ca846472/e-release-setup-run.json",
+    "bytes": 14487,
+    "sha256": "c0689995fe305398ad3d91cf61a4f1602a9e84b8ac92253f5fedabf50c73fffc"
+  },
+  "jobs_metadata": {
+    "file": "/workspace/scratch/faf6ca846472/e-release-setup-jobs.json",
+    "bytes": 4370,
+    "sha256": "b609b417c2afac605518da51e542a861de00d56ef443e1d2c4bd0552f2fb93b4"
+  },
+  "jobs": [
+    {
+      "job_id": 155778301398,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": 15,
+      "all_steps_success": true,
+      "log": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-windows.log",
+        "bytes": 46054,
+        "sha256": "ac81d5873767f11a04f851c29a2f0e061122775612f8af193a64fd0f3a7b0bb4"
+      },
+      "raw_line_endings": {
+        "crlf": 509,
+        "lf_total": 512,
+        "newline_conversion": false
+      },
+      "checkouts": [
+        {
+          "line": 100,
+          "commit": "a804df8e43f8bdee00812f4e66410c6cb6645a1e"
+        }
+      ],
+      "receipt_summaries": [
+        {
+          "line": 374,
+          "summary": {
+            "actual_ready_frames": 3,
+            "application_commits": {
+              "A": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+              "B": "46f87add6346f05103a74710f4a7dbfb3bba21be"
+            },
+            "durable_snapshots": 20,
+            "explicit_confirmation": true,
+            "local_wizard": true,
+            "native_helper_commands": 11,
+            "native_launches": 6,
+            "native_pngs": 3,
+            "ordinary_channel_configured": false,
+            "owned_wizard_crash_recovered": true,
+            "passed": true,
+            "profile_snapshots": 8,
+            "publisher_trust": false,
+            "release_accepted": false,
+            "retained_launcher": true,
+            "rollback_preserves_high_water": true,
+            "setup_commit": "a804df8e43f8bdee00812f4e66410c6cb6645a1e",
+            "tests": 29
+          }
+        },
+        {
+          "line": 390,
+          "summary": {
+            "actual_ready_frames": 3,
+            "application_commits": {
+              "A": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+              "B": "46f87add6346f05103a74710f4a7dbfb3bba21be"
+            },
+            "durable_snapshots": 20,
+            "explicit_confirmation": true,
+            "local_wizard": true,
+            "native_helper_commands": 11,
+            "native_launches": 6,
+            "native_pngs": 3,
+            "ordinary_channel_configured": false,
+            "owned_wizard_crash_recovered": true,
+            "passed": true,
+            "profile_snapshots": 8,
+            "publisher_trust": false,
+            "release_accepted": false,
+            "retained_launcher": true,
+            "rollback_preserves_high_water": true,
+            "setup_commit": "a804df8e43f8bdee00812f4e66410c6cb6645a1e",
+            "tests": 29
+          }
+        }
+      ],
+      "all_summaries_exactly_match_independent_reader": true
+    },
+    {
+      "job_id": 155778643759,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": 6,
+      "all_steps_success": true,
+      "log": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-readback.log",
+        "bytes": 13978,
+        "sha256": "5a8b728159fd571d85204f51b085cb81e0cdb2db28955ed82b2a14f3c054d51d"
+      },
+      "raw_line_endings": {
+        "crlf": 0,
+        "lf_total": 152,
+        "newline_conversion": false
+      },
+      "checkouts": [
+        {
+          "line": 104,
+          "commit": "a804df8e43f8bdee00812f4e66410c6cb6645a1e"
+        }
+      ],
+      "receipt_summaries": [
+        {
+          "line": 140,
+          "summary": {
+            "actual_ready_frames": 3,
+            "application_commits": {
+              "A": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+              "B": "46f87add6346f05103a74710f4a7dbfb3bba21be"
+            },
+            "durable_snapshots": 20,
+            "explicit_confirmation": true,
+            "local_wizard": true,
+            "native_helper_commands": 11,
+            "native_launches": 6,
+            "native_pngs": 3,
+            "ordinary_channel_configured": false,
+            "owned_wizard_crash_recovered": true,
+            "passed": true,
+            "profile_snapshots": 8,
+            "publisher_trust": false,
+            "release_accepted": false,
+            "retained_launcher": true,
+            "rollback_preserves_high_water": true,
+            "setup_commit": "a804df8e43f8bdee00812f4e66410c6cb6645a1e",
+            "tests": 29
+          }
+        }
+      ],
+      "all_summaries_exactly_match_independent_reader": true
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "proof",
+      "id": 17309012876,
+      "name": "pianino-rust-setup-proof-50486073230-1",
+      "archive": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-proof.zip",
+        "bytes": 117301323,
+        "sha256": "011b70c589ab2a9a419d26d56fca84c1a88ed1bdd2ea3980d8a5ed86b848c438"
+      },
+      "api_metadata": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-proof-artifact.json",
+        "bytes": 792,
+        "sha256": "086bd7040b9b25aed22bb147e5765bfdb74b258c35f8585aca32fe48f0d5d51f"
+      },
+      "inventory": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-proof-inventory.json",
+        "bytes": 63469,
+        "sha256": "fe061a46623218b6d5f49bd3f04cbd042c78af2bab3f6553744726f39633f4b4"
+      },
+      "extracted_directory": "/workspace/scratch/faf6ca846472/e-release-setup-proof",
+      "files": 331,
+      "api_size_and_sha256_match": true,
+      "crc_safe_paths_and_exact_extracted_bytes_verified_by": "e_artifact_readback.py extract",
+      "upload_log_id_size_sha_match": true,
+      "independent_linux_download_sha_match": true
+    },
+    {
+      "kind": "kit",
+      "id": 17309490067,
+      "name": "Pianino_Studio_Setup_UNCONFIGURED-50486073230-1",
+      "archive": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-kit.zip",
+        "bytes": 236990,
+        "sha256": "ced2098501b6a8b8333689d9ef595f1622a5d339b67d58fdc796d593df6d9b6a"
+      },
+      "api_metadata": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-kit-artifact.json",
+        "bytes": 798,
+        "sha256": "42ded7d36170bcd63c18bfd3078a720376d04ff0b0861f99b142d1645713ee05"
+      },
+      "inventory": {
+        "file": "/workspace/scratch/faf6ca846472/e-release-setup-kit-inventory.json",
+        "bytes": 807,
+        "sha256": "9d51e44fc0bf4a8d1697e515f773854f17ac237b1ebb05daaa488661d20df394"
+      },
+      "extracted_directory": "/workspace/scratch/faf6ca846472/e-release-setup-kit",
+      "files": 4,
+      "api_size_and_sha256_match": true,
+      "crc_safe_paths_and_exact_extracted_bytes_verified_by": "e_artifact_readback.py extract",
+      "upload_log_id_size_sha_match": true,
+      "independent_linux_download_sha_match": false
+    }
+  ],
+  "application_pins": {
+    "A": {
+      "commit": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+      "portable_sha256": "1c315f1fc31c5eac10bbfa11a525f40b26a7bb73aea83b7db330f48e01cb50c1",
+      "run_id": 50465178116,
+      "run_attempt": 1,
+      "sequence": 6
+    },
+    "B": {
+      "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+      "portable_sha256": "432f80e7a85de90440c4bbd4112bf8fef8f37e887ea9bddd7e59ebf198a1cf7b",
+      "run_id": 50484147769,
+      "run_attempt": 1,
+      "sequence": 7
+    }
+  },
+  "mechanical_readback": {
+    "file": "/workspace/scratch/faf6ca846472/e-release-setup-readback.json",
+    "bytes": 49824,
+    "sha256": "1bbd26bec3210192e50ea318c08f619078de8a380e8b6e64907d147a95012a76"
+  },
+  "mechanical_summary": {
+    "passed": true,
+    "setup_commit": "a804df8e43f8bdee00812f4e66410c6cb6645a1e",
+    "application_commits": {
+      "A": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+      "B": "46f87add6346f05103a74710f4a7dbfb3bba21be"
+    },
+    "native_launches": 6,
+    "native_helper_commands": 11,
+    "actual_ready_frames": 3,
+    "durable_snapshots": 20,
+    "profile_snapshots": 8,
+    "native_pngs": 3,
+    "tests": 29,
+    "local_wizard": true,
+    "retained_launcher": true,
+    "explicit_confirmation": true,
+    "owned_wizard_crash_recovered": true,
+    "rollback_preserves_high_water": true,
+    "ordinary_channel_configured": false,
+    "publisher_trust": false,
+    "release_accepted": false
+  },
+  "frozen_source_files": 43,
+  "trusted_python_source_files_before_execution": 199,
+  "ordinary_kit_files": 4,
+  "ordinary_kit_internal_sha256": 3,
+  "visual_readback": {
+    "file": "/workspace/scratch/faf6ca846472/e-release-setup-visual-readback.json",
+    "bytes": 4903,
+    "sha256": "393509bd1efb96824ecfd1b3569dd20424d91836398a7307cef22b77d2ba22d6"
+  },
+  "independent_visual_review_complete": true,
+  "artifact_programs_executed_locally": false,
+  "new_tests_or_inference_executed_locally": false,
+  "repository_modified": false,
+  "ordinary_channel_configured": false,
+  "publisher_trust": false,
+  "release_accepted": false
+}

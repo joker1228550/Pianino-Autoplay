@@ -1,0 +1,1684 @@
+{
+  "schema": "pianino.acapella-transfer.native.v1",
+  "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+  "exe_sha256": "c244d8695b08ca6770113f27b18ad0ae1df6cd43fa6e15609536465e9d853d6c",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "passed": true,
+  "clean_exits": 4,
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/acapella/binding.rs",
+      "sha256": "a0f0bdda2cf4faefd506c7a148a1d1363938db2d4ccb214e0a690f64b07cf179"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/binding/portable.rs",
+      "sha256": "7520be0413e2573e2df81dc1288667df1c4ae94d99690f5e6fc19badb15788d8"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/binding/portable_tests.rs",
+      "sha256": "96759690a782407aaf7dadd08f817eda068c84e9d679478eb484cd152a1ace30"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/profile.rs",
+      "sha256": "f66c97c5e571845d7039df87012eab306787d95fdb524c6bd9b62cb4ad667347"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/session_plan.rs",
+      "sha256": "8677edd46e5d41299cfa6a1db2f148a81d3abf80a104bf3d633981bd84e96157"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/audio/analysis.rs",
+      "sha256": "031de2ab563d899d253c932e0d725f2273eb85a1e5c96174f3566ef59be37d1b"
+    },
+    {
+      "file": "rust/crates/neon/src/library.rs",
+      "sha256": "011a58fb8d24b62cdad656be4396adbb630a5272f85716fb7fface5b2c776ccc"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle.rs",
+      "sha256": "a9f80656aa50f9c06b81d7bbdc5c5e5aa36ba5bc38b8aaaa7b67ed426c2abd16"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/manifest.rs",
+      "sha256": "5247c303df9ee94140a78e080e4b1d18e1ffb086764cd912dd02e141935603f9"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/manifest/disk.rs",
+      "sha256": "ee19a391cc2b7b0f8ee88e6db7fa3b6b43ff33c184adc56d17ce68689f7b7dfa"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/manifest/vocal.rs",
+      "sha256": "1cfb0e49d0a0e833d5734385501e1315fbc12efd0eb2405f3308fb9fb6a3a6aa"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/manifest/vocal_tests.rs",
+      "sha256": "073d80cd6e13429daf5317b78faace05eafdc31356a39cab44af0951a3ded54c"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/retry.rs",
+      "sha256": "5cf77312b046a8ba1ffa010a2374b24e81b67f70c61a6256b1dbd6ce8791dd3d"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/tests.rs",
+      "sha256": "cf654032d02eaad4efa0f5deb3d6d0e5054daef603ec80676b6dfca28e5b1344"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/zip.rs",
+      "sha256": "b75d1d00765feeee45f61651b2f4f1ddfe266804c9bbf0b3f17c2d1ff8fb24dc"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "78e3bc3f1c6fdd3d6fb3787c8ee5010800fa3d261ed029d92eb5c881318202bd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "sha256": "627522195fe461177351612181f198f8d4338be2d417e4d5dd911b94414cd991"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/transfer.rs",
+      "sha256": "86bec18a4a8b7b5ea05dd31863590d949c85807a4c1aa5d31c9b665d5d31ccd3"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game.rs",
+      "sha256": "3567a6725e863c11b565c48843790342930cf1736040798f2dae72d71c4e34ed"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/acapella.rs",
+      "sha256": "8ee00c08a5ae917b10f4ce40cfcc6ae080d650af74423790f079aa2cc0335213"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/game/acapella.rs",
+      "sha256": "1f12ed1730d8bb4af33fbb6890905a860e35409c1584b11c5eea4b37eab68afd"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/transfer.rs",
+      "sha256": "bad58d6c63b8b85176fbcfb3f7a15b10607622e8301383ab862f0263e048ee52"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "b1b24142710e5cafc99b6203df0456ab3a49c5768f42845f580dc77fea3850ff"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/accessibility.rs",
+      "sha256": "f8e5ad77a3a19239e11b5d50fa856aaf950852e23e3a420b4981cebbed059c46"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "f39727b6e67a60900a37dbd8096f82a4ea172ca067d795be14e2a18b02a68896"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "b9b626c3209739b13dba7cc25efd2b1aa09fe473cdebfbf4aeec82a758e71fc7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "1eed1a5c68945a0b4b66ce0dc465b15051d23cd7696b57c702679a7bd80d366d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/ffi.rs",
+      "sha256": "49471eb354f478f503a1d75150558d7a5e14250f3362562f9af00454df5eaaaa"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "7536b351dd8710bfc293bb511adce9956a8ceb0f0504d0ee7d132fa25c8cba6f"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    },
+    {
+      "file": "rust/baseline/tools/acapella_transfer_window.py",
+      "sha256": "399c5616d69fa8fcb15acf3a3e8f19f51b4196eca98cd7babafa1db7bebf2884"
+    },
+    {
+      "file": "rust/baseline/tools/acapella_transfer_receipt.py",
+      "sha256": "6b1ca1a891021c58a74505fc843d9b423defc3987cf3eb428fd8dccab8270b87"
+    }
+  ],
+  "observations": [
+    {
+      "step": "source_library",
+      "pid": 1396,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 0,
+        "251": 0,
+        "252": 0,
+        "253": 0,
+        "254": 0,
+        "255": 0,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "source_export_preview",
+      "pid": 1396,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 1,
+        "251": 2,
+        "252": 1,
+        "253": 0,
+        "254": 0,
+        "255": 0,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "source_export_done",
+      "pid": 1396,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 1,
+        "251": 4,
+        "252": 1,
+        "253": 0,
+        "254": 0,
+        "255": 0,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "target_import_preview",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 0,
+        "198": 0,
+        "250": 1,
+        "251": 2,
+        "252": 1,
+        "253": 0,
+        "254": 1,
+        "255": 0,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "target_import_done",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 1,
+        "251": 4,
+        "252": 1,
+        "253": 0,
+        "254": 1,
+        "255": 0,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "pending_reexport_done",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 1,
+        "251": 4,
+        "252": 1,
+        "253": 0,
+        "254": 0,
+        "255": 0,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "pending_open",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 2
+    },
+    {
+      "step": "pending_saved_track",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2351
+      },
+      "status_command": 3
+    },
+    {
+      "step": "pending_saved_profile",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2352
+      },
+      "status_command": 4
+    },
+    {
+      "step": "pending_catalog_empty",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 3,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2382
+      },
+      "status_command": null
+    },
+    {
+      "step": "pending_catalog_return",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 5
+    },
+    {
+      "step": "pending_calibration_return",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 6
+    },
+    {
+      "step": "pending_live_return",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 7
+    },
+    {
+      "step": "pending_analysis_refused",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 1,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2353
+      },
+      "status_command": null
+    },
+    {
+      "step": "wrong_attach_ready",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 8
+    },
+    {
+      "step": "wrong_attach_refused",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 1,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2337
+      },
+      "status_command": null
+    },
+    {
+      "step": "wrong_relocate_ready",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 9
+    },
+    {
+      "step": "wrong_relocate_refused",
+      "pid": 7548,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 1,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": null
+    },
+    {
+      "step": "pending_restart",
+      "pid": 3344,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 11
+    },
+    {
+      "step": "correct_relocate_unsaved",
+      "pid": 3344,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 4410,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 1,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2377
+      },
+      "status_command": 12
+    },
+    {
+      "step": "correct_relocate_saved",
+      "pid": 3344,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 4410,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2351
+      },
+      "status_command": 13
+    },
+    {
+      "step": "resolved_restart",
+      "pid": 2624,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 0,
+        "191": -1,
+        "198": -1,
+        "250": -1,
+        "251": -1,
+        "252": -1,
+        "253": -1,
+        "254": -1,
+        "255": -1,
+        "257": -1,
+        "260": -1,
+        "287": -1
+      },
+      "sound": {
+        "100": 1,
+        "101": 1,
+        "129": 0,
+        "130": 1,
+        "131": 0,
+        "132": 1,
+        "133": -1327,
+        "134": 11,
+        "137": 60,
+        "138": 0,
+        "139": 0,
+        "140": 0,
+        "141": 0,
+        "142": 0,
+        "143": 18,
+        "144": 0,
+        "145": 0,
+        "147": 2337
+      },
+      "status_command": 15
+    },
+    {
+      "step": "local_reimport_preview",
+      "pid": 2624,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 1,
+        "251": 2,
+        "252": 1,
+        "253": 0,
+        "254": 0,
+        "255": 1,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "local_reimport_done",
+      "pid": 2624,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 1,
+        "251": 4,
+        "252": 1,
+        "253": 0,
+        "254": 0,
+        "255": 1,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    },
+    {
+      "step": "final_reexport_done",
+      "pid": 2624,
+      "practice": {
+        "0": 0,
+        "43": 0,
+        "190": 1,
+        "191": 1,
+        "198": 0,
+        "250": 1,
+        "251": 4,
+        "252": 1,
+        "253": 0,
+        "254": 0,
+        "255": 0,
+        "257": 0,
+        "260": 0,
+        "287": 0
+      },
+      "sound": {
+        "100": 0,
+        "101": 0,
+        "129": -1,
+        "130": -1,
+        "131": -1,
+        "132": -1,
+        "133": -1,
+        "134": -1,
+        "137": -1,
+        "138": -1,
+        "139": -1,
+        "140": -1,
+        "141": -1,
+        "142": -1,
+        "143": -1,
+        "144": -1,
+        "145": -1,
+        "147": -1
+      },
+      "status_command": null
+    }
+  ],
+  "captures": [
+    {
+      "file": "export-preview.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "bf65d78ccd2026d9e563a26858cf5eeb112d9b3a5cd3e4340aecc5837620a065",
+      "colors": 868,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "pending-file-choice.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "22748e3aef7b431aa4a14e4f821804b86b80e86dd0c38754b5d71d735c374ab6",
+      "colors": 1005,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "wrong-audio-refused.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "2459fa8906171d83e3d274a6e0534c9778dcb46d6cb10655990ba3c0ed884352",
+      "colors": 1021,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "relinked-saved.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "c7b0175e0044d59839dac3c68fdb40f82f3e7997568f3a3fb9218df1c283cc82",
+      "colors": 987,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    }
+  ],
+  "files": [
+    {
+      "file": "source-index.pnlib",
+      "bytes": 216,
+      "sha256": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35"
+    },
+    {
+      "file": "source-binding.pnv",
+      "bytes": 237,
+      "sha256": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c"
+    },
+    {
+      "file": "source-profile.v1",
+      "bytes": 120,
+      "sha256": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8"
+    },
+    {
+      "file": "target-profile-before.v1",
+      "bytes": 120,
+      "sha256": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac"
+    },
+    {
+      "file": "source-audio.wav",
+      "bytes": 8864,
+      "sha256": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4"
+    },
+    {
+      "file": "wrong-audio.wav",
+      "bytes": 8864,
+      "sha256": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+    },
+    {
+      "file": "source-export.pianino.zip",
+      "bytes": 2082,
+      "sha256": "64ba48848e4c3e38878b710f25fe6bb594619b47e3d3210dc1856639ade1ce90"
+    },
+    {
+      "file": "imported-index.pnlib",
+      "bytes": 238,
+      "sha256": "c924d06b0081b85c14bdd7ab4d0de7593cf2d32f56de0bbeb0c52a5e1eafbb9d"
+    },
+    {
+      "file": "pending-binding.pnv",
+      "bytes": 152,
+      "sha256": "bb68a1ce27ed8ea844ea74902e8adb9e6292dd2445ab8bf744778de8fe4704b2"
+    },
+    {
+      "file": "pending-reexport.pianino.zip",
+      "bytes": 2082,
+      "sha256": "64ba48848e4c3e38878b710f25fe6bb594619b47e3d3210dc1856639ade1ce90"
+    },
+    {
+      "file": "relinked-binding.pnv",
+      "bytes": 240,
+      "sha256": "5d6da1df8e1928d2b5999bdad481e833a36a70fe77c6e6cbd49530cc7464dee7"
+    },
+    {
+      "file": "restart-binding.pnv",
+      "bytes": 240,
+      "sha256": "5d6da1df8e1928d2b5999bdad481e833a36a70fe77c6e6cbd49530cc7464dee7"
+    },
+    {
+      "file": "reimport-binding.pnv",
+      "bytes": 240,
+      "sha256": "5d6da1df8e1928d2b5999bdad481e833a36a70fe77c6e6cbd49530cc7464dee7"
+    },
+    {
+      "file": "target-profile-after.v1",
+      "bytes": 120,
+      "sha256": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac"
+    },
+    {
+      "file": "final-reexport.pianino.zip",
+      "bytes": 2082,
+      "sha256": "64ba48848e4c3e38878b710f25fe6bb594619b47e3d3210dc1856639ade1ce90"
+    },
+    {
+      "file": "target-midi.mid",
+      "bytes": 983,
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    }
+  ],
+  "protected": [
+    {
+      "step": "source_export",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": null
+    },
+    {
+      "step": "target_preview",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": null
+    },
+    {
+      "step": "target_import",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "bb68a1ce27ed8ea844ea74902e8adb9e6292dd2445ab8bf744778de8fe4704b2"
+    },
+    {
+      "step": "pending_export",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "bb68a1ce27ed8ea844ea74902e8adb9e6292dd2445ab8bf744778de8fe4704b2"
+    },
+    {
+      "step": "pending_analysis",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "bb68a1ce27ed8ea844ea74902e8adb9e6292dd2445ab8bf744778de8fe4704b2"
+    },
+    {
+      "step": "wrong_attach",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "bb68a1ce27ed8ea844ea74902e8adb9e6292dd2445ab8bf744778de8fe4704b2"
+    },
+    {
+      "step": "wrong_relocate",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "bb68a1ce27ed8ea844ea74902e8adb9e6292dd2445ab8bf744778de8fe4704b2"
+    },
+    {
+      "step": "relink_unsaved",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "bb68a1ce27ed8ea844ea74902e8adb9e6292dd2445ab8bf744778de8fe4704b2"
+    },
+    {
+      "step": "relink_saved",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "5d6da1df8e1928d2b5999bdad481e833a36a70fe77c6e6cbd49530cc7464dee7"
+    },
+    {
+      "step": "restart",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "5d6da1df8e1928d2b5999bdad481e833a36a70fe77c6e6cbd49530cc7464dee7"
+    },
+    {
+      "step": "reimport",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "5d6da1df8e1928d2b5999bdad481e833a36a70fe77c6e6cbd49530cc7464dee7"
+    },
+    {
+      "step": "final_export",
+      "hashes": {
+        "source_index": "9582e0806900aa757ea2ef1bc679422de4ea9cc97da7e321d74cab662a969a35",
+        "source_midi": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "source_binding": "d70041b8b27da0401f9c7cf7853062184afc2ef5e141190c8765cbb1b2b2638c",
+        "source_profile": "406933c71f75f492660c656f4df3a10e23d6087b1a42c7dc250e56b846488ca8",
+        "target_profile": "6d35817147508876e84cc71d044fd455abee9029e0d0fda4447fbe9c5a4ba7ac",
+        "matching_audio": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4",
+        "wrong_audio": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+      },
+      "source_audio_absent": true,
+      "target_binding": "5d6da1df8e1928d2b5999bdad481e833a36a70fe77c6e6cbd49530cc7464dee7"
+    }
+  ],
+  "processes": [
+    1396,
+    7548,
+    3344,
+    2624
+  ],
+  "process_exits": [
+    {
+      "pid": 1396,
+      "code": 0
+    },
+    {
+      "pid": 7548,
+      "code": 0
+    },
+    {
+      "pid": 3344,
+      "code": 0
+    },
+    {
+      "pid": 2624,
+      "code": 0
+    }
+  ],
+  "audio_paths": {
+    "source": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-acapella-transfer-_5pko3hb\\Source\\Audio\\portable-vocal.wav",
+    "wrong": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-acapella-transfer-_5pko3hb\\Target\\Wrong\\portable-vocal.wav",
+    "matching": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\pianino-acapella-transfer-_5pko3hb\\Target\\Matching\\portable-vocal.wav"
+  },
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind_status_2",
+      "request": {
+        "op": "bind",
+        "hwnd": 2753078,
+        "pid": 7548
+      },
+      "response_bytes": 419,
+      "response_sha256": "1bf13f134abd1ef966065c895891cb122729c27af3af23bcc0bf51d354918f55"
+    },
+    {
+      "ordinal": 2,
+      "label": "pending_open_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "07ac49d09005529e1b8d210d152948ff2c1cac9a4c7c3fb7ffd58524d3afbcd0"
+    },
+    {
+      "ordinal": 3,
+      "label": "pending_saved_track_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "c4a823889d3cfeea83aa23b92506893b40bf29b0ca0efc00dd7e0d336d06a39a"
+    },
+    {
+      "ordinal": 4,
+      "label": "pending_saved_profile_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "0c1256bf71d173215317ab6a819819fa5573a82234af43f2eb935ff0a77d936a"
+    },
+    {
+      "ordinal": 5,
+      "label": "pending_catalog_return_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "4cf0c416c4256e371ff7ff7a6b1f7f442c62f3693f6dedac3783d71570636fc1"
+    },
+    {
+      "ordinal": 6,
+      "label": "pending_calibration_return_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "64bcec1c27791e49d68af750c5462370df69864e840149dc086b43595d0f70c6"
+    },
+    {
+      "ordinal": 7,
+      "label": "pending_live_return_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "1cb92a03e3abf82dac43d0d30db0abcc2a5ebddae6e64273b36afdbc9ed1d3f1"
+    },
+    {
+      "ordinal": 8,
+      "label": "wrong_attach_ready_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "ae2298c11e8222415b6c83a900a36f6c0e2ccd61284fdb07825c3e366ea1c657"
+    },
+    {
+      "ordinal": 9,
+      "label": "wrong_relocate_ready_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 940,
+      "response_sha256": "881e740a02fa42acb418acc2bb7f7f0f3e69af24ae362bb92f7087746d70152a"
+    },
+    {
+      "ordinal": 10,
+      "label": "bind_status_3",
+      "request": {
+        "op": "bind",
+        "hwnd": 5833312,
+        "pid": 3344
+      },
+      "response_bytes": 408,
+      "response_sha256": "c9ca0058798ee3fed8eb67af98823b78081d30c42c31f6512ed3680dfbe898e2"
+    },
+    {
+      "ordinal": 11,
+      "label": "pending_restart_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 939,
+      "response_sha256": "6964cd216070cc0d14bdcd37a9b42359dff8abc3c761825da3848225b63382cb"
+    },
+    {
+      "ordinal": 12,
+      "label": "correct_relocate_unsaved_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 900,
+      "response_sha256": "495a67c5d06e3e59c32c18ef06d0dcd2459dadf6ba62979bb12d399cb935e32d"
+    },
+    {
+      "ordinal": 13,
+      "label": "correct_relocate_saved_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 887,
+      "response_sha256": "c93b4ae302ead60c271eaccde51a38c7d71c63a1497daf2cfa7c366dfc3aeec5"
+    },
+    {
+      "ordinal": 14,
+      "label": "bind_status_4",
+      "request": {
+        "op": "bind",
+        "hwnd": 1376900,
+        "pid": 2624
+      },
+      "response_bytes": 419,
+      "response_sha256": "e061089e39c74f9efe43b7807471cf5348b41c0e45802ba8f78e4959dec12516"
+    },
+    {
+      "ordinal": 15,
+      "label": "resolved_restart_status",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 836,
+      "response_sha256": "ef5373b0c842b65cd20ba5158cf748d7c9721892da80a2b56a74af5eaa28b5ef"
+    },
+    {
+      "ordinal": 16,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "33229d18df9aa59809bbbea9f4f58f6e6811323e50df97665e6267178083b70f"
+    }
+  ],
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 12443,
+    "sha256": "f045956c991c9d43a25efb8b46713c07452a9c64a343767b862beab3b5c7d39e"
+  },
+  "duration_ms": 6063
+}

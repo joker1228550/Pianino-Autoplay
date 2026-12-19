@@ -1,0 +1,1133 @@
+{
+  "schema": "pianino.native-checkboxes.v1",
+  "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+  "exe_sha256": "c244d8695b08ca6770113f27b18ad0ae1df6cd43fa6e15609536465e9d853d6c",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "narrator_manual": false,
+  "os_high_contrast_changed": false,
+  "monitor_dpi_changed": false,
+  "passed": true,
+  "clean_exits": 1,
+  "processes": [
+    7648
+  ],
+  "process_exits": [
+    {
+      "pid": 7648,
+      "code": 0
+    }
+  ],
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/win/native_checkboxes.rs",
+      "sha256": "b8ffef8b46458be8d1358868c1fc8a0afa4fd0f4fad7ef4c7217986f5825709b"
+    },
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "ae571010f07a0772156281e5b63837d99b2a2877607911874f6f620e2a9332bc"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "31574efc4b68ff82a941f604bdf99445f0602440146770529790416e3465288e"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "sha256": "a269e701595a875271fcc28db790ce0f08544ec931da17be31e390dfeb66099f"
+    },
+    {
+      "file": "rust/crates/neon/src/layer.rs",
+      "sha256": "fa478bffea9c68f13ce472fb10972ae13d31ae7599651b057ce9e091ee320be2"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/pianino-profile.rs",
+      "sha256": "ad6c7312866fe3113a3c3c395a3ad0a67ceee1d053b21bca321c62d4f3399828"
+    },
+    {
+      "file": "rust/crates/neon/src/legacy_settings.rs",
+      "sha256": "f665207c50afb25098290b5142ad7b45b1a00bfa89704ef5c6033c42fbce4fed"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings.rs",
+      "sha256": "6a2a85342f06adbf50c69e692447e30e007e22598da161e34cb170b8b85faaad"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings/disk.rs",
+      "sha256": "5df52577ebead9504d73e2d6899e16b8b4ff02d40a984fd69a4f190f047dc894"
+    },
+    {
+      "file": "rust/crates/neon/src/midi_import_settings.rs",
+      "sha256": "a3d2e45006f2ee70bafc6a11551fc1c4084cbf99174ac1d081199081173821f7"
+    },
+    {
+      "file": "rust/crates/neon/src/midi_import_settings/tests.rs",
+      "sha256": "eae20e7432493ea6a1dde24bfb0dcd029f4488881a29ca406cfadc500333fa75"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading.rs",
+      "sha256": "6f9047da008897a85d384f1d06eb1359ed75e25375953c42fb9574a5781a883c"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading/selection.rs",
+      "sha256": "a5e0b181249b4e42ed87cb3bcd07adf6b801e07bc491f9f05052a287bd4763b1"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/tracks.rs",
+      "sha256": "5449a72961f18aceb53fcc90bd9dc36c2636913ce60ac945e21ec946a416c930"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "sha256": "b998bd59c862cac4809c77eeb735c0c1b033b4949948d76d1fa11282a0002e9f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "sha256": "1063b1716a820ec719ac245e709f268c3ae29fd357380d64e166fd5451152737"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "78e3bc3f1c6fdd3d6fb3787c8ee5010800fa3d261ed029d92eb5c881318202bd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "e59429f6759ab349d9a4d198ab8b997333adb97e216355afbbc65a53a76128ee"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcuts.rs",
+      "sha256": "c0e206051b6e13efa81b730f82c49d9d309e2a9f170731b367e79689b97f3aff"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "sha256": "9e700402decbc8f47a9dbff393629b95e481bfaef9a0d87d80a01b1844062afd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "sha256": "f3ec7e7eb43b6ebde1fba96551fbc273835a8eff3f614f531803946a37f5e0c1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/midi_import_settings.rs",
+      "sha256": "26e2039c391ee83ca2fc95b96e744d1cd182c53c30f84bc75d3af4af79c2a6eb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/midi_import_settings/theme.rs",
+      "sha256": "9b05fad05a5272a6729d0cc4bde0bb3ca8080181da8c81d3c71033b70994c829"
+    },
+    {
+      "file": "rust/crates/midi/src/editor.rs",
+      "sha256": "8376376b8367ccfd340ab04e4626a4f9f60d4149af613fb58f982a3d49482e6c"
+    },
+    {
+      "file": "rust/crates/midi/src/mix.rs",
+      "sha256": "54d3c7f1d288d2e36264119de25f70a6a7d47b50a406818be189cdb6f5ccb090"
+    },
+    {
+      "file": "rust/crates/midi/src/tracks.rs",
+      "sha256": "138479ba690963e07caed295de17a6ac18b01ab9180afbd78dcfe9767d442d16"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "d1ad6528c784f3629ed94fb5902ff67fd0066fa4e3a0bf5342c8c3ba7ac6b8c0"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/mixer.rs",
+      "sha256": "16fd9ee2f37501e6501f7f5e323b28c53d1de1232460e2fe86cb95b1c4c4c221"
+    },
+    {
+      "file": "rust/baseline/tools/midi_import_settings_window.py",
+      "sha256": "7eae4a0738f0e16c9a5a602ef89b5df69232c8354eb9bfaa380b4baca5352c3a"
+    },
+    {
+      "file": "rust/baseline/tools/midi_import_settings_receipt.py",
+      "sha256": "334a8a23fd76410c0abf1f9caa8ba8bbb1d88a1c21e9b1ac3242e781684ef5f6"
+    },
+    {
+      "file": "rust/baseline/tools/preparation_settings_receipt.py",
+      "sha256": "3244a41717ccd9fe88e1253011f0c876ca96f2bbb7b133f950c71cd6f43e5844"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+    },
+    {
+      "file": "rust/crates/neon/src/keyboard_timing_settings.rs",
+      "sha256": "9426fcf45cabc90d40d6159b422afa6e9ff417825dda5d946abe980d51b62110"
+    },
+    {
+      "file": "rust/crates/neon/src/keyboard_timing_settings/tests.rs",
+      "sha256": "dcddd3ae7ee483bc0bcc4bdc7a87dc5d37d20a402d94b82c90ad089efb79ee33"
+    },
+    {
+      "file": "rust/crates/neon/src/win/keyboard_timing_settings.rs",
+      "sha256": "2aef22a9a73658d9d2bcfa8dbc496800e4157b1eade725b84650951e6c497e95"
+    },
+    {
+      "file": "rust/crates/neon/src/win/keyboard_timing_settings/theme.rs",
+      "sha256": "249e1efd8e80c7e24f89437d1ff55a1105b412dea328be151ff1e600e4ec963a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game.rs",
+      "sha256": "3567a6725e863c11b565c48843790342930cf1736040798f2dae72d71c4e34ed"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/game.rs",
+      "sha256": "c2dcd6d465c6058e8ffdb7e3fba3c8d731229e85c65e5bd7fdf3bfc50e68d870"
+    },
+    {
+      "file": "rust/crates/neon/src/preparation_settings.rs",
+      "sha256": "bf0f645d82b20edb922c223f361febd62cf8fe457c72d037a7c0b9cd04a4b0c2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/preparation_settings.rs",
+      "sha256": "5e2a0ffac6e8452a302f397d47b66e0959e295aa187889bdf3cd283711e6350e"
+    },
+    {
+      "file": "rust/crates/neon/src/keys.rs",
+      "sha256": "cb7840933c584a7793c264a6ffe0f12e0992fc9e61019667474c708a53179425"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/scheduler.rs",
+      "sha256": "31518715e1556a8303fd01f98481a17ed4085375408518b7d685b7196e2fd3f6"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic.rs",
+      "sha256": "080a19ddbf3a2657d66a4552e04f0075b5c0ebc8dff2ac809d0dfeee7b51b308"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/timing.rs",
+      "sha256": "f98cded4596215407a3c4ee735cca0931945f3d210f7fa52d512eaf791901e71"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/timing/dispatch.rs",
+      "sha256": "139e8fb0cf04b4cdb69cab07307a25ba50a620c05986cd34402b0429bb59900c"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/file.rs",
+      "sha256": "ba50e106be94382f12265584cec2e653ba2cbb651d5fa2d1438275dd80b89260"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/projection.rs",
+      "sha256": "011a4871f8fca55452eabb1ef57147682b8f5f3232257b9f421997e904b0aa8e"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/sustain.rs",
+      "sha256": "0114730069ed13631910ed0c65e07a13666e549b5593e5dbbc0151ae69a2915b"
+    },
+    {
+      "file": "rust/crates/assist/tests/manual_timing.rs",
+      "sha256": "42c089e5920a4dd2af7684ac1e0d41a73ed27039cbf528538e214ee889006333"
+    },
+    {
+      "file": "rust/crates/assist/tests/execution.rs",
+      "sha256": "2b812dc5698d022dbbfa9e1ad37cb2dae772dba5ba6c9ea8dcbe8c152bb672de"
+    },
+    {
+      "file": "rust/fixtures/neon-etude.mid",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "file": "rust/baseline/tools/keyboard_timing_settings_window.py",
+      "sha256": "39c00067f82ba538aba35f26384489bee7bb70ff041bf8e89011b6e6770b8e57"
+    },
+    {
+      "file": "rust/baseline/tools/keyboard_timing_settings_receipt.py",
+      "sha256": "5a878d913eb409151f735799f616ea4392309566191f9ad33fe2c9174ebf53cf"
+    },
+    {
+      "file": "rust/baseline/tools/keyboard_timing_legacy.ps1",
+      "sha256": "9055514d53b47005e00fab8fb364578898be612a0d150aff151417c0d3f27371"
+    },
+    {
+      "file": "Release3178/Overlay/files/Tower Unite Instrument Autoplayer/Core/KeyboardPlaybackPlan.cs",
+      "sha256": "8b21699330059fd1dae1f8dedb30a5fe5718474d3b770e6eb2edbe60020cae00"
+    },
+    {
+      "file": "rust/crates/neon/src/win/native_checkboxes/tests.rs",
+      "sha256": "7cad53cbc27394fdaeaaf48aaf236cca6dd0c6987b7c5dffa9886c7156304b13"
+    },
+    {
+      "file": "rust/crates/neon/src/win/preparation_settings/theme.rs",
+      "sha256": "7608c66e29bf7ab67fc4033e2e236799e82efc6963c449c103d35920db92948a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition/theme.rs",
+      "sha256": "148f3432bb81c85c4629d466f4796fa19072678de300caa29ae0ab8ca4ab166b"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "7536b351dd8710bfc293bb511adce9956a8ceb0f0504d0ee7d132fa25c8cba6f"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/native_checkboxes_window.py",
+      "sha256": "32e13a56c834b2a4f7135d3c215f0db26c4a7c9cc56968f1916b2d00c5fe4456"
+    },
+    {
+      "file": "rust/baseline/tools/native_checkboxes_receipt.py",
+      "sha256": "c6477c8fe6f7f0323af080868afa3fad2fe18b28cd0fd95d1366d1b172512948"
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind_ready",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 4522552,
+        "pid": 7648
+      },
+      "response_bytes": 409,
+      "response_sha256": "6b9173bd005e0ed557b4872115ee61b3264bb1a857ee8757d5c68104b42614ec"
+    },
+    {
+      "ordinal": 2,
+      "label": "focus_initial_checkbox",
+      "request": {
+        "op": "focus",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "bea52e25c4fc92a99ab763987fb70cfab6f84d2c581dc6e97d3efcc4bdd668f8"
+    },
+    {
+      "ordinal": 3,
+      "label": "initial_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 421,
+      "response_sha256": "6e150fb470af1deb8c3625b8cc0893d954af345135e39fcae71fe7482e205116"
+    },
+    {
+      "ordinal": 4,
+      "label": "initial_focus",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 421,
+      "response_sha256": "42ac8cbbd4a0278134979c7d5d5d88ed3a62ef2018f48ba38b6340cf34a87383"
+    },
+    {
+      "ordinal": 5,
+      "label": "toggle_off",
+      "request": {
+        "op": "toggle",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "f50e77d404da6942bba3ce02f02af9de9e8d84fbb9ea98d5cb4df7669f7b7694"
+    },
+    {
+      "ordinal": 6,
+      "label": "uia_off_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 421,
+      "response_sha256": "2d59ba75b8871a422dc76f90db6d159a53166656b6950e1f35ce862e209bd086"
+    },
+    {
+      "ordinal": 7,
+      "label": "uia_off_focus",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 421,
+      "response_sha256": "1ae8e8fbb1168ce5ff36d3a49a658ef49ac4306f670e2020544d3c8946c6fe39"
+    },
+    {
+      "ordinal": 8,
+      "label": "space_on_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 420,
+      "response_sha256": "8af1972acc7767f9baf369ed2012ddd562db1faca53b50a38db61c34cebf2aca"
+    },
+    {
+      "ordinal": 9,
+      "label": "space_on_focus",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 421,
+      "response_sha256": "3445aa3288f9061d665518b5565babae77585cee630d22b7afe54969047d661e"
+    },
+    {
+      "ordinal": 10,
+      "label": "poll_tab_disabled_9",
+      "request": {
+        "op": "node",
+        "id": "1013"
+      },
+      "response_bytes": 361,
+      "response_sha256": "971f7c27558f7dba42829197d19fda82ffa05858991778676fab240dddaa4c1a"
+    },
+    {
+      "ordinal": 11,
+      "label": "tab_skips_disabled_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 422,
+      "response_sha256": "b93aecb098b3fd7707f8e7e5a8c30d7ebe2aba1d4d63dcdbc9b5315d640ec259"
+    },
+    {
+      "ordinal": 12,
+      "label": "tab_skips_disabled_focus",
+      "request": {
+        "op": "node",
+        "id": "1013"
+      },
+      "response_bytes": 372,
+      "response_sha256": "50a7b77c287f5007edcf32d765588190ab1c0ac4e6400d91b0ccd6a41398ae3c"
+    },
+    {
+      "ordinal": 13,
+      "label": "focus_for_manual",
+      "request": {
+        "op": "focus",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "1be266138d759dcb4ce9a48f61fe1d26df622fb5bc2274670829b62e86ea1e3e"
+    },
+    {
+      "ordinal": 14,
+      "label": "toggle_manual",
+      "request": {
+        "op": "toggle",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "b6e8f56421f4360c14f8a1ae96103245548198688c4fe1397dd6cce499c714ec"
+    },
+    {
+      "ordinal": 15,
+      "label": "uia_manual_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 421,
+      "response_sha256": "43e804add0f3c32f04bad2bfc010746a8e5d69b2ba7115c069d8f13220830436"
+    },
+    {
+      "ordinal": 16,
+      "label": "uia_manual_focus",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 432,
+      "response_sha256": "517dc1da34a265a8c21c9968dd5933eb61a2ee15e7919b9dbe816df37a7c35af"
+    },
+    {
+      "ordinal": 17,
+      "label": "poll_tab_manual_16",
+      "request": {
+        "op": "node",
+        "id": "1002"
+      },
+      "response_bytes": 431,
+      "response_sha256": "d783b2e185a3a0a9a8e4f62d282b021bd06d0a3b0bc08796b59d31e9d40e3a3f"
+    },
+    {
+      "ordinal": 18,
+      "label": "tab_manual_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 422,
+      "response_sha256": "789a27448566601819551efa4c95d23227b05f09c8e328a1f654a2b8099c45e2"
+    },
+    {
+      "ordinal": 19,
+      "label": "tab_manual_focus",
+      "request": {
+        "op": "node",
+        "id": "1002"
+      },
+      "response_bytes": 420,
+      "response_sha256": "4f05baedec574208bc6c411e1e03c7d105981c06b2f1c1a1d2f28d277cf746f7"
+    },
+    {
+      "ordinal": 20,
+      "label": "bind_corrupt",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 4063808,
+        "pid": 7648
+      },
+      "response_bytes": 418,
+      "response_sha256": "a532039f8f6539d3d53154e12c808f6923fac2d4c12e37ad12b65979a1e97338"
+    },
+    {
+      "ordinal": 21,
+      "label": "focus_cancel",
+      "request": {
+        "op": "focus",
+        "id": "1012",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "fa0504e512c7926ed5ede0f8b41f41c20d5653722e15f1e7db84bc6462d0528d"
+    },
+    {
+      "ordinal": 22,
+      "label": "corrupt_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 424,
+      "response_sha256": "837d9ce2e7f90299338cff6edcbd83fe758769ed167a25061cfd303fff3c85af"
+    },
+    {
+      "ordinal": 23,
+      "label": "corrupt_focus",
+      "request": {
+        "op": "node",
+        "id": "1012"
+      },
+      "response_bytes": 359,
+      "response_sha256": "cf4da1c162cc74806f7b9f41c464726e61dbed1d143890167a4a5d5d2a73f780"
+    },
+    {
+      "ordinal": 24,
+      "label": "disabled_toggle",
+      "request": {
+        "op": "toggle",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 257,
+      "response_sha256": "13602dbdb56c1273b10c00a49158af43fa8a15a0837c279eefb7dffd5ba2c12e"
+    },
+    {
+      "ordinal": 25,
+      "label": "disabled_refused_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 433,
+      "response_sha256": "368b055cd8f3a5da02af5741727ae6b71c4473923d981192b8e25d5eb3ee16c6"
+    },
+    {
+      "ordinal": 26,
+      "label": "disabled_refused_focus",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 422,
+      "response_sha256": "5b5d36308c93ec90777ecb32813ed0ae897039d513eccbda101667ecb335d0b9"
+    },
+    {
+      "ordinal": 27,
+      "label": "restore_cancel_after_refusal",
+      "request": {
+        "op": "focus",
+        "id": "1012",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "beb0d749e58961762cb7e73be1b5b2ab9bd0aa79a09a0a3ae2b90764aeacd27d"
+    },
+    {
+      "ordinal": 28,
+      "label": "disabled_focus_restored_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 424,
+      "response_sha256": "989d21a3621e9a94b7fb4883f8ee71d50bbfc3c5cb1e9a51ff7dcaca20f09605"
+    },
+    {
+      "ordinal": 29,
+      "label": "disabled_focus_restored_focus",
+      "request": {
+        "op": "node",
+        "id": "1012"
+      },
+      "response_bytes": 359,
+      "response_sha256": "c8b4a7f184cf7cc62e21237f188b333b3ceb5d26213661486ce9f374d9e5e268"
+    },
+    {
+      "ordinal": 30,
+      "label": "bind_reopened",
+      "request": {
+        "op": "bind-native-settings",
+        "hwnd": 11272282,
+        "pid": 7648
+      },
+      "response_bytes": 409,
+      "response_sha256": "a0fb0fa462c19a7248c3701219bb0663346c7e2af87e8316f8f8989f40a27b10"
+    },
+    {
+      "ordinal": 31,
+      "label": "focus_reopened_checkbox",
+      "request": {
+        "op": "focus",
+        "id": "1001",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "8117386d377bdabd0a24218adee8fe7895a8f30a24991430e1c665ad8576ba98"
+    },
+    {
+      "ordinal": 32,
+      "label": "reopened_checkbox",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 432,
+      "response_sha256": "ecdc5f484889a7e4a5a4847e7fb952347e765d49b4be313b2ba86d0e25c7488b"
+    },
+    {
+      "ordinal": 33,
+      "label": "reopened_focus",
+      "request": {
+        "op": "node",
+        "id": "1001"
+      },
+      "response_bytes": 420,
+      "response_sha256": "67cbfc6eea3ce2868f81ec1b445534c7728d0fd019f019fdbe3a117da68628b6"
+    },
+    {
+      "ordinal": 34,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "c1b8e920833ce3c7b1b5558161ff3ff5286c75ff8afe0ab0fbc91463b5d7de09"
+    }
+  ],
+  "observations": [
+    {
+      "step": "initial",
+      "check": 1,
+      "enabled": true,
+      "focus_id": "1001",
+      "style": 1342242819,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": null
+    },
+    {
+      "step": "uia_off",
+      "check": 0,
+      "enabled": true,
+      "focus_id": "1001",
+      "style": 1342242819,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": null
+    },
+    {
+      "step": "space_on",
+      "check": 1,
+      "enabled": true,
+      "focus_id": "1001",
+      "style": 1342242819,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": null
+    },
+    {
+      "step": "tab_skips_disabled",
+      "check": 1,
+      "enabled": true,
+      "focus_id": "1013",
+      "style": 1342242819,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": null
+    },
+    {
+      "step": "uia_manual",
+      "check": 0,
+      "enabled": true,
+      "focus_id": "1001",
+      "style": 1342242819,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": null
+    },
+    {
+      "step": "tab_manual",
+      "check": 0,
+      "enabled": true,
+      "focus_id": "1002",
+      "style": 1342242819,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": null
+    },
+    {
+      "step": "corrupt",
+      "check": 0,
+      "enabled": false,
+      "focus_id": "1012",
+      "style": 1476460547,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": "f0aa27267a264c81af5acc811ad20acddc826e61048385d836945c1716db5d9e"
+    },
+    {
+      "step": "disabled_refused",
+      "check": 0,
+      "enabled": false,
+      "focus_id": "1001",
+      "style": 1476460547,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": "f0aa27267a264c81af5acc811ad20acddc826e61048385d836945c1716db5d9e"
+    },
+    {
+      "step": "disabled_focus_restored",
+      "check": 0,
+      "enabled": false,
+      "focus_id": "1012",
+      "style": 1476460547,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": "f0aa27267a264c81af5acc811ad20acddc826e61048385d836945c1716db5d9e"
+    },
+    {
+      "step": "reopened",
+      "check": 1,
+      "enabled": true,
+      "focus_id": "1001",
+      "style": 1342242819,
+      "frame": 0,
+      "audition": 0,
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "profile_sha256": null
+    }
+  ],
+  "keyboard": [
+    {
+      "step": "space_on",
+      "key": 32,
+      "id": 1001
+    },
+    {
+      "step": "tab_skips_disabled",
+      "key": 9,
+      "id": 1001
+    },
+    {
+      "step": "tab_manual",
+      "key": 9,
+      "id": 1001
+    }
+  ],
+  "captures": [
+    {
+      "file": "native-checkbox-focused.png",
+      "sha256": "758c716ec49de9d560898b12cd4baaf5747ea98765e78efe0b92234b6387847c",
+      "width": 760,
+      "height": 600,
+      "colors": 332,
+      "theme": "neon",
+      "capture_flags": 3,
+      "geometry": {
+        "client": [
+          760,
+          600
+        ],
+        "dpi": 96,
+        "controls": 36,
+        "overlaps": 0,
+        "labels_fitted": 36
+      }
+    },
+    {
+      "file": "native-checkbox-unchecked.png",
+      "sha256": "429a2eebef7cae4be275ccddbbab8db78f890a6222915aa2b3f7a22eeaadc505",
+      "width": 760,
+      "height": 600,
+      "colors": 313,
+      "theme": "neon",
+      "capture_flags": 3,
+      "geometry": {
+        "client": [
+          760,
+          600
+        ],
+        "dpi": 96,
+        "controls": 36,
+        "overlaps": 0,
+        "labels_fitted": 36
+      }
+    },
+    {
+      "file": "native-checkbox-disabled.png",
+      "sha256": "e7215d653b28b24a3ece0dfedad62bd3ad468151410916b9af2b2cdbf4ed41fe",
+      "width": 760,
+      "height": 600,
+      "colors": 278,
+      "theme": "neon",
+      "capture_flags": 3,
+      "geometry": {
+        "client": [
+          760,
+          600
+        ],
+        "dpi": 96,
+        "controls": 36,
+        "overlaps": 0,
+        "labels_fitted": 36
+      }
+    }
+  ],
+  "control_captures": [
+    {
+      "name": "native-checkbox-control-checked",
+      "size": [
+        720,
+        28
+      ],
+      "dpi": 96,
+      "capture": "PrintWindow/owned panel; exact native BUTTON RGB region",
+      "pixel_origin": "Lossless parent PNG RGB to BGRA; alpha=0",
+      "capture_flags": 3,
+      "process_id": 7648,
+      "control_id": 1001,
+      "bounds": [
+        20,
+        318,
+        720,
+        28
+      ],
+      "panel_file": "native-checkbox-focused.png",
+      "panel_sha256": "758c716ec49de9d560898b12cd4baaf5747ea98765e78efe0b92234b6387847c",
+      "raw": {
+        "file": "native-checkbox-control-checked.bgra",
+        "bytes": 80640,
+        "sha256": "6a946323bdf5377c19fd9d875edce37cd7dd4e78fce5d556f5adfa85d023a32b"
+      },
+      "png": {
+        "file": "native-checkbox-control-checked.png",
+        "bytes": 1179,
+        "sha256": "8e289f689c8ce27ab978d034a74184a8c9090977217730219a8d31961dc6f9a0"
+      }
+    },
+    {
+      "name": "native-checkbox-control-unchecked",
+      "size": [
+        720,
+        28
+      ],
+      "dpi": 96,
+      "capture": "PrintWindow/owned panel; exact native BUTTON RGB region",
+      "pixel_origin": "Lossless parent PNG RGB to BGRA; alpha=0",
+      "capture_flags": 3,
+      "process_id": 7648,
+      "control_id": 1001,
+      "bounds": [
+        20,
+        318,
+        720,
+        28
+      ],
+      "panel_file": "native-checkbox-unchecked.png",
+      "panel_sha256": "429a2eebef7cae4be275ccddbbab8db78f890a6222915aa2b3f7a22eeaadc505",
+      "raw": {
+        "file": "native-checkbox-control-unchecked.bgra",
+        "bytes": 80640,
+        "sha256": "c46bfc36c21f474c236d58eeeb5d499fae7ac735275d707e54b357346a9659d9"
+      },
+      "png": {
+        "file": "native-checkbox-control-unchecked.png",
+        "bytes": 1117,
+        "sha256": "6fefdaa1654fb327664f6277da10059d4e6646dd9585ffed6fdfb33d0b41fdb2"
+      }
+    },
+    {
+      "name": "native-checkbox-control-disabled",
+      "size": [
+        720,
+        28
+      ],
+      "dpi": 96,
+      "capture": "PrintWindow/owned panel; exact native BUTTON RGB region",
+      "pixel_origin": "Lossless parent PNG RGB to BGRA; alpha=0",
+      "capture_flags": 3,
+      "process_id": 7648,
+      "control_id": 1001,
+      "bounds": [
+        20,
+        318,
+        720,
+        28
+      ],
+      "panel_file": "native-checkbox-disabled.png",
+      "panel_sha256": "e7215d653b28b24a3ece0dfedad62bd3ad468151410916b9af2b2cdbf4ed41fe",
+      "raw": {
+        "file": "native-checkbox-control-disabled.bgra",
+        "bytes": 80640,
+        "sha256": "06dee23d2ef69fd7b5ee51704a123f2d8787456a65a3a16ac5f4d490f3a2f935"
+      },
+      "png": {
+        "file": "native-checkbox-control-disabled.png",
+        "bytes": 1150,
+        "sha256": "e8388c5a4a58a04474111f25ab85e2473da446f4d131db63e5b5e55056f8f1ee"
+      }
+    }
+  ],
+  "render_scales": [
+    {
+      "font_scale": 96,
+      "monitor_dpi_changed": false,
+      "size": [
+        440,
+        28
+      ],
+      "frames": [
+        {
+          "state": "unchecked",
+          "file": "checkbox-96-unchecked.bgra",
+          "bytes": 49280,
+          "sha256": "d27605a6be2d711b2d08941e85f4686a3762e47102eeeabe660764d9d210605e"
+        },
+        {
+          "state": "checked",
+          "file": "checkbox-96-checked.bgra",
+          "bytes": 49280,
+          "sha256": "b5274977bf3f094a45e1024a54e98631669bb8a3870ab27176160584fd0deef1"
+        },
+        {
+          "state": "pressed",
+          "file": "checkbox-96-pressed.bgra",
+          "bytes": 49280,
+          "sha256": "68b5dbcf15b55093f64c99b9b490bd5e78cd5ab799dbb2d2cf4c1a04767550e2"
+        },
+        {
+          "state": "focused",
+          "file": "checkbox-96-focused.bgra",
+          "bytes": 49280,
+          "sha256": "21159ac58bb97f36b898b01c5ca4550e94af6d54feabe3d6cea1a6ae8b67ee40"
+        },
+        {
+          "state": "disabled",
+          "file": "checkbox-96-disabled.bgra",
+          "bytes": 49280,
+          "sha256": "d4dc8976a71de0da1a718050f96f413efc769e24408767ca4993a24aad6acbc5"
+        }
+      ],
+      "sheet": {
+        "file": "native-checkbox-scale-96.png",
+        "bytes": 4912,
+        "sha256": "653f072d7e17d725aac6c623246745fd53d36d2b2c14e2eca1b4bc53bf60db2a"
+      }
+    },
+    {
+      "font_scale": 120,
+      "monitor_dpi_changed": false,
+      "size": [
+        550,
+        35
+      ],
+      "frames": [
+        {
+          "state": "unchecked",
+          "file": "checkbox-120-unchecked.bgra",
+          "bytes": 77000,
+          "sha256": "265f87ac54de3b0abaf69e7cfcc843212f2d2262a325a92d1a656da9f36db4cb"
+        },
+        {
+          "state": "checked",
+          "file": "checkbox-120-checked.bgra",
+          "bytes": 77000,
+          "sha256": "0445a70fa95e6212a24ba704aeb6dc84be061387eea62b41129f063cb3f52d85"
+        },
+        {
+          "state": "pressed",
+          "file": "checkbox-120-pressed.bgra",
+          "bytes": 77000,
+          "sha256": "d7eee4e9bcd699e8c5b0ff0926c637f1bc4b2b1424067f99160c62c0e5a25ca0"
+        },
+        {
+          "state": "focused",
+          "file": "checkbox-120-focused.bgra",
+          "bytes": 77000,
+          "sha256": "24725e499b82c3da899ebbfa6564497e1cb84573a2ad1b2fa15ea0b595d7838a"
+        },
+        {
+          "state": "disabled",
+          "file": "checkbox-120-disabled.bgra",
+          "bytes": 77000,
+          "sha256": "39228917db9106215ddc7deb21d3369d0a113aeab0941a3a970cd5b50fd48aff"
+        }
+      ],
+      "sheet": {
+        "file": "native-checkbox-scale-120.png",
+        "bytes": 6650,
+        "sha256": "0bae16eac805afc3dec1bee9f4e90dad15e5901251014bcb14acce3bbe2033d1"
+      }
+    },
+    {
+      "font_scale": 144,
+      "monitor_dpi_changed": false,
+      "size": [
+        660,
+        42
+      ],
+      "frames": [
+        {
+          "state": "unchecked",
+          "file": "checkbox-144-unchecked.bgra",
+          "bytes": 110880,
+          "sha256": "b520e7b5e78de2e948e1b93b0f5ba7488d073e37617e2023de166f6aae89cef4"
+        },
+        {
+          "state": "checked",
+          "file": "checkbox-144-checked.bgra",
+          "bytes": 110880,
+          "sha256": "4e9d9704af2b819e1083bbcc44b1d1ed395724b0b753fe045b6ef6c94222472c"
+        },
+        {
+          "state": "pressed",
+          "file": "checkbox-144-pressed.bgra",
+          "bytes": 110880,
+          "sha256": "69bf6ab44259d72bfcba563e0be85b9450fdf63b63b7e2b2e335c4db06fbc58b"
+        },
+        {
+          "state": "focused",
+          "file": "checkbox-144-focused.bgra",
+          "bytes": 110880,
+          "sha256": "8eb168f2fd3b63a9d456272d1b786c17dfd524941de8786736518f96474df8b3"
+        },
+        {
+          "state": "disabled",
+          "file": "checkbox-144-disabled.bgra",
+          "bytes": 110880,
+          "sha256": "8f7911ac678331bd995d035bbb672a22f2cee5a9866dd6f8569848cc290e1d65"
+        }
+      ],
+      "sheet": {
+        "file": "native-checkbox-scale-144.png",
+        "bytes": 9513,
+        "sha256": "07dbb7685c2d7742edd3ceab7710f5119175f3c558af932b9c7ae326987896b3"
+      }
+    },
+    {
+      "font_scale": 192,
+      "monitor_dpi_changed": false,
+      "size": [
+        880,
+        56
+      ],
+      "frames": [
+        {
+          "state": "unchecked",
+          "file": "checkbox-192-unchecked.bgra",
+          "bytes": 197120,
+          "sha256": "f3cb510729450ec7c36346ff33df9a53bf538e3b3296895cdd8e4c838e2cdb9b"
+        },
+        {
+          "state": "checked",
+          "file": "checkbox-192-checked.bgra",
+          "bytes": 197120,
+          "sha256": "550d195aa465316053355d39ef74327a0a3774cdf96cf7b76b7e29166edcebfe"
+        },
+        {
+          "state": "pressed",
+          "file": "checkbox-192-pressed.bgra",
+          "bytes": 197120,
+          "sha256": "fa319d1dafdfd90e3f54bda2a3e62331402f7b20516cd1767ad3b430712a566a"
+        },
+        {
+          "state": "focused",
+          "file": "checkbox-192-focused.bgra",
+          "bytes": 197120,
+          "sha256": "5b64f1a4fc4e4b5f1c8bf6f90dfdecfbd8769b187838dd27453d7b0c0a8cc4fa"
+        },
+        {
+          "state": "disabled",
+          "file": "checkbox-192-disabled.bgra",
+          "bytes": 197120,
+          "sha256": "08a61e436bfb69d6fd1fc3eb6b38a702dfe216532c27f1f20ca54b33b315f1e5"
+        }
+      ],
+      "sheet": {
+        "file": "native-checkbox-scale-192.png",
+        "bytes": 12467,
+        "sha256": "4668d2a4d3d3f7c33731c6ee96cea5ac129d6d09125190ee5d60d7ed44f74643"
+      }
+    }
+  ],
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "corrupt_preserved": true,
+  "settings_unwritten": true,
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 11067,
+    "sha256": "9e3222266385ab230892d1c4078a4e7bbce318ce26804eee20767b8b30e94123"
+  },
+  "duration_ms": 4765
+}

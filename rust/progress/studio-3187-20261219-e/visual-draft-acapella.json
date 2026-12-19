@@ -1,0 +1,366 @@
+{
+  "schema": "pianino.studio.visual-draft-acapella-review.v1",
+  "reviewer": "accessibility_block",
+  "reviewed_at_utc": "2026-12-19T12:15:36+00:00",
+  "source_commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+  "artifact_provenance": {
+    "run_id": 50484147769,
+    "run_attempt": 1,
+    "run_conclusion_reported_by_root": "success",
+    "artifact_id": 17308024572,
+    "archive_bytes": 56793810,
+    "archive_sha256": "257f790192e182b0974c85a269128be6da262086ebae436d50170ca05c59c57e",
+    "archive_size_and_sha256_independently_verified_here": true,
+    "archive_api_crc_and_paths_verified_by": "root",
+    "local_extraction_root": "/workspace/scratch/faf6ca846472/e-46f87ad-native"
+  },
+  "scope": {
+    "frames": 8,
+    "sizes": [
+      [
+        880,
+        520
+      ],
+      [
+        1024,
+        640
+      ]
+    ],
+    "dpi": [
+      96
+    ],
+    "full_ui_acceptance": false,
+    "physical_input_acceptance": false,
+    "physical_sound_acceptance": false,
+    "physical_game_acceptance": false,
+    "other_dpi_or_sizes_accepted": false,
+    "source_or_png_modified": false,
+    "previous_reports_overwritten": false
+  },
+  "receipts": [
+    {
+      "file": "window/draft-recovery/check.json",
+      "sha256": "bbd3f74991460d6ae8ca162f76ec42725e0da5857168290a33be957951925f6c",
+      "schema": "pianino.draft-recovery.native.v1",
+      "source_commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+      "exe_sha256": "c244d8695b08ca6770113f27b18ad0ae1df6cd43fa6e15609536465e9d853d6c",
+      "main_window_identities_match": true,
+      "native_passed_in_receipt": true
+    },
+    {
+      "file": "window/acapella-transfer/check.json",
+      "sha256": "4dd4d958004c074b591fdbbe107959071a34b8410c183458fb5df9b6724bb509",
+      "schema": "pianino.acapella-transfer.native.v1",
+      "source_commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+      "exe_sha256": "c244d8695b08ca6770113f27b18ad0ae1df6cd43fa6e15609536465e9d853d6c",
+      "main_window_identities_match": true,
+      "native_passed_in_receipt": true
+    }
+  ],
+  "frames": [
+    {
+      "file": "window/draft-recovery/draft-recovery-preview.png",
+      "filename": "draft-recovery-preview.png",
+      "sha256": "07bd7b0df726f17a89c439eeb4ee93de07b2c87010a2553f929c179752eae21e",
+      "bytes": 39025,
+      "width": 880,
+      "height": 520,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "Компактный экран 880×520: карточка защитной копии, текст превью, пояснение и нижние кнопки не пересекаются. Длинная строка завершается многоточием внутри доступной ширины. Продолжить визуально отключено; Вернуть черновик имеет видимый фокус.",
+      "visual_defects_found": []
+    },
+    {
+      "file": "window/draft-recovery/draft-recovery-preview-wide.png",
+      "filename": "draft-recovery-preview-wide.png",
+      "sha256": "9e8328cb8ae3e51450c39bb3edaa06989fe20ce1424597c4e2f22505a1332354",
+      "bytes": 41769,
+      "width": 1024,
+      "height": 640,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "На 1024×640 текст превью использует дополнительную ширину. Пояснение и нижние действия остаются у нижнего края. Наложений и выхода текста за границы нет.",
+      "visual_defects_found": []
+    },
+    {
+      "file": "window/draft-recovery/draft-recovery-restored.png",
+      "filename": "draft-recovery-restored.png",
+      "sha256": "b3a60d732a13b940233c377c036af307525f69b955b9a2725fff909fe3ea8117",
+      "bytes": 46382,
+      "width": 880,
+      "height": 520,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "В отдельном restored-draft.pianino виден сырой текст, длинная строка переносится внутри редактора. Незакрытый [tu и красное сообщение синтаксической ошибки читаются. Признак сохранённого черновика отделён от ошибки синтаксиса. Кнопки и подписи помещаются.",
+      "visual_defects_found": []
+    },
+    {
+      "file": "window/draft-recovery/draft-recovery-closed-preview.png",
+      "filename": "draft-recovery-closed-preview.png",
+      "sha256": "8a0526b1784ab5a0db68107f35ae876c70c084e5e54ad2babca534faf31ab59e",
+      "bytes": 39503,
+      "width": 880,
+      "height": 520,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "Название restored-draft.pianino и причина Перед закрытием читаются полностью. Превью сокращено по ширине и не перекрывает пояснение или нижние действия. Название и причина отличают этот снимок от автосохранения.",
+      "visual_defects_found": []
+    },
+    {
+      "file": "window/acapella-transfer/export-preview.png",
+      "filename": "export-preview.png",
+      "sha256": "bf65d78ccd2026d9e563a26858cf5eeb112d9b3a5cd3e4340aecc5837620a065",
+      "bytes": 32768,
+      "width": 880,
+      "height": 520,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "Состав ZIP и одна привязка акапеллы читаются. До подтверждения явно сказано выбрать соответствующие аудиофайлы после импорта. Строка композиции, путь назначения и сохранение/отмена помещаются.",
+      "visual_defects_found": []
+    },
+    {
+      "file": "window/acapella-transfer/pending-file-choice.png",
+      "filename": "pending-file-choice.png",
+      "sha256": "22748e3aef7b431aa4a14e4f821804b86b80e86dd0c38754b5d71d735c374ab6",
+      "bytes": 48231,
+      "width": 880,
+      "height": 520,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "Подсказка Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл показана целиком. Фокус на Найти. Статус ясно сообщает требуемый следующий шаг; нижние кнопки не перекрыты. Ранее найденный дефект отсутствующей pending-инструкции не повторяется.",
+      "visual_defects_found": []
+    },
+    {
+      "file": "window/acapella-transfer/wrong-audio-refused.png",
+      "filename": "wrong-audio-refused.png",
+      "sha256": "2459fa8906171d83e3d274a6e0534c9778dcb46d6cb10655990ba3c0ed884352",
+      "bytes": 47511,
+      "width": 880,
+      "height": 520,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "Красное сообщение Вокальный файл изменился. Выберите его заново полностью помещается над нижними действиями. Параметры привязки остаются видимыми. Наложений нет.",
+      "visual_defects_found": []
+    },
+    {
+      "file": "window/acapella-transfer/relinked-saved.png",
+      "filename": "relinked-saved.png",
+      "sha256": "c7b0175e0044d59839dac3c68fdb40f82f3e7997568f3a3fb9218df1c283cc82",
+      "bytes": 46610,
+      "width": 880,
+      "height": 520,
+      "dpi_from_native_receipt": 96,
+      "capture_method_from_native_receipt": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_matches": true,
+      "actual_view_image_inspection": true,
+      "observation_ru": "Сообщение Привязка сохранена. Исходные файлы не изменены ясно обозначает успешное сохранение. Видны данные аудио и длительность 0,100 с. Кнопки, шкала и подписи помещаются; состояние отличается от ожидания выбора файла.",
+      "visual_defects_found": []
+    }
+  ],
+  "prior_visual_issue": {
+    "description_ru": "Перенесённая привязка без локального аудио показывала нейтральный статус вместо требования найти файл.",
+    "resolved_in_these_frames": true,
+    "evidence_file": "window/acapella-transfer/pending-file-choice.png",
+    "visible_pending_instruction": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+    "visible_focus": "Найти"
+  },
+  "supplemental_uia_readback": [
+    {
+      "file": "window/draft-recovery/accessibility-client-transcript.jsonl",
+      "sha256": "86d41cc67e48ead016b15c67861600a31db7cc7068038ce07adbb859cdeb0648",
+      "bytes": 38006,
+      "commands": 34,
+      "response_hashes_match_receipt": true,
+      "tree_schemas_valid": true,
+      "snapshots": [
+        {
+          "label": "draft_entered",
+          "command": 3,
+          "screen_status": "Дополнительный редактор. Escape возвращает к разбору нот.",
+          "draft_preview": null
+        },
+        {
+          "label": "idle_checkpoint",
+          "command": 4,
+          "screen_status": "Дополнительный редактор. Escape возвращает к разбору нот.",
+          "draft_preview": null
+        },
+        {
+          "label": "crash_offer",
+          "command": 8,
+          "screen_status": "Позиция ещё не сохранена",
+          "draft_preview": "Текст: ; Припев 🎹 café 日本語 ; длинное имя без пробелов яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя…"
+        },
+        {
+          "label": "preview_cancelled",
+          "command": 10,
+          "screen_status": "Композиций: 0. Выбрано: 0.",
+          "draft_preview": null
+        },
+        {
+          "label": "restore_cancelled",
+          "command": 13,
+          "screen_status": "Позиция ещё не сохранена",
+          "draft_preview": "Текст: ; Припев 🎹 café 日本語 ; длинное имя без пробелов яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя…"
+        },
+        {
+          "label": "conflicting_target_refused",
+          "command": 18,
+          "screen_status": "Имя занято. Выберите свободное имя для восстановленного проекта.",
+          "draft_preview": "Текст: ; Припев 🎹 café 日本語 ; длинное имя без пробелов яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя…"
+        },
+        {
+          "label": "corrupt_snapshot_refused",
+          "command": 20,
+          "screen_status": "Версия повреждена или была заменена. Выберите другую версию.",
+          "draft_preview": null
+        },
+        {
+          "label": "snapshot_repaired",
+          "command": 22,
+          "screen_status": "Позиция ещё не сохранена",
+          "draft_preview": "Текст: ; Припев 🎹 café 日本語 ; длинное имя без пробелов яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя…"
+        },
+        {
+          "label": "crash_restored",
+          "command": 24,
+          "screen_status": "Дополнительный редактор. Escape возвращает к разбору нот.",
+          "draft_preview": null
+        },
+        {
+          "label": "restored_restart",
+          "command": 26,
+          "screen_status": "Дополнительный редактор. Escape возвращает к разбору нот.",
+          "draft_preview": null
+        },
+        {
+          "label": "edited_before_close",
+          "command": 27,
+          "screen_status": "Дополнительный редактор. Escape возвращает к разбору нот.",
+          "draft_preview": null
+        },
+        {
+          "label": "close_offer",
+          "command": 31,
+          "screen_status": "Позиция ещё не сохранена",
+          "draft_preview": "Текст: ; Припев 🎹 café 日本語 ; длинное имя без пробелов яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя…"
+        },
+        {
+          "label": "close_restored",
+          "command": 33,
+          "screen_status": "Дополнительный редактор. Escape возвращает к разбору нот.",
+          "draft_preview": null
+        }
+      ],
+      "snapshot_count": 13,
+      "bounded_preview_matches_in_four_offers": true,
+      "corrupt_snapshot_disables_restore_and_removes_preview": true,
+      "observations_bound_to_transcript": true
+    },
+    {
+      "file": "window/acapella-transfer/accessibility-client-transcript.jsonl",
+      "sha256": "f045956c991c9d43a25efb8b46713c07452a9c64a343767b862beab3b5c7d39e",
+      "bytes": 12443,
+      "commands": 16,
+      "response_hashes_match_receipt": true,
+      "tree_schemas_valid": true,
+      "snapshots": [
+        {
+          "label": "pending_open_status",
+          "command": 2,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "pending_saved_track_status",
+          "command": 3,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "pending_saved_profile_status",
+          "command": 4,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "pending_catalog_return_status",
+          "command": 5,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "pending_calibration_return_status",
+          "command": 6,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "pending_live_return_status",
+          "command": 7,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "wrong_attach_ready_status",
+          "command": 8,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "wrong_relocate_ready_status",
+          "command": 9,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "pending_restart_status",
+          "command": 11,
+          "screen_status": "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.",
+          "draft_preview": null
+        },
+        {
+          "label": "correct_relocate_unsaved_status",
+          "command": 12,
+          "screen_status": "Исходная дорожка найдена по SHA-256. Сохраните новый путь.",
+          "draft_preview": null
+        },
+        {
+          "label": "correct_relocate_saved_status",
+          "command": 13,
+          "screen_status": "Привязка сохранена. Исходные файлы не изменены.",
+          "draft_preview": null
+        },
+        {
+          "label": "resolved_restart_status",
+          "command": 15,
+          "screen_status": "Настройки акапеллы.",
+          "draft_preview": null
+        }
+      ],
+      "snapshot_count": 12,
+      "pending_instruction_snapshots": 9,
+      "resolved_statuses_match": true
+    }
+  ],
+  "visual_result": {
+    "reviewed_frames": 8,
+    "new_concrete_visual_defects": [],
+    "previous_pending_instruction_issue": "resolved",
+    "scope_limited_acceptance": true
+  }
+}

@@ -1,0 +1,4 @@
+# Preserve exact original Windows receipt bytes, including CRLF, for SHA-256 readback.
+acapella-transfer-receipt.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+draft-recovery-receipt.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+native-checkboxes-receipt.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

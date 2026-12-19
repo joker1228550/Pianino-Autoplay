@@ -1,0 +1,61 @@
+{
+  "schema": "pianino.block-e.intermediate-c85-failure.v1",
+  "source_commit": "c85bd7697e15a6f8159cfb9d3a57c771c8cf6bdd",
+  "run_id": 50482207488,
+  "artifact": {
+    "id": 17308197097,
+    "name": "windows-piano-proof-50482207488-1",
+    "size_in_bytes": 29165995,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17308197097",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17308197097/zip",
+    "expired": false,
+    "created_at": "2026-12-19T11:50:37Z",
+    "expires_at": "2027-01-02T11:50:35Z",
+    "updated_at": "2026-12-19T11:50:37Z",
+    "digest": "sha256:2db439d6602bd95be23faea454247b7944c5a00994b1cda542e7a81ef3636714",
+    "workflow_run": {
+      "id": 50482207488,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "c85bd7697e15a6f8159cfb9d3a57c771c8cf6bdd"
+    }
+  },
+  "failure": "ValueError: PrintWindow refused the native checkbox",
+  "first_observation": {
+    "step": "initial",
+    "check": 1,
+    "enabled": true,
+    "focus_id": "1001",
+    "style": 1342242819,
+    "frame": 0,
+    "audition": 0,
+    "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "profile_sha256": null
+  },
+  "captures": [
+    {
+      "file": "native-checkbox-focused.png",
+      "sha256": "758c716ec49de9d560898b12cd4baaf5747ea98765e78efe0b92234b6387847c",
+      "width": 760,
+      "height": 600,
+      "colors": 332,
+      "theme": "neon",
+      "capture_flags": 3,
+      "geometry": {
+        "client": [
+          760,
+          600
+        ],
+        "dpi": 96,
+        "controls": 36,
+        "overlaps": 0,
+        "labels_fitted": 36
+      }
+    }
+  ],
+  "control_captures": [],
+  "portable_packaged": false,
+  "accepted": false,
+  "resolution_scope": "Use exact regions from the existing real panel capture; keep separate in-process renderer rasters and UIA gates."
+}

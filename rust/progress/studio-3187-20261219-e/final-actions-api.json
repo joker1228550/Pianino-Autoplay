@@ -1,0 +1,226 @@
+{
+  "rust": {
+    "id": 50484147741,
+    "name": "Pianino 3.18.7 Rust development checks",
+    "head_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50484147741",
+    "created_at": "2026-12-19T11:54:14Z",
+    "updated_at": "2026-12-19T12:06:48Z"
+  },
+  "native": {
+    "id": 50484147769,
+    "name": "Pianino Rust M0 source recovery and Windows render",
+    "head_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50484147769",
+    "created_at": "2026-12-19T11:54:14Z",
+    "updated_at": "2026-12-19T12:12:47Z"
+  },
+  "setup": {
+    "id": 50486073230,
+    "name": "Pianino Rust local setup and retained launcher",
+    "head_sha": "a804df8e43f8bdee00812f4e66410c6cb6645a1e",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50486073230",
+    "created_at": "2026-12-19T12:14:45Z",
+    "updated_at": "2026-12-19T12:16:09Z"
+  },
+  "setup_jobs": [
+    {
+      "id": 155778301398,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50486073230,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Resolve two real tested Portable inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Download the exact previously tested Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Download the exact newer tested Portable without rebuilding it",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Authenticate exact input identities before preparing CI signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Create an ephemeral internal-test authority solely for the native proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Build the unconfigured user kit and separately instrumented internal proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Exercise native confirmation, installation, update, rollback and wizard crash recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Read back actual journals, retained bytes, signatures, profile and frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete the separate ordinary setup kit with honest channel metadata",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Keep the separately reviewable unconfigured user kit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Preserve exact native evidence and helpers including failed attempts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27
+        }
+      ]
+    },
+    {
+      "id": 155778643759,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50486073230,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Download the exact Windows proof without executing the native kit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Recompute signatures, durable decisions, retained profile, exact sources and PNGs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    }
+  ],
+  "setup_artifacts": [
+    {
+      "id": 17309490067,
+      "name": "Pianino_Studio_Setup_UNCONFIGURED-50486073230-1",
+      "size_in_bytes": 236990,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17309490067",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17309490067/zip",
+      "expired": false,
+      "created_at": "2026-12-19T12:15:45Z",
+      "expires_at": "2027-01-02T12:15:44Z",
+      "updated_at": "2026-12-19T12:15:45Z",
+      "digest": "sha256:ced2098501b6a8b8333689d9ef595f1622a5d339b67d58fdc796d593df6d9b6a",
+      "workflow_run": {
+        "id": 50486073230,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "a804df8e43f8bdee00812f4e66410c6cb6645a1e"
+      }
+    },
+    {
+      "id": 17309012876,
+      "name": "pianino-rust-setup-proof-50486073230-1",
+      "size_in_bytes": 117301323,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17309012876",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17309012876/zip",
+      "expired": false,
+      "created_at": "2026-12-19T12:15:51Z",
+      "expires_at": "2027-01-02T12:15:45Z",
+      "updated_at": "2026-12-19T12:15:51Z",
+      "digest": "sha256:011b70c589ab2a9a419d26d56fca84c1a88ed1bdd2ea3980d8a5ed86b848c438",
+      "workflow_run": {
+        "id": 50486073230,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "a804df8e43f8bdee00812f4e66410c6cb6645a1e"
+      }
+    }
+  ]
+}

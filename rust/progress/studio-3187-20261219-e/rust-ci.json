@@ -1,0 +1,784 @@
+{
+  "schema": "pianino.studio3187.block-e-approved-rust-ci.v1",
+  "passed": true,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+  "rust_crates_tree": "39146381e06abdb2572c6f3c1ce76cceb00896cd",
+  "run": {
+    "id": 50484147741,
+    "attempt": 1,
+    "name": "Pianino 3.18.7 Rust development checks",
+    "branch": "implementation/neon-studio-20261207",
+    "event": "push",
+    "head_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50484147741",
+    "created_at": "2026-12-19T11:54:14Z",
+    "updated_at": "2026-12-19T12:06:48Z"
+  },
+  "jobs": [
+    {
+      "key": "format",
+      "id": 155772439498,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Check offline Dettato evaluation and annotated corpus staging",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify formatting and retain exact source-only patch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Keep exact formatter output",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ],
+      "raw_log": {
+        "file": "e-46f87ad-format.log",
+        "bytes": 25282,
+        "sha256": "b9a18216483438270984de835f35e3d187ce4fae7e10cc6c2b7a58836a4b659c",
+        "crlf": 0,
+        "lf": 317,
+        "bare_lf": 317,
+        "checkout_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "checkout_line": 208,
+        "rustfmt_patch_empty": true,
+        "self_test_markers": [
+          "M1_DETTATO_EVALUATOR_SELF_TEST_PASS",
+          "M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS",
+          "M1_DETTATO_QUEUE_HARNESS_SELF_TEST_PASS",
+          "M1_PANEL_LAB_SELF_TEST_PASS"
+        ]
+      },
+      "artifact": {
+        "id": 17307379786,
+        "name": "pianino-format-50484147741-1",
+        "bytes": 2295812,
+        "sha256": "e9be2cc56afe76b48e5056d6d4ddc933cd5d8ef3dd269012227d68bd6c25c8f1",
+        "run_id": 50484147741,
+        "head_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "expired": false,
+        "metadata_matches_upload_log": true,
+        "downloaded_locally": false
+      }
+    },
+    {
+      "key": "windows",
+      "id": 155772439792,
+      "name": "rust (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41
+        }
+      ],
+      "raw_log": {
+        "file": "e-46f87ad-windows.log",
+        "bytes": 764786,
+        "sha256": "71bc23dfe59c8f0caf4d843b37e78813cebb1397d1eea429d728a2b25a7ee913",
+        "crlf": 7376,
+        "lf": 7378,
+        "bare_lf": 2,
+        "checkout_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "checkout_line": 201,
+        "workspace_profiles": {
+          "debug": {
+            "groups": 48,
+            "passed": 1885,
+            "failed": 0,
+            "ignored": 32
+          },
+          "release": {
+            "groups": 48,
+            "passed": 1885,
+            "failed": 0,
+            "ignored": 32
+          }
+        },
+        "focused_summaries_outside_workspace": [
+          {
+            "group": "Run cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "focused_excluded_from_workspace_totals": true
+      },
+      "artifact": {
+        "id": 17308921700,
+        "name": "pianino-rust-windows-2022-50484147741-1",
+        "bytes": 6649428,
+        "sha256": "b05c17b568fe41e3c1c5750b9202a7c09974310003054e3db230a5b2f859a517",
+        "run_id": 50484147741,
+        "head_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "expired": false,
+        "metadata_matches_upload_log": true,
+        "downloaded_locally": false
+      }
+    },
+    {
+      "key": "linux",
+      "id": 155772439683,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41
+        }
+      ],
+      "raw_log": {
+        "file": "e-46f87ad-linux.log",
+        "bytes": 675591,
+        "sha256": "a86a96c59ea637bb9d7a8581cc50776a2a52a236420cadbed73495789d5d9271",
+        "crlf": 0,
+        "lf": 6501,
+        "bare_lf": 6501,
+        "checkout_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "checkout_line": 213,
+        "workspace_profiles": {
+          "debug": {
+            "groups": 48,
+            "passed": 1693,
+            "failed": 0,
+            "ignored": 28
+          },
+          "release": {
+            "groups": 48,
+            "passed": 1693,
+            "failed": 0,
+            "ignored": 28
+          }
+        },
+        "focused_summaries_outside_workspace": [
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run set -o pipefail",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0
+          }
+        ],
+        "focused_excluded_from_workspace_totals": true
+      },
+      "artifact": {
+        "id": 17308208473,
+        "name": "pianino-rust-ubuntu-24.04-50484147741-1",
+        "bytes": 2570754,
+        "sha256": "3ef1925964e55cd08cb44086099b618802d9950dd8b24d481833aedd58912df5",
+        "run_id": 50484147741,
+        "head_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "expired": false,
+        "metadata_matches_upload_log": true,
+        "downloaded_locally": false
+      }
+    },
+    {
+      "key": "numeric-review",
+      "id": 155775912343,
+      "name": "numeric-review",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Read Linux evidence from the same matrix",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read Windows evidence from the same matrix",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Compare exact inputs and numeric boundaries without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Compare deterministic arithmetic candidates across both OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Reuse the previous exact Linux numeric controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Reuse the previous exact Windows numeric controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Verify historical native numeric controls and review active retuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Review padded log compatibility and active-tuning stages on both OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23
+        }
+      ],
+      "raw_log": {
+        "file": "e-46f87ad-numeric-review.log",
+        "bytes": 39881,
+        "sha256": "aa114afb66b0e4278377ebe47f1c0f7ffa2fd38bad6bf597c659c3cadf1a3dde",
+        "crlf": 0,
+        "lf": 261,
+        "bare_lf": 261,
+        "checkout_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "checkout_line": 105
+      },
+      "artifact": {
+        "id": 17308971272,
+        "name": "dettato-numeric-review-50484147741-1",
+        "bytes": 3839,
+        "sha256": "d1bc17fa47c870e4c147d62d45fc60d1a15abe3989acae441734522e6aa48563",
+        "run_id": 50484147741,
+        "head_sha": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "expired": false,
+        "metadata_matches_upload_log": true,
+        "downloaded_locally": false
+      },
+      "summary_records": {
+        "M1_NUMERIC_REVIEW": {
+          "log_line": 158,
+          "json_bytes": 3200,
+          "json_sha256": "3182ac97fd3a6820adee5722b50b964c3177572f3a2bc765a3c799107f4079fd",
+          "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+          "schema": "pianino-dettato-numeric-review-v2"
+        },
+        "M1_FRONTEND_MATH_REVIEW": {
+          "log_line": 163,
+          "json_bytes": 3184,
+          "json_sha256": "c70ea48191cb414e6fcb1348f7fc350d950c86cdb66e003fb5d36ec7eb844e45",
+          "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+          "schema": "pianino-dettato-frontend-math-review-v1"
+        },
+        "M1_TUNING_REVIEW": {
+          "log_line": 214,
+          "json_bytes": 2780,
+          "json_sha256": "dad1bcafc03c9a91f395d89a5049067fd62cbed375e065187f8353b0f7c3157c",
+          "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+          "schema": "pianino-dettato-tuning-review-v1"
+        },
+        "M1_ARITHMETIC_REVIEW": {
+          "log_line": 219,
+          "json_bytes": 5214,
+          "json_sha256": "f5ea138c9828d48140a0a015021ccf173eda28a6cfbf3d86f28a32516f542926",
+          "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+          "schema": "pianino-dettato-arithmetic-review-v1"
+        }
+      }
+    }
+  ],
+  "all_four_jobs_success": true,
+  "raw_logs_saved_without_line_ending_normalization": true,
+  "workspace_profiles_recounted_from_exact_command_sections": true,
+  "focused_tests_excluded_from_workspace_totals": true,
+  "local_actions": {
+    "completed_evidence_only": true,
+    "new_tests_run": false,
+    "inference_run": false,
+    "artifact_programs_executed": false,
+    "repository_modified": false,
+    "previous_e_final_or_e_approved_reports_overwritten": false
+  }
+}

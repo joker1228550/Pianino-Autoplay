@@ -1,0 +1,598 @@
+{
+  "schema": "pianino.native-checkboxes.visual-readback.v2",
+  "source_commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+  "source_tree": "ff2b4c393626b2e6193ef59e6173814dea7fd98c",
+  "run_id": 50484147769,
+  "job_id": 155772439564,
+  "artifact_id": 17308024572,
+  "artifact_sha256": "257f790192e182b0974c85a269128be6da262086ebae436d50170ca05c59c57e",
+  "artifact_bytes": 56793810,
+  "artifact_directory": "/workspace/scratch/faf6ca846472/e-46f87ad-native",
+  "exe_sha256": "c244d8695b08ca6770113f27b18ad0ae1df6cd43fa6e15609536465e9d853d6c",
+  "receipt": {
+    "filename": "native-checkboxes-check.json",
+    "sha256": "38f1a0d4f609068b747b79fa0153ec264f6abe321bf20cc56b2b690e4818d6dd",
+    "declares_passed": true
+  },
+  "review_method": "All ten original, unmodified PNG files were opened and visually inspected using tools.view_image. Local readback then checked receipt SHA-256/size/dimensions, all 23 retained BGRA files, exact parent RGB regions and all renderer sheet rows. No Windows application was executed during this local readback.",
+  "passed": true,
+  "summary": {
+    "png_reviewed": 10,
+    "panels_passed": 3,
+    "derived_parent_fragments_passed": 3,
+    "distinct_derived_control_states": 3,
+    "font_scale_sheets_passed": 4,
+    "independent_renderer_frames_verified": 20,
+    "retained_bgra_verified": 23,
+    "legacy_blank_buffers_rejected": 3
+  },
+  "scope": {
+    "panel_dpi": 96,
+    "control_bounds": [
+      20,
+      318,
+      720,
+      28
+    ],
+    "control_capture_source": "owned_panel_rgb_region",
+    "control_fragments_are_independent_child_captures": false,
+    "derived_bgra_origin": "Lossless parent PNG RGB to BGRA; alpha=0",
+    "renderer_frames_independent_of_panel_crops": true,
+    "font_scales": [
+      96,
+      120,
+      144,
+      192
+    ],
+    "font_scale_meaning": "GDI font and fixture dimensions used by in-process Windows renderer tests; not physical monitor DPI changes.",
+    "monitor_dpi_changed": false,
+    "os_high_contrast_changed": false,
+    "manual_narrator_test": false,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false
+  },
+  "findings": [],
+  "files": [
+    {
+      "filename": "native-checkbox-focused.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-focused.png",
+      "sha256": "758c716ec49de9d560898b12cd4baaf5747ea98765e78efe0b92234b6387847c",
+      "bytes": 23028,
+      "width": 760,
+      "height": 600,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 332,
+      "assessment": "pass",
+      "observation": "Автоматический режим: квадрат отмечен, голубая рамка фокуса охватывает checkbox и подпись. Текст читается без наложения или обрезки; ручные поля приглушены, нижние кнопки помещаются в панель.",
+      "pixel_origin": "Real owned native parent panel PrintWindow capture",
+      "capture_flags": 3,
+      "geometry": {
+        "client": [
+          760,
+          600
+        ],
+        "dpi": 96,
+        "controls": 36,
+        "overlaps": 0,
+        "labels_fitted": 36
+      },
+      "raw_backing": "No separate parent-panel BGRA is retained by this receipt."
+    },
+    {
+      "filename": "native-checkbox-unchecked.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-unchecked.png",
+      "sha256": "429a2eebef7cae4be275ccddbbab8db78f890a6222915aa2b3f7a22eeaadc505",
+      "bytes": 22943,
+      "width": 760,
+      "height": 600,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 313,
+      "assessment": "pass",
+      "observation": "Ручной режим: квадрат пустой, рамка фокуса и подпись читаемы; числовые поля активны. Положение элементов согласовано с отмеченным состоянием.",
+      "pixel_origin": "Real owned native parent panel PrintWindow capture",
+      "capture_flags": 3,
+      "geometry": {
+        "client": [
+          760,
+          600
+        ],
+        "dpi": 96,
+        "controls": 36,
+        "overlaps": 0,
+        "labels_fitted": 36
+      },
+      "raw_backing": "No separate parent-panel BGRA is retained by this receipt."
+    },
+    {
+      "filename": "native-checkbox-disabled.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-disabled.png",
+      "sha256": "e7215d653b28b24a3ece0dfedad62bd3ad468151410916b9af2b2cdbf4ed41fe",
+      "bytes": 23395,
+      "width": 760,
+      "height": 600,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 278,
+      "assessment": "pass",
+      "observation": "Повреждённый профиль: неотмеченный отключённый checkbox имеет точечный контур и плоскую приглушённую подпись без видимой рельефной или двойной копии. Фокус виден на кнопке «Отмена»; предупреждение читается в нижней строке.",
+      "pixel_origin": "Real owned native parent panel PrintWindow capture",
+      "capture_flags": 3,
+      "geometry": {
+        "client": [
+          760,
+          600
+        ],
+        "dpi": 96,
+        "controls": 36,
+        "overlaps": 0,
+        "labels_fitted": 36
+      },
+      "raw_backing": "No separate parent-panel BGRA is retained by this receipt."
+    },
+    {
+      "filename": "native-checkbox-control-checked.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-control-checked.png",
+      "sha256": "8e289f689c8ce27ab978d034a74184a8c9090977217730219a8d31961dc6f9a0",
+      "bytes": 1179,
+      "width": 720,
+      "height": 28,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 45,
+      "assessment": "pass",
+      "observation": "Точный фрагмент панели автоматического режима: видны галочка, голубой квадрат и рамка фокуса, полная подпись. Изображение непустое; это производный фрагмент родительского PrintWindow, а не независимый захват дочернего HWND.",
+      "pixel_origin": "PrintWindow/owned panel; exact native BUTTON RGB region",
+      "parent_panel": {
+        "filename": "native-checkbox-focused.png",
+        "sha256": "758c716ec49de9d560898b12cd4baaf5747ea98765e78efe0b92234b6387847c",
+        "bounds": [
+          20,
+          318,
+          720,
+          28
+        ]
+      },
+      "native_binding": {
+        "process_id": 7648,
+        "control_id": 1001,
+        "dpi": 96,
+        "capture_flags": 3
+      },
+      "png_rgb_equals_exact_parent_region": true,
+      "nonblank_caption_predicate": true,
+      "raw_backing": {
+        "filename": "native-checkbox-control-checked.bgra",
+        "sha256": "6a946323bdf5377c19fd9d875edce37cd7dd4e78fce5d556f5adfa85d023a32b",
+        "bytes": 80640,
+        "origin": "Lossless parent PNG RGB to BGRA; alpha=0",
+        "alpha_all_zero": true,
+        "all_bytes_zero": false,
+        "png_rgb_matches_bgra": true,
+        "equals_lossless_parent_rgb_conversion": true
+      }
+    },
+    {
+      "filename": "native-checkbox-control-unchecked.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-control-unchecked.png",
+      "sha256": "6fefdaa1654fb327664f6277da10059d4e6646dd9585ffed6fdfb33d0b41fdb2",
+      "bytes": 1117,
+      "width": 720,
+      "height": 28,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 46,
+      "assessment": "pass",
+      "observation": "Точный фрагмент панели ручного режима: пустой квадрат и голубая рамка фокуса, полная подпись. Состояние визуально отличается от checked. Это производный фрагмент родительской панели.",
+      "pixel_origin": "PrintWindow/owned panel; exact native BUTTON RGB region",
+      "parent_panel": {
+        "filename": "native-checkbox-unchecked.png",
+        "sha256": "429a2eebef7cae4be275ccddbbab8db78f890a6222915aa2b3f7a22eeaadc505",
+        "bounds": [
+          20,
+          318,
+          720,
+          28
+        ]
+      },
+      "native_binding": {
+        "process_id": 7648,
+        "control_id": 1001,
+        "dpi": 96,
+        "capture_flags": 3
+      },
+      "png_rgb_equals_exact_parent_region": true,
+      "nonblank_caption_predicate": true,
+      "raw_backing": {
+        "filename": "native-checkbox-control-unchecked.bgra",
+        "sha256": "c46bfc36c21f474c236d58eeeb5d499fae7ac735275d707e54b357346a9659d9",
+        "bytes": 80640,
+        "origin": "Lossless parent PNG RGB to BGRA; alpha=0",
+        "alpha_all_zero": true,
+        "all_bytes_zero": false,
+        "png_rgb_matches_bgra": true,
+        "equals_lossless_parent_rgb_conversion": true
+      }
+    },
+    {
+      "filename": "native-checkbox-control-disabled.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-control-disabled.png",
+      "sha256": "e8388c5a4a58a04474111f25ab85e2473da446f4d131db63e5b5e55056f8f1ee",
+      "bytes": 1150,
+      "width": 720,
+      "height": 28,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 46,
+      "assessment": "pass",
+      "observation": "Точный фрагмент панели с повреждённым профилем: точечный пустой квадрат и плоская приглушённая подпись без белой рельефной копии. Нет рамки фокуса checkbox. Это производный фрагмент родительской панели.",
+      "pixel_origin": "PrintWindow/owned panel; exact native BUTTON RGB region",
+      "parent_panel": {
+        "filename": "native-checkbox-disabled.png",
+        "sha256": "e7215d653b28b24a3ece0dfedad62bd3ad468151410916b9af2b2cdbf4ed41fe",
+        "bounds": [
+          20,
+          318,
+          720,
+          28
+        ]
+      },
+      "native_binding": {
+        "process_id": 7648,
+        "control_id": 1001,
+        "dpi": 96,
+        "capture_flags": 3
+      },
+      "png_rgb_equals_exact_parent_region": true,
+      "nonblank_caption_predicate": true,
+      "raw_backing": {
+        "filename": "native-checkbox-control-disabled.bgra",
+        "sha256": "06dee23d2ef69fd7b5ee51704a123f2d8787456a65a3a16ac5f4d490f3a2f935",
+        "bytes": 80640,
+        "origin": "Lossless parent PNG RGB to BGRA; alpha=0",
+        "alpha_all_zero": true,
+        "all_bytes_zero": false,
+        "png_rgb_matches_bgra": true,
+        "equals_lossless_parent_rgb_conversion": true
+      }
+    },
+    {
+      "filename": "native-checkbox-scale-96.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-scale-96.png",
+      "sha256": "653f072d7e17d725aac6c623246745fd53d36d2b2c14e2eca1b4bc53bf60db2a",
+      "bytes": 4912,
+      "width": 440,
+      "height": 140,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 90,
+      "assessment": "pass",
+      "observation": "Пять строк реального renderer при font/GDI scale 96: unchecked, checked, pressed, focused, disabled. Пустой квадрат, галочка, заливка pressed и широкая голубая рамка focused различимы. Disabled подпись плоская и приглушённая. Текст помещается без видимой обрезки или двойной копии.",
+      "pixel_origin": "Exact five-row sheet of independent in-process Windows renderer BGRA frames",
+      "font_scale": 96,
+      "monitor_dpi_changed": false,
+      "png_rgb_matches_concatenated_bgra": true,
+      "distinct_renderer_states": 5,
+      "disabled_caption_flat_predicate": true,
+      "raw_backing": [
+        {
+          "filename": "checkbox-96-unchecked.bgra",
+          "state": "unchecked",
+          "sha256": "d27605a6be2d711b2d08941e85f4686a3762e47102eeeabe660764d9d210605e",
+          "bytes": 49280,
+          "width": 440,
+          "height": 28,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-96-checked.bgra",
+          "state": "checked",
+          "sha256": "b5274977bf3f094a45e1024a54e98631669bb8a3870ab27176160584fd0deef1",
+          "bytes": 49280,
+          "width": 440,
+          "height": 28,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-96-pressed.bgra",
+          "state": "pressed",
+          "sha256": "68b5dbcf15b55093f64c99b9b490bd5e78cd5ab799dbb2d2cf4c1a04767550e2",
+          "bytes": 49280,
+          "width": 440,
+          "height": 28,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-96-focused.bgra",
+          "state": "focused",
+          "sha256": "21159ac58bb97f36b898b01c5ca4550e94af6d54feabe3d6cea1a6ae8b67ee40",
+          "bytes": 49280,
+          "width": 440,
+          "height": 28,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-96-disabled.bgra",
+          "state": "disabled",
+          "sha256": "d4dc8976a71de0da1a718050f96f413efc769e24408767ca4993a24aad6acbc5",
+          "bytes": 49280,
+          "width": 440,
+          "height": 28,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        }
+      ]
+    },
+    {
+      "filename": "native-checkbox-scale-120.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-scale-120.png",
+      "sha256": "0bae16eac805afc3dec1bee9f4e90dad15e5901251014bcb14acce3bbe2033d1",
+      "bytes": 6650,
+      "width": 550,
+      "height": 175,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 74,
+      "assessment": "pass",
+      "observation": "Пять состояний при font/GDI scale 120 размещены отдельными строками. Галочки и пустой квадрат читаются, focused имеет явную рамку, disabled — точечный контур и приглушённую подпись. Текст не пересекает соседние строки и не обрезан.",
+      "pixel_origin": "Exact five-row sheet of independent in-process Windows renderer BGRA frames",
+      "font_scale": 120,
+      "monitor_dpi_changed": false,
+      "png_rgb_matches_concatenated_bgra": true,
+      "distinct_renderer_states": 5,
+      "disabled_caption_flat_predicate": true,
+      "raw_backing": [
+        {
+          "filename": "checkbox-120-unchecked.bgra",
+          "state": "unchecked",
+          "sha256": "265f87ac54de3b0abaf69e7cfcc843212f2d2262a325a92d1a656da9f36db4cb",
+          "bytes": 77000,
+          "width": 550,
+          "height": 35,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-120-checked.bgra",
+          "state": "checked",
+          "sha256": "0445a70fa95e6212a24ba704aeb6dc84be061387eea62b41129f063cb3f52d85",
+          "bytes": 77000,
+          "width": 550,
+          "height": 35,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-120-pressed.bgra",
+          "state": "pressed",
+          "sha256": "d7eee4e9bcd699e8c5b0ff0926c637f1bc4b2b1424067f99160c62c0e5a25ca0",
+          "bytes": 77000,
+          "width": 550,
+          "height": 35,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-120-focused.bgra",
+          "state": "focused",
+          "sha256": "24725e499b82c3da899ebbfa6564497e1cb84573a2ad1b2fa15ea0b595d7838a",
+          "bytes": 77000,
+          "width": 550,
+          "height": 35,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-120-disabled.bgra",
+          "state": "disabled",
+          "sha256": "39228917db9106215ddc7deb21d3369d0a113aeab0941a3a970cd5b50fd48aff",
+          "bytes": 77000,
+          "width": 550,
+          "height": 35,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        }
+      ]
+    },
+    {
+      "filename": "native-checkbox-scale-144.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-scale-144.png",
+      "sha256": "07dbb7685c2d7742edd3ceab7710f5119175f3c558af932b9c7ae326987896b3",
+      "bytes": 9513,
+      "width": 660,
+      "height": 210,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 136,
+      "assessment": "pass",
+      "observation": "Пять состояний при font/GDI scale 144: текст и glyph увеличены согласованно. Focused рамка видна полностью, disabled текст читается плоским цветом; наложения строк и обрезки подписи не видно.",
+      "pixel_origin": "Exact five-row sheet of independent in-process Windows renderer BGRA frames",
+      "font_scale": 144,
+      "monitor_dpi_changed": false,
+      "png_rgb_matches_concatenated_bgra": true,
+      "distinct_renderer_states": 5,
+      "disabled_caption_flat_predicate": true,
+      "raw_backing": [
+        {
+          "filename": "checkbox-144-unchecked.bgra",
+          "state": "unchecked",
+          "sha256": "b520e7b5e78de2e948e1b93b0f5ba7488d073e37617e2023de166f6aae89cef4",
+          "bytes": 110880,
+          "width": 660,
+          "height": 42,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-144-checked.bgra",
+          "state": "checked",
+          "sha256": "4e9d9704af2b819e1083bbcc44b1d1ed395724b0b753fe045b6ef6c94222472c",
+          "bytes": 110880,
+          "width": 660,
+          "height": 42,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-144-pressed.bgra",
+          "state": "pressed",
+          "sha256": "69bf6ab44259d72bfcba563e0be85b9450fdf63b63b7e2b2e335c4db06fbc58b",
+          "bytes": 110880,
+          "width": 660,
+          "height": 42,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-144-focused.bgra",
+          "state": "focused",
+          "sha256": "8eb168f2fd3b63a9d456272d1b786c17dfd524941de8786736518f96474df8b3",
+          "bytes": 110880,
+          "width": 660,
+          "height": 42,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-144-disabled.bgra",
+          "state": "disabled",
+          "sha256": "8f7911ac678331bd995d035bbb672a22f2cee5a9866dd6f8569848cc290e1d65",
+          "bytes": 110880,
+          "width": 660,
+          "height": 42,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        }
+      ]
+    },
+    {
+      "filename": "native-checkbox-scale-192.png",
+      "path": "/workspace/scratch/faf6ca846472/e-46f87ad-native/window/native-checkboxes/native-checkbox-scale-192.png",
+      "sha256": "4668d2a4d3d3f7c33731c6ee96cea5ac129d6d09125190ee5d60d7ed44f74643",
+      "bytes": 12467,
+      "width": 880,
+      "height": 280,
+      "view_image_inspected": true,
+      "receipt_hash_matches": true,
+      "distinct_rgb_colors": 126,
+      "assessment": "pass",
+      "observation": "Пять состояний при font/GDI scale 192: крупные подпись и glyph помещаются в строках. Focused рамка видна полностью, disabled галочка и подпись приглушены и различимы. Видимой двойной подписи или обрезки нет.",
+      "pixel_origin": "Exact five-row sheet of independent in-process Windows renderer BGRA frames",
+      "font_scale": 192,
+      "monitor_dpi_changed": false,
+      "png_rgb_matches_concatenated_bgra": true,
+      "distinct_renderer_states": 5,
+      "disabled_caption_flat_predicate": true,
+      "raw_backing": [
+        {
+          "filename": "checkbox-192-unchecked.bgra",
+          "state": "unchecked",
+          "sha256": "f3cb510729450ec7c36346ff33df9a53bf538e3b3296895cdd8e4c838e2cdb9b",
+          "bytes": 197120,
+          "width": 880,
+          "height": 56,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-192-checked.bgra",
+          "state": "checked",
+          "sha256": "550d195aa465316053355d39ef74327a0a3774cdf96cf7b76b7e29166edcebfe",
+          "bytes": 197120,
+          "width": 880,
+          "height": 56,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-192-pressed.bgra",
+          "state": "pressed",
+          "sha256": "fa319d1dafdfd90e3f54bda2a3e62331402f7b20516cd1767ad3b430712a566a",
+          "bytes": 197120,
+          "width": 880,
+          "height": 56,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-192-focused.bgra",
+          "state": "focused",
+          "sha256": "5b64f1a4fc4e4b5f1c8bf6f90dfdecfbd8769b187838dd27453d7b0c0a8cc4fa",
+          "bytes": 197120,
+          "width": 880,
+          "height": 56,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        },
+        {
+          "filename": "checkbox-192-disabled.bgra",
+          "state": "disabled",
+          "sha256": "08a61e436bfb69d6fd1fc3eb6b38a702dfe216532c27f1f20ca54b33b315f1e5",
+          "bytes": 197120,
+          "width": 880,
+          "height": 56,
+          "all_bytes_zero": false,
+          "nonblank_caption_predicate": true,
+          "origin": "Independent in-process Windows production renderer BGRA frame"
+        }
+      ]
+    }
+  ],
+  "negative_controls": [
+    {
+      "filename": "native-checkbox-control-checked.bgra",
+      "path": "/workspace/scratch/faf6ca846472/e-final-native/window/native-checkboxes/native-checkbox-control-checked.bgra",
+      "source_commit": "c92e8ec359fe6d743fb908ee4f48cff4d7764635",
+      "sha256": "a821551619fadea171f4dbbaca7f7b35055ca283d007a40b44febf17591d4410",
+      "bytes": 80640,
+      "all_bytes_zero": true,
+      "rejected": true,
+      "reason": "checkbox capture has no Neon caption background"
+    },
+    {
+      "filename": "native-checkbox-control-unchecked.bgra",
+      "path": "/workspace/scratch/faf6ca846472/e-final-native/window/native-checkboxes/native-checkbox-control-unchecked.bgra",
+      "source_commit": "c92e8ec359fe6d743fb908ee4f48cff4d7764635",
+      "sha256": "a821551619fadea171f4dbbaca7f7b35055ca283d007a40b44febf17591d4410",
+      "bytes": 80640,
+      "all_bytes_zero": true,
+      "rejected": true,
+      "reason": "checkbox capture has no Neon caption background"
+    },
+    {
+      "filename": "native-checkbox-control-disabled.bgra",
+      "path": "/workspace/scratch/faf6ca846472/e-final-native/window/native-checkboxes/native-checkbox-control-disabled.bgra",
+      "source_commit": "c92e8ec359fe6d743fb908ee4f48cff4d7764635",
+      "sha256": "a821551619fadea171f4dbbaca7f7b35055ca283d007a40b44febf17591d4410",
+      "bytes": 80640,
+      "all_bytes_zero": true,
+      "rejected": true,
+      "reason": "checkbox capture has no Neon caption background"
+    }
+  ]
+}

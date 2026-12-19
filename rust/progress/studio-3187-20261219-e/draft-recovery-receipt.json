@@ -1,0 +1,987 @@
+{
+  "schema": "pianino.draft-recovery.native.v1",
+  "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+  "exe_sha256": "c244d8695b08ca6770113f27b18ad0ae1df6cd43fa6e15609536465e9d853d6c",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "narrator_manual": false,
+  "passed": true,
+  "main_window_bound": true,
+  "clean_exits": 4,
+  "forced_exits": 1,
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "ae571010f07a0772156281e5b63837d99b2a2877607911874f6f620e2a9332bc"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "31574efc4b68ff82a941f604bdf99445f0602440146770529790416e3465288e"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "sha256": "a269e701595a875271fcc28db790ce0f08544ec931da17be31e390dfeb66099f"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "b1b24142710e5cafc99b6203df0456ab3a49c5768f42845f580dc77fea3850ff"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "file": "rust/crates/neon/src/session.rs",
+      "sha256": "f10b0f581412ed1258836c4676b605add6c8f6f08e31787d8a742098e563e38e"
+    },
+    {
+      "file": "rust/crates/neon/src/recovery.rs",
+      "sha256": "9a5c5d185ce8e21c45f9a608578435ce99e4a7e02b6cedb8db90f9fcc517056b"
+    },
+    {
+      "file": "rust/crates/neon/src/recovery/preview.rs",
+      "sha256": "23bd37bce39e8c0d3caa9f3cadd85596d8d6d62344f4130afd948b64289d9f9b"
+    },
+    {
+      "file": "rust/crates/neon/src/recovery/view.rs",
+      "sha256": "0a01368a7ab5512c30ebb47e08b7dff737d82cc86f8aac004feb92fe35dcfbf5"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "sha256": "b998bd59c862cac4809c77eeb735c0c1b033b4949948d76d1fa11282a0002e9f"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/recovery.rs",
+      "sha256": "a78e1b38ef19c3e0920593ab43a2e7cb0d531b3117b7d5a3c82220f8dd645428"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/composition.rs",
+      "sha256": "eea2a8af1dc615fffaf4de5ef045226b4276abaf278358ea1fcab4d0aa8622d6"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad.rs",
+      "sha256": "d616d8732defab7c420599e5ded3f5a7ad49a5d82447705b1e92a35ed3988163"
+    },
+    {
+      "file": "rust/crates/neon/src/win/versions.rs",
+      "sha256": "ec950a3162a28489ab03f0d3f4d028a71ec0f204223691477986d0e5b485bb15"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "78e3bc3f1c6fdd3d6fb3787c8ee5010800fa3d261ed029d92eb5c881318202bd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/writing.rs",
+      "sha256": "9786026573d50fca98490ceb90b837ef478698b9732d330b1eeac4bc211f3830"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "e59429f6759ab349d9a4d198ab8b997333adb97e216355afbbc65a53a76128ee"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "sha256": "627522195fe461177351612181f198f8d4338be2d417e4d5dd911b94414cd991"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/resume.rs",
+      "sha256": "1b1f9aa8d69d944348bc43d60ab1301e42d039b0a002f84e5ee1ea53399f1db2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/resume.rs",
+      "sha256": "db6eb7b7ed09a926f17f661f68c1993efea48ac56008fca9953c754eab65b8b6"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/accessibility.rs",
+      "sha256": "f8e5ad77a3a19239e11b5d50fa856aaf950852e23e3a420b4981cebbed059c46"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source/notation.rs",
+      "sha256": "f460ef9bf38ec25414aa648a922f4ae520939f1ebf00555eaddd90f27b51af06"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "f39727b6e67a60900a37dbd8096f82a4ea172ca067d795be14e2a18b02a68896"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "b9b626c3209739b13dba7cc25efd2b1aa09fe473cdebfbf4aeec82a758e71fc7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "3ffd5ad55e86f31628df9cc0db93768eab4ad895c2ebbe5b9f73eeece370cb72"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "1eed1a5c68945a0b4b66ce0dc465b15051d23cd7696b57c702679a7bd80d366d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/ffi.rs",
+      "sha256": "49471eb354f478f503a1d75150558d7a5e14250f3362562f9af00454df5eaaaa"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "d1ad6528c784f3629ed94fb5902ff67fd0066fa4e3a0bf5342c8c3ba7ac6b8c0"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/writing.rs",
+      "sha256": "eb24510963be9b5b8cb2f137f511b82486644d91d0c5ec96ebf0c533d35da312"
+    },
+    {
+      "file": "rust/baseline/tools/draft_recovery_window.py",
+      "sha256": "a59d0660ff847541ef84b3b7876f20314cf96d59df3fcc3309ba4f39ee2ddb1c"
+    },
+    {
+      "file": "rust/baseline/tools/draft_recovery_receipt.py",
+      "sha256": "c0acc3370748dbe46fdb85281103df81721a5ecc90be1b9383a3a751e8e7ae4f"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_versions_fixture.py",
+      "sha256": "080e67a797f415bf2dd08220d0cc67ca49102f3cd7295366afc2506b5f7458d8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "7536b351dd8710bfc293bb511adce9956a8ceb0f0504d0ee7d132fa25c8cba6f"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    },
+    {
+      "file": "rust/fixtures/neon-etude.mid",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind_1",
+      "request": {
+        "op": "bind",
+        "hwnd": 3539512,
+        "pid": 8180
+      },
+      "response_bytes": 419,
+      "response_sha256": "11340f9f52dbd25c6e5fa92eb772d4a7e4d8bb97ae2f766378fabfe4e4730712"
+    },
+    {
+      "ordinal": 2,
+      "label": "new_independent_draft",
+      "request": {
+        "op": "invoke",
+        "id": "studio.new",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "ba25d1b1836dd2286b4bc675a0ef79d073c034869a4e0f9beda2e0fc0b360720"
+    },
+    {
+      "ordinal": 3,
+      "label": "draft_entered",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 911,
+      "response_sha256": "d43ac0df2edba3951a9e7d01449418acb5e4d9cb9b3ffc12f2439d66674880e5"
+    },
+    {
+      "ordinal": 4,
+      "label": "idle_checkpoint",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 922,
+      "response_sha256": "4039fe7308ab95a6780411e9705b44cfac50569da071b5455303f51c2d8d6be2"
+    },
+    {
+      "ordinal": 5,
+      "label": "bind_2",
+      "request": {
+        "op": "bind",
+        "hwnd": 2359862,
+        "pid": 6140
+      },
+      "response_bytes": 419,
+      "response_sha256": "32c7bdb1603dd85add456f49f911b011c2e276ea62874c6564879a9b506104fd"
+    },
+    {
+      "ordinal": 6,
+      "label": "after_crash_music",
+      "request": {
+        "op": "invoke",
+        "id": "studio.music",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c8e62dfe23285d1cce9904b420100ec2601a3e3113226b5e19d65a45edfa8317"
+    },
+    {
+      "ordinal": 7,
+      "label": "after_crash_session",
+      "request": {
+        "op": "invoke",
+        "id": "library.action.session",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "0b08226cf491dc7cab2240b517c9df5fb8e1b2cf5419aa9f7e2d3112fc0d56d0"
+    },
+    {
+      "ordinal": 8,
+      "label": "crash_offer",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3511,
+      "response_sha256": "12b0e421b32a4fae499211aff7fc1c69f81c02caa610c7d1a53cb5e0e3bc6241"
+    },
+    {
+      "ordinal": 9,
+      "label": "cancel_preview",
+      "request": {
+        "op": "invoke",
+        "id": "session.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "a7f8940bc8e611c742ba2a71953afbe901e81f77f2b7193738a5433f29e5bf2e"
+    },
+    {
+      "ordinal": 10,
+      "label": "preview_cancelled",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 9512,
+      "response_sha256": "ab029bf5472859270ba5c9d131aa1e515051cbfcfdf895d7cd0fcbc0afb3f3e3"
+    },
+    {
+      "ordinal": 11,
+      "label": "reopen_preview",
+      "request": {
+        "op": "invoke",
+        "id": "library.action.session",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "603e6dbcff2bfc92da8166f20b09d6201509d080baf371c203fa061aad8f03d7"
+    },
+    {
+      "ordinal": 12,
+      "label": "cancel_restore_picker",
+      "request": {
+        "op": "invoke",
+        "id": "session.draft",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "098956a2ea50b082606b2805d036e7452098406106de20764af30e8e2e90451f"
+    },
+    {
+      "ordinal": 13,
+      "label": "restore_cancelled",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3522,
+      "response_sha256": "be0ebd04339e1c94c6efd6dece98b7b379cac0e87aec88eafb7ad78c9d83712f"
+    },
+    {
+      "ordinal": 14,
+      "label": "bind_3",
+      "request": {
+        "op": "bind",
+        "hwnd": 4456600,
+        "pid": 7708
+      },
+      "response_bytes": 419,
+      "response_sha256": "6525f6ae97697cdeb109210364ad0af1e75d826cad99335e511a2f336eb1ce22"
+    },
+    {
+      "ordinal": 15,
+      "label": "restore_after_crash_music",
+      "request": {
+        "op": "invoke",
+        "id": "studio.music",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "29b75848ea86b5d569c76fc492c64b2516e10f2e168698666b303cd1d57dd2b2"
+    },
+    {
+      "ordinal": 16,
+      "label": "restore_after_crash_session",
+      "request": {
+        "op": "invoke",
+        "id": "library.action.session",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "87d331a2d93c6a1b00670e2d139e1af55e89f89a54c08ab75a7196c3bb9ca89e"
+    },
+    {
+      "ordinal": 17,
+      "label": "refuse_existing_target",
+      "request": {
+        "op": "invoke",
+        "id": "session.draft",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "bf6f12a29f8008beba1c2233694ac4d88400fc6b12b77af35ad7400e2e72580c"
+    },
+    {
+      "ordinal": 18,
+      "label": "conflicting_target_refused",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3596,
+      "response_sha256": "1f8a90f2094a7d3abdac5916f7d8d72bf73a0255a40f81d09f7cc5d4d25eaf01"
+    },
+    {
+      "ordinal": 19,
+      "label": "show_corrupt_snapshot",
+      "request": {
+        "op": "invoke",
+        "id": "session.refresh",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "cf4653aec7c103d624bc9454aace0f3a61d50d5b87a0ee29a9cf09c7ce80b5c4"
+    },
+    {
+      "ordinal": 20,
+      "label": "corrupt_snapshot_refused",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 2380,
+      "response_sha256": "1bf4b194b2484642fbdd09c72213d426caf8ac53fd3917f2edf6f11fe0609f83"
+    },
+    {
+      "ordinal": 21,
+      "label": "refresh_repaired_snapshot",
+      "request": {
+        "op": "invoke",
+        "id": "session.refresh",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "538aba618ac75c2890ad4fe125570beb8790bdb999fd9533cf5abe352bf72b2e"
+    },
+    {
+      "ordinal": 22,
+      "label": "snapshot_repaired",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3512,
+      "response_sha256": "ae736e5d1c2c4f0183cc8a3950d52f29fc7b887fda06c6c8a4ea80555d60ddd6"
+    },
+    {
+      "ordinal": 23,
+      "label": "restore_crash_draft",
+      "request": {
+        "op": "invoke",
+        "id": "session.draft",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "12a11fc766b07c04763b1b54fb16a09abaa669341ee567123d20eb8692bf6c0a"
+    },
+    {
+      "ordinal": 24,
+      "label": "crash_restored",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 900,
+      "response_sha256": "524c88e12c40c9c2e98d209f68e8830666d5e085eedb55eb66afc6bd93670080"
+    },
+    {
+      "ordinal": 25,
+      "label": "bind_4",
+      "request": {
+        "op": "bind",
+        "hwnd": 983684,
+        "pid": 3492
+      },
+      "response_bytes": 428,
+      "response_sha256": "7dd298f13b62e0dffa3df9754feb654bb380391c83c632b4ca0f71e43204280c"
+    },
+    {
+      "ordinal": 26,
+      "label": "restored_restart",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 919,
+      "response_sha256": "522f660bfa67d34a2bf1e0b0d9f21ecea08fb0e195fee2449e0b5f4b572101b8"
+    },
+    {
+      "ordinal": 27,
+      "label": "edited_before_close",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 916,
+      "response_sha256": "0fca864be150297a44d89577a2bf773c0fdb6fb962fc43b324b8215156650c08"
+    },
+    {
+      "ordinal": 28,
+      "label": "bind_5",
+      "request": {
+        "op": "bind",
+        "hwnd": 3801656,
+        "pid": 6236
+      },
+      "response_bytes": 419,
+      "response_sha256": "9ffae17ffe1c17355d1f5f70c83de17a23c8d4d002b8fda86f27bfe498f864f2"
+    },
+    {
+      "ordinal": 29,
+      "label": "after_normal_close_music",
+      "request": {
+        "op": "invoke",
+        "id": "studio.music",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "73abaa7b44f70bf592c3620d61c83d2db01625277caff644354b95e33c9e61ce"
+    },
+    {
+      "ordinal": 30,
+      "label": "after_normal_close_session",
+      "request": {
+        "op": "invoke",
+        "id": "library.action.session",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "28ce13a48d544a13bbebaa757497709fc7c39ac8a08637a933618ce22f31db71"
+    },
+    {
+      "ordinal": 31,
+      "label": "close_offer",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3521,
+      "response_sha256": "791f64737799ef64913ae6ce3402739249f572e16465f34f65a825810da3e988"
+    },
+    {
+      "ordinal": 32,
+      "label": "restore_close_draft",
+      "request": {
+        "op": "invoke",
+        "id": "session.draft",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "a6321281f0734edc645e775fbc492b1e5fb04ec567813865b0730adcf2a2f35a"
+    },
+    {
+      "ordinal": 33,
+      "label": "close_restored",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 910,
+      "response_sha256": "e4b41c851f906b14fef3db7cc2dc467426af810439f1ead154451538142a055d"
+    },
+    {
+      "ordinal": 34,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 59,
+      "response_sha256": "8331837d217a7ba4334d84f366f39f4ce0103a11a92b35e6f085ec69cfdd7241"
+    }
+  ],
+  "observations": [
+    {
+      "step": "draft_entered",
+      "pid": 8180,
+      "command": 3,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 468,
+        "163": 468,
+        "164": -1,
+        "165": 0,
+        "167": 0,
+        "175": 1,
+        "185": 0,
+        "186": 0,
+        "190": 0,
+        "281": -1,
+        "282": -1,
+        "283": -1,
+        "284": -1,
+        "285": -1
+      }
+    },
+    {
+      "step": "idle_checkpoint",
+      "pid": 8180,
+      "command": 4,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 468,
+        "163": 468,
+        "164": -1,
+        "165": 0,
+        "167": 0,
+        "175": 1,
+        "185": 1,
+        "186": 0,
+        "190": 0,
+        "281": -1,
+        "282": -1,
+        "283": -1,
+        "284": -1,
+        "285": -1
+      }
+    },
+    {
+      "step": "crash_offer",
+      "pid": 6140,
+      "command": 8,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "167": -1,
+        "175": 0,
+        "185": 0,
+        "186": 0,
+        "190": 1,
+        "281": 1,
+        "282": 0,
+        "283": 0,
+        "284": 1,
+        "285": 0
+      }
+    },
+    {
+      "step": "preview_cancelled",
+      "pid": 6140,
+      "command": 10,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "167": -1,
+        "175": 0,
+        "185": 0,
+        "186": 0,
+        "190": 1,
+        "281": 0,
+        "282": 0,
+        "283": 0,
+        "284": 0,
+        "285": 0
+      }
+    },
+    {
+      "step": "restore_cancelled",
+      "pid": 6140,
+      "command": 13,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "167": -1,
+        "175": 0,
+        "185": 0,
+        "186": 0,
+        "190": 1,
+        "281": 1,
+        "282": 0,
+        "283": 0,
+        "284": 1,
+        "285": 0
+      }
+    },
+    {
+      "step": "conflicting_target_refused",
+      "pid": 7708,
+      "command": 18,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "167": -1,
+        "175": 0,
+        "185": 0,
+        "186": 0,
+        "190": 1,
+        "281": 1,
+        "282": 0,
+        "283": 0,
+        "284": 1,
+        "285": 1
+      }
+    },
+    {
+      "step": "corrupt_snapshot_refused",
+      "pid": 7708,
+      "command": 20,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "167": -1,
+        "175": 0,
+        "185": 0,
+        "186": 0,
+        "190": 1,
+        "281": 1,
+        "282": 0,
+        "283": 0,
+        "284": 1,
+        "285": 1
+      }
+    },
+    {
+      "step": "snapshot_repaired",
+      "pid": 7708,
+      "command": 22,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "167": -1,
+        "175": 0,
+        "185": 0,
+        "186": 0,
+        "190": 1,
+        "281": 1,
+        "282": 0,
+        "283": 0,
+        "284": 1,
+        "285": 0
+      }
+    },
+    {
+      "step": "crash_restored",
+      "pid": 7708,
+      "command": 24,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 468,
+        "163": 468,
+        "164": 465,
+        "165": 1,
+        "167": 0,
+        "175": 1,
+        "185": 0,
+        "186": 0,
+        "190": 0,
+        "281": -1,
+        "282": -1,
+        "283": -1,
+        "284": -1,
+        "285": -1
+      }
+    },
+    {
+      "step": "restored_restart",
+      "pid": 3492,
+      "command": 26,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 468,
+        "163": 468,
+        "164": 465,
+        "165": 1,
+        "167": 0,
+        "175": 1,
+        "185": 0,
+        "186": 0,
+        "190": 0,
+        "281": -1,
+        "282": -1,
+        "283": -1,
+        "284": -1,
+        "285": -1
+      }
+    },
+    {
+      "step": "edited_before_close",
+      "pid": 3492,
+      "command": 27,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 469,
+        "163": 469,
+        "164": -1,
+        "165": 0,
+        "167": 0,
+        "175": 1,
+        "185": 0,
+        "186": 0,
+        "190": 0,
+        "281": -1,
+        "282": -1,
+        "283": -1,
+        "284": -1,
+        "285": -1
+      }
+    },
+    {
+      "step": "close_offer",
+      "pid": 6236,
+      "command": 31,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "164": -1,
+        "165": -1,
+        "167": -1,
+        "175": 0,
+        "185": 0,
+        "186": 0,
+        "190": 1,
+        "281": 1,
+        "282": 0,
+        "283": 0,
+        "284": 1,
+        "285": 0
+      }
+    },
+    {
+      "step": "close_restored",
+      "pid": 6236,
+      "command": 33,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 469,
+        "163": 469,
+        "164": -1,
+        "165": 1,
+        "167": 0,
+        "175": 1,
+        "185": 0,
+        "186": 0,
+        "190": 0,
+        "281": -1,
+        "282": -1,
+        "283": -1,
+        "284": -1,
+        "285": -1
+      }
+    }
+  ],
+  "captures": [
+    {
+      "file": "draft-recovery-preview.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "07bd7b0df726f17a89c439eeb4ee93de07b2c87010a2553f929c179752eae21e",
+      "colors": 1111,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "draft-recovery-preview-wide.png",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "sha256": "9e8328cb8ae3e51450c39bb3edaa06989fe20ce1424597c4e2f22505a1332354",
+      "colors": 1095,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "draft-recovery-restored.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "b3a60d732a13b940233c377c036af307525f69b955b9a2725fff909fe3ea8117",
+      "colors": 1542,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "draft-recovery-closed-preview.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "8a0526b1784ab5a0db68107f35ae876c70c084e5e54ad2babca534faf31ab59e",
+      "colors": 1117,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    }
+  ],
+  "files": [
+    {
+      "file": "crash-idle.pnversion",
+      "bytes": 690,
+      "sha256": "413570dfa558d3acfa867a787b4e127fbc2cbac55f80a3ccab434e31c48eb69d"
+    },
+    {
+      "file": "crash-session.pns",
+      "bytes": 73,
+      "sha256": "9e5724c27f894421ef6941f0d99c17845a040b77746f4dff82f3fec4c6903ccc"
+    },
+    {
+      "file": "conflicting-target.bin",
+      "bytes": 23,
+      "sha256": "ae3cbf238e8c06d7784e6a4f81bfdbe9de01d38095c5703c8efbff8a4c9d4e39"
+    },
+    {
+      "file": "restored-draft.pianino",
+      "bytes": 572,
+      "sha256": "cd331a67b1172a2b3734fd04f2e577945c45002cb0f846083e63934611937787"
+    },
+    {
+      "file": "close-draft.pnversion",
+      "bytes": 690,
+      "sha256": "2b5e42394ce0ba716d4ede2ab2da82802dba4b12842479645a287983ee3e0664"
+    },
+    {
+      "file": "close-session.pns",
+      "bytes": 73,
+      "sha256": "2e043e67136cc19be01a4583bc88e3112b8bff2dfb1e84034856b481a0cdc914"
+    },
+    {
+      "file": "closed-restored.pianino",
+      "bytes": 573,
+      "sha256": "e42a592541f24b982d12c149403a1ddce6c0f5679d60060128dab957c8876c90"
+    },
+    {
+      "file": "owned-input.mid",
+      "bytes": 983,
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    }
+  ],
+  "processes": [
+    8180,
+    6140,
+    7708,
+    3492,
+    6236
+  ],
+  "keyboard": [
+    {
+      "pid": 8180,
+      "hwnd": 3539512,
+      "text_sha256": "7b8dc1d149be9e90f92c8480bae5368fd89e0b691ca1330bf324dc6cecc42f79",
+      "utf16_units": 242,
+      "message": "WM_CHAR",
+      "physical": false
+    },
+    {
+      "pid": 3492,
+      "hwnd": 983684,
+      "text_sha256": "cfae0d4248f7142f7b17f826cd7a519280e312577690e957830d23dcf35a3fff",
+      "utf16_units": 1,
+      "message": "WM_CHAR",
+      "physical": false
+    }
+  ],
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "viewing_preserved_session": true,
+  "viewing_preserved_versions": true,
+  "original_after_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "original_working_file_absent": true,
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 38006,
+    "sha256": "86d41cc67e48ead016b15c67861600a31db7cc7068038ce07adbb859cdeb0648"
+  },
+  "duration_ms": 8250
+}
