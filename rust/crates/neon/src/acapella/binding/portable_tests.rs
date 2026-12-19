@@ -232,6 +232,73 @@ fn malformed_pending_record_does_not_overwrite_saved_metadata() {
     assert!(Binding::decode(&bytes, song(7, 4)).is_none());
 }
 
+#[test]
+fn storage_root_file_is_an_error_and_remains_unchanged() {
+    let fixture = TestDir::new("vocal-root-file");
+    let store = Store::new(&fixture.0);
+    let original = b"existing local vocals file";
+    fs::write(&store.root, original).unwrap();
+    let pending = Binding::from_portable(song(7, 3), &descriptor()).unwrap();
+    let stop = AtomicBool::new(false);
+    assert_eq!(store.load(pending.song()), Err(IO));
+    assert_eq!(store.catalog(&stop).err(), Some(IO));
+    assert_eq!(store.save(&pending, None), Err(IO));
+    assert_eq!(fs::read(&store.root).unwrap(), original);
+    assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+}
+
+#[test]
+fn storage_parent_file_is_not_mistaken_for_absent_metadata() {
+    let fixture = TestDir::new("vocal-parent-file");
+    let original = b"existing local P09 file";
+    let blocker = fixture.file("P09", original);
+    let pending = Binding::from_portable(song(7, 3), &descriptor()).unwrap();
+    let stop = AtomicBool::new(false);
+    for profile in [blocker.clone(), blocker.join("missing/profile")] {
+        let store = Store::new(&profile);
+        assert_eq!(store.load(pending.song()), Err(IO));
+        assert_eq!(store.catalog(&stop).err(), Some(IO));
+        assert_eq!(store.save(&pending, None), Err(IO));
+        assert_eq!(fs::read(&blocker).unwrap(), original);
+        assert_eq!(fs::read_dir(&fixture.0).unwrap().count(), 1);
+    }
+}
+
+#[test]
+fn absent_storage_below_existing_directories_stays_empty_without_writing() {
+    let fixture = TestDir::new("vocal-absent-storage");
+    let profile = fixture.0.join("missing/music/P09");
+    let store = Store::new(&profile);
+    let stop = AtomicBool::new(false);
+    for directory in [&fixture.0, &profile, &store.root] {
+        fs::create_dir_all(directory).unwrap();
+        assert_eq!(store.load(song(7, 3)).unwrap(), None);
+        let catalog = store.catalog(&stop).unwrap();
+        assert!(catalog.tracks.is_empty());
+        assert_eq!(catalog.skipped, 0);
+        assert!(!catalog.truncated);
+        assert_eq!(fs::read_dir(directory).unwrap().count(), 0);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn existing_directory_link_remains_valid_but_dangling_storage_is_an_error() {
+    let fixture = TestDir::new("vocal-storage-link");
+    let directory = fixture.0.join("target");
+    let link = fixture.0.join("P09");
+    fs::create_dir(&directory).unwrap();
+    std::os::unix::fs::symlink(&directory, &link).unwrap();
+    let store = Store::new(&link);
+    let stop = AtomicBool::new(false);
+    assert_eq!(store.load(song(7, 3)).unwrap(), None);
+    assert!(store.catalog(&stop).unwrap().tracks.is_empty());
+    fs::remove_dir(&directory).unwrap();
+    assert_eq!(store.load(song(7, 3)), Err(IO));
+    assert_eq!(store.catalog(&stop).err(), Some(IO));
+    assert_eq!(fs::read_link(&link).unwrap(), directory);
+}
+
 #[cfg(windows)]
 #[test]
 fn pending_cannot_acquire_audio_lease_before_explicit_verified_relocation() {

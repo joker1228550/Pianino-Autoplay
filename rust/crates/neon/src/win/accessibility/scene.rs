@@ -772,6 +772,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "source" => b.source(),
         "controls" => b.controls(),
         "versions" | "versions-name" => b.versions(),
+        "game" if app.game.acapella.is_some() => {
+            b.status(&app.game.acapella.as_ref().unwrap().status);
+        }
         _ => b.status(format!(
             "{} — дополнительная панель. Escape возвращает к предыдущему экрану.",
             app.title

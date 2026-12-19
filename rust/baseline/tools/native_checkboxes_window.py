@@ -70,12 +70,20 @@ class Proof(TimingProof):
         self.wait(lambda: self.panel.message(control, 0xF0) == checked
                   and self.panel.enabled(MODE) is enabled, step)
         node = self.call(step + "_checkbox", "node", id="1001")["result"]
+        if focus is None:
+            # The system Win32 UIA proxy can focus its target before raising
+            # ElementNotEnabledException. Record that owned focus without
+            # mistaking it for a successful Toggle or restoring it first.
+            focus = "1001" if node["focused"] is True else "1012"
         focused = self.call(step + "_focus", "node", id=focus)["result"]
         require(node["toggle"] == checked and node["enabled"] is enabled
-                and focused["focused"] is True, "native checkbox UIA state differs: " + step)
+                and focused["focused"] is True and focused["automation_id"] == focus
+                and focused["process_id"] == self.process.pid,
+                "native checkbox UIA state differs: " + step)
         source = self.source_hash()
         require(source == self.evidence["midi_sha256"], "checkbox changed the source MIDI")
         self.evidence["observations"].append(dict(step=step, check=checked, enabled=enabled,
+            focus_id=focus,
             style=get_style(control, -16), frame=self.metric(0), audition=self.metric(43),
             source_sha256=source, profile_sha256=sha256(self.profile.read_bytes()).hexdigest()
                 if self.profile.exists() else None))
@@ -156,7 +164,7 @@ class Proof(TimingProof):
         self.open()
         self.client = Client(self.output, self.evidence)
         self.bind("bind_ready")
-        self.focus("initial_focus")
+        self.focus("focus_initial_checkbox")
         self.observe("initial", 1)
         self.capture(PANEL_FRAMES[0])
         self.control_capture(CONTROL_FRAMES[0])
@@ -192,8 +200,11 @@ class Proof(TimingProof):
         require(response.get("ok") is False
                 and response.get("error") == "System.Windows.Automation.ElementNotEnabledException",
                 "Windows did not reject Toggle on the disabled check box")
-        self.observe("disabled_refused", 0, enabled=False, focus="1012")
+        self.observe("disabled_refused", 0, enabled=False, focus=None)
         require(profile.read_bytes() == corrupt, "disabled native toggle changed damaged settings")
+        self.focus("restore_cancel_after_refusal", 1012)
+        self.observe("disabled_focus_restored", 0, enabled=False, focus="1012")
+        require(profile.read_bytes() == corrupt, "restoring focus changed damaged settings")
         self.evidence["corrupt_preserved"] = True
         self.capture(PANEL_FRAMES[2])
         self.control_capture(CONTROL_FRAMES[2])
@@ -201,7 +212,7 @@ class Proof(TimingProof):
         profile.unlink()
         self.open()
         self.bind("bind_reopened")
-        self.focus("reopened_focus")
+        self.focus("focus_reopened_checkbox")
         self.observe("reopened", 1)
         self.cancel()
         require(not profile.exists() and self.source_copy.read_bytes() == self.midi.read_bytes(),

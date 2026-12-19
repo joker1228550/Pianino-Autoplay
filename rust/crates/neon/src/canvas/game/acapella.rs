@@ -125,6 +125,16 @@ impl Layout {
         )
     }
 
+    pub fn accessible_acapella_status(&self, page: p09::Page) -> crate::accessibility::Bounds {
+        let slot = if page == p09::Page::Settings {
+            Slot::SettingsStatus
+        } else {
+            Slot::Status
+        };
+        let Region(x, y, width, height) = self.p09_slot(slot).2;
+        self.accessible_rect(x, y, width, height)
+    }
+
     fn p09_wave_plot(&self) -> Region {
         let col = (self.w - 84) / 2;
         Region(180 + col, 330, col - 216, 22)

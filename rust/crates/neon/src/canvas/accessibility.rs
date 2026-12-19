@@ -233,6 +233,10 @@ impl Layout {
             self.accessible_rect(36, self.h - 105, self.w - 72, 28)
         } else if app.preferences.is_some() {
             self.accessible_rect(36, self.h - 102, self.w - 72, 28)
+        } else if app.game.open
+            && let Some(panel) = &app.game.acapella
+        {
+            self.accessible_acapella_status(panel.page)
         } else if app.book.open {
             self.accessible_rect(37, self.h - 97, self.w - 74, 26)
         } else if app.book.is_home() {

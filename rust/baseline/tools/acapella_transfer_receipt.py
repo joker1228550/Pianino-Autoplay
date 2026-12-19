@@ -12,7 +12,7 @@ import re
 import struct
 import zipfile
 
-from accessibility_receipt import parse_json
+from accessibility_receipt import parse_json, tree
 from browser_receipt import png_pixels, require
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -42,16 +42,27 @@ SOURCE_FILES = (
     "rust/crates/neon/src/win/game/acapella.rs",
     "rust/crates/neon/src/canvas/game/acapella.rs",
     "rust/crates/neon/src/canvas/transfer.rs",
+    "rust/crates/neon/src/accessibility.rs",
+    "rust/crates/neon/src/canvas/accessibility.rs",
+    "rust/crates/neon/src/win/accessibility.rs",
+    "rust/crates/neon/src/win/accessibility/scene.rs",
+    "rust/crates/neon/src/win/accessibility/provider.rs",
+    "rust/crates/neon/src/win/accessibility/ffi.rs",
     "rust/baseline/tools/browser_window.py",
     "rust/baseline/tools/browser_receipt.py",
     "rust/baseline/tools/desktop_settings_window.py",
     "rust/baseline/tools/desktop_settings_receipt.py",
     "rust/baseline/tools/accessibility_receipt.py",
+    "rust/baseline/tools/accessibility_window.py",
+    "rust/baseline/tools/accessibility_fixture.py",
+    "rust/baseline/tools/accessibility_client.cs",
+    "rust/baseline/tools/accessibility_client.ps1",
+    ".github/scripts/rust_candidate_receipt.py",
     "rust/baseline/tools/acapella_transfer_window.py",
     "rust/baseline/tools/acapella_transfer_receipt.py",
 )
 PRACTICE = (0, 43, 190, 191, 198, 250, 251, 252, 253, 254, 255, 257, 260, 287)
-SOUND = (100, 101, 129, 130, 131, 132, 133, 134, 137, 138, 139, 140, 141, 142, 143, 144, 145)
+SOUND = (100, 101, 129, 130, 131, 132, 133, 134, 137, 138, 139, 140, 141, 142, 143, 144, 145, 147)
 FRAMES = ("export-preview.png", "pending-file-choice.png", "wrong-audio-refused.png", "relinked-saved.png")
 FILES = (
     "source-index.pnlib", "source-binding.pnv", "source-profile.v1", "target-profile-before.v1",
@@ -63,6 +74,16 @@ FILES = (
 SETTINGS = dict(Enabled=True, Volume=43, OffsetMs=-1327, Normalize=True)
 PENDING = {100:1, 101:1, 129:0, 130:1, 131:0, 132:1, 133:-1327,
            134:11, 137:60, 138:0, 139:0, 140:0, 141:0, 142:0, 143:18, 144:0}
+PENDING_ENTRY = {**PENDING, 147:0x949}
+PENDING_HINT = "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл."
+STATUS = {step: PENDING_HINT for step in (
+    "pending_open", "pending_saved_track", "pending_saved_profile", "pending_catalog_return",
+    "pending_calibration_return", "pending_live_return", "wrong_attach_ready", "wrong_relocate_ready",
+    "pending_restart",
+)}
+STATUS.update(correct_relocate_unsaved="Исходная дорожка найдена по SHA-256. Сохраните новый путь.",
+              correct_relocate_saved="Привязка сохранена. Исходные файлы не изменены.",
+              resolved_restart="Настройки акапеллы.")
 EXPECTED = (
     ("source_library", 1, {190:1, 191:1, 198:0}, {}),
     ("source_export_preview", 1, {250:1, 251:2, 252:1, 253:0, 260:0, 287:0}, {}),
@@ -70,17 +91,22 @@ EXPECTED = (
     ("target_import_preview", 2, {251:2, 252:1, 254:1, 255:0, 287:0}, {}),
     ("target_import_done", 2, {251:4, 191:1, 287:0}, {}),
     ("pending_reexport_done", 2, {251:4, 252:1, 287:0}, {}),
-    ("pending_open", 2, {190:0}, PENDING),
+    ("pending_open", 2, {190:0}, PENDING_ENTRY),
+    ("pending_saved_track", 2, {}, PENDING),
+    ("pending_saved_profile", 2, {}, PENDING),
     ("pending_catalog_empty", 2, {}, {129:3, 130:1, 138:0, 140:0, 141:0, 145:0}),
+    ("pending_catalog_return", 2, {}, PENDING_ENTRY),
+    ("pending_calibration_return", 2, {}, PENDING_ENTRY),
+    ("pending_live_return", 2, {}, PENDING_ENTRY),
     ("pending_analysis_refused", 2, {}, {**PENDING, 142:1}),
-    ("wrong_attach_ready", 2, {}, PENDING),
+    ("wrong_attach_ready", 2, {}, PENDING_ENTRY),
     ("wrong_attach_refused", 2, {}, {**PENDING, 142:1}),
-    ("wrong_relocate_ready", 2, {}, PENDING),
+    ("wrong_relocate_ready", 2, {}, PENDING_ENTRY),
     ("wrong_relocate_refused", 2, {}, {**PENDING, 142:1}),
-    ("pending_restart", 3, {190:0}, PENDING),
+    ("pending_restart", 3, {190:0}, PENDING_ENTRY),
     ("correct_relocate_unsaved", 3, {}, {**PENDING, 131:4410, 138:1}),
     ("correct_relocate_saved", 3, {}, {**PENDING, 131:4410}),
-    ("resolved_restart", 4, {190:0}, PENDING),
+    ("resolved_restart", 4, {190:0}, {**PENDING, 147:0x921}),
     ("local_reimport_preview", 4, {251:2, 252:1, 254:0, 255:1, 287:0}, {}),
     ("local_reimport_done", 4, {251:4, 191:1, 287:0}, {}),
     ("final_reexport_done", 4, {251:4, 252:1, 287:0}, {}),
@@ -229,7 +255,35 @@ def verify(window_dir, exe, commit):
                 and sha256(source.read_bytes()).hexdigest() == row.get("sha256"), "transfer source changed: " + row["file"])
     observations = report.get("observations", [])
     require(len(observations) == len(EXPECTED), "transfer observation inventory differs")
+    transcript = checked(root, report.get("transcript"), 1024 * 1024).splitlines(keepends=True)
+    commands = report.get("commands", [])
+    require(1 < len(commands) <= 256 and len(transcript) == len(commands) + 1
+            and parse_json(transcript[0]) == dict(ready=True, apartment="MTA", api="System.Windows.Automation")
+            and report.get("client_exit") == 0, "transfer UIA client/transcript incomplete")
+    replies, bound, bindings, labels = {}, None, [], set()
+    for index, (command, raw) in enumerate(zip(commands, transcript[1:]), 1):
+        require(command.get("ordinal") == index and command.get("response_bytes") == len(raw)
+                and command.get("response_sha256") == sha256(raw).hexdigest()
+                and command.get("label") not in labels, "transfer UIA response identity differs")
+        labels.add(command["label"])
+        reply = parse_json(raw)
+        require(reply.get("ok") is True, "transfer UIA command failed")
+        request = command.get("request", {})
+        if request.get("op") == "bind":
+            require(set(request) == {"op", "hwnd", "pid"} and type(request["hwnd"]) is int and request["hwnd"] > 0
+                    and request["pid"] in processes[1:] and reply["result"].get("process_id") == request["pid"]
+                    and reply["result"].get("automation_id") == "pianino.studio", "transfer UIA bound another window")
+            bound = request["pid"]
+            bindings.append(bound)
+        elif request.get("op") == "snapshot":
+            require(request == dict(op="snapshot") and bound is not None, "transfer status read was not bound")
+            replies[index] = tree(reply["result"], bound)
+        else:
+            require(index == len(commands) and request == dict(op="quit") and command["label"] == "client_quit",
+                    "unexpected transfer UIA action")
+    require(bindings == processes[1:], "transfer status process order differs")
     count = 0
+    status_reads = []
     for row, (step, process, practice, sound) in zip(observations, EXPECTED):
         require(row.get("step") == step and row.get("pid") == processes[process - 1], "transfer observation identity differs")
         for key, keys, expected in (("practice", PRACTICE, practice), ("sound", SOUND, sound)):
@@ -241,6 +295,23 @@ def verify(window_dir, exe, commit):
                 count += 1
         require(row["practice"]["0"] == row["practice"]["43"] == 0
                 and row["sound"]["141"] in (-1, 0), "transfer started playback or a live session")
+        if step in STATUS:
+            command = row.get("status_command")
+            require(type(command) is int and command in replies
+                    and commands[command - 1].get("label") == step + "_status", "transfer status snapshot differs")
+            nodes = replies[command]
+            root_node, status = nodes.get("pianino.studio", {}), nodes.get("screen.status", {})
+            require(root_node.get("process_id") == status.get("process_id") == row["pid"]
+                    and status.get("name") == STATUS[step] and status.get("control_type") == 50020
+                    and status.get("offscreen") is False and status.get("content") is True,
+                    "pending or resolved instruction differs from exposed UIA text: " + step)
+            x, y, width, height = root_node["bounds"]
+            require((width, height) == (880, 520) and status["bounds"] == [x + 34, y + 445, 812, 17],
+                    "P09 accessible status does not share the painted text region")
+            status_reads.append(command)
+        else:
+            require(row.get("status_command") is None, "unexpected transfer status association")
+    require(status_reads == sorted(replies) and len(status_reads) == len(STATUS), "transfer status read coverage/order differs")
     captures = report.get("captures", [])
     require([row.get("file") for row in captures] == list(FRAMES), "transfer capture inventory differs")
     for row in captures:
@@ -297,6 +368,7 @@ def verify(window_dir, exe, commit):
                 and row.get("target_binding") == expected, "protected transfer bytes changed: " + row["step"])
     return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"], passed=True,
                 observations=len(EXPECTED), checked_values=count, captures=len(FRAMES), archives=3,
+                uia_status_reads=len(STATUS), uia_commands=len(commands),
                 metadata_only=True, remapped_ids=[41, 1], clean_exits=4, protected_checkpoints=len(PROTECTED),
                 receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
 

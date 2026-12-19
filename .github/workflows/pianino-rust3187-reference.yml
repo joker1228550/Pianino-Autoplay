@@ -275,7 +275,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Native WebView2 browser verification failed" }
       - name: Check idle draft recovery after a process exit and explicit restoration
         id: draft_recovery
-        if: ${{ success() && steps.window.outcome == 'success' }}
+        # Independent owned fixtures retain all three diagnostics after a
+        # sibling failure. Packaging still requires every route to succeed.
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 4
         run: |
@@ -284,7 +286,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Draft recovery native verification failed' }
       - name: Check path-free acapella transfer and explicit audio identity relinking
         id: acapella_transfer
-        if: ${{ success() && steps.window.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 4
         run: |
@@ -293,7 +295,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Acapella library transfer native verification failed' }
       - name: Check native checkbox painting and standard UI Automation behavior
         id: native_checkboxes
-        if: ${{ success() && steps.window.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 5
         run: |

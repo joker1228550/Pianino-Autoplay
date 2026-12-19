@@ -38,7 +38,8 @@ EXPECTED = (
     ("uia_manual", True, 0, "1001"),
     ("tab_manual", True, 0, "1002"),
     ("corrupt", False, 0, "1012"),
-    ("disabled_refused", False, 0, "1012"),
+    ("disabled_refused", False, 0, None),
+    ("disabled_focus_restored", False, 0, "1012"),
     ("reopened", True, 1, "1001"),
 )
 PANEL_FRAMES = ("native-checkbox-focused.png", "native-checkbox-unchecked.png",
@@ -128,7 +129,8 @@ def verify(path, exe, commit):
         require(row.get("step") == step and row.get("enabled") is enabled
                 and row.get("check") == state and row.get("style") & 0xF == 3,
                 "native BUTTON check/style differs: " + step)
-        protected = sha256(b"future keyboard timing schema").hexdigest() if step in ("corrupt", "disabled_refused") else None
+        protected = sha256(b"future keyboard timing schema").hexdigest() if step in (
+            "corrupt", "disabled_refused", "disabled_focus_restored") else None
         require(row.get("profile_sha256") == protected, "native checkbox route changed protected settings: " + step)
         require(row.get("frame") == row.get("audition") == 0
                 and row.get("source_sha256") == report["midi_sha256"], "checkbox changed playback/source")
@@ -141,12 +143,30 @@ def verify(path, exe, commit):
                 and node.get("enabled") is enabled and node.get("toggle") == state
                 and 10015 in node.get("patterns", []), "native system Toggle semantics differ: " + step)
         focused = responses[step + "_focus"]
-        require(focused.get("ok") is True and focused["result"].get("automation_id") == focus
+        # Rejected native Toggle can retain Cancel focus or move it to the
+        # disabled target. Both are observed before explicit focus restoration;
+        # neither relaxes enabled/check/profile or the Windows exception.
+        allowed_focus = ("1001", "1012") if focus is None else (focus,)
+        require(focused.get("ok") is True and row.get("focus_id") in allowed_focus
+                and focused["result"].get("automation_id") == row["focus_id"]
+                and focused["result"].get("process_id") == processes[0]
+                and focused["result"].get("framework") == "Win32"
                 and focused["result"].get("focused") is True, "native keyboard focus differs: " + step)
     refusal = responses.get("disabled_toggle", {})
     require(refusal.get("ok") is False
             and refusal.get("error") == "System.Windows.Automation.ElementNotEnabledException",
             "disabled Toggle was not refused by Windows")
+    restoration = responses.get("restore_cancel_after_refusal", {})
+    require(restoration.get("ok") is True and restoration.get("result") is True,
+            "native Cancel focus was not explicitly restored")
+    labels = [command["label"] for command in commands]
+    refusal_at = labels.index("disabled_toggle")
+    require(labels[refusal_at:refusal_at + 6] == ["disabled_toggle", "disabled_refused_checkbox",
+            "disabled_refused_focus", "restore_cancel_after_refusal", "disabled_focus_restored_checkbox",
+            "disabled_focus_restored_focus"], "native refusal was not observed before focus restoration")
+    for position, operation, identity in ((refusal_at, "toggle", "1001"), (refusal_at + 3, "focus", "1012")):
+        require(commands[position].get("request") == dict(op=operation, id=identity, text="", number=0),
+                "native disabled Toggle/focus operation differs")
     require(report.get("keyboard") == [dict(step="space_on", key=32, id=1001),
             dict(step="tab_skips_disabled", key=9, id=1001), dict(step="tab_manual", key=9, id=1001)],
             "native queued keyboard route differs")
@@ -183,6 +203,8 @@ def verify(path, exe, commit):
         require(sheet == rgb_bytes(b"".join(raw)), "checkbox scale sheet changes native pixels")
     return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"], passed=True,
         observations=len(EXPECTED), uia_commands=len(commands), disabled_refusals=1,
+        disabled_refusal_focus=responses["disabled_refused_focus"]["result"]["automation_id"],
+        focus_restored_after_refusal=True,
         keyboard_routes=3, panel_captures=len(PANEL_FRAMES), control_captures=len(CONTROL_FRAMES),
         font_scale_frames=len(SCALES) * len(STATES), source_files=len(SOURCE_FILES),
         clean_exits=1, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())

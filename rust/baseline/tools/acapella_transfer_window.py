@@ -16,12 +16,14 @@ import subprocess
 import tempfile
 import time
 
-from accessibility_receipt import parse_json
+from accessibility_receipt import parse_json, tree
+from accessibility_window import Client
 from browser_receipt import require
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
-from acapella_transfer_receipt import (FILES, FRAMES, PENDING, PRACTICE, ROOT, SCHEMA, SOUND, SOURCE_FILES,
-                                      SUBDIR, binding, index_song, profile_bytes, verify, wav_bytes)
+from acapella_transfer_receipt import (FILES, FRAMES, PENDING, PENDING_ENTRY, PRACTICE, ROOT, SCHEMA,
+                                      SOUND, SOURCE_FILES, STATUS, SUBDIR, binding, index_song,
+                                      profile_bytes, verify, wav_bytes)
 
 
 def source_index(path, digest):
@@ -49,6 +51,7 @@ class Proof(NativeProof):
         self.output.mkdir()
         require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
         self.ui, self.process, self.hwnd = Win32(), None, None
+        self.client, self.bound_status = None, None
         self.waiting_for, self.expected = "initialization", {}
         self.started = time.monotonic()
         self.evidence = dict(schema=SCHEMA, commit=commit,
@@ -57,7 +60,7 @@ class Proof(NativeProof):
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             passed=False, clean_exits=0, source_files=[], observations=[], captures=[], files=[],
-            protected=[], processes=[], process_exits=[], audio_paths={})
+            protected=[], processes=[], process_exits=[], audio_paths={}, commands=[])
         main = parse_json((parent / "window-check.json").read_bytes())
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
             require(main[key] == self.evidence[key], f"main/transfer proof {key} differs")
@@ -88,6 +91,7 @@ class Proof(NativeProof):
                   "transfer document startup", 20)
         self.resize()
         self.evidence["processes"].append(self.process.pid)
+        self.bound_status = None
 
     def observe(self, step, practice=None, sound=None):
         practice, sound = practice or {}, sound or {}
@@ -97,7 +101,21 @@ class Proof(NativeProof):
         p = {str(k): self.metric(k) for k in PRACTICE}
         s = {str(k): self.sound(k) for k in SOUND}
         require(p["0"] == p["43"] == 0 and s["141"] in (-1, 0), "transfer started playback or a live session")
-        self.evidence["observations"].append(dict(step=step, pid=self.process.pid, practice=p, sound=s))
+        status_command = None
+        if step in STATUS:
+            if self.client is None:
+                self.client = Client(self.output, self.evidence)
+            if self.bound_status is None:
+                require(self.ui.find(self.process, MAIN_CLASS) == [self.hwnd], "status read escaped the owned window")
+                self.client.call("bind_status_" + str(len(self.evidence["processes"])), "bind",
+                                 hwnd=int(self.hwnd), pid=self.process.pid)
+                self.bound_status = self.process.pid
+            response = self.client.call(step + "_status", "snapshot")
+            nodes = tree(response["result"], self.process.pid)
+            require(nodes.get("screen.status", {}).get("name") == STATUS[step], "exposed P09 instruction differs: " + step)
+            status_command = len(self.evidence["commands"])
+        self.evidence["observations"].append(dict(step=step, pid=self.process.pid, practice=p, sound=s,
+                                                status_command=status_command))
 
     def failure_state(self):
         state = dict(step=self.waiting_for, expected=self.expected,
@@ -160,7 +178,7 @@ class Proof(NativeProof):
         self.key(27)
         self.wait(lambda: self.sound(129) == -1, "close P09 before independent refusal")
         self.click(370, 32)
-        self.observe(step, sound=PENDING)
+        self.observe(step, sound=PENDING_ENTRY)
         require(self.target_record.read_bytes() == pending, "reopening changed pending attachment")
 
     def run(self, work):
@@ -230,12 +248,26 @@ class Proof(NativeProof):
         self.protected("pending_export", pending_hash)
         self.back_to_library()
         self.p09()
-        self.observe("pending_open", {190:0}, PENDING)
+        self.observe("pending_open", {190:0}, PENDING_ENTRY)
         self.capture(FRAMES[1])
+        self.click(230, 389)
+        self.observe("pending_saved_track", sound=PENDING)
+        self.click(650, 389)
+        self.observe("pending_saved_profile", sound=PENDING)
+        require(self.target_record.read_bytes() == pending and target_profile.read_bytes() == profile_bytes(False),
+                "saving unchanged pending metadata changed the binding/profile")
         self.click(362, 341)  # Saved vocal catalog must omit unresolved records.
         self.observe("pending_catalog_empty", sound={129:3, 130:1, 138:0, 140:0, 141:0, 145:0})
         self.key(27)
-        self.wait(lambda: self.sound(129) == 0, "P09 return from catalog")
+        self.observe("pending_catalog_return", sound=PENDING_ENTRY)
+        self.click(580, 32)
+        self.wait(lambda: self.sound(129) == 1, "P09 pending calibration page")
+        self.key(27)
+        self.observe("pending_calibration_return", sound=PENDING_ENTRY)
+        self.click(750, 32)
+        self.wait(lambda: self.sound(129) == 2, "P09 pending performance page")
+        self.key(27)
+        self.observe("pending_live_return", sound=PENDING_ENTRY)
         self.click(510, 341)
         self.observe("pending_analysis_refused", sound={**PENDING, 142:1})
         self.protected("pending_analysis", pending_hash)
@@ -253,7 +285,7 @@ class Proof(NativeProof):
         self.launch(target, final_export, exported, matching)
         self.library()
         self.p09()
-        self.observe("pending_restart", {190:0}, PENDING)
+        self.observe("pending_restart", {190:0}, PENDING_ENTRY)
         self.click(282, 149)
         self.observe("correct_relocate_unsaved", sound={**PENDING, 131:4410, 138:1})
         self.protected("relink_unsaved", pending_hash)
@@ -269,7 +301,7 @@ class Proof(NativeProof):
         self.launch(target, final_export, exported, matching)
         self.library()
         self.p09()
-        self.observe("resolved_restart", {190:0}, PENDING)
+        self.observe("resolved_restart", {190:0}, {**PENDING, 147:0x921})
         self.retain(self.target_record, FILES[11])
         self.protected("restart", linked_hash)
         self.key(27)
@@ -294,6 +326,8 @@ class Proof(NativeProof):
         self.retain(imported_midi, FILES[15])
         self.protected("final_export", linked_hash)
         self.close()
+        self.client.finish()
+        self.client = None
         self.evidence["passed"] = True
 
 
@@ -314,6 +348,8 @@ def main():
         if proof.process is not None and proof.process.poll() is None:
             proof.process.kill()
             proof.process.wait(timeout=10)
+        if proof.client is not None:
+            proof.client.cleanup()
         proof.evidence["duration_ms"] = round((time.monotonic() - proof.started) * 1000)
         (proof.output / "check.json").write_text(json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         work.cleanup()

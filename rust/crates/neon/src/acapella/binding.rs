@@ -657,6 +657,26 @@ impl Store {
         Ok(self.root.join(format!("{name}.pnv")))
     }
 
+    fn check_missing_storage(&self) -> Result<(), &'static str> {
+        // Windows can report NotFound for a child of an ordinary file. A
+        // missing record/root is benign only below an existing directory.
+        // Locate entries without following links, then follow the first one:
+        // valid directory links keep working; dangling links are not absence.
+        for path in self.root.ancestors() {
+            match fs::symlink_metadata(path) {
+                Ok(_) => {
+                    return match fs::metadata(path) {
+                        Ok(metadata) if metadata.is_dir() => Ok(()),
+                        _ => Err(IO),
+                    };
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(_) => return Err(IO),
+            }
+        }
+        Err(IO)
+    }
+
     pub fn load(&self, song: SongIdentity) -> Result<Option<Binding>, &'static str> {
         match File::open(self.record(song)?) {
             Ok(file) => {
@@ -666,7 +686,10 @@ impl Store {
                     .map_err(|_| IO)?;
                 Binding::decode(&bytes, song).map(Some).ok_or(BAD)
             }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                self.check_missing_storage()?;
+                Ok(None)
+            }
             Err(_) => Err(IO),
         }
     }
@@ -681,7 +704,10 @@ impl Store {
         let mut catalog = Catalog::default();
         let entries = match fs::read_dir(&self.root) {
             Ok(entries) => entries,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(catalog),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                self.check_missing_storage()?;
+                return Ok(catalog);
+            }
             Err(_) => return Err(IO),
         };
         let mut records = Vec::new();

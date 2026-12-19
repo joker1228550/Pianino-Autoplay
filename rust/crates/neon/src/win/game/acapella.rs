@@ -64,6 +64,8 @@ pub const TRACK_USE: usize = 0x94d;
 pub const TRACK_REFRESH: usize = 0x94e;
 pub const EXPORT_REPORT: usize = 0x94f;
 pub const BACK: usize = 27;
+const PENDING_HINT: &str =
+    "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.";
 
 const FOCUS: &[usize] = &[
     ATTACH,
@@ -307,7 +309,7 @@ impl Panel {
             status: recovery_state
                 .message()
                 .unwrap_or(if needs_relink {
-                    "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл."
+                    PENDING_HINT
                 } else {
                     "Выберите дорожку, сохраните настройки и откройте «Выступление»."
                 })
@@ -713,6 +715,31 @@ impl Panel {
     fn notice(&mut self, text: impl Into<String>, error: bool) {
         self.status = text.into();
         self.error = error;
+        self.restore_settings_hint();
+    }
+
+    fn restore_settings_hint(&mut self) {
+        // Keep actionable pending/recovery guidance through neutral edits,
+        // saves and navigation. Errors and an owner's progress take priority.
+        if self.page != Page::Settings || self.error || self.busy() {
+            return;
+        }
+        if let Some(message) = self.recovery_state.message() {
+            self.status = message.into();
+            self.error = true;
+        } else if self.binding.as_ref().is_some_and(Binding::needs_relink) {
+            self.status = PENDING_HINT.into();
+        }
+    }
+
+    fn show_settings(&mut self, focus: usize) {
+        self.page = Page::Settings;
+        self.focus = if self.binding.as_ref().is_some_and(Binding::needs_relink) {
+            RELOCATE
+        } else {
+            focus
+        };
+        self.notice("Настройки акапеллы.", false);
     }
 
     fn worker(
@@ -1098,11 +1125,7 @@ impl Panel {
 
     fn action(&mut self, hwnd: Handle, ci: bool, command: usize) -> Result<(), String> {
         match command {
-            ENTRY => {
-                self.page = Page::Settings;
-                self.focus = ATTACH;
-                self.notice("Настройки акапеллы.", false);
-            }
+            ENTRY => self.show_settings(ATTACH),
             SHOW_CALIBRATION => {
                 self.page = Page::Calibration;
                 self.focus = CORRECTION_STEP;
@@ -1282,6 +1305,7 @@ impl Panel {
                 self.report = None;
                 self.preview_status = None;
                 self.preview_cue = 0;
+                self.notice("Привязка убрана из черновика. Сохраните изменения.", false);
             }
             ENABLED => {
                 let settings = self.settings()?;
@@ -1385,6 +1409,7 @@ impl Panel {
             }
             _ => return Ok(()),
         }
+        self.restore_settings_hint();
         Ok(())
     }
 
@@ -1428,9 +1453,7 @@ impl Panel {
                 if let Some(job) = &self.job {
                     job.stop.store(true, Ordering::Release);
                 }
-                self.page = Page::Settings;
-                self.focus = SHOW_TRACKS;
-                self.notice("Настройки акапеллы.", false);
+                self.show_settings(SHOW_TRACKS);
             } else if self.busy() {
                 self.notice("Библиотека обновляется.", false);
             } else if let Err(error) = self.action(hwnd, ci, command) {
@@ -1444,9 +1467,7 @@ impl Panel {
             }
             self.focus = command;
             if command == BACK {
-                self.page = Page::Settings;
-                self.focus = SHOW_CALIBRATION;
-                self.notice("Настройки акапеллы.", false);
+                self.show_settings(SHOW_CALIBRATION);
             } else if let Err(error) = self.action(hwnd, ci, command) {
                 self.notice(error, true);
             }
@@ -1468,9 +1489,7 @@ impl Panel {
             }
             let result = match command {
                 BACK => {
-                    self.page = Page::Settings;
-                    self.focus = SHOW_LIVE;
-                    self.notice("Настройки акапеллы.", false);
+                    self.show_settings(SHOW_LIVE);
                     Ok(())
                 }
                 TARGET => self.select_target(ci),
