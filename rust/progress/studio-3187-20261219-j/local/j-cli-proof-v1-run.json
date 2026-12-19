@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python",
+    "-B",
+    "rust/baseline/tools/draft_bridge_v2.py",
+    "/workspace/scratch/55d664db6889/target-app/debug/pianino-profile",
+    "/workspace/scratch/ba5d85cefa4f/j-cli-proof-v1"
+  ],
+  "exit_code": 0,
+  "seconds": 1.001,
+  "log_sha256": "3344aa322ccd2499cb252adea001acfd148f6fb347b880c8292d658f2ac4093c",
+  "log": "/workspace/scratch/ba5d85cefa4f/j-cli-proof-v1.log",
+  "output": "/workspace/scratch/ba5d85cefa4f/j-cli-proof-v1"
+}

@@ -46,7 +46,7 @@ impl Kind {
     fn limit(self) -> u64 {
         match self {
             Self::Candidate => 16 * 1024 * 1024,
-            Self::Draft => 8192,
+            Self::Draft => draft_archive::MANIFEST_LIMIT,
             Self::Applied => 16 * 1024,
             _ => 4096,
         }

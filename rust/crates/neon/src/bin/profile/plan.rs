@@ -663,7 +663,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--check-diagnostics" => 3,
         "--storage-usage" | "--plan-cache-cleanup" => 3,
         "--apply-cache-cleanup" => 5,
-        "--init-switch-lab" | "--plan-legacy-draft" => 2,
+        "--init-switch-lab" | "--plan-legacy-draft" | "--plan-legacy-draft-v2" => 2,
         "--switch-status" if args.len() == 3 => 3,
         "--switch-status" => 2,
         "--rollback-lab" | "--check-first-start" | "--check-recovery" | "--check-legacy-draft" => 3,
@@ -672,9 +672,14 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         | "--prepare-first-start"
         | "--prepare-selected-start"
         | "--stage-legacy-draft"
-        | "--plan-legacy-version" => 4,
+        | "--stage-legacy-draft-v2"
+        | "--plan-legacy-version"
+        | "--plan-legacy-version-v2" => 4,
         "--switch-lab" | "--plan-recovery" => 5,
-        "--apply-recovery" | "--check-applied-recovery" | "--stage-legacy-version" => 6,
+        "--apply-recovery"
+        | "--check-applied-recovery"
+        | "--stage-legacy-version"
+        | "--stage-legacy-version-v2" => 6,
         "--stage-recovery" => 7,
         _ => return None,
     };
@@ -757,9 +762,20 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--check-recovery" => recovery_offer::check(path, text(2)?),
         "--plan-legacy-draft" => draft_archive::plan(path, None),
         "--stage-legacy-draft" => draft_archive::stage(path, None, text(2)?, Path::new(&args[3])),
+        "--plan-legacy-draft-v2" => draft_archive::plan_v2(path, None),
+        "--stage-legacy-draft-v2" => {
+            draft_archive::stage_v2(path, None, text(2)?, Path::new(&args[3]))
+        }
         "--check-legacy-draft" => draft_archive::check(path, text(2)?),
         "--plan-legacy-version" => draft_archive::plan(path, Some((text(2)?, text(3)?))),
         "--stage-legacy-version" => draft_archive::stage(
+            path,
+            Some((text(2)?, text(3)?)),
+            text(4)?,
+            Path::new(&args[5]),
+        ),
+        "--plan-legacy-version-v2" => draft_archive::plan_v2(path, Some((text(2)?, text(3)?))),
+        "--stage-legacy-version-v2" => draft_archive::stage_v2(
             path,
             Some((text(2)?, text(3)?)),
             text(4)?,

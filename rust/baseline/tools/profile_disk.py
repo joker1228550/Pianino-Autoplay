@@ -781,7 +781,7 @@ def audio_evidence(exe, work):
             "recognition_summary": True}
 
 
-def run(exe, work, first_start_root=None):
+def run(exe, work, first_start_root=None, proof_root=None):
     first_start_root = first_start_root or work / "FirstStart"
     profile = work / "profile"
     source = profile / "settings"
@@ -953,7 +953,17 @@ def run(exe, work, first_start_root=None):
                                 work / "Switch-lab/revisions/rev-b", drafts)
     maintenance = storage_maintenance(exe, work, work / "Switch-lab/revisions/rev-b")
     evidence = audio_evidence(exe, work)
+    # Keep the old PNPROJ05 migration gate above. The explicit v2 bridge has
+    # independent tiny fixtures and retains its bytes outside the deleted lab.
+    from draft_bridge_v2 import verify as verify_draft_bridge
+    bridge_root = (proof_root if proof_root is not None else work) / "draft-bridge-v2"
+    bridge = verify_draft_bridge(exe, bridge_root)
+    bridge_summary = dict(passed=bridge["passed"], proof="draft-bridge-v2/proof.json",
+                          sha256=digest((bridge_root / "proof.json").read_bytes()),
+                          cli_readback=True, synthetic_only=True, native_gui=False,
+                          calls=len(bridge["calls"]), retained_files=len(bridge["retained_files"]))
     return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, **status, **maintenance, **evidence, "map_tamper_refused": True,
+            "draft_bridge_v2": bridge_summary,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,
@@ -967,7 +977,7 @@ def run(exe, work, first_start_root=None):
 if __name__ == "__main__":
     exe, work, output, *extra = (Path(p).resolve() for p in sys.argv[1:])
     require(len(extra) <= 1, "Unexpected first-start destination")
-    proof = run(exe, work, extra[0] if extra else None)
+    proof = run(exe, work, extra[0] if extra else None, output.parent)
     with output.open("x", encoding="utf-8") as file:
         json.dump(proof, file, ensure_ascii=False, indent=2)
         file.write("\n")

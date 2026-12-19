@@ -1,0 +1,20 @@
+{
+  "command": [
+    "cargo",
+    "build",
+    "--offline",
+    "-p",
+    "pianino-neon",
+    "--bin",
+    "pianino-profile"
+  ],
+  "source_commit": "ed07e4bbe64ee2a88b39233dcd2ed6f65b05e5b7",
+  "source_tree": "7e92ee3761c0edaaf866fda5820d30bb7fe568ca",
+  "exit_code": 0,
+  "seconds": 8.815,
+  "log": "j-v1-golden-build.log",
+  "log_sha256": "84bb3a8482fdabf9c06e3fc65fd5a8e47ece0209940e9c724927ef150e9dfbc8",
+  "binary": "/workspace/scratch/ba5d85cefa4f/j-v1-golden-pianino-profile",
+  "binary_sha256": "d8e8d99fc0f99ae95ab27e3e4ca96925a32428cda3e518172050ad11fb28474b",
+  "binary_bytes": 64433592
+}

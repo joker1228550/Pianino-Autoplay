@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python",
+    "-B",
+    "rust/baseline/tools/draft_bridge_v2.py",
+    "--readback",
+    "/workspace/scratch/ba5d85cefa4f/j-cli-proof-v1"
+  ],
+  "exit_code": 0,
+  "seconds": 0.106,
+  "log_sha256": "f9dbb13280fbf3789511718f2ebd2d0be81c73aea7adf94b7f6aade49631eba1",
+  "log": "/workspace/scratch/ba5d85cefa4f/j-cli-readback-v1.log"
+}

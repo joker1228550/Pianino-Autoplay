@@ -1,0 +1,8 @@
+{
+  "case": "invalid-utf16",
+  "command": "--plan-legacy-draft-v2",
+  "expected_exit": 0,
+  "actual_exit": 0,
+  "stdout": "PIANINO-LEGACY-DRAFT-2\norigin=previous\npolicy=notation-only-legacy-text-v1\nprimary=review-envelope\nprimary.editor=none\nprimary.markers=unavailable\nprimary.manual-count=0\nprimary.unmatched-count=0\nbackup=missing\nbackup.editor=none\nbackup.markers=unavailable\nbackup.manual-count=0\nbackup.unmatched-count=0\nfile=primary.json;1572;148a0ee926726f99c416126209ec20f451b160ff3050bf9f2a3676ac345b049f\nactivation=none\nscope=detached-recovery\n\u0427\u0435\u0440\u043d\u043e\u0432\u0438\u043a\u0438 SHA-256: f2e5dd0fd56faea12cafe52ed0d1bf5bcd210530d1bab27a009c18a0943ca586\n\u0422\u043e\u043b\u044c\u043a\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435. \u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0451\u043d.\n",
+  "stderr": ""
+}

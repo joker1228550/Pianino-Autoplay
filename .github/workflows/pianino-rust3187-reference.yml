@@ -55,6 +55,8 @@ on:
       - "rust/baseline/tools/profile_versions.py"
       - "rust/scripts/check_performance_import.py"
       - "rust/baseline/tools/profile_disk.py"
+      - "rust/baseline/tools/draft_bridge*"
+      - "rust/fixtures/draft-bridge-*/**"
       - "rust/baseline/tools/diagnostic_disk.py"
       - "rust/baseline/tools/recognition_queue_disk.py"
       - "rust/baseline/tools/recognition_studio_receipt.py"
@@ -182,6 +184,12 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           ./rust/baseline/tools/interop/run.ps1 -SourceRoot "$root/CandidateA" -Receipt "$root/proof/exchange.json" -FirstStart "$root/first-start"
+      - name: Reject weakened versioned draft-bridge evidence without starting executables
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/draft_bridge_v2.py --reader-tests "$root/proof/draft-bridge-v2"
+          if ($LASTEXITCODE -ne 0) { throw 'Versioned draft-bridge reader controls failed' }
       - name: Check the original 128 stock scores through direct migration and restore
         id: corpus
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
@@ -402,6 +410,7 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/reference3187/proof/*.json
+            ${{ runner.temp }}/reference3187/proof/draft-bridge-v2/**
             ${{ runner.temp }}/reference3187/proof/legacy-timing-*
             ${{ runner.temp }}/reference3187/proof/legacy-timing-source/**
             ${{ runner.temp }}/reference3187/proof/*.wav

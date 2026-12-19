@@ -1,0 +1,11 @@
+PIANINO-LEGACY-DRAFT-1
+origin=previous
+primary=converted-separate-midi
+backup=converted
+file=backup.json;750;8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86
+file=backup.pianino;502;c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54
+file=primary-midi.pianino;800;705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb
+file=primary.json;1545;6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7
+file=primary.pianino;636;a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800
+activation=none
+scope=detached-recovery

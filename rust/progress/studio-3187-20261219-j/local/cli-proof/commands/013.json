@@ -1,0 +1,8 @@
+{
+  "case": "v2-stale",
+  "command": "--plan-legacy-draft-v2",
+  "expected_exit": 0,
+  "actual_exit": 0,
+  "stdout": "PIANINO-LEGACY-DRAFT-2\norigin=previous\npolicy=notation-only-legacy-text-v1\nprimary=converted-separate-midi\nprimary.editor=legacy-text-v1\nprimary.markers=matched\nprimary.manual-count=1\nprimary.unmatched-count=0\nbackup=converted\nbackup.editor=legacy-text-v1\nbackup.markers=matched\nbackup.manual-count=1\nbackup.unmatched-count=0\nfile=backup.json;750;8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86\nfile=backup.pianino;666;6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac\nfile=primary-midi.pianino;800;705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb\nfile=primary.json;1566;dc723e5bf14018fface5e6494349930ea752eb9dd476e466426a15c4cd1421fa\nfile=primary.pianino;666;7700be4c912ea0c0c1e8e0de23b6d2fd784dd055ddcc53224641fafba609a48a\nactivation=none\nscope=detached-recovery\n\u0427\u0435\u0440\u043d\u043e\u0432\u0438\u043a\u0438 SHA-256: c0b7e5f0610f6558f2fab4c0876489edeee80e90f61619f3028f79c6d8123efc\n\u0422\u043e\u043b\u044c\u043a\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435. \u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u043d\u0435 \u0438\u0437\u043c\u0435\u043d\u0451\u043d.\n",
+  "stderr": ""
+}

@@ -1,0 +1,755 @@
+{
+  "schema": "pianino.studio3187.block-j.local-validation.v1",
+  "source_base": "ed07e4bbe64ee2a88b39233dcd2ed6f65b05e5b7",
+  "uncommitted_sources": true,
+  "passed": true,
+  "rust_core": {
+    "passed": 10,
+    "failed": 0
+  },
+  "rust_integration": {
+    "passed": 4,
+    "failed": 0
+  },
+  "cli": {
+    "calls": 47,
+    "retained_files": 130,
+    "reader_controls": 4,
+    "native_gui": false
+  },
+  "format_exit": 0,
+  "clippy_profile_tests_exit": 0,
+  "initial_build_failure": {
+    "reason": "scratch filesystem full",
+    "log": "local/j-core-tests.log",
+    "code_failure_detected": false
+  },
+  "rebuildable_incremental_cache_freed_bytes": 1224201119,
+  "files": [
+    {
+      "file": "local/cli-proof/broken-envelope/archive/draft.manifest",
+      "bytes": 430,
+      "sha256": "ba661729ea40b4d84a4468280ab704a76107d3bd7e47be0020c513187192e3c5"
+    },
+    {
+      "file": "local/cli-proof/broken-envelope/archive/primary.json",
+      "bytes": 15,
+      "sha256": "5dbbb4652cc2549ad6a0b7c148e534351517cce87da261e25762580990ecec21"
+    },
+    {
+      "file": "local/cli-proof/broken-envelope/source/previous-studio.json",
+      "bytes": 15,
+      "sha256": "5dbbb4652cc2549ad6a0b7c148e534351517cce87da261e25762580990ecec21"
+    },
+    {
+      "file": "local/cli-proof/commands/001.json",
+      "bytes": 426,
+      "sha256": "9295677ff656524955ecf3823e6a3ac61aa386b5de602c83f9dc6964e64ec582"
+    },
+    {
+      "file": "local/cli-proof/commands/002.json",
+      "bytes": 1066,
+      "sha256": "d769ff3336ea7557bcf34077954bcc74636f1c6c6d58ba0f6d614b548f3da92f"
+    },
+    {
+      "file": "local/cli-proof/commands/003.json",
+      "bytes": 831,
+      "sha256": "e40f32c5fd657cb5dbea0bb5692afc3f4523503d5a9e879c64d2bfbc2e7d3bd8"
+    },
+    {
+      "file": "local/cli-proof/commands/004.json",
+      "bytes": 424,
+      "sha256": "68bbe0ec2c700917d06cc017ed3adcb4df5d969a5a64ef7c158ae3d22d2a93f5"
+    },
+    {
+      "file": "local/cli-proof/commands/005.json",
+      "bytes": 425,
+      "sha256": "d8cb533268b858370497eff6aa9268d35212c9a36a7302d85b9ecca5ebe44ffb"
+    },
+    {
+      "file": "local/cli-proof/commands/006.json",
+      "bytes": 1319,
+      "sha256": "350620fea3e6d5f71cb20f0ca9deba7bbcc8c7f287d21488445407a10012656a"
+    },
+    {
+      "file": "local/cli-proof/commands/007.json",
+      "bytes": 837,
+      "sha256": "6986e8544365c886028e374df4d03c257ccb2fa882a876c4e77bbf78012f0160"
+    },
+    {
+      "file": "local/cli-proof/commands/008.json",
+      "bytes": 427,
+      "sha256": "186718da5bbd44be5fe63c5e6843de3416c078eee6a5209219283b4c6fe69753"
+    },
+    {
+      "file": "local/cli-proof/commands/009.json",
+      "bytes": 1314,
+      "sha256": "0c23af3406b404ba2046cc78b36729915f8fefc2ed4fe3b31eb0cf1a39db7e4c"
+    },
+    {
+      "file": "local/cli-proof/commands/010.json",
+      "bytes": 832,
+      "sha256": "a7efc9389099b5dc066223a91e9b55cf867e44e306da57636f4c46c5521fdcb8"
+    },
+    {
+      "file": "local/cli-proof/commands/011.json",
+      "bytes": 422,
+      "sha256": "c899c1e4853f48a8895b54f16bb56268757612b1c9fea0cdffec5a6ec2a6ddc6"
+    },
+    {
+      "file": "local/cli-proof/commands/012.json",
+      "bytes": 513,
+      "sha256": "fa247b9a7b781a8521b64609ddf99968f693161805da380f9303c40e7da54159"
+    },
+    {
+      "file": "local/cli-proof/commands/013.json",
+      "bytes": 1314,
+      "sha256": "037996a56648a7eac319525196edc4fc9dd9b7d8a63c60a4d1e0c15342ea57a0"
+    },
+    {
+      "file": "local/cli-proof/commands/014.json",
+      "bytes": 455,
+      "sha256": "389038384038b6b42ff079e0761dc54caa75a3fb5da88204945d6fce315a74f4"
+    },
+    {
+      "file": "local/cli-proof/commands/015.json",
+      "bytes": 425,
+      "sha256": "35ec731ea9238766ff1798bff4a911614032ac4080956d13a6b1bdff710437bc"
+    },
+    {
+      "file": "local/cli-proof/commands/016.json",
+      "bytes": 1138,
+      "sha256": "fa2b323ee1802c710ee8ecf88b6ddca6a0dfc1e4c982cb571d8c12f462aa2d9c"
+    },
+    {
+      "file": "local/cli-proof/commands/017.json",
+      "bytes": 841,
+      "sha256": "fd8a33f83ade52437a81a9c185df10602a45f6cd3b995fcbe90e1c0ac4c1af45"
+    },
+    {
+      "file": "local/cli-proof/commands/018.json",
+      "bytes": 431,
+      "sha256": "b6b006d1588dc195f1a38bf9eb5df5ddd211057d1bd115e6966f387e647da339"
+    },
+    {
+      "file": "local/cli-proof/commands/019.json",
+      "bytes": 1133,
+      "sha256": "2d81eb6f31071b9a6f078812cca5a1c2148bbe7479f8b87b6ee42e2ed417db72"
+    },
+    {
+      "file": "local/cli-proof/commands/020.json",
+      "bytes": 837,
+      "sha256": "f4520f3bbe88df0c6e913ba9c4de12b2afd2df87f17e950423e9c850221a4e80"
+    },
+    {
+      "file": "local/cli-proof/commands/021.json",
+      "bytes": 427,
+      "sha256": "eae9006927697ea8daa3f6c1a0d8ebf14caab8b11f828611815ed8cbcc39beb2"
+    },
+    {
+      "file": "local/cli-proof/commands/022.json",
+      "bytes": 1132,
+      "sha256": "df111d98994186199640cf78f5d0634d6d72900493a5f6e6d15448fbfa64e55c"
+    },
+    {
+      "file": "local/cli-proof/commands/023.json",
+      "bytes": 836,
+      "sha256": "e6166bc47b7f73a8867ad358bc790fca66c95cc3918e88b28d788ec60ef4177e"
+    },
+    {
+      "file": "local/cli-proof/commands/024.json",
+      "bytes": 426,
+      "sha256": "328833762c2652ae8c23198849bf981c395e90246b6015bde39305c36cdccb44"
+    },
+    {
+      "file": "local/cli-proof/commands/025.json",
+      "bytes": 1127,
+      "sha256": "34d84243dc77791f5935dea0952fcba65fbe6f6e7eee133bde20f007ed31684f"
+    },
+    {
+      "file": "local/cli-proof/commands/026.json",
+      "bytes": 841,
+      "sha256": "8188ac652773a0168da67f7cb78e7390fcfab845f3d1507b60b88f3b2b2bb496"
+    },
+    {
+      "file": "local/cli-proof/commands/027.json",
+      "bytes": 431,
+      "sha256": "5a269f547bea12405bc44441e6e4c3fc05ed85e171ea903b52897b0694f3f628"
+    },
+    {
+      "file": "local/cli-proof/commands/028.json",
+      "bytes": 1127,
+      "sha256": "b78928da1a48f7ec5a3343e336b4b4a490d1c4c857261d9dd8a818c71f903fe7"
+    },
+    {
+      "file": "local/cli-proof/commands/029.json",
+      "bytes": 839,
+      "sha256": "51df92239215f97cff7a440271f4ce898b501cc1670463d3104e28479bec7406"
+    },
+    {
+      "file": "local/cli-proof/commands/030.json",
+      "bytes": 429,
+      "sha256": "ed68d1987954df9d1d007ee23308b99d68dab2e7ef1a4a23ddf218b79a36a737"
+    },
+    {
+      "file": "local/cli-proof/commands/031.json",
+      "bytes": 1126,
+      "sha256": "8f175ee3ea4de0735318d48c82faa439e7d935d3f496a28963548391f9d3bfef"
+    },
+    {
+      "file": "local/cli-proof/commands/032.json",
+      "bytes": 840,
+      "sha256": "bdc542843b01fd5e0700dd1cef996fd2727f8e4ebbd69a4851ed90b8e32ee595"
+    },
+    {
+      "file": "local/cli-proof/commands/033.json",
+      "bytes": 430,
+      "sha256": "d815152dfb7bc04c8b4dbda92ff22d4db8a0a7418431d8629c571e79ec14a3c3"
+    },
+    {
+      "file": "local/cli-proof/commands/034.json",
+      "bytes": 1022,
+      "sha256": "312a3f36755023a8c020e088171b3277f3b663b9678dd8162123645e4b1fcc0e"
+    },
+    {
+      "file": "local/cli-proof/commands/035.json",
+      "bytes": 829,
+      "sha256": "a49c555fd2f8ffb71e375aed9dcc5ae51fe68c209ca4796dc4d2d29019e0660e"
+    },
+    {
+      "file": "local/cli-proof/commands/036.json",
+      "bytes": 419,
+      "sha256": "627b7a792fcc310d3ce9701c4b3552e6e360786e912a8bd3530aa35cadfe1083"
+    },
+    {
+      "file": "local/cli-proof/commands/037.json",
+      "bytes": 1120,
+      "sha256": "d76339573781dad7a78772bdae77d1c1a6ad1bd54d83794320872a9c6177d088"
+    },
+    {
+      "file": "local/cli-proof/commands/038.json",
+      "bytes": 835,
+      "sha256": "23a9d4d29a7c695080d006168c3d7b7fe1a4d23225dfb216368d6c2a7501164c"
+    },
+    {
+      "file": "local/cli-proof/commands/039.json",
+      "bytes": 425,
+      "sha256": "0ba3448834c8e929d3463dbd1aa7abf012adf070d5e17326eb18024db2a35f80"
+    },
+    {
+      "file": "local/cli-proof/commands/040.json",
+      "bytes": 933,
+      "sha256": "9d98b0f9358b2521f73a42f9fcdc4f15d4b14579c3d2c74fc764e43b990f4bd9"
+    },
+    {
+      "file": "local/cli-proof/commands/041.json",
+      "bytes": 837,
+      "sha256": "d9788c65ec0eb29f99de2c26e99883ed8c5d89e57e73499158dc8f6bd1628367"
+    },
+    {
+      "file": "local/cli-proof/commands/042.json",
+      "bytes": 427,
+      "sha256": "31c4b44330efe92d1642f31e7124a8ce178abae65e8da27c40bdd7d59ab869d6"
+    },
+    {
+      "file": "local/cli-proof/commands/043.json",
+      "bytes": 933,
+      "sha256": "bffe601cc1b7470c64081726f0223d39d9f8f3f28558f38ccd156fbe647fceea"
+    },
+    {
+      "file": "local/cli-proof/commands/044.json",
+      "bytes": 839,
+      "sha256": "d9ba5491c3aa7640622e170166c6ca02b4d7d22097466028c5de7d51103d5c51"
+    },
+    {
+      "file": "local/cli-proof/commands/045.json",
+      "bytes": 429,
+      "sha256": "8624f3be28bfedf021ac074a5f7f3d72ab58625c1eeb0eee777bfb1a24a08d11"
+    },
+    {
+      "file": "local/cli-proof/commands/046.json",
+      "bytes": 534,
+      "sha256": "02f7d8cfac77a07532fef580555c092f6ca6d38a481d1b796feae18080aaa371"
+    },
+    {
+      "file": "local/cli-proof/commands/047.json",
+      "bytes": 526,
+      "sha256": "74f8225dc6e12a236d13cc8d6057ce273584f1e88faafc8032361cd66fc337e2"
+    },
+    {
+      "file": "local/cli-proof/control-raw/archive/draft.manifest",
+      "bytes": 619,
+      "sha256": "6ce91e06bc4f6bbfb9b09fb66b729a1be0feee10f4ae67742ced58870412ba92"
+    },
+    {
+      "file": "local/cli-proof/control-raw/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/control-raw/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "local/cli-proof/control-raw/archive/primary.json",
+      "bytes": 1568,
+      "sha256": "163c34ab4a673ae6d7424bf0bda646fbecf8fbde7deb42811903dffaefd4f092"
+    },
+    {
+      "file": "local/cli-proof/control-raw/source/previous-studio.json",
+      "bytes": 1568,
+      "sha256": "163c34ab4a673ae6d7424bf0bda646fbecf8fbde7deb42811903dffaefd4f092"
+    },
+    {
+      "file": "local/cli-proof/invalid-utf16/archive/draft.manifest",
+      "bytes": 432,
+      "sha256": "f2e5dd0fd56faea12cafe52ed0d1bf5bcd210530d1bab27a009c18a0943ca586"
+    },
+    {
+      "file": "local/cli-proof/invalid-utf16/archive/primary.json",
+      "bytes": 1572,
+      "sha256": "148a0ee926726f99c416126209ec20f451b160ff3050bf9f2a3676ac345b049f"
+    },
+    {
+      "file": "local/cli-proof/invalid-utf16/source/previous-studio.json",
+      "bytes": 1572,
+      "sha256": "148a0ee926726f99c416126209ec20f451b160ff3050bf9f2a3676ac345b049f"
+    },
+    {
+      "file": "local/cli-proof/markers-duplicate/archive/draft.manifest",
+      "bytes": 631,
+      "sha256": "5cd9bae77771aacce25e805edad6b2ee2e6de329d1fb40913804c6ef474d1c19"
+    },
+    {
+      "file": "local/cli-proof/markers-duplicate/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/markers-duplicate/archive/primary.json",
+      "bytes": 1567,
+      "sha256": "7cc9432b8748b681d38408aede040ae1bfda00196b666f7063fc51a0be89b871"
+    },
+    {
+      "file": "local/cli-proof/markers-duplicate/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "local/cli-proof/markers-duplicate/source/previous-studio.json",
+      "bytes": 1567,
+      "sha256": "7cc9432b8748b681d38408aede040ae1bfda00196b666f7063fc51a0be89b871"
+    },
+    {
+      "file": "local/cli-proof/markers-empty/archive/draft.manifest",
+      "bytes": 630,
+      "sha256": "ffeb8cefdf8dd7486a6a4a4edd45859fdad6fce2a8ddc8f74a8213666a1ca47e"
+    },
+    {
+      "file": "local/cli-proof/markers-empty/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/markers-empty/archive/primary.json",
+      "bytes": 1565,
+      "sha256": "0f2690a8b462a1ab227421e7e823e87912ecd706b9db9167c36bcb5168816922"
+    },
+    {
+      "file": "local/cli-proof/markers-empty/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "c9d5b77196146e2bc645edcca513beeb91f12712af9fb653789b2f6b60c7564c"
+    },
+    {
+      "file": "local/cli-proof/markers-empty/source/previous-studio.json",
+      "bytes": 1565,
+      "sha256": "0f2690a8b462a1ab227421e7e823e87912ecd706b9db9167c36bcb5168816922"
+    },
+    {
+      "file": "local/cli-proof/markers-non-bmp/archive/draft.manifest",
+      "bytes": 622,
+      "sha256": "bb63e043cb0a9ea185d6f977a3c5fe785b8004de0b47b31e5b5b4edb039643c6"
+    },
+    {
+      "file": "local/cli-proof/markers-non-bmp/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/markers-non-bmp/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "local/cli-proof/markers-non-bmp/archive/primary.json",
+      "bytes": 1579,
+      "sha256": "756fbd81e182aa85d57f89a00c88db72fd8191def76668172fdfdacdd3571d62"
+    },
+    {
+      "file": "local/cli-proof/markers-non-bmp/source/previous-studio.json",
+      "bytes": 1579,
+      "sha256": "756fbd81e182aa85d57f89a00c88db72fd8191def76668172fdfdacdd3571d62"
+    },
+    {
+      "file": "local/cli-proof/markers-null/archive/draft.manifest",
+      "bytes": 630,
+      "sha256": "016c538f41db9fac94ff6d1804ca6b546ed99bca2d1e83e30b3c4d376e2b525a"
+    },
+    {
+      "file": "local/cli-proof/markers-null/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/markers-null/archive/primary.json",
+      "bytes": 1565,
+      "sha256": "457a1152148d0f7ffb1a878a6d17cbd6ea983aaaf32e6fa5135e5d3e91b12f3f"
+    },
+    {
+      "file": "local/cli-proof/markers-null/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "c9d5b77196146e2bc645edcca513beeb91f12712af9fb653789b2f6b60c7564c"
+    },
+    {
+      "file": "local/cli-proof/markers-null/source/previous-studio.json",
+      "bytes": 1565,
+      "sha256": "457a1152148d0f7ffb1a878a6d17cbd6ea983aaaf32e6fa5135e5d3e91b12f3f"
+    },
+    {
+      "file": "local/cli-proof/markers-too-long/archive/draft.manifest",
+      "bytes": 620,
+      "sha256": "66c10e31e0fc87600b153af0291b6c08c21c1945101f7ad055dd39d815b2a280"
+    },
+    {
+      "file": "local/cli-proof/markers-too-long/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/markers-too-long/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "local/cli-proof/markers-too-long/archive/primary.json",
+      "bytes": 67102,
+      "sha256": "e515b8312b8097355c709bbd565008f18f88cd38cf1522241a970f632c48967f"
+    },
+    {
+      "file": "local/cli-proof/markers-too-long/source/previous-studio.json",
+      "bytes": 67102,
+      "sha256": "e515b8312b8097355c709bbd565008f18f88cd38cf1522241a970f632c48967f"
+    },
+    {
+      "file": "local/cli-proof/markers-unmatched/archive/draft.manifest",
+      "bytes": 620,
+      "sha256": "7bbf24168ce555e615a58e40959ce08acd2c128c41e3889eb20290313e815ec2"
+    },
+    {
+      "file": "local/cli-proof/markers-unmatched/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/markers-unmatched/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "local/cli-proof/markers-unmatched/archive/primary.json",
+      "bytes": 1567,
+      "sha256": "d7fda14d2b527b8631fdd6d56d7d3b237ca33f21c40862e85d7421f735f73cda"
+    },
+    {
+      "file": "local/cli-proof/markers-unmatched/source/previous-studio.json",
+      "bytes": 1567,
+      "sha256": "d7fda14d2b527b8631fdd6d56d7d3b237ca33f21c40862e85d7421f735f73cda"
+    },
+    {
+      "file": "local/cli-proof/proof.json",
+      "bytes": 45048,
+      "sha256": "a388e44877fd8fced566c836e662c472ebbe6d7b158edabca0e1fd510d59e2d3"
+    },
+    {
+      "file": "local/cli-proof/rehashed-manual-tamper/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "local/cli-proof/rehashed-manual-tamper/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "local/cli-proof/rehashed-manual-tamper/draft.manifest",
+      "bytes": 814,
+      "sha256": "dc82dd12bbed65fa8fe974afe1caf19d1ecd66a1b83b3e6ef77b6a07ba2204a3"
+    },
+    {
+      "file": "local/cli-proof/rehashed-manual-tamper/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/rehashed-manual-tamper/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "local/cli-proof/rehashed-manual-tamper/primary.pianino",
+      "bytes": 666,
+      "sha256": "b4f619f3bce1ae4ea90dde4c7634958a0c736d12987325a55920da96d89248e2"
+    },
+    {
+      "file": "local/cli-proof/timed/archive/draft.manifest",
+      "bytes": 528,
+      "sha256": "f041321358b3a5b20e3c4fff399d1d78de14b5caa0c6d7d11a40e508f9ae22db"
+    },
+    {
+      "file": "local/cli-proof/timed/archive/primary-score.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/timed/archive/primary.json",
+      "bytes": 1131,
+      "sha256": "5be88ba78f9586b8381e96540d85ea9686f1fc4a2a142b2d685e1fbdc98dd14f"
+    },
+    {
+      "file": "local/cli-proof/timed/source/previous-studio.json",
+      "bytes": 1131,
+      "sha256": "5be88ba78f9586b8381e96540d85ea9686f1fc4a2a142b2d685e1fbdc98dd14f"
+    },
+    {
+      "file": "local/cli-proof/unknown-header/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "local/cli-proof/unknown-header/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "local/cli-proof/unknown-header/draft.manifest",
+      "bytes": 814,
+      "sha256": "03a754657d995692ef2dd3d13e31e7740c6193bca33a16da5a0c90b091ee2fa2"
+    },
+    {
+      "file": "local/cli-proof/unknown-header/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/unknown-header/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "local/cli-proof/unknown-header/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "local/cli-proof/v1-published/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "local/cli-proof/v1-published/backup.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "local/cli-proof/v1-published/draft.manifest",
+      "bytes": 576,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "file": "local/cli-proof/v1-published/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/v1-published/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "local/cli-proof/v1-published/primary.pianino",
+      "bytes": 636,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "file": "local/cli-proof/v1-rebuilt/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "local/cli-proof/v1-rebuilt/archive/backup.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "local/cli-proof/v1-rebuilt/archive/draft.manifest",
+      "bytes": 576,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "file": "local/cli-proof/v1-rebuilt/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/v1-rebuilt/archive/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "local/cli-proof/v1-rebuilt/archive/primary.pianino",
+      "bytes": 636,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/archive/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/archive/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/archive/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/archive/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/source/previous-studio.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "local/cli-proof/v2-incomplete/source/previous-studio.json.bak",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "local/cli-proof/v2-valid/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "local/cli-proof/v2-valid/archive/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "local/cli-proof/v2-valid/archive/draft.manifest",
+      "bytes": 814,
+      "sha256": "58809bb51b04958be845772a0ca0ce017912cd89d070f6e7b34f6bbe27790caa"
+    },
+    {
+      "file": "local/cli-proof/v2-valid/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "local/cli-proof/v2-valid/archive/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "local/cli-proof/v2-valid/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "local/j-cli-proof-v1-run.json",
+      "bytes": 465,
+      "sha256": "52ebbbbaca3d87ffe6143da23c3f0c235f6838813da95735b08c49213d1c2c6b"
+    },
+    {
+      "file": "local/j-cli-proof-v1.log",
+      "bytes": 238,
+      "sha256": "3344aa322ccd2499cb252adea001acfd148f6fb347b880c8292d658f2ac4093c"
+    },
+    {
+      "file": "local/j-cli-readback-v1.json",
+      "bytes": 352,
+      "sha256": "d43003e063a9d0c8635873b49510852a570844e9f115394c184defe6cd0d0e05"
+    },
+    {
+      "file": "local/j-cli-readback-v1.log",
+      "bytes": 231,
+      "sha256": "f9dbb13280fbf3789511718f2ebd2d0be81c73aea7adf94b7f6aade49631eba1"
+    },
+    {
+      "file": "local/j-cli-reader-controls-v1.json",
+      "bytes": 363,
+      "sha256": "fab9c677d09ac930a0a8ae106bd420ad11787ac45f3fa65f7be6f73da2a575d9"
+    },
+    {
+      "file": "local/j-cli-reader-controls-v1.log",
+      "bytes": 490,
+      "sha256": "34dd9cd975950a9cdcb8564b028f8be6ded48e6bc2c35eeefd3aae22014bb2f2"
+    },
+    {
+      "file": "local/j-clippy.log",
+      "bytes": 13947,
+      "sha256": "2481cca3eaaa50383cfd50c730a0566d2538df9937d7d5369658d90d1ddd70a7"
+    },
+    {
+      "file": "local/j-core-tests-retry.log",
+      "bytes": 15317,
+      "sha256": "e562bbca64aa9e8e558e62307b0b2f62ed39f7ac4d5e0409c7be90973363ae65"
+    },
+    {
+      "file": "local/j-core-tests.log",
+      "bytes": 15518,
+      "sha256": "0856aa1049f8ef659baec63dcd2e9d580c1b5893cf84d7913c718e3f0639b920"
+    },
+    {
+      "file": "local/j-fmt-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "local/j-integration-tests.log",
+      "bytes": 13537,
+      "sha256": "319f37cd7b0c946e6d2466d45b50a3b2e8c70a75c6e52331bf13695ccf8bd311"
+    },
+    {
+      "file": "local/j-profile-build.log",
+      "bytes": 12995,
+      "sha256": "1922cf2e80e8825a223720f2b9486c8c5673236e671a63643bd707d376d6f2cf"
+    },
+    {
+      "file": "local/j-v1-golden-build.json",
+      "bytes": 601,
+      "sha256": "626ad847533999d3a8eba2c19405fbd5a8952fc7b37d12336b5052ff7de3743e"
+    },
+    {
+      "file": "local/j-v1-golden-build.log",
+      "bytes": 12995,
+      "sha256": "84bb3a8482fdabf9c06e3fc65fd5a8e47ece0209940e9c724927ef150e9dfbc8"
+    }
+  ]
+}

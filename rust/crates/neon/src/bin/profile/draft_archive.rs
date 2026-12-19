@@ -1,6 +1,14 @@
 //! Detached recovery of the actual .NET DraftEnvelope v1 and an explicitly
 //! selected StudioVersionHistory row. No legacy paths or tasks are executed.
 //! Original primary/backup envelopes are always retained, including damage.
+//! Released v1 archives retain their original converter. V2 is an explicitly
+//! selected bridge for document-owned legacy text rules and manual pauses.
+#[path = "draft_archive_v2.rs"]
+mod v2;
+#[cfg(test)]
+#[path = "draft_archive_v2_tests.rs"]
+mod v2_tests;
+
 use super::{destination, first_start, hex, probe, revision_check};
 use crate::{
     State, bundle, checked_path,
@@ -19,13 +27,38 @@ use std::{
 };
 
 const HEADER: &str = "PIANINO-LEGACY-DRAFT-1";
+const HEADER_V2: &str = "PIANINO-LEGACY-DRAFT-2";
 const MARKER: &str = "draft.manifest";
+pub(super) const MANIFEST_LIMIT: u64 = 8192;
 const LIMIT: u64 = 128 * 1024 * 1024;
 const INDEX_LIMIT: u64 = 1024 * 1024;
 const BAD: &str = "Черновик или история прежней версии не подтверждены.";
 type Result<T> = std::result::Result<T, String>;
 type Parsed<T> = std::result::Result<T, &'static str>;
 type Files = BTreeMap<String, Vec<u8>>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Format {
+    V1,
+    V2,
+}
+
+impl Format {
+    fn header(self) -> &'static str {
+        match self {
+            Self::V1 => HEADER,
+            Self::V2 => HEADER_V2,
+        }
+    }
+
+    fn parse(header: Option<&str>) -> Result<Self> {
+        match header {
+            Some(HEADER) => Ok(Self::V1),
+            Some(HEADER_V2) => Ok(Self::V2),
+            _ => Err(BAD.into()),
+        }
+    }
+}
 
 #[derive(Clone)]
 enum Origin {
@@ -100,9 +133,14 @@ struct Draft {
     manual: Option<String>,
     raw: String,
     has_raw: bool,
+    customized: v2::Markers,
 }
 
 fn decode(bytes: &[u8]) -> Parsed<Draft> {
+    decode_with_markers(bytes, false)
+}
+
+fn decode_with_markers(bytes: &[u8], capture_markers: bool) -> Parsed<Draft> {
     // .NET hashes the UTF-8 of the decoded Snapshot string. Re-serializing
     // that string as JSON would reject legitimate older member order.
     let mut r = Reader::new(text(bytes)?);
@@ -129,6 +167,7 @@ fn decode(bytes: &[u8]) -> Parsed<Draft> {
         manual: None,
         raw: String::new(),
         has_raw: false,
+        customized: v2::Markers::default(),
     };
     r.object(&["Document", "RawNotation", "HasRawDraft"], |r, field| {
         match field {
@@ -140,14 +179,19 @@ fn decode(bytes: &[u8]) -> Parsed<Draft> {
             }
             "RawNotation" => draft.raw = r.string()?.into_owned(),
             "HasRawDraft" => draft.has_raw = r.boolean()?,
+            "CustomizedPauses" => {
+                if !r.null() {
+                    let markers = r.string()?;
+                    // V1 continues to validate only the nullable JSON string.
+                    // Its released converter must not acquire V2 restrictions.
+                    if capture_markers {
+                        draft.customized = v2::Markers::read(&markers);
+                    }
+                }
+            }
             // Metadata is retained in the exact outer archive; it is never
             // a filename, a source to open, an execution profile or action.
-            "Title"
-            | "PlaylistPath"
-            | "Source"
-            | "Kind"
-            | "CustomizedPauses"
-            | "ManualMidiPlaylistPath" => {
+            "Title" | "PlaylistPath" | "Source" | "Kind" | "ManualMidiPlaylistPath" => {
                 if !r.null() {
                     r.string()?;
                 }
@@ -327,6 +371,7 @@ struct Archive {
 
 impl Archive {
     fn build(
+        format: Format,
         origin: &Origin,
         primary: Option<Vec<u8>>,
         backup: Option<Vec<u8>>,
@@ -348,16 +393,33 @@ impl Archive {
             }
             _ => return Err(BAD.into()),
         }
-        let mut manifest = format!("{HEADER}\norigin={}\n", origin.text());
+        let mut manifest = format!("{}\norigin={}\n", format.header(), origin.text());
+        if format == Format::V2 {
+            manifest.push_str("policy=notation-only-legacy-text-v1\n");
+        }
         for (slot, source) in [("primary", primary), ("backup", backup)] {
-            let status = if let Some(data) = source {
-                let status = convert(&data, slot, &mut files);
-                files.insert(format!("{slot}.json"), data);
-                status
-            } else {
-                "missing"
-            };
-            writeln!(manifest, "{slot}={status}").unwrap();
+            match format {
+                Format::V1 => {
+                    let status = if let Some(data) = source {
+                        let status = convert(&data, slot, &mut files);
+                        files.insert(format!("{slot}.json"), data);
+                        status
+                    } else {
+                        "missing"
+                    };
+                    writeln!(manifest, "{slot}={status}").unwrap();
+                }
+                Format::V2 => {
+                    let result = if let Some(data) = source {
+                        let result = v2::convert(&data, slot, &mut files);
+                        files.insert(format!("{slot}.json"), data);
+                        result
+                    } else {
+                        v2::Conversion::missing()
+                    };
+                    result.write(slot, &mut manifest);
+                }
+            }
         }
         for (name, data) in &files {
             writeln!(
@@ -369,13 +431,16 @@ impl Archive {
             .unwrap();
         }
         manifest.push_str("activation=none\nscope=detached-recovery\n");
+        if manifest.len() as u64 > MANIFEST_LIMIT {
+            return Err(BAD.into());
+        }
         Ok(Self {
             files,
             manifest: manifest.into_bytes(),
         })
     }
 
-    fn source(root: &Path, origin: &Origin) -> Result<Self> {
+    fn source(root: &Path, origin: &Origin, format: Format) -> Result<Self> {
         checked_path(root)?;
         let guard = destination::Directory::acquire(root)?;
         let (folder, index) = match origin {
@@ -394,7 +459,7 @@ impl Archive {
         let backup = optional(&folder.join("previous-studio.json.bak"), LIMIT)?;
         directory.check()?;
         guard.check()?;
-        Self::build(origin, primary, backup, index)
+        Self::build(format, origin, primary, backup, index)
     }
 
     fn verify(&self, output: &Path, marked: bool) -> Result<()> {
@@ -412,8 +477,16 @@ impl Archive {
 }
 
 pub(super) fn plan(root: &Path, choice: Option<(&str, &str)>) -> Result<()> {
+    plan_format(root, choice, Format::V1)
+}
+
+pub(super) fn plan_v2(root: &Path, choice: Option<(&str, &str)>) -> Result<()> {
+    plan_format(root, choice, Format::V2)
+}
+
+fn plan_format(root: &Path, choice: Option<(&str, &str)>, format: Format) -> Result<()> {
     let origin = Origin::new(choice)?;
-    let archive = Archive::source(root, &origin)?;
+    let archive = Archive::source(root, &origin, format)?;
     print!(
         "{}",
         std::str::from_utf8(&archive.manifest).map_err(|_| BAD)?
@@ -429,6 +502,25 @@ pub(super) fn stage(
     expected: &str,
     output: &Path,
 ) -> Result<()> {
+    stage_format(root, choice, expected, output, Format::V1)
+}
+
+pub(super) fn stage_v2(
+    root: &Path,
+    choice: Option<(&str, &str)>,
+    expected: &str,
+    output: &Path,
+) -> Result<()> {
+    stage_format(root, choice, expected, output, Format::V2)
+}
+
+fn stage_format(
+    root: &Path,
+    choice: Option<(&str, &str)>,
+    expected: &str,
+    output: &Path,
+    format: Format,
+) -> Result<()> {
     first_start::isolated(output)?;
     checked_path(root)?;
     first_start::outside_lab(root, output)?;
@@ -436,7 +528,7 @@ pub(super) fn stage(
         return Err("Нужен новый каталог для восстановления черновика.".into());
     }
     let origin = Origin::new(choice)?;
-    let archive = Archive::source(root, &origin)?;
+    let archive = Archive::source(root, &origin, format)?;
     if sha256(&archive.manifest) != revision_check::hash(expected)? {
         return Err("Предложение изменилось. Повторите план.".into());
     }
@@ -452,7 +544,7 @@ pub(super) fn stage(
     archive.verify(output, false)?;
     let manifest = archive.manifest;
     drop(archive.files);
-    if Archive::source(root, &origin)?.manifest != manifest {
+    if Archive::source(root, &origin, format)?.manifest != manifest {
         return Err("Источник изменился. Копия не готова.".into());
     }
     parent.check()?;
@@ -466,14 +558,12 @@ pub(super) fn stage(
 fn load_checked(output: &Path, expected: &str) -> Result<Archive> {
     checked_path(output)?;
     let dir = destination::Directory::acquire(output)?;
-    let manifest = read(&output.join(MARKER), 8192)?;
+    let manifest = read(&output.join(MARKER), MANIFEST_LIMIT)?;
     if sha256(&manifest) != revision_check::hash(expected)? {
         return Err(BAD.into());
     }
     let mut lines = text(&manifest)?.lines();
-    if lines.next() != Some(HEADER) {
-        return Err(BAD.into());
-    }
+    let format = Format::parse(lines.next())?;
     let origin = Origin::parse(
         lines
             .next()
@@ -485,6 +575,7 @@ fn load_checked(output: &Path, expected: &str) -> Result<Archive> {
         Origin::History { .. } => Some(read(&output.join("history-index.json"), INDEX_LIMIT)?),
     };
     let archive = Archive::build(
+        format,
         &origin,
         optional(&output.join("primary.json"), LIMIT)?,
         optional(&output.join("backup.json"), LIMIT)?,
@@ -577,6 +668,7 @@ mod tests {
         let raw = "; Кириллица 🎹\r\n[tu";
         let primary = fixture(raw);
         let archive = Archive::build(
+            Format::V1,
             &Origin::Previous,
             Some(primary.clone()),
             Some(b"damaged".to_vec()),
@@ -613,6 +705,7 @@ mod tests {
         let origin = Origin::new(Some((&id, "primary"))).unwrap();
         assert!(
             Archive::build(
+                Format::V1,
                 &origin,
                 Some(data.clone()),
                 None,
@@ -622,6 +715,7 @@ mod tests {
         );
         assert!(
             Archive::build(
+                Format::V1,
                 &origin,
                 Some(corrupt.into_bytes()),
                 None,
