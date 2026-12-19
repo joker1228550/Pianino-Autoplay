@@ -529,6 +529,22 @@ impl Book {
             && self.project.mix().current == u.next.mix().current
             && self.project.edits() == u.next.edits()
     }
+    pub(super) fn publish_import(&mut self, next: Project) {
+        if next.revision() == self.project.revision() {
+            return;
+        }
+        let layer = self.layers.active;
+        self.publish(Update {
+            next,
+            inactive: None,
+            hop: Hop {
+                from: layer,
+                to: layer,
+                edit: true,
+            },
+            action: APPLY,
+        });
+    }
     pub(super) fn store_mark(&mut self, erase: bool) -> Result<(), &'static str> {
         let s = self.selection.as_ref().ok_or("Выделите ноты")?;
         let mut next = self.project.clone();

@@ -417,13 +417,7 @@ impl Builder<'_> {
             let id = source_id(key, draft);
             let mut n = Node::button(id, name, bounds);
             n.identity = format!("{:?}:{draft}", b.id());
-            n.enabled = source::available(self.app);
-            if key == 0x5a {
-                n.enabled &= b.project.can_undo();
-            }
-            if key == 0x59 {
-                n.enabled &= b.project.can_redo();
-            }
+            n.enabled = source::available(self.app) && source_history_enabled(b, key);
             self.add(n, Some(Command::Source(key)));
         }
         if draft {
@@ -748,4 +742,73 @@ fn source_id(key: usize, draft: bool) -> String {
         _ => return format!("source.command.{key}"),
     };
     format!("source.action.{tail}")
+}
+
+fn source_history_enabled(book: &crate::notes::Book, key: usize) -> bool {
+    // A source-layer hop belongs to Book history without editing either Project.
+    match key {
+        0x5a => book.can_undo(),
+        0x59 => book.can_redo(),
+        _ => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::source_history_enabled;
+    use crate::notes::{Book, tracks};
+    use std::path::Path;
+
+    const ARCHIVE: &[u8] = include_bytes!("../../../../../fixtures/t05-streams.autoplay");
+
+    fn publish(book: &mut Book, action: usize) {
+        let update = book.prepare_update(action).unwrap().unwrap();
+        book.publish(update);
+        book.finish_draft();
+    }
+
+    fn enabled(book: &Book) -> (bool, bool) {
+        (
+            source_history_enabled(book, 0x5a),
+            source_history_enabled(book, 0x59),
+        )
+    }
+
+    #[test]
+    fn source_history_buttons_follow_layer_hops_without_project_edits() {
+        let mut book = Book::read(Path::new("test.autoplay"), ARCHIVE).unwrap();
+        let original = book.project.song().clone();
+        book.cursor = 23;
+        assert_eq!(enabled(&book), (false, false));
+        assert!(!book.project.can_undo() && !book.project.can_redo());
+
+        book.open_rack().unwrap();
+        book.rack_action(tracks::SOURCE + 1, 4).unwrap();
+        publish(&mut book, tracks::APPLY);
+        assert_eq!(book.layers.active, 1);
+        assert!(book.dirty());
+        assert!(!book.project.can_undo() && !book.project.can_redo());
+        assert!(book.can_undo());
+        assert_eq!(enabled(&book), (true, false));
+
+        book.cursor = 12;
+        publish(&mut book, 0x5a);
+        assert_eq!(book.layers.active, 0);
+        assert_eq!(book.cursor, 23);
+        assert_eq!(book.project.song(), &original);
+        assert!(!book.dirty());
+        assert!(!book.project.can_undo() && !book.project.can_redo());
+        assert!(book.can_redo());
+        assert_eq!(enabled(&book), (false, true));
+        assert!(book.prepare_update(0x5a).unwrap().is_none());
+
+        publish(&mut book, 0x59);
+        assert_eq!(book.layers.active, 1);
+        assert_eq!(book.cursor, 12);
+        assert!(!book.project.can_undo() && !book.project.can_redo());
+        assert_eq!(enabled(&book), (true, false));
+        assert!(book.prepare_update(0x59).unwrap().is_none());
+        assert_eq!(book.root().bytes(), ARCHIVE);
+        assert!(source_history_enabled(&book, 13));
+    }
 }

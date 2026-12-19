@@ -680,6 +680,25 @@ mod tests {
                     })
         );
         let expected = book.project.song().clone();
+        assert!(book.can_undo());
+        assert!(!book.can_redo());
+        let undo = book.prepare_update(0x5a).unwrap().unwrap();
+        book.publish(undo);
+        assert!(!book.can_undo());
+        assert!(book.can_redo());
+        assert!(book.prepare_update(0x5a).unwrap().is_none());
+        assert_eq!(book.project.song(), book.project.original());
+        assert!(book.project.mix().is_empty());
+        assert!(!book.saved && !book.dirty());
+        assert_eq!(book.project.bytes(), SCORE);
+        let redo = book.prepare_update(0x59).unwrap().unwrap();
+        book.publish(redo);
+        assert!(book.can_undo());
+        assert!(!book.can_redo());
+        assert!(book.prepare_update(0x59).unwrap().is_none());
+        assert_eq!(book.project.song(), &expected);
+        assert!(!book.saved && book.dirty());
+        assert_eq!(book.project.bytes(), SCORE);
         book.save().unwrap();
         let saved = fs::read(path.with_extension("pianino")).unwrap();
         let (reopened, applied) = Request::File {
@@ -704,6 +723,45 @@ mod tests {
         .unwrap();
         assert_eq!(next.unwrap().octave, -1);
         assert_eq!(fs::read(path).unwrap(), SCORE);
+    }
+
+    #[test]
+    fn zero_manual_and_automatic_import_do_not_create_an_undo_step() {
+        use crate::midi_import_settings::Settings;
+        let fixture = Fixture::new();
+        let path = fixture.0.join("center.mid");
+        let midi =
+            b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\x60\x80\x3c\0\0\xff\x2f\0";
+        fs::write(&path, midi).unwrap();
+        for settings in [
+            Settings::default(),
+            Settings {
+                automatic: true,
+                octave: 3,
+            },
+        ] {
+            let (loaded, applied) = Request::File {
+                path: path.clone(),
+                library: false,
+            }
+            .read_with_import(Ok(settings), &RUN)
+            .unwrap();
+            assert_eq!(
+                applied.map(|value| value.octave),
+                settings.automatic.then_some(0)
+            );
+            let Input::Score(book) = loaded.loaded.input else {
+                panic!("expected score")
+            };
+            assert_eq!(book.project.song(), book.project.original());
+            assert_eq!(book.project.bytes(), midi);
+            assert!(book.project.mix().is_empty());
+            assert!(!book.can_undo() && !book.can_redo());
+            assert!(book.prepare_update(0x5a).unwrap().is_none());
+            assert!(book.prepare_update(0x59).unwrap().is_none());
+            assert!(!book.saved && !book.dirty());
+        }
+        assert_eq!(fs::read(path).unwrap(), midi);
     }
 
     #[test]

@@ -42,7 +42,11 @@ impl Loaded {
         {
             return Ok(None);
         }
-        let applied = settings?.arrange(&mut book.project)?;
+        let mut next = book.project.clone();
+        let applied = settings?.arrange(&mut next)?;
+        // Project keeps the edit itself; Book owns the user-visible Undo/Redo
+        // route. Publish only after the complete new arrangement is valid.
+        book.publish_import(next);
         if let Some(applied) = applied {
             book.export_note = Some(applied.notice());
         }
