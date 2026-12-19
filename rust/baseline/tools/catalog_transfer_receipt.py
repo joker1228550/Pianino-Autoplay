@@ -51,7 +51,7 @@ CATALOG_KEYS = (0, 1, 2, 3, 4, 6, 11, 12, 20, 21, 22, 23, 24, 25, 26, 29, 32, 34
 PANEL_KEYS = (*range(1, 19), 22, 23, 24, 25)
 PANEL_LABELS = tuple(range(1301, 1309))
 PANEL_BOUNDS = {1301: [20, 104, 320, 26], 1302: [360, 104, 340, 26],
-                1303: [20, 164, 680, 156], 1304: [20, 356, 680, 116],
+                1303: [20, 164, 680, 124], 1304: [20, 324, 680, 148],
                 1305: [480, 514, 220, 36], 1306: [322, 514, 146, 36],
                 1307: [20, 564, 680, 44], 1308: [20, 44, 680, 48]}
 PROCESS_LABELS = ("ordinary", "valid_restart", "invalid_restart", "midi")
@@ -98,6 +98,7 @@ SOURCE_FILES = tuple(dict.fromkeys((*LEGACY_SOURCES,
         "catalog_fetch.rs", "catalog_fetch/virtual_piano.rs", "catalog_fetch/html.rs",
         "catalog_browser.rs", "catalog_project.rs", "catalog_project/codec.rs", "catalog_project/virtual_piano.rs",
         "catalog_transfer.rs", "canvas/catalog.rs", "canvas/catalog/material.rs",
+        "shortcuts.rs", "shortcut_bindings.rs", "canvas/shortcuts.rs", "win/shortcuts.rs",
         "catalog_virtual.rs", "catalog_virtual/notation.rs", "catalog_virtual/timing.rs",
         "catalog_virtual_fetch.rs", "catalog_virtual_fetch/html.rs", "catalog_virtual_fetch/page.rs",
         "catalog_virtual_fetch/entities.rs", "catalog_download/snapshot.rs", "win/catalog.rs",
@@ -396,6 +397,8 @@ def expected_actions(rows, owners, timing_panels):
     def invoke(label, identity):
         call(label, "invoke", id=identity)
     def prepare(label, index, midi=False):
+        if midi:
+            invoke(label + "_controls_open", "studio.controls")
         invoke(label + "_open", "studio.catalog" if midi else "source.text.catalog")
         invoke(label + "_tab", "catalog.tab.1")
         invoke(label + "_source", "catalog.source")

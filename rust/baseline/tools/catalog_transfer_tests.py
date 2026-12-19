@@ -357,12 +357,18 @@ class ReaderControls(unittest.TestCase):
         self.assertEqual(sum(q.get("id") == "catalog.search" and q["op"] == "set-value" for _, q in actions), 6)
         self.assertEqual([q["id"] for _, q in actions if q.get("id", "").startswith("catalog.row")],
                          [r.row_id(0), r.row_id(0), r.row_id(0), r.row_id(1), r.row_id(0), r.row_id(0)])
+        opening = next(i for i, (label, _) in enumerate(actions) if label == "midi_catalog_open")
+        self.assertEqual(actions[opening - 1][0], "midi_catalog_controls_open")
+        self.assertEqual(actions[opening - 1][1]["id"], "studio.controls")
+        self.assertEqual(len(actions), 134)
         self.assertEqual(len(r.expected_native_actions(owners())), 6)
 
     def test_source_closure_is_exact_unique_and_present(self):
         self.assertEqual(len(r.SOURCE_FILES), len(set(r.SOURCE_FILES)))
         self.assertIn("rust/crates/neon/src/catalog_transfer.rs", r.SOURCE_FILES)
         self.assertIn("rust/crates/neon/src/win/catalog/transfer.rs", r.SOURCE_FILES)
+        self.assertIn("rust/crates/neon/src/win/shortcuts.rs", r.SOURCE_FILES)
+        self.assertIn("rust/crates/neon/src/canvas/shortcuts.rs", r.SOURCE_FILES)
         self.assertTrue(all((r.ROOT / name).is_file() for name in r.SOURCE_FILES))
 
     def test_consistent_actual_reply_binding_control(self):
@@ -456,6 +462,22 @@ class ReaderControls(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "offered for exact MIDI"):
                 r.verify_transcript(root, report, rows, processes, timing)
 
+    def test_midi_catalog_cannot_omit_actual_controls_entry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, rows, processes = Path(temporary), states(), owners()
+            timing = {label: dict(hwnd=4000 + i) for i, label in enumerate(("prepare_rules", "stale_rules_edit"))}
+            report, lines = transcript(root, rows, processes, timing)
+            command = next(c for c in report["commands"] if c["label"] == "midi_catalog_controls_open")
+            ordinal = command["ordinal"]
+            report["commands"].remove(command)
+            lines.pop(ordinal)
+            for index, remaining in enumerate(report["commands"], 1):
+                remaining["ordinal"] = index
+            raw = b"".join(lines); (root / "uia.jsonl").write_bytes(raw)
+            report["transcript"].update(bytes=len(raw), sha256=sha256(raw).hexdigest())
+            with self.assertRaisesRegex(ValueError, "command coverage"):
+                r.verify_transcript(root, report, rows, processes, timing)
+
     def test_public_reader_refuses_false_scope_before_accepting_booleans(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); output = root / r.SUBDIR; output.mkdir()
@@ -490,9 +512,12 @@ def orchestration_method(name):
 
 
 class QueuedCatalog:
-    def __init__(self, index=0, midi=False, initial=0, blocked_source=False, blocked_row=False, wrong_html=False):
+    def __init__(self, index=0, midi=False, initial=0, blocked_source=False, blocked_row=False, wrong_html=False,
+                 source_open=False, blocked_controls=False, bad_controls=None, keep_controls=False):
         self.index, self.midi = index, midi
         self.blocked_source, self.blocked_row, self.wrong_html = blocked_source, blocked_row, wrong_html
+        self.blocked_controls, self.bad_controls, self.keep_controls = blocked_controls, bad_controls or {}, keep_controls
+        self.main = {30: int(source_open), 120: 0, 124: -1, 133: 0, 134: -1, 139: 0}
         self.values = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: initial, 11: 0, 12: 0,
                        20: 0, 21: 0, 22: 0, 23: 0, 26: -1, 78: 0, 79: 0, 87: int(not midi)}
         self.pending, self.calls = [], []
@@ -500,17 +525,31 @@ class QueuedCatalog:
     def cat(self, key):
         return self.values.get(key, -1)
 
+    def metric(self, key):
+        return self.main.get(key, -1)
+
     def wait(self, check, why, seconds=8):
         for _ in range(8):
             if check():
                 return
             if self.pending:
-                self.values.update(self.pending.pop(0))
+                target, change = self.pending.pop(0)
+                target.update(change)
         raise ValueError("queued contract did not reach: " + why)
 
     def invoke(self, label, identity):
         self.calls.append(("invoke", identity))
-        if identity in ("source.text.catalog", "studio.catalog"):
+        if identity == "studio.controls":
+            assert self.main[30] == 0 and self.main[120] == 0
+            change = {} if self.blocked_controls else {120: 1, 124: -1, 133: 0, 134: 0, 139: 0, **self.bad_controls}
+            self.pending.append((self.main, change))
+            return
+        if identity == "studio.catalog":
+            assert self.main[120] == 1 and self.main[134] == 0, "catalog entry absent from ordinary Studio tree"
+            if not self.keep_controls:
+                self.pending.append((self.main, {120: 0, 134: -1}))
+            change = {0: 1}
+        elif identity == "source.text.catalog":
             change = {0: 1}
         elif identity == "catalog.tab.1":
             change = {1: 1}
@@ -527,7 +566,7 @@ class QueuedCatalog:
             change.update({40 + i: word for i, word in enumerate(struct.unpack("<8I", sha256(html).digest()))})
         else:
             raise AssertionError("unexpected catalog invocation: " + identity)
-        self.pending.append(change)
+        self.pending.append((self.values, change))
 
     def call(self, label, operation, **args):
         self.calls.append((operation, args["id"]))
@@ -585,6 +624,34 @@ class PreparationContractControls(unittest.TestCase):
                 self.assertEqual(client.values[6], 6)
                 self.assertEqual(client.calls.count(("invoke", "catalog.source")), 1)
                 self.assertEqual(client.calls[-1], ("invoke", "catalog.prepare"))
+
+    def test_midi_catalog_opens_controls_before_its_quick_entry(self):
+        client = QueuedCatalog(midi=True)
+        orchestration_method("prepare_card")(client, "contract", 0, True)
+        self.assertEqual(client.calls[:2], [("invoke", "studio.controls"), ("invoke", "studio.catalog")])
+        self.assertEqual(client.main[120], 0)
+        self.assertEqual(client.values[87], 0)
+
+    def test_open_source_cannot_skip_back_to_studio(self):
+        client = QueuedCatalog(midi=True, source_open=True)
+        with self.assertRaisesRegex(ValueError, "MIDI source closed"):
+            orchestration_method("prepare_card")(client, "contract", 0, True)
+        self.assertEqual(client.calls, [])
+
+    def test_missing_or_unready_controls_cannot_invoke_hidden_catalog(self):
+        for args in (dict(blocked_controls=True), dict(bad_controls={124: 0}),
+                     dict(bad_controls={133: 1}), dict(bad_controls={134: 1}), dict(bad_controls={139: 1})):
+            with self.subTest(args=args):
+                client = QueuedCatalog(midi=True, **args)
+                with self.assertRaisesRegex(ValueError, "MIDI catalog controls ready"):
+                    orchestration_method("prepare_card")(client, "contract", 0, True)
+                self.assertNotIn(("invoke", "studio.catalog"), client.calls)
+
+    def test_catalog_must_leave_controls_before_search(self):
+        client = QueuedCatalog(midi=True, keep_controls=True)
+        with self.assertRaisesRegex(ValueError, "catalog opened"):
+            orchestration_method("prepare_card")(client, "contract", 0, True)
+        self.assertNotIn(("invoke", "catalog.tab.1"), client.calls)
 
     def test_wrong_initial_source_is_not_reinterpreted_as_online_sequencer(self):
         client = QueuedCatalog(initial=5)

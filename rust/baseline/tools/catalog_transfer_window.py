@@ -218,8 +218,15 @@ class Proof(NativeProof):
         self.bind(label + "_main")
 
     def prepare_card(self, label, index, midi=False):
+        if midi:
+            # studio.catalog is a quick entry in the production controls panel,
+            # not an entry in the ordinary Studio tree after leaving Source.
+            self.wait(lambda: self.metric(30) == 0, "MIDI source closed")
+            self.invoke(label + "_controls_open", "studio.controls")
+            self.wait(lambda: all(self.metric(key) == value for key, value in
+                      ((120, 1), (124, -1), (133, 0), (134, 0), (139, 0))), "MIDI catalog controls ready")
         self.invoke(label + "_open", "studio.catalog" if midi else "source.text.catalog")
-        self.wait(lambda: self.cat(0) == 1, "catalog opened")
+        self.wait(lambda: self.cat(0) == 1 and (not midi or self.metric(120) == 0), "catalog opened")
         self.invoke(label + "_tab", "catalog.tab.1")
         self.wait(lambda: self.cat(1) == 1 and self.cat(6) == SOURCE_ONLINE_SEQUENCER and self.cat(20) == 0,
                   "Online Sequencer search tab ready")
