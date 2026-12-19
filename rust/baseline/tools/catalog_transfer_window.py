@@ -28,8 +28,9 @@ import recognition_window as native
 from catalog_transfer_receipt import (
     CATALOG_ACTION, CATALOG_KEYS, CATALOG_METRIC, CHARACTERS, FILES, PANEL_BOUNDS,
     PANEL_CLASS, PANEL_KEYS, PANEL_LABELS, PANEL_METRIC, PRACTICE, PREVIEWS,
-    PROFILE, ROOT, SCHEMA, SEARCH, SOURCE, SOURCE_FILES, SUBDIR, TIMED_HTML,
-    UNTIMED_HTML, expected_editor, expected_panel, row_id, verify,
+    PROFILE, PROJECT_EXPECTATIONS, ROOT, SCHEMA, SEARCH, SOURCE, SOURCE_FILES, SOURCE_ONLINE_SEQUENCER,
+    SOURCE_VIRTUAL_PIANO, SUBDIR, TIMED_HTML,
+    UNTIMED_HTML, decode_project, expected_editor, expected_panel, expected_rules, row_id, verify,
 )
 
 get_owner = native.api("GetWindow", W.HWND, W.HWND, W.UINT)
@@ -220,15 +221,25 @@ class Proof(NativeProof):
         self.invoke(label + "_open", "studio.catalog" if midi else "source.text.catalog")
         self.wait(lambda: self.cat(0) == 1, "catalog opened")
         self.invoke(label + "_tab", "catalog.tab.1")
-        require(self.cat(6) == 5, "new catalog source should be Online Sequencer")
+        self.wait(lambda: self.cat(1) == 1 and self.cat(6) == SOURCE_ONLINE_SEQUENCER and self.cat(20) == 0,
+                  "Online Sequencer search tab ready")
+        # The production Source action toggles Online Sequencer (0) to
+        # Virtual Piano (6). A second click would switch back to the former.
         self.invoke(label + "_source", "catalog.source")
+        self.wait(lambda: self.cat(6) == SOURCE_VIRTUAL_PIANO, "Virtual Piano source selected")
         self.call(label + "_query", "set-value", id="catalog.search", text="fixture")
+        self.wait(lambda: self.cat(6) == SOURCE_VIRTUAL_PIANO and self.cat(11) == 7, "exact VP query set")
         self.invoke(label + "_search", "catalog.go")
-        self.wait(lambda: self.cat(2) == 2 and self.cat(3) == 0 and self.cat(4) == 0, "two owned VP search results", 20)
+        self.wait(lambda: self.cat(6) == SOURCE_VIRTUAL_PIANO and self.cat(2) == 2 and self.cat(3) == 0 and self.cat(4) == 0,
+                  "two owned VP search results", 20)
         self.call(label + "_row", "select", id=row_id(index))
+        self.wait(lambda: self.cat(6) == SOURCE_VIRTUAL_PIANO and self.cat(12) == index, "exact VP result selected")
         self.invoke(label + "_prepare", "catalog.prepare")
         self.wait(lambda: self.cat(20) == 1 and self.cat(21) == 0 and self.cat(22) == 1 and self.cat(23) == 0,
                   "owned HTML material prepared", 20)
+        html = TIMED_HTML if index == 0 else UNTIMED_HTML
+        require(self.cat(6) == SOURCE_VIRTUAL_PIANO and self.cat(12) == index and self.cat(78) == 2 and self.cat(79) == 2
+                and digest(self.cat, 40) == sha256(html).hexdigest(), "selected/prepared VP card identity differs")
         require(self.cat(87) == int(not midi) and self.cat(26) == -1, "transfer availability/private playback differs")
 
     def preview(self, step, append=False):
@@ -257,8 +268,23 @@ class Proof(NativeProof):
         self.wait(lambda: self.cat(0) == 0, "catalog closed")
 
     def save(self, label, name=None, save_as=False):
+        require(name is not None or label == "append_undo_save", "save needs an explicit expected stage")
         self.invoke(label, "source.text.save-as" if save_as else "source.text.save")
-        self.wait(lambda: self.project.is_file() and self.metric(769) == 1, "saved editable project")
+        text, stage = PROJECT_EXPECTATIONS[name or "undo.pianino"]
+        active = name in ("applied.pianino", "invalid.pianino")
+        def written():
+            if self.metric(769) != 1:
+                return False
+            try:
+                saved = decode_project(self.project.read_bytes())
+            except (OSError, ValueError, UnicodeError, struct.error):
+                return False
+            return (saved["resume"] and saved["text"] == text and saved["rules"] == expected_rules(stage)
+                    and bool(saved["active"]) == active)
+        # Invoke is queued. A prior saved=true can precede both Undo and Save,
+        # and reopening an applied project can precede its resume=true write.
+        # Wait for exact disk bytes rather than copying that earlier snapshot.
+        self.wait(written, "saved exact editable project", 20)
         if name:
             self.retain(self.project, name)
 

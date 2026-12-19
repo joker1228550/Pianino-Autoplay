@@ -45,6 +45,8 @@ AFTER_PAUSES = {**BEFORE_PAUSES, "44": [1500, 0], "58": [875, 0]}
 PRACTICE = (0, 30, 43, 160, 161, 162, 163, 164, 165, 170, 175,
             760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 772, 774, 775)
 CATALOG_ACTION, CATALOG_METRIC = 0x8164, 0x8165
+# SourceId discriminants, not source-directory rows or Format indices.
+SOURCE_ONLINE_SEQUENCER, SOURCE_VIRTUAL_PIANO = 0, 6
 CATALOG_KEYS = (0, 1, 2, 3, 4, 6, 11, 12, 20, 21, 22, 23, 24, 25, 26, 29, 32, 34, 35, 36, 37, 38, 39, 78, 79, 82, 86, 87)
 PANEL_KEYS = (*range(1, 19), 22, 23, 24, 25)
 PANEL_LABELS = tuple(range(1301, 1309))
@@ -59,6 +61,13 @@ FILES = (
     "append.pianino", "untimed.pianino", "stale-refused.pianino", "applied.pianino",
     "invalid.pianino", "profile-after.v1", "source-after.autoplay",
 )
+PROJECT_EXPECTATIONS = {
+    "before.pianino": (TEXT, "before"), "cancel.pianino": (TEXT, "before"),
+    "replace.pianino": (TIMED_TEXT, "after"), "undo.pianino": (TEXT, "before"),
+    "redo.pianino": (TIMED_TEXT, "after"), "append.pianino": (TEXT + TIMED_TEXT, "before"),
+    "untimed.pianino": (UNTIMED_TEXT, "after"), "stale-refused.pianino": (UNTIMED_TEXT, "stale"),
+    "applied.pianino": (UNTIMED_TEXT, "after"), "invalid.pianino": (UNTIMED_TEXT + "[", "after"),
+}
 STEPS = (
     "source_ready", "legacy_open", "baseline_saved", "timed_ready", "preview_cancel", "cancelled",
     "preview_append", "appended", "undo_append", "preview_replace", "replaced", "undo_replace", "redo_replace",
@@ -255,13 +264,7 @@ def verify_files(root, files):
     }.items():
         require(data[name] == expected, "transfer exact retained fixture: " + name)
     projects = {name: decode_project(raw) for name, raw in data.items() if name.endswith(".pianino")}
-    expected = {
-        "before.pianino": (TEXT, "before"), "cancel.pianino": (TEXT, "before"),
-        "replace.pianino": (TIMED_TEXT, "after"), "undo.pianino": (TEXT, "before"),
-        "redo.pianino": (TIMED_TEXT, "after"), "append.pianino": (TEXT + TIMED_TEXT, "before"),
-        "untimed.pianino": (UNTIMED_TEXT, "after"), "stale-refused.pianino": (UNTIMED_TEXT, "stale"),
-        "applied.pianino": (UNTIMED_TEXT, "after"), "invalid.pianino": (UNTIMED_TEXT + "[", "after"),
-    }
+    expected = PROJECT_EXPECTATIONS
     for name, value in projects.items():
         text, stage = expected[name]
         require(value["resume"] and value["text"] == text and value["rules"] == expected_rules(stage),
@@ -310,7 +313,7 @@ def verify_states(rows, projects, midi_sha256):
         source = catalog_source(step)
         if source:
             html = TIMED_HTML if source == "timed" else UNTIMED_HTML
-            subset(row["catalog"], {0: 1, 1: 1, 2: 2, 3: 0, 4: 0, 6: 6, 11: 7,
+            subset(row["catalog"], {0: 1, 1: 1, 2: 2, 3: 0, 4: 0, 6: SOURCE_VIRTUAL_PIANO, 11: 7,
                     12: int(source == "untimed"), 20: 1, 21: 0, 22: 1, 23: 0,
                     24: 3 if source == "timed" else 2, 26: -1, 29: 0, 32: -1,
                     37: 0, 38: len(html), 78: 2, 79: 2, 82: 2750 if source == "timed" else 550,

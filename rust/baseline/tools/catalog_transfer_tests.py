@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Synthetic rejection controls for the independent reader, never native proof."""
 from copy import deepcopy
+import ast
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import struct
 import tempfile
 import unittest
@@ -333,6 +335,11 @@ class ReaderControls(unittest.TestCase):
         self.reject_state(lambda rows: rows["midi_ready"]["catalog"].__setitem__("87", 1))
         self.reject_state(lambda rows: rows["midi_refused"].__setitem__("transfer_hwnds", [9876]))
 
+    def test_prepared_source_must_still_be_exact_virtual_piano(self):
+        for source in (0, 5, 7):
+            with self.subTest(source=source):
+                self.reject_state(lambda rows: rows["preview_replace"]["catalog"].__setitem__("6", source))
+
     def test_panel_cannot_claim_other_process_or_changed_text(self):
         for field, value in (("pid", 9999), ("class", "Unowned.Window"), ("owner_enabled", False)):
             row = states()["preview_replace"]; row["panel"][field] = value
@@ -467,6 +474,171 @@ class ReaderControls(unittest.TestCase):
                 (output / "check.json").write_text(json.dumps(bad))
                 with self.subTest(field=field), self.assertRaisesRegex(ValueError, "scope"):
                     r.verify(output, exe, commit)
+
+
+def orchestration_method(name):
+    # Execute the actual method without importing Win32-only dependencies.
+    # The queued stub checks script ordering, never native acceptance.
+    path = Path(__file__).with_name("catalog_transfer_window.py")
+    module = ast.parse(path.read_text())
+    proof = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == "Proof")
+    method = next(node for node in proof.body if isinstance(node, ast.FunctionDef) and node.name == name)
+    digest = next(node for node in module.body if isinstance(node, ast.FunctionDef) and node.name == "digest")
+    namespace = dict(vars(r))
+    exec(compile(ast.Module(body=[digest, method], type_ignores=[]), str(path), "exec"), namespace)
+    return namespace[name]
+
+
+class QueuedCatalog:
+    def __init__(self, index=0, midi=False, initial=0, blocked_source=False, blocked_row=False, wrong_html=False):
+        self.index, self.midi = index, midi
+        self.blocked_source, self.blocked_row, self.wrong_html = blocked_source, blocked_row, wrong_html
+        self.values = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: initial, 11: 0, 12: 0,
+                       20: 0, 21: 0, 22: 0, 23: 0, 26: -1, 78: 0, 79: 0, 87: int(not midi)}
+        self.pending, self.calls = [], []
+
+    def cat(self, key):
+        return self.values.get(key, -1)
+
+    def wait(self, check, why, seconds=8):
+        for _ in range(8):
+            if check():
+                return
+            if self.pending:
+                self.values.update(self.pending.pop(0))
+        raise ValueError("queued contract did not reach: " + why)
+
+    def invoke(self, label, identity):
+        self.calls.append(("invoke", identity))
+        if identity in ("source.text.catalog", "studio.catalog"):
+            change = {0: 1}
+        elif identity == "catalog.tab.1":
+            change = {1: 1}
+        elif identity == "catalog.source":
+            assert self.values[1] == 1
+            change = {} if self.blocked_source else {6: 6 if self.values[6] == 0 else 0}
+        elif identity == "catalog.go":
+            assert self.values[6] == 6 and self.values[11] == 7
+            change = {2: 2}
+        elif identity == "catalog.prepare":
+            assert self.values[6] == 6 and self.values[12] == self.index
+            html = (r.TIMED_HTML, r.UNTIMED_HTML)[self.index ^ int(self.wrong_html)]
+            change = {20: 1, 21: 0, 22: 1, 23: 0, 78: 2, 79: 2}
+            change.update({40 + i: word for i, word in enumerate(struct.unpack("<8I", sha256(html).digest()))})
+        else:
+            raise AssertionError("unexpected catalog invocation: " + identity)
+        self.pending.append(change)
+
+    def call(self, label, operation, **args):
+        self.calls.append((operation, args["id"]))
+        assert self.values[6] == 6, "query/selection preceded asynchronous source change"
+        if operation == "set-value":
+            assert args == dict(id="catalog.search", text="fixture")
+            self.values[11] = len(args["text"])
+        else:
+            assert operation == "select" and args["id"] == r.row_id(self.index) and self.values[2] == 2
+            if not self.blocked_row:
+                self.values[12] = self.index
+
+
+class QueuedSave:
+    def __init__(self, path, before, after):
+        self.project, self.after = path, after
+        self.project.write_bytes(before)
+        self.before_completed = None
+        self.retained = None
+
+    def invoke(self, label, identity):
+        assert identity in ("source.text.save", "source.text.save-as")
+
+    def metric(self, key):
+        assert key == 769
+        return 1  # The old live saved bit is true before queued actions run.
+
+    def wait(self, check, why, seconds=8):
+        self.before_completed = check()
+        if self.before_completed:
+            return
+        self.project.write_bytes(self.after)
+        if not check():
+            raise ValueError("queued save never reached exact disk snapshot")
+
+    def retain(self, path, name):
+        self.retained = path.read_bytes()
+
+
+class PreparationContractControls(unittest.TestCase):
+    def test_named_source_discriminants_match_actual_rust_enum(self):
+        source = (r.ROOT / "rust/crates/neon/src/catalog/sources.rs").read_text()
+        block = re.search(r"pub enum SourceId\s*\{([^}]+)\}", source).group(1)
+        names = [line.strip().rstrip(",") for line in block.splitlines()
+                 if re.fullmatch(r"\s*[A-Za-z][A-Za-z0-9_]*,?\s*", line)]
+        self.assertEqual(names.index("OnlineSequencer"), r.SOURCE_ONLINE_SEQUENCER)
+        self.assertEqual(names.index("VirtualPiano"), r.SOURCE_VIRTUAL_PIANO)
+        self.assertEqual(names[5], "ClassicalArchives")
+
+    def test_real_prepare_method_waits_for_one_queued_zero_to_six_toggle(self):
+        for index, midi in ((0, False), (1, False), (0, True)):
+            with self.subTest(index=index, midi=midi):
+                client = QueuedCatalog(index, midi)
+                orchestration_method("prepare_card")(client, "contract", index, midi)
+                self.assertEqual(client.values[6], 6)
+                self.assertEqual(client.calls.count(("invoke", "catalog.source")), 1)
+                self.assertEqual(client.calls[-1], ("invoke", "catalog.prepare"))
+
+    def test_wrong_initial_source_is_not_reinterpreted_as_online_sequencer(self):
+        client = QueuedCatalog(initial=5)
+        with self.assertRaises(ValueError):
+            orchestration_method("prepare_card")(client, "contract", 0)
+        self.assertNotIn(("invoke", "catalog.source"), client.calls)
+
+    def test_ignored_source_action_cannot_send_query_to_another_provider(self):
+        client = QueuedCatalog(blocked_source=True)
+        with self.assertRaises(ValueError):
+            orchestration_method("prepare_card")(client, "contract", 0)
+        self.assertNotIn(("set-value", "catalog.search"), client.calls)
+
+    def test_unselected_row_cannot_prepare_previous_card(self):
+        client = QueuedCatalog(index=1, blocked_row=True)
+        with self.assertRaises(ValueError):
+            orchestration_method("prepare_card")(client, "contract", 1)
+        self.assertNotIn(("invoke", "catalog.prepare"), client.calls)
+
+    def test_prepared_other_fixture_cannot_pass_identity_guard(self):
+        client = QueuedCatalog(wrong_html=True)
+        with self.assertRaisesRegex(ValueError, "card identity"):
+            orchestration_method("prepare_card")(client, "contract", 0)
+
+    def test_save_waits_for_queued_undo_redo_and_append_undo_bytes(self):
+        data = files()
+        for label, name, before, after in (
+            ("replace_undo_save", "undo.pianino", data["replace.pianino"], data["undo.pianino"]),
+            ("replace_redo_save", "redo.pianino", data["undo.pianino"], data["redo.pianino"]),
+            ("append_undo_save", None, data["append.pianino"], data["before.pianino"]),
+        ):
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(label=label):
+                client = QueuedSave(Path(temporary) / "project.pianino", before, after)
+                orchestration_method("save")(client, label, name)
+                self.assertFalse(client.before_completed)
+                self.assertEqual(client.project.read_bytes(), after)
+                self.assertEqual(client.retained, after if name else None)
+
+    def test_reopened_saved_bit_cannot_precede_resume_flag_publication(self):
+        after = project(music=active())
+        before = bytearray(after[:-32]); struct.pack_into("<I", before, 12, 0)
+        with tempfile.TemporaryDirectory() as temporary:
+            client = QueuedSave(Path(temporary) / "project.pianino", signed(bytes(before)), after)
+            orchestration_method("save")(client, "active_resume_save", "applied.pianino")
+            self.assertFalse(client.before_completed)
+            self.assertEqual(client.retained, after)
+
+    def test_save_rejects_invalid_or_wrong_rule_publication(self):
+        for after in (b"partial snapshot", project(r.TEXT, "before", rules=rule_bytes("after"))):
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(after=after[:12]):
+                client = QueuedSave(Path(temporary) / "project.pianino", project(r.TIMED_TEXT), after)
+                with self.assertRaises(ValueError):
+                    orchestration_method("save")(client, "replace_undo_save", "undo.pianino")
+                self.assertIsNone(client.retained)
 
 
 if __name__ == "__main__":
