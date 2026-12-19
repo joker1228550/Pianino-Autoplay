@@ -1,0 +1,49 @@
+{
+  "schema": "pianino.block-d.product-identity-guards.v1",
+  "renderer": {
+    "file": "render_block_d.py",
+    "bytes": 32474,
+    "sha256": "09121750a9a40e66ae621a9a9d74d6dc311d724ddb3877801aef59787bb01a03"
+  },
+  "actual_git_identity": {
+    "last_application_rust_runtime_change": "c0b752b3f027a59af3855be2f1851c2dfcedba6e",
+    "rust_crates_tree": "444d015581e6e54f62cbfa8175b35e1bd425288d",
+    "runtime_is_ancestor_of_application": true,
+    "application_is_ancestor_of_setup": true,
+    "application_crates_unchanged_since_runtime": true,
+    "last_crates_change_at": {
+      "application": "c0b752b3f027a59af3855be2f1851c2dfcedba6e",
+      "setup": "c0b752b3f027a59af3855be2f1851c2dfcedba6e"
+    }
+  },
+  "positive_controls": [
+    "actual-published-Git-history",
+    "synthetic-runtime-proof-delivery",
+    "synthetic-new-runtime-explicitly-selected"
+  ],
+  "negative_controls": [
+    "short-runtime-SHA",
+    "unknown-commit",
+    "runtime-not-ancestor",
+    "application-not-ancestor-of-setup",
+    "proof-commit-mislabelled-as-runtime",
+    "different-Rust-tree",
+    "same-tree-but-stale-runtime-history",
+    "missing-required-runtime-argument"
+  ],
+  "expected_rejections": 8,
+  "passed": true,
+  "scope": "Local Git ancestry, exact Rust tree and last source-path commit only; synthetic fixture controls do not execute the application or claim native acceptance.",
+  "final_renderer_executed": false,
+  "repository_documents_written": false,
+  "downloaded_PE_executed": false,
+  "renderer_after_reporting_update": {
+    "file": "render_block_d.py",
+    "bytes": 34557,
+    "sha256": "ae6c599ce90a0ff9a22b933545a2e41eeba2bdc074928bf6233239795c6e5646",
+    "syntax_parsed": true,
+    "product_identity_function_unchanged_since_test": true,
+    "controls_reexecuted": false,
+    "note": "Only reporting/keyboard receipt binding and expected visual inventory were updated; original positive/negative controls retain the tested renderer identity above."
+  }
+}

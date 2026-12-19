@@ -1,0 +1,291 @@
+{
+  "schema": "pianino.ci-checkout-binding.guards.v1",
+  "scope": "Actual checkout parser and persisted-binding guards only; no complete CI or native acceptance claim.",
+  "real_log_controls": [
+    {
+      "source": "/workspace/scratch/55d664db6889/ci-c0b752b-agent/ubuntu-155688965733.log",
+      "commit": "c0b752b3f027a59af3855be2f1851c2dfcedba6e",
+      "job_id": 155688965733,
+      "log_file": "ubuntu-155688965733.log",
+      "log_bytes": 664589,
+      "log_sha256": "cca0dee413bf8b96d6f2f530528aa5c91c011f55b32bc443022fc2c7e97d785d",
+      "checkout": {
+        "sha": "c0b752b3f027a59af3855be2f1851c2dfcedba6e",
+        "step": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "step_line": 35,
+        "command": "[command]/usr/bin/git log -1 --format=%H",
+        "command_line": 212,
+        "output_line": 213
+      }
+    },
+    {
+      "source": "/workspace/scratch/55d664db6889/ci-c0b752b-agent/format-155688965891.log",
+      "commit": "c0b752b3f027a59af3855be2f1851c2dfcedba6e",
+      "job_id": 155688965891,
+      "log_file": "format-155688965891.log",
+      "log_bytes": 25280,
+      "log_sha256": "a7dd20e2ee8de5af192209363d344504cafcd960a5b31193f2a9102cba84fbd5",
+      "checkout": {
+        "sha": "c0b752b3f027a59af3855be2f1851c2dfcedba6e",
+        "step": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "step_line": 35,
+        "command": "[command]/usr/bin/git log -1 --format=%H",
+        "command_line": 207,
+        "output_line": 208
+      }
+    },
+    {
+      "source": "/workspace/scratch/55d664db6889/ci-b673a95/windows-155671947099.log",
+      "commit": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6",
+      "job_id": 155671947099,
+      "log_file": "windows-155671947099.log",
+      "log_bytes": 737885,
+      "log_sha256": "f62b4a83e9477a728afb6d6a338f589b5fc6b35cc7560fefb968d5a0d62437ca",
+      "checkout": {
+        "sha": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6",
+        "step": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "step_line": 35,
+        "command": "[command]\"C:\\Program Files\\Git\\bin\\git.exe\" log -1 --format=%H",
+        "command_line": 200,
+        "output_line": 201
+      }
+    },
+    {
+      "source": "/workspace/scratch/55d664db6889/ci-b673a95/numeric-155675517927.log",
+      "commit": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6",
+      "job_id": 155675517927,
+      "log_file": "numeric-155675517927.log",
+      "log_bytes": 39883,
+      "log_sha256": "d161d5a66a9934ec7b7786390962219eb8ca71dac210bac8f67e871108dc2459",
+      "checkout": {
+        "sha": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6",
+        "step": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "step_line": 36,
+        "command": "[command]/usr/bin/git log -1 --format=%H",
+        "command_line": 104,
+        "output_line": 105
+      }
+    }
+  ],
+  "positive_checks": 4,
+  "negative_checks": 40,
+  "controls": [
+    {
+      "name": "ubuntu/raw/missing-sha",
+      "rejected": true,
+      "reason": "checkout SHA is absent or malformed: ubuntu"
+    },
+    {
+      "name": "ubuntu/raw/wrong-sha",
+      "rejected": true,
+      "reason": "log checkout SHA differs: ubuntu"
+    },
+    {
+      "name": "ubuntu/raw/duplicate-sha",
+      "rejected": true,
+      "reason": "duplicated checkout SHA output: ubuntu"
+    },
+    {
+      "name": "ubuntu/raw/duplicate-command-and-sha",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: ubuntu"
+    },
+    {
+      "name": "ubuntu/raw/runner-image-sha-is-not-checkout",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: ubuntu"
+    },
+    {
+      "name": "ubuntu/persisted/missing",
+      "rejected": true,
+      "reason": "persisted checkout evidence missing: ubuntu"
+    },
+    {
+      "name": "ubuntu/persisted/wrong-sha",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: ubuntu"
+    },
+    {
+      "name": "ubuntu/persisted/wrong-command",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: ubuntu"
+    },
+    {
+      "name": "ubuntu/persisted/nonadjacent-output",
+      "rejected": true,
+      "reason": "persisted checkout line order differs: ubuntu"
+    },
+    {
+      "name": "ubuntu/persisted/wrong-log-file",
+      "rejected": true,
+      "reason": "log job/file identity differs: ubuntu"
+    },
+    {
+      "name": "format/raw/missing-sha",
+      "rejected": true,
+      "reason": "checkout SHA is absent or malformed: format"
+    },
+    {
+      "name": "format/raw/wrong-sha",
+      "rejected": true,
+      "reason": "log checkout SHA differs: format"
+    },
+    {
+      "name": "format/raw/duplicate-sha",
+      "rejected": true,
+      "reason": "duplicated checkout SHA output: format"
+    },
+    {
+      "name": "format/raw/duplicate-command-and-sha",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: format"
+    },
+    {
+      "name": "format/raw/runner-image-sha-is-not-checkout",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: format"
+    },
+    {
+      "name": "format/persisted/missing",
+      "rejected": true,
+      "reason": "persisted checkout evidence missing: format"
+    },
+    {
+      "name": "format/persisted/wrong-sha",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: format"
+    },
+    {
+      "name": "format/persisted/wrong-command",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: format"
+    },
+    {
+      "name": "format/persisted/nonadjacent-output",
+      "rejected": true,
+      "reason": "persisted checkout line order differs: format"
+    },
+    {
+      "name": "format/persisted/wrong-log-file",
+      "rejected": true,
+      "reason": "log job/file identity differs: format"
+    },
+    {
+      "name": "windows/raw/missing-sha",
+      "rejected": true,
+      "reason": "checkout SHA is absent or malformed: windows"
+    },
+    {
+      "name": "windows/raw/wrong-sha",
+      "rejected": true,
+      "reason": "log checkout SHA differs: windows"
+    },
+    {
+      "name": "windows/raw/duplicate-sha",
+      "rejected": true,
+      "reason": "duplicated checkout SHA output: windows"
+    },
+    {
+      "name": "windows/raw/duplicate-command-and-sha",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: windows"
+    },
+    {
+      "name": "windows/raw/runner-image-sha-is-not-checkout",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: windows"
+    },
+    {
+      "name": "windows/persisted/missing",
+      "rejected": true,
+      "reason": "persisted checkout evidence missing: windows"
+    },
+    {
+      "name": "windows/persisted/wrong-sha",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: windows"
+    },
+    {
+      "name": "windows/persisted/wrong-command",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: windows"
+    },
+    {
+      "name": "windows/persisted/nonadjacent-output",
+      "rejected": true,
+      "reason": "persisted checkout line order differs: windows"
+    },
+    {
+      "name": "windows/persisted/wrong-log-file",
+      "rejected": true,
+      "reason": "log job/file identity differs: windows"
+    },
+    {
+      "name": "numeric/raw/missing-sha",
+      "rejected": true,
+      "reason": "checkout SHA is absent or malformed: numeric"
+    },
+    {
+      "name": "numeric/raw/wrong-sha",
+      "rejected": true,
+      "reason": "log checkout SHA differs: numeric"
+    },
+    {
+      "name": "numeric/raw/duplicate-sha",
+      "rejected": true,
+      "reason": "duplicated checkout SHA output: numeric"
+    },
+    {
+      "name": "numeric/raw/duplicate-command-and-sha",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: numeric"
+    },
+    {
+      "name": "numeric/raw/runner-image-sha-is-not-checkout",
+      "rejected": true,
+      "reason": "expected one exact git checkout SHA command: numeric"
+    },
+    {
+      "name": "numeric/persisted/missing",
+      "rejected": true,
+      "reason": "persisted checkout evidence missing: numeric"
+    },
+    {
+      "name": "numeric/persisted/wrong-sha",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: numeric"
+    },
+    {
+      "name": "numeric/persisted/wrong-command",
+      "rejected": true,
+      "reason": "persisted checkout source/command differs: numeric"
+    },
+    {
+      "name": "numeric/persisted/nonadjacent-output",
+      "rejected": true,
+      "reason": "persisted checkout line order differs: numeric"
+    },
+    {
+      "name": "numeric/persisted/wrong-log-file",
+      "rejected": true,
+      "reason": "log job/file identity differs: numeric"
+    }
+  ],
+  "scripts": [
+    {
+      "file": "verify_final_ci_d.py",
+      "bytes": 20626,
+      "sha256": "98796afeb03ecd8643760e42f4efe913e4a006d2b75c9f102e1bb550325a686a"
+    },
+    {
+      "file": "check_ci_checkout_d.py",
+      "bytes": 4498,
+      "sha256": "e68d48cbcb04031c37a0ed712fb558d5153dfbeda0ac58dc3fc7670267089b17"
+    }
+  ],
+  "product_tests_executed": false,
+  "packaged_programs_executed": false,
+  "final_ci_verified": false,
+  "native_acceptance": false,
+  "passed": true
+}

@@ -1,0 +1,15 @@
+{
+  "scope": "actual previous successful API plus mutated API only; no native execution",
+  "positive_actual_commit": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6",
+  "negative_controls": [
+    "workflow_failed",
+    "job_failed",
+    "last_smoke_failed",
+    "gate_removed",
+    "wrong_commit",
+    "wrong_job_run",
+    "artifact_changed"
+  ],
+  "passed": true,
+  "new_native_acceptance": false
+}

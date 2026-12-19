@@ -1,0 +1,17 @@
+{
+  "scope": "synthetic inventory guard only; no PNG or native product executed",
+  "positive_cases": 1,
+  "negative_controls": [
+    "old_hash",
+    "wrong_file",
+    "wrong_source",
+    "wrong_run",
+    "wrong_artifact",
+    "wrong_section",
+    "wrong_dimensions",
+    "duplicate_replacing_missing",
+    "wrong_setup_size"
+  ],
+  "passed": true,
+  "native_acceptance": false
+}

@@ -1,0 +1,178 @@
+{
+  "schema": "pianino.versions-client-filter.guards.v1",
+  "passed": true,
+  "actual_failed_run": 50457406647,
+  "actual_failed_artifact": 17298195525,
+  "actual_failed_commit": "c0b752b3f027a59af3855be2f1851c2dfcedba6e",
+  "actual_log_sha256": "680f118b9162dec476b8650b18e4f3999175c7cad908751d0ce552b134e4aa6d",
+  "source_policy_scope": "Literal ASCII identifier policy from the real C# Ours method; no C# runtime executed locally.",
+  "version_ids_rejected_before_and_accepted_after": 31,
+  "old_namespaces_unchanged": 8,
+  "unrelated_prefixes_rejected": 6,
+  "ownership_and_512_bound_preserved": true,
+  "diagnostics": [
+    {
+      "name": "filtered-version-nodes",
+      "original_timeout_preserved": true,
+      "state": {
+        "step": "versions_open",
+        "expected": {
+          "181": 24,
+          "182": 0
+        },
+        "child_exit_code": null,
+        "last_snapshot": {
+          "step": "versions_open",
+          "command": 1,
+          "ok": true,
+          "node_count": 2,
+          "ids": [
+            "pianino.studio",
+            "screen.status"
+          ],
+          "focused": [],
+          "client_focus": "versions.item.pn-0000000000000018.pnversion",
+          "selection": null,
+          "scroll": null
+        },
+        "values": {
+          "0": 0,
+          "181": 24,
+          "182": 0
+        },
+        "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "error-response",
+      "original_timeout_preserved": true,
+      "state": {
+        "step": "versions_open",
+        "expected": {
+          "181": 24,
+          "182": 0
+        },
+        "child_exit_code": null,
+        "last_snapshot": {
+          "step": "versions_open",
+          "command": 1,
+          "ok": false,
+          "error": "System.InvalidOperationException",
+          "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "values": {
+          "0": 0,
+          "181": 24,
+          "182": 0
+        },
+        "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "bounded-node-inventory",
+      "original_timeout_preserved": true,
+      "state": {
+        "step": "versions_open",
+        "expected": {
+          "181": 24,
+          "182": 0
+        },
+        "child_exit_code": null,
+        "last_snapshot": {
+          "step": "versions_open",
+          "command": 1,
+          "ok": true,
+          "node_count": 128,
+          "ids": [
+            "versions.item.0",
+            "versions.item.1",
+            "versions.item.2",
+            "versions.item.3",
+            "versions.item.4",
+            "versions.item.5",
+            "versions.item.6",
+            "versions.item.7",
+            "versions.item.8",
+            "versions.item.9",
+            "versions.item.10",
+            "versions.item.11",
+            "versions.item.12",
+            "versions.item.13",
+            "versions.item.14",
+            "versions.item.15",
+            "versions.item.16",
+            "versions.item.17",
+            "versions.item.18",
+            "versions.item.19",
+            "versions.item.20",
+            "versions.item.21",
+            "versions.item.22",
+            "versions.item.23",
+            "versions.item.24",
+            "versions.item.25",
+            "versions.item.26",
+            "versions.item.27",
+            "versions.item.28",
+            "versions.item.29",
+            "versions.item.30",
+            "versions.item.31",
+            "versions.item.32",
+            "versions.item.33",
+            "versions.item.34",
+            "versions.item.35",
+            "versions.item.36",
+            "versions.item.37",
+            "versions.item.38",
+            "versions.item.39",
+            "versions.item.40",
+            "versions.item.41",
+            "versions.item.42",
+            "versions.item.43",
+            "versions.item.44",
+            "versions.item.45",
+            "versions.item.46",
+            "versions.item.47",
+            "versions.item.48",
+            "versions.item.49",
+            "versions.item.50",
+            "versions.item.51",
+            "versions.item.52",
+            "versions.item.53",
+            "versions.item.54",
+            "versions.item.55",
+            "versions.item.56",
+            "versions.item.57",
+            "versions.item.58",
+            "versions.item.59",
+            "versions.item.60",
+            "versions.item.61",
+            "versions.item.62",
+            "versions.item.63"
+          ],
+          "focused": [],
+          "client_focus": "versions.item.pn-0000000000000018.pnversion",
+          "selection": null,
+          "scroll": null
+        },
+        "values": {
+          "0": 0,
+          "181": 24,
+          "182": 0
+        },
+        "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  ],
+  "native_acceptance": false,
+  "product_programs_executed": false,
+  "files": [
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "4eeced66cb8fa0245311387fb69c625fe54dbd6b51c1388e7522d49fbdc5a5ab"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_versions_window.py",
+      "sha256": "3d38c05b12e345a1d668c33c2c4a66e3a457649e410cc73b1cd17d052af99fe3"
+    }
+  ]
+}

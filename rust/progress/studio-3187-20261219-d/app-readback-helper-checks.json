@@ -1,0 +1,14 @@
+{
+  "scope": "bounded scratch helper only",
+  "cases": [
+    "pinned_good",
+    "pinned_cached",
+    "pinned_changed_rejected",
+    "pinned_orphan_rejected",
+    "zip_exact",
+    "zip_changed_bytes_rejected",
+    "zip_extra_file_rejected"
+  ],
+  "passed": true,
+  "native_app_executed": false
+}
