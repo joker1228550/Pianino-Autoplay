@@ -1,6 +1,8 @@
 //! Text is an independent working copy. The source Book (including all
 //! tracks, undo history and bookmarks) can be restored without reparsing
 //! or rebuilding it from a lossy keyboard representation.
+#[path = "writing/catalog_transfer.rs"]
+mod catalog_transfer;
 #[path = "writing/composition.rs"]
 mod composition;
 #[path = "writing/recovery.rs"]
@@ -8,6 +10,9 @@ mod recovery;
 #[path = "writing/timing.rs"]
 mod timing;
 use super::{Book, pad::Pad};
+// The shared pianino-profile importer has no catalog window.
+#[allow(unused_imports)]
+pub use catalog_transfer::{CatalogMode, CatalogTarget, CatalogTransfer};
 pub use composition::Input;
 use composition::Origin;
 use pianino_midi::{
@@ -141,8 +146,9 @@ impl Editor {
                     0 => APPLY,
                     BACK => 0,
                     SAVE if self.can_save_as() => SAVE_AS,
-                    SAVE if self.is_legacy() => TIMING,
-                    SAVE_AS if self.is_legacy() => TIMING,
+                    SAVE if self.is_legacy() => CATALOG,
+                    SAVE_AS if self.is_legacy() => CATALOG,
+                    CATALOG => TIMING,
                     SAVE_AS | TIMING => PLAY,
                     _ => n - 1,
                 }
@@ -151,8 +157,9 @@ impl Editor {
                     0 => BACK,
                     APPLY => 0,
                     PLAY if self.is_legacy() => TIMING,
-                    PLAY | TIMING if self.can_save_as() => SAVE_AS,
-                    TIMING => SAVE,
+                    TIMING => CATALOG,
+                    PLAY | CATALOG if self.can_save_as() => SAVE_AS,
+                    CATALOG => SAVE,
                     SAVE_AS => SAVE,
                     _ => n + 1,
                 }

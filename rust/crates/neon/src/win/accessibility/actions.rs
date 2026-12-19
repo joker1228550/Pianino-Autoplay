@@ -110,6 +110,14 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         (Command::TextControl(key), Operation::Invoke) => {
             writing::accessibility_action(hwnd, app, *key)
         }
+        (Command::Catalog(hit), Operation::Invoke | Operation::Select(0)) => {
+            catalog::accessibility_action(hwnd, app, *hit)
+        }
+        (Command::CatalogValue, Operation::Value(value)) => {
+            if !catalog::accessibility_value(hwnd, app, value) {
+                return ffi::INVALID_ARGUMENT;
+            }
+        }
         (Command::TextSearch, Operation::Value(value)) => {
             if value.chars().count() > 1120 || value.chars().any(char::is_control) {
                 return ffi::INVALID_ARGUMENT;
@@ -309,6 +317,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Catalog(hit) => {
+            let Some(panel) = &mut app.catalog else {
+                return ffi::UNAVAILABLE;
+            };
+            panel.focus = *hit;
+        }
+        Command::CatalogValue => {
+            let Some(panel) = &mut app.catalog else {
+                return ffi::UNAVAILABLE;
+            };
+            panel.focus = catalog::Hit::Search;
+        }
         Command::Text | Command::TextSearch | Command::TextControl(_) => {
             let Some(editor) = &mut app.book.text else {
                 return ffi::UNAVAILABLE;

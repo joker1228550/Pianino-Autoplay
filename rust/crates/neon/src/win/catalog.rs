@@ -4,6 +4,7 @@ pub(crate) mod downloads;
 pub(crate) mod material;
 #[cfg(test)]
 mod tests;
+pub(crate) mod transfer;
 mod worker;
 
 use super::*;
@@ -69,6 +70,7 @@ pub enum Hit {
     MaterialResume,
     MaterialUp,
     MaterialDown,
+    MaterialTransfer,
 }
 
 pub struct Panel {
@@ -86,6 +88,8 @@ pub struct Panel {
     pub downloads: Arc<View>,
     pub queue_draft: Option<downloads::Draft>,
     pub material: material::State,
+    /// This catalog was explicitly opened over an existing legacy text editor.
+    pub transfer_target: bool,
     root: Option<PathBuf>,
     history_store: Option<domain::Store>,
     epoch: Instant,
@@ -144,6 +148,7 @@ impl Panel {
             downloads: Arc::new(View::default()),
             queue_draft: None,
             material: material::State::default(),
+            transfer_target: false,
             root,
             history_store,
             epoch: Instant::now(),
@@ -483,6 +488,35 @@ impl Drop for Panel {
 }
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
+    open_mode(hwnd, app, false);
+}
+
+pub(super) fn open_for_text(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    if !source::available(app)
+        || app.audition.is_some()
+        || app.player.read().0.busy()
+        || !app
+            .book
+            .text
+            .as_ref()
+            .is_some_and(|editor| editor.is_legacy() && !editor.composing && !editor.dragging)
+    {
+        return Err(
+            "Остановите прослушивание и откройте старый текст для переноса карточки.".into(),
+        );
+    }
+    open_mode(hwnd, app, true);
+    if app
+        .catalog
+        .as_ref()
+        .is_none_or(|panel| !panel.transfer_target)
+    {
+        return Err("Закройте другую панель перед открытием каталога.".into());
+    }
+    Ok(())
+}
+
+fn open_mode(hwnd: Handle, app: &mut App, from_text: bool) {
     if app.catalog.is_some() {
         return;
     }
@@ -495,7 +529,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         || app.sound.open
         || app.midi.step != 0
         || app.calibration.active()
-        || app.book.open
+        || (app.book.open && !from_text)
         || app.pending.is_some()
         || app.practice.is_some()
         || app.manual.is_some()
@@ -513,6 +547,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         sc::location().and_then(|p| p.parent().map(Path::to_owned))
     };
     app.catalog = Some(Panel::new(app.ci, root));
+    app.catalog.as_mut().unwrap().transfer_target = from_text;
     downloads::attach(hwnd, app);
     app.hover = None;
     app.focus = None;
@@ -568,6 +603,40 @@ pub(super) fn accept_browser(
     Ok(())
 }
 
+pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, hit: Hit) {
+    accessibility::product_focus();
+    activate(hwnd, app, &client_layout(hwnd), hit);
+}
+
+pub(super) fn accessibility_value(hwnd: Handle, app: &mut App, value: &str) -> bool {
+    let Some(panel) = app.catalog.as_mut() else {
+        return false;
+    };
+    if panel.material.open
+        || panel.queue_draft.is_some()
+        || panel.tab > 1
+        || value.encode_utf16().count() > 200
+        || value.chars().any(char::is_control)
+    {
+        return false;
+    }
+    panel.focus = Hit::Search;
+    panel.select_all = false;
+    if panel.tab == 0 {
+        panel.find = value.into();
+        panel.row = 0;
+        panel.top = 0;
+    } else {
+        panel.cancel();
+        panel.query.search = value.into();
+        panel.query.page = 1;
+        panel.restore_position();
+    }
+    arm(hwnd, app);
+    invalidate(hwnd);
+    true
+}
+
 fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
     if app.catalog.as_ref().is_none_or(|panel| {
         !layout
@@ -616,6 +685,7 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
             | Hit::MaterialResume
             | Hit::MaterialUp
             | Hit::MaterialDown
+            | Hit::MaterialTransfer
     ) {
         material::activate(hwnd, app, hit);
         return;
@@ -817,6 +887,7 @@ pub(super) fn route(
             41 => Hit::QueueConfirm,
             42 => Hit::QueueDraftCancel,
             43 => Hit::QueueReload,
+            44 => Hit::MaterialTransfer,
             100..=599 => Hit::Row(wp - 100),
             _ => return Some(-1),
         };
@@ -933,6 +1004,10 @@ pub(super) fn route(
                 .as_ref()
                 .and_then(|d| d.duration_ms)
                 .map_or(-1, |ms| ms.round() as isize),
+            86 => panel.material.generation() as isize,
+            87 => isize::from(
+                panel.transfer_target && panel.material.can_transfer() && panel.queue_idle(),
+            ),
             _ => -1,
         });
     }

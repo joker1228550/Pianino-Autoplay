@@ -7,6 +7,13 @@ use pianino_neon::{catalog::SourceId, catalog_virtual};
 use std::{fmt::Write, sync::atomic::AtomicBool};
 
 pub(crate) fn prepare(source: &Material, cancel: &AtomicBool) -> Result<Prepared, String> {
+    prepare_with_conversion(source, cancel).map(|(prepared, _)| prepared)
+}
+
+pub(super) fn prepare_with_conversion(
+    source: &Material,
+    cancel: &AtomicBool,
+) -> Result<(Prepared, catalog_virtual::Converted), String> {
     check(cancel)?;
     for url in [&source.requested_url, &source.url] {
         if SourceId::VirtualPiano.page_url(url)? != *url {
@@ -122,14 +129,17 @@ pub(crate) fn prepare(source: &Material, cancel: &AtomicBool) -> Result<Prepared
     }
     check(cancel)?;
     let notes = reopened.notes.len();
-    Ok(Prepared {
-        project: loaded.project,
-        snapshot,
-        native_notes: notes,
-        keyboard_notes: notes,
-        octave_offset: 0,
-        warnings,
-    })
+    Ok((
+        Prepared {
+            project: loaded.project,
+            snapshot,
+            native_notes: notes,
+            keyboard_notes: notes,
+            octave_offset: 0,
+            warnings,
+        },
+        converted,
+    ))
 }
 
 #[cfg(test)]

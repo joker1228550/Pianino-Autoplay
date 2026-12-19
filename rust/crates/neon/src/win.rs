@@ -1841,6 +1841,7 @@ pub fn launch() -> Result<(), String> {
             keyboard_timing_settings::close_all();
             playback_settings::close_all();
             legacy_timing::close_all();
+            catalog::transfer::close_all();
             recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
@@ -1935,7 +1936,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !legacy_timing::dialog_message(&mut m)
+                    if !catalog::transfer::dialog_message(&mut m)
+                        && !legacy_timing::dialog_message(&mut m)
                         && !playback_settings::dialog_message(&mut m)
                         && !keyboard_timing_settings::dialog_message(&mut m)
                         && !midi_import_settings::dialog_message(&mut m)

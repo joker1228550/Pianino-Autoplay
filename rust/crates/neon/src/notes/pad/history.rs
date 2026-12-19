@@ -6,6 +6,36 @@ use pianino_midi::{
     project_file::writing::Dialect,
 };
 
+/// Keep equal prefix/suffix bytes outside history. Include partial UTF-8
+/// scalars in the changed run; the normal paste refresh handles graphemes
+/// whose boundaries change across either endpoint.
+pub(super) fn replacement(before: &str, after: &str) -> super::Splice {
+    let mut at = before
+        .bytes()
+        .zip(after.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    while !before.is_char_boundary(at) || !after.is_char_boundary(at) {
+        at -= 1;
+    }
+    let mut same = before.as_bytes()[at..]
+        .iter()
+        .rev()
+        .zip(after.as_bytes()[at..].iter().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    while !before.is_char_boundary(before.len() - same)
+        || !after.is_char_boundary(after.len() - same)
+    {
+        same -= 1;
+    }
+    super::Splice {
+        at,
+        removed: before[at..before.len() - same].into(),
+        inserted: after[at..after.len() - same].into(),
+    }
+}
+
 type Entries<T> = Vec<(char, Option<T>, Option<T>)>;
 
 #[derive(Clone, Debug)]
@@ -158,5 +188,86 @@ mod tests {
         };
         assert!(rules.delays.is_empty());
         assert_eq!(rules.mappings, [('q', 'w')]);
+    }
+
+    fn rules() -> Rules {
+        Rules {
+            normal_ms: 55,
+            fast_ms: 95,
+            hold_ms: 25,
+            delays: vec![Pause {
+                character: ';',
+                milliseconds: 55,
+                manual: false,
+            }],
+            mappings: vec![('q', 'w')],
+        }
+    }
+
+    #[test]
+    fn compound_append_retains_only_changed_suffix_and_rule_delta_in_one_history_entry() {
+        let before = "q".repeat(32_000);
+        let initial = rules();
+        let mut p = Pad::with_dialect(before.clone(), Dialect::LegacyTextV1(initial.clone()));
+        let revision = p.revision();
+        let mut changed = initial.clone();
+        changed.set_pause(';', 55).unwrap();
+        assert!(
+            p.replace_legacy_snapshot(format!("{before}w"), changed.clone())
+                .unwrap()
+        );
+        assert_eq!(p.history.len(), 1);
+        assert!(p.history_bytes < 1024);
+        assert_eq!(p.revision(), revision + 1);
+        assert!(p.undo());
+        assert_eq!(p.text(), before);
+        assert_eq!(p.dialect(), &Dialect::LegacyTextV1(initial));
+        assert!(!p.undo());
+        assert!(p.redo());
+        assert_eq!(p.text(), format!("{before}w"));
+        assert_eq!(p.dialect(), &Dialect::LegacyTextV1(changed));
+        assert!(!p.redo());
+    }
+
+    #[test]
+    fn compound_unicode_replacement_restores_view_search_and_accessible_text() {
+        // Equal leading bytes can end within a UTF-8 scalar; the replacement
+        // can also change a combining cluster shared with an unchanged prefix.
+        for (before, after) in [
+            ("éq\r\nw", "êq\r\nw"),
+            ("q\u{301}w\r\né", "q\u{308}w\r\nê"),
+            ("q\r\nw", "q\u{301}\r\nw"),
+        ] {
+            let initial = rules();
+            let mut p = Pad::with_dialect(before.into(), Dialect::LegacyTextV1(initial.clone()));
+            p.layout(2, 1);
+            p.select(before.len(), 0);
+            p.scroll(100);
+            p.set_query("w");
+            let view = (p.anchor(), p.caret(), p.top());
+            let old_text = p.accessible_text();
+            let old_lines = p.accessible_lines();
+            let mut changed = initial.clone();
+            changed.normal_ms = 60;
+            p.replace_legacy_snapshot(after.into(), changed.clone())
+                .unwrap();
+            let new_text = p.accessible_text();
+            assert!(!std::sync::Arc::ptr_eq(&new_text, &old_text));
+            assert_eq!(String::from_utf16(&new_text.utf16).unwrap(), after);
+            let expected = after.find('w').unwrap()..after.find('w').unwrap() + 1;
+            assert_eq!(p.matches(), std::slice::from_ref(&expected));
+            assert!(p.undo());
+            assert_eq!(p.text(), before);
+            assert_eq!(p.dialect(), &Dialect::LegacyTextV1(initial));
+            assert_eq!((p.anchor(), p.caret(), p.top()), view);
+            assert_eq!(p.accessible_text().utf16, old_text.utf16);
+            assert_eq!(p.accessible_lines(), old_lines);
+            let expected = before.find('w').unwrap()..before.find('w').unwrap() + 1;
+            assert_eq!(p.matches(), std::slice::from_ref(&expected));
+            assert!(p.redo());
+            assert_eq!(p.text(), after);
+            assert_eq!(p.dialect(), &Dialect::LegacyTextV1(changed));
+            assert_eq!(p.accessible_text().utf16, new_text.utf16);
+        }
     }
 }

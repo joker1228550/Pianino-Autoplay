@@ -3,8 +3,8 @@
 use super::*;
 use crate::notes::pad::syntax::{Syntax, Token};
 use crate::notes::writing::{
-    APPLY, BACK, BODY, COPY, CUT, Editor, FIND, NEXT, PASTE, PLAY, PREV, REDO, SAVE, SAVE_AS,
-    SELECT_ALL, TIMING, UNDO,
+    APPLY, BACK, BODY, CATALOG, COPY, CUT, Editor, FIND, NEXT, PASTE, PLAY, PREV, REDO, SAVE,
+    SAVE_AS, SELECT_ALL, TIMING, UNDO,
 };
 
 const INSET: i32 = 36;
@@ -76,7 +76,25 @@ impl Layout {
         let bottom = self.h - 49;
         let search = (w / 3).clamp(300, 400);
         let separate = can_copy.then(|| Button(SAVE_AS, w - 528, bottom, 144, "Сохранить как…"));
-        let timing = legacy.then(|| Button(TIMING, 622, 131, (w - 658).min(180), "Паузы и темп"));
+        let legacy_width = (w - 666).min(304) / 2;
+        let timing = legacy.then_some(Button(
+            TIMING,
+            622,
+            131,
+            legacy_width,
+            if legacy_width >= 130 {
+                "Паузы и темп"
+            } else {
+                "Паузы…"
+            },
+        ));
+        let catalog = legacy.then_some(Button(
+            CATALOG,
+            630 + legacy_width,
+            131,
+            legacy_width,
+            "Каталог…",
+        ));
         let (back, play, span, save) = if can_copy {
             (
                 104,
@@ -122,6 +140,7 @@ impl Layout {
         .into_iter()
         .chain(separate)
         .chain(timing)
+        .chain(catalog)
     }
 
     pub(super) fn text_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
@@ -589,7 +608,7 @@ mod tests {
     }
 
     #[test]
-    fn legacy_timing_control_does_not_cover_editing_or_history() {
+    fn legacy_timing_and_catalog_controls_do_not_cover_editing_or_history() {
         for (w, h, dpi) in [
             (850, 500, 96),
             (880, 520, 96),
@@ -600,21 +619,23 @@ mod tests {
             let layout = Layout::new(w, h, dpi);
             for saved in [false, true] {
                 let controls: Vec<_> = layout.writing_controls(saved, true).collect();
-                assert_eq!(controls.len(), 14 + usize::from(saved));
-                let timing = controls.iter().find(|button| button.0 == TIMING).unwrap();
-                assert!(timing.1 >= 622 && timing.1 + timing.3 <= layout.w - 36);
-                assert!(
-                    timing.2 + layout.source_button_half(timing.2, timing.3)
-                        < layout.text_grid().1 - 7
-                );
-                for button in controls.iter().filter(|button| button.0 != TIMING) {
-                    let half = layout.source_button_half(button.2, button.3);
+                assert_eq!(controls.len(), 15 + usize::from(saved));
+                for key in [TIMING, CATALOG] {
+                    let extra = controls.iter().find(|button| button.0 == key).unwrap();
+                    assert!(extra.1 >= 622 && extra.1 + extra.3 <= layout.w - 36);
                     assert!(
-                        (timing.2 - button.2).abs()
-                            > half + layout.source_button_half(timing.2, timing.3)
-                            || timing.1 + timing.3 < button.1
-                            || button.1 + button.3 < timing.1
+                        extra.2 + layout.source_button_half(extra.2, extra.3)
+                            < layout.text_grid().1 - 7
                     );
+                    for button in controls.iter().filter(|button| button.0 != key) {
+                        let half = layout.source_button_half(button.2, button.3);
+                        assert!(
+                            (extra.2 - button.2).abs()
+                                > half + layout.source_button_half(extra.2, extra.3)
+                                || extra.1 + extra.3 < button.1
+                                || button.1 + button.3 < extra.1
+                        );
+                    }
                 }
             }
         }

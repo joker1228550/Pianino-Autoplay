@@ -39,9 +39,21 @@ impl Layout {
         );
         add(
             Hit::MaterialDestination,
-            [PAD, self.h - 114, width, 32],
+            [
+                PAD,
+                self.h - 114,
+                width - if p.transfer_target { 192 } else { 0 },
+                32,
+            ],
             !s.writing() && s.library.is_some(),
         );
+        if p.transfer_target {
+            add(
+                Hit::MaterialTransfer,
+                [self.w - PAD - 184, self.h - 114, 184, 32],
+                s.can_transfer() && p.queue_idle(),
+            );
+        }
         add(Hit::MaterialBack, [PAD, y, 96, 32], true);
         add(
             Hit::MaterialPreview,
@@ -281,6 +293,7 @@ impl Canvas<'_> {
                 Hit::MaterialSave => "В библиотеку".into(),
                 Hit::QueueEnqueue => "В очередь…".into(),
                 Hit::MaterialOpen => "Открыть в студии".into(),
+                Hit::MaterialTransfer => "В старый текст…".into(),
                 Hit::MaterialUp => "↑".into(),
                 Hit::MaterialDown => "↓".into(),
                 _ => continue,

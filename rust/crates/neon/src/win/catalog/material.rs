@@ -14,9 +14,20 @@ use pianino_preview::{Preview, bank::Bank};
 pub struct Ready {
     pub original: Arc<[u8]>,
     pub digest: [u8; 32],
+    /// The actual request before a permitted VP redirect, also for browser captures.
+    pub requested_url: String,
     pub prepared: Option<catalog_project::Prepared>,
     pub duration_ms: Option<f64>,
     pub issue: Option<String>,
+}
+
+/// Retain the exact prepared allocation as well as its generation and digest.
+/// A catalog close/reopen or a repeated preparation cannot revalidate an old preview.
+#[derive(Clone)]
+pub(super) struct TransferSource {
+    pub generation: u64,
+    pub item: domain::Item,
+    pub data: Arc<Ready>,
 }
 struct Completed {
     data: Ready,
@@ -71,6 +82,41 @@ pub struct State {
 }
 
 impl State {
+    pub(super) fn generation(&self) -> u64 {
+        self.generation
+    }
+    pub fn can_transfer(&self) -> bool {
+        self.open
+            && self.provider() == Some(SourceId::VirtualPiano)
+            && self.playable().is_some()
+            && !self.loading()
+            && !self.writing()
+            && self
+                .listening
+                .as_ref()
+                .is_none_or(|p| !p.player.read().0.busy())
+    }
+    pub(super) fn transfer_source(&self) -> Result<TransferSource, String> {
+        if !self.can_transfer() {
+            return Err("Подготовьте карточку Virtual Piano и остановите её прослушивание.".into());
+        }
+        Ok(TransferSource {
+            generation: self.generation,
+            item: self.item.clone().ok_or("Выберите карточку.")?,
+            data: self.data.clone().ok_or("Карточка ещё не подготовлена.")?,
+        })
+    }
+    pub(super) fn matches_transfer(&self, source: &TransferSource) -> bool {
+        self.can_transfer()
+            && self.generation == source.generation
+            && self
+                .item
+                .as_ref()
+                .is_some_and(|item| item.id == source.item.id)
+            && self.data.as_ref().is_some_and(|data| {
+                Arc::ptr_eq(data, &source.data) && data.digest == source.data.digest
+            })
+    }
     pub fn provider(&self) -> Option<SourceId> {
         self.item.as_ref().and_then(item_provider)
     }
@@ -453,7 +499,8 @@ impl Drop for State {
 }
 
 fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
-    let (original, prepared, duration_ms, issue) = match item_provider(&request.item) {
+    let (original, prepared, duration_ms, issue, requested_url) = match item_provider(&request.item)
+    {
         Some(SourceId::OnlineSequencer) => {
             let material = match request.captured {
                 Some(crate::catalog_browser::Material::Online(material))
@@ -475,7 +522,13 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
                 },
                 Err(error) => (None, None, Some(error.to_string())),
             };
-            (original, prepared, duration_ms, issue)
+            (
+                original,
+                prepared,
+                duration_ms,
+                issue,
+                request.item.id.clone(),
+            )
         }
         Some(SourceId::VirtualPiano) => {
             let material = match request.captured {
@@ -488,12 +541,19 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
                 None => crate::catalog_virtual_fetch::fetch(&request.item.id, cancel, request.ci)?,
             };
             let ready = catalog_project::prepare_virtual_piano(&material, cancel);
+            let requested_url = material.requested_url.clone();
             match ready {
                 Ok(prepared) => {
                     let duration = prepared.project.sheet().map(|s| s.duration_ms);
-                    (material.bytes, Some(prepared), duration, None)
+                    (
+                        material.bytes,
+                        Some(prepared),
+                        duration,
+                        None,
+                        requested_url,
+                    )
                 }
-                Err(error) => (material.bytes, None, None, Some(error)),
+                Err(error) => (material.bytes, None, None, Some(error), requested_url),
             }
         }
         _ => return Err("Подготовка этого источника ещё не подключена.".into()),
@@ -510,6 +570,7 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
         data: Ready {
             original,
             digest,
+            requested_url,
             prepared,
             duration_ms,
             issue,
@@ -556,6 +617,11 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
             let state = &mut app.catalog.as_mut().unwrap().material;
             if let Err(error) = state.save() {
                 state.message(error, true);
+            }
+        }
+        Hit::MaterialTransfer => {
+            if let Err(error) = super::transfer::open(hwnd, app) {
+                app.catalog.as_mut().unwrap().material.message(error, true);
             }
         }
         Hit::MaterialOriginal => match document::pick_catalog_original(
@@ -626,5 +692,122 @@ pub(super) fn provider_number(provider: Option<SourceId>) -> isize {
         Some(SourceId::OnlineSequencer) => 1,
         Some(SourceId::VirtualPiano) => 2,
         _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const URL: &str = "https://virtualpiano.net/music-sheet/fixture-vp-two/";
+    const HTML: &[u8] =
+        include_bytes!("../../catalog_virtual_fetch/fixtures/virtual-piano-fixture-vp-two.html");
+
+    fn ready() -> Arc<Ready> {
+        let cancel = AtomicBool::new(false);
+        let material =
+            crate::catalog_virtual_fetch::parse(Arc::from(HTML), URL, URL, &cancel).unwrap();
+        Arc::new(Ready {
+            original: material.bytes.clone(),
+            digest: project_file::sha256(&material.bytes),
+            requested_url: material.requested_url.clone(),
+            prepared: Some(catalog_project::prepare_virtual_piano(&material, &cancel).unwrap()),
+            duration_ms: None,
+            issue: None,
+        })
+    }
+
+    #[test]
+    fn transfer_requires_the_same_available_prepared_card_and_generation() {
+        let item = domain::Item::new(SourceId::VirtualPiano, URL, "Prepared card").unwrap();
+        let mut state = State::default();
+        state.open = true;
+        state.item = Some(item.clone());
+        state.data = Some(ready());
+        state.generation = 7;
+        let source = state.transfer_source().unwrap();
+        assert!(state.matches_transfer(&source));
+        state.generation += 1;
+        assert!(!state.matches_transfer(&source));
+        state.generation = source.generation;
+        state.data = Some(ready());
+        assert_eq!(state.data.as_ref().unwrap().digest, source.data.digest);
+        assert!(!state.matches_transfer(&source));
+        state.data = Some(source.data.clone());
+        state.item = Some(
+            domain::Item::new(
+                SourceId::VirtualPiano,
+                "https://virtualpiano.net/music-sheet/another-card/",
+                "Another card",
+            )
+            .unwrap(),
+        );
+        assert!(!state.matches_transfer(&source));
+        state.item = Some(item);
+        state.open = false;
+        assert!(state.transfer_source().is_err());
+        assert!(!state.matches_transfer(&source));
+        state.open = true;
+        assert!(state.matches_transfer(&source));
+        state.item = Some(
+            domain::Item::new(
+                SourceId::OnlineSequencer,
+                "https://onlinesequencer.net/7",
+                "OS",
+            )
+            .unwrap(),
+        );
+        assert!(state.transfer_source().is_err());
+    }
+
+    #[test]
+    fn captured_browser_redirect_keeps_request_for_verified_transfer() {
+        let initial = "https://virtualpiano.net/music-sheet/old-name/";
+        let target = "https://virtualpiano.net/music-sheet/new-name/";
+        let html: Arc<[u8]> = Arc::from(&b"<html><head><title>Fixture</title></head><body><div id=\"sheet-content\"><p class=\"wp-block-paragraph\">[as] d</p></div></body></html>"[..]);
+        let cancel = AtomicBool::new(false);
+        let crate::catalog_browser::Page::Virtual(material) = crate::catalog_browser::page(
+            SourceId::VirtualPiano,
+            initial,
+            target,
+            200,
+            html,
+            &cancel,
+        )
+        .unwrap() else {
+            panic!("wrong browser provider");
+        };
+        let mut state = State::default();
+        state
+            .captured(
+                crate::catalog_browser::Material::Virtual(material),
+                None,
+                true,
+            )
+            .unwrap();
+        assert_eq!(state.item.as_ref().unwrap().id, target);
+        let completed = state.work.take().unwrap().handle.join().unwrap().unwrap();
+        state.data = Some(Arc::new(completed.data));
+        let source = state.transfer_source().unwrap();
+        assert_eq!(source.data.requested_url, initial);
+        assert!(state.matches_transfer(&source));
+        let prepared = source.data.prepared.as_ref().unwrap();
+        let converted = crate::catalog_transfer::virtual_proposal(
+            prepared,
+            &source.data.requested_url,
+            source.data.digest,
+            &cancel,
+        )
+        .unwrap();
+        assert!(!converted.notation.is_empty());
+        assert!(
+            crate::catalog_transfer::virtual_proposal(
+                prepared,
+                target,
+                source.data.digest,
+                &cancel,
+            )
+            .is_err()
+        );
     }
 }

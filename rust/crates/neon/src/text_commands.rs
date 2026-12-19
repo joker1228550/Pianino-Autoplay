@@ -18,3 +18,5 @@ pub const SAVE_AS: usize = OPEN + 15;
 /// Explicit original text dialect; never inferred from punctuation.
 pub const OPEN_LEGACY: usize = OPEN + 16;
 pub const TIMING: usize = OPEN + 17;
+/// Prepared catalog material can be proposed for an existing legacy draft.
+pub const CATALOG: usize = OPEN + 18;

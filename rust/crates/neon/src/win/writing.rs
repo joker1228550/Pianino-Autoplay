@@ -75,6 +75,10 @@ fn unchanged(app: &App, expected: EditorRevision) -> Result<(), String> {
 }
 
 fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
+    if k == CATALOG {
+        stop(app);
+        return catalog::open_for_text(hwnd, app);
+    }
     if k == TIMING {
         stop(app);
         return legacy_timing::open(hwnd, app);

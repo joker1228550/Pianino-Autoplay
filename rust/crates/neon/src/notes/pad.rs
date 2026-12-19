@@ -55,6 +55,7 @@ struct Change {
 enum Content {
     Text(Splice),
     Rules(RuleChange),
+    TextRules(Splice, RuleChange),
 }
 
 #[derive(Clone, Debug)]
@@ -69,6 +70,9 @@ impl Change {
             + match &self.content {
                 Content::Text(change) => change.removed.capacity() + change.inserted.capacity(),
                 Content::Rules(change) => change.size(),
+                Content::TextRules(text, rules) => {
+                    text.removed.capacity() + text.inserted.capacity() + rules.size()
+                }
             }
     }
 }
@@ -156,6 +160,48 @@ impl Pad {
             content: Content::Rules(change),
             before: view,
             after: view,
+        });
+        Ok(true)
+    }
+    /// Publish one prepared text/rules candidate. History owns only its
+    /// changed UTF-8 splice and rule delta, never an unchanged score prefix
+    /// or a cloned Pad. All fallible checks precede the first mutation.
+    pub(super) fn replace_legacy_snapshot(
+        &mut self,
+        text: String,
+        rules: pianino_midi::legacy::timing::Rules,
+    ) -> Result<bool, String> {
+        if text.len() > MAX_BYTES {
+            return Err("Текст длиннее 2 000 000 байт".into());
+        }
+        rules.validate()?;
+        let Dialect::LegacyTextV1(previous) = &self.dialect else {
+            return Err("Перенос доступен только в старую текстовую запись".into());
+        };
+        if self.text == text {
+            return self.set_legacy_rules(rules);
+        }
+        let rule_change = (previous != &rules).then(|| RuleChange::between(previous, &rules));
+        let before = self.view();
+        let splice = history::replacement(&self.text, &text);
+        let (at, removed, inserted) = (splice.at, splice.removed.len(), splice.inserted.len());
+        self.text = text;
+        self.dialect = Dialect::LegacyTextV1(rules);
+        self.syntax = Default::default();
+        self.refresh(at, removed, inserted);
+        let caret = self.text.len();
+        self.set_cursor(Cursor {
+            anchor: caret,
+            caret,
+            upstream: false,
+        });
+        self.record(Change {
+            content: match rule_change {
+                Some(rules) => Content::TextRules(splice, rules),
+                None => Content::Text(splice),
+            },
+            before,
+            after: self.view(),
         });
         Ok(true)
     }
@@ -445,6 +491,13 @@ impl Pad {
                 change.apply(&mut self.dialect, false);
                 self.syntax = Default::default();
             }
+            Content::TextRules(text, rules) => {
+                rules.apply(&mut self.dialect, false);
+                self.syntax = Default::default();
+                self.text
+                    .replace_range(text.at..text.at + text.inserted.len(), &text.removed);
+                self.refresh(text.at, text.inserted.len(), text.removed.len());
+            }
         }
         self.restore(before);
         self.revision = self
@@ -471,6 +524,13 @@ impl Pad {
             Content::Rules(change) => {
                 change.apply(&mut self.dialect, true);
                 self.syntax = Default::default();
+            }
+            Content::TextRules(text, rules) => {
+                rules.apply(&mut self.dialect, true);
+                self.syntax = Default::default();
+                self.text
+                    .replace_range(text.at..text.at + text.removed.len(), &text.inserted);
+                self.refresh(text.at, text.removed.len(), text.inserted.len());
             }
         }
         self.restore(after);

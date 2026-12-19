@@ -27,6 +27,12 @@ pub(crate) fn prepare_virtual_piano(
 ) -> Result<Prepared, String> {
     virtual_piano::prepare(source, cancel)
 }
+pub(crate) fn prepare_virtual_piano_with_conversion(
+    source: &pianino_neon::catalog_virtual::Material,
+    cancel: &AtomicBool,
+) -> Result<(Prepared, pianino_neon::catalog_virtual::Converted), String> {
+    virtual_piano::prepare_with_conversion(source, cancel)
+}
 #[cfg(test)]
 #[path = "catalog_project/tests.rs"]
 mod tests;

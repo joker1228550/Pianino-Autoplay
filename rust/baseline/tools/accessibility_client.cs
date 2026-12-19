@@ -30,7 +30,7 @@ public static class PianinoUiaClient
 
     static bool Ours(string id)
     {
-        string[] prefixes = { "home.", "studio.", "library.", "source.", "hud.", "controls.", "session.", "screen.", "versions." };
+        string[] prefixes = { "home.", "studio.", "library.", "source.", "catalog.", "hud.", "controls.", "session.", "screen.", "versions." };
         if (id == "pianino.studio") return true;
         foreach (string prefix in prefixes)
             if (id.StartsWith(prefix, StringComparison.Ordinal)) return true;
@@ -84,7 +84,8 @@ public static class PianinoUiaClient
         if (root == null || root.Current.ProcessId != process ||
             (root.Current.ClassName != "Pianino.Neon.Keyboard.Timing.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Playback.Settings" &&
-             root.Current.ClassName != "Pianino.Neon.Legacy.Timing"))
+             root.Current.ClassName != "Pianino.Neon.Legacy.Timing" &&
+             root.Current.ClassName != "Pianino.Neon.Catalog.Transfer"))
             throw new InvalidOperationException("The owned HWND is not a supported native settings panel.");
         ownerWindow = new IntPtr(handle);
         return Read(root);

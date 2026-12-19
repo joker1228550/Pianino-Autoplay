@@ -2,6 +2,8 @@
 use super::*;
 use crate::accessibility::{Bounds, Node, Range, Role, Scene, Scroll};
 use std::collections::BTreeMap;
+#[path = "catalog.rs"]
+mod catalog_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
@@ -27,6 +29,8 @@ pub(super) enum Command {
     Velocity,
     Shortcut(sc::Control),
     ShortcutValue,
+    Catalog(catalog::Hit),
+    CatalogValue,
 }
 pub struct Frame {
     pub(super) scene: Scene,
@@ -464,6 +468,7 @@ impl Builder<'_> {
                 SAVE_AS => "save-as",
                 APPLY => "apply",
                 TIMING => "timing",
+                CATALOG => "catalog",
                 versions::TEXT_ENTRY => "versions",
                 _ => continue,
             };
@@ -856,6 +861,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             b.status("Настройка HUD. Сохранить или отменить изменения.");
         }
         "music" => b.music(),
+        "catalog" => b.catalog(),
         "source" => b.source(),
         "controls" => b.controls(),
         "versions" | "versions-name" => b.versions(),
