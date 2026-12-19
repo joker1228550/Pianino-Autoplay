@@ -871,6 +871,7 @@ mod tests {
             nonce,
             &args,
             0x0800_0000,
+            None,
         )
         .unwrap();
         assert!(job_active(&package, nonce).unwrap());
