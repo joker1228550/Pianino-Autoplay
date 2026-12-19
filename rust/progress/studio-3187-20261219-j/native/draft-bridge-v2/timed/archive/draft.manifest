@@ -1,0 +1,17 @@
+PIANINO-LEGACY-DRAFT-2
+origin=previous
+policy=notation-only-legacy-text-v1
+primary=review-document
+primary.editor=none
+primary.markers=unavailable
+primary.manual-count=0
+primary.unmatched-count=0
+backup=missing
+backup.editor=none
+backup.markers=unavailable
+backup.manual-count=0
+backup.unmatched-count=0
+file=primary-score.pianino;800;705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb
+file=primary.json;1131;5be88ba78f9586b8381e96540d85ea9686f1fc4a2a142b2d685e1fbdc98dd14f
+activation=none
+scope=detached-recovery

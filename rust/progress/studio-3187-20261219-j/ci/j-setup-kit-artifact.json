@@ -1,0 +1,19 @@
+{
+  "id": 17328382302,
+  "name": "Pianino_Studio_Setup_UNCONFIGURED-50534732047-1",
+  "size_in_bytes": 244710,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17328382302",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17328382302/zip",
+  "expired": false,
+  "created_at": "2026-12-19T20:17:49Z",
+  "expires_at": "2027-01-02T20:17:48Z",
+  "updated_at": "2026-12-19T20:17:49Z",
+  "digest": "sha256:3c1515448cf3bf7338d9f42a93dc26517084addf0d6baa9719b7acc5839d0473",
+  "workflow_run": {
+    "id": 50534732047,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba"
+  }
+}

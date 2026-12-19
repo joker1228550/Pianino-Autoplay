@@ -1,0 +1,3409 @@
+{
+  "schema": "pianino.studio3187.block-j-readback.v1",
+  "date": "2026-12-19",
+  "branch": "implementation/neon-studio-20261207",
+  "passed": true,
+  "application_source": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+  "setup_source": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba",
+  "rust_ci_source": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+  "workflow_runs": {
+    "native_portable": {
+      "run_id": 50532793264,
+      "source_commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "attempt": 1,
+      "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+      "repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793264",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 155922887066,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 50532793264,
+          "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+          "run_attempt": 1
+        }
+      ]
+    },
+    "setup": {
+      "run_id": 50534732047,
+      "source_commit": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba",
+      "attempt": 1,
+      "workflow_path": ".github/workflows/pianino-rust-setup.yml",
+      "repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50534732047",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 155928933635,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 50534732047,
+          "head_sha": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba",
+          "run_attempt": 1
+        },
+        {
+          "id": 155929421546,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 50534732047,
+          "head_sha": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba",
+          "run_attempt": 1
+        }
+      ]
+    },
+    "rust_workspace": {
+      "run_id": 50532793282,
+      "source_commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "attempt": 1,
+      "workflow_path": ".github/workflows/pianino-rust3187.yml",
+      "repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793282",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 155922887042,
+          "name": "rust (windows-2022)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 50532793282,
+          "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+          "run_attempt": 1
+        },
+        {
+          "id": 155922887110,
+          "name": "rust (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 50532793282,
+          "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+          "run_attempt": 1
+        },
+        {
+          "id": 155922887137,
+          "name": "format",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 50532793282,
+          "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+          "run_attempt": 1
+        },
+        {
+          "id": 155926961768,
+          "name": "numeric-review",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 50532793282,
+          "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+          "run_attempt": 1
+        }
+      ]
+    }
+  },
+  "artifacts": {
+    "j-native": {
+      "id": 17327933471,
+      "name": "windows-piano-proof-50532793264-1",
+      "size_in_bytes": 58211801,
+      "digest": "sha256:efad03b461b48d0ac54123a389503beb809e8a2b96c78dbbcc1db1215119eab5",
+      "workflow_run": {
+        "id": 50532793264,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b"
+      },
+      "expires_at": "2027-01-02T20:13:38Z"
+    },
+    "j-setup": {
+      "id": 17327768962,
+      "name": "pianino-rust-setup-proof-50534732047-1",
+      "size_in_bytes": 118524336,
+      "digest": "sha256:57ed75261e9c66959908edc5f7fe271e640f711724e6716c1da389d2e59e3560",
+      "workflow_run": {
+        "id": 50534732047,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba"
+      },
+      "expires_at": "2027-01-02T20:17:49Z"
+    },
+    "j-setup-kit": {
+      "id": 17328382302,
+      "name": "Pianino_Studio_Setup_UNCONFIGURED-50534732047-1",
+      "size_in_bytes": 244710,
+      "digest": "sha256:3c1515448cf3bf7338d9f42a93dc26517084addf0d6baa9719b7acc5839d0473",
+      "workflow_run": {
+        "id": 50534732047,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba"
+      },
+      "expires_at": "2027-01-02T20:17:48Z"
+    }
+  },
+  "portable": {
+    "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 27672588,
+    "sha256": "622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198",
+    "files": [
+      {
+        "file": "Pianino_Studio.exe",
+        "bytes": 9215488,
+        "sha256": "d57628117cd44aee8b64a02458b36084a92bad0f05b0e0c1e2815a10853aed54"
+      },
+      {
+        "file": "bank.bin",
+        "bytes": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "file": "WebView2Loader.dll",
+        "bytes": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "file": "README_RU.txt",
+        "bytes": 17341,
+        "sha256": "9e93a80dbd782394a867efa5949d8b7abbf6fb0fab9ea8e41dc4acad7293b0fb"
+      },
+      {
+        "file": "build.json",
+        "bytes": 20221,
+        "sha256": "cae41df1cbd63c1b3bc94fd78d31ed5b8f68f75eacb50b95aa0f95b3429fbc4b"
+      },
+      {
+        "file": "pianino-profile.exe",
+        "bytes": 4843520,
+        "sha256": "eeee9bda9c42486ad2aa81aaf0e172fb29c7bc975f08b38976f921c8fd43ac90"
+      },
+      {
+        "file": "THIRD_PARTY_NOTICES.txt",
+        "bytes": 49140,
+        "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+      },
+      {
+        "file": "SHA256SUMS.txt",
+        "bytes": 578,
+        "sha256": "7f77250940b72c07dbbcc4f90e05f94dc624eebe55e81bd205fe59692133ce3e"
+      }
+    ],
+    "checked_internal_sha256": 7,
+    "rebuilt_identical_members": 8
+  },
+  "rust_workspace_profiles": {
+    "windows_debug": {
+      "groups": 49,
+      "passed": 2015,
+      "failed": 0,
+      "ignored": 32,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    "windows_release": {
+      "groups": 49,
+      "passed": 2015,
+      "failed": 0,
+      "ignored": 32,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    "linux_debug": {
+      "groups": 49,
+      "passed": 1827,
+      "failed": 0,
+      "ignored": 28,
+      "measured": 0,
+      "filtered_out": 0
+    },
+    "linux_release": {
+      "groups": 49,
+      "passed": 1827,
+      "failed": 0,
+      "ignored": 28,
+      "measured": 0,
+      "filtered_out": 0
+    }
+  },
+  "focused_test_summaries_added_to_workspace_totals": false,
+  "draft_bridge_v2": {
+    "schema": "pianino.draft-bridge-v2.cli-proof.v1",
+    "passed": true,
+    "source_commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+    "calls": 47,
+    "retained_files": 130,
+    "native_gui": false,
+    "proof_sha256": "091313102bed64d2694ac5e0d2a23de10c0b83594baf5ec35b08ba364b7a3c7b"
+  },
+  "native_bridge": {
+    "summary": {
+      "schema": "pianino.draft-bridge-v2.cli-proof.v1",
+      "passed": true,
+      "source_commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "calls": 47,
+      "retained_files": 130,
+      "native_gui": false,
+      "proof_sha256": "091313102bed64d2694ac5e0d2a23de10c0b83594baf5ec35b08ba364b7a3c7b"
+    },
+    "receipt": {
+      "file": "draft-bridge-v2/proof.json",
+      "bytes": 46571,
+      "sha256": "091313102bed64d2694ac5e0d2a23de10c0b83594baf5ec35b08ba364b7a3c7b"
+    },
+    "profile_disk_receipt": {
+      "file": "profile-disk.json",
+      "bytes": 4114,
+      "sha256": "9c954b8119b97f131404da75b037d5a243c0efcd239124b21ea09f63fcb520b2"
+    },
+    "profile_disk_linkage": {
+      "passed": true,
+      "proof": "draft-bridge-v2/proof.json",
+      "sha256": "091313102bed64d2694ac5e0d2a23de10c0b83594baf5ec35b08ba364b7a3c7b",
+      "cli_readback": true,
+      "synthetic_only": true,
+      "native_gui": false,
+      "calls": 47,
+      "retained_files": 130
+    },
+    "selected_source_files_verified_against_git": [
+      {
+        "file": "rust/crates/neon/src/bin/profile/draft_archive.rs",
+        "bytes": 24577,
+        "sha256": "0dd31e4ce4db8d564e32dcdfdd470107f57445602782674ca2c4ab246fb7a246"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/draft_archive_v2.rs",
+        "bytes": 8628,
+        "sha256": "2edfc467915af25322c62ff7540b5ac04efd395ecdc452a18ae0dac1d3596104"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/draft_archive_v2_tests.rs",
+        "bytes": 16937,
+        "sha256": "0840ab4822e5c2a7a3f1d4e98b55882324fb833a7551d54ebea3a8355b97c431"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/draft_history.rs",
+        "bytes": 9865,
+        "sha256": "bfb6decca8bae5d0a4e3adb62e464ad52ef42e8924b129c3477888dcef1cbc54"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/plan.rs",
+        "bytes": 38718,
+        "sha256": "d739a1897ce8f8927e25923f5633fd1941a45bfacd6bd2d1fbf6caf0f72882ff"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/publication.rs",
+        "bytes": 6488,
+        "sha256": "b12ac3ae1c1e5de59e3b5178cb1c6a7a19421c27c66344eddd1ff3284fe238ff"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/preparation_status.rs",
+        "bytes": 7381,
+        "sha256": "743df01196566c2041dd84a6219a6b510707c1faf54b3074006ed3d358195f79"
+      },
+      {
+        "file": "rust/crates/midi/src/legacy.rs",
+        "bytes": 12765,
+        "sha256": "2b88a18644e18d5334b653c873187a82edad3335357096857206167f01c1c500"
+      },
+      {
+        "file": "rust/crates/midi/src/legacy/timing.rs",
+        "bytes": 9626,
+        "sha256": "161a39b668a276e7b18725486e5c4d8a74d3b7cd8b2f0b9a0ad4147283c0c2e1"
+      },
+      {
+        "file": "rust/crates/midi/src/project_file/writing.rs",
+        "bytes": 11223,
+        "sha256": "293416eb9004686c6187c0f9359f5c58b4a1c40a82e595cf17488e40dd3eed3e"
+      },
+      {
+        "file": "rust/baseline/tools/draft_bridge_v2.py",
+        "bytes": 30779,
+        "sha256": "730d3973c2ca0af65d286de59fe3cccfa13251f3922c315992975ff907d4937f"
+      },
+      {
+        "file": "rust/baseline/tools/profile_disk.py",
+        "bytes": 58340,
+        "sha256": "ebe81174b8e4e50512b0b630d0fe85053d10bc1a3e6f127af11b728a2af77d8f"
+      },
+      {
+        "file": "rust/baseline/tools/profile_plan.py",
+        "bytes": 15470,
+        "sha256": "7b085935df4a7d9516d6d49e3699affb00094dbf76c105713c44b8423488efeb"
+      },
+      {
+        "file": "rust/baseline/tools/legacy_timing_receipt.py",
+        "bytes": 31040,
+        "sha256": "12830f1242deb263cb298794fc34d0c2519fc501d9fed7b4829138de299740f8"
+      }
+    ],
+    "portable_worker": {
+      "bytes": 4843520,
+      "sha256": "eeee9bda9c42486ad2aa81aaf0e172fb29c7bc975f08b38976f921c8fd43ac90"
+    },
+    "worker_equals_executed_bridge_binary": true,
+    "scope": "Synthetic detached CLI/readback; no newly exercised J native GUI path."
+  },
+  "local_checks": {
+    "core": 10,
+    "integration": 4,
+    "cli_calls": 47,
+    "reader_negative_controls": 4,
+    "v1_golden_files": 6,
+    "v1_golden_bytes": 4809,
+    "v1_byte_equivalent": true
+  },
+  "setup": {
+    "passed": true,
+    "setup_commit": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba",
+    "application_commits": {
+      "A": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+      "B": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b"
+    },
+    "native_launches": 6,
+    "native_helper_commands": 11,
+    "actual_ready_frames": 3,
+    "durable_snapshots": 20,
+    "profile_snapshots": 8,
+    "profile_files": 7,
+    "playback_setting_preserved": true,
+    "legacy_timing_setting_preserved": true,
+    "native_pngs": 8,
+    "tests": 32,
+    "neon": {
+      "states": 7,
+      "captures": 7,
+      "uia_commands": 49,
+      "keyboard_routes": 6,
+      "native_button_provider": true,
+      "disabled_invoke_refusals": 1,
+      "actual_dpi": 96,
+      "font_fixture_scales": [
+        100,
+        125,
+        150,
+        200
+      ],
+      "monitor_dpi_changed": false,
+      "os_high_contrast_changed": false
+    },
+    "local_wizard": true,
+    "retained_launcher": true,
+    "explicit_confirmation": true,
+    "owned_wizard_crash_recovered": true,
+    "rollback_preserves_high_water": true,
+    "ordinary_channel_configured": false,
+    "publisher_trust": false,
+    "release_accepted": false
+  },
+  "setup_application_pins": {
+    "A": {
+      "commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+      "portable_sha256": "fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f",
+      "run_id": 50527306003,
+      "run_attempt": 1,
+      "sequence": 11
+    },
+    "B": {
+      "commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "portable_sha256": "622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198",
+      "run_id": 50532793264,
+      "run_attempt": 1,
+      "sequence": 12
+    }
+  },
+  "setup_ordinary_kit": {
+    "artifact": {
+      "id": 17328382302,
+      "name": "Pianino_Studio_Setup_UNCONFIGURED-50534732047-1",
+      "size_in_bytes": 244710,
+      "digest": "sha256:3c1515448cf3bf7338d9f42a93dc26517084addf0d6baa9719b7acc5839d0473",
+      "workflow_run": {
+        "id": 50534732047,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba"
+      },
+      "expires_at": "2027-01-02T20:17:48Z"
+    },
+    "archive": {
+      "file": "j-setup-kit.zip",
+      "bytes": 244710,
+      "sha256": "3c1515448cf3bf7338d9f42a93dc26517084addf0d6baa9719b7acc5839d0473"
+    },
+    "inventory": {
+      "file": "j-setup-readback-kit-inventory.json",
+      "bytes": 799,
+      "sha256": "cd68182b012c3f5ff1e317471f3a43c64d1159e1b3504e0f07155331039912fa"
+    },
+    "files": [
+      {
+        "file": "Pianino_Studio_Setup.exe",
+        "bytes": 536576,
+        "sha256": "f8b56f55e8eef394822a62097d78e8b352d7a4acaee6c743502e20cee6615830"
+      },
+      {
+        "file": "README_RU.md",
+        "bytes": 19687,
+        "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+      },
+      {
+        "file": "SHA256SUMS.txt",
+        "bytes": 247,
+        "sha256": "de546ad3f6a06af98346d2b8fb018e74f4559820638f407aadcf9c71283f2ab3"
+      },
+      {
+        "file": "build.json",
+        "bytes": 277,
+        "sha256": "676be633ebc8cddcacc489dfac533371117c9f86721f22b15b910a72b8bf50d5"
+      }
+    ],
+    "checked_internal_sha256": 3,
+    "ordinary_helper_identical": true,
+    "metadata": {
+      "schema": "pianino.rust-setup.kit.v1",
+      "setup_commit": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba",
+      "channel_configured": false,
+      "publisher_signature_verified": false,
+      "public_release": false,
+      "payload_included": false,
+      "runtime_trust_override": false
+    }
+  },
+  "visual_scope": {
+    "comparison_base": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+    "changed_neon_source_paths": [
+      "rust/crates/neon/src/bin/profile/draft_archive.rs",
+      "rust/crates/neon/src/bin/profile/draft_archive_v2.rs",
+      "rust/crates/neon/src/bin/profile/draft_archive_v2_tests.rs",
+      "rust/crates/neon/src/bin/profile/plan.rs",
+      "rust/crates/neon/src/bin/profile/preparation_status.rs",
+      "rust/crates/neon/src/bin/profile/publication_tests.rs"
+    ],
+    "production_ui_paths_changed": [],
+    "existing_windows_receipts_revalidated": true,
+    "new_gui_path_exercised": false,
+    "new_manual_screenshot_review": false,
+    "note": "Existing native Windows gates repeated at J; J changes the offline profile draft bridge and adds no production UI."
+  },
+  "shared_readback_primitives": {
+    "file": "rust/progress/studio-3187-20261219-i/ledger/i_artifact_readback.py",
+    "bytes": 17683,
+    "sha256": "8325423757ad92c12ade4981dc2c6fb09df3d387f988550a402a87bde93c8ec1"
+  },
+  "scope": {
+    "physical_windows10_checked": false,
+    "physical_audio": false,
+    "physical_game": false,
+    "user_playlist_used": false,
+    "downloaded_pe_executed_locally": false,
+    "ordinary_channel_configured": false,
+    "publisher_trust": false,
+    "public_release": false,
+    "release_accepted": false,
+    "new_gui_path_exercised": false,
+    "new_manual_screenshot_review": false,
+    "engineering_estimate_percent": 93,
+    "formal_main_rows": 43,
+    "formal_active_routes": 42,
+    "formally_accepted_rows": 0
+  },
+  "next_block_review": "studio-3187-20261219-j/next-gap-review.md",
+  "retained_evidence": [
+    {
+      "file": "studio-3187-20261219-j/.gitattributes",
+      "bytes": 26,
+      "sha256": "155348a89d5e749f50d336f8f164a39bf8415179177b36e8b51766f3ab9a16d3"
+    },
+    {
+      "file": "studio-3187-20261219-j/.gitignore",
+      "bytes": 8,
+      "sha256": "d2c3c626dd3b6659e28aea1a7ac98fb4c44e226575fb7c86f0d4e6c77b741375"
+    },
+    {
+      "file": "studio-3187-20261219-j/README.md",
+      "bytes": 2024,
+      "sha256": "ddc67e87f65563dceb670882c04609432e95fcde8bf3d7023dac53d2647d2e51"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-application-readback-inventory.json",
+      "bytes": 180687,
+      "sha256": "060ba71cf48d367f6cd1117da49fcf803d9bac9d1d79e3403e37a8921528fbce"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-application-readback-mechanical.log",
+      "bytes": 3040,
+      "sha256": "aefc643ebd0ea324939f14325fded300d0719248f723d995f8ffc8df50145028"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-cli-readback-v1.log",
+      "bytes": 231,
+      "sha256": "f9dbb13280fbf3789511718f2ebd2d0be81c73aea7adf94b7f6aade49631eba1"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-native-artifact-readback-run.json",
+      "bytes": 863,
+      "sha256": "c4c10424724f8e9f8d8b75b381d372d020c65e5d043592c042ac6ec360e70178"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-native-artifact-readback.log",
+      "bytes": 1776,
+      "sha256": "bf45d4b51c3a4f0cc5f548b2858ad8901c3953448ca20db757c53e8b38f318a8"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-native-artifact.json",
+      "bytes": 786,
+      "sha256": "dc058ff1e22818790d6e417500853ba5f03c3d4fb0688e449bc3a5918ab1c2ec"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-native-job.log",
+      "bytes": 441630,
+      "sha256": "66d40449902067a0688ba5a31e43b94997d280aa850666c58d3d7d4f24da32ca"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-native-jobs.json",
+      "bytes": 11871,
+      "sha256": "63fd4f5791c7de0ec7903dbf9a7ea4b97c262c68dd220ce32044c00b0384d07a"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-native-run.json",
+      "bytes": 15042,
+      "sha256": "fc563168c837914aa87259e86976ec55bda08b0c3c7205539fbd77849ccc2e61"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-artifact-readback.log",
+      "bytes": 1235,
+      "sha256": "824be5d2bc9ca2d226d05b91dcaf2fe4e320c41bdd9baf39f535a25c73f60c8f"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-artifact.json",
+      "bytes": 792,
+      "sha256": "c14a413e7d2815970cb9fe636c982365a40e1e12c384c7943e7df0bd2a7a503f"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-input-readback.json",
+      "bytes": 4305,
+      "sha256": "17de4f4ee584dab88aa6946d6d51176324079dda2e527a4bd18aa39358d66748"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-jobs.json",
+      "bytes": 8458,
+      "sha256": "38bb3870f65b4d9de58219a6ce577c836378f20c7d582c90d7db27ed9a120706"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-kit-artifact.json",
+      "bytes": 798,
+      "sha256": "cf10f340863b92027b79838bd7e8193c5243a2b5204f3ce3d62c9d6bbbb80bb9"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-linux-job.log",
+      "bytes": 14346,
+      "sha256": "86afe29582f109575f430a2077d3e3a89fb7828d3a0fa4c96080e806daeb3733"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-native-job.log",
+      "bytes": 49227,
+      "sha256": "b0c999abdf8a4e504cc9da9e9a9a002010791969e0d48e09ae8100e202bfd0d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-readback-kit-inventory.json",
+      "bytes": 799,
+      "sha256": "cd68182b012c3f5ff1e317471f3a43c64d1159e1b3504e0f07155331039912fa"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-readback-proof-inventory.json",
+      "bytes": 69134,
+      "sha256": "e663a9eda371d1003a08205e9244c77d347fa47dfefddfe340667fb7daba0987"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/j-setup-run.json",
+      "bytes": 14479,
+      "sha256": "98b297bd3c941e511c63ec1148b11eb49e56ef7227a6d4fb395429ba6e012c36"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/counts-ubuntu.json",
+      "bytes": 16842,
+      "sha256": "09e0854b30d83d7e144635ef0b874a4e849da5919da7acd62594a205919331a3"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/job-155922887042-windows.log",
+      "bytes": 801935,
+      "sha256": "c06e8818f2e2866dc24ec4013abaeeaf1c5444fa655baa220c7234fea1eed4b5"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/job-155922887066-native.log",
+      "bytes": 441630,
+      "sha256": "66d40449902067a0688ba5a31e43b94997d280aa850666c58d3d7d4f24da32ca"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/job-155922887110-ubuntu.log",
+      "bytes": 712968,
+      "sha256": "6ce43f46408c96ef6bb80f10540ec7050661c2609a5161b6748863df2dd9b104"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/job-155922887137-format.log",
+      "bytes": 25305,
+      "sha256": "f531ba066fcf29e238cd6132862a03bcd6f3398a5fef70040e50072034251487"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/job-155926961768-numeric.log",
+      "bytes": 39883,
+      "sha256": "92de7cbdfd30e0ec3d5971a55ea8ffbbf4b4140fcc06ea9b4ce8e008955fc7a3"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/jobs-50532793264.json",
+      "bytes": 11871,
+      "sha256": "63fd4f5791c7de0ec7903dbf9a7ea4b97c262c68dd220ce32044c00b0384d07a"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/jobs-50532793282.json",
+      "bytes": 22691,
+      "sha256": "ca066a89c38ca0f40560e9edb79e92e9ee51a708c82fcd56383ec6c7cd29e1e9"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/recount_rust_ci.py",
+      "bytes": 6376,
+      "sha256": "0b0ef27dff76a7549c7d13961c7216f7ec260a33c85c3b2df47ad29f65953d3f"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/run-50532793264.json",
+      "bytes": 15042,
+      "sha256": "fc563168c837914aa87259e86976ec55bda08b0c3c7205539fbd77849ccc2e61"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/run-50532793282.json",
+      "bytes": 15020,
+      "sha256": "804a48761b16477dade9bcb25bf73725c6a46154bfab235cc3ee45cbd0a2c1e0"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/runs-initial.json",
+      "bytes": 31898,
+      "sha256": "605afc21ab7e3251d7c66c7810c7509406947aa300b5153bb43f710721973018"
+    },
+    {
+      "file": "studio-3187-20261219-j/ci/rust/rust-ci-recount.json",
+      "bytes": 34968,
+      "sha256": "5c7913099f868af6000e43700a1a8690197c13b35aa13aad5721902768022b00"
+    },
+    {
+      "file": "studio-3187-20261219-j/j-application-readback.json",
+      "bytes": 64096,
+      "sha256": "394ba7dea854049190cb020db7643a937494be53f7bfffd8f641ca75f25e60a6"
+    },
+    {
+      "file": "studio-3187-20261219-j/j-setup-readback.json",
+      "bytes": 68527,
+      "sha256": "73070f2c57874a7b4e8906ca1952bc70afcd8ecbbc33ac791712a5d3ab904bec"
+    },
+    {
+      "file": "studio-3187-20261219-j/ledger/j_artifact_readback.py",
+      "bytes": 8831,
+      "sha256": "6223dd26e9cab005fb36d32568d97ff49832550e4b7581d7cd3d91d6c44589e6"
+    },
+    {
+      "file": "studio-3187-20261219-j/ledger/j_finalize_evidence.py",
+      "bytes": 19200,
+      "sha256": "ba70825e0ea7f6772dc53e8dde99b01fe6680474f0e4df09304b6f64efa376bf"
+    },
+    {
+      "file": "studio-3187-20261219-j/ledger/j_prepare_setup.py",
+      "bytes": 3342,
+      "sha256": "1f77aaa5eac8d3ec313158956c8050de6c4ac1caaef14335926d8261c9a42452"
+    },
+    {
+      "file": "studio-3187-20261219-j/ledger/j_setup_readback.py",
+      "bytes": 11531,
+      "sha256": "b4222f428d00c4231761fa4662696d6b223383d99474948e15a90213e7607823"
+    },
+    {
+      "file": "studio-3187-20261219-j/ledger/j_update_documents.py",
+      "bytes": 19603,
+      "sha256": "d5471c99cd4c8eede002b2a57eb4e901282ac9111a661ee9ae523308752f5eaf"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/broken-envelope/archive/draft.manifest",
+      "bytes": 430,
+      "sha256": "ba661729ea40b4d84a4468280ab704a76107d3bd7e47be0020c513187192e3c5"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/broken-envelope/archive/primary.json",
+      "bytes": 15,
+      "sha256": "5dbbb4652cc2549ad6a0b7c148e534351517cce87da261e25762580990ecec21"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/broken-envelope/source/previous-studio.json",
+      "bytes": 15,
+      "sha256": "5dbbb4652cc2549ad6a0b7c148e534351517cce87da261e25762580990ecec21"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/001.json",
+      "bytes": 426,
+      "sha256": "9295677ff656524955ecf3823e6a3ac61aa386b5de602c83f9dc6964e64ec582"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/002.json",
+      "bytes": 1066,
+      "sha256": "d769ff3336ea7557bcf34077954bcc74636f1c6c6d58ba0f6d614b548f3da92f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/003.json",
+      "bytes": 831,
+      "sha256": "e40f32c5fd657cb5dbea0bb5692afc3f4523503d5a9e879c64d2bfbc2e7d3bd8"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/004.json",
+      "bytes": 424,
+      "sha256": "68bbe0ec2c700917d06cc017ed3adcb4df5d969a5a64ef7c158ae3d22d2a93f5"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/005.json",
+      "bytes": 425,
+      "sha256": "d8cb533268b858370497eff6aa9268d35212c9a36a7302d85b9ecca5ebe44ffb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/006.json",
+      "bytes": 1319,
+      "sha256": "350620fea3e6d5f71cb20f0ca9deba7bbcc8c7f287d21488445407a10012656a"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/007.json",
+      "bytes": 837,
+      "sha256": "6986e8544365c886028e374df4d03c257ccb2fa882a876c4e77bbf78012f0160"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/008.json",
+      "bytes": 427,
+      "sha256": "186718da5bbd44be5fe63c5e6843de3416c078eee6a5209219283b4c6fe69753"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/009.json",
+      "bytes": 1314,
+      "sha256": "0c23af3406b404ba2046cc78b36729915f8fefc2ed4fe3b31eb0cf1a39db7e4c"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/010.json",
+      "bytes": 832,
+      "sha256": "a7efc9389099b5dc066223a91e9b55cf867e44e306da57636f4c46c5521fdcb8"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/011.json",
+      "bytes": 422,
+      "sha256": "c899c1e4853f48a8895b54f16bb56268757612b1c9fea0cdffec5a6ec2a6ddc6"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/012.json",
+      "bytes": 513,
+      "sha256": "fa247b9a7b781a8521b64609ddf99968f693161805da380f9303c40e7da54159"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/013.json",
+      "bytes": 1314,
+      "sha256": "037996a56648a7eac319525196edc4fc9dd9b7d8a63c60a4d1e0c15342ea57a0"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/014.json",
+      "bytes": 455,
+      "sha256": "389038384038b6b42ff079e0761dc54caa75a3fb5da88204945d6fce315a74f4"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/015.json",
+      "bytes": 425,
+      "sha256": "35ec731ea9238766ff1798bff4a911614032ac4080956d13a6b1bdff710437bc"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/016.json",
+      "bytes": 1138,
+      "sha256": "fa2b323ee1802c710ee8ecf88b6ddca6a0dfc1e4c982cb571d8c12f462aa2d9c"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/017.json",
+      "bytes": 841,
+      "sha256": "fd8a33f83ade52437a81a9c185df10602a45f6cd3b995fcbe90e1c0ac4c1af45"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/018.json",
+      "bytes": 431,
+      "sha256": "b6b006d1588dc195f1a38bf9eb5df5ddd211057d1bd115e6966f387e647da339"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/019.json",
+      "bytes": 1133,
+      "sha256": "2d81eb6f31071b9a6f078812cca5a1c2148bbe7479f8b87b6ee42e2ed417db72"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/020.json",
+      "bytes": 837,
+      "sha256": "f4520f3bbe88df0c6e913ba9c4de12b2afd2df87f17e950423e9c850221a4e80"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/021.json",
+      "bytes": 427,
+      "sha256": "eae9006927697ea8daa3f6c1a0d8ebf14caab8b11f828611815ed8cbcc39beb2"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/022.json",
+      "bytes": 1132,
+      "sha256": "df111d98994186199640cf78f5d0634d6d72900493a5f6e6d15448fbfa64e55c"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/023.json",
+      "bytes": 836,
+      "sha256": "e6166bc47b7f73a8867ad358bc790fca66c95cc3918e88b28d788ec60ef4177e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/024.json",
+      "bytes": 426,
+      "sha256": "328833762c2652ae8c23198849bf981c395e90246b6015bde39305c36cdccb44"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/025.json",
+      "bytes": 1127,
+      "sha256": "34d84243dc77791f5935dea0952fcba65fbe6f6e7eee133bde20f007ed31684f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/026.json",
+      "bytes": 841,
+      "sha256": "8188ac652773a0168da67f7cb78e7390fcfab845f3d1507b60b88f3b2b2bb496"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/027.json",
+      "bytes": 431,
+      "sha256": "5a269f547bea12405bc44441e6e4c3fc05ed85e171ea903b52897b0694f3f628"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/028.json",
+      "bytes": 1127,
+      "sha256": "b78928da1a48f7ec5a3343e336b4b4a490d1c4c857261d9dd8a818c71f903fe7"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/029.json",
+      "bytes": 839,
+      "sha256": "51df92239215f97cff7a440271f4ce898b501cc1670463d3104e28479bec7406"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/030.json",
+      "bytes": 429,
+      "sha256": "ed68d1987954df9d1d007ee23308b99d68dab2e7ef1a4a23ddf218b79a36a737"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/031.json",
+      "bytes": 1126,
+      "sha256": "8f175ee3ea4de0735318d48c82faa439e7d935d3f496a28963548391f9d3bfef"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/032.json",
+      "bytes": 840,
+      "sha256": "bdc542843b01fd5e0700dd1cef996fd2727f8e4ebbd69a4851ed90b8e32ee595"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/033.json",
+      "bytes": 430,
+      "sha256": "d815152dfb7bc04c8b4dbda92ff22d4db8a0a7418431d8629c571e79ec14a3c3"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/034.json",
+      "bytes": 1022,
+      "sha256": "312a3f36755023a8c020e088171b3277f3b663b9678dd8162123645e4b1fcc0e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/035.json",
+      "bytes": 829,
+      "sha256": "a49c555fd2f8ffb71e375aed9dcc5ae51fe68c209ca4796dc4d2d29019e0660e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/036.json",
+      "bytes": 419,
+      "sha256": "627b7a792fcc310d3ce9701c4b3552e6e360786e912a8bd3530aa35cadfe1083"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/037.json",
+      "bytes": 1120,
+      "sha256": "d76339573781dad7a78772bdae77d1c1a6ad1bd54d83794320872a9c6177d088"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/038.json",
+      "bytes": 835,
+      "sha256": "23a9d4d29a7c695080d006168c3d7b7fe1a4d23225dfb216368d6c2a7501164c"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/039.json",
+      "bytes": 425,
+      "sha256": "0ba3448834c8e929d3463dbd1aa7abf012adf070d5e17326eb18024db2a35f80"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/040.json",
+      "bytes": 933,
+      "sha256": "9d98b0f9358b2521f73a42f9fcdc4f15d4b14579c3d2c74fc764e43b990f4bd9"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/041.json",
+      "bytes": 837,
+      "sha256": "d9788c65ec0eb29f99de2c26e99883ed8c5d89e57e73499158dc8f6bd1628367"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/042.json",
+      "bytes": 427,
+      "sha256": "31c4b44330efe92d1642f31e7124a8ce178abae65e8da27c40bdd7d59ab869d6"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/043.json",
+      "bytes": 933,
+      "sha256": "bffe601cc1b7470c64081726f0223d39d9f8f3f28558f38ccd156fbe647fceea"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/044.json",
+      "bytes": 839,
+      "sha256": "d9ba5491c3aa7640622e170166c6ca02b4d7d22097466028c5de7d51103d5c51"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/045.json",
+      "bytes": 429,
+      "sha256": "8624f3be28bfedf021ac074a5f7f3d72ab58625c1eeb0eee777bfb1a24a08d11"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/046.json",
+      "bytes": 534,
+      "sha256": "02f7d8cfac77a07532fef580555c092f6ca6d38a481d1b796feae18080aaa371"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/commands/047.json",
+      "bytes": 526,
+      "sha256": "74f8225dc6e12a236d13cc8d6057ce273584f1e88faafc8032361cd66fc337e2"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/control-raw/archive/draft.manifest",
+      "bytes": 619,
+      "sha256": "6ce91e06bc4f6bbfb9b09fb66b729a1be0feee10f4ae67742ced58870412ba92"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/control-raw/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/control-raw/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/control-raw/archive/primary.json",
+      "bytes": 1568,
+      "sha256": "163c34ab4a673ae6d7424bf0bda646fbecf8fbde7deb42811903dffaefd4f092"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/control-raw/source/previous-studio.json",
+      "bytes": 1568,
+      "sha256": "163c34ab4a673ae6d7424bf0bda646fbecf8fbde7deb42811903dffaefd4f092"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/invalid-utf16/archive/draft.manifest",
+      "bytes": 432,
+      "sha256": "f2e5dd0fd56faea12cafe52ed0d1bf5bcd210530d1bab27a009c18a0943ca586"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/invalid-utf16/archive/primary.json",
+      "bytes": 1572,
+      "sha256": "148a0ee926726f99c416126209ec20f451b160ff3050bf9f2a3676ac345b049f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/invalid-utf16/source/previous-studio.json",
+      "bytes": 1572,
+      "sha256": "148a0ee926726f99c416126209ec20f451b160ff3050bf9f2a3676ac345b049f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-duplicate/archive/draft.manifest",
+      "bytes": 631,
+      "sha256": "5cd9bae77771aacce25e805edad6b2ee2e6de329d1fb40913804c6ef474d1c19"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-duplicate/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-duplicate/archive/primary.json",
+      "bytes": 1567,
+      "sha256": "7cc9432b8748b681d38408aede040ae1bfda00196b666f7063fc51a0be89b871"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-duplicate/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-duplicate/source/previous-studio.json",
+      "bytes": 1567,
+      "sha256": "7cc9432b8748b681d38408aede040ae1bfda00196b666f7063fc51a0be89b871"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-empty/archive/draft.manifest",
+      "bytes": 630,
+      "sha256": "ffeb8cefdf8dd7486a6a4a4edd45859fdad6fce2a8ddc8f74a8213666a1ca47e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-empty/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-empty/archive/primary.json",
+      "bytes": 1565,
+      "sha256": "0f2690a8b462a1ab227421e7e823e87912ecd706b9db9167c36bcb5168816922"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-empty/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "c9d5b77196146e2bc645edcca513beeb91f12712af9fb653789b2f6b60c7564c"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-empty/source/previous-studio.json",
+      "bytes": 1565,
+      "sha256": "0f2690a8b462a1ab227421e7e823e87912ecd706b9db9167c36bcb5168816922"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-non-bmp/archive/draft.manifest",
+      "bytes": 622,
+      "sha256": "bb63e043cb0a9ea185d6f977a3c5fe785b8004de0b47b31e5b5b4edb039643c6"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-non-bmp/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-non-bmp/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-non-bmp/archive/primary.json",
+      "bytes": 1579,
+      "sha256": "756fbd81e182aa85d57f89a00c88db72fd8191def76668172fdfdacdd3571d62"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-non-bmp/source/previous-studio.json",
+      "bytes": 1579,
+      "sha256": "756fbd81e182aa85d57f89a00c88db72fd8191def76668172fdfdacdd3571d62"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-null/archive/draft.manifest",
+      "bytes": 630,
+      "sha256": "016c538f41db9fac94ff6d1804ca6b546ed99bca2d1e83e30b3c4d376e2b525a"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-null/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-null/archive/primary.json",
+      "bytes": 1565,
+      "sha256": "457a1152148d0f7ffb1a878a6d17cbd6ea983aaaf32e6fa5135e5d3e91b12f3f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-null/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "c9d5b77196146e2bc645edcca513beeb91f12712af9fb653789b2f6b60c7564c"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-null/source/previous-studio.json",
+      "bytes": 1565,
+      "sha256": "457a1152148d0f7ffb1a878a6d17cbd6ea983aaaf32e6fa5135e5d3e91b12f3f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-too-long/archive/draft.manifest",
+      "bytes": 620,
+      "sha256": "66c10e31e0fc87600b153af0291b6c08c21c1945101f7ad055dd39d815b2a280"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-too-long/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-too-long/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-too-long/archive/primary.json",
+      "bytes": 67102,
+      "sha256": "e515b8312b8097355c709bbd565008f18f88cd38cf1522241a970f632c48967f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-too-long/source/previous-studio.json",
+      "bytes": 67102,
+      "sha256": "e515b8312b8097355c709bbd565008f18f88cd38cf1522241a970f632c48967f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-unmatched/archive/draft.manifest",
+      "bytes": 620,
+      "sha256": "7bbf24168ce555e615a58e40959ce08acd2c128c41e3889eb20290313e815ec2"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-unmatched/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-unmatched/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-unmatched/archive/primary.json",
+      "bytes": 1567,
+      "sha256": "d7fda14d2b527b8631fdd6d56d7d3b237ca33f21c40862e85d7421f735f73cda"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/markers-unmatched/source/previous-studio.json",
+      "bytes": 1567,
+      "sha256": "d7fda14d2b527b8631fdd6d56d7d3b237ca33f21c40862e85d7421f735f73cda"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/proof.json",
+      "bytes": 45048,
+      "sha256": "a388e44877fd8fced566c836e662c472ebbe6d7b158edabca0e1fd510d59e2d3"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/rehashed-manual-tamper/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/rehashed-manual-tamper/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/rehashed-manual-tamper/draft.manifest",
+      "bytes": 814,
+      "sha256": "dc82dd12bbed65fa8fe974afe1caf19d1ecd66a1b83b3e6ef77b6a07ba2204a3"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/rehashed-manual-tamper/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/rehashed-manual-tamper/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/rehashed-manual-tamper/primary.pianino",
+      "bytes": 666,
+      "sha256": "b4f619f3bce1ae4ea90dde4c7634958a0c736d12987325a55920da96d89248e2"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/timed/archive/draft.manifest",
+      "bytes": 528,
+      "sha256": "f041321358b3a5b20e3c4fff399d1d78de14b5caa0c6d7d11a40e508f9ae22db"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/timed/archive/primary-score.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/timed/archive/primary.json",
+      "bytes": 1131,
+      "sha256": "5be88ba78f9586b8381e96540d85ea9686f1fc4a2a142b2d685e1fbdc98dd14f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/timed/source/previous-studio.json",
+      "bytes": 1131,
+      "sha256": "5be88ba78f9586b8381e96540d85ea9686f1fc4a2a142b2d685e1fbdc98dd14f"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/unknown-header/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/unknown-header/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/unknown-header/draft.manifest",
+      "bytes": 814,
+      "sha256": "03a754657d995692ef2dd3d13e31e7740c6193bca33a16da5a0c90b091ee2fa2"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/unknown-header/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/unknown-header/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/unknown-header/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-published/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-published/backup.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-published/draft.manifest",
+      "bytes": 576,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-published/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-published/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-published/primary.pianino",
+      "bytes": 636,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-rebuilt/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-rebuilt/archive/backup.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-rebuilt/archive/draft.manifest",
+      "bytes": 576,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-rebuilt/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-rebuilt/archive/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v1-rebuilt/archive/primary.pianino",
+      "bytes": 636,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/archive/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/archive/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/archive/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/archive/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/source/previous-studio.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-incomplete/source/previous-studio.json.bak",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-valid/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-valid/archive/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-valid/archive/draft.manifest",
+      "bytes": 814,
+      "sha256": "58809bb51b04958be845772a0ca0ce017912cd89d070f6e7b34f6bbe27790caa"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-valid/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-valid/archive/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/cli-proof/v2-valid/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-artifact-space.json",
+      "bytes": 265,
+      "sha256": "37c21a45a59dd86b35b3169b680726b7464759abb55e126575ee78f82fafc682"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-cli-proof-v1-run.json",
+      "bytes": 465,
+      "sha256": "52ebbbbaca3d87ffe6143da23c3f0c235f6838813da95735b08c49213d1c2c6b"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-cli-proof-v1.log",
+      "bytes": 238,
+      "sha256": "3344aa322ccd2499cb252adea001acfd148f6fb347b880c8292d658f2ac4093c"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-cli-readback-v1.json",
+      "bytes": 352,
+      "sha256": "d43003e063a9d0c8635873b49510852a570844e9f115394c184defe6cd0d0e05"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-cli-readback-v1.log",
+      "bytes": 231,
+      "sha256": "f9dbb13280fbf3789511718f2ebd2d0be81c73aea7adf94b7f6aade49631eba1"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-cli-reader-controls-v1.json",
+      "bytes": 363,
+      "sha256": "fab9c677d09ac930a0a8ae106bd420ad11787ac45f3fa65f7be6f73da2a575d9"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-cli-reader-controls-v1.log",
+      "bytes": 490,
+      "sha256": "34dd9cd975950a9cdcb8564b028f8be6ded48e6bc2c35eeefd3aae22014bb2f2"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-clippy.log",
+      "bytes": 13947,
+      "sha256": "2481cca3eaaa50383cfd50c730a0566d2538df9937d7d5369658d90d1ddd70a7"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-core-tests-retry.log",
+      "bytes": 15317,
+      "sha256": "e562bbca64aa9e8e558e62307b0b2f62ed39f7ac4d5e0409c7be90973363ae65"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-core-tests.log",
+      "bytes": 15518,
+      "sha256": "0856aa1049f8ef659baec63dcd2e9d580c1b5893cf84d7913c718e3f0639b920"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-fmt-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-integration-tests.log",
+      "bytes": 13537,
+      "sha256": "319f37cd7b0c946e6d2466d45b50a3b2e8c70a75c6e52331bf13695ccf8bd311"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-profile-build.log",
+      "bytes": 12995,
+      "sha256": "1922cf2e80e8825a223720f2b9486c8c5673236e671a63643bd707d376d6f2cf"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-v1-golden-build.json",
+      "bytes": 601,
+      "sha256": "626ad847533999d3a8eba2c19405fbd5a8952fc7b37d12336b5052ff7de3743e"
+    },
+    {
+      "file": "studio-3187-20261219-j/local/j-v1-golden-build.log",
+      "bytes": 12995,
+      "sha256": "84bb3a8482fdabf9c06e3fc65fd5a8e47ece0209940e9c724927ef150e9dfbc8"
+    },
+    {
+      "file": "studio-3187-20261219-j/local-validation.json",
+      "bytes": 26449,
+      "sha256": "69b47a58e0799905aad959ca9f817cd021b86a98040d3545620d5b0572d22e96"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/broken-envelope/archive/draft.manifest",
+      "bytes": 430,
+      "sha256": "ba661729ea40b4d84a4468280ab704a76107d3bd7e47be0020c513187192e3c5"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/broken-envelope/archive/primary.json",
+      "bytes": 15,
+      "sha256": "5dbbb4652cc2549ad6a0b7c148e534351517cce87da261e25762580990ecec21"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/broken-envelope/source/previous-studio.json",
+      "bytes": 15,
+      "sha256": "5dbbb4652cc2549ad6a0b7c148e534351517cce87da261e25762580990ecec21"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/001.json",
+      "bytes": 434,
+      "sha256": "508d1d778930f904007a8ba773fd92122fdaae5b3ef43bedb64f39a84b0b31e0"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/002.json",
+      "bytes": 1074,
+      "sha256": "83b8f460c448387beec50c132aacc2c5bbaae039f92128110b66d38b467ccb9f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/003.json",
+      "bytes": 839,
+      "sha256": "f485027a0da58e7139e8278e6f10ac9aee745dd97cb7c97b556498fecbca624d"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/004.json",
+      "bytes": 432,
+      "sha256": "6ca78d84dcc9976a7dc648b9664a89cf493e55d26a6f4604af5766a9617daff3"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/005.json",
+      "bytes": 433,
+      "sha256": "a1d805c774681ca7dcd0b989e19a155fa4aad400be22c7989709a14c6becba50"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/006.json",
+      "bytes": 1327,
+      "sha256": "9508c791d9caac6414f543cd1a3ba1f8be2f82dad8be6b3652fae788aeeb2490"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/007.json",
+      "bytes": 845,
+      "sha256": "e4cbb6de26f5fb7a5d88cea3b8393ceb6007daa2b0ff2cf3c9167c37241ac35e"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/008.json",
+      "bytes": 435,
+      "sha256": "8f3f2c4217556652bf12bb17f90b11d59432fe2d53515cfd868bfc06c945daaa"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/009.json",
+      "bytes": 1322,
+      "sha256": "6430cdcd63fad7404ebb975e6e60b81d1eb1569803337569cbdd6b3b90c3d996"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/010.json",
+      "bytes": 840,
+      "sha256": "782e5f53ed840f84ccb2ae24c7e313375a60d4bb1130ffb2c0b4c988a2fe7a76"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/011.json",
+      "bytes": 430,
+      "sha256": "cd595d60161dfaf1e62d6b5f1b9a6088e792fb0b01e6f39cb0134f5e13d2ce33"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/012.json",
+      "bytes": 521,
+      "sha256": "9ead00c536654cbe431c06de10719ec482fe3a379ac1801508b6687d0c6f2d49"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/013.json",
+      "bytes": 1322,
+      "sha256": "47911c54dff83f3323ad5e5956cf2b7e88d8a290f27278cd304336fb18a5127a"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/014.json",
+      "bytes": 463,
+      "sha256": "9d0c6a131e47bc1841b39163572a87644d1938945c8af667f5299aab5d800258"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/015.json",
+      "bytes": 433,
+      "sha256": "0c3645d25be93c856b23e122f98725394497c30fe87e081502609e12bd9da3a3"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/016.json",
+      "bytes": 1146,
+      "sha256": "e08008cf21040cf5c87ee977f1953b7dde68ed5800e05833444c802ddd119006"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/017.json",
+      "bytes": 849,
+      "sha256": "d1157a3ca14620b5964c363dfe49b6ebfec9f66f594da6496d206319bc247f4c"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/018.json",
+      "bytes": 439,
+      "sha256": "c5f6bba786c468d85b44f91ee2b1b9b48cc44a3c3c90d85a0a6b7c355abb37f0"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/019.json",
+      "bytes": 1141,
+      "sha256": "72eee8568d32ea42369b8b1900dad30e77fe26a86a7f2984cf39ca11e56e0253"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/020.json",
+      "bytes": 845,
+      "sha256": "35faa2d73eb5d135845b162fe5cd7e6f2dac6b29eb94f65e6a60d6a845366e7a"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/021.json",
+      "bytes": 435,
+      "sha256": "5caac4612f4749f3d7b698ded3575c48bbc923b728d5fd6795b4201f522b663e"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/022.json",
+      "bytes": 1140,
+      "sha256": "b6db3b67f665ae6242e9bd52c971f3ed0af9657b34fd7bab2a5b9e12b981abff"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/023.json",
+      "bytes": 844,
+      "sha256": "bab318430c562ffc26f7901b99b4542d4435fd93be257c0b612d1102626fe505"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/024.json",
+      "bytes": 434,
+      "sha256": "222f84387b8d2701dbafc9163a0f59937e5989d8cc4fff1fda2e99914c8dd380"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/025.json",
+      "bytes": 1135,
+      "sha256": "60c14935768c9a518c4d644a2d873855cf5161fc7ec776d4be07191b9f772c17"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/026.json",
+      "bytes": 849,
+      "sha256": "fdbc946289658f380a1a692a4d3ccc30e541e553011203725f933ff8911f4f2b"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/027.json",
+      "bytes": 439,
+      "sha256": "da311ec975fe5c7effd9301291a83d352ce95696ce5686fe8d227e0fc12d5686"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/028.json",
+      "bytes": 1135,
+      "sha256": "e8eba2a8e55209ed06447e07fd4185d76697605d373470bc5e38304896c64686"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/029.json",
+      "bytes": 847,
+      "sha256": "eab6622fecdecaf0299e5a00ca0250f022245fb1e5768e975f30acdb3de58532"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/030.json",
+      "bytes": 437,
+      "sha256": "197bfa10eead3bbd7a40e796e4156fcea612bea30465fae0748c9e0840614ba9"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/031.json",
+      "bytes": 1134,
+      "sha256": "473b7a4dd350b8d898222265d805a74b73da5afd6c61a37c18e39e80631da1e7"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/032.json",
+      "bytes": 848,
+      "sha256": "1d537b95256def3ad7ea34d60a68206a12e80518ed14d03a37eb175e6f6b5b72"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/033.json",
+      "bytes": 438,
+      "sha256": "eeab9587489a295974b7dd34b3bc446755f210557069d826be266403d0db4217"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/034.json",
+      "bytes": 1030,
+      "sha256": "67dfdfcf74a53a63e49376a363ddd1424beb7785b8fba2daaa548b545de399cd"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/035.json",
+      "bytes": 837,
+      "sha256": "3551854c875887880f2ca1a42eaed505eda48af6ee8098bd855b226a4b245560"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/036.json",
+      "bytes": 427,
+      "sha256": "3a04e3aed8366c9d45d166a11fd3bbf35d07c6893da88a7b7dd6338f1bf837cc"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/037.json",
+      "bytes": 1128,
+      "sha256": "f4829228fb0e2e28f051b985d789851fc01a7bd768e3ae98a109acd21dead3f1"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/038.json",
+      "bytes": 843,
+      "sha256": "81f7e542ba0d1df7788294bed932f38b4fbc44ac60444b88f0396e731803bb10"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/039.json",
+      "bytes": 433,
+      "sha256": "8dc493cb094e9956b635ae474204da7938f3b126ed87fe38ac81332918c9c3f6"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/040.json",
+      "bytes": 941,
+      "sha256": "63fa4d49a8ab2f1c17c4aca765b098b34614259a8cfec69df429f755faf3d7a1"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/041.json",
+      "bytes": 845,
+      "sha256": "3ad26bbc92f130a9623d7b6f3d7ca5e0e5e8912983f23497309fba6d61912d21"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/042.json",
+      "bytes": 435,
+      "sha256": "600258ab0b87add71ebdcc9462b8daf53da7da64c4348558b2cce1a0285415e4"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/043.json",
+      "bytes": 941,
+      "sha256": "ee30b3b23c54976003d8e36799222e99502d1760ee5744869241dec3580b09aa"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/044.json",
+      "bytes": 847,
+      "sha256": "60ea75397729392ee2b4b6440c8dab063ade178e88400e4ba08ee7799fc525fe"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/045.json",
+      "bytes": 437,
+      "sha256": "dbc727dbe071315bb0360c3f82c1ce88b28c8fe79a8fe1b2aa2ab89d043dcf19"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/046.json",
+      "bytes": 542,
+      "sha256": "7e22234efdfaee78bb6cacaed2bfccc9fe9203fe2db0878f1f66fc7357a768f2"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/commands/047.json",
+      "bytes": 534,
+      "sha256": "6a912fa9a3f732315d6049b2d5b9b85f4772cd517aca34952b82a90ef202f64f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/control-raw/archive/draft.manifest",
+      "bytes": 619,
+      "sha256": "6ce91e06bc4f6bbfb9b09fb66b729a1be0feee10f4ae67742ced58870412ba92"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/control-raw/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/control-raw/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/control-raw/archive/primary.json",
+      "bytes": 1568,
+      "sha256": "163c34ab4a673ae6d7424bf0bda646fbecf8fbde7deb42811903dffaefd4f092"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/control-raw/source/previous-studio.json",
+      "bytes": 1568,
+      "sha256": "163c34ab4a673ae6d7424bf0bda646fbecf8fbde7deb42811903dffaefd4f092"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/invalid-utf16/archive/draft.manifest",
+      "bytes": 432,
+      "sha256": "f2e5dd0fd56faea12cafe52ed0d1bf5bcd210530d1bab27a009c18a0943ca586"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/invalid-utf16/archive/primary.json",
+      "bytes": 1572,
+      "sha256": "148a0ee926726f99c416126209ec20f451b160ff3050bf9f2a3676ac345b049f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/invalid-utf16/source/previous-studio.json",
+      "bytes": 1572,
+      "sha256": "148a0ee926726f99c416126209ec20f451b160ff3050bf9f2a3676ac345b049f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-duplicate/archive/draft.manifest",
+      "bytes": 631,
+      "sha256": "5cd9bae77771aacce25e805edad6b2ee2e6de329d1fb40913804c6ef474d1c19"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-duplicate/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-duplicate/archive/primary.json",
+      "bytes": 1567,
+      "sha256": "7cc9432b8748b681d38408aede040ae1bfda00196b666f7063fc51a0be89b871"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-duplicate/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-duplicate/source/previous-studio.json",
+      "bytes": 1567,
+      "sha256": "7cc9432b8748b681d38408aede040ae1bfda00196b666f7063fc51a0be89b871"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-empty/archive/draft.manifest",
+      "bytes": 630,
+      "sha256": "ffeb8cefdf8dd7486a6a4a4edd45859fdad6fce2a8ddc8f74a8213666a1ca47e"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-empty/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-empty/archive/primary.json",
+      "bytes": 1565,
+      "sha256": "0f2690a8b462a1ab227421e7e823e87912ecd706b9db9167c36bcb5168816922"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-empty/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "c9d5b77196146e2bc645edcca513beeb91f12712af9fb653789b2f6b60c7564c"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-empty/source/previous-studio.json",
+      "bytes": 1565,
+      "sha256": "0f2690a8b462a1ab227421e7e823e87912ecd706b9db9167c36bcb5168816922"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-non-bmp/archive/draft.manifest",
+      "bytes": 622,
+      "sha256": "bb63e043cb0a9ea185d6f977a3c5fe785b8004de0b47b31e5b5b4edb039643c6"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-non-bmp/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-non-bmp/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-non-bmp/archive/primary.json",
+      "bytes": 1579,
+      "sha256": "756fbd81e182aa85d57f89a00c88db72fd8191def76668172fdfdacdd3571d62"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-non-bmp/source/previous-studio.json",
+      "bytes": 1579,
+      "sha256": "756fbd81e182aa85d57f89a00c88db72fd8191def76668172fdfdacdd3571d62"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-null/archive/draft.manifest",
+      "bytes": 630,
+      "sha256": "016c538f41db9fac94ff6d1804ca6b546ed99bca2d1e83e30b3c4d376e2b525a"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-null/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-null/archive/primary.json",
+      "bytes": 1565,
+      "sha256": "457a1152148d0f7ffb1a878a6d17cbd6ea983aaaf32e6fa5135e5d3e91b12f3f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-null/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "c9d5b77196146e2bc645edcca513beeb91f12712af9fb653789b2f6b60c7564c"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-null/source/previous-studio.json",
+      "bytes": 1565,
+      "sha256": "457a1152148d0f7ffb1a878a6d17cbd6ea983aaaf32e6fa5135e5d3e91b12f3f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-too-long/archive/draft.manifest",
+      "bytes": 620,
+      "sha256": "66c10e31e0fc87600b153af0291b6c08c21c1945101f7ad055dd39d815b2a280"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-too-long/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-too-long/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-too-long/archive/primary.json",
+      "bytes": 67102,
+      "sha256": "e515b8312b8097355c709bbd565008f18f88cd38cf1522241a970f632c48967f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-too-long/source/previous-studio.json",
+      "bytes": 67102,
+      "sha256": "e515b8312b8097355c709bbd565008f18f88cd38cf1522241a970f632c48967f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-unmatched/archive/draft.manifest",
+      "bytes": 620,
+      "sha256": "7bbf24168ce555e615a58e40959ce08acd2c128c41e3889eb20290313e815ec2"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-unmatched/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-unmatched/archive/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-unmatched/archive/primary.json",
+      "bytes": 1567,
+      "sha256": "d7fda14d2b527b8631fdd6d56d7d3b237ca33f21c40862e85d7421f735f73cda"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/markers-unmatched/source/previous-studio.json",
+      "bytes": 1567,
+      "sha256": "d7fda14d2b527b8631fdd6d56d7d3b237ca33f21c40862e85d7421f735f73cda"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/proof.json",
+      "bytes": 46571,
+      "sha256": "091313102bed64d2694ac5e0d2a23de10c0b83594baf5ec35b08ba364b7a3c7b"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/rehashed-manual-tamper/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/rehashed-manual-tamper/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/rehashed-manual-tamper/draft.manifest",
+      "bytes": 814,
+      "sha256": "dc82dd12bbed65fa8fe974afe1caf19d1ecd66a1b83b3e6ef77b6a07ba2204a3"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/rehashed-manual-tamper/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/rehashed-manual-tamper/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/rehashed-manual-tamper/primary.pianino",
+      "bytes": 666,
+      "sha256": "b4f619f3bce1ae4ea90dde4c7634958a0c736d12987325a55920da96d89248e2"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/timed/archive/draft.manifest",
+      "bytes": 528,
+      "sha256": "f041321358b3a5b20e3c4fff399d1d78de14b5caa0c6d7d11a40e508f9ae22db"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/timed/archive/primary-score.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/timed/archive/primary.json",
+      "bytes": 1131,
+      "sha256": "5be88ba78f9586b8381e96540d85ea9686f1fc4a2a142b2d685e1fbdc98dd14f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/timed/source/previous-studio.json",
+      "bytes": 1131,
+      "sha256": "5be88ba78f9586b8381e96540d85ea9686f1fc4a2a142b2d685e1fbdc98dd14f"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/unknown-header/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/unknown-header/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/unknown-header/draft.manifest",
+      "bytes": 814,
+      "sha256": "03a754657d995692ef2dd3d13e31e7740c6193bca33a16da5a0c90b091ee2fa2"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/unknown-header/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/unknown-header/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/unknown-header/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-published/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-published/backup.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-published/draft.manifest",
+      "bytes": 576,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-published/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-published/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-published/primary.pianino",
+      "bytes": 636,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-rebuilt/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-rebuilt/archive/backup.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-rebuilt/archive/draft.manifest",
+      "bytes": 576,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-rebuilt/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-rebuilt/archive/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v1-rebuilt/archive/primary.pianino",
+      "bytes": 636,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/archive/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/archive/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/archive/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/archive/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/source/previous-studio.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-incomplete/source/previous-studio.json.bak",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-valid/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-valid/archive/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-valid/archive/draft.manifest",
+      "bytes": 814,
+      "sha256": "58809bb51b04958be845772a0ca0ce017912cd89d070f6e7b34f6bbe27790caa"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-valid/archive/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-valid/archive/primary.json",
+      "bytes": 1566,
+      "sha256": "c90f3e782dcfdb1cedcdba9a02429b4c0d759a6bff2c296b91c199cb94018baa"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/draft-bridge-v2/v2-valid/archive/primary.pianino",
+      "bytes": 666,
+      "sha256": "00d857de6611ba863664f3905c39bce56f2cbdec5d94e3adc14adc5caa16598e"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/legacy-timing-oracle.json",
+      "bytes": 104017,
+      "sha256": "c11366b2500f6243686e574fabf1c5bda740e65339e4d4367acad62837159870"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/portable-metadata/README_RU.txt",
+      "bytes": 17341,
+      "sha256": "9e93a80dbd782394a867efa5949d8b7abbf6fb0fab9ea8e41dc4acad7293b0fb"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/portable-metadata/SHA256SUMS.txt",
+      "bytes": 578,
+      "sha256": "7f77250940b72c07dbbcc4f90e05f94dc624eebe55e81bd205fe59692133ce3e"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/portable-metadata/build.json",
+      "bytes": 20221,
+      "sha256": "cae41df1cbd63c1b3bc94fd78d31ed5b8f68f75eacb50b95aa0f95b3429fbc4b"
+    },
+    {
+      "file": "studio-3187-20261219-j/native/profile-disk.json",
+      "bytes": 4114,
+      "sha256": "9c954b8119b97f131404da75b037d5a243c0efcd239124b21ea09f63fcb520b2"
+    },
+    {
+      "file": "studio-3187-20261219-j/next-gap-review.md",
+      "bytes": 3881,
+      "sha256": "e63363f2645ce0f30838a3bb1fe1dc4dbf1c54106fc25f845c6902cd360fc56e"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/ordinary-kit-metadata/README_RU.md",
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/ordinary-kit-metadata/SHA256SUMS.txt",
+      "bytes": 247,
+      "sha256": "de546ad3f6a06af98346d2b8fb018e74f4559820638f407aadcf9c71283f2ab3"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/ordinary-kit-metadata/build.json",
+      "bytes": 277,
+      "sha256": "676be633ebc8cddcacc489dfac533371117c9f86721f22b15b910a72b8bf50d5"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/interrupted/00000000-first.log",
+      "bytes": 159,
+      "sha256": "56b4edbce578a8daab6b9d0aeef68f03a8170bbb6d0a855e89321242db934c8f"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/interrupted/00000000-install-init.log",
+      "bytes": 324,
+      "sha256": "6d4ee3124fd9cd65532528f8d22277ded24236791de63d4349f25f62e9962e20"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/interrupted/00000000-manual-retry.log",
+      "bytes": 321,
+      "sha256": "5fe0e33e570a76828720e5005b59787a5ea0af025e73943fd262f621b404aa4d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/interrupted/00000000-recover.log",
+      "bytes": 162,
+      "sha256": "25fcf42f30054e549593ad173c0de8b2f281b38583d9fec701ef7ede98b2ec3b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/main/00000000-first.log",
+      "bytes": 313,
+      "sha256": "09cef93a00527bb9489d1786ed2bfc890257c34a0f884076d1d7d83e3eb28eef"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/main/00000000-install-first.log",
+      "bytes": 322,
+      "sha256": "28e93a02ccf93dae29ba198cd1b25de2f6d3126ef43cf6d1e57eda8baeaf0ce6"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/main/00000000-install-init.log",
+      "bytes": 324,
+      "sha256": "760e9603806d375972d6f0b7050b1cba2d7414dfda4dc52becebfe231f35ae06"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/main/00000000-launch-installed.log",
+      "bytes": 262,
+      "sha256": "9eea7d6ade53a5e8583c58f722d17d3893574da85cdc2a0c35c807de8fb4f26a"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/main/00000000-offer-installed.log",
+      "bytes": 422,
+      "sha256": "c2652612c44b62a3e7185704e0da4a39a5d3fccf0261246d3e1de1ab9dddaf27"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/main/00000000-rollback-installed.log",
+      "bytes": 362,
+      "sha256": "1ca0a9c836243bfa78327969e97bcdb0d611c9ef7810ebb669b96daf3202b751"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/logs/main/00000001-launch-installed.log",
+      "bytes": 262,
+      "sha256": "20dd66981ccc9c949d7edb244b82ac2238f9248942cb24994cf2bd4a2d9244ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/final/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/final/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/final/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/final/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/final/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/final/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/final/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/first-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/first-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/first-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/first-A/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/first-A/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/first-A/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/first-A/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/initial/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/initial/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/initial/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/initial/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/initial/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/initial/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/initial/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/interrupted-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/interrupted-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/interrupted-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/interrupted-A/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/interrupted-A/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/interrupted-A/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/interrupted-A/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/launcher-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/launcher-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/launcher-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/launcher-A/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/launcher-A/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/launcher-A/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/launcher-A/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/retry-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/retry-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/retry-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/retry-A/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/retry-A/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/retry-A/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/retry-A/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/rollback-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/rollback-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/rollback-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/rollback-A/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/rollback-A/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/rollback-A/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/rollback-A/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/update-B/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/update-B/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/update-B/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/update-B/PianinoStudio/NeonPreview/playback-settings.v1",
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/update-B/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/update-B/User-preserved/opaque-new-format.json",
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/profiles/update-B/User-preserved/original.txt",
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/first-A.log",
+      "bytes": 313,
+      "sha256": "09cef93a00527bb9489d1786ed2bfc890257c34a0f884076d1d7d83e3eb28eef"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/first-A.ready",
+      "bytes": 139,
+      "sha256": "1eb7d4610e8b9901a1cda0e7c234bb3e75ffa3fcf5fe9bebb7ff94ab8bad6ebd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/interrupted-A.log",
+      "bytes": 159,
+      "sha256": "56b4edbce578a8daab6b9d0aeef68f03a8170bbb6d0a855e89321242db934c8f"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/launcher-A.log",
+      "bytes": 262,
+      "sha256": "9eea7d6ade53a5e8583c58f722d17d3893574da85cdc2a0c35c807de8fb4f26a"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/retry-A.log",
+      "bytes": 321,
+      "sha256": "5fe0e33e570a76828720e5005b59787a5ea0af025e73943fd262f621b404aa4d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/retry-A.ready",
+      "bytes": 139,
+      "sha256": "da55e2ce6330c5bb0f2f8f62a600bdbea658eb09c30e441145975cb1dd1d7375"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/rollback-A.log",
+      "bytes": 262,
+      "sha256": "20dd66981ccc9c949d7edb244b82ac2238f9248942cb24994cf2bd4a2d9244ac"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/update-B.log",
+      "bytes": 322,
+      "sha256": "28e93a02ccf93dae29ba198cd1b25de2f6d3126ef43cf6d1e57eda8baeaf0ce6"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/raw/update-B.ready",
+      "bytes": 139,
+      "sha256": "6245a03bb86e43ac97e37fed5fc38c58eed477aa05c6d53718c353072e27ece3"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/interrupted/A/portable.zip.key",
+      "bytes": 384,
+      "sha256": "544cecc959e7443ba832cf5d9bea41abfaa3d3b44b32f644b803c348320c0420"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/interrupted/A/portable.zip.pnup4",
+      "bytes": 339,
+      "sha256": "824c0700503f8258fb3d31417d00df360a8489833803c4670eea142bb107cd10"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/interrupted/A/portable.zip.sig",
+      "bytes": 384,
+      "sha256": "0f29f56f48fd05f716145b3a3509ad85b47bd83d3ce1f9142cbe8edc08f0bc47"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/main/A/portable.zip.key",
+      "bytes": 384,
+      "sha256": "544cecc959e7443ba832cf5d9bea41abfaa3d3b44b32f644b803c348320c0420"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/main/A/portable.zip.pnup4",
+      "bytes": 339,
+      "sha256": "824c0700503f8258fb3d31417d00df360a8489833803c4670eea142bb107cd10"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/main/A/portable.zip.sig",
+      "bytes": 384,
+      "sha256": "0f29f56f48fd05f716145b3a3509ad85b47bd83d3ce1f9142cbe8edc08f0bc47"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/main/B/portable.zip.key",
+      "bytes": 384,
+      "sha256": "544cecc959e7443ba832cf5d9bea41abfaa3d3b44b32f644b803c348320c0420"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/main/B/portable.zip.pnup4",
+      "bytes": 339,
+      "sha256": "c9b1fa01c01e119c0307c04d9b49a49d563f85dca6fac01429a562f0bf5410ad"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/retained-packages/main/B/portable.zip.sig",
+      "bytes": 384,
+      "sha256": "6f5ea5ab4298a41e03d6dd81f1d71e9b0ee3a5777ee4270794d61d542bb24406"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/rust-setup-native.json",
+      "bytes": 194933,
+      "sha256": "b7fac8ff51fd647766b1df82ffbf010823edab5eeafa9bd6bad944f5d831a693"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-after-rollback.png",
+      "bytes": 28163,
+      "sha256": "96216a44e7054c42ca7eef5ae27f38c23123b27d76472032878a34b9ef6e70b5"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-check.json",
+      "bytes": 1106,
+      "sha256": "5b4deee09b0ca349bcefd2d8895be1d2d7d63312966a8db389d376b7e0bc8060"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-confirmation.png",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-initial-plan.png",
+      "bytes": 31133,
+      "sha256": "67967d8469c9a59dc4d0bd516220154c558a08d8875d5e66578166765304ef7e"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-inputs.json",
+      "bytes": 554,
+      "sha256": "4f0ce913b7645adf119ce937174a37b416ecf65db2317b816b509c84a5bf299b"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-install-busy.png",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-plan-compact.png",
+      "bytes": 27141,
+      "sha256": "d067d1b11bfa612a5ea27551214fdff9d0720dab8e1c246cdf2c4a0eaa25e84d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-uia-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-uia-transcript.jsonl",
+      "bytes": 62147,
+      "sha256": "d53ca7e0697f767206171079134060d7c80765d3b2bcdce47cc8eba16434ec29"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-unconfigured-compact.png",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-unconfigured.png",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/setup-updated-library.png",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/signatures/setup-A.manifest",
+      "bytes": 339,
+      "sha256": "824c0700503f8258fb3d31417d00df360a8489833803c4670eea142bb107cd10"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/signatures/setup-A.sig",
+      "bytes": 384,
+      "sha256": "0f29f56f48fd05f716145b3a3509ad85b47bd83d3ce1f9142cbe8edc08f0bc47"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/signatures/setup-B.manifest",
+      "bytes": 339,
+      "sha256": "c9b1fa01c01e119c0307c04d9b49a49d563f85dca6fac01429a562f0bf5410ad"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/signatures/setup-B.sig",
+      "bytes": 384,
+      "sha256": "6f5ea5ab4298a41e03d6dd81f1d71e9b0ee3a5777ee4270794d61d542bb24406"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/signatures/setup-public.bin",
+      "bytes": 384,
+      "sha256": "544cecc959e7443ba832cf5d9bea41abfaa3d3b44b32f644b803c348320c0420"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/signatures/setup-signature-inputs.json",
+      "bytes": 1723,
+      "sha256": "576e29940ff3f20dba63fb55093f63328624d42daef8e7f1ef903c9bc2c103b3"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/signatures/setup-signatures.json",
+      "bytes": 1353,
+      "sha256": "e7d2b2a21e2248f793e4d1fa9bd078b89faf970a87a6112fa9d4ce25d958513f"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.1.trial",
+      "bytes": 120,
+      "sha256": "9469cce9d845b7e365d4e6d0c9a4295e01e8a729600216fcd18a345dd9055fbd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "b0e8dfeb591b4811fe94546897e01859779995b41412722b79a76180cf71b9d2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/deployment-00000003.record",
+      "bytes": 204,
+      "sha256": "5d26b5b7e4bd40b0f765e84e253a11f8d9dfe41e54b23e41543b587d8994bc25"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/after-rollback/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-finished/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-finished/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-ready/launch.pending",
+      "bytes": 114,
+      "sha256": "be436603daef34be8fac0fd606c3b38e18e9260f45fb841a18434ec9ab0ec55c"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-ready/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "be436603daef34be8fac0fd606c3b38e18e9260f45fb841a18434ec9ab0ec55c"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/first-A-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "c83c36ec76a43a56322930b8aaf544015142a9a95fa5886dd58b63d0ff1e2361"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-A-finished/launch.pending",
+      "bytes": 114,
+      "sha256": "bc8f8f37aa09986965f8ee01f6aa2f09d22ddc177a78efcfa45bec9fb55a76d6"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-A-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "c83c36ec76a43a56322930b8aaf544015142a9a95fa5886dd58b63d0ff1e2361"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-A-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "bc8f8f37aa09986965f8ee01f6aa2f09d22ddc177a78efcfa45bec9fb55a76d6"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-A-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-final/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-final/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-final/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "c83c36ec76a43a56322930b8aaf544015142a9a95fa5886dd58b63d0ff1e2361"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-final/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 124,
+      "sha256": "e16edc7799579e38033640cc3d9c6aced8b98f316b7efbda3b26768976bea0c2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-final/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.2.trial",
+      "bytes": 122,
+      "sha256": "ac1f82d4981108ef1c1f958ea36c8a072282579da02fdfa7c7852a3a73e62d0a"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-final/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.3.trial",
+      "bytes": 120,
+      "sha256": "b8b2da98d3b3305e5f1d792f21094993619d247fe50b0c17695936e3f9344155"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-final/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-recovered/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "c83c36ec76a43a56322930b8aaf544015142a9a95fa5886dd58b63d0ff1e2361"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-recovered/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 124,
+      "sha256": "e16edc7799579e38033640cc3d9c6aced8b98f316b7efbda3b26768976bea0c2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/interrupted-recovered/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-finished/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-finished/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-waiting/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-waiting/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-waiting/launch.pending",
+      "bytes": 117,
+      "sha256": "ef36679f0e822353e92d6e1e833e18f365bf52e527b36d59bacb88b5f99d4d3d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/launcher-A-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.1.trial",
+      "bytes": 120,
+      "sha256": "9469cce9d845b7e365d4e6d0c9a4295e01e8a729600216fcd18a345dd9055fbd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "b0e8dfeb591b4811fe94546897e01859779995b41412722b79a76180cf71b9d2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/deployment-00000003.record",
+      "bytes": 204,
+      "sha256": "5d26b5b7e4bd40b0f765e84e253a11f8d9dfe41e54b23e41543b587d8994bc25"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/main-final/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-finished/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-finished/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "c83c36ec76a43a56322930b8aaf544015142a9a95fa5886dd58b63d0ff1e2361"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 124,
+      "sha256": "e16edc7799579e38033640cc3d9c6aced8b98f316b7efbda3b26768976bea0c2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.2.trial",
+      "bytes": 122,
+      "sha256": "ac1f82d4981108ef1c1f958ea36c8a072282579da02fdfa7c7852a3a73e62d0a"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.3.trial",
+      "bytes": 120,
+      "sha256": "b8b2da98d3b3305e5f1d792f21094993619d247fe50b0c17695936e3f9344155"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "c83c36ec76a43a56322930b8aaf544015142a9a95fa5886dd58b63d0ff1e2361"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 124,
+      "sha256": "e16edc7799579e38033640cc3d9c6aced8b98f316b7efbda3b26768976bea0c2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.2.trial",
+      "bytes": 122,
+      "sha256": "ac1f82d4981108ef1c1f958ea36c8a072282579da02fdfa7c7852a3a73e62d0a"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.3.trial",
+      "bytes": 120,
+      "sha256": "b8b2da98d3b3305e5f1d792f21094993619d247fe50b0c17695936e3f9344155"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-ready/launch.pending",
+      "bytes": 114,
+      "sha256": "f4804fdeb3412997b0db59f17974cbd8c2ca62cb82142ea9f12d961251107987"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-ready/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "c83c36ec76a43a56322930b8aaf544015142a9a95fa5886dd58b63d0ff1e2361"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 124,
+      "sha256": "e16edc7799579e38033640cc3d9c6aced8b98f316b7efbda3b26768976bea0c2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.2.trial",
+      "bytes": 122,
+      "sha256": "ac1f82d4981108ef1c1f958ea36c8a072282579da02fdfa7c7852a3a73e62d0a"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "f4804fdeb3412997b0db59f17974cbd8c2ca62cb82142ea9f12d961251107987"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/retry-A-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.1.trial",
+      "bytes": 120,
+      "sha256": "9469cce9d845b7e365d4e6d0c9a4295e01e8a729600216fcd18a345dd9055fbd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "b0e8dfeb591b4811fe94546897e01859779995b41412722b79a76180cf71b9d2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/deployment-00000003.record",
+      "bytes": 204,
+      "sha256": "5d26b5b7e4bd40b0f765e84e253a11f8d9dfe41e54b23e41543b587d8994bc25"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.1.trial",
+      "bytes": 120,
+      "sha256": "9469cce9d845b7e365d4e6d0c9a4295e01e8a729600216fcd18a345dd9055fbd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "b0e8dfeb591b4811fe94546897e01859779995b41412722b79a76180cf71b9d2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/deployment-00000003.record",
+      "bytes": 204,
+      "sha256": "5d26b5b7e4bd40b0f765e84e253a11f8d9dfe41e54b23e41543b587d8994bc25"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/launch.pending",
+      "bytes": 117,
+      "sha256": "440088140265e0cc27a6cb225e50e6c59f01b54f95de468180cd915ce2170f06"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-A-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.1.trial",
+      "bytes": 120,
+      "sha256": "9469cce9d845b7e365d4e6d0c9a4295e01e8a729600216fcd18a345dd9055fbd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "b0e8dfeb591b4811fe94546897e01859779995b41412722b79a76180cf71b9d2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/rollback-cancelled/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.1.trial",
+      "bytes": 120,
+      "sha256": "9469cce9d845b7e365d4e6d0c9a4295e01e8a729600216fcd18a345dd9055fbd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "b0e8dfeb591b4811fe94546897e01859779995b41412722b79a76180cf71b9d2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-finished/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.1.trial",
+      "bytes": 120,
+      "sha256": "9469cce9d845b7e365d4e6d0c9a4295e01e8a729600216fcd18a345dd9055fbd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/deployment-00000002.record",
+      "bytes": 204,
+      "sha256": "b0e8dfeb591b4811fe94546897e01859779995b41412722b79a76180cf71b9d2"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/launch.pending",
+      "bytes": 114,
+      "sha256": "285d0150d6b6011aff4718f5b7a39b4db1d785182730a9cfb56061b7a6e6adcd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-ready/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198.0.trial",
+      "bytes": 122,
+      "sha256": "e9262cc08980156eb03d320050697582e370738b46b7a5dcbb3f07debbfe6c1d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/deployment-00000000.record",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/deployment-00000001.record",
+      "bytes": 201,
+      "sha256": "3e6e48da85c90d2a567b5939cc46a2fba60291b7459eb5e4630dc8079ca57d0d"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/deployment.enabled",
+      "bytes": 206,
+      "sha256": "a2924f1afde1b09b6b775a2a9729ac0d1f7b70457b0b4283d4e5afb98fce9b68"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.0.trial",
+      "bytes": 122,
+      "sha256": "ebcde5d2a756fa02f3077db51ec48afc5203fcdfb0b51b780cadb53043aa21d1"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f.1.trial",
+      "bytes": 120,
+      "sha256": "8d82bb42e70c9d3087def5f5b116c3ff883e0e269a38c37765092934b9676b41"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/launch.pending",
+      "bytes": 114,
+      "sha256": "285d0150d6b6011aff4718f5b7a39b4db1d785182730a9cfb56061b7a6e6adcd"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/states/update-B-waiting/profile.identity",
+      "bytes": 76,
+      "sha256": "e5854b4f78c48ca9f3afcd1408caa40bc0f93a127041cdfc01d2b23f6983a3f9"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/after-rollback.txt",
+      "bytes": 989,
+      "sha256": "c52a25ea9f58af62bc5f9a82e43a47eadb5f7828de0f82674ee189d20ec60126"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/confirmation-cancelled.txt",
+      "bytes": 1325,
+      "sha256": "6c0ae9dc41be5316e28ef56127bf2547f4b2d1c9af1034f6e58a64c633e38943"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/edited-plan-invalidated.txt",
+      "bytes": 147,
+      "sha256": "1717410891d43874c3f53db64d7977a18f8bf454bc884498a33f1216283ed71c"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/initial-plan.txt",
+      "bytes": 1325,
+      "sha256": "6c0ae9dc41be5316e28ef56127bf2547f4b2d1c9af1034f6e58a64c633e38943"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/interrupted-recovery.txt",
+      "bytes": 816,
+      "sha256": "47a8298af0bb014a6ef868aaf97f2ce1ba48793905b349c53f2ff65e87029e38"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/ordinary-refused.txt",
+      "bytes": 254,
+      "sha256": "c07e89a16786f3269654d3263e273754da193c21823e85c76ccfe4d70a629713"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/retry-plan.txt",
+      "bytes": 1351,
+      "sha256": "0899cd1aff0d12623fc1588a0295954c57057eb6d6857405bc325465a792a183"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/rollback-cancelled.txt",
+      "bytes": 1023,
+      "sha256": "28d403d793646164f2cb0093a245c2a74934f91120aa9d872d3be8acccef4328"
+    },
+    {
+      "file": "studio-3187-20261219-j/setup/proof/ui/update-plan.txt",
+      "bytes": 1361,
+      "sha256": "b64f82ba24f8843d2fe923fc474f76a114e17523d10ff7f420db8e6c7e698cde"
+    }
+  ]
+}

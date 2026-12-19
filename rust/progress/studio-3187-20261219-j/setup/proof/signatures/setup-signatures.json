@@ -1,0 +1,46 @@
+{
+  "schema": "pianino.rust-setup.signatures.v1",
+  "commit": "4c9eb9e2b18afbf920477ceb22bc75db7daa14ba",
+  "publisher_key_used": false,
+  "private_key_exported": false,
+  "outer_packages_signed": false,
+  "release_accepted": false,
+  "public": {
+    "file": "setup-public.bin",
+    "bytes": 384,
+    "sha256": "544cecc959e7443ba832cf5d9bea41abfaa3d3b44b32f644b803c348320c0420"
+  },
+  "input": {
+    "file": "setup-signature-inputs.json",
+    "bytes": 1723,
+    "sha256": "576e29940ff3f20dba63fb55093f63328624d42daef8e7f1ef903c9bc2c103b3"
+  },
+  "envelopes": [
+    {
+      "name": "A",
+      "manifest": {
+        "file": "setup-A.manifest",
+        "bytes": 339,
+        "sha256": "824c0700503f8258fb3d31417d00df360a8489833803c4670eea142bb107cd10"
+      },
+      "signature": {
+        "file": "setup-A.sig",
+        "bytes": 384,
+        "sha256": "0f29f56f48fd05f716145b3a3509ad85b47bd83d3ce1f9142cbe8edc08f0bc47"
+      }
+    },
+    {
+      "name": "B",
+      "manifest": {
+        "file": "setup-B.manifest",
+        "bytes": 339,
+        "sha256": "c9b1fa01c01e119c0307c04d9b49a49d563f85dca6fac01429a562f0bf5410ad"
+      },
+      "signature": {
+        "file": "setup-B.sig",
+        "bytes": 384,
+        "sha256": "6f5ea5ab4298a41e03d6dd81f1d71e9b0ee3a5777ee4270794d61d542bb24406"
+      }
+    }
+  ]
+}

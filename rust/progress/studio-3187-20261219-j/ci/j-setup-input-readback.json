@@ -1,0 +1,129 @@
+{
+  "schema": "pianino.studio3187.block-j-setup-input-readback.v1",
+  "passed": true,
+  "application_commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+  "application_workflow": {
+    "run_id": 50532793264,
+    "source_commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+    "attempt": 1,
+    "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+    "repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793264",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 155922887066,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50532793264,
+        "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+        "run_attempt": 1
+      }
+    ]
+  },
+  "development_workflow": {
+    "run_id": 50532793282,
+    "source_commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+    "attempt": 1,
+    "workflow_path": ".github/workflows/pianino-rust3187.yml",
+    "repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793282",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 155922887042,
+        "name": "rust (windows-2022)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50532793282,
+        "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+        "run_attempt": 1
+      },
+      {
+        "id": 155922887110,
+        "name": "rust (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50532793282,
+        "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+        "run_attempt": 1
+      },
+      {
+        "id": 155922887137,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50532793282,
+        "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+        "run_attempt": 1
+      },
+      {
+        "id": 155926961768,
+        "name": "numeric-review",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50532793282,
+        "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+        "run_attempt": 1
+      }
+    ]
+  },
+  "application_readback": {
+    "file": "j-application-readback.json",
+    "bytes": 64096,
+    "sha256": "394ba7dea854049190cb020db7643a937494be53f7bfffd8f641ca75f25e60a6"
+  },
+  "old_pins": {
+    "schema": "pianino.rust-setup.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "bcb7f61cd9cde776f33062e0f567e02b490e537b",
+        "portable_sha256": "b9fb63e604dbdbc7fd56921856e5fe3c1669583fe460c3a77fc17050f64b36c7",
+        "run_id": 50512419467,
+        "run_attempt": 1,
+        "sequence": 10
+      },
+      "B": {
+        "commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+        "portable_sha256": "fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f",
+        "run_id": 50527306003,
+        "run_attempt": 1,
+        "sequence": 11
+      }
+    }
+  },
+  "new_pins": {
+    "schema": "pianino.rust-setup.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "9a5e6316158607cd95200c7d0a14501c996e3bf2",
+        "portable_sha256": "fb1e86329844f8935fb6f1b23a820d2ee251375016ed227088a792bc0b51e97f",
+        "run_id": 50527306003,
+        "run_attempt": 1,
+        "sequence": 11
+      },
+      "B": {
+        "commit": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+        "portable_sha256": "622cd9228d04cc6e21125c185e620a0ad05daba62297c3be8e87106785d96198",
+        "run_id": 50532793264,
+        "run_attempt": 1,
+        "sequence": 12
+      }
+    }
+  },
+  "old_pins_sha256": "57886e0ada6992971d18a3823cc6671c45ebf33725ef2506e0db88d4cea1d7d5",
+  "new_pins_sha256": "4f0ce913b7645adf119ce937174a37b416ecf65db2317b816b509c84a5bf299b",
+  "reused_readback_primitives": {
+    "file": "rust/progress/studio-3187-20261219-i/ledger/i_artifact_readback.py",
+    "bytes": 17683,
+    "sha256": "8325423757ad92c12ade4981dc2c6fb09df3d387f988550a402a87bde93c8ec1"
+  },
+  "setup_native_verification": "pending",
+  "ordinary_channel_configured": false,
+  "new_gui_path_exercised": false,
+  "physical_acceptance": false,
+  "release_accepted": false
+}

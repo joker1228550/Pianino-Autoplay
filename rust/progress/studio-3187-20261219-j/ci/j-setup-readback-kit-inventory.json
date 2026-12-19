@@ -1,0 +1,30 @@
+{
+  "archive": {
+    "file": "j-setup-kit.zip",
+    "bytes": 244710,
+    "sha256": "3c1515448cf3bf7338d9f42a93dc26517084addf0d6baa9719b7acc5839d0473"
+  },
+  "api_matched": true,
+  "members": [
+    {
+      "file": "README_RU.md",
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "file": "build.json",
+      "bytes": 277,
+      "sha256": "676be633ebc8cddcacc489dfac533371117c9f86721f22b15b910a72b8bf50d5"
+    },
+    {
+      "file": "Pianino_Studio_Setup.exe",
+      "bytes": 536576,
+      "sha256": "f8b56f55e8eef394822a62097d78e8b352d7a4acaee6c743502e20cee6615830"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 247,
+      "sha256": "de546ad3f6a06af98346d2b8fb018e74f4559820638f407aadcf9c71283f2ab3"
+    }
+  ]
+}

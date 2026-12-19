@@ -1,0 +1,629 @@
+{
+  "total_count": 4,
+  "jobs": [
+    {
+      "id": 155922887042,
+      "run_id": 50532793282,
+      "workflow_name": "Pianino 3.18.7 Rust development checks",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50532793282",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkTbpxgg",
+      "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155922887042",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793282/job/155922887042",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-19T19:57:39Z",
+      "started_at": "2026-12-19T19:57:42Z",
+      "completed_at": "2026-12-19T20:10:21Z",
+      "name": "rust (windows-2022)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-19T19:57:43Z",
+          "completed_at": "2026-12-19T19:57:44Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-19T19:57:44Z",
+          "completed_at": "2026-12-19T19:57:53Z"
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-19T19:57:53Z",
+          "completed_at": "2026-12-19T19:57:54Z"
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-19T19:57:54Z",
+          "completed_at": "2026-12-19T19:57:58Z"
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-19T19:57:58Z",
+          "completed_at": "2026-12-19T19:58:10Z"
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-19T19:58:10Z",
+          "completed_at": "2026-12-19T20:02:03Z"
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-19T20:02:03Z",
+          "completed_at": "2026-12-19T20:02:03Z"
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-19T20:02:03Z",
+          "completed_at": "2026-12-19T20:02:04Z"
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-19T20:02:04Z",
+          "completed_at": "2026-12-19T20:09:16Z"
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-19T20:09:16Z",
+          "completed_at": "2026-12-19T20:09:16Z"
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-19T20:09:16Z",
+          "completed_at": "2026-12-19T20:09:19Z"
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-19T20:09:19Z",
+          "completed_at": "2026-12-19T20:09:19Z"
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-19T20:09:19Z",
+          "completed_at": "2026-12-19T20:09:21Z"
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-19T20:09:21Z",
+          "completed_at": "2026-12-19T20:09:22Z"
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-19T20:09:22Z",
+          "completed_at": "2026-12-19T20:09:25Z"
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-19T20:09:25Z",
+          "completed_at": "2026-12-19T20:09:30Z"
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-19T20:09:30Z",
+          "completed_at": "2026-12-19T20:09:31Z"
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-19T20:09:31Z",
+          "completed_at": "2026-12-19T20:10:15Z"
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-19T20:10:15Z",
+          "completed_at": "2026-12-19T20:10:16Z"
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-19T20:10:16Z",
+          "completed_at": "2026-12-19T20:10:19Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40,
+          "started_at": "2026-12-19T20:10:19Z",
+          "completed_at": "2026-12-19T20:10:20Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41,
+          "started_at": "2026-12-19T20:10:20Z",
+          "completed_at": "2026-12-19T20:10:20Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155922887042",
+      "labels": [
+        "windows-2022"
+      ],
+      "runner_id": 1000003143,
+      "runner_name": "GitHub Actions 1000003143",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 155922887110,
+      "run_id": 50532793282,
+      "workflow_name": "Pianino 3.18.7 Rust development checks",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50532793282",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkTbpxxg",
+      "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155922887110",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793282/job/155922887110",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-19T19:57:39Z",
+      "started_at": "2026-12-19T19:57:42Z",
+      "completed_at": "2026-12-19T20:03:07Z",
+      "name": "rust (ubuntu-24.04)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-19T19:57:43Z",
+          "completed_at": "2026-12-19T19:57:43Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-19T19:57:43Z",
+          "completed_at": "2026-12-19T19:57:48Z"
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-19T19:57:48Z",
+          "completed_at": "2026-12-19T19:57:48Z"
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-19T19:57:48Z",
+          "completed_at": "2026-12-19T19:57:50Z"
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-19T19:57:50Z",
+          "completed_at": "2026-12-19T19:57:58Z"
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-19T19:57:58Z",
+          "completed_at": "2026-12-19T19:59:43Z"
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7,
+          "started_at": "2026-12-19T19:59:43Z",
+          "completed_at": "2026-12-19T19:59:43Z"
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-19T19:59:43Z",
+          "completed_at": "2026-12-19T19:59:43Z"
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-19T19:59:43Z",
+          "completed_at": "2026-12-19T20:02:25Z"
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10,
+          "started_at": "2026-12-19T20:02:25Z",
+          "completed_at": "2026-12-19T20:02:25Z"
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-19T20:02:25Z",
+          "completed_at": "2026-12-19T20:02:27Z"
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-19T20:02:27Z",
+          "completed_at": "2026-12-19T20:02:27Z"
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-19T20:02:27Z",
+          "completed_at": "2026-12-19T20:02:29Z"
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-19T20:02:29Z",
+          "completed_at": "2026-12-19T20:02:29Z"
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-19T20:02:29Z",
+          "completed_at": "2026-12-19T20:02:33Z"
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-19T20:02:33Z",
+          "completed_at": "2026-12-19T20:02:37Z"
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-19T20:02:37Z",
+          "completed_at": "2026-12-19T20:02:37Z"
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-19T20:02:37Z",
+          "completed_at": "2026-12-19T20:03:02Z"
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-19T20:03:02Z",
+          "completed_at": "2026-12-19T20:03:02Z"
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-19T20:03:02Z",
+          "completed_at": "2026-12-19T20:03:04Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40,
+          "started_at": "2026-12-19T20:03:04Z",
+          "completed_at": "2026-12-19T20:03:05Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41,
+          "started_at": "2026-12-19T20:03:05Z",
+          "completed_at": "2026-12-19T20:03:05Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155922887110",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003146,
+      "runner_name": "GitHub Actions 1000003146",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 155922887137,
+      "run_id": 50532793282,
+      "workflow_name": "Pianino 3.18.7 Rust development checks",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50532793282",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkTbpx4Q",
+      "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155922887137",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793282/job/155922887137",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-19T19:57:39Z",
+      "started_at": "2026-12-19T19:57:41Z",
+      "completed_at": "2026-12-19T19:58:11Z",
+      "name": "format",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-19T19:57:42Z",
+          "completed_at": "2026-12-19T19:57:43Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-19T19:57:43Z",
+          "completed_at": "2026-12-19T19:57:48Z"
+        },
+        {
+          "name": "Check offline Dettato evaluation and annotated corpus staging",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-19T19:57:48Z",
+          "completed_at": "2026-12-19T19:57:56Z"
+        },
+        {
+          "name": "Verify formatting and retain exact source-only patch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-19T19:57:56Z",
+          "completed_at": "2026-12-19T19:58:08Z"
+        },
+        {
+          "name": "Keep exact formatter output",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-19T19:58:08Z",
+          "completed_at": "2026-12-19T19:58:10Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-19T19:58:10Z",
+          "completed_at": "2026-12-19T19:58:10Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-19T19:58:10Z",
+          "completed_at": "2026-12-19T19:58:10Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155922887137",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003145,
+      "runner_name": "GitHub Actions 1000003145",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 155926961768,
+      "run_id": 50532793282,
+      "workflow_name": "Pianino 3.18.7 Rust development checks",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50532793282",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkTfieaA",
+      "head_sha": "2e48f6d96146f41fd4c9d7435051c623a3ed5b9b",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/155926961768",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793282/job/155926961768",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-19T20:10:21Z",
+      "started_at": "2026-12-19T20:10:24Z",
+      "completed_at": "2026-12-19T20:10:36Z",
+      "name": "numeric-review",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-19T20:10:25Z",
+          "completed_at": "2026-12-19T20:10:26Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-19T20:10:26Z",
+          "completed_at": "2026-12-19T20:10:29Z"
+        },
+        {
+          "name": "Read Linux evidence from the same matrix",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-19T20:10:29Z",
+          "completed_at": "2026-12-19T20:10:30Z"
+        },
+        {
+          "name": "Read Windows evidence from the same matrix",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-19T20:10:30Z",
+          "completed_at": "2026-12-19T20:10:31Z"
+        },
+        {
+          "name": "Compare exact inputs and numeric boundaries without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-19T20:10:31Z",
+          "completed_at": "2026-12-19T20:10:31Z"
+        },
+        {
+          "name": "Compare deterministic arithmetic candidates across both OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-19T20:10:31Z",
+          "completed_at": "2026-12-19T20:10:31Z"
+        },
+        {
+          "name": "Reuse the previous exact Linux numeric controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-19T20:10:31Z",
+          "completed_at": "2026-12-19T20:10:32Z"
+        },
+        {
+          "name": "Reuse the previous exact Windows numeric controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-19T20:10:32Z",
+          "completed_at": "2026-12-19T20:10:33Z"
+        },
+        {
+          "name": "Verify historical native numeric controls and review active retuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-19T20:10:33Z",
+          "completed_at": "2026-12-19T20:10:33Z"
+        },
+        {
+          "name": "Review padded log compatibility and active-tuning stages on both OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-19T20:10:33Z",
+          "completed_at": "2026-12-19T20:10:34Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-19T20:10:34Z",
+          "completed_at": "2026-12-19T20:10:35Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-12-19T20:10:35Z",
+          "completed_at": "2026-12-19T20:10:35Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-19T20:10:35Z",
+          "completed_at": "2026-12-19T20:10:35Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/155926961768",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003147,
+      "runner_name": "GitHub Actions 1000003147",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

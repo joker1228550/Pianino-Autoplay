@@ -1,0 +1,27 @@
+{
+  "command": [
+    "python",
+    "-B",
+    "/workspace/scratch/ba5d85cefa4f/j_artifact_readback.py",
+    "--repo",
+    "/workspace/scratch/ba5d85cefa4f/Pianino-Autoplay",
+    "--run",
+    "/workspace/scratch/ba5d85cefa4f/j-native-run.json",
+    "--jobs",
+    "/workspace/scratch/ba5d85cefa4f/j-native-jobs.json",
+    "--metadata",
+    "/workspace/scratch/ba5d85cefa4f/j-native-artifact.json",
+    "--archive",
+    "/workspace/scratch/ba5d85cefa4f/j-native-proof.zip",
+    "--directory",
+    "/workspace/scratch/ba5d85cefa4f/j-native",
+    "--output",
+    "/workspace/scratch/ba5d85cefa4f/j-application-readback.json",
+    "--job-log",
+    "/workspace/scratch/ba5d85cefa4f/j-native-job.log"
+  ],
+  "exit_code": 0,
+  "seconds": 9.425,
+  "log": "j-native-artifact-readback.log",
+  "log_sha256": "bf45d4b51c3a4f0cc5f548b2858ad8901c3953448ca20db757c53e8b38f318a8"
+}
