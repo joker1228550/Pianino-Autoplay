@@ -46,6 +46,7 @@ PANEL_FRAMES = ("native-checkbox-focused.png", "native-checkbox-unchecked.png",
                 "native-checkbox-disabled.png")
 CONTROL_FRAMES = ("native-checkbox-control-checked", "native-checkbox-control-unchecked",
                   "native-checkbox-control-disabled")
+CONTROL_BOUNDS = (20, 318, 720, 28)
 
 
 def checked(root, item, maximum=4 * 1024 * 1024):
@@ -69,19 +70,44 @@ def rgb_bytes(raw):
     return result
 
 
-def flat_disabled(raw, width, height, start):
+def checkbox_pixels(raw, width, height, start):
     require(len(raw) == width * height * 4, "checkbox raw length differs")
+    margin = max(2, height // 6)
+    require(0 <= start < width - margin and margin * 2 < height,
+            "checkbox caption region is empty")
+    background = ink = 0
+    # Ignore the glyph and outer focus border. A black, background-only or
+    # glyph-only capture must not pass as a visible caption.
+    for y in range(margin, height - margin):
+        for x in range(start, width - margin):
+            pixel = raw[(y * width + x) * 4:(y * width + x) * 4 + 3]
+            background += pixel == b"\x14\x09\x08"
+            ink += max(pixel) > 0x60
+    area = (height - margin * 2) * (width - margin - start)
+    require(background > area // 2, "checkbox capture has no Neon caption background")
+    require(ink > 30, "checkbox caption is blank")
+
+
+def panel_region(rgb, width, height, bounds):
+    require(len(rgb) == width * height * 3 and len(bounds) == 4
+            and all(type(value) is int for value in bounds), "checkbox panel crop is malformed")
+    x, y, w, h = bounds
+    require(0 <= x < x + w <= width and 0 <= y < y + h <= height,
+            "checkbox panel crop escapes its native parent")
+    return b"".join(rgb[((y + row) * width + x) * 3:((y + row) * width + x + w) * 3]
+                    for row in range(h))
+
+
+def flat_disabled(raw, width, height, start):
+    checkbox_pixels(raw, width, height, start)
     # MUTED = 0xa7afd0, BG = 0x080914. A classic white embossed shadow
     # exceeds these component bounds; a single muted text pass never does.
     maxima = (0xD0, 0xAF, 0xA7)
-    non_background = 0
     for y in range(height):
         for x in range(start, width):
             pixel = raw[(y * width + x) * 4:(y * width + x) * 4 + 3]
             require(all(a <= b for a, b in zip(pixel, maxima)),
                     "disabled checkbox caption has bright/embossed pixels")
-            non_background += pixel != b"\x14\x09\x08"
-    require(non_background > 30, "disabled checkbox caption is blank")
 
 
 def verify(path, exe, commit):
@@ -174,20 +200,31 @@ def verify(path, exe, commit):
             "checkbox proof modified settings")
     panels = report.get("captures", [])
     require([row.get("file") for row in panels] == list(PANEL_FRAMES), "checkbox panel captures differ")
+    panel_pixels = {}
     for row in panels:
-        png_pixels(checked(root, row), frame_size=(760, 600))
+        _, _, panel_pixels[row["file"]] = png_pixels(checked(root, row), frame_size=(760, 600))
         require(row.get("geometry", {}).get("dpi") == 96
                 and row["geometry"].get("overlaps") == 0, "checkbox panel geometry differs")
     controls = report.get("control_captures", [])
     require([row.get("name") for row in controls] == list(CONTROL_FRAMES), "checkbox control captures differ")
-    for row in controls:
+    control_pixels = []
+    for row, panel in zip(controls, panels):
         raw = checked(root, row.get("raw"))
-        require(row.get("size") == [720, 28] and row.get("dpi") == 96 and row.get("capture") == "WM_PRINTCLIENT/native BUTTON",
+        require(row.get("size") == [720, 28] and row.get("dpi") == 96
+                and row.get("capture") == "PrintWindow(PW_CLIENTONLY)/native BUTTON"
+                and row.get("capture_flags") == 1 and row.get("process_id") == processes[0]
+                and row.get("control_id") == 1001 and row.get("bounds") == list(CONTROL_BOUNDS)
+                and row.get("panel_file") == panel["file"] and row.get("panel_sha256") == panel["sha256"],
                 "checkbox control capture origin differs")
         _, _, rgb = png_pixels(checked(root, row.get("png")), frame_size=(720, 28))
         require(rgb == rgb_bytes(raw), "checkbox PNG differs from native bytes")
+        checkbox_pixels(raw, 720, 28, 40)
+        require(rgb == panel_region(panel_pixels[panel["file"]], 760, 600, CONTROL_BOUNDS),
+                "native checkbox differs from its actual panel pixels")
+        control_pixels.append(bytes(rgb))
         if row["name"].endswith("disabled"):
             flat_disabled(raw, 720, 28, 40)
+    require(len(set(control_pixels)) == len(CONTROL_FRAMES), "native checkbox states have identical pixels")
     scales = report.get("render_scales", [])
     require([row.get("font_scale") for row in scales] == list(SCALES), "checkbox font scale coverage differs")
     for row, scale in zip(scales, SCALES):
@@ -198,6 +235,8 @@ def verify(path, exe, commit):
         raw = [checked(root, part) for part in row["frames"]]
         require(all(len(data) == width * height * 4 for data in raw)
                 and len(set(raw)) == len(STATES), "checkbox states have blank or identical rasters")
+        for data in raw:
+            checkbox_pixels(data, width, height, 40 * scale // 96)
         flat_disabled(raw[-1], width, height, 40 * scale // 96)
         _, _, sheet = png_pixels(checked(root, row.get("sheet")), frame_size=(width, height * 5))
         require(sheet == rgb_bytes(b"".join(raw)), "checkbox scale sheet changes native pixels")
@@ -206,6 +245,7 @@ def verify(path, exe, commit):
         disabled_refusal_focus=responses["disabled_refused_focus"]["result"]["automation_id"],
         focus_restored_after_refusal=True,
         keyboard_routes=3, panel_captures=len(PANEL_FRAMES), control_captures=len(CONTROL_FRAMES),
+        control_panel_matches=len(CONTROL_FRAMES), distinct_control_states=len(CONTROL_FRAMES),
         font_scale_frames=len(SCALES) * len(STATES), source_files=len(SOURCE_FILES),
         clean_exits=1, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
 

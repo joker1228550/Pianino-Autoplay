@@ -18,11 +18,12 @@ import time
 
 from accessibility_window import Client
 from browser_window import Win32
-from browser_receipt import png_bytes, require
+from browser_receipt import png_bytes, png_pixels, require
 import recognition_window as native
 from keyboard_timing_settings_window import Proof as TimingProof, MODE, NUMBERS
-from native_checkboxes_receipt import (CONTROL_FRAMES, PANEL_FRAMES, RECEIPT, ROOT,
-    SCHEMA, SCALES, SOURCE_FILES, STATES, SUBDIR, rgb_bytes, flat_disabled, verify)
+from native_checkboxes_receipt import (CONTROL_BOUNDS, CONTROL_FRAMES, PANEL_FRAMES, RECEIPT, ROOT,
+    SCHEMA, SCALES, SOURCE_FILES, STATES, SUBDIR, checkbox_pixels, panel_region,
+    rgb_bytes, flat_disabled, verify)
 
 get_style = native.api("GetWindowLongPtrW", C.c_ssize_t, W.HWND, C.c_int)
 
@@ -99,12 +100,21 @@ class Proof(TimingProof):
         # Enqueuing is not completion. Poll the actual UIA focus/check state
         # after the ordinary dialog message loop has processed these messages.
 
-    def control_capture(self, name):
+    def control_capture(self, name, panel_name):
         hwnd = self.panel.control(MODE)
-        rect = W.RECT()
-        require(native.get_client(hwnd, C.byref(rect)), "checkbox client unavailable")
+        rect, box, origin, pid = W.RECT(), W.RECT(), W.POINT(), W.DWORD()
+        require(native.window_pid(hwnd, C.byref(pid)) and pid.value == self.process.pid,
+                "checkbox capture escaped the owned process")
+        require(native.get_client(hwnd, C.byref(rect)) and native.get_rect(hwnd, C.byref(box))
+                and native.client_to_screen(self.panel.hwnd, C.byref(origin)), "checkbox geometry unavailable")
         width, height = rect.right, rect.bottom
-        require((width, height) == (720, 28), "unexpected native checkbox size")
+        bounds = (box.left - origin.x, box.top - origin.y, box.right - box.left, box.bottom - box.top)
+        require((width, height) == (720, 28) and bounds == CONTROL_BOUNDS, "unexpected native checkbox bounds")
+        panel = self.evidence["captures"][-1]
+        require(panel["file"] == panel_name, "checkbox is not paired with the current panel capture")
+        panel_png = (self.output / panel_name).read_bytes()
+        require(sha256(panel_png).hexdigest() == panel["sha256"], "native panel capture changed")
+        _, _, panel_rgb = png_pixels(panel_png, frame_size=(760, 600))
         dc = native.create_dc(None)
         require(dc, "checkbox capture DC failed")
         bits, bitmap, previous = C.c_void_p(), None, None
@@ -116,11 +126,20 @@ class Proof(TimingProof):
             previous = native.select_object(dc, bitmap)
             require(previous, "checkbox capture bitmap selection failed")
             C.memset(bits, 0, width * height * 4)
-            self.panel.message(hwnd, 0x318, dc, 0)
+            # PrintWindow supplies the supported cross-process print route.
+            # Passing this Python-owned memory HDC in a raw WM_PRINTCLIENT
+            # produced untouched zero buffers while the actual panel rendered.
+            require(native.print_window(hwnd, dc, 1), "PrintWindow refused the native checkbox")
             raw = C.string_at(bits, width * height * 4)
-            png = png_bytes(width, height, rgb_bytes(raw))
+            checkbox_pixels(raw, width, height, 40)
+            rgb = rgb_bytes(raw)
+            require(rgb == panel_region(panel_rgb, 760, 600, bounds),
+                    "native checkbox print differs from the actual panel capture")
+            png = png_bytes(width, height, rgb)
             self.evidence["control_captures"].append(dict(name=name, size=[width, height],
-                dpi=native.get_dpi(hwnd), capture="WM_PRINTCLIENT/native BUTTON",
+                dpi=native.get_dpi(hwnd), capture="PrintWindow(PW_CLIENTONLY)/native BUTTON",
+                capture_flags=1, process_id=pid.value, control_id=MODE, bounds=list(bounds),
+                panel_file=panel_name, panel_sha256=panel["sha256"],
                 raw=self.retain_bytes(name + ".bgra", raw), png=self.retain_bytes(name + ".png", png)))
             if name.endswith("disabled"):
                 flat_disabled(raw, width, height, 40)
@@ -167,11 +186,11 @@ class Proof(TimingProof):
         self.focus("focus_initial_checkbox")
         self.observe("initial", 1)
         self.capture(PANEL_FRAMES[0])
-        self.control_capture(CONTROL_FRAMES[0])
+        self.control_capture(CONTROL_FRAMES[0], PANEL_FRAMES[0])
         self.call("toggle_off", "toggle", id="1001")
         self.observe("uia_off", 0)
         self.capture(PANEL_FRAMES[1])
-        self.control_capture(CONTROL_FRAMES[1])
+        self.control_capture(CONTROL_FRAMES[1], PANEL_FRAMES[1])
         self.keyboard("space_on", 32)
         self.wait(lambda: self.panel.message(self.panel.control(MODE), 0xF0) == 1,
                   "native Space toggles checkbox")
@@ -207,7 +226,7 @@ class Proof(TimingProof):
         require(profile.read_bytes() == corrupt, "restoring focus changed damaged settings")
         self.evidence["corrupt_preserved"] = True
         self.capture(PANEL_FRAMES[2])
-        self.control_capture(CONTROL_FRAMES[2])
+        self.control_capture(CONTROL_FRAMES[2], PANEL_FRAMES[2])
         self.cancel()
         profile.unlink()
         self.open()
