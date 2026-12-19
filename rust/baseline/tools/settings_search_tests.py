@@ -1,14 +1,44 @@
 """Reader-only adversarial checks; these do not claim Windows execution."""
 import copy
 from hashlib import sha256
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from settings_search_receipt import DESTINATIONS, checked, native_panel, numbers, search_nodes
+from settings_search_receipt import (DESTINATIONS, DIAGNOSTIC_SCHEMA, SCHEMA, SUBDIR,
+    checked, native_panel, numbers, receipt_mode, search_nodes, verify)
 
 
 class ReaderTests(unittest.TestCase):
+    def test_diagnostic_receipt_never_satisfies_ordinary_native_gate(self):
+        with tempfile.TemporaryDirectory(prefix="settings-search-diagnostic-reader-") as temp:
+            root=Path(temp)/SUBDIR; root.mkdir()
+            exe=Path(temp)/"owned-exe.bin"; exe.write_bytes(b"identity only; never executed")
+            commit="a"*40
+            report=dict(schema=DIAGNOSTIC_SCHEMA, commit=commit, diagnostic_only=True,
+                main_window_bound=False, native_acceptance=False,
+                exe_sha256=sha256(exe.read_bytes()).hexdigest())
+            (root/"check.json").write_text(json.dumps(report),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"cannot satisfy the native gate"):
+                verify(root,exe,commit)
+            with self.assertRaisesRegex(ValueError,"process incomplete"):
+                verify(root,exe,commit,allow_diagnostic=True)
+            self.assertFalse((root.parent/"window-check.json").exists())
+
+    def test_diagnostic_mode_requires_exact_nonacceptance_claims(self):
+        native=dict(schema=SCHEMA,diagnostic_only=False,main_window_bound=True)
+        diagnostic=dict(schema=DIAGNOSTIC_SCHEMA,diagnostic_only=True,
+            main_window_bound=False,native_acceptance=False)
+        self.assertFalse(receipt_mode(native))
+        self.assertTrue(receipt_mode(diagnostic,True))
+        for change in (dict(schema=SCHEMA),dict(diagnostic_only=False),dict(diagnostic_only=1),
+                       dict(main_window_bound=True),dict(main_window_bound=0),
+                       dict(native_acceptance=True),dict(native_acceptance=0)):
+            with self.subTest(change=change):
+                with self.assertRaises(ValueError):receipt_mode({**diagnostic,**change},True)
+        with self.assertRaises(ValueError):receipt_mode(diagnostic,1)
+
     def test_integer_metrics_reject_boolean_disguised_as_one(self):
         numbers({"1":1, "4":2}, {1:1,4:2}, "valid")
         with self.assertRaises(ValueError):

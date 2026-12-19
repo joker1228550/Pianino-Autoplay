@@ -17,15 +17,25 @@ public static class PianinoTextClient
     static bool overflow, watching;
     static AutomationEventHandler handler;
     static Dictionary<string, object> Map() { return new Dictionary<string, object>(StringComparer.Ordinal); }
+    static void Trace(string operation)
+    {
+        Console.Error.WriteLine("TEXT_UIA_STEP " + operation);
+        Console.Error.Flush();
+    }
     public static object Bind(long hwnd, int pid)
     {
         Unwatch(); process = pid;
+        Trace("bind.from-hwnd");
         root = AutomationElement.FromHandle(new IntPtr(hwnd));
+        Trace("bind.root-properties");
         if (root.Current.ProcessId != pid || root.Current.AutomationId != "pianino.studio")
             throw new InvalidOperationException("Not an owned Pianino root.");
+        Trace("bind.find-editor");
         editor = root.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "source.text"));
+        Trace("bind.editor-properties");
         if (editor == null || editor.Current.ProcessId != pid || editor.Current.ControlType != ControlType.Edit)
             throw new InvalidOperationException("Text editor is absent.");
+        Trace("bind.text-pattern");
         pattern = (TextPattern)editor.GetCurrentPattern(TextPattern.Pattern);
         return State();
     }
@@ -48,33 +58,57 @@ public static class PianinoTextClient
     }
     static object Describe(TextPatternRange range)
     {
+        Trace("range.text");
         var row = Map(); row["text"] = Text(range, -1);
+        Trace("range.start-document");
         TextPatternRange prefix = pattern.DocumentRange;
+        Trace("range.start-by-range");
         prefix.MoveEndpointByRange(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.Start);
+        Trace("range.start-text");
         row["start"] = Text(prefix, -1).Length;
+        Trace("range.end-document");
         prefix = pattern.DocumentRange;
+        Trace("range.end-by-range");
         prefix.MoveEndpointByRange(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.End);
+        Trace("range.end-text");
         row["end"] = Text(prefix, -1).Length;
+        Trace("range.rectangles");
         Rect[] rectangles = range.GetBoundingRectangles();
         if (rectangles.Length > 128) throw new InvalidOperationException("Text rectangle bound.");
         row["rectangles"] = Array.ConvertAll(rectangles, r => new double[] { r.X, r.Y, r.Width, r.Height });
+        Trace("range.enclosing");
         row["enclosing"] = range.GetEnclosingElement().Current.AutomationId;
+        Trace("range.children");
         row["children"] = range.GetChildren().Length;
+        Trace("range.done");
         return row;
     }
     public static object State()
     {
+        Trace("state.document-range");
         var row = Map(); TextPatternRange doc = pattern.DocumentRange;
-        row["document"] = Text(doc, -1); row["utf16_length"] = Text(doc, -1).Length;
+        Trace("state.document-text");
+        row["document"] = Text(doc, -1);
+        Trace("state.document-length");
+        row["utf16_length"] = Text(doc, -1).Length;
+        Trace("state.selection");
         row["selection"] = Array.ConvertAll(pattern.GetSelection(), r => Describe(r));
+        Trace("state.visible-ranges");
         row["visible"] = Array.ConvertAll(pattern.GetVisibleRanges(), r => Describe(r));
+        Trace("state.supported-selection");
         row["supported_selection"] = (int)pattern.SupportedTextSelection;
+        Trace("state.readonly");
         row["readonly"] = doc.GetAttributeValue(TextPattern.IsReadOnlyAttribute);
+        Trace("state.hidden");
         row["hidden"] = doc.GetAttributeValue(TextPattern.IsHiddenAttribute);
+        Trace("state.unsupported-font");
         row["unsupported_font"] = Object.ReferenceEquals(doc.GetAttributeValue(TextPattern.FontNameAttribute), AutomationElement.NotSupported);
+        Trace("state.value-pattern");
         object unused; row["value_pattern"] = editor.TryGetCurrentPattern(ValuePattern.Pattern, out unused);
+        Trace("state.properties");
         row["focused"] = editor.Current.HasKeyboardFocus; row["enabled"] = editor.Current.IsEnabled;
         row["process_id"] = editor.Current.ProcessId; row["automation_id"] = editor.Current.AutomationId;
+        Trace("state.done");
         return row;
     }
     public static object Document(string key) { Keep(key, pattern.DocumentRange); return Describe(Range(key)); }

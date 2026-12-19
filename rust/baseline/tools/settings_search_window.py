@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bounded real-window settings discovery; all data belongs to an isolated fixture.
 
-Usage: settings_search_window.py EXE BANK MIDI OUTPUTDIR COMMIT
+Usage: settings_search_window.py [--diagnostic-only] EXE BANK MIDI OUTPUTDIR COMMIT
 UIA Invoke/Value opens the existing destinations. No physical audio/game/input.
 """
 import argparse
@@ -22,7 +22,7 @@ from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
 import recognition_window as native
 from settings_search_receipt import (
-    ABSENT, BINDINGS, DATA_KEYS, DESTINATIONS, DIRTY_MESSAGE, FIXTURES, GAME_KEYS,
+    ABSENT, BINDINGS, DATA_KEYS, DESTINATIONS, DIAGNOSTIC_SCHEMA, DIRTY_MESSAGE, FIXTURES, GAME_KEYS,
     METRICS, ROOT, SCHEMA, SOURCE_FILES, SUBDIR, native_panel, search_nodes, verify,
 )
 
@@ -67,24 +67,31 @@ class Dialog(native.Window):
 
 
 class Proof(NativeProof):
-    def __init__(self, exe, bank, midi, output, commit):
+    def __init__(self, exe, bank, midi, output, commit, diagnostic_only=False):
         self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe,bank,midi))
         parent = Path(output).resolve(strict=True)
         self.output = parent / SUBDIR
         require(not self.output.exists(), "settings-search output already exists")
         self.output.mkdir()
         require(re.fullmatch(r"[0-9a-f]{40}",commit), "exact source commit required")
+        require(type(diagnostic_only) is bool, "diagnostic mode must be explicit")
+        self.diagnostic_only = diagnostic_only
         self.ui, self.process, self.hwnd, self.client = Win32(), None, None, None
         self.waiting_for, self.expected, self.started = "initialization", {}, time.monotonic()
-        self.evidence = dict(schema=SCHEMA, commit=commit,
+        self.evidence = dict(schema=DIAGNOSTIC_SCHEMA if diagnostic_only else SCHEMA, commit=commit,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(), bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(), passed=False, clean_exits=0,
             physical_input=False, physical_sound=False, physical_game=False, narrator_manual=False,
             production_acceptance=False, source_files=[], commands=[], observations=[], captures=[], files=[],
-            keyboard=[], clicks=[], exports=[], native_cancels=[], process_exits=[])
-        main = parse_json((parent / "window-check.json").read_bytes())
-        for field in ("commit","exe_sha256","bank_sha256","midi_sha256"):
-            require(main.get(field) == self.evidence[field], "main/settings-search identity differs: " + field)
+            keyboard=[], clicks=[], exports=[], native_cancels=[], process_exits=[],
+            diagnostic_only=diagnostic_only, main_window_bound=False)
+        if diagnostic_only:
+            self.evidence["native_acceptance"] = False
+        else:
+            main = parse_json((parent / "window-check.json").read_bytes())
+            for field in ("commit","exe_sha256","bank_sha256","midi_sha256"):
+                require(main.get(field) == self.evidence[field], "main/settings-search identity differs: " + field)
+            self.evidence["main_window_bound"] = True
         for name in SOURCE_FILES:
             data = (ROOT/name).read_bytes()
             pinned = subprocess.check_output(["git","show",f"{commit}:{name}"],cwd=ROOT)
@@ -332,7 +339,9 @@ class Proof(NativeProof):
 
     def failure_state(self):
         state=dict(step=self.waiting_for,expected=self.expected,
-            child_exit_code=self.process.poll() if self.process else None)
+            child_exit_code=self.process.poll() if self.process else None,
+            diagnostic_only=self.diagnostic_only, main_window_bound=self.evidence["main_window_bound"],
+            native_acceptance=False)
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
                 state.update(values={str(k):self.metric(k) for k in METRICS},
@@ -344,10 +353,12 @@ class Proof(NativeProof):
 
 def main():
     parser=argparse.ArgumentParser()
+    parser.add_argument("--diagnostic-only", action="store_true",
+                        help="isolated diagnosis; does not satisfy the packaged native gate")
     for name in ("exe","bank","midi","output","commit"):
         parser.add_argument(name)
     args=parser.parse_args()
-    proof=Proof(args.exe,args.bank,args.midi,args.output,args.commit)
+    proof=Proof(args.exe,args.bank,args.midi,args.output,args.commit,args.diagnostic_only)
     with tempfile.TemporaryDirectory(prefix="pianino-settings-search-") as directory:
         try:
             proof.run(Path(directory))
@@ -364,7 +375,12 @@ def main():
                 proof.client.cleanup()
             proof.evidence["duration_ms"]=round((time.monotonic()-proof.started)*1000)
             (proof.output/"check.json").write_text(json.dumps(proof.evidence,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print("M1_SETTINGS_SEARCH_PASS "+json.dumps(verify(proof.output,proof.exe,args.commit),sort_keys=True))
+    summary=verify(proof.output,proof.exe,args.commit,allow_diagnostic=args.diagnostic_only)
+    if args.diagnostic_only:
+        print("M1_SETTINGS_SEARCH_DIAGNOSTIC "+json.dumps(dict(summary,
+            schema=DIAGNOSTIC_SCHEMA, scenario_completed=proof.evidence["passed"]),sort_keys=True),flush=True)
+    else:
+        print("M1_SETTINGS_SEARCH_PASS "+json.dumps(summary,sort_keys=True))
 
 
 if __name__=="__main__":

@@ -392,9 +392,12 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             let Some(p) = app.preferences.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
-            if *key == sc::Control::Find && p.focus != sc::Control::Find {
-                p.find();
-            } else {
+            // UIA retains and paints its focus ticket separately. Focusing
+            // the Find button must not activate it and replace Button/Invoke
+            // with Edit/Value before a client's subsequent Invoke. Likewise,
+            // focusing a search result must keep that result on the screen.
+            // Activation still goes through the normal shortcuts::select.
+            if p.focus != sc::Control::Find && *key != sc::Control::Find {
                 p.focus = *key;
             }
         }

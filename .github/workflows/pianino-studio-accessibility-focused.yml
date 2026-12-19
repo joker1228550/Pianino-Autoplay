@@ -1,0 +1,158 @@
+name: Pianino Studio settings and text focused Windows diagnosis
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-studio-accessibility-focused.yml"
+      - "rust/baseline/tools/settings_search*"
+      - "rust/baseline/tools/accessibility_text*"
+      - "rust/baseline/tools/accessibility_client.cs"
+      - "rust/baseline/tools/accessibility_client.ps1"
+      - "rust/baseline/tools/accessibility_window.py"
+      - "rust/baseline/tools/accessibility_receipt.py"
+      - "rust/crates/neon/src/main.rs"
+      - "rust/crates/neon/src/lib.rs"
+      - "rust/crates/neon/src/win.rs"
+      - "rust/crates/neon/src/canvas.rs"
+      - "rust/crates/neon/src/layer.rs"
+      - "rust/crates/neon/src/accessibility.rs"
+      - "rust/crates/neon/src/accessibility/**"
+      - "rust/crates/neon/src/win/accessibility.rs"
+      - "rust/crates/neon/src/win/accessibility/**"
+      - "rust/crates/neon/src/canvas/accessibility.rs"
+      - "rust/crates/neon/src/shortcuts.rs"
+      - "rust/crates/neon/src/shortcut_bindings.rs"
+      - "rust/crates/neon/src/win/shortcuts.rs"
+      - "rust/crates/neon/src/canvas/shortcuts.rs"
+      - "rust/crates/neon/src/notes.rs"
+      - "rust/crates/neon/src/notes/pad.rs"
+      - "rust/crates/neon/src/notes/pad/**"
+      - "rust/crates/neon/src/notes/writing.rs"
+      - "rust/crates/neon/src/notes/writing/**"
+      - "rust/crates/neon/src/text_commands.rs"
+      - "rust/crates/neon/src/win/writing.rs"
+      - "rust/crates/neon/src/win/ime.rs"
+      - "rust/crates/neon/src/win/document.rs"
+      - "rust/crates/neon/src/canvas/source/notation.rs"
+      - "rust/crates/neon/src/win/preparation_settings*"
+      - "rust/crates/neon/src/win/preparation_settings/**"
+      - "rust/crates/neon/src/win/midi_import_settings*"
+      - "rust/crates/neon/src/win/midi_import_settings/**"
+      - "rust/crates/neon/src/win/keyboard_timing_settings*"
+      - "rust/crates/neon/src/win/keyboard_timing_settings/**"
+      - "rust/crates/neon/src/win/data.rs"
+      - "rust/crates/neon/src/win/data/**"
+      - "rust/crates/neon/src/canvas/data.rs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-studio-accessibility-diagnosis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagnose:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover only the pinned source assets for the two isolated probes
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $probeRoot = Join-Path $env:RUNNER_TEMP 'studio-accessibility3187'
+          python -B Release3187/native.py prepare --root $probeRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Studio probe assets unavailable' }
+      - name: Build the exact Windows application without a Portable package
+        id: build
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon
+      - name: Prepare and read back the verified loader fonts and source piano
+        id: assets
+        shell: pwsh
+        run: |
+          $probeRoot = Join-Path $env:RUNNER_TEMP 'studio-accessibility3187'
+          $probeAssets = Join-Path $probeRoot 'CandidateA/Tower Unite Instrument Autoplayer'
+          $probeBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $probeBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader verification failed' }
+          Copy-Item -Recurse "$probeAssets/GUI/Assets/Fonts3180" "$probeBinary/fonts"
+          New-Item -ItemType Directory -Force "$probeRoot/proof/window", "$probeRoot/proof/logs" | Out-Null
+          $assetCheck = @'
+          import gzip, hashlib, json, pathlib, sys
+          source, binary, root = map(pathlib.Path, sys.argv[1:4])
+          digest = lambda data: hashlib.sha256(data).hexdigest()
+          inventory = lambda folder: {p.relative_to(folder).as_posix(): digest(p.read_bytes()) for p in folder.rglob('*') if p.is_file()}
+          fonts = inventory(source / 'GUI/Assets/Fonts3180')
+          assert fonts and inventory(binary / 'fonts') == fonts, 'Copied fonts differ from verified source'
+          piano = gzip.decompress((source / 'Core/Assets/PianoSamples315.bin.gz').read_bytes())
+          assert piano, 'Empty source piano'
+          bank = root / 'piano.bin'
+          bank.write_bytes(piano)
+          assert bank.read_bytes() == piano, 'Piano copy readback differs'
+          source_identity = json.loads((root / 'Evidence/source-identity.json').read_text(encoding='utf-8'))
+          evidence = dict(schema='pianino.studio-accessibility-focused.inputs.v1', commit=sys.argv[4],
+              exe_sha256=digest((binary / 'pianino-neon.exe').read_bytes()), bank_sha256=digest(piano),
+              midi_sha256=digest(pathlib.Path('rust/fixtures/neon-etude.mid').read_bytes()),
+              loader_sha256=digest((binary / 'WebView2Loader.dll').read_bytes()), fonts=fonts,
+              source_asset_tree_sha256=source_identity['candidate_tree_sha256'],
+              diagnostic_only=True, main_window_bound=False, native_acceptance=False, portable_built=False)
+          (root / 'proof/diagnostic-inputs.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+          print(json.dumps(evidence))
+          '@
+          $assetCheck | python -B - $probeAssets $probeBinary $probeRoot $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned asset copy readback failed' }
+      - name: Diagnose settings search independently of the TextPattern result
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $probeRoot = Join-Path $env:RUNNER_TEMP 'studio-accessibility3187'
+          $probeLogs = Join-Path $probeRoot 'proof/logs'
+          python -B rust/baseline/tools/settings_search_window.py rust/target/release/pianino-neon.exe "$probeRoot/piano.bin" rust/fixtures/neon-etude.mid "$probeRoot/proof/window" $env:GITHUB_SHA --diagnostic-only 1> "$probeLogs/settings-search.stdout.log" 2> "$probeLogs/settings-search.stderr.log"
+          $probeCode = $LASTEXITCODE
+          "exit_code=$probeCode" | Set-Content -Encoding utf8 "$probeLogs/settings-search.exit.txt"
+          Get-Content -LiteralPath "$probeLogs/settings-search.stdout.log", "$probeLogs/settings-search.stderr.log"
+          if ($probeCode -ne 0) { throw 'Settings search diagnosis failed; inspect its retained stdout stderr and receipt' }
+      - name: Diagnose TextPattern independently of the settings search result
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $probeRoot = Join-Path $env:RUNNER_TEMP 'studio-accessibility3187'
+          $probeLogs = Join-Path $probeRoot 'proof/logs'
+          python -B rust/baseline/tools/accessibility_text_window.py rust/target/release/pianino-neon.exe "$probeRoot/piano.bin" rust/fixtures/neon-etude.mid "$probeRoot/proof/window" $env:GITHUB_SHA --diagnostic-only 1> "$probeLogs/accessibility-text.stdout.log" 2> "$probeLogs/accessibility-text.stderr.log"
+          $probeCode = $LASTEXITCODE
+          "exit_code=$probeCode" | Set-Content -Encoding utf8 "$probeLogs/accessibility-text.exit.txt"
+          Get-Content -LiteralPath "$probeLogs/accessibility-text.stdout.log", "$probeLogs/accessibility-text.stderr.log"
+          if ($probeCode -ne 0) { throw 'TextPattern diagnosis failed; inspect its retained stdout stderr and receipt' }
+      - name: Always retain both diagnostic traces without a native acceptance claim
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-studio-accessibility-diagnosis-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/studio-accessibility3187/proof/diagnostic-inputs.json
+            ${{ runner.temp }}/studio-accessibility3187/proof/logs/**
+            ${{ runner.temp }}/studio-accessibility3187/proof/window/settings-search/**
+            ${{ runner.temp }}/studio-accessibility3187/proof/window/accessibility-text/**

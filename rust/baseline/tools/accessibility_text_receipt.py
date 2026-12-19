@@ -1,10 +1,12 @@
 """Independent, bounded readback of the native TextPattern route. No PE runs."""
 from hashlib import sha256
+import argparse
 import json
 from pathlib import Path
 import re
 import struct
 import sys
+import tempfile
 
 from accessibility_receipt import parse_json, require, tree
 from browser_receipt import png_pixels
@@ -12,6 +14,7 @@ from browser_receipt import png_pixels
 ROOT = Path(__file__).resolve().parents[3]
 SUBDIR = "accessibility-text"
 SCHEMA = "pianino.accessibility-text.native.v1"
+DIAGNOSTIC_SCHEMA = "pianino.accessibility-text.diagnostic.v1"
 RAW = "; Проверка Я😀e\u0301 ЁЖ ёж\r\n[t u]\n" + "".join(
     f"; Строка {i:02d}: " + "яйца abc " * 7 + "\r\n" for i in range(32)) + "[a"
 FRAMES = ("text-initial.png", "text-selected.png", "text-scrolled.png", "text-restored-wide.png")
@@ -70,9 +73,24 @@ def _file(root, row):
 def _identity(report, main, fixture_sha):
     for key, size in (("commit", 40), ("exe_sha256", 64), ("bank_sha256", 64), ("midi_sha256", 64)):
         value = report.get(key)
-        require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{" + str(size) + "}", value)
-                and value == main.get(key), "text/main proof identity: " + key)
+        require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{" + str(size) + "}", value),
+                "text proof identity: " + key)
+        if main is not None:
+            require(value == main.get(key), "text/main proof identity: " + key)
     require(report["midi_sha256"] == fixture_sha, "text proof uses another MIDI fixture")
+
+
+def _mode(report, allow_diagnostic=False):
+    diagnostic = report.get("diagnostic_only")
+    require(type(diagnostic) is bool, "text diagnostic mode flag missing")
+    if diagnostic:
+        require(allow_diagnostic is True, "diagnostic text run cannot satisfy native acceptance")
+        require(report.get("schema") == DIAGNOSTIC_SCHEMA and report.get("main_window_bound") is False
+                and report.get("native_acceptance") is False, "text diagnostic identity/acceptance flags")
+    else:
+        require(report.get("schema") == SCHEMA and report.get("main_window_bound") is True
+                and report.get("native_acceptance", True) is True, "text native acceptance identity/flags")
+    return diagnostic
 
 
 def _span(row, text, expected=None):
@@ -116,19 +134,19 @@ def _commands(commands):
             polling = False
 
 
-def verify(path, exe, commit):
+def verify(path, exe, commit, *, allow_diagnostic=False):
     path = Path(path)
     receipt = path if path.name == "check.json" else path / SUBDIR / "check.json"
     root = receipt.parent
     report = parse_json(receipt.read_bytes())
-    require(report.get("schema") == SCHEMA and report.get("commit") == commit and report.get("passed") is True,
-            "text receipt source/schema/pass")
+    diagnostic = _mode(report, allow_diagnostic)
+    require(report.get("commit") == commit and report.get("passed") is True, "text receipt source/pass")
     require(report.get("exe_sha256") == sha256(Path(exe).read_bytes()).hexdigest(), "text tested EXE mismatch")
-    main = parse_json((root.parent / "window-check.json").read_bytes())
+    main = None if diagnostic else parse_json((root.parent / "window-check.json").read_bytes())
     _identity(report, main, sha256((ROOT / "rust/fixtures/neon-etude.mid").read_bytes()).hexdigest())
     for key in ("physical_input", "physical_sound", "physical_game", "narrator_manual", "shipped_managed_client"):
         require(report.get(key) is False, "text proof claims unobserved acceptance: " + key)
-    require(report.get("main_window_bound") is True and report.get("clean_exits") == 1 and report.get("client_exit") == 0,
+    require(report.get("clean_exits") == 1 and report.get("client_exit") == 0,
             "text proof did not close cleanly")
     processes = report.get("processes")
     require(isinstance(processes, list) and len(processes) == 1 and type(processes[0]) is int and processes[0] > 0,
@@ -286,7 +304,9 @@ def verify(path, exe, commit):
         width, height, pixels = png_pixels(raw, size)
         require((width, height) == size == (row.get("width"), row.get("height"))
                 and len(set(zip(pixels[0::3], pixels[1::3], pixels[2::3]))) >= 8, "text blank/wrong-size PNG")
-    return dict(schema=SCHEMA, native_passed=True, observations=len(observations), commands=len(commands),
+    return dict(schema=report["schema"], native_passed=not diagnostic, diagnostic_only=diagnostic,
+                native_acceptance=not diagnostic, main_window_bound=not diagnostic, scenario_completed=True,
+                observations=len(observations), commands=len(commands),
                 screenshots=len(captures), stale_refusals=3 * len(STALE_METHODS),
                 clean_exits=1, source_files=len(sources), raw_utf8_bytes=len(RAW.encode()), raw_utf16_units=units(RAW),
                 physical_input=False, physical_sound=False, physical_game=False, narrator_manual=False)
@@ -295,6 +315,16 @@ def verify(path, exe, commit):
 def self_test():
     identity = dict(commit="a" * 40, exe_sha256="b" * 64, bank_sha256="c" * 64, midi_sha256="d" * 64)
     _identity(identity, identity, identity["midi_sha256"])
+    native = dict(schema=SCHEMA, diagnostic_only=False, main_window_bound=True)
+    diagnostic = dict(schema=DIAGNOSTIC_SCHEMA, diagnostic_only=True, main_window_bound=False, native_acceptance=False)
+    require(_mode(native) is False and _mode(diagnostic, allow_diagnostic=True) is True, "text mode controls")
+    _identity(identity, None, identity["midi_sha256"])
+    def mandatory_diagnostic(schema):
+        # Exercise the public default reader before any PE/main receipt exists.
+        with tempfile.TemporaryDirectory(prefix="text-reader-negative-") as directory:
+            receipt = Path(directory) / "check.json"
+            receipt.write_text(json.dumps(dict(identity, **dict(diagnostic, schema=schema), passed=True)), encoding="utf-8")
+            verify(receipt, Path(directory) / "absent.exe", identity["commit"])
     require(fixture()[-32:] == sha256(fixture()[:-32]).digest() and fixture()[72:-32] == RAW.encode(), "text fixture envelope")
     valid = dict(start=1, end=3, text="😀", rectangles=[[1, 2, 3, 4]], enclosing="source.text", children=0)
     _span(valid, "a😀z", "😀")
@@ -314,7 +344,10 @@ def self_test():
              lambda: _commands([poll] + commands),
              lambda: _commands(commands + [poll]),
              lambda: _commands(commands[:at] + [dict(label="events_wait", request=dict(op="invoke", id="source.text.save"))] + commands[at:]),
-             lambda: _commands(commands[:at] + [dict(label="events_wait", request=dict(op="text-events", extra=1))] + commands[at:])]
+             lambda: _commands(commands[:at] + [dict(label="events_wait", request=dict(op="text-events", extra=1))] + commands[at:]),
+             lambda: mandatory_diagnostic(SCHEMA), lambda: mandatory_diagnostic(DIAGNOSTIC_SCHEMA),
+             lambda: _mode(dict(diagnostic, main_window_bound=True), allow_diagnostic=True),
+             lambda: _mode(dict(diagnostic, native_acceptance=True), allow_diagnostic=True)]
     for key in identity:
         changed = dict(identity, **{key: "e" * len(identity[key])})
         calls.append(lambda changed=changed: _identity(identity, changed, identity["midi_sha256"]))
@@ -323,7 +356,7 @@ def self_test():
             call()
         except (ValueError, UnicodeError):
             failures += 1
-    require(failures == 16, "text negative reader controls accepted")
+    require(failures == 20, "text negative reader controls accepted")
     return dict(negative_controls=failures, utf8_bytes=len(RAW.encode()), utf16_units=units(RAW), source_files=len(SOURCE_FILES))
 
 
@@ -331,5 +364,10 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         print(json.dumps(self_test(), sort_keys=True))
     else:
-        require(len(sys.argv) == 4, "usage: accessibility_text_receipt.py WINDOW_OR_CHECK EXE COMMIT")
-        print(json.dumps(verify(*sys.argv[1:]), sort_keys=True))
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--allow-diagnostic", action="store_true",
+                            help="explicit focused readback only; never native or Portable acceptance")
+        for name in ("path", "exe", "commit"):
+            parser.add_argument(name)
+        args = parser.parse_args()
+        print(json.dumps(verify(args.path, args.exe, args.commit, allow_diagnostic=args.allow_diagnostic), sort_keys=True))

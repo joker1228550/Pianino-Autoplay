@@ -19,7 +19,7 @@ import time
 
 from accessibility_window import Client
 from accessibility_receipt import parse_json, require
-from accessibility_text_receipt import (FRAMES, METRICS, RAW, ROOT, SCHEMA, SOURCE_FILES, SUBDIR,
+from accessibility_text_receipt import (DIAGNOSTIC_SCHEMA, FRAMES, METRICS, RAW, ROOT, SCHEMA, SOURCE_FILES, SUBDIR,
                                         fixture, units, verify)
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
@@ -48,7 +48,7 @@ class TextClient(Client):
 
 
 class Proof(NativeProof):
-    def __init__(self, exe, bank, midi, output, commit):
+    def __init__(self, exe, bank, midi, output, commit, diagnostic_only=False):
         self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
         parent = Path(output).resolve(strict=True)
         self.output = parent / SUBDIR
@@ -58,14 +58,19 @@ class Proof(NativeProof):
         self.ui, self.process, self.hwnd, self.client = Win32(), None, None, None
         self.waiting_for, self.expected = "initialization", {}
         self.started = time.monotonic()
-        self.evidence = dict(schema=SCHEMA, commit=commit,
+        self.diagnostic_only = diagnostic_only
+        self.evidence = dict(schema=DIAGNOSTIC_SCHEMA if diagnostic_only else SCHEMA, commit=commit,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(), bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
-            midi_sha256=sha256(self.midi.read_bytes()).hexdigest(), main_window_bound=True,
+            midi_sha256=sha256(self.midi.read_bytes()).hexdigest(), main_window_bound=False, diagnostic_only=diagnostic_only,
             physical_input=False, physical_sound=False, physical_game=False, narrator_manual=False, shipped_managed_client=False,
             passed=False, clean_exits=0, processes=[], source_files=[], commands=[], observations=[], captures=[], files=[], keyboard=[])
-        main = parse_json((parent / "window-check.json").read_bytes())
-        for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
-            require(main[key] == self.evidence[key], "main/text proof differs: " + key)
+        if diagnostic_only:
+            self.evidence["native_acceptance"] = False
+        else:
+            main = parse_json((parent / "window-check.json").read_bytes())
+            for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
+                require(main[key] == self.evidence[key], "main/text proof differs: " + key)
+            self.evidence["main_window_bound"] = True
         for name in SOURCE_FILES:
             data = (ROOT / name).read_bytes()
             require(data == subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT), "uncommitted text proof source: " + name)
@@ -200,7 +205,25 @@ class Proof(NativeProof):
 
     def failure_state(self):
         result = dict(waiting_for=self.waiting_for, expected=self.expected,
-                      child_exit_code=self.process.poll() if self.process else None)
+                      child_exit_code=self.process.poll() if self.process else None,
+                      diagnostic_only=self.diagnostic_only, native_acceptance=False,
+                      main_window_bound=self.evidence["main_window_bound"])
+        if self.client is not None:
+            code = self.client.process.poll()
+            result["client_pid"] = self.client.process.pid
+            result["client_exit_code"] = code
+            result["client_exit_code_hex"] = f"0x{code & 0xffffffff:08x}" if code is not None else None
+        try:
+            path = self.output / "accessibility-client-stderr.txt"
+            if path.is_file():
+                with path.open("rb") as stream:
+                    size = stream.seek(0, os.SEEK_END)
+                    stream.seek(max(0, size - 16384))
+                    tail = stream.read(16384)
+                result["client_stderr"] = dict(file=path.name, bytes=size, tail_bytes=len(tail),
+                    truncated=size > len(tail), tail=tail.decode("utf-8", errors="replace"))
+        except Exception as error:
+            result["client_diagnostic_error"] = f"{type(error).__name__}: {error}"
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
                 result["values"] = {str(k): self.metric(k) for k in METRICS}
@@ -211,10 +234,12 @@ class Proof(NativeProof):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--diagnostic-only", action="store_true",
+                        help="isolated diagnosis; does not satisfy the packaged native gate")
     for name in ("exe", "bank", "midi", "output", "commit"):
         parser.add_argument(name)
     args = parser.parse_args()
-    proof = Proof(args.exe, args.bank, args.midi, args.output, args.commit)
+    proof = Proof(args.exe, args.bank, args.midi, args.output, args.commit, args.diagnostic_only)
     with tempfile.TemporaryDirectory(prefix="pianino-text-uia-") as directory:
         try:
             proof.run(Path(directory))
@@ -231,7 +256,9 @@ def main():
                 proof.client.cleanup()
             proof.evidence["duration_ms"] = round((time.monotonic() - proof.started) * 1000)
             (proof.output / "check.json").write_text(json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("M1_ACCESSIBILITY_TEXT_PASS " + json.dumps(verify(proof.output / "check.json", proof.exe, args.commit), sort_keys=True))
+    summary = verify(proof.output / "check.json", proof.exe, args.commit, allow_diagnostic=args.diagnostic_only)
+    prefix = "M1_ACCESSIBILITY_TEXT_DIAGNOSTIC " if args.diagnostic_only else "M1_ACCESSIBILITY_TEXT_PASS "
+    print(prefix + json.dumps(summary, sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":

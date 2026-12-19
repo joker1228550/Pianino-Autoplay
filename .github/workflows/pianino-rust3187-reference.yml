@@ -374,6 +374,8 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/midi-import-*
             ${{ runner.temp }}/reference3187/proof/window/keyboard-timing-*
             ${{ runner.temp }}/reference3187/proof/window/accessibility-versions/**
+            ${{ runner.temp }}/reference3187/proof/window/settings-search/**
+            ${{ runner.temp }}/reference3187/proof/window/accessibility-text/**
             ${{ runner.temp }}/reference3187/proof/window/draft-recovery/**
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**

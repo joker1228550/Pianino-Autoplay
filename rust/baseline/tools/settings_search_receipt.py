@@ -14,6 +14,7 @@ from browser_receipt import png_pixels
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.settings-search.native.v1"
+DIAGNOSTIC_SCHEMA = "pianino.settings-search.diagnostic.v1"
 SUBDIR = "settings-search"
 SOURCE_FILES = (
     *("rust/crates/neon/src/" + name for name in (
@@ -214,19 +215,35 @@ def transcript(root, report, pid, hwnd):
     return commands, replies
 
 
-def verify(path, exe, commit):
+def receipt_mode(report, allow_diagnostic=False):
+    require(type(allow_diagnostic) is bool and type(report.get("diagnostic_only")) is bool,
+            "settings-search diagnostic mode must be explicit")
+    diagnostic = report["diagnostic_only"]
+    if diagnostic:
+        require(allow_diagnostic, "diagnostic settings-search receipt cannot satisfy the native gate")
+        require(report.get("schema") == DIAGNOSTIC_SCHEMA and report.get("main_window_bound") is False
+                and report.get("native_acceptance") is False, "settings-search diagnostic claims differ")
+    else:
+        require(report.get("schema") == SCHEMA and report.get("main_window_bound") is True,
+                "settings-search is not bound to the main proof")
+    return diagnostic
+
+
+def verify(path, exe, commit, *, allow_diagnostic=False):
     path = Path(path)
     root = path.parent if path.name == "check.json" else path if path.name == SUBDIR else path / SUBDIR
     receipt = root / "check.json"
     require(receipt.is_file() and not receipt.is_symlink() and receipt.stat().st_size <= 768 * 1024,
             "settings-search receipt missing/large")
     report = parse_json(receipt.read_bytes())
-    require(report.get("schema") == SCHEMA and report.get("commit") == commit
+    diagnostic = receipt_mode(report, allow_diagnostic)
+    require(report.get("commit") == commit
             and re.fullmatch(r"[0-9a-f]{40}", commit), "settings-search source identity")
     require(report.get("exe_sha256") == sha256(Path(exe).read_bytes()).hexdigest(), "settings-search EXE differs")
-    main = parse_json((root.parent / "window-check.json").read_bytes())
-    require(all(report.get(k) == main.get(k) for k in ("commit", "exe_sha256", "bank_sha256", "midi_sha256")),
-            "settings-search is not bound to the main proof")
+    if not diagnostic:
+        main = parse_json((root.parent / "window-check.json").read_bytes())
+        require(all(report.get(k) == main.get(k) for k in ("commit", "exe_sha256", "bank_sha256", "midi_sha256")),
+                "settings-search is not bound to the main proof")
     require(report.get("passed") is True and type(report.get("clean_exits")) is int and report.get("clean_exits") == 1
             and report.get("process_exits") == [dict(pid=report.get("pid"), code=0)], "settings-search process incomplete")
     for key in ("physical_input", "physical_sound", "physical_game", "narrator_manual", "production_acceptance"):
@@ -357,7 +374,9 @@ def verify(path, exe, commit):
                     and row.get("capture")=="PrintWindow/owned native settings dialog", "native frame owner/provenance")
         else:
             require(row.get("hwnd")==hwnd and row.get("capture")=="WM_PRINTCLIENT/owned destination; exact submitted bytes", "canvas frame owner/provenance")
-    return dict(passed=True, commit=commit, destinations=4, native_dialogs=3,
+    return dict(passed=True, commit=commit, diagnostic_only=diagnostic,
+                main_window_bound=not diagnostic, native_acceptance=not diagnostic,
+                destinations=4, native_dialogs=3,
                 data_routes=2, observations=len(rows), uia_commands=len(commands), native_keys=len(keyboard),
                 native_pngs=len(captures), protected_files=len(FIXTURES), prepared_midi_equal=True,
                 dirty_draft_refused=True, legacy_data_search_preserved=True, binding_commands=73,
