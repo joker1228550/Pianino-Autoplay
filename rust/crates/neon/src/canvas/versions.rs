@@ -51,18 +51,26 @@ impl Layout {
     pub fn version_count(&self) -> usize {
         ((self.h - FIRST - 115) / STRIDE).max(1) as usize
     }
-    fn version_buttons(&self, naming: bool) -> Vec<(Action, i32, i32, &'static str)> {
+    pub(super) fn version_row(&self, p: &Panel, index: usize) -> Option<(i32, i32, i32, i32)> {
+        let first = p.first(self.version_count());
+        (index < p.rows.len() && (first..first + self.version_count()).contains(&index))
+            .then(|| (36, FIRST + STRIDE * (index - first) as i32, self.w - 72, 41))
+    }
+    pub(super) fn version_name(&self) -> (i32, i32, i32, i32) {
+        (58, 192, self.w - 116, 52)
+    }
+    pub(super) fn version_buttons(&self, naming: bool) -> Vec<(Action, i32, i32, &'static str)> {
         if naming {
             vec![
-                (Action::Back, 36, 128, "Отмена"),
                 (Action::Name, self.w - 252, 216, "Сохранить версию"),
+                (Action::Back, 36, 128, "Отмена"),
             ]
         } else {
             vec![
-                (Action::Back, 36, 128, "Назад"),
+                (Action::Restore, self.w - 259, 223, "Открыть копию…"),
                 (Action::Name, 176, 214, "Сохранить версию"),
                 (Action::Refresh, 402, 140, "Обновить"),
-                (Action::Restore, self.w - 259, 223, "Открыть копию…"),
+                (Action::Back, 36, 128, "Назад"),
             ]
         }
     }
@@ -75,13 +83,22 @@ impl Layout {
                 .find(|&(_, l, w, _)| (l..l + w).contains(&x))
                 .map(|v| v.0);
         }
-        if p.name.is_some() || !(36..self.w - 36).contains(&x) || y < FIRST {
+        if p.name.is_some() {
+            let (left, top, width, height) = self.version_name();
+            return ((left..left + width).contains(&x) && (top..top + height).contains(&y))
+                .then_some(Action::NameField);
+        }
+        if !(36..self.w - 36).contains(&x) || y < FIRST {
             return None;
         }
         let slot = ((y - FIRST) / STRIDE) as usize;
         let n = self.version_count();
         let i = p.first(n) + slot;
-        (slot < n && i < p.rows.len()).then_some(Action::Row(i))
+        self.version_row(p, i)
+            .filter(|&(left, top, width, height)| {
+                (left..left + width).contains(&x) && (top..top + height).contains(&y)
+            })
+            .map(|_| Action::Row(i))
     }
 }
 impl Canvas<'_> {
@@ -109,7 +126,7 @@ impl Canvas<'_> {
             1,
         );
     }
-    pub(super) fn versions(&mut self, p: &Panel) {
+    pub(super) fn versions(&mut self, p: &Panel, can_name: bool) {
         let (w, h) = (self.layout.w, self.layout.h);
         self.label((298, 32, 280), "Версии композиций", 16, 700, WHITE, 0);
         self.label((w - 290, 32, 254), "На этом компьютере", 14, 600, CYAN, 2);
@@ -132,14 +149,38 @@ impl Canvas<'_> {
                 MUTED,
                 2,
             );
-            self.round(58, 192, w - 116, 52, 12, CYAN);
-            self.round(59, 193, w - 118, 50, 11, SURFACE);
+            let (x, y, width, height) = self.layout.version_name();
+            self.round(
+                x,
+                y,
+                width,
+                height,
+                12,
+                if p.focus == Action::NameField {
+                    CYAN
+                } else {
+                    BORDER
+                },
+            );
+            self.round(x + 1, y + 1, width - 2, height - 2, 11, SURFACE);
             let cap = ((w - 158) / 19).max(1) as usize;
             let suffix: String = name
                 .chars()
                 .skip(name.chars().count().saturating_sub(cap))
                 .collect();
-            self.label((76, 218, w - 152), &format!("{suffix}│"), 18, 600, WHITE, 0);
+            let caret = if p.focus == Action::NameField {
+                "│"
+            } else {
+                ""
+            };
+            self.label(
+                (76, 218, w - 152),
+                &format!("{suffix}{caret}"),
+                18,
+                600,
+                WHITE,
+                0,
+            );
             self.label(
                 (61, 272, w - 122),
                 "Именованные версии остаются в истории при обновлении автокопий.",
@@ -179,16 +220,16 @@ impl Canvas<'_> {
                     self.label((x, 129, width), name, 13, 600, MUTED, 0)
                 }
                 for (i, entry) in p.rows.iter().enumerate().skip(first).take(n) {
-                    let y = FIRST + STRIDE * (i - first) as i32;
+                    let (x, y, width, height) = self.layout.version_row(p, i).unwrap();
                     let active = i == p.selected;
                     if active && p.focus == Action::Row(i) {
                         self.round(35, y - 1, w - 70, 43, 12, PURPLE);
                     }
                     self.round(
-                        36,
+                        x,
                         y,
-                        w - 72,
-                        41,
+                        width,
+                        height,
                         11,
                         if active { 0x302951 } else { SURFACE },
                     );
@@ -244,7 +285,7 @@ impl Canvas<'_> {
         };
         self.label((36, h - 91, w - 72), hint, 14, 600, color, 0);
         for (action, x, width, label) in self.layout.version_buttons(p.name.is_some()) {
-            let disabled = action == Action::Restore && p.rows.is_empty();
+            let disabled = !p.enabled(action, can_name);
             let primary = !disabled
                 && (action == Action::Restore || (action == Action::Name && p.name.is_some()));
             if p.focus == action {

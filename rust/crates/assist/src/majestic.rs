@@ -15,7 +15,10 @@ mod file;
 mod timing;
 use pianino_midi::{Project, Song, legacy::ExecutionProfile};
 use sustain::Reason;
-pub use timing::{KeyDeadline, Profile, Timing, analyze, analyze_with_profile};
+pub use timing::{
+    KeyDeadline, ManualTiming, Profile, Timing, TimingChoice, analyze, analyze_with_profile,
+    analyze_with_timing,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tempo {
@@ -123,6 +126,26 @@ pub fn prepare_with_tails(
     profile: Profile,
     fill: Option<bool>,
 ) -> Result<Review, &'static str> {
+    prepare_with_timing(
+        project,
+        layout,
+        tempo,
+        profile,
+        fill,
+        TimingChoice::Automatic,
+    )
+}
+
+/// A frozen choice for this review. Manual intervals never authorize an
+/// automatic tempo change, even if a future automatic default permits one.
+pub fn prepare_with_timing(
+    project: &Project,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+    fill: Option<bool>,
+    choice: TimingChoice,
+) -> Result<Review, &'static str> {
     let saved = project.sheet().and_then(|s| s.profile.as_ref());
     let song = project.song();
     // Clock provenance is authenticated against the immutable source, even
@@ -159,7 +182,7 @@ pub fn prepare_with_tails(
         Some((input, links)) => (input, Some(links)),
         None => (song, None),
     };
-    let mut review = review(base, layout, tempo, profile, clock, saved)?;
+    let mut review = review(base, layout, tempo, profile, clock, saved, choice)?;
     if let Some(links) = links {
         // Reuse one immutable group for the whole span, even on very long holds.
         let mut expanded = vec![None; base.notes.len()];
@@ -180,7 +203,15 @@ pub fn review_song(
     tempo: Tempo,
     profile: Profile,
 ) -> Result<Review, &'static str> {
-    review(source, layout, tempo, profile, Clock::Beats, None)
+    review(
+        source,
+        layout,
+        tempo,
+        profile,
+        Clock::Beats,
+        None,
+        TimingChoice::Automatic,
+    )
 }
 
 fn review(
@@ -190,9 +221,10 @@ fn review(
     profile: Profile,
     clock: Clock,
     saved: Option<&ExecutionProfile>,
+    choice: TimingChoice,
 ) -> Result<Review, &'static str> {
     let mut projection = projection::group_only(source, layout, 100)?;
-    let before = analyze_with_profile(&projection.notes, layout, 100, profile, saved)?;
+    let before = analyze_with_timing(&projection.notes, layout, 100, profile, saved, choice)?;
     if !before.fits() {
         projection = projection::project(source, layout, 100)?
     }
@@ -203,7 +235,7 @@ fn review(
     let base = if before.fits() {
         before
     } else {
-        analyze_with_profile(notes, layout, 100, profile, saved)?
+        analyze_with_timing(notes, layout, 100, profile, saved, choice)?
     };
     let base_report = Report {
         clock,
@@ -224,7 +256,8 @@ fn review(
         before,
         after: base,
     };
-    let mut upper = if tempo == Tempo::AllowSlower
+    let mut upper = if choice.automatic()
+        && tempo == Tempo::AllowSlower
         && !base.fits()
         && base.collisions == 0
         && projection.unavailable == 0
@@ -315,7 +348,14 @@ fn render(
             Err(e) => return Err(e),
         };
         // Re-check the actual encoded times, including tempo rounding.
-        let after = analyze_with_profile(&export.song.notes, layout, 100, profile, saved)?;
+        let after = analyze_with_timing(
+            &export.song.notes,
+            layout,
+            100,
+            profile,
+            saved,
+            report.after.choice,
+        )?;
         if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout)) {
             repeats.clear();
             rejected = Some(if after.fits() {

@@ -13,6 +13,7 @@ pub(crate) mod game;
 mod home;
 mod ime;
 pub(crate) mod import;
+mod keyboard_timing_settings;
 mod lesson;
 pub(crate) mod manual;
 mod midi_import_settings;
@@ -1822,6 +1823,7 @@ pub fn launch() -> Result<(), String> {
             accessibility::shutdown();
             preparation_settings::close_all();
             midi_import_settings::close_all();
+            keyboard_timing_settings::close_all();
             recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
@@ -1916,7 +1918,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !midi_import_settings::dialog_message(&mut m)
+                    if !keyboard_timing_settings::dialog_message(&mut m)
+                        && !midi_import_settings::dialog_message(&mut m)
                         && !preparation_settings::dialog_message(&mut m)
                         && !recognition::translate(&mut m)
                         && !browser_window::translate(&mut m)

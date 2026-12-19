@@ -174,6 +174,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 (30047, before.range != node.range),
                 (30086, before.toggle != node.toggle),
                 (30079, before.selected != node.selected),
+                (30061, before.selection_required != node.selection_required),
                 (
                     30055,
                     before.scroll.map(|s| s.percent()) != node.scroll.map(|s| s.percent()),
@@ -379,6 +380,13 @@ fn focused_id() -> Option<String> {
         r.bridge.lock().resolve(focus).map(|n| n.id.clone())
     })
 }
+pub(super) fn product_focus() {
+    RUNTIME.with(|slot| {
+        if let Some(runtime) = slot.borrow_mut().as_mut() {
+            runtime.focus = None;
+        }
+    });
+}
 pub fn focus_rect() -> Option<Rect> {
     RUNTIME.with(|slot| {
         let owner = slot.try_borrow().ok()?;
@@ -457,6 +465,12 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
             Some((t.clone(), node.clone()))
         });
         if let Some((ticket, node)) = current {
+            if node.offscreen || !node.enabled {
+                // The current selected row can remain alive outside a scrolled
+                // viewport. Let the product's roving focus handle the next key.
+                product_focus();
+                return None;
+            }
             if wp == 9 {
                 let next = RUNTIME.with(|slot| {
                     let owner = slot.borrow();
@@ -466,7 +480,7 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                         .scene
                         .nodes
                         .iter()
-                        .filter(|n| n.focusable && n.enabled && !n.offscreen)
+                        .filter(|n| n.focusable && n.tab_stop && n.enabled && !n.offscreen)
                         .collect();
                     let index = list.iter().position(|n| n.id == ticket.id)?;
                     let back = unsafe { GetKeyState(16) < 0 };

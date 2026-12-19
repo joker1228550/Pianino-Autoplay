@@ -24,6 +24,7 @@ pub struct Panel {
     pub draft: Option<Arc<Review>>,
     pub slower: bool,
     pub reliable: bool,
+    pub timing: majestic::TimingChoice,
     pub confirm: usize,
     pub steps_focus: bool,
     pub inspect_focus: bool,
@@ -53,6 +54,7 @@ impl Panel {
             draft: None,
             slower: false,
             reliable: false,
+            timing: majestic::TimingChoice::Automatic,
             confirm: 0,
             steps_focus: false,
             inspect_focus: false,
@@ -169,6 +171,22 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
         150 => r.or(p.active.as_ref()).map_or(-1, |v| {
             isize::from(v.report.after.mode == majestic::Profile::Reliable)
         }),
+        350 => isize::from(p.timing.automatic()),
+        351 => r.map_or(-1, |v| v.report.after.modifier_lead_ms as isize),
+        352 => r.map_or(-1, |v| v.report.after.max_notes_per_burst as isize),
+        353 => r.map_or(-1, |v| v.report.after.burst_gap_ms as isize),
+        354 => r.map_or(-1, |v| v.report.after.key_gap_ms as isize),
+        355 => r.map_or(-1, |v| v.report.after.headroom_ms() as isize),
+        356 => r.map_or(-1, |v| v.report.after.jitter_ms as isize),
+        357 => p
+            .active
+            .as_ref()
+            .map_or(-1, |v| isize::from(v.report.after.choice.automatic())),
+        358 => p
+            .active
+            .as_ref()
+            .map_or(-1, |v| v.report.after.hold_ms as isize),
+        359 => r.map_or(-1, |v| isize::from(v.report.after.choice.automatic())),
         _ => -1,
     }
 }
@@ -184,6 +202,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     p.error = false;
     p.tail_focus = false;
     let tails = p.tails;
+    let timing = p.timing;
     let project = app.book.project.clone();
     let layout = app.keyboard.preparation();
     let policy = if p.reliable {
@@ -206,7 +225,8 @@ fn build(app: &mut App) -> Result<(), &'static str> {
         thread::Builder::new()
             .name("Majestic".into())
             .spawn(move || {
-                let review = majestic::prepare_with_tails(&project, &layout, tempo, policy, tails)?;
+                let review =
+                    majestic::prepare_with_timing(&project, &layout, tempo, policy, tails, timing)?;
                 let changes = Changes::new(project.song(), &review)?;
                 Ok((review, changes))
             })
@@ -236,6 +256,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         .map(|r| r.report.clock == majestic::Clock::Tails);
     if let Some(active) = &p.active {
         p.slower = active.report.speed != 100;
+        p.timing = active.report.after.choice;
     } else {
         // Explicit profile choices initialize only a new preparation. The
         // existing ready party and the source document are never rewritten.
@@ -243,6 +264,21 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
             Ok(settings) => {
                 p.reliable = settings.reliable;
                 p.slower = settings.allow_slower;
+            }
+            Err(error) => {
+                p.draft = None;
+                p.changes = None;
+                p.error(error);
+                invalidate(hwnd);
+                return;
+            }
+        }
+        match keyboard_timing_settings::defaults(app.ci) {
+            Ok(settings) => {
+                p.timing = settings.choice();
+                if !p.timing.automatic() {
+                    p.slower = false;
+                }
             }
             Err(error) => {
                 p.draft = None;
@@ -545,6 +581,11 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         return build(app);
     }
     if k == 0x54 {
+        if !p.timing.automatic() {
+            return Err(
+                "Ручные интервалы проверяются при исходном темпе. Автоматический режим можно выбрать для следующей подготовки в «Данные → Тайминги клавиш».",
+            );
+        }
         p.slower = !p.slower;
         return build(app);
     }

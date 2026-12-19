@@ -14,9 +14,57 @@ pub enum Profile {
     /// ReliableInput. Also reserve time between separately started bursts.
     Reliable,
 }
+
+/// The four literal manual intervals from the 3.18.7 keyboard settings.
+/// An execution profile is a separate set of minima, never this choice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ManualTiming {
+    pub hold_ms: u16,
+    pub modifier_lead_ms: u16,
+    pub max_notes_per_burst: u16,
+    pub burst_gap_ms: u16,
+}
+impl Default for ManualTiming {
+    fn default() -> Self {
+        Self {
+            hold_ms: 25,
+            modifier_lead_ms: 8,
+            max_notes_per_burst: 5,
+            burst_gap_ms: 15,
+        }
+    }
+}
+impl ManualTiming {
+    pub fn validate(self) -> Result<(), &'static str> {
+        if !(1..=10_000).contains(&self.hold_ms)
+            || self.modifier_lead_ms > 10_000
+            || !(1..=128).contains(&self.max_notes_per_burst)
+            || self.burst_gap_ms > 10_000
+        {
+            return Err(
+                "Нажатие: 1–10000 мс; переход Shift и пауза: 0–10000 мс; клавиш в группе: 1–128.",
+            );
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TimingChoice {
+    /// Preserve the existing Rust automatic calculation without an override.
+    #[default]
+    Automatic,
+    Manual(ManualTiming),
+}
+impl TimingChoice {
+    pub fn automatic(self) -> bool {
+        matches!(self, Self::Automatic)
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Timing {
     pub mode: Profile,
+    pub choice: TimingChoice,
     /// Lateness with ideal waits, including the reserved timer headroom.
     pub late_us: u64,
     /// Worst delay through the first failed dispatch, if dispatch_checked.
@@ -40,7 +88,9 @@ impl Timing {
         self.late_us.max(self.dispatch_us)
     }
     pub fn fits(self) -> bool {
-        self.worst_us() <= 90_000 && self.collisions == 0
+        self.worst_us() <= 90_000
+            && self.collisions == 0
+            && (self.choice.automatic() || self.dispatch_checked)
     }
     fn baseline(mode: Profile, saved: Option<&ExecutionProfile>) -> Result<Self, &'static str> {
         let stable = mode == Profile::Reliable;
@@ -74,6 +124,42 @@ impl Timing {
         }
         Ok(t)
     }
+    fn configured(
+        mode: Profile,
+        saved: Option<&ExecutionProfile>,
+        choice: TimingChoice,
+    ) -> Result<Self, &'static str> {
+        let mut t = Self::baseline(mode, saved)?;
+        let TimingChoice::Manual(manual) = choice else {
+            return Ok(t);
+        };
+        manual.validate()?;
+        let stable = mode == Profile::Reliable;
+        t.choice = choice;
+        t.hold_ms = manual.hold_ms.max(if stable { 20 } else { 1 });
+        t.modifier_lead_ms = manual.modifier_lead_ms.max(if stable { 2 } else { 0 });
+        t.max_notes_per_burst = manual.max_notes_per_burst;
+        t.burst_gap_ms = manual.burst_gap_ms.max(if stable { 4 } else { 0 });
+        if let Some(p) = saved {
+            t.hold_ms = t.hold_ms.max(p.minimum_hold_ms);
+            t.modifier_lead_ms = t.modifier_lead_ms.max(p.minimum_modifier_lead_ms);
+            t.max_notes_per_burst = t.max_notes_per_burst.min(p.maximum_chord_keys);
+            t.burst_gap_ms = t.burst_gap_ms.max(p.minimum_burst_gap_ms);
+        }
+        t.key_gap_ms = t
+            .modifier_lead_ms
+            .clamp(2, 10)
+            .max(if stable { 20 } else { 0 })
+            .max(saved.map_or(0, |p| p.minimum_key_gap_ms));
+        Ok(t)
+    }
+    pub fn headroom_ms(self) -> u16 {
+        if self.choice.automatic() {
+            self.jitter_ms
+        } else {
+            0
+        }
+    }
 }
 
 pub fn analyze(
@@ -94,7 +180,20 @@ pub fn analyze_with_profile(
     mode: Profile,
     saved: Option<&ExecutionProfile>,
 ) -> Result<Timing, &'static str> {
-    evaluate(notes, layout, speed, mode, saved, Check::Report)
+    analyze_with_timing(notes, layout, speed, mode, saved, TimingChoice::Automatic)
+}
+
+/// Review literal manual intervals through the same planner and dispatch
+/// simulator. This does not enable a tempo change or rewrite source notes.
+pub fn analyze_with_timing(
+    notes: &[Note],
+    layout: &Layout,
+    speed: u16,
+    mode: Profile,
+    saved: Option<&ExecutionProfile>,
+    choice: TimingChoice,
+) -> Result<Timing, &'static str> {
+    evaluate(notes, layout, speed, mode, saved, choice, Check::Report)
 }
 
 #[derive(PartialEq, Eq)]
@@ -113,7 +212,15 @@ pub(super) fn probe(
     mode: Profile,
     saved: Option<&ExecutionProfile>,
 ) -> Result<Timing, &'static str> {
-    evaluate(notes, layout, speed, mode, saved, Check::Probe)
+    evaluate(
+        notes,
+        layout,
+        speed,
+        mode,
+        saved,
+        TimingChoice::Automatic,
+        Check::Probe,
+    )
 }
 
 /// At the minimum hold, build() computes each ideal press as the maximum
@@ -130,7 +237,15 @@ pub(super) fn upper_bound(
     let (mut low, mut high) = (1, 100);
     while high - low > 1 {
         let mid = (low + high) / 2;
-        let ideal = evaluate(notes, layout, mid, mode, saved, Check::Bound)?;
+        let ideal = evaluate(
+            notes,
+            layout,
+            mid,
+            mode,
+            saved,
+            TimingChoice::Automatic,
+            Check::Bound,
+        )?;
         if ideal.late_us > 90_001 {
             high = mid;
         } else {
@@ -146,13 +261,14 @@ fn evaluate(
     speed: u16,
     mode: Profile,
     saved: Option<&ExecutionProfile>,
+    choice: TimingChoice,
     check: Check,
 ) -> Result<Timing, &'static str> {
     if !(2..=400).contains(&speed) || notes.len() > pianino_midi::MAX_NOTES {
         return Err("Проверьте темп и число нот");
     }
-    let simulate = saved.is_some() && check != Check::Bound;
-    let mut baseline = Timing::baseline(mode, saved)?;
+    let simulate = (saved.is_some() || !choice.automatic()) && check != Check::Bound;
+    let mut baseline = Timing::configured(mode, saved, choice)?;
     let mut previous = [None; 256];
     let mut seen = [0_usize; 512];
     let mut keys = Vec::with_capacity(notes.len());
@@ -192,7 +308,7 @@ fn evaluate(
         }
     }
     let mut initial = baseline.hold_ms;
-    if simulate && mode == Profile::Preparation {
+    if simulate && choice.automatic() && mode == Profile::Preparation {
         let tenth = gaps.len() / 10;
         let interval = if gaps.is_empty() {
             100.
@@ -234,7 +350,7 @@ fn build(
     mut plan: Option<&mut Vec<Deadline>>,
 ) {
     let us = |ms: u16| u64::from(ms) * 1000;
-    let headroom = us(result.jitter_ms);
+    let headroom = us(result.headroom_ms());
     let lead = us(result.modifier_lead_ms) + headroom;
     let burst = us(result.burst_gap_ms);
     let mut free = [0_u64; 256];
@@ -337,14 +453,27 @@ pub(super) fn key_deadlines(
     layout: &Layout,
     timing: Timing,
 ) -> Result<Vec<KeyDeadline>, &'static str> {
+    let intervals_valid = match timing.choice {
+        TimingChoice::Automatic => {
+            (20..=200).contains(&timing.hold_ms)
+                && (8..=100).contains(&timing.key_gap_ms)
+                && timing.modifier_lead_ms <= 100
+                && timing.burst_gap_ms <= 100
+        }
+        TimingChoice::Manual(manual) => {
+            manual.validate().is_ok()
+                && (1..=10_000).contains(&timing.hold_ms)
+                && (2..=100).contains(&timing.key_gap_ms)
+                && timing.modifier_lead_ms <= 10_000
+                && timing.burst_gap_ms <= 10_000
+                && timing.dispatch_checked
+        }
+    };
     if notes.is_empty()
         || notes.len() > pianino_midi::MAX_NOTES
         || !timing.fits()
-        || !(20..=200).contains(&timing.hold_ms)
-        || !(8..=100).contains(&timing.key_gap_ms)
-        || timing.modifier_lead_ms > 100
+        || !intervals_valid
         || !(1..=128).contains(&timing.max_notes_per_burst)
-        || timing.burst_gap_ms > 100
         || timing.jitter_ms > 60_000
     {
         return Err("Игровая партия или профиль не прошли проверку.");

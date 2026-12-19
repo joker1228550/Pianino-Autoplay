@@ -191,6 +191,13 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error;
             }
         }
+        C::OpenKeyboardTiming => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else if let Err(error) = keyboard_timing_settings::open(hwnd, app.ci) {
+                p.notice = error;
+            }
+        }
         C::OpenPreparation => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();

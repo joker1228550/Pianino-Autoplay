@@ -17,6 +17,10 @@ pub(super) enum Command {
     Resume(music::ResumeAction),
     Source(usize),
     SourceScroll,
+    Version(versions::Action),
+    VersionItem(crate::recovery::Entry),
+    VersionName,
+    VersionScroll,
     Velocity,
     Shortcut(sc::Control),
     ShortcutValue,
@@ -468,6 +472,7 @@ impl Builder<'_> {
                 self.layout.accessible_note_list(b),
             );
             list.enabled = source::available(self.app);
+            list.selection_required = true;
             list.scroll = Some(self.layout.accessible_source_scroll(b));
             self.add(list, Some(Command::SourceScroll));
             let mut rows = self.layout.accessible_notes(b);
@@ -514,6 +519,85 @@ impl Builder<'_> {
                 }),
         );
     }
+    fn versions(&mut self) {
+        let p = self.app.history.panel.as_ref().unwrap();
+        let can_name = versions::can_name(self.app);
+        if let Some(name) = &p.name {
+            let mut node = Node::new(
+                "versions.name",
+                "Название версии",
+                Role::Edit,
+                self.layout.accessible_version_name(),
+            );
+            node.focusable = true;
+            node.focused = p.focus == versions::Action::NameField;
+            node.value = Some(name.clone());
+            node.help = "До 64 символов. Именованная версия сохраняет текущую партию, не заменяя рабочий файл.".into();
+            self.add(node, Some(Command::VersionName));
+        } else {
+            let count = self.layout.version_count();
+            let first = p.first(count);
+            let mut list = Node::new(
+                "versions.list",
+                "История версий",
+                Role::List,
+                self.layout.accessible_version_list(),
+            );
+            list.scroll = Some(Scroll::new(first, count, p.rows.len()));
+            list.selection_required = !p.rows.is_empty();
+            self.add(list, Some(Command::VersionScroll));
+            let end = first.saturating_add(count).min(p.rows.len());
+            let rows = (first..end).chain(
+                (p.selected < p.rows.len() && !(first..end).contains(&p.selected))
+                    .then_some(p.selected),
+            );
+            for index in rows {
+                let entry = &p.rows[index];
+                let mut node = Node::new(
+                    format!("versions.item.{}", entry.name()),
+                    entry.title.clone(),
+                    Role::ListItem,
+                    self.layout.accessible_version_row(p, index),
+                );
+                node.parent = "versions.list".into();
+                node.identity = format!("{entry:?}");
+                node.help = self.layout.accessible_version_description(entry);
+                node.focusable = true;
+                node.tab_stop = index == p.selected;
+                node.focused = p.focus == versions::Action::Row(index);
+                node.offscreen = !(first..end).contains(&index);
+                node.selected = Some(index == p.selected);
+                node.scroll_item = true;
+                node.invoke = true;
+                self.add(node, Some(Command::VersionItem(entry.clone())));
+            }
+        }
+        for (action, bounds, name) in self.layout.accessible_versions(p) {
+            let id = match action {
+                versions::Action::Back => "back",
+                versions::Action::Name if p.name.is_some() => "save",
+                versions::Action::Name => "name",
+                versions::Action::Refresh => "refresh",
+                versions::Action::Restore => "restore",
+                _ => continue,
+            };
+            let mut node = Node::button(format!("versions.action.{id}"), name, bounds);
+            node.enabled = p.enabled(action, can_name);
+            node.focused = p.focus == action;
+            if action == versions::Action::Restore {
+                node.identity = format!("{:?}", p.rows.get(p.selected));
+                node.help = "Открывает выбранную версию в новом файле. Текущая партия сначала сохраняется в истории.".into();
+            }
+            self.add(node, Some(Command::Version(action)));
+        }
+        self.status(if !p.message.is_empty() {
+            p.message.as_str()
+        } else if p.name.is_some() {
+            "Введите название и нажмите Enter. Esc отменяет ввод."
+        } else {
+            "Выберите новое имя файла. Текущая партия останется в истории."
+        });
+    }
     fn controls(&mut self) {
         use sc::Control as C;
         let p = self.app.preferences.as_ref().unwrap();
@@ -545,6 +629,7 @@ impl Builder<'_> {
                         C::Save => ("save", "Сохранить"),
                         C::OpenData => ("open-data", "Открыть данные"),
                         C::OpenMidiImport => ("open-midi-import", "Импорт MIDI"),
+                        C::OpenKeyboardTiming => ("open-keyboard-timing", "Тайминги клавиш"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())
@@ -605,7 +690,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     } else if app.preferences.is_some() {
         "controls"
     } else if app.history.panel.is_some() {
-        "versions"
+        if app.history.panel.as_ref().unwrap().name.is_some() {
+            "versions-name"
+        } else {
+            "versions"
+        }
     } else if app.manual.is_some() {
         "manual"
     } else if app.game.open {
@@ -666,6 +755,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "music" => b.music(),
         "source" => b.source(),
         "controls" => b.controls(),
+        "versions" | "versions-name" => b.versions(),
         _ => b.status(format!(
             "{} — дополнительная панель. Escape возвращает к предыдущему экрану.",
             app.title

@@ -159,6 +159,7 @@ impl Layout {
             .filter(|_| app.game.draft.is_some() && app.game.confirm == 0);
         self.game_buttons(app)
             .into_iter()
+            .filter(|b| b.0 != 0x54 || app.game.timing.automatic())
             .chain(cards)
             .find(|b| {
                 b.hit(
@@ -448,28 +449,53 @@ impl Canvas<'_> {
                     WHITE,
                     1,
                 );
-                self.label(
-                    (495, h - 208, w - 532),
-                    &if let Some(profile) =
-                        app.book.project.sheet().and_then(|s| s.profile.as_ref())
-                    {
-                        format!(
-                            "{}   ·   Удержание {} мс   ·   Повтор {} мс   ·   Shift {} мс",
-                            profile.name,
-                            r.after.hold_ms,
-                            r.after.key_gap_ms,
-                            r.after.modifier_lead_ms
-                        )
-                    } else if r.added > 0 {
-                        "Золотым отмечены повторы".into()
-                    } else {
-                        "Сравнение с одной позиции".into()
-                    },
-                    13,
-                    600,
-                    GOLD,
-                    2,
-                );
+                if !r.after.choice.automatic() {
+                    self.label(
+                        (495, h - 217, w - 532),
+                        &format!(
+                            "Ручной · нажатие {} · Shift {} мс",
+                            r.after.hold_ms, r.after.modifier_lead_ms
+                        ),
+                        12,
+                        600,
+                        GOLD,
+                        2,
+                    );
+                    self.label(
+                        (495, h - 198, w - 532),
+                        &format!(
+                            "Группа {} · пауза {} · повтор {} мс",
+                            r.after.max_notes_per_burst, r.after.burst_gap_ms, r.after.key_gap_ms
+                        ),
+                        12,
+                        600,
+                        GOLD,
+                        2,
+                    );
+                } else {
+                    self.label(
+                        (495, h - 208, w - 532),
+                        &if let Some(profile) =
+                            app.book.project.sheet().and_then(|s| s.profile.as_ref())
+                        {
+                            format!(
+                                "{}   ·   Удержание {} мс   ·   Повтор {} мс   ·   Shift {} мс",
+                                profile.name,
+                                r.after.hold_ms,
+                                r.after.key_gap_ms,
+                                r.after.modifier_lead_ms
+                            )
+                        } else if r.added > 0 {
+                            "Золотым отмечены повторы".into()
+                        } else {
+                            "Сравнение с одной позиции".into()
+                        },
+                        13,
+                        600,
+                        GOLD,
+                        2,
+                    );
+                }
             }
             // Leave the timing, error or confirmation line visible even
             // when provenance needs a second line in the compact layout.
@@ -511,6 +537,10 @@ impl Canvas<'_> {
                 color = PINK;
                 status = if r.unavailable + r.after.collisions > 0 {
                     "Есть недоступные ноты или совпадающие назначения. Проверьте раскладку.".into()
+                } else if !r.after.choice.automatic() {
+                    format!(
+                        "Ручные интервалы не помещаются в исходный темп: {late:.1} мс. Измените интервалы для новой подготовки."
+                    )
                 } else if r.after.dispatch_checked && r.after.dispatch_us > r.after.late_us {
                     format!(
                         "На {:.2} с   ·   По плану {:.1} мс, с учётом таймера {late:.1} мс. {}",
@@ -625,7 +655,9 @@ impl Canvas<'_> {
                 0x52 if app.book.project.sheet().is_some() => "Вернуть ноты",
                 0x52 => "Вернуть MIDI",
                 0x54 => {
-                    if p.slower {
+                    if !p.timing.automatic() {
+                        "Ручной · исходный темп"
+                    } else if p.slower {
                         "Сохранить темп"
                     } else {
                         "Разрешить замедление"
@@ -655,7 +687,13 @@ impl Canvas<'_> {
                 (x, y + bh / 2, bw),
                 &app.keys
                     .caption(sc::GAME, if key == 0x20 { sc::PAUSE } else { key }, text),
-                if key == 13 { BG } else { WHITE },
+                if key == 13 {
+                    BG
+                } else if key == 0x54 && !p.timing.automatic() {
+                    MUTED
+                } else {
+                    WHITE
+                },
             );
         }
     }

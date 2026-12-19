@@ -111,6 +111,41 @@ impl Layout {
             .map(|(key, x, y, w, name)| (key, self.accessible_rect(x, y - 18, w, 36), name.into()))
             .collect()
     }
+    pub fn accessible_versions(
+        &self,
+        p: &win::versions::Panel,
+    ) -> Vec<Area<win::versions::Action>> {
+        self.version_buttons(p.name.is_some())
+            .into_iter()
+            .map(|(action, x, width, label)| {
+                (
+                    action,
+                    self.accessible_rect(x, self.h - 69, width, 42),
+                    label.into(),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_version_list(&self) -> Bounds {
+        self.accessible_rect(36, 149, self.w - 72, self.version_count() as i32 * 45)
+    }
+    pub fn accessible_version_row(&self, p: &win::versions::Panel, index: usize) -> Bounds {
+        self.version_row(p, index)
+            .map_or(Bounds::default(), |(x, y, w, h)| {
+                self.accessible_rect(x, y, w, h)
+            })
+    }
+    pub fn accessible_version_name(&self) -> Bounds {
+        let (x, y, w, h) = self.version_name();
+        self.accessible_rect(x, y, w, h)
+    }
+    pub fn accessible_version_description(&self, entry: &crate::recovery::Entry) -> String {
+        format!(
+            "{}. {}",
+            entry.reason.label(),
+            versions::local_date(entry.timestamp_ms)
+        )
+    }
     pub fn accessible_source(&self, app: &App) -> Vec<Area<usize>> {
         self.source_buttons(app)
             .into_iter()
@@ -194,7 +229,7 @@ impl Layout {
             .collect()
     }
     pub fn accessible_status(&self, app: &App) -> Bounds {
-        if app.music.is_some() {
+        if app.history.panel.is_some() || app.music.is_some() {
             self.accessible_rect(36, self.h - 105, self.w - 72, 28)
         } else if app.preferences.is_some() {
             self.accessible_rect(36, self.h - 102, self.w - 72, 28)
@@ -215,6 +250,86 @@ mod tests {
     use super::*;
     use crate::notes::Book;
     use std::path::Path;
+
+    #[test]
+    fn version_viewport_name_and_roving_controls_share_painted_hit_geometry() {
+        use crate::recovery::{
+            Reason, Store,
+            view::{Action, Panel},
+        };
+        let directory =
+            std::env::temp_dir().join(format!("pianino-version-geometry-{}", std::process::id()));
+        std::fs::create_dir(&directory).unwrap();
+        let entry = Store::new(directory.clone())
+            .put(b"geometry only", Reason::Manual, "Версия 🎹")
+            .unwrap();
+        let mut panel = Panel::new(vec![entry; 24], None);
+        for (width, height) in [(850, 500), (960, 600), (1280, 720)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::new(width, height, dpi);
+                let count = layout.version_count();
+                panel.scroll_to(usize::MAX, count);
+                assert_eq!(panel.selected, 0);
+                assert_eq!(layout.accessible_version_row(&panel, 0), Bounds::default());
+                let area = layout.accessible_version_list();
+                assert!(area.x >= 0. && area.y >= 0.);
+                assert!(
+                    area.x + area.width <= width as f64 && area.y + area.height <= height as f64
+                );
+                for index in panel.first(count)..panel.rows.len() {
+                    let row = layout.accessible_version_row(&panel, index);
+                    assert!(row.width > 0. && row.height > 0.);
+                    assert!(row.x >= area.x && row.y >= area.y);
+                    assert!(
+                        row.x + row.width <= area.x + area.width
+                            && row.y + row.height <= area.y + area.height
+                    );
+                    assert_eq!(
+                        layout.version_hit(
+                            &panel,
+                            (row.x + row.width / 2.) as i32,
+                            (row.y + row.height / 2.) as i32
+                        ),
+                        Some(Action::Row(index))
+                    );
+                }
+                for (action, rect, _) in layout.accessible_versions(&panel) {
+                    assert_eq!(
+                        layout.version_hit(
+                            &panel,
+                            (rect.x + rect.width / 2.) as i32,
+                            (rect.y + rect.height / 2.) as i32
+                        ),
+                        Some(action)
+                    );
+                }
+                panel.begin_name();
+                assert_eq!(panel.focus, Action::NameField);
+                let rect = layout.accessible_version_name();
+                assert_eq!(
+                    layout.version_hit(
+                        &panel,
+                        (rect.x + rect.width / 2.) as i32,
+                        (rect.y + rect.height / 2.) as i32
+                    ),
+                    Some(Action::NameField)
+                );
+                for (action, rect, _) in layout.accessible_versions(&panel) {
+                    assert_eq!(
+                        layout.version_hit(
+                            &panel,
+                            (rect.x + rect.width / 2.) as i32,
+                            (rect.y + rect.height / 2.) as i32
+                        ),
+                        Some(action)
+                    );
+                }
+                panel.cancel_name();
+                assert_eq!(panel.first(count), 0);
+            }
+        }
+        std::fs::remove_dir_all(directory).unwrap();
+    }
 
     #[test]
     fn source_scroll_geometry_keeps_last_row_inside_the_painted_list_at_each_scale() {

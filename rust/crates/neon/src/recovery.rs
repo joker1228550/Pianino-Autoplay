@@ -10,6 +10,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+#[path = "recovery/view.rs"]
+pub(crate) mod view;
+
 const MAGIC: &[u8; 8] = b"PNRCOV01";
 const TITLE_LIMIT: usize = 4096;
 const PREFIX: usize = 8 + 8 + 8 + 4 + 1 + 32 + 2;

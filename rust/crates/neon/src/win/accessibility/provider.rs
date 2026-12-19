@@ -293,7 +293,7 @@ pub(super) fn property_value(node: &Node, property: i32, hwnd: Handle) -> Result
             }
         }
         30060 => Variant::boolean(node.multiple),
-        30061 => Variant::boolean(node.id == "source.notes"),
+        30061 => Variant::boolean(node.selection_required),
         30079 if node.selected.is_some() => Variant::boolean(node.selected.unwrap()),
         30086 if node.toggle.is_some() => Variant::integer(i32::from(node.toggle.unwrap())),
         _ => Variant::default(),
@@ -582,7 +582,7 @@ int_property!(toggle_state, |n: &Node| i32::from(
 ));
 int_property!(read_only, |n: &Node| i32::from(n.read_only));
 int_property!(multiple, |n: &Node| i32::from(n.multiple));
-int_property!(required, |n: &Node| i32::from(n.id == "source.notes"));
+int_property!(required, |n: &Node| i32::from(n.selection_required));
 int_property!(is_selected, |n: &Node| i32::from(
     n.selected.unwrap_or(false)
 ));
@@ -833,6 +833,37 @@ mod tests {
             ticket,
             node,
         )
+    }
+    #[test]
+    fn required_selection_is_typed_dynamic_and_matches_both_native_properties() {
+        let mut node = Node::new("versions.list", "Версии", Role::List, Bounds::default());
+        node.selection_required = true;
+        let (bridge, ticket, node) = fixture_node(node);
+        let p = create(bridge.clone(), ticket, &node);
+        let simple = interface(p, SIMPLE_SLOT);
+        let mut required_value = -1;
+        assert_eq!(required(simple, &mut required_value), OK);
+        assert_eq!(required_value, 1);
+        let value = property_value(&node, 30061, 0).unwrap();
+        assert_eq!(value.vt, 11);
+        assert_eq!(unsafe { value.data.boolean }, -1);
+        let mut next = bridge.lock().scene.clone();
+        next.nodes[1].selection_required = false;
+        bridge.lock().publish(next.clone());
+        assert_eq!(required(simple, &mut required_value), OK);
+        assert_eq!(required_value, 0);
+        assert_eq!(
+            unsafe {
+                property_value(&next.nodes[1], 30061, 0)
+                    .unwrap()
+                    .data
+                    .boolean
+            },
+            0
+        );
+        bridge.lock().close();
+        assert_eq!(required(simple, &mut required_value), UNAVAILABLE);
+        release_owner(p);
     }
     #[test]
     fn scroll_interfaces_properties_and_stale_callbacks_match_native_contract() {

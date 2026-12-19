@@ -204,6 +204,9 @@ pub struct Node {
     pub bounds: Bounds,
     pub enabled: bool,
     pub focusable: bool,
+    /// A list may allow focusing every item while Tab visits only its current
+    /// selection. This does not change UIA IsKeyboardFocusable.
+    pub tab_stop: bool,
     pub focused: bool,
     pub offscreen: bool,
     pub invoke: bool,
@@ -215,6 +218,7 @@ pub struct Node {
     pub scroll_item: bool,
     pub selected: Option<bool>,
     pub multiple: bool,
+    pub selection_required: bool,
 }
 impl Node {
     pub fn new(id: impl Into<String>, name: impl Into<String>, role: Role, bounds: Bounds) -> Self {
@@ -235,6 +239,7 @@ impl Node {
             bounds,
             enabled: true,
             focusable: false,
+            tab_stop: true,
             focused: false,
             offscreen: false,
             invoke: false,
@@ -246,6 +251,7 @@ impl Node {
             scroll_item: false,
             selected: None,
             multiple: false,
+            selection_required: false,
         }
     }
     pub fn button(id: impl Into<String>, name: impl Into<String>, bounds: Bounds) -> Self {

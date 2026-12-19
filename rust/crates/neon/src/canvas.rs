@@ -546,7 +546,7 @@ impl Canvas<'_> {
             return;
         }
         if let Some(p) = &app.history.panel {
-            self.versions(p);
+            self.versions(p, crate::win::versions::can_name(app));
             return;
         }
         if let Some(m) = &app.manual {

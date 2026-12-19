@@ -81,6 +81,7 @@ pub enum Control {
     OpenData,
     OpenPreparation,
     OpenMidiImport,
+    OpenKeyboardTiming,
 }
 pub struct Editor {
     pub draft: Bindings,

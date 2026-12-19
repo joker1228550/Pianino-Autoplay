@@ -73,6 +73,72 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             music::accessibility_action(hwnd, app, *key)
         }
         (Command::Resume(key), Operation::Invoke) => music::accessibility_resume(hwnd, app, *key),
+        (Command::Version(action), Operation::Invoke) => {
+            versions::accessibility_action(hwnd, app, *action);
+        }
+        (Command::VersionItem(entry), Operation::Select(mode)) => {
+            let Some(panel) = app.history.panel.as_ref() else {
+                return ffi::UNAVAILABLE;
+            };
+            let Some(index) = panel.index_of(entry) else {
+                return ffi::UNAVAILABLE;
+            };
+            if *mode == 2 || *mode == 1 && panel.selected != index {
+                return ffi::INVALID_OPERATION;
+            }
+            if *mode > 2 {
+                return ffi::NOT_SUPPORTED;
+            }
+            if !versions::accessibility_select(app, entry) {
+                return ffi::UNAVAILABLE;
+            }
+        }
+        (Command::VersionItem(entry), Operation::Invoke) => {
+            if !versions::accessibility_select(app, entry) {
+                return ffi::UNAVAILABLE;
+            }
+            versions::accessibility_action(hwnd, app, versions::Action::Restore);
+        }
+        (Command::VersionName, Operation::Value(value)) => {
+            if !versions::accessibility_name(app, value) {
+                return ffi::INVALID_ARGUMENT;
+            }
+        }
+        (Command::VersionScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
+            let count = client_layout(hwnd).version_count();
+            let Some(panel) = app
+                .history
+                .panel
+                .as_mut()
+                .filter(|panel| panel.name.is_none())
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            let scroll =
+                crate::accessibility::Scroll::new(panel.first(count), count, panel.rows.len());
+            let first = match scroll_target(scroll, op) {
+                Ok(first) => first,
+                Err(error) => return error,
+            };
+            panel.scroll_to(first, count);
+        }
+        (Command::VersionItem(entry), Operation::ScrollIntoView) => {
+            let count = client_layout(hwnd).version_count();
+            let Some(panel) = app
+                .history
+                .panel
+                .as_mut()
+                .filter(|panel| panel.name.is_none())
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            let Some(index) = panel.index_of(entry) else {
+                return ffi::UNAVAILABLE;
+            };
+            let scroll =
+                crate::accessibility::Scroll::new(panel.first(count), count, panel.rows.len());
+            panel.scroll_to(scroll.reveal(index), count);
+        }
         (Command::Song(id), Operation::Select(operation)) => {
             if !music::accessibility_select(app, *id, *operation) {
                 return ffi::UNAVAILABLE;
@@ -211,6 +277,28 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             };
             p.focus = *key;
         }
+        Command::Version(action) => {
+            let Some(panel) = app.history.panel.as_mut() else {
+                return ffi::UNAVAILABLE;
+            };
+            panel.focus = *action;
+        }
+        Command::VersionItem(entry) => {
+            if !versions::accessibility_select(app, entry) {
+                return ffi::UNAVAILABLE;
+            }
+        }
+        Command::VersionName => {
+            let Some(panel) = app
+                .history
+                .panel
+                .as_mut()
+                .filter(|panel| panel.name.is_some())
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            panel.focus = versions::Action::NameField;
+        }
         Command::Source(key) => {
             if *key >= crate::notes::SELECT {
                 app.book.jump(*key);
@@ -230,7 +318,9 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             }
         }
         Command::ShortcutValue => {}
-        Command::MusicScroll | Command::SourceScroll => return ffi::NOT_SUPPORTED,
+        Command::MusicScroll | Command::SourceScroll | Command::VersionScroll => {
+            return ffi::NOT_SUPPORTED;
+        }
     }
     ffi::OK
 }

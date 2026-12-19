@@ -1,6 +1,7 @@
 //! A restore always publishes to a user-selected, new .pianino. The studio
 //! never adopts a version file as its working path or starts playback on load.
 use super::*;
+pub use crate::recovery::view::{Action, Panel};
 use crate::{
     notes::{Book, writing::Input},
     recovery::{Entry, Reason, Store},
@@ -12,56 +13,6 @@ use std::{
 pub(super) const TIMER: usize = 6;
 pub(crate) const TEXT_ENTRY: usize = 0x1420;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Action {
-    Back,
-    Name,
-    Refresh,
-    Restore,
-    Row(usize),
-}
-pub struct Panel {
-    pub rows: Vec<Entry>,
-    pub selected: usize,
-    pub focus: Action,
-    pub name: Option<String>,
-    pub error: bool,
-    pub message: String,
-    surrogate: Option<u16>,
-    composing: bool,
-}
-impl Panel {
-    pub fn first(&self, count: usize) -> usize {
-        (self.selected / count) * count
-    }
-    fn notice(&mut self, s: impl Into<String>, error: bool) {
-        self.message = s.into();
-        self.error = error;
-    }
-    fn select(&mut self, i: usize) {
-        self.selected = i.min(self.rows.len().saturating_sub(1));
-        self.focus = Action::Row(self.selected);
-        self.notice("", false);
-    }
-    fn character(&mut self, unit: u16) {
-        let Some(s) = self.name.as_mut() else { return };
-        let prev = self.surrogate.take();
-        let c = match unit {
-            0xd800..=0xdbff => {
-                self.surrogate = Some(unit);
-                return;
-            }
-            0xdc00..=0xdfff => prev.and_then(|high| char::decode_utf16([high, unit]).next()?.ok()),
-            _ => char::from_u32(u32::from(unit)),
-        };
-        if let Some(c) = c.filter(|x| !x.is_control())
-            && s.chars().count() < 64
-        {
-            s.push(c);
-            self.notice("", false);
-        }
-    }
-}
 type Write = JoinHandle<Result<(), String>>;
 pub struct History {
     store: Option<Store>,
@@ -368,16 +319,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         .err()
         .or(app.history.warning.as_ref())
         .cloned();
-    app.history.panel = Some(Panel {
-        rows: list.unwrap_or_default(),
-        selected: 0,
-        focus: Action::Row(0),
-        name: None,
-        error: error.is_some(),
-        message: error.unwrap_or_default(),
-        surrogate: None,
-        composing: false,
-    });
+    app.history.panel = Some(Panel::new(list.unwrap_or_default(), error));
     app.hover = None;
     app.shifts = 0;
     if let Some(e) = &mut app.book.text {
@@ -431,18 +373,14 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
     let panel = app.history.panel.as_mut().unwrap();
     match action {
         Action::Back if panel.name.is_some() => {
-            panel.name = None;
-            panel.surrogate = None;
-            panel.select(panel.selected);
+            panel.cancel_name();
         }
         Action::Back => dismiss(hwnd, app),
         Action::Name if panel.name.is_none() => {
             if app.book.is_home() && app.book.text.is_none() {
                 return Err("Нет открытой композиции или черновика.".into());
             }
-            panel.name = Some(String::new());
-            panel.focus = Action::Name;
-            panel.notice("", false);
+            panel.begin_name();
         }
         Action::Name => {
             let name = panel.name.as_ref().unwrap().trim().to_owned();
@@ -458,21 +396,20 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
             let panel = app.history.panel.as_mut().unwrap();
             panel.name = None;
             panel.surrogate = None;
-            panel.rows = rows;
-            panel.select(panel.rows.iter().position(|x| x == &entry).unwrap_or(0));
+            panel.replace_rows(rows, Some(&entry));
             panel.notice(
                 "Версия сохранена. Рабочий файл остался без изменений.",
                 false,
             );
         }
         _ if panel.name.is_some() => {}
+        Action::NameField => {}
         Action::Row(i) => panel.select(i),
         Action::Refresh => {
             app.history.finish();
             let rows = app.history.store()?.list()?;
             let panel = app.history.panel.as_mut().unwrap();
-            panel.rows = rows;
-            panel.select(0);
+            panel.replace_rows(rows, None);
         }
         Action::Restore => {
             let entry = panel
@@ -485,51 +422,62 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
     }
     Ok(())
 }
-fn key(panel: &mut Panel, k: usize, page: usize) -> Option<Action> {
-    if k == 27 {
-        return Some(Action::Back);
+pub(crate) fn can_name(app: &App) -> bool {
+    !app.book.is_home() || app.book.text.is_some()
+}
+
+pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) {
+    let allowed = app
+        .history
+        .panel
+        .as_ref()
+        .is_some_and(|panel| panel.enabled(action, can_name(app)));
+    if !allowed {
+        return;
     }
-    if k == 9 {
-        let actions: &[_] = if panel.name.is_some() {
-            &[Action::Name, Action::Back]
-        } else {
-            &[
-                Action::Row(panel.selected),
-                Action::Restore,
-                Action::Name,
-                Action::Refresh,
-                Action::Back,
-            ]
-        };
-        let i = actions.iter().position(|x| *x == panel.focus).unwrap_or(0);
-        // SAFETY: transient state in the window's keyboard queue.
-        let step = if unsafe { GetKeyState(16) } < 0 {
-            actions.len() - 1
-        } else {
-            1
-        };
-        panel.focus = actions[(i + step) % actions.len()];
-        return None;
+    accessibility::product_focus();
+    if action == Action::NameField {
+        app.history.panel.as_mut().unwrap().focus = Action::NameField;
+    } else if let Err(error) = act(hwnd, app, action)
+        && let Some(panel) = &mut app.history.panel
+    {
+        panel.notice(error, true);
     }
-    if let Some(name) = &mut panel.name {
-        if k == 8 {
-            name.pop();
-            panel.surrogate = None;
-        }
-        return (k == 13).then_some(panel.focus);
+}
+
+pub(super) fn accessibility_select(app: &mut App, entry: &Entry) -> bool {
+    let Some(panel) = app
+        .history
+        .panel
+        .as_mut()
+        .filter(|panel| panel.name.is_none())
+    else {
+        return false;
+    };
+    let Some(index) = panel.index_of(entry) else {
+        return false;
+    };
+    panel.select(index);
+    accessibility::product_focus();
+    true
+}
+
+pub(super) fn accessibility_name(app: &mut App, value: &str) -> bool {
+    let changed = app
+        .history
+        .panel
+        .as_mut()
+        .is_some_and(|panel| panel.set_name(value));
+    if changed {
+        accessibility::product_focus();
     }
-    let i = panel.selected;
-    Some(match k {
-        0x26 => Action::Row(i.saturating_sub(1)),
-        0x28 => Action::Row(i + 1),
-        0x24 => Action::Row(0),
-        0x23 => Action::Row(panel.rows.len().saturating_sub(1)),
-        0x21 => Action::Row(i.saturating_sub(page)),
-        0x22 => Action::Row(i + page),
-        13 if matches!(panel.focus, Action::Row(_)) => Action::Restore,
-        13 => panel.focus,
-        _ => return None,
-    })
+    changed
+}
+
+fn key(panel: &mut Panel, key: usize, page: usize, can_name: bool) -> Option<Action> {
+    // SAFETY: transient modifier state in this window's keyboard queue.
+    let backwards = unsafe { GetKeyState(16) } < 0;
+    panel.key(key, page, backwards, can_name)
 }
 pub(super) fn route(
     hwnd: Handle,
@@ -539,6 +487,7 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    let can_name = can_name(app);
     let p = app.history.panel.as_mut().unwrap();
     let action = match msg {
         0x233 => {
@@ -574,7 +523,8 @@ pub(super) fn route(
         0x104 if wp == 0x79 && lp & (1 << 29) == 0 => return true,
         0x100 | 0x102 | 0x201 if p.composing => return true,
         0x100 if lp & (1 << 30) == 0 || matches!(wp, 8 | 0x26 | 0x28) => {
-            key(p, wp, l.version_count())
+            accessibility::product_focus();
+            key(p, wp, l.version_count(), can_name)
         }
         0x100 => return true,
         0x102 => {
@@ -582,11 +532,15 @@ pub(super) fn route(
             None
         }
         0x201 => l.version_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32),
-        0x20a if p.name.is_none() => key(
-            p,
-            if (wp >> 16) as i16 > 0 { 0x26 } else { 0x28 },
-            l.version_count(),
-        ),
+        0x20a if p.name.is_none() => {
+            accessibility::product_focus();
+            key(
+                p,
+                if (wp >> 16) as i16 > 0 { 0x26 } else { 0x28 },
+                l.version_count(),
+                can_name,
+            )
+        }
         0x200 | 0x202..=0x20e => return true,
         0x08 => {
             p.composing = false;
@@ -596,11 +550,8 @@ pub(super) fn route(
 
         _ => return false,
     };
-    if let Some(a) = action
-        && let Err(error) = act(hwnd, app, a)
-        && let Some(p) = &mut app.history.panel
-    {
-        p.notice(error, true)
+    if let Some(action) = action {
+        accessibility_action(hwnd, app, action);
     }
     if msg == 0x100
         && wp == 13

@@ -15,6 +15,7 @@ on:
       - "rust/baseline/tools/desktop_settings_receipt.py"
       - "rust/baseline/tools/preparation_settings*.py"
       - "rust/baseline/tools/midi_import_settings*.py"
+      - "rust/baseline/tools/keyboard_timing*"
       - "rust/baseline/tools/accessibility*"
       - "rust/baseline/tools/data_window.ps1"
       - "rust/baseline/tools/data_receipt.py"
@@ -229,6 +230,15 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/midi_import_settings_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'MIDI import settings native verification failed' }
+      - name: Check reviewed keyboard timings and immutable future preparation
+        id: keyboard_timing
+        if: ${{ success() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/keyboard_timing_settings_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA --legacy-root "$root/CandidateA"
+          if ($LASTEXITCODE -ne 0) { throw 'Keyboard timing settings native verification failed' }
       - name: Check real UI Automation patterns, list scrolling, semantic events and stale providers
         id: accessibility
         if: ${{ success() && steps.window.outcome == 'success' }}
@@ -238,6 +248,15 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/accessibility_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Cross-process UI Automation verification failed' }
+      - name: Check accessible version selection, named copies and explicit restoration
+        id: accessibility_versions
+        if: ${{ success() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/accessibility_versions_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Accessible versions native verification failed' }
       - name: Check installed WebView2 and isolated provider profiles in the actual window
         id: browser
         if: ${{ success() && steps.window.outcome == 'success' }}
@@ -248,7 +267,7 @@ jobs:
           python -B rust/baseline/tools/browser_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw "Native WebView2 browser verification failed" }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.browser.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.browser.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'

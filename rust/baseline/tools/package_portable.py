@@ -27,7 +27,9 @@ from legacy_recovery_receipt import verify_native_receipt as verify_legacy_recei
 from desktop_settings_receipt import verify as verify_desktop_receipt
 from preparation_settings_receipt import verify as verify_preparation_receipt
 from midi_import_settings_receipt import verify as verify_midi_import_receipt
+from keyboard_timing_settings_receipt import verify as verify_keyboard_timing_receipt
 from accessibility_receipt import verify as verify_accessibility_receipt
+from accessibility_versions_receipt import verify as verify_accessibility_versions_receipt
 from recognition_studio_receipt import verify as verify_recognition_studio_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
@@ -64,6 +66,11 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 и разрешение изменения темпа. Предложение из старого профиля переносится
 в черновик отдельно; «Сохранить» применяет его к следующим подготовкам,
 «Отмена» оставляет текущие значения. Уже подготовленная партия не меняется.
+«Управление → Данные → Тайминги клавиш» задаёт автоматическую подготовку либо
+ручные интервалы нажатия, Shift и разделения аккорда. Настройки и предложение
+из прежнего профиля сохраняются отдельно и действуют при следующей подготовке.
+Применённые интервалы видны в подготовке Majestic. Ручной вариант проходит
+проверку выполнимости; неподходящие интервалы не запускают исполнение.
 «Управление → Данные → Импорт MIDI» задаёт октаву аранжировки следующего
 открываемого MIDI: автоматически или вручную от −3 до +3. Открытая композиция
 сохраняет свои параметры. Исходный MIDI и его оригинальное прослушивание
@@ -74,6 +81,9 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 фокус и действия: главная, транспорт, список музыки, поиск, разбор нот и HUD.
 Scroll и ScrollItem позволяют прокручивать музыку и исходные ноты без смены
 выбранной строки, затем возвращать выбранную строку в видимую область.
+В «Версиях» доступны выбор и прокрутка сохранённых копий, ввод имени новой
+копии и отдельное восстановление. Tab и Shift+Tab перемещают фокус между
+полем имени, списком и доступными действиями; закрытие сохраняет текущую партию.
 Проверены вызовы стандартных шаблонов из отдельного процесса; ручная работа
 с экранным диктором и доступность всех дополнительных панелей ещё открыты.
 В «Каталогах» выберите результат Online Sequencer или Virtual Piano и нажмите «Подготовить».
@@ -203,7 +213,9 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     desktop_settings = verify_desktop_receipt(receipt.parent / "desktop-settings-check.json", exe_path, commit)
     preparation_settings = verify_preparation_receipt(receipt.parent, exe_path, commit)
     midi_import_settings = verify_midi_import_receipt(receipt.parent, exe_path, commit)
+    keyboard_timing_settings = verify_keyboard_timing_receipt(receipt.parent, exe_path, commit)
     accessibility = verify_accessibility_receipt(receipt.parent, exe_path, commit)
+    accessibility_versions = verify_accessibility_versions_receipt(receipt.parent, exe_path, commit)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
         raise ValueError("tested executable directory contains a different WebView2 loader")
@@ -238,7 +250,9 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "desktop_settings": desktop_settings,
             "preparation_settings": preparation_settings,
             "midi_import_settings": midi_import_settings,
+            "keyboard_timing_settings": keyboard_timing_settings,
             "accessibility": accessibility,
+            "accessibility_versions": accessibility_versions,
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,
