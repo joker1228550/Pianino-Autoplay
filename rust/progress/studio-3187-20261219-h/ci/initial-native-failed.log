@@ -1,0 +1,870 @@
+﻿2026-12-19T16:35:38.6317251Z Current runner version: '2.338.2'
+2026-12-19T16:35:38.6366384Z ##[group]Runner Image Provisioner
+2026-12-19T16:35:38.6367157Z Hosted Compute Agent
+2026-12-19T16:35:38.6367691Z Version: 20261207.648
+2026-12-19T16:35:38.6368237Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-19T16:35:38.6368921Z Build Date: 2026-12-07T12:11:09Z
+2026-12-19T16:35:38.6369564Z Worker ID: {76a867ce-a41e-44b8-accf-28b731d57595}
+2026-12-19T16:35:38.6370206Z Region: westcentralus
+2026-12-19T16:35:38.6370705Z Cloud: Azure
+2026-12-19T16:35:38.6371149Z ##[endgroup]
+2026-12-19T16:35:38.6372308Z ##[group]Operating System
+2026-12-19T16:35:38.6372892Z Microsoft Windows Server 2022
+2026-12-19T16:35:38.6373430Z 10.0.20348
+2026-12-19T16:35:38.6373887Z Datacenter
+2026-12-19T16:35:38.6374451Z ##[endgroup]
+2026-12-19T16:35:38.6374922Z ##[group]Runner Image
+2026-12-19T16:35:38.6375450Z Image: windows-2022
+2026-12-19T16:35:38.6375925Z Version: 20261213.394.1
+2026-12-19T16:35:38.6377275Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-19T16:35:38.6378676Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-19T16:35:38.6379536Z ##[endgroup]
+2026-12-19T16:35:38.6380553Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T16:35:38.6382306Z Contents: read
+2026-12-19T16:35:38.6382849Z Metadata: read
+2026-12-19T16:35:38.6383355Z ##[endgroup]
+2026-12-19T16:35:38.6385230Z Secret source: Actions
+2026-12-19T16:35:38.6386084Z Cache mode: write
+2026-12-19T16:35:38.6386674Z Prepare workflow directory
+2026-12-19T16:35:38.6799957Z Prepare all required actions
+2026-12-19T16:35:38.6845863Z Getting action download info
+2026-12-19T16:35:39.0686936Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-19T16:35:39.1755840Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-19T16:35:39.4604199Z Complete job name: verify
+2026-12-19T16:35:39.6200958Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-19T16:35:39.6202168Z with:
+2026-12-19T16:35:39.6202555Z   persist-credentials: false
+2026-12-19T16:35:39.6203059Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T16:35:39.6207342Z   token: ***
+2026-12-19T16:35:39.6207732Z   ssh-strict: true
+2026-12-19T16:35:39.6208117Z   ssh-user: git
+2026-12-19T16:35:39.6208475Z   clean: true
+2026-12-19T16:35:39.6208863Z   sparse-checkout-cone-mode: true
+2026-12-19T16:35:39.6209329Z   fetch-depth: 1
+2026-12-19T16:35:39.6209711Z   fetch-tags: false
+2026-12-19T16:35:39.6210092Z   show-progress: true
+2026-12-19T16:35:39.6210486Z   lfs: false
+2026-12-19T16:35:39.6210836Z   submodules: false
+2026-12-19T16:35:39.6211222Z   set-safe-directory: true
+2026-12-19T16:35:39.6211826Z env:
+2026-12-19T16:35:39.6212167Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:35:39.6212581Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:35:39.6213058Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:35:39.6213510Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:35:39.6213945Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:35:39.6214343Z   PYTHONUTF8: 1
+2026-12-19T16:35:39.6214728Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:35:39.6215149Z ##[endgroup]
+2026-12-19T16:35:39.7568305Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-19T16:35:39.7569929Z ##[group]Getting Git version info
+2026-12-19T16:35:39.7570594Z Working directory is 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-19T16:35:39.8270940Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-19T16:35:40.0707254Z git version 2.56.1.windows.2
+2026-12-19T16:35:40.0744694Z ##[endgroup]
+2026-12-19T16:35:40.0761936Z Temporarily overriding HOME='D:\a\_temp\9e27eba9-7e52-42ab-9be2-73dfe9c404f0' before making global git config changes
+2026-12-19T16:35:40.0763175Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T16:35:40.0772507Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-19T16:35:40.1225067Z Deleting the contents of 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-19T16:35:40.1229681Z ##[group]Initializing the repository
+2026-12-19T16:35:40.1238424Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-19T16:35:40.1877751Z Initialized empty Git repository in D:/a/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-19T16:35:40.1914681Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T16:35:40.2309704Z ##[endgroup]
+2026-12-19T16:35:40.2310430Z ##[group]Disabling automatic garbage collection
+2026-12-19T16:35:40.2317821Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-19T16:35:40.2669812Z ##[endgroup]
+2026-12-19T16:35:40.2670979Z ##[group]Setting up auth
+2026-12-19T16:35:40.2672437Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T16:35:40.3021482Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-19T16:35:41.3204515Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T16:35:41.3480525Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-19T16:35:41.7968090Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-19T16:35:41.8245289Z ##[endgroup]
+2026-12-19T16:35:41.8245811Z ##[group]Fetching the repository
+2026-12-19T16:35:41.8259405Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +693e3546c1402e1c928e2e0689640e0c4c1b086a:refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T16:35:45.7403590Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T16:35:45.7404855Z  * [new ref]         693e3546c1402e1c928e2e0689640e0c4c1b086a -> origin/implementation/neon-studio-20261207
+2026-12-19T16:35:45.7437019Z ##[endgroup]
+2026-12-19T16:35:45.7437776Z ##[group]Determining the checkout info
+2026-12-19T16:35:45.7438640Z ##[endgroup]
+2026-12-19T16:35:45.7448413Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-19T16:35:45.7802566Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-19T16:35:45.8065510Z ##[group]Checking out the ref
+2026-12-19T16:35:45.8073572Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B implementation/neon-studio-20261207 refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T16:35:46.8371436Z Updating files:  98% (3328/3368)
+2026-12-19T16:35:46.8558993Z Updating files:  99% (3335/3368)
+2026-12-19T16:35:46.8559504Z Updating files: 100% (3368/3368)
+2026-12-19T16:35:46.8559887Z Updating files: 100% (3368/3368), done.
+2026-12-19T16:35:46.8853164Z Switched to a new branch 'implementation/neon-studio-20261207'
+2026-12-19T16:35:47.0714233Z branch 'implementation/neon-studio-20261207' set up to track 'origin/implementation/neon-studio-20261207'.
+2026-12-19T16:35:47.0817669Z ##[endgroup]
+2026-12-19T16:35:47.1430654Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-19T16:35:47.1751543Z 693e3546c1402e1c928e2e0689640e0c4c1b086a
+2026-12-19T16:35:47.1788480Z ##[group]Removing auth
+2026-12-19T16:35:47.1799552Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T16:35:47.2170614Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-19T16:35:47.7084950Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T16:35:47.7360604Z http.https://github.com/.extraheader
+2026-12-19T16:35:47.7401068Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-19T16:35:47.7790267Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-19T16:35:48.3967007Z ##[endgroup]
+2026-12-19T16:35:48.4298080Z ##[group]Run $immutableOptions = [System.Management.Automation.ScopedItemOptions]::ReadOnly -bor [System.Management.Automation.ScopedItemOptions]::Constant
+2026-12-19T16:35:48.4299470Z [36;1m$immutableOptions = [System.Management.Automation.ScopedItemOptions]::ReadOnly -bor [System.Management.Automation.ScopedItemOptions]::Constant[0m
+2026-12-19T16:35:48.4300457Z [36;1m$immutableNames = @(Get-Variable | Where-Object { ($_.Options -band $immutableOptions) -ne 0 } | ForEach-Object { $_.Name })[0m
+2026-12-19T16:35:48.4301150Z [36;1mforeach ($file in Get-ChildItem rust/baseline/tools -Filter '*.ps1' -Recurse) {[0m
+2026-12-19T16:35:48.4301553Z [36;1m  $tokens = $null[0m
+2026-12-19T16:35:48.4301779Z [36;1m  $parseErrors = $null[0m
+2026-12-19T16:35:48.4302322Z [36;1m  $scriptAst = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)[0m
+2026-12-19T16:35:48.4302894Z [36;1m  if ($parseErrors.Count -ne 0) {[0m
+2026-12-19T16:35:48.4303312Z [36;1m    $parseErrors | ForEach-Object { Write-Error "$($file.Name): $_" }[0m
+2026-12-19T16:35:48.4303757Z [36;1m    throw "Native verification script failed to parse"[0m
+2026-12-19T16:35:48.4304062Z [36;1m  }[0m
+2026-12-19T16:35:48.4304601Z [36;1m  foreach ($parameterAst in $scriptAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.ParameterAst] }, $true)) {[0m
+2026-12-19T16:35:48.4305290Z [36;1m    $parameterName = $parameterAst.Name.VariablePath.UserPath[0m
+2026-12-19T16:35:48.4305889Z [36;1m    if ($immutableNames -contains $parameterName) {[0m
+2026-12-19T16:35:48.4306430Z [36;1m      throw "$($file.Name): parameter '$parameterName' shadows an immutable PowerShell variable"[0m
+2026-12-19T16:35:48.4306860Z [36;1m    }[0m
+2026-12-19T16:35:48.4307039Z [36;1m  }[0m
+2026-12-19T16:35:48.4307209Z [36;1m}[0m
+2026-12-19T16:35:48.6138667Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:35:48.6139219Z env:
+2026-12-19T16:35:48.6139530Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:35:48.6139860Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:35:48.6140254Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:35:48.6140597Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:35:48.6140994Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:35:48.6141350Z   PYTHONUTF8: 1
+2026-12-19T16:35:48.6141664Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:35:48.6142019Z ##[endgroup]
+2026-12-19T16:35:50.1118522Z ##[group]Run python -B rust/baseline/tools/settings_search_tests.py
+2026-12-19T16:35:50.1119097Z [36;1mpython -B rust/baseline/tools/settings_search_tests.py[0m
+2026-12-19T16:35:50.1119595Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Settings-search evidence negative checks failed' }[0m
+2026-12-19T16:35:50.1120160Z [36;1mpython -B rust/baseline/tools/accessibility_text_receipt.py --self-test[0m
+2026-12-19T16:35:50.1120697Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Text-accessibility evidence negative checks failed' }[0m
+2026-12-19T16:35:50.1121179Z [36;1mpython -B rust/baseline/tools/playback_repeat_tests.py[0m
+2026-12-19T16:35:50.1121635Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Playback-repeat evidence negative checks failed' }[0m
+2026-12-19T16:35:50.1122312Z [36;1mpython -B rust/baseline/tools/legacy_timing_tests.py[0m
+2026-12-19T16:35:50.1122746Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Legacy timing evidence negative checks failed' }[0m
+2026-12-19T16:35:50.1123263Z [36;1mpython -B rust/baseline/tools/legacy_timing_oracle.py --self-test[0m
+2026-12-19T16:35:50.1123775Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Legacy timing oracle evidence negative checks failed' }[0m
+2026-12-19T16:35:50.1161405Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:35:50.1161741Z env:
+2026-12-19T16:35:50.1161918Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:35:50.1162130Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:35:50.1162355Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:35:50.1162578Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:35:50.1162796Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:35:50.1162995Z   PYTHONUTF8: 1
+2026-12-19T16:35:50.1163204Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:35:50.1163426Z ##[endgroup]
+2026-12-19T16:35:51.4138496Z .......
+2026-12-19T16:35:51.4138833Z ----------------------------------------------------------------------
+2026-12-19T16:35:51.4139358Z Ran 7 tests in 0.017s
+2026-12-19T16:35:51.4139506Z 
+2026-12-19T16:35:51.4139620Z OK
+2026-12-19T16:35:51.5168585Z {"negative_controls": 22, "source_files": 48, "utf16_units": 2528, "utf8_bytes": 3632}
+2026-12-19T16:35:51.6640212Z test_control_states_are_consistent (__main__.ReceiptControls.test_control_states_are_consistent) ... ok
+2026-12-19T16:35:51.6647054Z test_corrupt_settings_must_remain_exact (__main__.ReceiptControls.test_corrupt_settings_must_remain_exact) ... ok
+2026-12-19T16:35:51.6655340Z test_cycle_counter_is_not_an_elapsed_timer (__main__.ReceiptControls.test_cycle_counter_is_not_an_elapsed_timer) ... ok
+2026-12-19T16:35:51.6663582Z test_drop_requires_published_stopped_owner_not_only_worker (__main__.ReceiptControls.test_drop_requires_published_stopped_owner_not_only_worker) ... ok
+2026-12-19T16:35:51.6671251Z test_failed_save_cannot_overwrite_writer (__main__.ReceiptControls.test_failed_save_cannot_overwrite_writer) ... ok
+2026-12-19T16:35:51.6679077Z test_hold_is_longer_than_fixture (__main__.ReceiptControls.test_hold_is_longer_than_fixture) ... ok
+2026-12-19T16:35:51.6685899Z test_noop_refusal_cannot_reuse_old_error (__main__.ReceiptControls.test_noop_refusal_cannot_reuse_old_error) ... ok
+2026-12-19T16:35:51.6693560Z test_off_finishes_once (__main__.ReceiptControls.test_off_finishes_once) ... ok
+2026-12-19T16:35:51.6701626Z test_old_document_cannot_reappear (__main__.ReceiptControls.test_old_document_cannot_reappear) ... ok
+2026-12-19T16:35:51.6702929Z test_parent_ladder_is_required (__main__.ReceiptControls.test_parent_ladder_is_required) ... ok
+2026-12-19T16:35:51.6710726Z test_pause_must_freeze_actual_cursor (__main__.ReceiptControls.test_pause_must_freeze_actual_cursor) ... ok
+2026-12-19T16:35:51.6805677Z test_public_reader_rejects_diagnostic_and_incomplete_receipts (__main__.ReceiptControls.test_public_reader_rejects_diagnostic_and_incomplete_receipts) ... ok
+2026-12-19T16:35:51.6814879Z test_queue_cannot_adopt_global_repeat (__main__.ReceiptControls.test_queue_cannot_adopt_global_repeat) ... ok
+2026-12-19T16:35:51.6824294Z test_repeat_cannot_silently_open_another_run (__main__.ReceiptControls.test_repeat_cannot_silently_open_another_run) ... ok
+2026-12-19T16:35:51.6831807Z test_replacement_requires_cancelling_a_real_new_run (__main__.ReceiptControls.test_replacement_requires_cancelling_a_real_new_run) ... ok
+2026-12-19T16:35:51.6838859Z test_restart_does_not_capture_a_run (__main__.ReceiptControls.test_restart_does_not_capture_a_run) ... ok
+2026-12-19T16:35:51.6846419Z test_selected_bounds_are_not_whole_composition (__main__.ReceiptControls.test_selected_bounds_are_not_whole_composition) ... ok
+2026-12-19T16:35:51.6854090Z test_stop_must_disarm_before_owner_refresh (__main__.ReceiptControls.test_stop_must_disarm_before_owner_refresh) ... ok
+2026-12-19T16:35:51.6862295Z test_stopped_worker_cannot_publish_new_completion (__main__.ReceiptControls.test_stopped_worker_cannot_publish_new_completion) ... ok
+2026-12-19T16:35:51.6874538Z test_training_cannot_adopt_global_repeat (__main__.ReceiptControls.test_training_cannot_adopt_global_repeat) ... ok
+2026-12-19T16:35:51.6875513Z 
+2026-12-19T16:35:51.6875892Z ----------------------------------------------------------------------
+2026-12-19T16:35:51.6876554Z Ran 20 tests in 0.025s
+2026-12-19T16:35:51.6876895Z 
+2026-12-19T16:35:51.6877102Z OK
+2026-12-19T16:35:51.8411061Z test_cancel_cannot_change_live_rules (__main__.ReaderControls.test_cancel_cannot_change_live_rules) ... ok
+2026-12-19T16:35:51.8420818Z test_cancel_cannot_publish_checkbox (__main__.ReaderControls.test_cancel_cannot_publish_checkbox) ... ok
+2026-12-19T16:35:51.8573914Z test_complete_retained_files_and_missing_rules_rejection (__main__.ReaderControls.test_complete_retained_files_and_missing_rules_rejection) ... ok
+2026-12-19T16:35:51.8590178Z test_consistent_control_states (__main__.ReaderControls.test_consistent_control_states) ... ok
+2026-12-19T16:35:51.8592265Z test_corrupt_checksum_and_old_schema_are_rejected (__main__.ReaderControls.test_corrupt_checksum_and_old_schema_are_rejected) ... ok
+2026-12-19T16:35:51.8612107Z test_corrupt_profile_bytes_cannot_be_reset (__main__.ReaderControls.test_corrupt_profile_bytes_cannot_be_reset) ... ok
+2026-12-19T16:35:51.8623229Z test_document_undo_does_not_revert_profile (__main__.ReaderControls.test_document_undo_does_not_revert_profile) ... ok
+2026-12-19T16:35:51.8636147Z test_file_reader_rejects_path_escape_and_digest_mismatch (__main__.ReaderControls.test_file_reader_rejects_path_escape_and_digest_mismatch) ... ok
+2026-12-19T16:35:51.8638204Z test_independent_codec_control (__main__.ReaderControls.test_independent_codec_control) ... ok
+2026-12-19T16:35:51.8677469Z test_invalid_draft_preserves_last_good_and_error (__main__.ReaderControls.test_invalid_draft_preserves_last_good_and_error) ... ok
+2026-12-19T16:35:51.8689240Z test_invalid_numeric_apply_is_an_observed_refusal (__main__.ReaderControls.test_invalid_numeric_apply_is_an_observed_refusal) ... ok
+2026-12-19T16:35:51.8770428Z test_invalid_saved_draft_cannot_replace_active_even_with_valid_hashes (__main__.ReaderControls.test_invalid_saved_draft_cannot_replace_active_even_with_valid_hashes) ... ok
+2026-12-19T16:35:51.8783311Z test_midi_never_offers_legacy_editor (__main__.ReaderControls.test_midi_never_offers_legacy_editor) ... ok
+2026-12-19T16:35:51.8793139Z test_proof_command_budget_is_fixed_and_small (__main__.ReaderControls.test_proof_command_budget_is_fixed_and_small) ... ok
+2026-12-19T16:35:51.8857571Z test_public_reader_refuses_diagnostic_or_partial_acceptance (__main__.ReaderControls.test_public_reader_refuses_diagnostic_or_partial_acceptance) ... ok
+2026-12-19T16:35:51.8881731Z test_raw_space_and_alias_key_are_not_nudged (__main__.ReaderControls.test_raw_space_and_alias_key_are_not_nudged) ... ok
+2026-12-19T16:35:51.8904751Z test_restart_never_starts_playback (__main__.ReaderControls.test_restart_never_starts_playback) ... ok
+2026-12-19T16:35:51.8926905Z test_restart_preserves_content_without_durable_undo (__main__.ReaderControls.test_restart_preserves_content_without_durable_undo) ... ok
+2026-12-19T16:35:51.8937519Z test_review_import_is_candidate_only (__main__.ReaderControls.test_review_import_is_candidate_only) ... ok
+2026-12-19T16:35:51.8947861Z test_rule_draft_does_not_replace_last_good (__main__.ReaderControls.test_rule_draft_does_not_replace_last_good) ... ok
+2026-12-19T16:35:51.8968310Z test_rules_commit_is_one_history_transaction (__main__.ReaderControls.test_rules_commit_is_one_history_transaction) ... ok
+2026-12-19T16:35:51.8970207Z test_rules_reject_duplicate_and_invalid_manual_entries (__main__.ReaderControls.test_rules_reject_duplicate_and_invalid_manual_entries) ... ok
+2026-12-19T16:35:51.8990977Z test_text_undo_precedes_rules_undo (__main__.ReaderControls.test_text_undo_precedes_rules_undo) ... ok
+2026-12-19T16:35:51.9010616Z test_writer_failure_keeps_file_and_live_editor (__main__.ReaderControls.test_writer_failure_keeps_file_and_live_editor) ... ok
+2026-12-19T16:35:51.9020603Z test_zero_pause_still_gets_manual_marker (__main__.ReaderControls.test_zero_pause_still_gets_manual_marker) ... ok
+2026-12-19T16:35:51.9021295Z 
+2026-12-19T16:35:51.9021437Z ----------------------------------------------------------------------
+2026-12-19T16:35:51.9021747Z Ran 25 tests in 0.062s
+2026-12-19T16:35:51.9021883Z 
+2026-12-19T16:35:51.9021951Z OK
+2026-12-19T16:35:57.5173310Z {"negative_controls": 19, "passed": true, "scope": "bounded-artifact-reader-only-no-native-claim", "source_files": 13}
+2026-12-19T16:35:57.6284666Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+2026-12-19T16:35:57.6285175Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'reference3187'[0m
+2026-12-19T16:35:57.6285559Z [36;1mpython Release3187/native.py prepare --root $root[0m
+2026-12-19T16:35:57.6285990Z [36;1mif ($LASTEXITCODE -ne 0) { throw "Legacy source recovery failed" }[0m
+2026-12-19T16:35:57.6286576Z [36;1mpython rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"[0m
+2026-12-19T16:35:57.6287104Z [36;1mif ($LASTEXITCODE -ne 0) { throw "Source map mismatch" }[0m
+2026-12-19T16:35:57.6323088Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:35:57.6323423Z env:
+2026-12-19T16:35:57.6323597Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:35:57.6323809Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:35:57.6324042Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:35:57.6324253Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:35:57.6324498Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:35:57.6324695Z   PYTHONUTF8: 1
+2026-12-19T16:35:57.6324886Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:35:57.6325098Z ##[endgroup]
+2026-12-19T16:36:13.9231138Z {"prepared": true, "source_files": 1001, "changed_files": 115}
+2026-12-19T16:36:13.9232227Z {"prepared": true, "version": "3.18.1.0", "patch_files": 20, "source_tree_sha256": "235a40827dd731f97b03094c34417a2ca640a98e25246e71bcc24f541f6bd0c3"}
+2026-12-19T16:36:13.9233655Z {"prepared": true, "version": "3.18.2.0", "patch_files": 24, "source_tree_sha256": "b1dc14ff83489a4636581bcf369d2bc0576650f91e4fe4ef1c27ce37f5c7aed6"}
+2026-12-19T16:36:13.9235035Z {"prepared": true, "version": "3.18.3.0", "patch_files": 11, "source_tree_sha256": "9dbc317192f92e93b465cb78b4bef1c108fe0073ff08adbe2bb3e6fec328d2a1"}
+2026-12-19T16:36:13.9236490Z {"prepared": true, "version": "3.18.4.0", "patch_files": 11, "source_tree_sha256": "d7236f5d8d547f6e7b551de221462cefdf4876220039d114fe7de5bc6cc22c39"}
+2026-12-19T16:36:13.9237808Z {"prepared": true, "version": "3.18.5.0", "patch_files": 13, "source_tree_sha256": "5984b4440cc634d0cc4174d85911094b99e813c26b2b58cf3ec31ae27a403720"}
+2026-12-19T16:36:13.9239126Z {"prepared": true, "version": "3.18.6.0", "patch_files": 13, "source_tree_sha256": "e891561c8d86f8bfa36eacbf51dcd4cf2b9ae5b30d126ccf055ecb886f2fa9df"}
+2026-12-19T16:36:13.9240453Z {"prepared": true, "version": "3.18.7.0", "patch_files": 42, "source_tree_sha256": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909"}
+2026-12-19T16:36:14.2050784Z M0 INDEX PASS | 1017 source hashes | 41 command IDs | 128 documents | 65 groups | 34745 checks | 408 + 28 screenshots
+2026-12-19T16:36:14.2051346Z SPEC PASS | sections 02 and 18.2
+2026-12-19T16:36:14.2051619Z SOURCE BYTES PASS | clean restored tree
+2026-12-19T16:36:14.2051967Z Legacy evidence only. No Rust parity, live input or release claim.
+2026-12-19T16:36:14.2499964Z ##[group]Run cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize --bin pianino-profile
+2026-12-19T16:36:14.2500914Z [36;1mcargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize --bin pianino-profile[0m
+2026-12-19T16:36:14.2538077Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:36:14.2538418Z env:
+2026-12-19T16:36:14.2538764Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:36:14.2538981Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:36:14.2539211Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:36:14.2539426Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:36:14.2539633Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:36:14.2539828Z   PYTHONUTF8: 1
+2026-12-19T16:36:14.2540018Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:36:14.2540239Z ##[endgroup]
+2026-12-19T16:36:14.8763169Z info: syncing channel updates for 1.88.0-x86_64-pc-windows-msvc
+2026-12-19T16:36:15.4554301Z info: latest update on 2025-06-26 for version 1.88.0 (6b00bc388 2025-06-23)
+2026-12-19T16:36:15.4565182Z info: downloading 5 components
+2026-12-19T16:36:23.7529790Z warn: the missing active toolchain `1.88.0-x86_64-pc-windows-msvc` has been auto-installed
+2026-12-19T16:36:23.7530939Z warn: this might cause rustup commands to take longer time to finish than expected
+2026-12-19T16:36:23.7531699Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+2026-12-19T16:36:25.1653998Z    Compiling pianino-midi v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\midi)
+2026-12-19T16:36:25.1655059Z    Compiling tinyvec_macros v0.1.1 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\tinyvec_macros)
+2026-12-19T16:36:25.1656173Z    Compiling byteorder v1.5.0 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\byteorder)
+2026-12-19T16:36:25.2045008Z    Compiling tinyvec v1.8.1 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\tinyvec)
+2026-12-19T16:36:25.3836985Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.3841929Z  --> vendor\tinyvec\src\array\const_generic_impl.rs:8:3
+2026-12-19T16:36:25.4299966Z   |
+2026-12-19T16:36:25.4301560Z 8 |   #[must_use]
+2026-12-19T16:36:25.4301877Z   |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4302648Z   |
+2026-12-19T16:36:25.4320215Z   = note: `#[warn(unused_attributes)]` on by default
+2026-12-19T16:36:25.4397007Z 
+2026-12-19T16:36:25.4398332Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4454791Z   --> vendor\tinyvec\src\array\const_generic_impl.rs:14:3
+2026-12-19T16:36:25.4456093Z    |
+2026-12-19T16:36:25.4456356Z 14 |   #[must_use]
+2026-12-19T16:36:25.4456636Z    |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4456935Z 
+2026-12-19T16:36:25.4612091Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4634534Z    --> vendor\tinyvec\src\arrayvec.rs:158:3
+2026-12-19T16:36:25.4635474Z     |
+2026-12-19T16:36:25.4636443Z 158 |   #[must_use]
+2026-12-19T16:36:25.4703029Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4704438Z 
+2026-12-19T16:36:25.4705185Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4705996Z    --> vendor\tinyvec\src\arrayvec.rs:166:3
+2026-12-19T16:36:25.4706537Z     |
+2026-12-19T16:36:25.4706914Z 166 |   #[must_use]
+2026-12-19T16:36:25.4707333Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4707609Z 
+2026-12-19T16:36:25.4708064Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4708815Z    --> vendor\tinyvec\src\arrayvec.rs:175:3
+2026-12-19T16:36:25.4709335Z     |
+2026-12-19T16:36:25.4709697Z 175 |   #[must_use]
+2026-12-19T16:36:25.4710084Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4710610Z 
+2026-12-19T16:36:25.4711115Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4711865Z    --> vendor\tinyvec\src\arrayvec.rs:183:3
+2026-12-19T16:36:25.4712373Z     |
+2026-12-19T16:36:25.4714646Z 183 |   #[must_use]
+2026-12-19T16:36:25.4715146Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4715444Z 
+2026-12-19T16:36:25.4715857Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4717036Z     --> vendor\tinyvec\src\arrayvec.rs:1308:3
+2026-12-19T16:36:25.4717644Z      |
+2026-12-19T16:36:25.4718104Z 1308 |   #[must_use]
+2026-12-19T16:36:25.4718515Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4718996Z 
+2026-12-19T16:36:25.4719405Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4720156Z     --> vendor\tinyvec\src\arrayvec.rs:1316:3
+2026-12-19T16:36:25.4720706Z      |
+2026-12-19T16:36:25.4721069Z 1316 |   #[must_use]
+2026-12-19T16:36:25.4721479Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4721756Z 
+2026-12-19T16:36:25.4722169Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4723267Z     --> vendor\tinyvec\src\arrayvec.rs:1324:3
+2026-12-19T16:36:25.4723805Z      |
+2026-12-19T16:36:25.4724170Z 1324 |   #[must_use]
+2026-12-19T16:36:25.4724559Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4724847Z 
+2026-12-19T16:36:25.4725248Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4725990Z     --> vendor\tinyvec\src\arrayvec.rs:1332:3
+2026-12-19T16:36:25.4730342Z      |
+2026-12-19T16:36:25.4731011Z 1332 |   #[must_use]
+2026-12-19T16:36:25.4731833Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4732172Z 
+2026-12-19T16:36:25.4732595Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4733378Z     --> vendor\tinyvec\src\arrayvec.rs:1349:3
+2026-12-19T16:36:25.4733918Z      |
+2026-12-19T16:36:25.4734285Z 1349 |   #[must_use]
+2026-12-19T16:36:25.4734724Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4735003Z 
+2026-12-19T16:36:25.4735413Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4736166Z     --> vendor\tinyvec\src\arrayvec.rs:1410:3
+2026-12-19T16:36:25.4736687Z      |
+2026-12-19T16:36:25.4737056Z 1410 |   #[must_use]
+2026-12-19T16:36:25.4737794Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4738090Z 
+2026-12-19T16:36:25.4738499Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4739242Z     --> vendor\tinyvec\src\arrayvec.rs:1447:3
+2026-12-19T16:36:25.4739775Z      |
+2026-12-19T16:36:25.4740135Z 1447 |   #[must_use]
+2026-12-19T16:36:25.4740535Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4740821Z 
+2026-12-19T16:36:25.4741228Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4741960Z     --> vendor\tinyvec\src\arrayvec.rs:1527:3
+2026-12-19T16:36:25.4742472Z      |
+2026-12-19T16:36:25.4742827Z 1527 |   #[must_use]
+2026-12-19T16:36:25.4743327Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4743885Z 
+2026-12-19T16:36:25.4744267Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4745039Z     --> vendor\tinyvec\src\arrayvec.rs:1537:3
+2026-12-19T16:36:25.4745710Z      |
+2026-12-19T16:36:25.4746364Z 1537 |   #[must_use]
+2026-12-19T16:36:25.4746782Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4747052Z 
+2026-12-19T16:36:25.4747477Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4748230Z     --> vendor\tinyvec\src\arrayvec.rs:1547:3
+2026-12-19T16:36:25.4748748Z      |
+2026-12-19T16:36:25.4749112Z 1547 |   #[must_use]
+2026-12-19T16:36:25.4749512Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4749786Z 
+2026-12-19T16:36:25.4750186Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4750917Z     --> vendor\tinyvec\src\arrayvec.rs:1558:3
+2026-12-19T16:36:25.4751427Z      |
+2026-12-19T16:36:25.4751879Z 1558 |   #[must_use]
+2026-12-19T16:36:25.4752523Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4752822Z 
+2026-12-19T16:36:25.4754167Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4754940Z     --> vendor\tinyvec\src\arrayvec.rs:1570:3
+2026-12-19T16:36:25.4755454Z      |
+2026-12-19T16:36:25.4755807Z 1570 |   #[must_use]
+2026-12-19T16:36:25.4756197Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4756482Z 
+2026-12-19T16:36:25.4756874Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4757603Z     --> vendor\tinyvec\src\arrayvec.rs:1580:3
+2026-12-19T16:36:25.4758837Z      |
+2026-12-19T16:36:25.4767490Z 1580 |   #[must_use]
+2026-12-19T16:36:25.4768348Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4768792Z 
+2026-12-19T16:36:25.4769376Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4770186Z     --> vendor\tinyvec\src\arrayvec.rs:1591:3
+2026-12-19T16:36:25.4770730Z      |
+2026-12-19T16:36:25.4771103Z 1591 |   #[must_use]
+2026-12-19T16:36:25.4771502Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4771791Z 
+2026-12-19T16:36:25.4772226Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4772976Z     --> vendor\tinyvec\src\arrayvec.rs:1602:3
+2026-12-19T16:36:25.4773506Z      |
+2026-12-19T16:36:25.4773895Z 1602 |   #[must_use]
+2026-12-19T16:36:25.4774403Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4774845Z 
+2026-12-19T16:36:25.4775342Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4776103Z   --> vendor\tinyvec\src\slicevec.rs:23:3
+2026-12-19T16:36:25.4776624Z    |
+2026-12-19T16:36:25.4776978Z 23 |   #[must_use]
+2026-12-19T16:36:25.4777373Z    |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4777645Z 
+2026-12-19T16:36:25.4778051Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4778780Z   --> vendor\tinyvec\src\slicevec.rs:32:3
+2026-12-19T16:36:25.4779285Z    |
+2026-12-19T16:36:25.4779634Z 32 |   #[must_use]
+2026-12-19T16:36:25.4780020Z    |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4780386Z 
+2026-12-19T16:36:25.4780809Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4781794Z   --> vendor\tinyvec\src\slicevec.rs:40:3
+2026-12-19T16:36:25.4782290Z    |
+2026-12-19T16:36:25.4782661Z 40 |   #[must_use]
+2026-12-19T16:36:25.4783042Z    |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4783307Z 
+2026-12-19T16:36:25.4789250Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4790224Z   --> vendor\tinyvec\src\slicevec.rs:52:3
+2026-12-19T16:36:25.4790863Z    |
+2026-12-19T16:36:25.4791435Z 52 |   #[must_use]
+2026-12-19T16:36:25.4791825Z    |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4792103Z 
+2026-12-19T16:36:25.4792505Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4793248Z   --> vendor\tinyvec\src\slicevec.rs:63:3
+2026-12-19T16:36:25.4793750Z    |
+2026-12-19T16:36:25.4794097Z 63 |   #[must_use]
+2026-12-19T16:36:25.4794477Z    |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4794758Z 
+2026-12-19T16:36:25.4795163Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4795894Z    --> vendor\tinyvec\src\slicevec.rs:755:3
+2026-12-19T16:36:25.4796401Z     |
+2026-12-19T16:36:25.4796865Z 755 |   #[must_use]
+2026-12-19T16:36:25.4797470Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4797748Z 
+2026-12-19T16:36:25.4798146Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4798851Z    --> vendor\tinyvec\src\slicevec.rs:763:3
+2026-12-19T16:36:25.4799360Z     |
+2026-12-19T16:36:25.4799708Z 763 |   #[must_use]
+2026-12-19T16:36:25.4800083Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4800357Z 
+2026-12-19T16:36:25.4800761Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4801481Z    --> vendor\tinyvec\src\slicevec.rs:771:3
+2026-12-19T16:36:25.4801983Z     |
+2026-12-19T16:36:25.4802330Z 771 |   #[must_use]
+2026-12-19T16:36:25.4802708Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4803210Z 
+2026-12-19T16:36:25.4803888Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4804625Z    --> vendor\tinyvec\src\slicevec.rs:779:3
+2026-12-19T16:36:25.4805150Z     |
+2026-12-19T16:36:25.4805482Z 779 |   #[must_use]
+2026-12-19T16:36:25.4805858Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4806123Z 
+2026-12-19T16:36:25.4806512Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4807229Z    --> vendor\tinyvec\src\slicevec.rs:798:3
+2026-12-19T16:36:25.4808998Z     |
+2026-12-19T16:36:25.4809608Z 798 |   #[must_use]
+2026-12-19T16:36:25.4810002Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4810275Z 
+2026-12-19T16:36:25.4810676Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4811389Z    --> vendor\tinyvec\src\slicevec.rs:809:3
+2026-12-19T16:36:25.4811898Z     |
+2026-12-19T16:36:25.4812250Z 809 |   #[must_use]
+2026-12-19T16:36:25.4812628Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4812905Z 
+2026-12-19T16:36:25.4813303Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4814030Z    --> vendor\tinyvec\src\slicevec.rs:821:3
+2026-12-19T16:36:25.4814540Z     |
+2026-12-19T16:36:25.4814993Z 821 |   #[must_use]
+2026-12-19T16:36:25.4815595Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4815872Z 
+2026-12-19T16:36:25.4816265Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4816991Z    --> vendor\tinyvec\src\slicevec.rs:831:3
+2026-12-19T16:36:25.4817492Z     |
+2026-12-19T16:36:25.4817842Z 831 |   #[must_use]
+2026-12-19T16:36:25.4818221Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4818500Z 
+2026-12-19T16:36:25.4818898Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4819617Z    --> vendor\tinyvec\src\slicevec.rs:842:3
+2026-12-19T16:36:25.4820120Z     |
+2026-12-19T16:36:25.4820498Z 842 |   #[must_use]
+2026-12-19T16:36:25.4820973Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4821403Z 
+2026-12-19T16:36:25.4821900Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4822623Z    --> vendor\tinyvec\src\tinyvec.rs:133:3
+2026-12-19T16:36:25.4823127Z     |
+2026-12-19T16:36:25.4823475Z 133 |   #[must_use]
+2026-12-19T16:36:25.4823854Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4824132Z 
+2026-12-19T16:36:25.4824521Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4825248Z    --> vendor\tinyvec\src\tinyvec.rs:162:3
+2026-12-19T16:36:25.4825758Z     |
+2026-12-19T16:36:25.4826106Z 162 |   #[must_use]
+2026-12-19T16:36:25.4826480Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4826745Z 
+2026-12-19T16:36:25.4827240Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4828171Z    --> vendor\tinyvec\src\tinyvec.rs:170:3
+2026-12-19T16:36:25.4828679Z     |
+2026-12-19T16:36:25.4829025Z 170 |   #[must_use]
+2026-12-19T16:36:25.4829411Z     |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4829678Z 
+2026-12-19T16:36:25.4830070Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4830793Z     --> vendor\tinyvec\src\tinyvec.rs:1225:3
+2026-12-19T16:36:25.4831367Z      |
+2026-12-19T16:36:25.4831727Z 1225 |   #[must_use]
+2026-12-19T16:36:25.4832121Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4832407Z 
+2026-12-19T16:36:25.4832795Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4833626Z     --> vendor\tinyvec\src\tinyvec.rs:1233:3
+2026-12-19T16:36:25.4834357Z      |
+2026-12-19T16:36:25.4834718Z 1233 |   #[must_use]
+2026-12-19T16:36:25.4835134Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4835413Z 
+2026-12-19T16:36:25.4835816Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4836539Z     --> vendor\tinyvec\src\tinyvec.rs:1241:3
+2026-12-19T16:36:25.4837041Z      |
+2026-12-19T16:36:25.4837391Z 1241 |   #[must_use]
+2026-12-19T16:36:25.4837912Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4838197Z 
+2026-12-19T16:36:25.4838595Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4839313Z     --> vendor\tinyvec\src\tinyvec.rs:1249:3
+2026-12-19T16:36:25.4839917Z      |
+2026-12-19T16:36:25.4840500Z 1249 |   #[must_use]
+2026-12-19T16:36:25.4840894Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4841186Z 
+2026-12-19T16:36:25.4841575Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4842415Z     --> vendor\tinyvec\src\tinyvec.rs:1284:3
+2026-12-19T16:36:25.4842929Z      |
+2026-12-19T16:36:25.4843279Z 1284 |   #[must_use]
+2026-12-19T16:36:25.4843658Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4843929Z 
+2026-12-19T16:36:25.4844327Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4845043Z     --> vendor\tinyvec\src\tinyvec.rs:1303:3
+2026-12-19T16:36:25.4845549Z      |
+2026-12-19T16:36:25.4846012Z 1303 |   #[must_use]
+2026-12-19T16:36:25.4846674Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4846839Z 
+2026-12-19T16:36:25.4847332Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4848061Z     --> vendor\tinyvec\src\tinyvec.rs:1319:3
+2026-12-19T16:36:25.4848565Z      |
+2026-12-19T16:36:25.4848920Z 1319 |   #[must_use]
+2026-12-19T16:36:25.4849324Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4849620Z 
+2026-12-19T16:36:25.4850027Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4850742Z     --> vendor\tinyvec\src\tinyvec.rs:1327:3
+2026-12-19T16:36:25.4851251Z      |
+2026-12-19T16:36:25.4851600Z 1327 |   #[must_use]
+2026-12-19T16:36:25.4851978Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4852250Z 
+2026-12-19T16:36:25.4852750Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4853713Z     --> vendor\tinyvec\src\tinyvec.rs:1414:3
+2026-12-19T16:36:25.4854229Z      |
+2026-12-19T16:36:25.4854585Z 1414 |   #[must_use]
+2026-12-19T16:36:25.4854964Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4855245Z 
+2026-12-19T16:36:25.4855643Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4856355Z     --> vendor\tinyvec\src\tinyvec.rs:1427:3
+2026-12-19T16:36:25.4856857Z      |
+2026-12-19T16:36:25.4857206Z 1427 |   #[must_use]
+2026-12-19T16:36:25.4857587Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4857880Z 
+2026-12-19T16:36:25.4858705Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4859760Z     --> vendor\tinyvec\src\tinyvec.rs:1437:3
+2026-12-19T16:36:25.4860281Z      |
+2026-12-19T16:36:25.4860633Z 1437 |   #[must_use]
+2026-12-19T16:36:25.4861013Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4861305Z 
+2026-12-19T16:36:25.4861690Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4862404Z     --> vendor\tinyvec\src\tinyvec.rs:1448:3
+2026-12-19T16:36:25.4862899Z      |
+2026-12-19T16:36:25.4863258Z 1448 |   #[must_use]
+2026-12-19T16:36:25.4863640Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4863912Z 
+2026-12-19T16:36:25.4864326Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4865123Z     --> vendor\tinyvec\src\tinyvec.rs:1460:3
+2026-12-19T16:36:25.4865853Z      |
+2026-12-19T16:36:25.4866214Z 1460 |   #[must_use]
+2026-12-19T16:36:25.4866601Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4866893Z 
+2026-12-19T16:36:25.4867298Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4868002Z     --> vendor\tinyvec\src\tinyvec.rs:1470:3
+2026-12-19T16:36:25.4868505Z      |
+2026-12-19T16:36:25.4868854Z 1470 |   #[must_use]
+2026-12-19T16:36:25.4869234Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4869507Z 
+2026-12-19T16:36:25.4869890Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4871565Z     --> vendor\tinyvec\src\tinyvec.rs:1481:3
+2026-12-19T16:36:25.4872374Z      |
+2026-12-19T16:36:25.4872742Z 1481 |   #[must_use]
+2026-12-19T16:36:25.4873129Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4873410Z 
+2026-12-19T16:36:25.4873803Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-19T16:36:25.4874536Z     --> vendor\tinyvec\src\tinyvec.rs:1492:3
+2026-12-19T16:36:25.4875070Z      |
+2026-12-19T16:36:25.4875427Z 1492 |   #[must_use]
+2026-12-19T16:36:25.4888868Z      |   ^^^^^^^^^^^
+2026-12-19T16:36:25.4889622Z 
+2026-12-19T16:36:25.7159510Z    Compiling lewton v0.10.2 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\lewton)
+2026-12-19T16:36:25.7473688Z warning: `tinyvec` (lib) generated 54 warnings
+2026-12-19T16:36:25.7910104Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-19T16:36:25.7911032Z  --> vendor\lewton\src\lib.rs:9:17
+2026-12-19T16:36:25.7911643Z   |
+2026-12-19T16:36:25.7912958Z 9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+2026-12-19T16:36:25.7913520Z   |                 ^^^^^^^
+2026-12-19T16:36:25.7913838Z   |
+2026-12-19T16:36:25.7914242Z   = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+2026-12-19T16:36:25.7914971Z   = help: consider using a Cargo feature instead
+2026-12-19T16:36:25.7915403Z   = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-19T16:36:25.7915813Z            [lints.rust]
+2026-12-19T16:36:25.7916126Z            unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-19T16:36:25.7921586Z   = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-19T16:36:25.7922537Z   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-19T16:36:25.7923193Z   = note: `#[warn(unexpected_cfgs)]` on by default
+2026-12-19T16:36:25.7923392Z 
+2026-12-19T16:36:25.7923533Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-19T16:36:25.7923841Z    --> vendor\lewton\src\lib.rs:111:7
+2026-12-19T16:36:25.7924078Z     |
+2026-12-19T16:36:25.7924251Z 111 | #[cfg(cargo_c)]
+2026-12-19T16:36:25.7924462Z     |       ^^^^^^^
+2026-12-19T16:36:25.7924644Z     |
+2026-12-19T16:36:25.7924850Z     = help: consider using a Cargo feature instead
+2026-12-19T16:36:25.7925267Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-19T16:36:25.7925658Z              [lints.rust]
+2026-12-19T16:36:25.7925978Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-19T16:36:25.7926549Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-19T16:36:25.7927381Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-19T16:36:25.7927903Z 
+2026-12-19T16:36:25.7928035Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-19T16:36:25.7928335Z    --> vendor\lewton\src\lib.rs:114:7
+2026-12-19T16:36:25.7928568Z     |
+2026-12-19T16:36:25.7928723Z 114 | #[cfg(cargo_c)]
+2026-12-19T16:36:25.7928909Z     |       ^^^^^^^
+2026-12-19T16:36:25.7929079Z     |
+2026-12-19T16:36:25.7929269Z     = help: consider using a Cargo feature instead
+2026-12-19T16:36:25.7929668Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-19T16:36:25.7930048Z              [lints.rust]
+2026-12-19T16:36:25.7930360Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-19T16:36:25.7930918Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-19T16:36:25.7931705Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-19T16:36:25.7932203Z 
+2026-12-19T16:36:25.7937469Z warning: elided lifetime has a name
+2026-12-19T16:36:25.7938134Z    --> vendor\lewton\src\bitpacking.rs:364:31
+2026-12-19T16:36:25.7938421Z     |
+2026-12-19T16:36:25.7938604Z 361 | impl <'a> BitpackCursor <'a> {
+2026-12-19T16:36:25.7938871Z     |       -- lifetime `'a` declared here
+2026-12-19T16:36:25.7939114Z ...
+2026-12-19T16:36:25.7939340Z 364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+2026-12-19T16:36:25.7939709Z     |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+2026-12-19T16:36:25.7940218Z     |
+2026-12-19T16:36:25.7940444Z     = note: `#[warn(elided_named_lifetimes)]` on by default
+2026-12-19T16:36:25.7940657Z 
+2026-12-19T16:36:26.2063848Z warning: field `codebook_entries` is never read
+2026-12-19T16:36:26.2064556Z    --> vendor\lewton\src\header.rs:363:6
+2026-12-19T16:36:26.2064981Z     |
+2026-12-19T16:36:26.2066146Z 361 | pub(crate) struct Codebook {
+2026-12-19T16:36:26.2066945Z     |                   -------- field in this struct
+2026-12-19T16:36:26.2067376Z 362 |     pub codebook_dimensions :u16,
+2026-12-19T16:36:26.2067651Z 363 |     pub codebook_entries :u32,
+2026-12-19T16:36:26.2067908Z     |         ^^^^^^^^^^^^^^^^
+2026-12-19T16:36:26.2068120Z     |
+2026-12-19T16:36:26.2068315Z     = note: `#[warn(dead_code)]` on by default
+2026-12-19T16:36:26.2068518Z 
+2026-12-19T16:36:26.2068626Z warning: field `mapping_submaps` is never read
+2026-12-19T16:36:26.2068909Z    --> vendor\lewton\src\header.rs:382:6
+2026-12-19T16:36:26.2069167Z     |
+2026-12-19T16:36:26.2069348Z 381 | pub(crate) struct Mapping {
+2026-12-19T16:36:26.2069613Z     |                   ------- field in this struct
+2026-12-19T16:36:26.2069899Z 382 |     pub mapping_submaps :u8,
+2026-12-19T16:36:26.2070129Z     |         ^^^^^^^^^^^^^^^
+2026-12-19T16:36:26.2070261Z 
+2026-12-19T16:36:26.2070452Z warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+2026-12-19T16:36:26.2070831Z    --> vendor\lewton\src\header.rs:402:6
+2026-12-19T16:36:26.2071081Z     |
+2026-12-19T16:36:26.2071263Z 400 | pub(crate) struct FloorTypeZero {
+2026-12-19T16:36:26.2071533Z     |                   ------------- fields in this struct
+2026-12-19T16:36:26.2071809Z 401 |     pub floor0_order :u8,
+2026-12-19T16:36:26.2072028Z 402 |     pub floor0_rate :u16,
+2026-12-19T16:36:26.2072233Z     |         ^^^^^^^^^^^
+2026-12-19T16:36:26.2072451Z 403 |     pub floor0_bark_map_size :u16,
+2026-12-19T16:36:26.2072690Z     |         ^^^^^^^^^^^^^^^^^^^^
+2026-12-19T16:36:26.2072829Z 
+2026-12-19T16:36:27.8263827Z    Compiling pianino-assist v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\assist)
+2026-12-19T16:36:27.8824168Z warning: `lewton` (lib) generated 7 warnings
+2026-12-19T16:36:27.8825646Z    Compiling pianino-recognition v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\recognition)
+2026-12-19T16:36:30.4606469Z    Compiling pianino-preview v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\preview)
+2026-12-19T16:36:37.6356413Z    Compiling pianino-output v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\output)
+2026-12-19T16:36:40.5044307Z    Compiling pianino-neon v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\neon)
+2026-12-19T16:38:19.7603653Z     Finished `release` profile [optimized] target(s) in 1m 55s
+2026-12-19T16:38:19.8687155Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+2026-12-19T16:38:19.8687700Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'reference3187'[0m
+2026-12-19T16:38:19.8688313Z [36;1mcargo build --manifest-path rust/Cargo.toml -p pianino-midi --example legacy_timing_oracle --release --frozen[0m
+2026-12-19T16:38:19.8688950Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Legacy timing Rust oracle build failed' }[0m
+2026-12-19T16:38:19.8689857Z [36;1mpython -B rust/baseline/tools/legacy_timing_oracle.py --native rust/target/release/examples/legacy_timing_oracle.exe --output "$root/proof/legacy-timing-oracle.json" --commit $env:GITHUB_SHA[0m
+2026-12-19T16:38:19.8690740Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Original CLR timing comparison failed' }[0m
+2026-12-19T16:38:19.8726123Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:38:19.8726449Z env:
+2026-12-19T16:38:19.8726625Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:38:19.8726885Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:38:19.8727116Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:38:19.8727331Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:38:19.8727703Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:38:19.8727898Z   PYTHONUTF8: 1
+2026-12-19T16:38:19.8728098Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:38:19.8728311Z ##[endgroup]
+2026-12-19T16:38:24.2348907Z    Compiling pianino-midi v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\midi)
+2026-12-19T16:38:41.4254687Z     Finished `release` profile [optimized] target(s) in 20.99s
+2026-12-19T16:38:43.6006019Z LEGACY_TIMING_RUST_EXPORT 216 cases
+2026-12-19T16:38:43.6669845Z LEGACY_TIMING_CLR_EXPORT 216 cases
+2026-12-19T16:38:44.3723311Z LEGACY_TIMING_CLR_ORACLE_PASS 216 vectors; original decimal/double expressions and explicit manual guards
+2026-12-19T16:38:44.4154191Z ##[group]Run python -B rust/baseline/tools/webview2_loader.py rust/target/release
+2026-12-19T16:38:44.4154854Z [36;1mpython -B rust/baseline/tools/webview2_loader.py rust/target/release[0m
+2026-12-19T16:38:44.4189969Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:38:44.4190365Z env:
+2026-12-19T16:38:44.4190623Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:38:44.4190888Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:38:44.4191203Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:38:44.4191471Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:38:44.4191771Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:38:44.4192031Z   PYTHONUTF8: 1
+2026-12-19T16:38:44.4192285Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:38:44.4192604Z ##[endgroup]
+2026-12-19T16:38:44.6975173Z WEBVIEW2_LOADER_VERIFIED sdk=1.0.4402.50 sha256=aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3; installed runtime only
+2026-12-19T16:38:44.8087050Z ##[group]Run python -B scripts/check_performance_import.py target/release/pianino-profile.exe
+2026-12-19T16:38:44.8087812Z [36;1mpython -B scripts/check_performance_import.py target/release/pianino-profile.exe[0m
+2026-12-19T16:38:44.8123531Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:38:44.8123870Z env:
+2026-12-19T16:38:44.8124052Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:38:44.8124290Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:38:44.8124530Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:38:44.8124749Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:38:44.8124960Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:38:44.8125164Z   PYTHONUTF8: 1
+2026-12-19T16:38:44.8125362Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:38:44.8125584Z ##[endgroup]
+2026-12-19T16:38:48.3641347Z #< CLIXML
+2026-12-19T16:38:49.3786840Z SKILL_IMPORT_PASS 7 originals, exact BOM and size boundary, 15 refusals
+2026-12-19T16:38:49.3787408Z Original .NET 3.18.7 Append/Load and recovery passed
+2026-12-19T16:38:49.3787738Z Performance import checks passed
+2026-12-19T16:38:49.4666267Z <Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+2026-12-19T16:38:49.4898309Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+2026-12-19T16:38:49.4898936Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'reference3187'[0m
+2026-12-19T16:38:49.4899529Z [36;1mpython baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"[0m
+2026-12-19T16:38:49.4900123Z [36;1mif ($LASTEXITCODE -ne 0) { throw "Reference render failed" }[0m
+2026-12-19T16:38:49.4936255Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T16:38:49.4936593Z env:
+2026-12-19T16:38:49.4936778Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:38:49.4936998Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:38:49.4938028Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:38:49.4938375Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:38:49.4938711Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:38:49.4939033Z   PYTHONUTF8: 1
+2026-12-19T16:38:49.4939344Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:38:49.4939946Z ##[endgroup]
+2026-12-19T16:38:50.0948737Z Traceback (most recent call last):
+2026-12-19T16:38:50.0949544Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\reference_render.py", line 48, in <module>
+2026-12-19T16:38:50.0950361Z     verify(args.source, args.executable.resolve(), args.output)
+2026-12-19T16:38:50.0953211Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\reference_render.py", line 24, in verify
+2026-12-19T16:38:50.0954120Z     dest.mkdir(exist_ok=False)
+2026-12-19T16:38:50.0954705Z   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\pathlib.py", line 1311, in mkdir
+2026-12-19T16:38:50.1046359Z     os.mkdir(self, mode)
+2026-12-19T16:38:50.1047009Z FileExistsError: [WinError 183] Cannot create a file when that file already exists: 'D:\\a\\_temp\\reference3187\\proof'
+2026-12-19T16:38:50.3241126Z [31;1mException: [0mD:\a\_temp\9eeb301b-19b1-44b3-938b-1ff1009fd0bd.ps1:4[0m
+2026-12-19T16:38:50.3241847Z [31;1m[0m[36;1mLine |[0m
+2026-12-19T16:38:50.3242757Z [31;1m[0m[36;1m[36;1m   4 | [0m if ($LASTEXITCODE -ne 0) { [36;1mthrow "Reference render failed"[0m }[0m
+2026-12-19T16:38:50.3243435Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-19T16:38:50.3244027Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mReference render failed[0m
+2026-12-19T16:38:50.3691125Z ##[error]Process completed with exit code 1.
+2026-12-19T16:38:50.3982223Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-19T16:38:50.3982680Z with:
+2026-12-19T16:38:50.3982900Z   name: windows-piano-proof-50511905267-1
+2026-12-19T16:38:50.3983189Z   if-no-files-found: error
+2026-12-19T16:38:50.3983433Z   retention-days: 14
+2026-12-19T16:38:50.3994471Z   path: D:\a\_temp/reference3187/proof/*.json
+D:\a\_temp/reference3187/proof/legacy-timing-*
+D:\a\_temp/reference3187/proof/legacy-timing-source/**
+D:\a\_temp/reference3187/proof/*.wav
+D:\a\_temp/reference3187/proof/*.mid
+D:\a\_temp/reference3187/proof/*.zip
+D:\a\_temp/reference3187/proof/catalog-sequence-*.sequence
+D:\a\_temp/reference3187/proof/catalog-virtual-oracle-cases.tsv
+D:\a\_temp/reference3187/proof/recognition-*.png
+D:\a\_temp/reference3187/proof/recognition-studio-*.pianino
+D:\a\_temp/reference3187/proof/recognition-studio-*.pns
+D:\a\_temp/reference3187/proof/recognition-studio-source/**
+D:\a\_temp/reference3187/proof/window/*.png
+D:\a\_temp/reference3187/proof/window/*.json
+D:\a\_temp/reference3187/proof/window/loading-*.mid
+D:\a\_temp/reference3187/proof/window/loading-*.autoplay
+D:\a\_temp/reference3187/proof/window/loading-*.pns
+D:\a\_temp/reference3187/proof/window/loading-*.pnlib
+D:\a\_temp/reference3187/proof/window/desktop-settings-*.v1
+D:\a\_temp/reference3187/proof/window/preparation-settings-*.v1
+D:\a\_temp/reference3187/proof/window/midi-import-*
+D:\a\_temp/reference3187/proof/window/keyboard-timing-*
+D:\a\_temp/reference3187/proof/window/accessibility-versions/**
+D:\a\_temp/reference3187/proof/window/settings-search/**
+D:\a\_temp/reference3187/proof/window/accessibility-text/**
+D:\a\_temp/reference3187/proof/window/draft-recovery/**
+D:\a\_temp/reference3187/proof/window/acapella-transfer/**
+D:\a\_temp/reference3187/proof/window/native-checkboxes/**
+D:\a\_temp/reference3187/proof/window/playback-repeat/**
+D:\a\_temp/reference3187/proof/window/legacy-timing/**
+D:\a\_temp/reference3187/proof/window/native-checkbox-scales/**
+D:\a\_temp/reference3187/proof/window/accessibility-client-*.jsonl
+D:\a\_temp/reference3187/proof/window/accessibility-client-*.txt
+D:\a\_temp/reference3187/proof/window/accessibility-*.pnlib
+D:\a\_temp/reference3187/proof/window/accessibility-*.autoplay
+D:\a\_temp/reference3187/proof/window/accessibility-*.mid
+D:\a\_temp/reference3187/proof/window/legacy-recovery-*
+D:\a\_temp/reference3187/proof/window/catalog-*.html
+D:\a\_temp/reference3187/proof/window/browser-*.html
+D:\a\_temp/reference3187/proof/window/browser-*.sequence
+D:\a\_temp/reference3187/proof/window/browser-*.original
+D:\a\_temp/reference3187/proof/window/catalog-material-*.sequence
+D:\a\_temp/reference3187/proof/window/catalog-material-saved.pianino
+D:\a\_temp/reference3187/proof/window/catalog-material-library.pnlib
+D:\a\_temp/reference3187/proof/window/catalog-virtual-saved.pianino
+D:\a\_temp/reference3187/proof/window/catalog-virtual-library.pnlib
+D:\a\_temp/reference3187/proof/window/catalog-virtual-download-song-*.pianino
+D:\a\_temp/reference3187/proof/window/catalog-virtual-download-library-*.pnlib
+D:\a\_temp/reference3187/proof/window/catalog-virtual-download-published-intent.bin
+D:\a\_temp/reference3187/proof/window/catalog-virtual-download-failure-*.bin
+D:\a\_temp/reference3187/proof/window/catalog-download-*.sequence
+D:\a\_temp/reference3187/proof/window/catalog-download-song-*.pianino
+D:\a\_temp/reference3187/proof/window/catalog-download-library-*.pnlib
+D:\a\_temp/reference3187/proof/window/catalog-download-published-intent.bin
+D:\a\_temp/reference3187/proof/window/catalog-download-failure-*.bin
+D:\a\_temp/reference3187/proof/window/p09-report.txt
+D:\a\_temp/reference3187/proof/window/p09-shortcuts.bin
+
+2026-12-19T16:38:50.4008408Z   compression-level: 6
+2026-12-19T16:38:50.4023029Z   overwrite: false
+2026-12-19T16:38:50.4023331Z   include-hidden-files: false
+2026-12-19T16:38:50.4023656Z env:
+2026-12-19T16:38:50.4023926Z   GIT_CONFIG_COUNT: 2
+2026-12-19T16:38:50.4024213Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T16:38:50.4026232Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T16:38:50.4026524Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T16:38:50.4026748Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T16:38:50.4026962Z   PYTHONUTF8: 1
+2026-12-19T16:38:50.4027162Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T16:38:50.4027386Z ##[endgroup]
+2026-12-19T16:38:50.5842409Z (node:7284) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T16:38:50.5843092Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T16:38:50.6274218Z With the provided path, there will be 19 files uploaded
+2026-12-19T16:38:50.6279648Z Artifact name is valid!
+2026-12-19T16:38:50.6281169Z Root directory input is valid!
+2026-12-19T16:38:50.9473780Z Beginning upload of artifact content to blob storage
+2026-12-19T16:38:51.0181858Z (node:7284) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T16:38:51.3528388Z Uploaded bytes 188341
+2026-12-19T16:38:51.4066476Z Finished uploading artifact content to blob storage!
+2026-12-19T16:38:51.4067293Z SHA256 digest of uploaded artifact zip is 5ee841f239a845b07e921b7e85dee7b7d8fb2159bba99bee030e34bdd29f3e51
+2026-12-19T16:38:51.4069657Z Finalizing artifact upload
+2026-12-19T16:38:51.7343849Z Artifact windows-piano-proof-50511905267-1.zip successfully finalized. Artifact ID 17318833542
+2026-12-19T16:38:51.7345383Z Artifact windows-piano-proof-50511905267-1 has been successfully uploaded! Final size is 188341 bytes. Artifact ID is 17318833542
+2026-12-19T16:38:51.7353504Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50511905267/artifacts/17318833542
+2026-12-19T16:38:51.7673466Z Post job cleanup.
+2026-12-19T16:38:51.9232243Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-19T16:38:51.9488431Z git version 2.56.1.windows.2
+2026-12-19T16:38:51.9540167Z Temporarily overriding HOME='D:\a\_temp\50cdb242-68ac-4470-a817-5c4f9cec3491' before making global git config changes
+2026-12-19T16:38:51.9540994Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T16:38:51.9551138Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-19T16:38:51.9833318Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T16:38:52.0184313Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-19T16:38:52.4899673Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T16:38:52.5170445Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-19T16:38:52.9718910Z Cleaning up orphan processes
+2026-12-19T16:38:53.0174265Z Terminate orphan process: pid (6536) (vctip)
+2026-12-19T16:38:53.0379795Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

@@ -1,0 +1,105 @@
+{
+  "archive": {
+    "file": "h1-native-proof.zip",
+    "bytes": 188341,
+    "sha256": "5ee841f239a845b07e921b7e85dee7b7d8fb2159bba99bee030e34bdd29f3e51"
+  },
+  "api_matched": false,
+  "members": [
+    {
+      "file": "legacy-timing-clr.exe",
+      "bytes": 8704,
+      "sha256": "5794161ca153ed06b6a5aed7a9841a7022731629df9520afe975f4d98ff02a32"
+    },
+    {
+      "file": "legacy-timing-clr.tsv",
+      "bytes": 18565,
+      "sha256": "086bf47be77d8c80bbb04fb8a713100c66a7fcace40130dcf0259b0bf1a562f1"
+    },
+    {
+      "file": "legacy-timing-generated.cs",
+      "bytes": 7523,
+      "sha256": "e0c2afe8429a2a961156fda364c72980f33aa0db80164f4bcba3f4e89e6efadb"
+    },
+    {
+      "file": "legacy-timing-native.exe",
+      "bytes": 177664,
+      "sha256": "a8bc54e22e49c6590c47ed3c2793d370dda0ad196a9b9e6c38d1752b8f57ac60"
+    },
+    {
+      "file": "legacy-timing-native.tsv",
+      "bytes": 18565,
+      "sha256": "086bf47be77d8c80bbb04fb8a713100c66a7fcace40130dcf0259b0bf1a562f1"
+    },
+    {
+      "file": "legacy-timing-oracle.json",
+      "bytes": 104017,
+      "sha256": "04841a6fd44a3adc752988655f74150e1ad989ca15606e8df90c12d470136d1f"
+    },
+    {
+      "file": "legacy-timing-source/Release3183/Overlay/files/Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.cs",
+      "bytes": 151898,
+      "sha256": "cfb48e82b550755366c0eacdbde8b6a4de9b69adc680d112c31720ee8f07aebb"
+    },
+    {
+      "file": "legacy-timing-source/rust/baseline/tools/legacy_timing_oracle.cs",
+      "bytes": 4796,
+      "sha256": "5213f10e2aff1b27582cd2deed2cef253fb2e05d23c28d393e82f4786b4d7aff"
+    },
+    {
+      "file": "legacy-timing-source/rust/baseline/tools/legacy_timing_oracle.py",
+      "bytes": 22154,
+      "sha256": "07f4756d60e3382310a93084731c6d9daddedc91ef56b16eff2edd917a4eef7b"
+    },
+    {
+      "file": "legacy-timing-source/rust/Cargo.lock",
+      "bytes": 1037,
+      "sha256": "ec7e0e0c754b45b452b6790118e96daa0f6e981aa69800536f259f2bacb2b9bd"
+    },
+    {
+      "file": "legacy-timing-source/rust/Cargo.toml",
+      "bytes": 275,
+      "sha256": "3c6da6acf2b1134b72fe6422faa5bf8e3cff1600e72e93ccecfdd21ce1b151de"
+    },
+    {
+      "file": "legacy-timing-source/rust/crates/midi/Cargo.toml",
+      "bytes": 214,
+      "sha256": "7e7b6b7c04391743aa365ee9bfceb6dc772f1b18587abd7f6a1aff2c5dc995dc"
+    },
+    {
+      "file": "legacy-timing-source/rust/crates/midi/examples/legacy_timing_oracle.rs",
+      "bytes": 4146,
+      "sha256": "3ea5ced8d3f64c09f1b8f905fa4b7b5307b1e17ee4c4ee0cb20f4854999b1196"
+    },
+    {
+      "file": "legacy-timing-source/rust/crates/midi/src/legacy/text.rs",
+      "bytes": 18199,
+      "sha256": "61e24bb7859b29cabe37dbc944b2a7dfd8129e9a6064c95a81f510cf43c50994"
+    },
+    {
+      "file": "legacy-timing-source/rust/crates/midi/src/legacy/timing/codec.rs",
+      "bytes": 2974,
+      "sha256": "630443cda9909d16b07669078dc0cf807a904bf42bdb0725bc4963718691b350"
+    },
+    {
+      "file": "legacy-timing-source/rust/crates/midi/src/legacy/timing.rs",
+      "bytes": 9626,
+      "sha256": "161a39b668a276e7b18725486e5c4d8a74d3b7cd8b2f0b9a0ad4147283c0c2e1"
+    },
+    {
+      "file": "legacy-timing-source/rust/crates/midi/src/legacy.rs",
+      "bytes": 12765,
+      "sha256": "2b88a18644e18d5334b653c873187a82edad3335357096857206167f01c1c500"
+    },
+    {
+      "file": "legacy-timing-source/rust/crates/midi/src/notation.rs",
+      "bytes": 8020,
+      "sha256": "647d375b51a5db5470cf2a94dc36ed405a708b42c02adfaba5ff597b26e2e56f"
+    },
+    {
+      "file": "legacy-timing-source/src/Tower Unite Instrument Autoplayer/Core/VirtualPianoImporter.cs",
+      "bytes": 58053,
+      "sha256": "1919d924d988731d0aea743421dfe245659c0e0a122f415190d782aca2001575"
+    }
+  ]
+}

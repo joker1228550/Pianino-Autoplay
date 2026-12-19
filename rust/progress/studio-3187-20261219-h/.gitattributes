@@ -1,0 +1,2 @@
+# Keep original evidence bytes, including CRLF, on every checkout.
+* -text

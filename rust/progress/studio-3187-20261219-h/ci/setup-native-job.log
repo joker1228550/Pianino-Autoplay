@@ -1,0 +1,535 @@
+﻿2026-12-19T17:02:32.3138960Z Current runner version: '2.338.2'
+2026-12-19T17:02:32.3165749Z ##[group]Runner Image Provisioner
+2026-12-19T17:02:32.3166613Z Hosted Compute Agent
+2026-12-19T17:02:32.3167151Z Version: 20261207.648
+2026-12-19T17:02:32.3167730Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-19T17:02:32.3168414Z Build Date: 2026-12-07T12:11:09Z
+2026-12-19T17:02:32.3169076Z Worker ID: {d76d0f3b-8c50-451e-b058-cbe7a4321a58}
+2026-12-19T17:02:32.3169757Z Region: westus
+2026-12-19T17:02:32.3170238Z Cloud: Azure
+2026-12-19T17:02:32.3170711Z ##[endgroup]
+2026-12-19T17:02:32.3172071Z ##[group]Operating System
+2026-12-19T17:02:32.3172699Z Microsoft Windows Server 2022
+2026-12-19T17:02:32.3173289Z 10.0.20348
+2026-12-19T17:02:32.3173752Z Datacenter
+2026-12-19T17:02:32.3174214Z ##[endgroup]
+2026-12-19T17:02:32.3174719Z ##[group]Runner Image
+2026-12-19T17:02:32.3175246Z Image: windows-2022
+2026-12-19T17:02:32.3175780Z Version: 20261213.394.1
+2026-12-19T17:02:32.3177149Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-19T17:02:32.3178664Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-19T17:02:32.3179572Z ##[endgroup]
+2026-12-19T17:02:32.3180804Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T17:02:32.3182656Z Actions: read
+2026-12-19T17:02:32.3183264Z Contents: read
+2026-12-19T17:02:32.3183773Z Metadata: read
+2026-12-19T17:02:32.3184281Z ##[endgroup]
+2026-12-19T17:02:32.3186362Z Secret source: Actions
+2026-12-19T17:02:32.3187218Z Cache mode: write
+2026-12-19T17:02:32.3187894Z Prepare workflow directory
+2026-12-19T17:02:32.3650196Z Prepare all required actions
+2026-12-19T17:02:32.3703144Z Getting action download info
+2026-12-19T17:02:32.8634766Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-19T17:02:32.9879266Z Download action repository 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-19T17:02:33.4127576Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-19T17:02:33.7644949Z Complete job name: windows
+2026-12-19T17:02:33.9594842Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-19T17:02:33.9596526Z with:
+2026-12-19T17:02:33.9597022Z   persist-credentials: false
+2026-12-19T17:02:33.9597675Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T17:02:33.9604723Z   token: ***
+2026-12-19T17:02:33.9605187Z   ssh-strict: true
+2026-12-19T17:02:33.9605659Z   ssh-user: git
+2026-12-19T17:02:33.9606102Z   clean: true
+2026-12-19T17:02:33.9606597Z   sparse-checkout-cone-mode: true
+2026-12-19T17:02:33.9607224Z   fetch-depth: 1
+2026-12-19T17:02:33.9607684Z   fetch-tags: false
+2026-12-19T17:02:33.9608171Z   show-progress: true
+2026-12-19T17:02:33.9608673Z   lfs: false
+2026-12-19T17:02:33.9609149Z   submodules: false
+2026-12-19T17:02:33.9609665Z   set-safe-directory: true
+2026-12-19T17:02:33.9610451Z env:
+2026-12-19T17:02:33.9610871Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:02:33.9611394Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:02:33.9611998Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:02:33.9612929Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:02:33.9614360Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:02:33.9615262Z   PYTHONUTF8: 1
+2026-12-19T17:02:33.9615898Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:02:33.9616895Z ##[endgroup]
+2026-12-19T17:02:34.1106128Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-19T17:02:34.1108238Z ##[group]Getting Git version info
+2026-12-19T17:02:34.1109175Z Working directory is 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-19T17:02:34.2108851Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-19T17:02:34.5615789Z git version 2.56.1.windows.2
+2026-12-19T17:02:34.5657691Z ##[endgroup]
+2026-12-19T17:02:34.5677042Z Temporarily overriding HOME='D:\a\_temp\cef9130d-e8d3-470e-8a7a-a0245193b551' before making global git config changes
+2026-12-19T17:02:34.5681650Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T17:02:34.5688987Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-19T17:02:34.6310457Z Deleting the contents of 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-19T17:02:34.6317501Z ##[group]Initializing the repository
+2026-12-19T17:02:34.6327969Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-19T17:02:34.7102093Z Initialized empty Git repository in D:/a/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-19T17:02:34.7141696Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T17:02:34.7795175Z ##[endgroup]
+2026-12-19T17:02:34.7796175Z ##[group]Disabling automatic garbage collection
+2026-12-19T17:02:34.7804225Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-19T17:02:34.8097917Z ##[endgroup]
+2026-12-19T17:02:34.8098788Z ##[group]Setting up auth
+2026-12-19T17:02:34.8110763Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T17:02:34.8398281Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-19T17:02:36.2847063Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T17:02:36.3132918Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-19T17:02:36.8357711Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-19T17:02:36.8640234Z ##[endgroup]
+2026-12-19T17:02:36.8640854Z ##[group]Fetching the repository
+2026-12-19T17:02:36.8655278Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e2d43e445ff9bc0df8aa107e887cdee241d0b925:refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T17:02:42.2473584Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-19T17:02:42.2474787Z  * [new ref]         e2d43e445ff9bc0df8aa107e887cdee241d0b925 -> origin/implementation/neon-studio-20261207
+2026-12-19T17:02:42.2503070Z ##[endgroup]
+2026-12-19T17:02:42.2503832Z ##[group]Determining the checkout info
+2026-12-19T17:02:42.2505828Z ##[endgroup]
+2026-12-19T17:02:42.2519350Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-19T17:02:42.3001692Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-19T17:02:42.3281977Z ##[group]Checking out the ref
+2026-12-19T17:02:42.3292665Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B implementation/neon-studio-20261207 refs/remotes/origin/implementation/neon-studio-20261207
+2026-12-19T17:02:43.3732203Z Updating files:  93% (3139/3368)
+2026-12-19T17:02:43.3822044Z Updating files:  94% (3166/3368)
+2026-12-19T17:02:43.3981886Z Updating files:  95% (3200/3368)
+2026-12-19T17:02:43.4083493Z Updating files:  96% (3234/3368)
+2026-12-19T17:02:43.4177628Z Updating files:  97% (3267/3368)
+2026-12-19T17:02:43.4265999Z Updating files:  98% (3301/3368)
+2026-12-19T17:02:43.4359157Z Updating files:  99% (3335/3368)
+2026-12-19T17:02:43.4359983Z Updating files: 100% (3368/3368)
+2026-12-19T17:02:43.4360473Z Updating files: 100% (3368/3368), done.
+2026-12-19T17:02:43.4526803Z Switched to a new branch 'implementation/neon-studio-20261207'
+2026-12-19T17:02:43.4610264Z branch 'implementation/neon-studio-20261207' set up to track 'origin/implementation/neon-studio-20261207'.
+2026-12-19T17:02:43.4698564Z ##[endgroup]
+2026-12-19T17:02:43.5131490Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-19T17:02:43.5397119Z e2d43e445ff9bc0df8aa107e887cdee241d0b925
+2026-12-19T17:02:43.5428693Z ##[group]Removing auth
+2026-12-19T17:02:43.5437308Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T17:02:43.5757571Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-19T17:02:44.0331998Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T17:02:44.0599385Z http.https://github.com/.extraheader
+2026-12-19T17:02:44.0634630Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-19T17:02:44.0942938Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-19T17:02:44.5961468Z ##[endgroup]
+2026-12-19T17:02:44.6305760Z ##[group]Run $ErrorActionPreference = 'Stop'
+2026-12-19T17:02:44.6306291Z [36;1m$ErrorActionPreference = 'Stop'[0m
+2026-12-19T17:02:44.6306785Z [36;1m$pins = Get-Content -Raw Release3187Package/rust_setup_inputs.json | ConvertFrom-Json[0m
+2026-12-19T17:02:44.6307413Z [36;1mif ($pins.schema -cne 'pianino.rust-setup.inputs.v1') { throw 'Unknown setup pins' }[0m
+2026-12-19T17:02:44.6307855Z [36;1mforeach ($slot in @('A', 'B')) {[0m
+2026-12-19T17:02:44.6308115Z [36;1m  $pin = $pins.slots.$slot[0m
+2026-12-19T17:02:44.6308510Z [36;1m  if ($pin.run_id -le 0 -or $pin.run_attempt -le 0) { throw 'Missing app run/attempt' }[0m
+2026-12-19T17:02:44.6309060Z [36;1m  "$($slot.ToLowerInvariant())_run=$($pin.run_id)" >> $env:GITHUB_OUTPUT[0m
+2026-12-19T17:02:44.6309701Z [36;1m  "$($slot.ToLowerInvariant())_artifact=windows-piano-proof-$($pin.run_id)-$($pin.run_attempt)" >> $env:GITHUB_OUTPUT[0m
+2026-12-19T17:02:44.6310699Z [36;1m}[0m
+2026-12-19T17:02:44.6311020Z [36;1mpython -B .github/scripts/rust_setup_receipt.py --self-test[0m
+2026-12-19T17:02:44.6311502Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Setup readback negative controls failed' }[0m
+2026-12-19T17:02:44.6453539Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T17:02:44.6454052Z env:
+2026-12-19T17:02:44.6454289Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:02:44.6454575Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:02:44.6454905Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:02:44.6455204Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:02:44.6455506Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:02:44.6455808Z   PYTHONUTF8: 1
+2026-12-19T17:02:44.6456076Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:02:44.6456375Z ##[endgroup]
+2026-12-19T17:02:46.6151690Z {"negative_controls": 16, "passed": true, "scope": "bounded-reader-only-no-native-claim"}
+2026-12-19T17:02:46.6917085Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-19T17:02:46.6917566Z with:
+2026-12-19T17:02:46.6920058Z   github-token: ***
+2026-12-19T17:02:46.6920265Z   run-id: 50504864493
+2026-12-19T17:02:46.6920478Z   name: windows-piano-proof-50504864493-1
+2026-12-19T17:02:46.6920749Z   path: D:\a\_temp/rust-setup/input/A
+2026-12-19T17:02:46.6921003Z   merge-multiple: false
+2026-12-19T17:02:46.6921226Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T17:02:46.6921473Z env:
+2026-12-19T17:02:46.6921629Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:02:46.6921823Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:02:46.6922047Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:02:46.6922260Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:02:46.6922663Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:02:46.6922855Z   PYTHONUTF8: 1
+2026-12-19T17:02:46.6923050Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:02:46.6923262Z ##[endgroup]
+2026-12-19T17:02:46.8633633Z Downloading single artifact
+2026-12-19T17:02:46.8725208Z (node:3184) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T17:02:46.8725947Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T17:02:46.9253282Z (node:3184) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T17:02:47.1578870Z Preparing to download the following artifacts:
+2026-12-19T17:02:47.1580408Z - windows-piano-proof-50504864493-1 (ID: 17317556616, Size: 57447327, Expected Digest: sha256:dcfb87b7ffc2fb6b4095bc527fad86898b8c9c38ef86d194051abe07abbabbbb)
+2026-12-19T17:02:47.1630855Z Downloading artifact '17317556616' from 'joker1228550/Pianino-Autoplay'
+2026-12-19T17:02:47.4069414Z Redirecting to blob download url: https://productionresultssa14.blob.core.windows.net/actions-results/f083ad4d-1d20-8799-8b67-a346022c9f87/workflow-job-run-d5a21403-25e4-564b-ab7b-aa8c58fe0f09/artifacts/532a912ce26ac35fb94b72e469a80e6af8670ec76e859942e08b5c262748a015.zip
+2026-12-19T17:02:47.4071269Z Starting download of artifact to: D:\a\_temp\rust-setup\input\A
+2026-12-19T17:02:47.7381574Z (node:3184) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T17:02:49.9740152Z SHA256 digest of downloaded artifact is dcfb87b7ffc2fb6b4095bc527fad86898b8c9c38ef86d194051abe07abbabbbb
+2026-12-19T17:02:49.9741073Z Artifact download completed successfully.
+2026-12-19T17:02:49.9741480Z Total of 1 artifact(s) downloaded
+2026-12-19T17:02:49.9752476Z Download artifact has finished successfully
+2026-12-19T17:02:50.0052584Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-19T17:02:50.0053062Z with:
+2026-12-19T17:02:50.0055781Z   github-token: ***
+2026-12-19T17:02:50.0055995Z   run-id: 50512419467
+2026-12-19T17:02:50.0056223Z   name: windows-piano-proof-50512419467-1
+2026-12-19T17:02:50.0056507Z   path: D:\a\_temp/rust-setup/input/B
+2026-12-19T17:02:50.0056779Z   merge-multiple: false
+2026-12-19T17:02:50.0057025Z   repository: joker1228550/Pianino-Autoplay
+2026-12-19T17:02:50.0057290Z env:
+2026-12-19T17:02:50.0057456Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:02:50.0057666Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:02:50.0057904Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:02:50.0058118Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:02:50.0058341Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:02:50.0058544Z   PYTHONUTF8: 1
+2026-12-19T17:02:50.0058740Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:02:50.0058978Z ##[endgroup]
+2026-12-19T17:02:50.1773358Z Downloading single artifact
+2026-12-19T17:02:50.1870499Z (node:1848) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T17:02:50.1871195Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T17:02:50.2433955Z (node:1848) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T17:02:50.4749042Z Preparing to download the following artifacts:
+2026-12-19T17:02:50.4750869Z - windows-piano-proof-50512419467-1 (ID: 17320550640, Size: 57883763, Expected Digest: sha256:3e4910c1e380e5be58a3678d8797da432eb734d8cc790b02c75f64a09731fbeb)
+2026-12-19T17:02:50.4790391Z Downloading artifact '17320550640' from 'joker1228550/Pianino-Autoplay'
+2026-12-19T17:02:50.7277725Z Redirecting to blob download url: https://productionresultssa31.blob.core.windows.net/actions-results/303642ca-7ba1-83bf-808c-d5e1dfa44d2e/workflow-job-run-c57159cd-e09c-582e-830f-e842e3dd6ff2/artifacts/16884c7bd919ead94ff493fd1f50da3a6a34de906e5e68be31cc9e8fa38a8d9b.zip
+2026-12-19T17:02:50.7279542Z Starting download of artifact to: D:\a\_temp\rust-setup\input\B
+2026-12-19T17:02:51.0623296Z (node:1848) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T17:02:53.7894812Z SHA256 digest of downloaded artifact is 3e4910c1e380e5be58a3678d8797da432eb734d8cc790b02c75f64a09731fbeb
+2026-12-19T17:02:53.7895557Z Artifact download completed successfully.
+2026-12-19T17:02:53.7895908Z Total of 1 artifact(s) downloaded
+2026-12-19T17:02:53.7907977Z Download artifact has finished successfully
+2026-12-19T17:02:53.8191778Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+2026-12-19T17:02:53.8192302Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'rust-setup'[0m
+2026-12-19T17:02:53.8192754Z [36;1mpython -B .github/scripts/rust_setup_receipt.py --signature-inputs `[0m
+2026-12-19T17:02:53.8193213Z [36;1m  --pins Release3187Package/rust_setup_inputs.json `[0m
+2026-12-19T17:02:53.8193634Z [36;1m  --a-zip "$root/input/A/Pianino_Studio_3.18.7_Rust_Portable.zip" `[0m
+2026-12-19T17:02:53.8194092Z [36;1m  --b-zip "$root/input/B/Pianino_Studio_3.18.7_Rust_Portable.zip" `[0m
+2026-12-19T17:02:53.8194532Z [36;1m  --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"[0m
+2026-12-19T17:02:53.8194987Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Actual Portable identity differs' }[0m
+2026-12-19T17:02:53.8235059Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T17:02:53.8235387Z env:
+2026-12-19T17:02:53.8235552Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:02:53.8235787Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:02:53.8236013Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:02:53.8236237Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:02:53.8236446Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:02:53.8236641Z   PYTHONUTF8: 1
+2026-12-19T17:02:53.8236828Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:02:53.8237035Z ##[endgroup]
+2026-12-19T17:02:55.0756473Z ##[group]Run $ErrorActionPreference = 'Stop'
+2026-12-19T17:02:55.0756873Z [36;1m$ErrorActionPreference = 'Stop'[0m
+2026-12-19T17:02:55.0757141Z [36;1m$tokens = $null[0m
+2026-12-19T17:02:55.0757345Z [36;1m$errors = $null[0m
+2026-12-19T17:02:55.0757675Z [36;1m$null = [System.Management.Automation.Language.Parser]::ParseFile([0m
+2026-12-19T17:02:55.0758248Z [36;1m  (Resolve-Path '.github/scripts/rust_setup_signatures.ps1'), [ref]$tokens, [ref]$errors)[0m
+2026-12-19T17:02:55.0758784Z [36;1mif ($errors.Count -ne 0) { throw ($errors | Out-String) }[0m
+2026-12-19T17:02:55.0759158Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'rust-setup'[0m
+2026-12-19T17:02:55.0759617Z [36;1m./.github/scripts/rust_setup_signatures.ps1 -Inputs "$root/signature-inputs.json" `[0m
+2026-12-19T17:02:55.0760148Z [36;1m  -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA[0m
+2026-12-19T17:02:55.0799057Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T17:02:55.0799442Z env:
+2026-12-19T17:02:55.0799614Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:02:55.0799821Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:02:55.0800054Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:02:55.0800266Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:02:55.0800476Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:02:55.0800677Z   PYTHONUTF8: 1
+2026-12-19T17:02:55.0800877Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:02:55.0801093Z ##[endgroup]
+2026-12-19T17:02:55.7770982Z SETUP_SIGNATURES_READY two real Portable inputs, internal-test only
+2026-12-19T17:02:55.8382110Z ##[group]Run $ErrorActionPreference = 'Stop'
+2026-12-19T17:02:55.8382609Z [36;1m$ErrorActionPreference = 'Stop'[0m
+2026-12-19T17:02:55.8382969Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'rust-setup'[0m
+2026-12-19T17:02:55.8384259Z [36;1m$null = New-Item -ItemType Directory -Path "$root/helpers", "$root/kit"[0m
+2026-12-19T17:02:55.8384796Z [36;1mrustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"[0m
+2026-12-19T17:02:55.8385308Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Pinned native Rust unavailable' }[0m
+2026-12-19T17:02:55.8385872Z [36;1mrustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs[0m
+2026-12-19T17:02:55.8386429Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Native setup formatting differs' }[0m
+2026-12-19T17:02:55.8386854Z [36;1m$testAnchor = $env:PN_CURRENT_ANCHOR[0m
+2026-12-19T17:02:55.8387164Z [36;1mRemove-Item Env:PN_CURRENT_ANCHOR[0m
+2026-12-19T17:02:55.8387630Z [36;1mrustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup `[0m
+2026-12-19T17:02:55.8388266Z [36;1m  ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Ordinary.exe"[0m
+2026-12-19T17:02:55.8388883Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Ordinary setup build failed' }[0m
+2026-12-19T17:02:55.8389610Z [36;1mCopy-Item -LiteralPath "$root/helpers/Pianino_Setup_Ordinary.exe" -Destination "$root/kit/Pianino_Studio_Setup.exe"[0m
+2026-12-19T17:02:55.8390238Z [36;1m$env:PN_CURRENT_ANCHOR = $testAnchor[0m
+2026-12-19T17:02:55.8390861Z [36;1mrustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup --cfg current_setup_test --cfg current_native_proof `[0m
+2026-12-19T17:02:55.8391618Z [36;1m  ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Internal.exe"[0m
+2026-12-19T17:02:55.8392161Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Internal setup build failed' }[0m
+2026-12-19T17:02:55.8392800Z [36;1mrustc --edition=2024 -Dwarnings --test ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-tests.exe"[0m
+2026-12-19T17:02:55.8393470Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Existing Current tests failed to compile' }[0m
+2026-12-19T17:02:55.8394089Z [36;1m& "$root/helpers/current-tests.exe" --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/current.log"[0m
+2026-12-19T17:02:55.8394667Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Existing Current tests failed' }[0m
+2026-12-19T17:02:55.8395181Z [36;1mrustc --edition=2024 -Dwarnings --test --cfg current_setup --cfg current_setup_test `[0m
+2026-12-19T17:02:55.8395755Z [36;1m  ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/setup-tests.exe"[0m
+2026-12-19T17:02:55.8396258Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Setup regression build failed' }[0m
+2026-12-19T17:02:55.8396839Z [36;1m& "$root/helpers/setup-tests.exe" setup::tests --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/model.log"[0m
+2026-12-19T17:02:55.8397455Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Setup model/settle regression failed' }[0m
+2026-12-19T17:02:55.8398125Z [36;1m& "$root/helpers/setup-tests.exe" setup::ui::tests --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/ui.log"[0m
+2026-12-19T17:02:55.8398845Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Native setup geometry/font/renderer regression failed' }[0m
+2026-12-19T17:02:55.8399518Z [36;1m& "$root/helpers/setup-tests.exe" software_ --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/archive.log"[0m
+2026-12-19T17:02:55.8400533Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Bounded software archive regression failed' }[0m
+2026-12-19T17:02:55.8401396Z [36;1m& "$root/helpers/setup-tests.exe" process::tests::setup_owned_job_closes_on_drop --exact --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/job.log"[0m
+2026-12-19T17:02:55.8402176Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Actual outer Job ownership regression failed' }[0m
+2026-12-19T17:02:55.8405274Z [36;1m& "$root/helpers/setup-tests.exe" setup::store::tests::setup_publish_collision_preserves_destination --exact --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/publication.log"[0m
+2026-12-19T17:02:55.8406313Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Non-replacing publication regression failed' }[0m
+2026-12-19T17:02:55.8407370Z [36;1m& "$root/helpers/setup-tests.exe" setup::store::tests::setup_windows_path_case_aliases_are_separate --exact --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/paths.log"[0m
+2026-12-19T17:02:55.8408258Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Unicode path/profile preflight regression failed' }[0m
+2026-12-19T17:02:55.8408696Z [36;1m$compile = [ordered]@{[0m
+2026-12-19T17:02:55.8409067Z [36;1m  schema = 'pianino.rust-setup.compile.v1'; setup_commit = $env:GITHUB_SHA[0m
+2026-12-19T17:02:55.8409514Z [36;1m  rustc = '1.88.0'; target = 'x86_64-pc-windows-msvc'[0m
+2026-12-19T17:02:55.8409899Z [36;1m  ordinary_cfg = @('current_setup'); ordinary_anchor = $null[0m
+2026-12-19T17:02:55.8410369Z [36;1m  internal_cfg = @('current_setup', 'current_setup_test', 'current_native_proof')[0m
+2026-12-19T17:02:55.8410840Z [36;1m  internal_anchor = $testAnchor; publisher_key_used = $false[0m
+2026-12-19T17:02:55.8411156Z [36;1m}[0m
+2026-12-19T17:02:55.8411646Z [36;1m[IO.File]::WriteAllText("$root/helpers/compile.json", ($compile | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))[0m
+2026-12-19T17:02:55.8453278Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T17:02:55.8453617Z env:
+2026-12-19T17:02:55.8453795Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:02:55.8454005Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:02:55.8454237Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:02:55.8454451Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:02:55.8454662Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:02:55.8454855Z   PYTHONUTF8: 1
+2026-12-19T17:02:55.8455054Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:02:55.8455420Z   PN_CURRENT_ANCHOR: 2c700e4d21ab84bda141b40cf41e23767b28f8b576e425217742b34a8a374572
+2026-12-19T17:02:55.8455831Z ##[endgroup]
+2026-12-19T17:02:56.7460215Z info: syncing channel updates for 1.88.0-x86_64-pc-windows-msvc
+2026-12-19T17:02:57.2151254Z info: latest update on 2025-06-26 for version 1.88.0 (6b00bc388 2025-06-23)
+2026-12-19T17:02:57.2252491Z info: downloading 5 components
+2026-12-19T17:03:04.9842720Z warn: the missing active toolchain `1.88.0-x86_64-pc-windows-msvc` has been auto-installed
+2026-12-19T17:03:04.9843453Z warn: this might cause rustup commands to take longer time to finish than expected
+2026-12-19T17:03:04.9844137Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+2026-12-19T17:03:20.2973297Z 
+2026-12-19T17:03:20.2977713Z running 20 tests
+2026-12-19T17:03:20.3772367Z test deployment::tests::existing_pair_selection_requires_a_separate_explicit_transition ... ok
+2026-12-19T17:03:20.4528591Z test deployment::tests::interrupted_initial_intent_resumes_only_the_same_reauthenticated_release ... ok
+2026-12-19T17:03:20.5060444Z test deployment::tests::malformed_or_partial_state_never_reopens_the_legacy_update_path ... ok
+2026-12-19T17:03:20.5300925Z test deployment::tests::lost_post_receipt_selection_is_recovered_without_relaunching_the_trial ... ok
+2026-12-19T17:03:20.5303580Z test journal::tests::intent_cannot_reference_an_arbitrary_job_or_noncanonical_nonce ... ok
+2026-12-19T17:03:20.5731781Z test deployment::tests::identities_and_fallback_are_exact_and_unacknowledged_candidates_never_activate ... ok
+2026-12-19T17:03:20.5735681Z test liveness::this_process_is_alive_and_zero_is_not_an_attempt ... ok
+2026-12-19T17:03:20.5770263Z test process::tests::native_x64_abi_and_bounded_unicode_arguments ... ok
+2026-12-19T17:03:20.5772407Z test selector::tests::child ... ignored
+2026-12-19T17:03:20.6654923Z test journal::tests::lease_is_exclusive_and_a_journal_cannot_silently_switch_profiles ... ok
+2026-12-19T17:03:20.8374505Z test deployment::tests::two_confirmed_failures_consume_identity_without_changing_the_working_version ... ok
+2026-12-19T17:03:20.8383016Z test signed::manifest::tests::current_build_and_browser_payloads_have_separate_bounded_contract ... ok
+2026-12-19T17:03:20.8398927Z test signed::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable ... ok
+2026-12-19T17:03:20.9077725Z test trial::abandoned_staging_bytes_do_not_turn_into_a_receipt_or_consume_an_attempt ... ok
+2026-12-19T17:03:20.9079583Z test trial::only_a_matched_handshake_can_commit ... ok
+2026-12-19T17:03:20.9689706Z test selector::tests::second_upgrade_keeps_the_last_acknowledged_binary ... ok
+2026-12-19T17:03:20.9691451Z test trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce ... ok
+2026-12-19T17:03:20.9767282Z test trial::uncertain_process_status_does_not_modify_the_journal ... ok
+2026-12-19T17:03:21.0840885Z test deployment::tests::two_successive_upgrades_and_rollback_preserve_the_sequence_floor ... ok
+2026-12-19T17:03:21.1548299Z test selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger ... ok
+2026-12-19T17:03:21.1549760Z 
+2026-12-19T17:03:21.1551343Z test result: ok. 19 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.86s
+2026-12-19T17:03:21.1553325Z 
+2026-12-19T17:03:23.4955509Z 
+2026-12-19T17:03:23.4957294Z running 4 tests
+2026-12-19T17:03:23.4960323Z test setup::tests::setup_plans_preserve_manual_retry_monotonic_update_and_explicit_rollback_boundary ... ok
+2026-12-19T17:03:23.4961641Z test setup::tests::setup_identity_is_versioned_exact_and_binds_profile_initial_release_and_launcher ... ok
+2026-12-19T17:03:23.4962716Z test setup::tests::setup_confirmation_cannot_apply_to_a_changed_identity_or_selection ... ok
+2026-12-19T17:03:23.6252417Z test setup::tests::setup_recovery_verifies_the_release_selected_by_actual_settle ... ok
+2026-12-19T17:03:23.6253085Z 
+2026-12-19T17:03:23.6255984Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.13s
+2026-12-19T17:03:23.6256901Z 
+2026-12-19T17:03:23.6374076Z 
+2026-12-19T17:03:23.6376277Z running 3 tests
+2026-12-19T17:03:23.7735473Z test setup::ui::tests::high_contrast_button_branch_delegates_to_windows ... SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false
+2026-12-19T17:03:23.7960207Z ok
+2026-12-19T17:03:23.8456682Z test setup::ui::tests::native_buttons_keep_dialog_contract_and_render_states ... SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true
+2026-12-19T17:03:23.8499139Z ok
+2026-12-19T17:03:24.1163598Z test setup::ui::tests::native_setup_fits_actual_fonts_and_compact_bounds ... SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1200@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false
+2026-12-19T17:03:24.1208831Z ok
+2026-12-19T17:03:24.1210036Z 
+2026-12-19T17:03:24.1213541Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.48s
+2026-12-19T17:03:24.1214444Z 
+2026-12-19T17:03:24.1386466Z 
+2026-12-19T17:03:24.1387837Z running 3 tests
+2026-12-19T17:03:24.1389090Z test setup::zip::tests::software_requires_complete_nonempty_inventory_with_own_limits ... ok
+2026-12-19T17:03:24.1390451Z test setup::zip::tests::software_rejects_untrusted_zip_structure_before_returning_files ... ok
+2026-12-19T17:03:24.1394473Z test setup::zip::tests::software_reads_store_and_deflate_without_relaxing_other_profiles ... ok
+2026-12-19T17:03:24.1395519Z 
+2026-12-19T17:03:24.1397545Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.00s
+2026-12-19T17:03:24.1398392Z 
+2026-12-19T17:03:24.1506810Z 
+2026-12-19T17:03:24.1507945Z running 1 test
+2026-12-19T17:03:24.1959183Z test process::tests::setup_owned_job_closes_on_drop ... ok
+2026-12-19T17:03:24.1960440Z 
+2026-12-19T17:03:24.1962497Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.05s
+2026-12-19T17:03:24.1963061Z 
+2026-12-19T17:03:24.2249982Z 
+2026-12-19T17:03:24.2251966Z running 1 test
+2026-12-19T17:03:24.2268045Z test setup::store::tests::setup_publish_collision_preserves_destination ... ok
+2026-12-19T17:03:24.2268718Z 
+2026-12-19T17:03:24.2270241Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.00s
+2026-12-19T17:03:24.2271247Z 
+2026-12-19T17:03:24.2374470Z 
+2026-12-19T17:03:24.2376200Z running 1 test
+2026-12-19T17:03:24.2390778Z test setup::store::tests::setup_windows_path_case_aliases_are_separate ... ok
+2026-12-19T17:03:24.2391441Z 
+2026-12-19T17:03:24.2392971Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.00s
+2026-12-19T17:03:24.2394030Z 
+2026-12-19T17:03:24.2887333Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+2026-12-19T17:03:24.2887833Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'rust-setup'[0m
+2026-12-19T17:03:24.2888218Z [36;1mpython -B .github/scripts/rust_setup_trial.py `[0m
+2026-12-19T17:03:24.2888598Z [36;1m  --pins Release3187Package/rust_setup_inputs.json `[0m
+2026-12-19T17:03:24.2889033Z [36;1m  --a-zip "$root/input/A/Pianino_Studio_3.18.7_Rust_Portable.zip" `[0m
+2026-12-19T17:03:24.2889488Z [36;1m  --b-zip "$root/input/B/Pianino_Studio_3.18.7_Rust_Portable.zip" `[0m
+2026-12-19T17:03:24.2889985Z [36;1m  --signatures "$root/signatures" --ordinary "$root/kit/Pianino_Studio_Setup.exe" `[0m
+2026-12-19T17:03:24.2890569Z [36;1m  --internal "$root/helpers/Pianino_Setup_Internal.exe" --helpers "$root/helpers" `[0m
+2026-12-19T17:03:24.2891034Z [36;1m  --output "$root/proof" --commit $env:GITHUB_SHA[0m
+2026-12-19T17:03:24.2891487Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Actual native setup route failed' }[0m
+2026-12-19T17:03:24.2930332Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T17:03:24.2930676Z env:
+2026-12-19T17:03:24.2930847Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:03:24.2931060Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:03:24.2931300Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:03:24.2931512Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:03:24.2931732Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:03:24.2931933Z   PYTHONUTF8: 1
+2026-12-19T17:03:24.2932130Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:03:24.2932502Z   PN_CURRENT_ANCHOR: 2c700e4d21ab84bda141b40cf41e23767b28f8b576e425217742b34a8a374572
+2026-12-19T17:03:24.2932911Z ##[endgroup]
+2026-12-19T17:03:50.2471745Z {"actual_ready_frames": 3, "application_commits": {"A": "081586fc20936ea99387ca55367996dd7b9c7303", "B": "bcb7f61cd9cde776f33062e0f567e02b490e537b"}, "durable_snapshots": 20, "explicit_confirmation": true, "legacy_timing_setting_preserved": true, "local_wizard": true, "native_helper_commands": 11, "native_launches": 6, "native_pngs": 8, "neon": {"actual_dpi": 96, "captures": 7, "disabled_invoke_refusals": 1, "font_fixture_scales": [100, 125, 150, 200], "keyboard_routes": 6, "monitor_dpi_changed": false, "native_button_provider": true, "os_high_contrast_changed": false, "states": 7, "uia_commands": 49}, "ordinary_channel_configured": false, "owned_wizard_crash_recovered": true, "passed": true, "playback_setting_preserved": true, "profile_files": 7, "profile_snapshots": 8, "publisher_trust": false, "release_accepted": false, "retained_launcher": true, "rollback_preserves_high_water": true, "setup_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925", "tests": 32}
+2026-12-19T17:03:50.2958755Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+2026-12-19T17:03:50.2959242Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'rust-setup'[0m
+2026-12-19T17:03:50.2959867Z [36;1mpython -B .github/scripts/rust_setup_receipt.py --proof "$root/proof/rust-setup-native.json" --commit $env:GITHUB_SHA[0m
+2026-12-19T17:03:50.2960576Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Independent setup evidence readback failed' }[0m
+2026-12-19T17:03:50.2999075Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T17:03:50.2999418Z env:
+2026-12-19T17:03:50.2999586Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:03:50.2999793Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:03:50.3000029Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:03:50.3000244Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:03:50.3000460Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:03:50.3000660Z   PYTHONUTF8: 1
+2026-12-19T17:03:50.3000860Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:03:50.3002006Z   PN_CURRENT_ANCHOR: 2c700e4d21ab84bda141b40cf41e23767b28f8b576e425217742b34a8a374572
+2026-12-19T17:03:50.3002412Z ##[endgroup]
+2026-12-19T17:03:52.4229830Z {"actual_ready_frames": 3, "application_commits": {"A": "081586fc20936ea99387ca55367996dd7b9c7303", "B": "bcb7f61cd9cde776f33062e0f567e02b490e537b"}, "durable_snapshots": 20, "explicit_confirmation": true, "legacy_timing_setting_preserved": true, "local_wizard": true, "native_helper_commands": 11, "native_launches": 6, "native_pngs": 8, "neon": {"actual_dpi": 96, "captures": 7, "disabled_invoke_refusals": 1, "font_fixture_scales": [100, 125, 150, 200], "keyboard_routes": 6, "monitor_dpi_changed": false, "native_button_provider": true, "os_high_contrast_changed": false, "states": 7, "uia_commands": 49}, "ordinary_channel_configured": false, "owned_wizard_crash_recovered": true, "passed": true, "playback_setting_preserved": true, "profile_files": 7, "profile_snapshots": 8, "publisher_trust": false, "release_accepted": false, "retained_launcher": true, "rollback_preserves_high_water": true, "setup_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925", "tests": 32}
+2026-12-19T17:03:52.4908996Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+2026-12-19T17:03:52.4909498Z [36;1m$root = Join-Path $env:RUNNER_TEMP 'rust-setup'[0m
+2026-12-19T17:03:52.4910065Z [36;1mCopy-Item -LiteralPath Release3187Upgrade/Current/SETUP_RU.md -Destination "$root/kit/README_RU.md"[0m
+2026-12-19T17:03:52.4910559Z [36;1m$meta = [ordered]@{[0m
+2026-12-19T17:03:52.4910914Z [36;1m  schema = 'pianino.rust-setup.kit.v1'; setup_commit = $env:GITHUB_SHA[0m
+2026-12-19T17:03:52.4911400Z [36;1m  channel_configured = $false; publisher_signature_verified = $false[0m
+2026-12-19T17:03:52.4911925Z [36;1m  public_release = $false; payload_included = $false; runtime_trust_override = $false[0m
+2026-12-19T17:03:52.4912329Z [36;1m}[0m
+2026-12-19T17:03:52.4912746Z [36;1m[IO.File]::WriteAllText("$root/kit/build.json", ($meta | ConvertTo-Json) + "`n", [Text.UTF8Encoding]::new($false))[0m
+2026-12-19T17:03:52.4913441Z [36;1m$sums = foreach ($name in @('Pianino_Studio_Setup.exe', 'README_RU.md', 'build.json')) {[0m
+2026-12-19T17:03:52.4914057Z [36;1m  $sha = (Get-FileHash -LiteralPath "$root/kit/$name" -Algorithm SHA256).Hash.ToLowerInvariant()[0m
+2026-12-19T17:03:52.4914505Z [36;1m  "$sha  $name"[0m
+2026-12-19T17:03:52.4914702Z [36;1m}[0m
+2026-12-19T17:03:52.4915172Z [36;1m[IO.File]::WriteAllText("$root/kit/SHA256SUMS.txt", ($sums -join "`n") + "`n", [Text.UTF8Encoding]::new($false))[0m
+2026-12-19T17:03:52.4957618Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-19T17:03:52.4957961Z env:
+2026-12-19T17:03:52.4958139Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:03:52.4958350Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:03:52.4958588Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:03:52.4958814Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:03:52.4959036Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:03:52.4959244Z   PYTHONUTF8: 1
+2026-12-19T17:03:52.4959451Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:03:52.4959833Z   PN_CURRENT_ANCHOR: 2c700e4d21ab84bda141b40cf41e23767b28f8b576e425217742b34a8a374572
+2026-12-19T17:03:52.4960228Z ##[endgroup]
+2026-12-19T17:03:52.9255533Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-19T17:03:52.9255979Z with:
+2026-12-19T17:03:52.9256232Z   name: Pianino_Studio_Setup_UNCONFIGURED-50514656995-1
+2026-12-19T17:03:52.9256552Z   path: D:\a\_temp/rust-setup/kit/
+2026-12-19T17:03:52.9256796Z   retention-days: 14
+2026-12-19T17:03:52.9256999Z   if-no-files-found: error
+2026-12-19T17:03:52.9257216Z   compression-level: 6
+2026-12-19T17:03:52.9257416Z   overwrite: false
+2026-12-19T17:03:52.9257610Z   include-hidden-files: false
+2026-12-19T17:03:52.9257835Z env:
+2026-12-19T17:03:52.9257996Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:03:52.9258201Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:03:52.9258435Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:03:52.9258849Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:03:52.9259066Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:03:52.9259263Z   PYTHONUTF8: 1
+2026-12-19T17:03:52.9259456Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:03:52.9259856Z   PN_CURRENT_ANCHOR: 2c700e4d21ab84bda141b40cf41e23767b28f8b576e425217742b34a8a374572
+2026-12-19T17:03:52.9260258Z ##[endgroup]
+2026-12-19T17:03:53.1152903Z (node:6216) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T17:03:53.1153691Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T17:03:53.1227058Z With the provided path, there will be 4 files uploaded
+2026-12-19T17:03:53.1232785Z Artifact name is valid!
+2026-12-19T17:03:53.1234688Z Root directory input is valid!
+2026-12-19T17:03:53.5229882Z Beginning upload of artifact content to blob storage
+2026-12-19T17:03:53.5733005Z (node:6216) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T17:03:54.0659845Z Uploaded bytes 244709
+2026-12-19T17:03:54.1423000Z Finished uploading artifact content to blob storage!
+2026-12-19T17:03:54.1424258Z SHA256 digest of uploaded artifact zip is 041b737dfe24ca984d2f760205e96f10e9d86fce7f80274ffedcfd21ea8bbf5f
+2026-12-19T17:03:54.1426847Z Finalizing artifact upload
+2026-12-19T17:03:54.5192082Z Artifact Pianino_Studio_Setup_UNCONFIGURED-50514656995-1.zip successfully finalized. Artifact ID 17320751069
+2026-12-19T17:03:54.5193614Z Artifact Pianino_Studio_Setup_UNCONFIGURED-50514656995-1 has been successfully uploaded! Final size is 244709 bytes. Artifact ID is 17320751069
+2026-12-19T17:03:54.5201775Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514656995/artifacts/17320751069
+2026-12-19T17:03:54.5463118Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-19T17:03:54.5463607Z with:
+2026-12-19T17:03:54.5463847Z   name: pianino-rust-setup-proof-50514656995-1
+2026-12-19T17:03:54.5464393Z   path: D:\a\_temp/rust-setup/proof/
+D:\a\_temp/rust-setup/helpers/
+D:\a\_temp/rust-setup/signatures/
+
+2026-12-19T17:03:54.5464876Z   include-hidden-files: true
+2026-12-19T17:03:54.5465107Z   retention-days: 14
+2026-12-19T17:03:54.5465323Z   if-no-files-found: error
+2026-12-19T17:03:54.5465550Z   compression-level: 6
+2026-12-19T17:03:54.5465752Z   overwrite: false
+2026-12-19T17:03:54.5465977Z env:
+2026-12-19T17:03:54.5466145Z   GIT_CONFIG_COUNT: 2
+2026-12-19T17:03:54.5466362Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-19T17:03:54.5466593Z   GIT_CONFIG_VALUE_0: false
+2026-12-19T17:03:54.5466806Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-19T17:03:54.5467014Z   GIT_CONFIG_VALUE_1: lf
+2026-12-19T17:03:54.5467217Z   PYTHONUTF8: 1
+2026-12-19T17:03:54.5467443Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-19T17:03:54.5467815Z   PN_CURRENT_ANCHOR: 2c700e4d21ab84bda141b40cf41e23767b28f8b576e425217742b34a8a374572
+2026-12-19T17:03:54.5468225Z ##[endgroup]
+2026-12-19T17:03:54.7338455Z (node:7820) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T17:03:54.7339363Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T17:03:54.9185519Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-19T17:03:54.9189158Z The least common ancestor is D:\a\_temp\rust-setup. This will be the root directory of the artifact
+2026-12-19T17:03:54.9189710Z With the provided path, there will be 361 files uploaded
+2026-12-19T17:03:54.9196882Z Artifact name is valid!
+2026-12-19T17:03:54.9199304Z Root directory input is valid!
+2026-12-19T17:03:55.3209140Z Beginning upload of artifact content to blob storage
+2026-12-19T17:03:55.6606298Z (node:7820) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T17:03:56.9630792Z Uploaded bytes 8388608
+2026-12-19T17:03:57.0097152Z Uploaded bytes 16777216
+2026-12-19T17:03:57.2255616Z Uploaded bytes 25165824
+2026-12-19T17:03:57.2594826Z Uploaded bytes 33554432
+2026-12-19T17:03:57.2985185Z Uploaded bytes 41943040
+2026-12-19T17:03:57.5855226Z Uploaded bytes 50331648
+2026-12-19T17:03:57.5946141Z Uploaded bytes 58720256
+2026-12-19T17:03:57.8915764Z Uploaded bytes 67108864
+2026-12-19T17:03:58.2243401Z Uploaded bytes 75497472
+2026-12-19T17:03:58.8653624Z Uploaded bytes 83886080
+2026-12-19T17:03:59.1667525Z Uploaded bytes 92274688
+2026-12-19T17:03:59.6208054Z Uploaded bytes 100663296
+2026-12-19T17:04:00.0946972Z Uploaded bytes 109051904
+2026-12-19T17:04:01.0455003Z Uploaded bytes 117440512
+2026-12-19T17:04:01.1302955Z Uploaded bytes 118178310
+2026-12-19T17:04:01.2071022Z Finished uploading artifact content to blob storage!
+2026-12-19T17:04:01.2075822Z SHA256 digest of uploaded artifact zip is 24dbec8e55ea0caa601df976d8c4254986094a8d5f7e6d6d761aec9ee3d8035f
+2026-12-19T17:04:01.2078481Z Finalizing artifact upload
+2026-12-19T17:04:01.7200434Z Artifact pianino-rust-setup-proof-50514656995-1.zip successfully finalized. Artifact ID 17320726092
+2026-12-19T17:04:01.7201818Z Artifact pianino-rust-setup-proof-50514656995-1 has been successfully uploaded! Final size is 118178310 bytes. Artifact ID is 17320726092
+2026-12-19T17:04:01.7212153Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514656995/artifacts/17320726092
+2026-12-19T17:04:01.7549338Z Post job cleanup.
+2026-12-19T17:04:01.9427771Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-19T17:04:01.9705576Z git version 2.56.1.windows.2
+2026-12-19T17:04:01.9771804Z Temporarily overriding HOME='D:\a\_temp\9e1f5077-4052-481b-ac19-a5729bb6067b' before making global git config changes
+2026-12-19T17:04:01.9773076Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T17:04:01.9785058Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-19T17:04:02.0091830Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T17:04:02.0379924Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-19T17:04:02.5280520Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T17:04:02.5561351Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-19T17:04:03.0442260Z Cleaning up orphan processes
+2026-12-19T17:04:03.0633995Z Terminate orphan process: pid (5736) (vctip)
+2026-12-19T17:04:03.0726614Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

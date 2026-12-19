@@ -1,0 +1,44 @@
+{
+  "schema": "pianino.block-h.root-visual-review.v1",
+  "commit": "bcb7f61cd9cde776f33062e0f567e02b490e537b",
+  "passed": true,
+  "scope": "Six actual Windows CI captures at 96 DPI; no physical monitor or game claim",
+  "captures": [
+    {
+      "file": "window/legacy-timing/legacy-corrupt-settings.png",
+      "sha256": "c51db90dd0fee3c43f7b43a8620447c3c9c30aa6314eae2141d35f2e3da8daf4",
+      "reviewed": true
+    },
+    {
+      "file": "window/legacy-timing/legacy-editor-restored.png",
+      "sha256": "4c0b3b2e05fb979ce7bdd9361921db8e9309e2d5eaa4bfbb0cbc240485aee545",
+      "reviewed": true
+    },
+    {
+      "file": "window/legacy-timing/legacy-editor.png",
+      "sha256": "7a7ee6c30d2516d0b656667bb309cfd5e38e5c372093ebee4d08934cae3044be",
+      "reviewed": true
+    },
+    {
+      "file": "window/legacy-timing/legacy-invalid-draft.png",
+      "sha256": "48bc15696ffde20ec3a5d69c41dadf34c2f418e39fe93778d7017924cb9b5392",
+      "reviewed": true
+    },
+    {
+      "file": "window/legacy-timing/legacy-rules-applied.png",
+      "sha256": "33b721211cea32e74031d528b50ebdab6242aa589191233d64b37f0f8e030f09",
+      "reviewed": true
+    },
+    {
+      "file": "window/legacy-timing/legacy-rules-draft.png",
+      "sha256": "9c43145e9bcf486d68518fc6ac5ad4d8f3739836556f7d5141f292b813b9ef0f",
+      "reviewed": true
+    }
+  ],
+  "findings": [
+    "All text and controls are inside the captured client; no overlaps or clipped action labels observed.",
+    "Legacy syntax, current caret, saved invalid bracket and explicit parse error are visible.",
+    "The draft and applied panel states display the expected six pause entries, manual marks and checked preference.",
+    "Corrupt settings preserve rule display, disable edit/apply controls and leave a clearly focused Cancel button with an explanation."
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.rust-setup.signature-inputs.v1",
+  "commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+  "pins": {
+    "schema": "pianino.rust-setup.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "081586fc20936ea99387ca55367996dd7b9c7303",
+        "portable_sha256": "a76476c11ab7251b62c1491f0fa1900dde17dfbc0438fb0695a4bc9cd3fcafcd",
+        "run_id": 50504864493,
+        "run_attempt": 1,
+        "sequence": 9
+      },
+      "B": {
+        "commit": "bcb7f61cd9cde776f33062e0f567e02b490e537b",
+        "portable_sha256": "b9fb63e604dbdbc7fd56921856e5fe3c1669583fe460c3a77fc17050f64b36c7",
+        "run_id": 50512419467,
+        "run_attempt": 1,
+        "sequence": 10
+      }
+    }
+  },
+  "packets": [
+    {
+      "name": "A",
+      "fields": [
+        "PNUP4",
+        "PianinoStudio.Rust",
+        "windows-x86_64",
+        "internal-test",
+        "portable",
+        "3.18.7",
+        "RSA3072-SHA256-PKCS1",
+        "@ANCHOR@",
+        "9",
+        "081586fc20936ea99387ca55367996dd7b9c7303",
+        "27539075",
+        "a76476c11ab7251b62c1491f0fa1900dde17dfbc0438fb0695a4bc9cd3fcafcd",
+        "de09b4ff91e3c831b9a42ef64439312fc4507b91ed7fe38b4c527b62b979840f",
+        ""
+      ]
+    },
+    {
+      "name": "B",
+      "fields": [
+        "PNUP4",
+        "PianinoStudio.Rust",
+        "windows-x86_64",
+        "internal-test",
+        "portable",
+        "3.18.7",
+        "RSA3072-SHA256-PKCS1",
+        "@ANCHOR@",
+        "10",
+        "bcb7f61cd9cde776f33062e0f567e02b490e537b",
+        "27604013",
+        "b9fb63e604dbdbc7fd56921856e5fe3c1669583fe460c3a77fc17050f64b36c7",
+        "172d1f88b80d6fe482a5c0b97e29d35d653ffbc20949e50d17f1a4f3ca95e8d3",
+        ""
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "rust_ci_source": "693e3546c1402e1c928e2e0689640e0c4c1b086a",
+  "native_source": "bcb7f61cd9cde776f33062e0f567e02b490e537b",
+  "changed_files": [
+    ".github/workflows/pianino-rust3187-reference.yml",
+    "rust/README.md",
+    "rust/progress/Studio-3187-20261219-H.md"
+  ],
+  "identical_git_objects": [
+    {
+      "path": "rust/crates",
+      "git_object": "7d06d9d7239a1e4004450118c3646f6f3d88e3d3"
+    },
+    {
+      "path": "rust/Cargo.toml",
+      "git_object": "f7d99ae6a3ec41573c9381477348562d92e017d9"
+    },
+    {
+      "path": "rust/Cargo.lock",
+      "git_object": "ae908451c9c48098df24f6a94c43338de5744a7c"
+    },
+    {
+      "path": "rust/baseline",
+      "git_object": "6c367abdfcefb6ebbb77069b4821531b236a92f9"
+    },
+    {
+      "path": "rust/scripts",
+      "git_object": "8aa128102e87ac805c8389bb2f7a81268e2ce949"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187.yml",
+      "git_object": "3f0b1d483ddf49811800b5b87d20687ccdf59c14"
+    }
+  ],
+  "passed": true
+}

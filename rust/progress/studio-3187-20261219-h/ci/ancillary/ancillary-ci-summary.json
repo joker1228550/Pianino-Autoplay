@@ -1,0 +1,305 @@
+{
+  "schema": "pianino.studio3187.block-h-setup-ancillary-ci.v1",
+  "setup_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+  "scope": "source-bound GitHub status and raw-log readback-marker verification for current setup code and immutable earlier signed fixtures",
+  "runs": {
+    "download": {
+      "run_id": 50514657005,
+      "run_attempt": 1,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514657005",
+      "workflow_path": ".github/workflows/pianino-rust-setup-download.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+      "updated_at": "2026-12-19T17:04:12Z",
+      "jobs": [
+        {
+          "id": 155866337292,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514657005/job/155866337292",
+          "started_at": "2026-12-19T17:02:30Z",
+          "completed_at": "2026-12-19T17:03:54Z",
+          "log_file": "download-windows.log"
+        },
+        {
+          "id": 155866821732,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514657005/job/155866821732",
+          "started_at": "2026-12-19T17:03:57Z",
+          "completed_at": "2026-12-19T17:04:11Z",
+          "log_file": "download-readback.log"
+        }
+      ],
+      "final_readback": {
+        "actual_http_requests": 39,
+        "actual_ready_frames": 1,
+        "application_commits": {
+          "A": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+          "B": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a"
+        },
+        "bounded_deadline": true,
+        "cancellation_owned_job": true,
+        "explicit_confirmation": true,
+        "native_download_cases": 16,
+        "native_pngs": 2,
+        "ordinary_channel_configured": false,
+        "passed": true,
+        "policy_tests": 6,
+        "production_download_channel": false,
+        "release_accepted": false,
+        "setup_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+        "signature_before_archive": true,
+        "upstream_setup_commit": "b5f16d59a3ded3bd78ae61d8d6823df5403e21ee"
+      },
+      "matching_native_marker_lines": {
+        "windows": [
+          273,
+          289
+        ],
+        "readback": [
+          140
+        ]
+      },
+      "negative_controls": {
+        "count": 36,
+        "scope": "flags-artifact-request-worker-stage-validators-only-no-native-claim",
+        "marker_lines": {
+          "windows": [
+            139
+          ],
+          "readback": [
+            139
+          ]
+        }
+      },
+      "policy_test_summaries": [
+        {
+          "line": 246,
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "line": 254,
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "fixture_upstream": {
+        "commit": "b5f16d59a3ded3bd78ae61d8d6823df5403e21ee",
+        "run_id": 50416536651,
+        "run_attempt": 1,
+        "artifact_id": 17279691478,
+        "artifact_bytes": 116454672,
+        "artifact_sha256": "9e4decba72e85dd3998d9dcf5718f3b4554b7c5a6c243d58e21fa0fb066df941"
+      },
+      "fixture_applications": {
+        "A": {
+          "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
+          "sequence": 3,
+          "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
+          "run_id": 50404046599,
+          "run_attempt": 1
+        },
+        "B": {
+          "commit": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+          "sequence": 4,
+          "portable_sha256": "f293a358eaebabb30a577981e6b369d3d3c198658b9376c0fb8be18cc74de888",
+          "run_id": 50414293492,
+          "run_attempt": 1
+        }
+      },
+      "windows_and_ubuntu_readback_markers_equal": true
+    },
+    "resume": {
+      "run_id": 50514657047,
+      "run_attempt": 1,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514657047",
+      "workflow_path": ".github/workflows/pianino-rust-setup-resume.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+      "updated_at": "2026-12-19T17:04:18Z",
+      "jobs": [
+        {
+          "id": 155866337465,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514657047/job/155866337465",
+          "started_at": "2026-12-19T17:02:31Z",
+          "completed_at": "2026-12-19T17:04:02Z",
+          "log_file": "resume-windows.log"
+        },
+        {
+          "id": 155866866839,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50514657047/job/155866866839",
+          "started_at": "2026-12-19T17:04:06Z",
+          "completed_at": "2026-12-19T17:04:17Z",
+          "log_file": "resume-readback.log"
+        }
+      ],
+      "final_readback": {
+        "actual_http_requests": 51,
+        "actual_ready_frames": 1,
+        "application_commits": {
+          "A": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+          "B": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6"
+        },
+        "bounded_deadline": true,
+        "cancellation_discards_partial": true,
+        "explicit_confirmation": true,
+        "explicit_continuation": true,
+        "native_pngs": 2,
+        "native_resume_cases": 8,
+        "ordinary_channel_configured": false,
+        "owned_file_guards": 3,
+        "passed": true,
+        "policy_tests": 6,
+        "production_download_channel": false,
+        "release_accepted": false,
+        "restart_200_exact_zip": true,
+        "setup_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+        "signature_before_range": true,
+        "upstream_setup_commit": "341197116a2422b93f6ddc388b7e0c64ae90d399"
+      },
+      "matching_native_marker_lines": {
+        "windows": [
+          268,
+          284
+        ],
+        "readback": [
+          140
+        ]
+      },
+      "negative_controls": {
+        "count": 22,
+        "scope": "bounded-reader-only-no-native-claim",
+        "marker_lines": {
+          "windows": [
+            134
+          ],
+          "readback": [
+            139
+          ]
+        }
+      },
+      "policy_test_summaries": [
+        {
+          "line": 241,
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "line": 249,
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "fixture_upstream": {
+        "commit": "341197116a2422b93f6ddc388b7e0c64ae90d399",
+        "run_id": 50453350758,
+        "run_attempt": 1,
+        "artifact_id": 17296055737,
+        "artifact_bytes": 116945014,
+        "artifact_sha256": "e53bed3d49f6d925615231f104308a1811d3ebb73f1188cedc9fc26c8ec45a5e"
+      },
+      "fixture_applications": {
+        "A": {
+          "commit": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
+          "sequence": 4,
+          "portable_sha256": "f293a358eaebabb30a577981e6b369d3d3c198658b9376c0fb8be18cc74de888",
+          "run_id": 50414293492,
+          "run_attempt": 1
+        },
+        "B": {
+          "commit": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6",
+          "sequence": 5,
+          "portable_sha256": "a7e7e1a39dd4a1a2d1825202e90f35a90ef076d7b33c81ba0171531757884a7c",
+          "run_id": 50451979294,
+          "run_attempt": 1
+        }
+      },
+      "windows_and_ubuntu_readback_markers_equal": true
+    }
+  },
+  "definition_sources": [
+    {
+      "path": ".github/workflows/pianino-rust-setup-download.yml",
+      "source_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+      "bytes": 8442,
+      "sha256": "794817bb61c313ac57d096f4b0bac84f8796723e5f90b8757b6faeaf7aff2e6d"
+    },
+    {
+      "path": ".github/scripts/rust_setup_download_receipt.py",
+      "source_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+      "bytes": 30545,
+      "sha256": "c8afdc2ddc9e149a73bbb483843d007423fe8b2daf6b6e4bbec53c4264926bbf"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-setup-resume.yml",
+      "source_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+      "bytes": 8377,
+      "sha256": "18b98b09db0f3111ada739be89acc6b5701456c9fef7d4b8da7c2ceb52e8a5b6"
+    },
+    {
+      "path": ".github/scripts/rust_setup_resume_receipt.py",
+      "source_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+      "bytes": 29539,
+      "sha256": "341f0191f97cd99ef17300854faad51ea47c216c1ed62ceed64e85fb61807e0a"
+    }
+  ],
+  "retained_files": [
+    {
+      "file": "download-jobs.json",
+      "bytes": 5407,
+      "sha256": "d5f8d180d0ca6b30d325c7dcf9a6be329f4715277b712be7a326537a5174e1c4"
+    },
+    {
+      "file": "download-readback.log",
+      "bytes": 14099,
+      "sha256": "dceeca7bc55abfc3ac9ad86ca9f0071ec6e408d4efccb41fc60bcf7a071ffdf8"
+    },
+    {
+      "file": "download-run.json",
+      "bytes": 13535,
+      "sha256": "b962cfe960b3f1f8b4ab5b908176ca9a62dcab941bbd01776578d7e78598df40"
+    },
+    {
+      "file": "download-windows.log",
+      "bytes": 31412,
+      "sha256": "6835366b0e8302133184d7ecd62188069a77a350b067a33297f29bc535f24c4b"
+    },
+    {
+      "file": "resume-jobs.json",
+      "bytes": 5396,
+      "sha256": "18afe1278d3ed787d06bc9630c310360cd649a5ae810358764c8bcc49263d5f3"
+    },
+    {
+      "file": "resume-readback.log",
+      "bytes": 14136,
+      "sha256": "08ee448f666708b5c3eafbf529a1246764c1921608831b2b6900e66770afce56"
+    },
+    {
+      "file": "resume-run.json",
+      "bytes": 13530,
+      "sha256": "954f97c7c33cf2e098b2ed683e13d35197d3ab289ac7555f4efc53cfd96149bd"
+    },
+    {
+      "file": "resume-windows.log",
+      "bytes": 31189,
+      "sha256": "2c3a71802914a675f047f05ce7b593312daf72d6dbe6836394aa878975788987"
+    }
+  ],
+  "passed": true
+}

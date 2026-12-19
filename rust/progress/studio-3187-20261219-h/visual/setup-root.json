@@ -1,0 +1,84 @@
+{
+  "schema": "pianino.block-h.root-setup-visual-review.v1",
+  "setup_commit": "e2d43e445ff9bc0df8aa107e887cdee241d0b925",
+  "run_id": 50514656995,
+  "passed": true,
+  "method": "Root personally inspected all eight actual native PNGs with view_image; independent reviewer inspected the same SHA-256-bound files.",
+  "captures": [
+    {
+      "file": "proof/setup-unconfigured.png",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "width": 924,
+      "height": 665,
+      "reviewed": true
+    },
+    {
+      "file": "proof/setup-unconfigured-compact.png",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+      "width": 840,
+      "height": 600,
+      "reviewed": true
+    },
+    {
+      "file": "proof/setup-initial-plan.png",
+      "bytes": 30964,
+      "sha256": "26d1dae36e457926eb2a06b823c36b1b7cac83f92f0bbef0db8d48638891e932",
+      "width": 924,
+      "height": 665,
+      "reviewed": true
+    },
+    {
+      "file": "proof/setup-plan-compact.png",
+      "bytes": 26969,
+      "sha256": "5adafe29d1dcb88bb1c83fc5ba1901f65254c9d7c6c38e5318818bb94e8e4eeb",
+      "width": 840,
+      "height": 600,
+      "reviewed": true
+    },
+    {
+      "file": "proof/setup-confirmation.png",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+      "width": 410,
+      "height": 179,
+      "reviewed": true
+    },
+    {
+      "file": "proof/setup-install-busy.png",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486",
+      "width": 924,
+      "height": 741,
+      "reviewed": true
+    },
+    {
+      "file": "proof/setup-after-rollback.png",
+      "bytes": 28078,
+      "sha256": "4967b7958973ea32c98d801b0c83bec2bb55d36217845ea962c4ac2767822bdb",
+      "width": 924,
+      "height": 665,
+      "reviewed": true
+    },
+    {
+      "file": "proof/setup-updated-library.png",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "width": 960,
+      "height": 600,
+      "reviewed": true
+    }
+  ],
+  "findings": [
+    "Ordinary setup clearly states that the channel is unconfigured and disables installation and launch.",
+    "Internal CI authority is explicitly labelled; compact plan uses a visible scroll area without overlapping controls.",
+    "Explicit confirmation fits entirely and initially focuses No.",
+    "Busy state explains readiness waiting and leaves Stop visible.",
+    "Rollback displays A sequence 9 with high-water sequence 10; the updated library contains the preserved fixture item."
+  ],
+  "non_blocking_observations": [
+    "System Yes/No follows the English CI environment; Accepted remains an untranslated status name."
+  ],
+  "scope": "Windows Server 2022 CI at actual 96 DPI. No physical Windows 10, monitor-DPI, game or audio acceptance."
+}
