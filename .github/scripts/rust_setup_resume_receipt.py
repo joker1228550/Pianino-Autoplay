@@ -263,6 +263,9 @@ def verify(path, commit):
         if name == "owner":
             guards = row["owner_guard"]
             exact([g["operation"] for g in guards], ["write-open", "replace", "delete"], "exclusive object guards")
+            exact({key: guards[0][key] for key in ("file", "proof_api", "desired_access", "share_mode", "creation_disposition", "winerror")},
+                  dict(file="portable.zip.part", proof_api="CreateFileW", desired_access=0xC0000000,
+                       share_mode=7, creation_disposition=3, winerror=32), "raw non-mutating write-open probe")
             for guard in guards:
                 exact(guard["denied"], True, "foreign mutation was permitted")
                 require(type(guard["winerror"]) is int and guard["winerror"] in (5, 32, 33), "unobserved Windows sharing refusal")

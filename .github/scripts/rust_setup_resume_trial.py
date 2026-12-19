@@ -224,23 +224,26 @@ class ResumeProof(local.SetupProof):
                        first_worker=first, first_elapsed_ms=elapsed)
         if name == "owner":
             target = folders[0] / "portable.zip.part"
-            sentinel = self.work / "Independent-Sentinel.bin"
             raw = b"Pianino resume owner guard: independent foreign file.\n"
-            native.write_new(sentinel, raw)
-            outcome["sentinel_before"] = self.file("raw/owner-before.bin", sentinel.read_bytes())
-            guards = []
-            for operation in ("write-open", "replace", "delete"):
-                try:
-                    if operation == "write-open":
-                        with target.open("r+b"): pass
-                    elif operation == "replace": os.replace(sentinel, target)
-                    else: target.unlink()
-                except OSError as error:
-                    guards.append(dict(operation=operation, denied=True, winerror=getattr(error, "winerror", None)))
-                else: raise AssertionError("exclusive owned partial allowed " + operation)
-            proof.exact(sentinel.read_bytes(), raw, "independent foreign file changed")
-            outcome["owner_guard"] = guards
-            outcome["sentinel_after"] = self.file("raw/owner-after.bin", sentinel.read_bytes())
+            # The stage's canonical TEMP can be on a different volume from the
+            # proof workspace. A replacement probe must reach the owned file,
+            # not fail earlier because MoveFileEx cannot cross those volumes.
+            with tempfile.TemporaryDirectory(prefix="pianino-resume-owner-", dir=folders[0].parent) as guard_dir:
+                sentinel = Path(guard_dir) / "Independent-Sentinel.bin"
+                native.write_new(sentinel, raw)
+                outcome["sentinel_before"] = self.file("raw/owner-before.bin", sentinel.read_bytes())
+                # Reuse the raw Win32 probe; CRT fopen loses the Win32 code.
+                guards = [dict(operation="write-open", denied=True, **self.sharing_denial(target))]
+                for operation in ("replace", "delete"):
+                    try:
+                        if operation == "replace": os.replace(sentinel, target)
+                        else: target.unlink()
+                    except OSError as error:
+                        guards.append(dict(operation=operation, denied=True, winerror=getattr(error, "winerror", None)))
+                    else: raise AssertionError("exclusive owned partial allowed " + operation)
+                proof.exact(sentinel.read_bytes(), raw, "independent foreign file changed")
+                outcome["owner_guard"] = guards
+                outcome["sentinel_after"] = self.file("raw/owner-after.bin", sentinel.read_bytes())
             view.set(103, self.work / "Edited-Profile")
             proof.exact(view.message(view.hwnd, 0x8551, 0, 0), 0, "field edit retained a resumable object")
             proof.exact(self.stages(), [], "field edit did not release exclusive partial")
