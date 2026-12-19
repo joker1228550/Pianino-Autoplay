@@ -14,6 +14,7 @@ mod home;
 mod ime;
 pub(crate) mod import;
 mod keyboard_timing_settings;
+mod legacy_timing;
 mod lesson;
 pub(crate) mod manual;
 mod midi_import_settings;
@@ -1047,6 +1048,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152 && app.ci {
         match wp {
+            760..=779 => return Some(legacy_timing::editor_metric(app, wp, lp)),
             740..=759 => return Some(playback::metric(app, wp, lp)),
             730..=737 => return Some(accessibility::ci_callback_metric(wp)),
             710..=723 => return Some(desktop_settings::metric(app, wp, lp)),
@@ -1838,6 +1840,7 @@ pub fn launch() -> Result<(), String> {
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
             playback_settings::close_all();
+            legacy_timing::close_all();
             recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
@@ -1932,7 +1935,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !playback_settings::dialog_message(&mut m)
+                    if !legacy_timing::dialog_message(&mut m)
+                        && !playback_settings::dialog_message(&mut m)
                         && !keyboard_timing_settings::dialog_message(&mut m)
                         && !midi_import_settings::dialog_message(&mut m)
                         && !preparation_settings::dialog_message(&mut m)

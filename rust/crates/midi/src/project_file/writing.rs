@@ -3,27 +3,68 @@
 //! a restart. The draft is never compiled implicitly during file loading.
 //! PNPROJ06 uses the same fields with no source, no active performance and
 //! an empty digest field. A new score may still be empty or incomplete.
+//! PNPROJ07/08 explicitly identify the legacy text grammar and append its
+//! canonical rules. PNPROJ05/06 continue to mean Studio notation only.
 use super::{HEADER, INVALID, MAX_LAYER_BYTES, decode_layers, publish, sha256, take, verify};
-use crate::notation;
+use crate::{Project, legacy::timing, notation};
 use std::path::Path;
 
 pub(super) const MAGIC: &[u8; 8] = b"PNPROJ05";
 pub(super) const LOOSE: &[u8; 8] = b"PNPROJ06";
+pub(super) const LEGACY_MAGIC: &[u8; 8] = b"PNPROJ07";
+pub(super) const LEGACY_LOOSE: &[u8; 8] = b"PNPROJ08";
 const PREFIX: usize = HEADER + 3 * 4;
-pub(super) const MAX_LOOSE_BYTES: usize = PREFIX + notation::MAX_BYTES + 32;
-pub const MAX_BYTES: usize = PREFIX + 2 * MAX_LAYER_BYTES + notation::MAX_BYTES + 32;
+pub(super) const MAX_STUDIO_LOOSE_BYTES: usize = PREFIX + notation::MAX_BYTES + 32;
+pub(super) const MAX_STUDIO_BYTES: usize = PREFIX + 2 * MAX_LAYER_BYTES + notation::MAX_BYTES + 32;
+pub(super) const MAX_LOOSE_BYTES: usize = MAX_STUDIO_LOOSE_BYTES + 4 + timing::MAX_BYTES;
+pub const MAX_BYTES: usize = MAX_STUDIO_BYTES + 4 + timing::MAX_BYTES;
 const BAD_TEXT: &str = "Проверьте размер текста, выделение и первую видимую строку";
 const BAD_ACTIVE: &str = "В проекте нет допустимого исполнения текстовой партии";
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Dialect {
+    #[default]
+    StudioV1,
+    LegacyTextV1(timing::Rules),
+}
+
+impl Dialect {
+    pub fn compile(&self, text: &str) -> Result<Project, notation::Issue> {
+        match self {
+            Self::StudioV1 => notation::compile(text),
+            Self::LegacyTextV1(rules) => rules.compile(text),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Draft {
     pub text: String,
+    pub dialect: Dialect,
     /// Anchor and caret are independent UTF-8 byte boundaries.
     pub anchor: usize,
     pub caret: usize,
     /// Zero-based visual row, independent of the platform's line ending.
     pub top: usize,
     pub resume: bool,
+}
+
+impl Draft {
+    pub fn compile(&self) -> Result<Project, notation::Issue> {
+        self.dialect.compile(&self.text)
+    }
+}
+
+pub(super) fn is_loose(bytes: &[u8]) -> bool {
+    bytes.starts_with(LOOSE) || bytes.starts_with(LEGACY_LOOSE)
+}
+
+pub(super) fn is_source(bytes: &[u8]) -> bool {
+    bytes.starts_with(MAGIC) || bytes.starts_with(LEGACY_MAGIC)
+}
+
+pub(super) fn is_draft(bytes: &[u8]) -> bool {
+    is_loose(bytes) || is_source(bytes)
 }
 
 #[derive(Debug)]
@@ -71,10 +112,10 @@ fn check_projects(source: &[u8], active: Option<&[u8]>) -> Result<(), &'static s
 /// A later edit can already be incomplete, so check the saved performance
 /// itself, without trying to compile the latest text.
 pub(super) fn same_origin(previous: &[u8], next: &[u8]) -> bool {
-    if next.starts_with(LOOSE) {
-        return previous.starts_with(LOOSE);
+    if is_loose(next) {
+        return is_loose(previous);
     }
-    if !previous.starts_with(LOOSE) {
+    if !is_loose(previous) {
         return previous[HEADER - 32..HEADER] == next[HEADER - 32..HEADER];
     }
     let Ok(Some(doc)) = open(next) else {
@@ -107,7 +148,7 @@ fn check_extension(path: &Path) -> Result<(), &'static str> {
 /// Same PNPROJ06 image as save_loose, with no associated filename.
 pub fn encode_loose(draft: &Draft) -> Result<Vec<u8>, &'static str> {
     check_text(&draft.text, draft.anchor, draft.caret, draft.top)?;
-    Ok(pack(&[], &[], draft))
+    pack(&[], &[], draft)
 }
 
 /// Preserve the original source digest at the same offset as older schemas
@@ -130,7 +171,7 @@ pub fn encode(
 ) -> Result<Vec<u8>, &'static str> {
     check_text(&draft.text, draft.anchor, draft.caret, draft.top)?;
     check_projects(source, active)?;
-    Ok(pack(source, active.unwrap_or_default(), draft))
+    pack(source, active.unwrap_or_default(), draft)
 }
 
 fn store(path: &Path, data: &[u8], expected: Option<[u8; 32]>) -> Result<[u8; 32], &'static str> {
@@ -143,7 +184,7 @@ fn store(path: &Path, data: &[u8], expected: Option<[u8; 32]>) -> Result<[u8; 32
 /// Publish the exact preflighted bytes, without replacing an existing file.
 pub fn publish_recovery(path: &Path, data: &[u8]) -> Result<(), &'static str> {
     check_extension(path)?;
-    if data.starts_with(LOOSE) || data.starts_with(MAGIC) {
+    if is_draft(data) {
         unpack(data)?;
     } else {
         decode_layers(data)?;
@@ -151,15 +192,32 @@ pub fn publish_recovery(path: &Path, data: &[u8]) -> Result<(), &'static str> {
     publish(path, data, None)
 }
 
-fn pack(source: &[u8], active: &[u8], draft: &Draft) -> Vec<u8> {
-    let mut data = Vec::with_capacity(PREFIX + source.len() + active.len() + draft.text.len() + 32);
+fn pack(source: &[u8], active: &[u8], draft: &Draft) -> Result<Vec<u8>, &'static str> {
+    let rules = match &draft.dialect {
+        Dialect::StudioV1 => None,
+        Dialect::LegacyTextV1(rules) => Some(timing::encode(rules)?),
+    };
+    let mut data = Vec::with_capacity(
+        PREFIX
+            + source.len()
+            + active.len()
+            + draft.text.len()
+            + rules.as_ref().map_or(0, |r| r.len() + 4)
+            + 32,
+    );
     let (schema, digest) = if source.is_empty() {
-        (LOOSE, &[0; 32][..])
+        (
+            if rules.is_some() { LEGACY_LOOSE } else { LOOSE },
+            &[0; 32][..],
+        )
     } else {
-        (MAGIC, &source[HEADER - 32..HEADER])
+        (
+            if rules.is_some() { LEGACY_MAGIC } else { MAGIC },
+            &source[HEADER - 32..HEADER],
+        )
     };
     data.extend(schema);
-    data.extend(b"TEXT");
+    data.extend(if rules.is_some() { b"LTXT" } else { b"TEXT" });
     data.extend(u32::from(draft.resume).to_le_bytes());
     for n in [source.len(), active.len(), draft.text.len()] {
         data.extend((n as u32).to_le_bytes());
@@ -168,19 +226,25 @@ fn pack(source: &[u8], active: &[u8], draft: &Draft) -> Vec<u8> {
     for n in [draft.anchor, draft.caret, draft.top] {
         data.extend((n as u32).to_le_bytes());
     }
+    if let Some(rules) = &rules {
+        data.extend((rules.len() as u32).to_le_bytes());
+    }
     data.extend_from_slice(source);
     data.extend_from_slice(active);
     data.extend_from_slice(draft.text.as_bytes());
+    if let Some(rules) = rules {
+        data.extend(rules);
+    }
     let revision = sha256(&data);
     data.extend(revision);
-    data
+    Ok(data)
 }
 
 pub type Loose = (Draft, [u8; 32]);
 
 /// Return the exact text, view state and revision even for a silent score.
 pub fn open_loose(bytes: &[u8]) -> Result<Option<Loose>, &'static str> {
-    if !bytes.starts_with(LOOSE) {
+    if !is_loose(bytes) {
         return Ok(None);
     }
     let doc = unpack(bytes)?;
@@ -190,7 +254,7 @@ pub fn open_loose(bytes: &[u8]) -> Result<Option<Loose>, &'static str> {
 /// None allows the ordinary project and raw document readers to proceed.
 /// A recognized but malformed envelope is always an error.
 pub fn open(bytes: &[u8]) -> Result<Option<Envelope<'_>>, &'static str> {
-    if !bytes.starts_with(MAGIC) {
+    if !is_source(bytes) {
         return Ok(None);
     }
     unpack(bytes).map(Some)
@@ -198,9 +262,10 @@ pub fn open(bytes: &[u8]) -> Result<Option<Envelope<'_>>, &'static str> {
 
 fn unpack(bytes: &[u8]) -> Result<Envelope<'_>, &'static str> {
     let (payload, revision) = verify(bytes)?;
-    let loose = payload.starts_with(LOOSE);
+    let loose = is_loose(payload);
+    let legacy = payload.starts_with(LEGACY_MAGIC) || payload.starts_with(LEGACY_LOOSE);
     let mut r = &payload[MAGIC.len()..];
-    if &take::<4>(&mut r)? != b"TEXT" {
+    if &take::<4>(&mut r)? != if legacy { b"LTXT" } else { b"TEXT" } {
         return Err(INVALID);
     }
     let flags = u32::from_le_bytes(take(&mut r)?);
@@ -211,16 +276,28 @@ fn unpack(bytes: &[u8]) -> Result<Envelope<'_>, &'static str> {
     let anchor = u32::from_le_bytes(take(&mut r)?) as usize;
     let caret = u32::from_le_bytes(take(&mut r)?) as usize;
     let top = u32::from_le_bytes(take(&mut r)?) as usize;
+    let rules_len = if legacy {
+        u32::from_le_bytes(take(&mut r)?) as usize
+    } else {
+        0
+    };
     if flags > 1
         || source_len > MAX_LAYER_BYTES
         || active_len > MAX_LAYER_BYTES
         || text_len > notation::MAX_BYTES
-        || source_len + active_len + text_len != r.len()
+        || rules_len > timing::MAX_BYTES
+        || source_len + active_len + text_len + rules_len != r.len()
     {
         return Err(INVALID);
     }
     let (source, rest) = r.split_at(source_len);
-    let (active, text) = rest.split_at(active_len);
+    let (active, rest) = rest.split_at(active_len);
+    let (text, rules) = rest.split_at(text_len);
+    let dialect = if legacy {
+        Dialect::LegacyTextV1(timing::decode(rules)?)
+    } else {
+        Dialect::StudioV1
+    };
     if loose {
         if source_len != 0 || active_len != 0 || digest != [0; 32] {
             return Err(INVALID);
@@ -239,6 +316,7 @@ fn unpack(bytes: &[u8]) -> Result<Envelope<'_>, &'static str> {
         active,
         draft: Draft {
             text: text.to_owned(),
+            dialect,
             anchor,
             caret,
             top,

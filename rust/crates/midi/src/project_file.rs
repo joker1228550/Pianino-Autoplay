@@ -138,8 +138,12 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
 
 fn verify(bytes: &[u8]) -> Result<(&[u8], [u8; 32]), &'static str> {
     let limit = if bytes.starts_with(writing::MAGIC) {
-        writing::MAX_BYTES
+        writing::MAX_STUDIO_BYTES
     } else if bytes.starts_with(writing::LOOSE) {
+        writing::MAX_STUDIO_LOOSE_BYTES
+    } else if bytes.starts_with(writing::LEGACY_MAGIC) {
+        writing::MAX_BYTES
+    } else if bytes.starts_with(writing::LEGACY_LOOSE) {
         writing::MAX_LOOSE_BYTES
     } else if bytes.starts_with(layers::MAGIC) {
         MAX_LAYER_BYTES
@@ -165,7 +169,7 @@ fn take<const N: usize>(data: &mut &[u8]) -> Result<[u8; N], &'static str> {
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
-    if bytes.starts_with(writing::MAGIC) || bytes.starts_with(writing::LOOSE) {
+    if writing::is_draft(bytes) {
         return Err("Этот проект нужно открыть вместе с его текстовым черновиком");
     }
     if bytes.starts_with(layers::MAGIC) {

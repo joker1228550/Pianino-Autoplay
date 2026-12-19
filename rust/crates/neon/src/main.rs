@@ -72,6 +72,9 @@ mod browser_portable;
 mod keyboard_timing_settings;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod legacy_timing_settings;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod midi_import_settings;
 #[cfg(windows)]
 mod midi_in;

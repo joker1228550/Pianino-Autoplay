@@ -15,3 +15,6 @@ pub const APPLY: usize = OPEN + 12;
 pub const BODY: usize = OPEN + 13;
 pub const SELECT_ALL: usize = OPEN + 14;
 pub const SAVE_AS: usize = OPEN + 15;
+/// Explicit original text dialect; never inferred from punctuation.
+pub const OPEN_LEGACY: usize = OPEN + 16;
+pub const TIMING: usize = OPEN + 17;

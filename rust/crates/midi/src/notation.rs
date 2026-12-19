@@ -143,6 +143,32 @@ fn smf(mut events: Vec<Event>, end: u64) -> Result<Vec<u8>, &'static str> {
     legacy_stream::smf(&events, end as f64 / 1000., true)
 }
 
+/// Give a legacy notation-only draft the same independently verifiable PNTR
+/// representation as a Studio draft, without translating its grammar/timing.
+pub(crate) fn legacy_performance(parsed: &legacy::Parsed) -> Result<Project, &'static str> {
+    if parsed.notes.is_empty() || parsed.notes.len() > crate::MAX_NOTES {
+        return Err("Партия должна содержать от 1 до 250 000 нот");
+    }
+    if !(0.0..=DAY as f64 / 1000.).contains(&parsed.duration_ms) {
+        return Err(TOO_LONG);
+    }
+    let mut channels = Channels::new();
+    let mut events = Vec::with_capacity(2 * parsed.notes.len());
+    let mut end = round_time((parsed.duration_ms * 1000.) as u64);
+    for note in &parsed.notes {
+        let start = round_time((note.start_ms * 1000.) as u64);
+        let stop = round_time(((note.start_ms + note.duration_ms) * 1000.) as u64);
+        if stop <= start || stop > DAY {
+            return Err(TOO_LONG);
+        }
+        let channel = channels.assign(note.pitch, start, stop).ok_or(OVERLAP)?;
+        events.push(event(start, 0x90 | channel, note.pitch, note.velocity));
+        events.push(event(stop, 0x80 | channel, note.pitch, 0));
+        end = end.max(stop);
+    }
+    Project::new(&smf(events, end)?)
+}
+
 /// Validate a last-good text performance independently of a potentially
 /// incomplete new draft. Rebuild its canonical MIDI without serializing
 /// notation, which can expand beyond the draft limit for dense material.

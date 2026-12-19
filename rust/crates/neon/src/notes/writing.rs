@@ -5,6 +5,8 @@
 mod composition;
 #[path = "writing/recovery.rs"]
 mod recovery;
+#[path = "writing/timing.rs"]
+mod timing;
 use super::{Book, pad::Pad};
 pub use composition::Input;
 use composition::Origin;
@@ -13,12 +15,14 @@ use pianino_midi::{
     notation::{self, Issue},
     project_file::{
         self,
-        writing::{self, Draft},
+        writing::{self, Dialect, Draft},
     },
 };
 use std::path::Path;
 
 pub use crate::text_commands::*;
+#[allow(unused_imports)]
+pub use timing::EditorRevision;
 
 pub struct Editor {
     pub pad: Pad,
@@ -37,16 +41,18 @@ pub struct Editor {
     pub suppress_scan: Option<isize>,
     pub restored_top: Option<usize>,
     baseline: String,
+    baseline_dialect: Dialect,
+    identity: u64,
 }
 impl Editor {
     fn new(snapshot: Draft, existing: bool) -> Self {
-        let mut pad = Pad::new(snapshot.text.clone());
-        pad.select(snapshot.anchor, snapshot.caret);
         let error = if existing {
-            notation::compile(pad.text()).err()
+            snapshot.compile().err()
         } else {
             None
         };
+        let mut pad = Pad::with_dialect(snapshot.text.clone(), snapshot.dialect.clone());
+        pad.select(snapshot.anchor, snapshot.caret);
         Self {
             pad,
             find: false,
@@ -69,6 +75,8 @@ impl Editor {
             suppress_scan: None,
             restored_top: Some(snapshot.top),
             baseline: snapshot.text,
+            baseline_dialect: snapshot.dialect,
+            identity: timing::next_identity(),
         }
     }
     pub fn snapshot(&self, resume: bool) -> Draft {
@@ -80,21 +88,26 @@ impl Editor {
             // A recovery snapshot must retain the pending real viewport.
             top: self.restored_top.unwrap_or_else(|| self.pad.top()),
             resume,
+            dialect: self.pad.dialect().clone(),
         }
     }
     pub fn edited(&mut self) {
         self.restored_top = None;
+        self.changed_snapshot();
+        self.pad.reveal();
+    }
+    fn changed_snapshot(&mut self) {
         self.confirm = 0;
         self.error = None;
         self.status.clear();
-        self.saved = self.baseline == self.pad.text();
+        self.saved =
+            self.baseline == self.pad.text() && &self.baseline_dialect == self.pad.dialect();
         self.focused = 0;
-        self.pad.reveal();
     }
     pub fn check(&mut self) -> Option<Project> {
         self.find = false;
         self.focused = 0;
-        match notation::compile(self.pad.text()) {
+        match self.compile() {
             Ok(p) => {
                 self.error = None;
                 Some(p)
@@ -128,14 +141,18 @@ impl Editor {
                     0 => APPLY,
                     BACK => 0,
                     SAVE if self.can_save_as() => SAVE_AS,
-                    SAVE_AS => PLAY,
+                    SAVE if self.is_legacy() => TIMING,
+                    SAVE_AS if self.is_legacy() => TIMING,
+                    SAVE_AS | TIMING => PLAY,
                     _ => n - 1,
                 }
             } else {
                 match n {
                     0 => BACK,
                     APPLY => 0,
-                    PLAY if self.can_save_as() => SAVE_AS,
+                    PLAY if self.is_legacy() => TIMING,
+                    PLAY | TIMING if self.can_save_as() => SAVE_AS,
+                    TIMING => SAVE,
                     SAVE_AS => SAVE,
                     _ => n + 1,
                 }
@@ -181,6 +198,7 @@ impl Book {
                 caret: 0,
                 top: 0,
                 resume: false,
+                dialect: Dialect::StudioV1,
             }
         };
         self.text = Some(Editor::new(draft, saved));
@@ -312,6 +330,7 @@ impl Book {
         if let Some(e) = &mut self.text {
             e.saved = true;
             e.baseline = draft.text.clone();
+            e.baseline_dialect = draft.dialect.clone();
             e.confirm = 0;
         }
         self.script = Some(draft);

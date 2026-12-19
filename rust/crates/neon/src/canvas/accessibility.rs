@@ -160,7 +160,7 @@ impl Layout {
             .collect()
     }
     pub fn accessible_writing(&self, editor: &crate::notes::writing::Editor) -> Vec<Area<usize>> {
-        self.writing_controls(editor.can_save_as())
+        self.writing_controls(editor.can_save_as(), editor.is_legacy())
             .map(|source::Button(key, x, y, w, label)| {
                 let half = self.source_button_half(y, w);
                 (

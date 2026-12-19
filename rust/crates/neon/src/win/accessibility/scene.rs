@@ -442,7 +442,11 @@ impl Builder<'_> {
         n.focusable = true;
         n.focused = editor.focused == 0 && !editor.find;
         n.enabled = source::available(self.app) && !editor.composing;
-        n.help = "Сырой текст партитуры. Стрелки перемещают курсор, Shift выделяет, Ctrl+F ищет, Escape возвращает назад.".into();
+        n.help = if editor.is_legacy() {
+            "Старый текст партитуры с сохранёнными правилами пауз. Точка с запятой может быть паузой. Откройте «Паузы и темп», чтобы изменить правила черновика."
+        } else {
+            "Сырой текст партитуры Studio. Стрелки перемещают курсор, Shift выделяет, Ctrl+F ищет, Escape возвращает назад."
+        }.into();
         self.add(n, Some(Command::Text));
         for (key, bounds, label) in self.layout.accessible_writing(editor) {
             let tail = match key {
@@ -459,6 +463,7 @@ impl Builder<'_> {
                 SAVE => "save",
                 SAVE_AS => "save-as",
                 APPLY => "apply",
+                TIMING => "timing",
                 versions::TEXT_ENTRY => "versions",
                 _ => continue,
             };
@@ -930,6 +935,7 @@ fn source_id(key: usize, draft: bool) -> String {
         0x42 => "result",
         0x21 => "previous",
         0x22 => "next",
+        crate::notes::writing::OPEN_LEGACY => "legacy-text",
         _ => return format!("source.command.{key}"),
     };
     format!("source.action.{tail}")

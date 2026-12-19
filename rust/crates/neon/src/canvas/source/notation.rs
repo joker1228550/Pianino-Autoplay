@@ -4,7 +4,7 @@ use super::*;
 use crate::notes::pad::syntax::{Syntax, Token};
 use crate::notes::writing::{
     APPLY, BACK, BODY, COPY, CUT, Editor, FIND, NEXT, PASTE, PLAY, PREV, REDO, SAVE, SAVE_AS,
-    SELECT_ALL, UNDO,
+    SELECT_ALL, TIMING, UNDO,
 };
 
 const INSET: i32 = 36;
@@ -37,7 +37,7 @@ impl Layout {
     pub fn ime_anchor(&self, e: &Editor) -> (i32, i32, i32) {
         let (x, y, h) = if e.find {
             let Button(_, x, y, w, _) = self
-                .writing_controls(e.can_save_as())
+                .writing_controls(e.can_save_as(), e.is_legacy())
                 .find(|b| b.0 == FIND)
                 .unwrap();
             let x = if e.pad.query().is_empty() {
@@ -70,11 +70,13 @@ impl Layout {
     pub(in crate::canvas) fn writing_controls(
         &self,
         can_copy: bool,
+        legacy: bool,
     ) -> impl Iterator<Item = Button> {
         let w = self.w;
         let bottom = self.h - 49;
         let search = (w / 3).clamp(300, 400);
         let separate = can_copy.then(|| Button(SAVE_AS, w - 528, bottom, 144, "Сохранить как…"));
+        let timing = legacy.then(|| Button(TIMING, 622, 131, (w - 658).min(180), "Паузы и темп"));
         let (back, play, span, save) = if can_copy {
             (
                 104,
@@ -119,12 +121,14 @@ impl Layout {
         ]
         .into_iter()
         .chain(separate)
+        .chain(timing)
     }
 
     pub(super) fn text_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
-        for Button(k, l, mid, w, _) in
-            self.writing_controls(app.book.text.as_ref().is_some_and(Editor::can_save_as))
-        {
+        for Button(k, l, mid, w, _) in self.writing_controls(
+            app.book.text.as_ref().is_some_and(Editor::can_save_as),
+            app.book.text.as_ref().is_some_and(Editor::is_legacy),
+        ) {
             if (l..l + w).contains(&x) && (mid - y).abs() <= self.source_button_half(mid, w) {
                 return Some(k);
             }
@@ -156,7 +160,18 @@ impl Canvas<'_> {
         let e = app.book.text.as_ref().unwrap();
         let pad = &e.pad;
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((36, 89, 170), "Текст нот", 22, 700, WHITE, 0);
+        self.label(
+            (36, 89, 170),
+            if e.is_legacy() {
+                "Старый текст"
+            } else {
+                "Текст нот"
+            },
+            22,
+            700,
+            WHITE,
+            0,
+        );
         let (state, ink) = if e.saved && e.independent() && e.destination().is_some() {
             ("Черновик сохранён", CYAN)
         } else if e.saved && e.independent() && e.filename().is_some() {
@@ -179,7 +194,7 @@ impl Canvas<'_> {
         };
         self.label((203, 89, room), state, 14, 600, ink, 0);
         self.bar(267, 121, 1, 20, BORDER);
-        for button in self.layout.writing_controls(e.can_save_as()) {
+        for button in self.layout.writing_controls(e.can_save_as(), e.is_legacy()) {
             self.writing_control(app, e, button);
         }
         let (syntax, caret) = if app.measure_full_scan {
@@ -189,9 +204,9 @@ impl Canvas<'_> {
             let caret = pad.caret();
             let (a, b) = (first.min(caret), first.max(caret));
             let mut near = Syntax::default();
-            near.advance(&pad.text()[..a]);
+            near.advance_in(&pad.text()[..a], pad.dialect());
             let mut far = near;
-            far.advance(&pad.text()[a..b]);
+            far.advance_in(&pad.text()[a..b], pad.dialect());
             if first <= caret {
                 (near, far)
             } else {
@@ -201,9 +216,22 @@ impl Canvas<'_> {
             pad.syntax_positions()
         };
         let position = format!("Стр. {}     Столб. {}", caret.line + 1, caret.column + 1);
-        self.label((622, 131, w - 658), &position, 14, 600, MUTED, 2);
+        if !e.is_legacy() {
+            self.label((622, 131, w - 658), &position, 14, 600, MUTED, 2);
+        }
         self.score_lines(e, syntax);
-        self.notation_help();
+        if e.is_legacy() {
+            self.label(
+                (36, h - 113, w - 72),
+                "[tu] аккорд   {tu} быстрый шаг   Паузы и длительности — в таблице правил",
+                14,
+                600,
+                MUTED,
+                0,
+            );
+        } else {
+            self.notation_help();
+        }
         let hint;
         let (status, color) = if app.history.warning.is_some() {
             (
@@ -414,7 +442,7 @@ impl Canvas<'_> {
         let mut found = matches.partition_point(|m| m.end <= offset);
         for row in pad.top()..end {
             let line = pad.line(row);
-            syntax.advance(&text[offset..line.start]);
+            syntax.advance_in(&text[offset..line.start], pad.dialect());
             offset = line.end;
             let y = top + ch * (row - pad.top()) as i32;
             let middle = y + ch / 2;
@@ -440,7 +468,7 @@ impl Canvas<'_> {
                 let px = x + column as i32 * cw;
                 let span = width as i32 * cw;
                 let glyph = &text[bytes.clone()];
-                let mut ink = token_color(syntax.advance(glyph));
+                let mut ink = token_color(syntax.advance_in(glyph, pad.dialect()));
                 while found < matches.len() && matches[found].end <= bytes.start {
                     found += 1;
                 }
@@ -534,7 +562,7 @@ mod tests {
             assert!(x + cw * cols as i32 <= l.w - 62);
             assert!(y + ch * rows as i32 <= l.h - 141);
             for saved in [false, true] {
-                let controls: Vec<_> = l.writing_controls(saved).collect();
+                let controls: Vec<_> = l.writing_controls(saved, false).collect();
                 assert_eq!(controls.len(), 13 + usize::from(saved));
                 let history: Vec<_> = controls
                     .iter()
@@ -555,6 +583,38 @@ mod tests {
                                 || other + span < left
                         );
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_timing_control_does_not_cover_editing_or_history() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1280, 720, 96),
+            (1280, 720, 144),
+            (2560, 1440, 192),
+        ] {
+            let layout = Layout::new(w, h, dpi);
+            for saved in [false, true] {
+                let controls: Vec<_> = layout.writing_controls(saved, true).collect();
+                assert_eq!(controls.len(), 14 + usize::from(saved));
+                let timing = controls.iter().find(|button| button.0 == TIMING).unwrap();
+                assert!(timing.1 >= 622 && timing.1 + timing.3 <= layout.w - 36);
+                assert!(
+                    timing.2 + layout.source_button_half(timing.2, timing.3)
+                        < layout.text_grid().1 - 7
+                );
+                for button in controls.iter().filter(|button| button.0 != TIMING) {
+                    let half = layout.source_button_half(button.2, button.3);
+                    assert!(
+                        (timing.2 - button.2).abs()
+                            > half + layout.source_button_half(timing.2, timing.3)
+                            || timing.1 + timing.3 < button.1
+                            || button.1 + button.3 < timing.1
+                    );
                 }
             }
         }

@@ -194,6 +194,7 @@ fn raw_draft(raw: String) -> Option<writing::Draft> {
         return None;
     }
     Some(writing::Draft {
+        dialect: writing::Dialect::StudioV1,
         text: raw,
         anchor: 0,
         caret: 0,

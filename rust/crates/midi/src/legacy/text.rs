@@ -50,7 +50,50 @@ impl<'a> Reader<'a> {
     }
 }
 
+struct Document<'a> {
+    version: &'static str,
+    notation: &'a str,
+    normal: u32,
+    fast: u32,
+    delays: Vec<(char, u32)>,
+    mappings: Vec<(char, char)>,
+}
+
 pub(super) fn parse(text: &str) -> Result<Parsed, String> {
+    let d = read(text)?;
+    compile(
+        d.version,
+        d.notation,
+        d.normal,
+        d.fast,
+        25,
+        &d.delays,
+        &d.mappings,
+    )
+}
+
+pub(super) fn editable(text: &str) -> Result<super::timing::EditableText, String> {
+    let d = read(text)?;
+    let parsed = compile(
+        d.version,
+        d.notation,
+        d.normal,
+        d.fast,
+        25,
+        &d.delays,
+        &d.mappings,
+    )?;
+    if parsed.notes.is_empty() {
+        return Err("Партия должна содержать от 1 до 250 000 нот".into());
+    }
+    super::tick(parsed.duration_ms)?;
+    Ok(super::timing::EditableText {
+        text: d.notation.to_owned(),
+        rules: super::timing::Rules::from_legacy(d.normal, d.fast, 25, &d.delays, &d.mappings)?,
+    })
+}
+
+fn read(text: &str) -> Result<Document<'_>, String> {
     let mut input = Reader(text);
     let version = match input.line()? {
         "Version: 2.1" => "2.1",
@@ -78,7 +121,14 @@ pub(super) fn parse(text: &str) -> Result<Parsed, String> {
     input.expect("NOTES")?;
     // The old count is advisory. Load checks its range, then reads to EOF.
     input.number(500_000)?;
-    compile(version, input.0, normal, fast, 25, &delays, &mappings)
+    Ok(Document {
+        version,
+        notation: input.0,
+        normal,
+        fast,
+        delays,
+        mappings,
+    })
 }
 
 pub(crate) fn normalize(c: char) -> char {
@@ -151,6 +201,43 @@ pub(super) fn validate(delays: &[(char, u32)], mappings: &[(char, char)]) -> Res
     rules(delays, mappings).map(|_| ())
 }
 
+pub(super) struct CompileError {
+    position: Option<usize>,
+    message: String,
+}
+impl CompileError {
+    fn at(position: usize, message: String) -> Self {
+        Self {
+            position: Some(position),
+            message,
+        }
+    }
+    pub(super) fn issue(self, text: &str) -> crate::notation::Issue {
+        let (start, end) = self
+            .position
+            .and_then(|p| text.char_indices().nth(p.saturating_sub(1)))
+            .map_or((0, 0), |(i, c)| (i, i + c.len_utf8()));
+        crate::notation::Issue {
+            start,
+            end,
+            message: self.message,
+        }
+    }
+}
+impl From<String> for CompileError {
+    fn from(message: String) -> Self {
+        Self {
+            position: None,
+            message,
+        }
+    }
+}
+impl From<&str> for CompileError {
+    fn from(message: &str) -> Self {
+        Self::from(message.to_owned())
+    }
+}
+
 pub(super) fn compile(
     version: &'static str,
     notation: &str,
@@ -160,6 +247,19 @@ pub(super) fn compile(
     delays: &[(char, u32)],
     mappings: &[(char, char)],
 ) -> Result<Parsed, String> {
+    compile_diagnostic(version, notation, normal, fast, hold, delays, mappings)
+        .map_err(|e| e.message)
+}
+
+pub(super) fn compile_diagnostic(
+    version: &'static str,
+    notation: &str,
+    normal: u32,
+    fast: u32,
+    hold: u32,
+    delays: &[(char, u32)],
+    mappings: &[(char, char)],
+) -> Result<Parsed, CompileError> {
     if !(1..=MAX_DELAY).contains(&normal)
         || !(1..=MAX_DELAY).contains(&fast)
         || !(1..=10_000).contains(&hold)
@@ -180,7 +280,12 @@ pub(super) fn compile(
         let pos = i + 1;
         let step = f64::from(if quick.is_some() { fast } else { normal });
         match c {
-            '[' if chord.is_some() => return Err(format!("Вложенный аккорд в позиции {pos}")),
+            '[' if chord.is_some() => {
+                return Err(CompileError::at(
+                    pos,
+                    format!("Вложенный аккорд в позиции {pos}"),
+                ));
+            }
             '[' => {
                 chord = Some(pos);
                 seen.clear();
@@ -188,26 +293,40 @@ pub(super) fn compile(
             ']' => {
                 let open = chord
                     .take()
-                    .ok_or_else(|| format!("Лишняя ] в позиции {pos}"))?;
+                    .ok_or_else(|| CompileError::at(pos, format!("Лишняя ] в позиции {pos}")))?;
                 if seen.is_empty() {
-                    return Err(format!("Пустой аккорд в позиции {open}"));
+                    return Err(CompileError::at(
+                        open,
+                        format!("Пустой аккорд в позиции {open}"),
+                    ));
                 }
                 due += step;
             }
             '{' | '}' if chord.is_some() => {
-                return Err(format!("Смена скорости внутри аккорда в позиции {pos}"));
+                return Err(CompileError::at(
+                    pos,
+                    format!("Смена скорости внутри аккорда в позиции {pos}"),
+                ));
             }
             '{' if quick.is_some() => {
-                return Err(format!("Вложенный быстрый участок в позиции {pos}"));
+                return Err(CompileError::at(
+                    pos,
+                    format!("Вложенный быстрый участок в позиции {pos}"),
+                ));
             }
             '{' => quick = Some(pos),
-            '}' if quick.is_none() => return Err(format!("Лишняя }} в позиции {pos}")),
+            '}' if quick.is_none() => {
+                return Err(CompileError::at(pos, format!("Лишняя }} в позиции {pos}")));
+            }
             '}' => quick = None,
             _ => {
                 // Lookup is raw and precedes whitespace skipping and key aliases.
                 if let Some(&delay) = rules.delays.get(&c) {
                     if chord.is_some() {
-                        return Err(format!("Задержка внутри аккорда в позиции {pos}"));
+                        return Err(CompileError::at(
+                            pos,
+                            format!("Задержка внутри аккорда в позиции {pos}"),
+                        ));
                     }
                     due += f64::from(delay);
                     continue;
@@ -217,8 +336,9 @@ pub(super) fn compile(
                 }
                 let key = normalize(c);
                 let character = rules.mappings.get(&key).copied().unwrap_or(key);
-                let pitch = pitch(character)
-                    .ok_or_else(|| format!("Неизвестный символ {c:?} в позиции {pos}"))?;
+                let pitch = pitch(character).ok_or_else(|| {
+                    CompileError::at(pos, format!("Неизвестный символ {c:?} в позиции {pos}"))
+                })?;
                 if chord.is_some() && !seen.insert(character) {
                     continue;
                 }
@@ -239,16 +359,23 @@ pub(super) fn compile(
         }
     }
     if let Some(pos) = chord {
-        return Err(format!("Не закрыт аккорд в позиции {pos}"));
+        return Err(CompileError::at(
+            pos,
+            format!("Не закрыт аккорд в позиции {pos}"),
+        ));
     }
     if let Some(pos) = quick {
-        return Err(format!("Не закрыт быстрый участок в позиции {pos}"));
+        return Err(CompileError::at(
+            pos,
+            format!("Не закрыт быстрый участок в позиции {pos}"),
+        ));
     }
     if let Some(last) = notes.last() {
         due = due.max(last.start_ms + last.duration_ms);
     }
     Ok(Parsed {
         version,
+        notation_only: true,
         notes,
         duration_ms: due,
         events: Vec::new(),

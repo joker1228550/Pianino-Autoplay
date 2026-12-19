@@ -160,6 +160,7 @@ fn a_refused_checkpoint_pin_keeps_the_exact_raw_snapshot_for_manual_recovery() {
         caret: 0,
         top: 0,
         resume: true,
+        dialect: writing::Dialect::StudioV1,
     };
     let data = writing::encode_loose(&raw).unwrap();
     let mut session = tmp.open();

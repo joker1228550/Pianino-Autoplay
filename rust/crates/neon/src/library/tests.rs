@@ -1148,6 +1148,7 @@ fn manual_order_rejects_rehashed_wrong_owners_and_non_permutations() {
 fn snapshot(text: &str) -> Vec<u8> {
     use pianino_midi::project_file::writing::{Draft, encode_loose};
     encode_loose(&Draft {
+        dialect: pianino_midi::project_file::writing::Dialect::StudioV1,
         text: text.into(),
         anchor: 0,
         caret: text.len(),

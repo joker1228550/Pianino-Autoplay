@@ -36,6 +36,8 @@ from draft_recovery_receipt import verify as verify_draft_recovery_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
+from legacy_timing_receipt import verify as verify_legacy_timing_receipt
+from legacy_timing_oracle import verify_artifact as verify_legacy_timing_oracle
 from recognition_studio_receipt import verify as verify_recognition_studio_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
@@ -51,6 +53,13 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 При недоступной среде используйте кнопку «Внешний браузер» в этом окне.
 Кнопка «Открыть» позволяет выбрать собственную композицию.
 Для пустого текстового черновика используйте «+ Новая партия» или --new.
+Для старой текстовой партитуры используйте «Ноты → Текст с паузами».
+Кнопка «Паузы и темп» открывает отдельный черновик правил; «Применить»
+добавляет одну правку в общую историю Undo. Сохраните проект .pianino,
+чтобы продолжить после перезапуска. Для изменения звучащей партии
+примените текст в основном редакторе. Исходный .autoplay сохраняется.
+Флажок совместного изменения пауз относится к следующему явному нажатию
+темпа; перенос прежнего выбора сам не изменяет таблицу и не включает звук.
 Тестовая сборка без цифровой подписи, не установщик и не официальное обновление.
 Не заменяйте исходную программу. Пользовательские данные Rust хранятся отдельно
 в %LOCALAPPDATA%\\PianinoStudio\\NeonPreview.
@@ -242,6 +251,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     acapella_transfer = verify_acapella_transfer_receipt(receipt.parent, exe_path, commit)
     native_checkboxes = verify_native_checkboxes_receipt(receipt.parent, exe_path, commit)
     playback_repeat = verify_playback_repeat_receipt(receipt.parent, exe_path, commit)
+    legacy_timing = verify_legacy_timing_receipt(receipt.parent, exe_path, commit)
+    legacy_timing_oracle = verify_legacy_timing_oracle(receipt.parent.parent / "legacy-timing-oracle.json", commit)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
         raise ValueError("tested executable directory contains a different WebView2 loader")
@@ -285,6 +296,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,
+            "legacy_timing": legacy_timing,
+            "legacy_timing_oracle": legacy_timing_oracle,
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,

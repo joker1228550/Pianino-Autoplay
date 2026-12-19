@@ -79,10 +79,7 @@ fn fingerprint(song: &Song, cancel: &AtomicBool) -> Result<(bool, Hash), String>
     }
     let key = match Input::read(&song.path, &bytes)? {
         Input::Score(b) => native(&b.project, cancel)?,
-        Input::Draft(d) => native(
-            &notation::compile(d.pad.text()).map_err(|e| e.message)?,
-            cancel,
-        )?,
+        Input::Draft(d) => native(&d.compile().map_err(|e| e.message)?, cancel)?,
     };
     Ok((false, key))
 }
@@ -232,9 +229,60 @@ mod tests {
         assert_eq!(lib.sets()[0].members.len(), 1);
     }
     #[test]
+    fn duplicate_check_uses_the_saved_dialect_and_legacy_pause_rules() {
+        use pianino_midi::{
+            legacy::timing::{Pause, Rules},
+            project_file::writing::Dialect,
+        };
+        let temp = Temp::new();
+        let rules = Rules {
+            normal_ms: 250,
+            fast_ms: 125,
+            hold_ms: 25,
+            delays: vec![Pause {
+                character: ';',
+                milliseconds: 500,
+                manual: true,
+            }],
+            mappings: vec![],
+        };
+        let mut draft = Draft {
+            text: "q;w".into(),
+            dialect: Dialect::LegacyTextV1(rules),
+            anchor: 0,
+            caret: 0,
+            top: 0,
+            resume: true,
+        };
+        let legacy = encode_loose(&draft).unwrap();
+        let legacy_performance = draft.compile().unwrap();
+        draft.dialect = Dialect::StudioV1;
+        let studio = encode_loose(&draft).unwrap();
+        let studio_performance = draft.compile().unwrap();
+        assert_eq!(legacy_performance.song().notes.len(), 2);
+        assert_eq!(studio_performance.song().notes.len(), 1);
+        let lib = temp.with(&[
+            ("Legacy.pianino", &legacy),
+            ("Legacy.mid", legacy_performance.bytes()),
+            ("Studio.pianino", &studio),
+            ("Studio.mid", studio_performance.bytes()),
+        ]);
+        let report = compare(&lib, &GO).unwrap();
+        assert_eq!(
+            (
+                report.checked,
+                report.groups,
+                report.members,
+                report.skipped
+            ),
+            (4, 2, 4, 0)
+        );
+    }
+    #[test]
     fn native_notation_and_project_agree_despite_spacing_but_velocity_and_rests_matter() {
         let temp = Temp::new();
         let draft = encode_loose(&Draft {
+            dialect: pianino_midi::project_file::writing::Dialect::StudioV1,
             text: "q | w".into(),
             anchor: 1,
             caret: 0,

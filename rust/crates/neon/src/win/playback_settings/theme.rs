@@ -1,8 +1,17 @@
 //! Native Win32 controls with the shared Neon palette. Native keyboard,
 //! accessibility, text editing and list selection remain intact.
-use super::*;
 use crate::canvas::{BG, BORDER, CYAN, MUTED, PURPLE, SURFACE, WHITE, bgr};
+use crate::win::{GetClientRect, Handle, Rect, SendMessageW};
 use std::cell::Cell;
+use std::mem::size_of;
+
+#[derive(Clone, Copy)]
+pub(in crate::win) struct Style {
+    pub primary: &'static [usize],
+    pub text: &'static [usize],
+    pub status: usize,
+    pub source: usize,
+}
 
 #[repr(C)]
 struct HighContrast {
@@ -34,6 +43,7 @@ unsafe extern "system" {
     ) -> i32;
     fn GetSysColor(index: i32) -> u32;
     fn GetDlgCtrlID(hwnd: Handle) -> i32;
+    fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
     fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
     fn FrameRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
     fn DrawTextW(dc: Handle, text: *const u16, len: i32, rect: *mut Rect, flags: u32) -> i32;
@@ -41,6 +51,7 @@ unsafe extern "system" {
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
+    fn GetStockObject(kind: i32) -> Handle;
     fn SetDCBrushColor(dc: Handle, color: u32) -> u32;
     fn SetTextColor(dc: Handle, color: u32) -> u32;
     fn SetBkColor(dc: Handle, color: u32) -> u32;
@@ -105,7 +116,7 @@ fn colors() -> Colors {
     }
 }
 
-pub(super) fn refresh(hwnd: Handle) {
+pub(in crate::win) fn refresh(hwnd: Handle) {
     let mut info = HighContrast {
         size: size_of::<HighContrast>() as u32,
         flags: 0,
@@ -135,12 +146,12 @@ fn brush(dc: Handle, color: u32) -> Handle {
     }
 }
 
-fn draw_button(item: &DrawItem) {
+fn draw_button(item: &DrawItem, style: Style) {
     let c = colors();
     let disabled = item.state & (0x2 | 0x4) != 0;
     let pressed = item.state & 1 != 0;
     let focus = item.state & 0x10 != 0;
-    let primary = matches!(item.id as usize, IMPORT | SAVE);
+    let primary = style.primary.contains(&(item.id as usize));
     let high = HIGH.get();
     let edge = if disabled {
         c.border
@@ -204,7 +215,13 @@ fn draw_button(item: &DrawItem) {
     }
 }
 
-pub(super) fn message(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize> {
+pub(in crate::win) fn message(
+    hwnd: Handle,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+    style: Style,
+) -> Option<isize> {
     match msg {
         0x14 => {
             let mut rect = Rect::default();
@@ -222,20 +239,20 @@ pub(super) fn message(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<is
             if item.kind != 4 {
                 return None;
             }
-            draw_button(item);
+            draw_button(item, style);
             Some(1)
         }
         0x133 | 0x134 | 0x135 | 0x138 => {
             // Edit, list box, static and read-only edit controls.
             let id = unsafe { GetDlgCtrlID(lp as Handle) };
             let c = colors();
-            let edit = false;
+            let edit = matches!(msg, 0x133 | 0x134);
             let bg = if edit { c.surface } else { c.background };
-            let fg = if edit || matches!(id as usize, 201 | LOOP | CURRENT) {
+            let fg = if edit || style.text.contains(&(id as usize)) {
                 c.text
-            } else if id as usize == STATUS {
+            } else if id as usize == style.status {
                 c.accent
-            } else if id as usize == SOURCE {
+            } else if id as usize == style.source {
                 c.secondary
             } else {
                 c.muted

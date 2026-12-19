@@ -3,7 +3,14 @@
 use super::*;
 use crate::playback_settings::{self as model, Editor, Settings, Store};
 use std::cell::Cell;
-mod theme;
+pub(super) mod theme;
+
+const PALETTE: theme::Style = theme::Style {
+    primary: &[IMPORT, SAVE],
+    text: &[201, LOOP, CURRENT],
+    status: STATUS,
+    source: SOURCE,
+};
 
 const LOOP: usize = 1001;
 const IMPORT: usize = 1003;
@@ -38,7 +45,6 @@ unsafe extern "system" {
     fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, paint: i32) -> i32;
     fn AdjustWindowRectExForDpi(rect: *mut Rect, style: u32, menu: i32, ex: u32, dpi: u32) -> i32;
     fn GetWindowRect(hwnd: Handle, rect: *mut Rect) -> i32;
-    fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
     fn MonitorFromWindow(hwnd: Handle, flags: u32) -> Handle;
     fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
 }
@@ -377,7 +383,7 @@ fn layout(hwnd: Handle, owner: Handle) {
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
-    if let Some(value) = theme::message(hwnd, msg, wp, lp) {
+    if let Some(value) = theme::message(hwnd, msg, wp, lp, PALETTE) {
         return value;
     }
     match msg {

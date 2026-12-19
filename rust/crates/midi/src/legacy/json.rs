@@ -43,6 +43,37 @@ pub(super) fn load(
     version: &'static str,
     fingerprint: Option<&mut [u8; 32]>,
 ) -> Result<Parsed, String> {
+    read(input, version)?.prepare(version, fingerprint)
+}
+
+pub(super) fn editable(
+    input: &str,
+    version: &'static str,
+) -> Result<Option<super::timing::EditableText>, String> {
+    let doc = read(input, version)?;
+    let draft = if doc.notes.is_empty() && doc.events.is_empty() && doc.plan.is_none() {
+        Some(super::timing::EditableText {
+            text: doc.notation.to_string(),
+            rules: super::timing::Rules::from_legacy(
+                doc.normal,
+                doc.fast,
+                doc.hold,
+                &doc.delays,
+                &doc.mappings,
+            )?,
+        })
+    } else {
+        None
+    };
+    let parsed = doc.prepare(version, None)?;
+    if parsed.notes.is_empty() {
+        return Err("Партия должна содержать от 1 до 250 000 нот".into());
+    }
+    super::tick(parsed.duration_ms)?;
+    Ok(draft)
+}
+
+fn read<'a>(input: &'a str, version: &'static str) -> Result<Document<'a>, String> {
     if !matches!(version, "3.1" | "3.2") {
         return Err("Неизвестная версия JSON".into());
     }
@@ -54,7 +85,7 @@ pub(super) fn load(
             input.len() - reader.remaining()
         )
     })?;
-    doc.prepare(version, fingerprint)
+    Ok(doc)
 }
 
 #[derive(Default)]
@@ -297,6 +328,7 @@ impl<'a> Document<'a> {
         }
         Ok(Parsed {
             version,
+            notation_only: false,
             notes: self.notes,
             events: self.events,
             profile: self.profile,

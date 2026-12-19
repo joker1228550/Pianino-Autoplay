@@ -292,6 +292,7 @@ impl Temp {
     fn source(&self) -> Library {
         let mut lib = Library::open(self.0.join("Отправка")).unwrap();
         let draft = encode_loose(&Draft {
+            dialect: pianino_midi::project_file::writing::Dialect::StudioV1,
             text: "[ad".into(),
             anchor: 3,
             caret: 1,

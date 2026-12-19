@@ -1,6 +1,6 @@
 //! A composition has no source until the first successful Apply. Keep
 //! it entirely outside the active score, including the on-disk revision.
-use super::{Book, Draft, Editor, Path, Project, writing};
+use super::{Book, Dialect, Draft, Editor, Path, Project, writing};
 use std::path::PathBuf;
 
 pub(super) enum Origin {
@@ -38,6 +38,7 @@ impl Input {
                     caret: 0,
                     top: 0,
                     resume: true,
+                    dialect: Dialect::StudioV1,
                 },
                 true,
             );
@@ -68,6 +69,7 @@ impl Editor {
                 caret: 0,
                 top: 0,
                 resume: true,
+                dialect: Dialect::StudioV1,
             },
             false,
         );
@@ -116,6 +118,7 @@ impl Editor {
         let token = writing::save_loose(path, &self.snapshot(true), expected)?;
         self.origin = Origin::Draft(path.to_owned(), token);
         self.baseline = self.pad.text().to_owned();
+        self.baseline_dialect = self.pad.dialect().clone();
         self.saved = true;
         self.confirm = 0;
         self.status =
@@ -181,6 +184,7 @@ mod tests {
             anchor: 0,
             top: 0,
             resume: false,
+            dialect: Dialect::StudioV1,
         };
         book.script = Some(script.clone());
         let selection = book.cursor;

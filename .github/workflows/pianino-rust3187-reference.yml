@@ -22,6 +22,7 @@ on:
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
       - "rust/baseline/tools/playback_repeat*"
+      - "rust/baseline/tools/legacy_timing*"
       - "rust/baseline/tools/data_window.ps1"
       - "rust/baseline/tools/data_receipt.py"
       - "rust/baseline/tools/legacy_recovery_*.py"
@@ -122,6 +123,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Text-accessibility evidence negative checks failed' }
           python -B rust/baseline/tools/playback_repeat_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Playback-repeat evidence negative checks failed' }
+          python -B rust/baseline/tools/legacy_timing_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy timing evidence negative checks failed' }
+          python -B rust/baseline/tools/legacy_timing_oracle.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy timing oracle evidence negative checks failed' }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries
         shell: pwsh
         timeout-minutes: 8
@@ -134,6 +139,16 @@ jobs:
       - name: Build Rust preview and recognition probes in release mode
         working-directory: rust
         run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize --bin pianino-profile
+      - name: Compare legacy tempo rounding with the original CLR methods
+        id: legacy_timing_oracle
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          cargo build --manifest-path rust/Cargo.toml -p pianino-midi --example legacy_timing_oracle --release --frozen
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy timing Rust oracle build failed' }
+          python -B rust/baseline/tools/legacy_timing_oracle.py --native rust/target/release/examples/legacy_timing_oracle.exe --output "$root/proof/legacy-timing-oracle.json" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Original CLR timing comparison failed' }
       - name: Verify the pinned SDK loader without installing a browser runtime
         shell: pwsh
         run: python -B rust/baseline/tools/webview2_loader.py rust/target/release
@@ -343,8 +358,17 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/playback_repeat_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Playback-repeat native verification failed' }
+      - name: Check explicit legacy timing edits, Undo and saved last-good performance
+        id: legacy_timing
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/legacy_timing_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy timing native verification failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -366,6 +390,8 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/reference3187/proof/*.json
+            ${{ runner.temp }}/reference3187/proof/legacy-timing-*
+            ${{ runner.temp }}/reference3187/proof/legacy-timing-source/**
             ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/*.mid
             ${{ runner.temp }}/reference3187/proof/*.zip
@@ -392,6 +418,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
             ${{ runner.temp }}/reference3187/proof/window/playback-repeat/**
+            ${{ runner.temp }}/reference3187/proof/window/legacy-timing/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkbox-scales/**
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.jsonl
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.txt

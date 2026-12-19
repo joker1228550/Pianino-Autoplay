@@ -40,6 +40,7 @@ fn draft() -> Draft {
         caret: 2,
         top: 2,
         text,
+        dialect: Default::default(),
         resume: true,
     }
 }
@@ -122,6 +123,7 @@ fn layered_source_and_an_empty_draft_can_be_reopened_without_an_active_copy() {
         anchor: 0,
         caret: 0,
         top: 0,
+        dialect: Default::default(),
         resume: false,
     };
     writing::save(&path, &source, None, &d, None).unwrap();
@@ -236,6 +238,7 @@ fn new_composition_preserves_empty_text_mixed_endings_and_reverse_selection() {
         anchor: 0,
         caret: 0,
         top: 0,
+        dialect: Default::default(),
         resume: true,
     };
     let token = writing::save_loose(&path, &blank, None).unwrap();
@@ -366,6 +369,7 @@ fn loose_draft_limits_use_utf8_bytes_and_reject_mid_character_positions() {
         anchor: 0,
         caret: notation::MAX_BYTES,
         top: 0,
+        dialect: Default::default(),
         resume: true,
     };
     let token = writing::save_loose(&path, &d, None).unwrap();

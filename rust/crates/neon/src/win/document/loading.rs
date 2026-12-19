@@ -24,6 +24,7 @@ struct Guard {
     source: usize,
     length: usize,
     revision: u64,
+    editor: Option<crate::notes::writing::EditorRevision>,
     link: Option<(crate::library::Id, [u8; 32])>,
 }
 impl Guard {
@@ -35,6 +36,11 @@ impl Guard {
             source: project.bytes().as_ptr() as usize,
             length: project.bytes().len(),
             revision: project.revision(),
+            editor: app
+                .book
+                .text
+                .as_ref()
+                .map(|editor| editor.semantic_revision()),
             link: app.music_link,
         }
     }
@@ -43,6 +49,7 @@ impl Guard {
         self.source == now.source
             && self.length == now.length
             && self.revision == now.revision
+            && self.editor == now.editor
             && self.link == now.link
     }
 }

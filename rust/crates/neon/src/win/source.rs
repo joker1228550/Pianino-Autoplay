@@ -554,12 +554,19 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             b.text_focus = text;
             return Ok(());
         }
-        let writing = k == crate::notes::writing::OPEN || (b.text_focus && k == 13);
+        let legacy_writing = k == crate::notes::writing::OPEN_LEGACY;
+        let writing =
+            legacy_writing || k == crate::notes::writing::OPEN || (b.text_focus && k == 13);
         b.text_focus = false;
         if writing {
             b.pick_focus = false;
             b.track_focus = false;
-            if let Err(e) = b.open_text() {
+            let result = if legacy_writing {
+                b.open_legacy_text()
+            } else {
+                b.open_text()
+            };
+            if let Err(e) = result {
                 b.export_note = Some(e);
                 b.error = true;
             } else if k == 13 {

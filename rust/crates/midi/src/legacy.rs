@@ -7,6 +7,7 @@ use std::borrow::Cow;
 mod fingerprint;
 pub(crate) mod json;
 pub(crate) mod text;
+pub mod timing;
 
 pub use fingerprint::keyboard_fingerprint;
 
@@ -16,6 +17,8 @@ pub use json::reader::Reader as JsonReader;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Parsed {
     pub version: &'static str,
+    /// True only when the source has no stored TimedNotes or MIDI timeline.
+    pub notation_only: bool,
     pub profile: Option<ExecutionProfile>,
     pub workspace: Option<MusicWorkspace>,
     /// Verified segment indices into this exact, unedited projection.
@@ -216,6 +219,44 @@ pub(crate) fn unicode(bytes: &[u8]) -> Result<Cow<'_, str>, &'static str> {
 
 pub fn parse(bytes: &[u8]) -> Result<Parsed, String> {
     load(bytes, None)
+}
+
+/// Offer an explicitly selected editable copy only for notation-only legacy
+/// documents. The ordinary import reader validates the same fields and body;
+/// timed notes and MIDI messages are never guessed from their display text.
+pub fn editable_text(bytes: &[u8]) -> Result<Option<timing::EditableText>, String> {
+    let prefix = &bytes[..bytes.len().min(32)];
+    let recognized = prefix.starts_with(b"Version:")
+        || prefix.starts_with(b"\xef\xbb\xbfVersion:")
+        || prefix.starts_with(&[255, 254])
+        || prefix.starts_with(&[254, 255])
+        || prefix.starts_with(&[0, 0, 254, 255]);
+    if !recognized {
+        return Ok(None);
+    }
+    if bytes.len() > MAX_FILE_BYTES {
+        return Err("Файл нот превышает 32 МБ".into());
+    }
+    let input = unicode(bytes)?;
+    if !input.starts_with(PREFIX) {
+        return Ok(None);
+    }
+    let (header, body) = input
+        .split_once(['\r', '\n'])
+        .ok_or("Нет заголовка Version или данных композиции")?;
+    let result = match header.strip_prefix(PREFIX) {
+        Some("3.2") => json::editable(body, "3.2")?,
+        Some("3.1") => json::editable(body, "3.1")?,
+        Some("2.1" | "2.2a" | "2.2b" | "2.2c" | "3.0") => Some(text::editable(&input)?),
+        _ => return Err("Неизвестная версия документа нот".into()),
+    };
+    if result
+        .as_ref()
+        .is_some_and(|d| d.text.len() > crate::notation::MAX_BYTES)
+    {
+        return Err("Текст старого документа превышает 2 000 000 байт UTF-8 для редактора. Исходная партия сохранена.".into());
+    }
+    Ok(result)
 }
 
 fn load(bytes: &[u8], fingerprint: Option<&mut [u8; 32]>) -> Result<Parsed, String> {

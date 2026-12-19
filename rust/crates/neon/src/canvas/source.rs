@@ -171,6 +171,19 @@ impl Layout {
                 out.push(Button(FIELD + 2 * i + 1, x + span - 46, cy, 34, "+"));
             }
         } else {
+            if b.can_open_legacy_text() {
+                out.push(Button(
+                    crate::notes::writing::OPEN_LEGACY,
+                    36,
+                    h - 122,
+                    (self.writing_left(b) - 44).min(196),
+                    if self.writing_left(b) < 204 {
+                        "С паузами…"
+                    } else {
+                        "Текст с паузами"
+                    },
+                ));
+            }
             if b.has_tracks() {
                 let left = self.tracks_left();
                 out.push(Button(
@@ -537,7 +550,7 @@ impl Canvas<'_> {
             },
             0,
         );
-        if !draft {
+        if !draft && !b.can_open_legacy_text() {
             let info = if b.saved {
                 "Сохранено"
             } else if b.dirty() {
@@ -563,7 +576,7 @@ impl Canvas<'_> {
                 if b.saved { CYAN } else { MUTED },
                 0,
             );
-        } else {
+        } else if draft {
             self.label(
                 (37, h - 120, w - 74),
                 "↑ ↓   Параметр       ← →   Значение       Кнопки − и + меняют выбранное значение",

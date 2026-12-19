@@ -4,6 +4,8 @@
 pub mod accessibility;
 #[path = "pad/grapheme.rs"]
 mod grapheme;
+#[path = "pad/history.rs"]
+mod history;
 #[path = "pad/navigation.rs"]
 mod navigation;
 #[path = "pad/syntax.rs"]
@@ -15,6 +17,8 @@ mod tests;
 mod unicode;
 
 use grapheme::Cell;
+use history::RuleChange;
+use pianino_midi::project_file::writing::Dialect;
 // The headless library importer shares this module without the UI's motion commands.
 #[allow(unused_imports)]
 pub use navigation::Motion;
@@ -42,21 +46,38 @@ struct View {
 
 #[derive(Clone, Debug)]
 struct Change {
-    at: usize,
-    removed: String,
-    inserted: String,
+    content: Content,
     before: View,
     after: View,
 }
+
+#[derive(Clone, Debug)]
+enum Content {
+    Text(Splice),
+    Rules(RuleChange),
+}
+
+#[derive(Clone, Debug)]
+struct Splice {
+    at: usize,
+    removed: String,
+    inserted: String,
+}
 impl Change {
     fn size(&self) -> usize {
-        self.removed.len() + self.inserted.len()
+        std::mem::size_of::<Self>()
+            + match &self.content {
+                Content::Text(change) => change.removed.capacity() + change.inserted.capacity(),
+                Content::Rules(change) => change.size(),
+            }
     }
 }
 
 #[derive(Clone, Debug)]
 pub struct Pad {
     text: String,
+    dialect: Dialect,
+    revision: u64,
     syntax: syntax::Checkpoints,
     cells: Vec<Cell>,
     starts: Vec<usize>,
@@ -77,9 +98,15 @@ pub struct Pad {
 }
 
 impl Pad {
+    #[cfg(test)]
     pub fn new(text: String) -> Self {
+        Self::with_dialect(text, Dialect::StudioV1)
+    }
+    pub(super) fn with_dialect(text: String, dialect: Dialect) -> Self {
         let mut pad = Self {
             text,
+            dialect,
+            revision: 0,
             syntax: Default::default(),
             cells: Vec::new(),
             starts: Vec::new(),
@@ -103,6 +130,34 @@ impl Pad {
     }
     pub fn text(&self) -> &str {
         &self.text
+    }
+    pub fn dialect(&self) -> &Dialect {
+        &self.dialect
+    }
+    pub(super) fn revision(&self) -> u64 {
+        self.revision
+    }
+    pub(super) fn set_legacy_rules(
+        &mut self,
+        rules: pianino_midi::legacy::timing::Rules,
+    ) -> Result<bool, String> {
+        rules.validate()?;
+        let Dialect::LegacyTextV1(previous) = &self.dialect else {
+            return Err("Паузы доступны только в старой текстовой записи".into());
+        };
+        if previous == &rules {
+            return Ok(false);
+        }
+        let change = RuleChange::between(previous, &rules);
+        self.dialect = Dialect::LegacyTextV1(rules);
+        self.syntax = Default::default();
+        let view = self.view();
+        self.record(Change {
+            content: Content::Rules(change),
+            before: view,
+            after: view,
+        });
+        Ok(true)
     }
     pub fn anchor(&self) -> usize {
         self.cursor.anchor
@@ -340,12 +395,17 @@ impl Pad {
             upstream: false,
         });
         let change = Change {
-            at,
-            removed,
-            inserted: text.to_owned(),
+            content: Content::Text(Splice {
+                at,
+                removed,
+                inserted: text.to_owned(),
+            }),
             before,
             after: self.view(),
         };
+        self.record(change);
+    }
+    fn record(&mut self, change: Change) {
         for old in self.history.drain(self.applied..) {
             self.history_bytes -= old.size();
         }
@@ -355,6 +415,10 @@ impl Pad {
             self.history_bytes -= self.history.pop_front().unwrap().size();
         }
         self.applied = self.history.len();
+        self.revision = self
+            .revision
+            .checked_add(1)
+            .expect("editor revision exhausted");
     }
     pub fn can_undo(&self) -> bool {
         self.applied > 0
@@ -368,13 +432,25 @@ impl Pad {
         }
         self.applied -= 1;
         let change = &self.history[self.applied];
-        self.text.replace_range(
-            change.at..change.at + change.inserted.len(),
-            &change.removed,
-        );
         let before = change.before;
-        self.refresh(change.at, change.inserted.len(), change.removed.len());
+        match &change.content {
+            Content::Text(change) => {
+                self.text.replace_range(
+                    change.at..change.at + change.inserted.len(),
+                    &change.removed,
+                );
+                self.refresh(change.at, change.inserted.len(), change.removed.len());
+            }
+            Content::Rules(change) => {
+                change.apply(&mut self.dialect, false);
+                self.syntax = Default::default();
+            }
+        }
         self.restore(before);
+        self.revision = self
+            .revision
+            .checked_add(1)
+            .expect("editor revision exhausted");
         true
     }
     pub fn redo(&mut self) -> bool {
@@ -383,13 +459,25 @@ impl Pad {
         }
         let change = &self.history[self.applied];
         self.applied += 1;
-        self.text.replace_range(
-            change.at..change.at + change.removed.len(),
-            &change.inserted,
-        );
         let after = change.after;
-        self.refresh(change.at, change.removed.len(), change.inserted.len());
+        match &change.content {
+            Content::Text(change) => {
+                self.text.replace_range(
+                    change.at..change.at + change.removed.len(),
+                    &change.inserted,
+                );
+                self.refresh(change.at, change.removed.len(), change.inserted.len());
+            }
+            Content::Rules(change) => {
+                change.apply(&mut self.dialect, true);
+                self.syntax = Default::default();
+            }
+        }
         self.restore(after);
+        self.revision = self
+            .revision
+            .checked_add(1)
+            .expect("editor revision exhausted");
         true
     }
 

@@ -61,7 +61,24 @@ fn stop(app: &mut App) {
     }
 }
 
+fn unchanged(app: &App, expected: EditorRevision) -> Result<(), String> {
+    if app
+        .book
+        .text
+        .as_ref()
+        .is_some_and(|editor| editor.semantic_revision() == expected && !editor.composing)
+    {
+        Ok(())
+    } else {
+        Err("Текст или правила изменились. Повторите прослушивание или применение.".into())
+    }
+}
+
 fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
+    if k == TIMING {
+        stop(app);
+        return legacy_timing::open(hwnd, app);
+    }
     if k == versions::TEXT_ENTRY {
         stop(app);
         versions::open(hwnd, app);
@@ -102,12 +119,10 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
             app.hover = None;
         }
         UNDO | REDO => {
-            if if k == UNDO {
-                e.pad.undo()
+            if k == UNDO {
+                e.undo();
             } else {
-                e.pad.redo()
-            } {
-                e.edited()
+                e.redo();
             }
         }
         CUT | COPY => {
@@ -154,7 +169,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
             }
         }
         SAVE => {
-            e.error = pianino_midi::notation::compile(e.pad.text()).err();
+            e.error = e.compile().err();
             b.save()?;
             let e = b.text.as_mut().unwrap();
             e.status = if e.error.is_some() {
@@ -166,12 +181,14 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
         }
         PLAY if playing => e.status = "Прослушивание остановлено".into(),
         APPLY | PLAY => {
+            let expected = e.semantic_revision();
             let Some(project) = e.check() else {
                 return Ok(());
             };
             if k == PLAY {
                 let (mut player, _) = game::make(app, project.song(), 0)?;
                 playback::configure(app.ci, &mut player)?;
+                unchanged(app, expected)?;
                 player.action(0);
                 app.audition = Some((6, player));
                 let e = app.book.text.as_mut().unwrap();
@@ -183,6 +200,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 };
                 let take = source::Take::for_document(app, &project)?;
                 versions::protect(app, crate::recovery::Reason::Switch)?;
+                unchanged(app, expected)?;
                 let book = app
                     .book
                     .text
@@ -203,6 +221,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 }
                 let take = source::Take::prepare(app, &project)?;
                 versions::protect(app, crate::recovery::Reason::Switch)?;
+                unchanged(app, expected)?;
                 app.book.apply_text(&project)?;
                 app.game.active = None;
                 activate(app, take);

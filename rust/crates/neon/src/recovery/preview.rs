@@ -12,15 +12,16 @@ pub struct Preview {
     pub bytes: usize,
     pub independent: bool,
     pub truncated: bool,
+    pub legacy_pauses: Option<usize>,
 }
 
 impl Preview {
     pub fn read(bytes: &[u8]) -> Result<Option<Self>, &'static str> {
         if let Some((draft, _)) = writing::open_loose(bytes)? {
-            return Ok(Some(Self::new(&draft.text, true)));
+            return Ok(Some(Self::new(&draft, true)));
         }
         if let Some(envelope) = writing::open(bytes)? {
-            return Ok(Some(Self::new(&envelope.draft.text, false)));
+            return Ok(Some(Self::new(&envelope.draft, false)));
         }
         // An ordinary snapshot has no raw text, but still must be a valid
         // Pianino image before the recovery choice is offered as available.
@@ -30,7 +31,7 @@ impl Preview {
 
     pub fn summary(&self) -> String {
         format!(
-            "{} · {} байт · {}",
+            "{} · {} байт · {}{}",
             if self.independent {
                 "Отдельный текстовый черновик"
             } else {
@@ -41,11 +42,15 @@ impl Preview {
                 "показано начало текста"
             } else {
                 "просмотр без изменений"
-            }
+            },
+            self.legacy_pauses.map_or_else(String::new, |count| format!(
+                " · старая запись, пауз: {count}"
+            )),
         )
     }
 
-    fn new(text: &str, independent: bool) -> Self {
+    fn new(draft: &writing::Draft, independent: bool) -> Self {
+        let text = &draft.text;
         let mut snippet = String::new();
         let mut count = 0;
         let mut pending_space = false;
@@ -92,6 +97,10 @@ impl Preview {
             bytes: text.len(),
             independent,
             truncated,
+            legacy_pauses: match &draft.dialect {
+                writing::Dialect::StudioV1 => None,
+                writing::Dialect::LegacyTextV1(rules) => Some(rules.delays.len()),
+            },
         }
     }
 }
@@ -107,6 +116,7 @@ mod tests {
             anchor: text.len(),
             top: 0,
             resume: true,
+            dialect: writing::Dialect::StudioV1,
         })
         .unwrap()
     }
