@@ -99,54 +99,90 @@ def inspect_window(exe, score, attacks, local):
                     f"Wrong stock score metric {metric}")
 
 
-def transfer(exe, local, source, destination, tab, name):
-    # The directory picker is injected, all other actions use the real Tab/Enter path.
+def transfer(exe, local, source, destination, tab, name, client):
+    # Only directory choices are injected. UIA locates the current controls;
+    # Enter, Tab and Esc still exercise the production keyboard route.
+    from accessibility_receipt import tree
+
     with packaged_window(exe, local, PIANINO_OLD_APP=str(source),
                          PIANINO_STAGING=str(destination)) as app:
         app.wait(app.locate, "packaged transfer")
         app.message(app.hwnd, 7)
+        owner = dict(name=name, tab=tab, pid=app.process.pid, hwnd=int(app.hwnd))
+        client.evidence["processes"].append(owner)
+        client.call(name + "_bind", "bind", hwnd=owner["hwnd"], pid=owner["pid"])
 
         def metric(index):
             return app.message(app.hwnd, 0x8152, index)
 
         def press(key=13, count=1):
             for _ in range(count):
+                require(app.process.poll() is None, "Packaged transfer process exited")
                 app.message(app.hwnd, 0x100, key, 1)
                 app.message(app.hwnd, 0x101, key, 0xC0000001)
+                client.evidence["keyboard"].append(dict(name=name, pid=owner["pid"],
+                    hwnd=owner["hwnd"], key=key))
+
+        def snapshot(step, focused=None):
+            response = client.call(name + "_" + step, "snapshot")
+            nodes = tree(response["result"], owner["pid"])
+            if focused is not None:
+                node = nodes.get(focused, {})
+                require(response["result"]["focused"] == focused and node.get("focused") is True
+                        and node.get("enabled") is True and node.get("focusable") is True,
+                        "Packaged transfer focus differs: " + focused)
+            values = {str(key): metric(key) for key in (0, 43, 315, 317, 318, 319, 320, 321, 323)}
+            require(values["0"] == values["43"] == 0, "Packaged transfer started playback")
+            client.evidence["observations"].append(dict(name=name, step=step,
+                pid=owner["pid"], hwnd=owner["hwnd"], command=len(client.evidence["commands"]), values=values))
+
+        def focus(identity, step):
+            client.call(name + "_" + step + "_focus", "focus", id=identity)
+            snapshot(step, identity)
 
         require(metric(315) == 1, "Studio must start empty")
         press(9, 7)
         press()
         require(metric(317) == 1, "Transfer did not open")
-        press(9, 9 + tab)
+        require(tab in (1, 2), "Unsupported packaged transfer tab")
+        focus({1: "import.stock", 2: "import.results"}[tab], "tab")
         press()
         require(metric(323) == tab, "Tab switch failed")
-        press(9, 3 - tab)
+        focus("import.source", "source")
         press()
         press(9)
+        snapshot("destination_tab", "import.destination")
         press()
-        press(9, 2)
+        focus("import.proceed", "preview")
         press()
         require(metric(319) == 1 and not (destination / name).exists(), "Premature write")
+        snapshot("preview_ready")
         press(27)
         require(metric(319) == 0 and not (destination / name).exists(), "Cancel failed")
+        snapshot("cancelled")
         press(9)
+        snapshot("proceed_tab", "import.proceed")
         press()
         require(metric(319) == 1, "Second request failed")
         press()
         app.wait(lambda: metric(318) == 0, "copy completion", 90)
         require(metric(321) == 1 and metric(320) == 0, "Transfer failed")
+        snapshot("copied")
+        focus("import.proceed", "overwrite")
         press()
         press()
         press()
         app.wait(lambda: metric(318) == 0, "overwrite refusal", 90)
         require(metric(320) == 1, "Existing destination not protected")
+        snapshot("overwrite_refused")
         press(27)
         require(metric(317) == 0 and metric(315) == 1, "Unexpected activation")
+        snapshot("returned_home")
+    client.evidence["clean_exits"] += 1
     return destination / name
 
 
-def verify(work, script, archive, portable, commit, scores, rows):
+def verify(work, script, archive, portable, commit, scores, rows, output):
     with ZipFile(portable) as z:
         build = json.loads(z.read("build.json"))
         worker = z.read("pianino-profile.exe")
@@ -189,21 +225,52 @@ def verify(work, script, archive, portable, commit, scores, rows):
         require(run.returncode == expected,
                 f"Unexpected native import exit {run.returncode}: {run.stderr[-350:]!r}")
 
-    gui = transfer(program, local, folder, work, 1, "Pianino128")
-    require(len(list(gui.iterdir())) == 128 and all(
-        digest((gui / s["name"]).read_bytes()) == s["sha256"] for s in scores),
-        "Packaged stock transfer mismatch")
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-    from check_performance_import import MAIN, BACKUP, encoded, entry
-    history = work / "Результаты"
-    history.mkdir()
-    valid = encoded([entry(1)], [entry(1)])
-    (history / MAIN).write_bytes(b"{")
-    (history / BACKUP).write_bytes(valid)
-    copied = transfer(program, local, history, work, 2, "PianinoResults")
-    require({p.name: p.read_bytes() for p in copied.iterdir()} == {MAIN: valid, BACKUP: valid}
-            and (history / MAIN).read_bytes() == b"{" and (history / BACKUP).read_bytes() == valid,
-            "Packaged history transfer mismatch")
+    from accessibility_window import Client
+    client_dir = work / "portable-stock-uia"
+    client_dir.mkdir()
+    evidence = dict(schema="pianino.stock-transfer.keyboard.v1", commit=commit, passed=False,
+        exe_sha256=digest(exe), worker_sha256=digest(worker), portable_sha256=digest(portable.read_bytes()),
+        commands=[], processes=[], observations=[], keyboard=[], clean_exits=0,
+        physical_input=False, physical_playback_verified=False, release_accepted=False)
+    client = None
+    try:
+        client = Client(client_dir, evidence)
+        gui = transfer(program, local, folder, work, 1, "Pianino128", client)
+        require(len(list(gui.iterdir())) == 128 and all(
+            digest((gui / s["name"]).read_bytes()) == s["sha256"] for s in scores),
+            "Packaged stock transfer mismatch")
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+        from check_performance_import import MAIN, BACKUP, encoded, entry
+        history = work / "Результаты"
+        history.mkdir()
+        valid = encoded([entry(1)], [entry(1)])
+        (history / MAIN).write_bytes(b"{")
+        (history / BACKUP).write_bytes(valid)
+        copied = transfer(program, local, history, work, 2, "PianinoResults", client)
+        require({p.name: p.read_bytes() for p in copied.iterdir()} == {MAIN: valid, BACKUP: valid}
+                and (history / MAIN).read_bytes() == b"{" and (history / BACKUP).read_bytes() == valid,
+                "Packaged history transfer mismatch")
+        client.finish()
+        evidence["passed"] = True
+    except BaseException as error:
+        evidence["failure"] = f"{type(error).__name__}: {error}"
+        raise
+    finally:
+        if client is not None:
+            client.cleanup()
+        saved = output / "window"
+        saved.mkdir(parents=True, exist_ok=True)
+        for suffix in ("transcript.jsonl", "stderr.txt"):
+            source = client_dir / ("accessibility-client-" + suffix)
+            if source.is_file():
+                name = "accessibility-client-portable-stock-" + suffix
+                raw = source.read_bytes()
+                with (saved / name).open("xb") as target:
+                    target.write(raw)
+                evidence["transcript" if suffix == "transcript.jsonl" else "stderr"] = dict(
+                    file=name, bytes=len(raw), sha256=digest(raw))
+        with (saved / "portable-stock-uia.json").open("x", encoding="utf-8") as target:
+            json.dump(evidence, target, ensure_ascii=False, indent=2)
     print("M1_PACKAGED_TRANSFER_PASS keyboard, cancel, 128 hashes, history backup, overwrite refusal")
     installed = work / "Из Portable"
     native_import(installed, 0)
@@ -255,7 +322,7 @@ def main(archive, portable, proof, commit, output):
             require(z.namelist() == [name, "README_RU.txt"] and z.testzip() is None
                     and z.read(name) == script, "Invalid standalone kit")
             (work / name).write_bytes(z.read(name))
-        observed = verify(work, work / name, archive, portable, commit, scores, rows)
+        observed = verify(work, work / name, archive, portable, commit, scores, rows, output)
         require(digest(archive.read_bytes()) == source_sha, "Stock archive was modified")
         os.link(stage, kit)
     result = dict(schema="pianino.stock-import.v1", commit=commit, source_sha256=source_sha,
