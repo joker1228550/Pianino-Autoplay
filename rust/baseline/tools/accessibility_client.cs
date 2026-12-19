@@ -74,6 +74,20 @@ public static class PianinoUiaClient
         return Read(root);
     }
 
+    // Native settings keep the system's Win32 BUTTON provider. This bounded
+    // alternate binding is CI-only and refuses every other HWND/class/process.
+    public static object BindNativeSettings(long handle, int expectedProcess)
+    {
+        Unwatch();
+        root = AutomationElement.FromHandle(new IntPtr(handle));
+        process = expectedProcess;
+        if (root == null || root.Current.ProcessId != process ||
+            root.Current.ClassName != "Pianino.Neon.Keyboard.Timing.Settings")
+            throw new InvalidOperationException("The owned HWND is not the native timing panel.");
+        ownerWindow = new IntPtr(handle);
+        return Read(root);
+    }
+
     public static object Watch()
     {
         if (watching) throw new InvalidOperationException("Duplicate UIA subscription.");

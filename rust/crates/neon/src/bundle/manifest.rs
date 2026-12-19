@@ -1,12 +1,19 @@
 //! library.json for 3.18.7 (Version 1) and mixed-format Neon libraries
-//! (Version 2). Member names are derived exclusively from validated IDs,
+//! (Version 2), with portable vocal metadata in Version 3. Member names are
+//! derived exclusively from validated IDs,
 //! extensions and hashes. Nothing here follows a path from a manifest.
 use pianino_midi::legacy::JsonReader as Reader;
+use pianino_neon::acapella::binding::Portable;
 use std::{collections::HashSet, fmt::Write};
 
 #[cfg(test)]
 #[path = "manifest/tests.rs"]
 mod tests;
+#[path = "manifest/vocal.rs"]
+mod vocal;
+#[cfg(test)]
+#[path = "manifest/vocal_tests.rs"]
+mod vocal_tests;
 
 // Also included by the offline profile utility, not by the UI.
 #[allow(dead_code)]
@@ -35,6 +42,7 @@ pub struct Track {
     pub checked: bool,
     pub cover: Option<Digest>,
     pub original: Option<Digest>,
+    pub vocal: Option<Portable>,
     pub notes: usize,
     pub duration_ms: f64,
     pub extra: Extra,
@@ -122,7 +130,7 @@ pub struct Manifest {
 
 /// For a validated manifest, true when export requires the Neon schema.
 pub fn is_native(m: &Manifest) -> bool {
-    version(m) == Ok(2)
+    matches!(version(m), Ok(2 | 3))
 }
 
 fn valid_id(id: &str) -> bool {
@@ -140,6 +148,7 @@ fn version(m: &Manifest) -> Read<u32> {
         return Err("Допустимо от 1 до 10 000 композиций и до 256 подборок.");
     }
     let mut legacy = m.groups.len() <= 100;
+    let mut vocals = false;
     let mut ids = HashSet::new();
     let mut exact = HashSet::new();
     for t in &m.tracks {
@@ -161,6 +170,10 @@ fn version(m: &Manifest) -> Read<u32> {
             return Err(BAD_TRACK);
         }
         exact.insert(t.id.as_str());
+        if let Some(vocal) = &t.vocal {
+            vocal.validate()?;
+            vocals = true;
+        }
         legacy &= t.ext == "autoplay" && t.title.encode_utf16().count() <= LEGACY_TITLE_UNITS;
         for tag in &t.tags {
             if !valid_name(tag, 64) {
@@ -184,7 +197,13 @@ fn version(m: &Manifest) -> Read<u32> {
             }
         }
     }
-    Ok(if legacy { 1 } else { 2 })
+    Ok(if vocals {
+        3
+    } else if legacy {
+        1
+    } else {
+        2
+    })
 }
 
 fn uint(r: &mut Reader<'_>, max: u32) -> Read<u32> {
@@ -332,6 +351,7 @@ fn track(r: &mut Reader<'_>) -> Read<Track> {
             "UserTitle" => t.extra.user_title = r.boolean()?,
             "UserCover" => t.extra.user_cover = r.boolean()?,
             "CoverHidden" => t.extra.cover_hidden = r.boolean()?,
+            "Vocal" => t.vocal = Some(vocal::read(r)?),
             _ => r.skip(3)?,
         }
         Ok(())
@@ -381,7 +401,7 @@ pub fn parse(data: &[u8]) -> Result<Manifest, String> {
     let mut schema = 0;
     r.object(&["Version", "Songs"], |r, key| {
         match key {
-            "Version" => schema = uint(r, 2)?,
+            "Version" => schema = uint(r, 3)?,
             "Songs" => r.array(|r| {
                 if m.tracks.len() >= 10_000 {
                     return Err(BAD_TRACK);
@@ -488,10 +508,14 @@ fn write_track(out: &mut String, t: &Track) {
     }
     write!(
         out,
-        r#","UserTitle":{},"UserCover":{},"CoverHidden":{}}}"#,
+        r#","UserTitle":{},"UserCover":{},"CoverHidden":{}"#,
         e.user_title, e.user_cover, e.cover_hidden
     )
     .unwrap();
+    if let Some(value) = &t.vocal {
+        vocal::write(out, value);
+    }
+    out.push('}');
 }
 
 pub fn encode(m: &Manifest) -> Result<Vec<u8>, String> {

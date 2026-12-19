@@ -17,6 +17,9 @@ on:
       - "rust/baseline/tools/midi_import_settings*.py"
       - "rust/baseline/tools/keyboard_timing*"
       - "rust/baseline/tools/accessibility*"
+      - "rust/baseline/tools/draft_recovery*"
+      - "rust/baseline/tools/acapella_transfer*"
+      - "rust/baseline/tools/native_checkboxes*"
       - "rust/baseline/tools/data_window.ps1"
       - "rust/baseline/tools/data_receipt.py"
       - "rust/baseline/tools/legacy_recovery_*.py"
@@ -270,8 +273,38 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/browser_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw "Native WebView2 browser verification failed" }
+      - name: Check idle draft recovery after a process exit and explicit restoration
+        id: draft_recovery
+        if: ${{ success() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/draft_recovery_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Draft recovery native verification failed' }
+      - name: Check path-free acapella transfer and explicit audio identity relinking
+        id: acapella_transfer
+        if: ${{ success() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/acapella_transfer_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Acapella library transfer native verification failed' }
+      - name: Check native checkbox painting and standard UI Automation behavior
+        id: native_checkboxes
+        if: ${{ success() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $env:PIANINO_NATIVE_CHECKBOX_PROOF_DIR = "$root/proof/window/native-checkbox-scales"
+          cargo test --manifest-path rust/Cargo.toml -p pianino-neon --bin pianino-neon --release --frozen win::native_checkboxes::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Native checkbox raster verification failed' }
+          python -B rust/baseline/tools/native_checkboxes_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA "$root/proof/window/native-checkbox-scales/release"
+          if ($LASTEXITCODE -ne 0) { throw 'Native checkbox interaction verification failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.browser.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -313,6 +346,10 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/midi-import-*
             ${{ runner.temp }}/reference3187/proof/window/keyboard-timing-*
             ${{ runner.temp }}/reference3187/proof/window/accessibility-versions/**
+            ${{ runner.temp }}/reference3187/proof/window/draft-recovery/**
+            ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
+            ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
+            ${{ runner.temp }}/reference3187/proof/window/native-checkbox-scales/**
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.jsonl
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.txt
             ${{ runner.temp }}/reference3187/proof/window/accessibility-*.pnlib

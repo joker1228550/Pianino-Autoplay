@@ -1,0 +1,198 @@
+"""Read back native BUTTON semantics and exact Neon checkbox pixels.
+
+Real OS UIA/keyboard evidence is separate from four font-scaled GDI renderings;
+the latter do not claim a change to the runner's monitor DPI or OS contrast.
+"""
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+
+from browser_receipt import png_pixels, require
+from keyboard_timing_settings_receipt import SOURCE_FILES as TIMING_SOURCES
+from accessibility_receipt import parse_json
+
+ROOT = Path(__file__).resolve().parents[3]
+SCHEMA = "pianino.native-checkboxes.v1"
+SUBDIR = "native-checkboxes"
+RECEIPT = "native-checkboxes-check.json"
+SCALES = (96, 120, 144, 192)
+STATES = ("unchecked", "checked", "pressed", "focused", "disabled")
+SOURCE_FILES = tuple(dict.fromkeys((*TIMING_SOURCES,
+    "rust/crates/neon/src/win/native_checkboxes.rs",
+    "rust/crates/neon/src/win/native_checkboxes/tests.rs",
+    "rust/crates/neon/src/win/preparation_settings/theme.rs",
+    "rust/crates/neon/src/win/recognition/theme.rs",
+    "rust/baseline/tools/accessibility_client.cs",
+    "rust/baseline/tools/accessibility_client.ps1",
+    "rust/baseline/tools/accessibility_window.py",
+    "rust/baseline/tools/accessibility_receipt.py",
+    "rust/baseline/tools/native_checkboxes_window.py",
+    "rust/baseline/tools/native_checkboxes_receipt.py",
+)))
+EXPECTED = (
+    ("initial", True, 1, "1001"),
+    ("uia_off", True, 0, "1001"),
+    ("space_on", True, 1, "1001"),
+    ("tab_skips_disabled", True, 1, "1013"),
+    ("uia_manual", True, 0, "1001"),
+    ("tab_manual", True, 0, "1002"),
+    ("corrupt", False, 0, "1012"),
+    ("disabled_refused", False, 0, "1012"),
+    ("reopened", True, 1, "1001"),
+)
+PANEL_FRAMES = ("native-checkbox-focused.png", "native-checkbox-unchecked.png",
+                "native-checkbox-disabled.png")
+CONTROL_FRAMES = ("native-checkbox-control-checked", "native-checkbox-control-unchecked",
+                  "native-checkbox-control-disabled")
+
+
+def checked(root, item, maximum=4 * 1024 * 1024):
+    require(type(item) is dict and type(item.get("file")) is str,
+            "missing checkbox file identity")
+    name = item["file"]
+    require(Path(name).name == name and not name.startswith("."), "unsafe checkbox file path")
+    path = root / name
+    require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= maximum,
+            "missing or excessive checkbox evidence: " + name)
+    data = path.read_bytes()
+    require(sha256(data).hexdigest() == item.get("sha256"), "checkbox file digest differs: " + name)
+    if "bytes" in item:
+        require(item["bytes"] == len(data), "checkbox file size differs")
+    return data
+
+
+def rgb_bytes(raw):
+    result = bytearray(len(raw) // 4 * 3)
+    result[0::3], result[1::3], result[2::3] = raw[2::4], raw[1::4], raw[0::4]
+    return result
+
+
+def flat_disabled(raw, width, height, start):
+    require(len(raw) == width * height * 4, "checkbox raw length differs")
+    # MUTED = 0xa7afd0, BG = 0x080914. A classic white embossed shadow
+    # exceeds these component bounds; a single muted text pass never does.
+    maxima = (0xD0, 0xAF, 0xA7)
+    non_background = 0
+    for y in range(height):
+        for x in range(start, width):
+            pixel = raw[(y * width + x) * 4:(y * width + x) * 4 + 3]
+            require(all(a <= b for a, b in zip(pixel, maxima)),
+                    "disabled checkbox caption has bright/embossed pixels")
+            non_background += pixel != b"\x14\x09\x08"
+    require(non_background > 30, "disabled checkbox caption is blank")
+
+
+def verify(path, exe, commit):
+    path = Path(path)
+    receipt = path if path.name == RECEIPT else path / SUBDIR / RECEIPT
+    root = receipt.parent
+    require(receipt.is_file() and receipt.stat().st_size < 1024 * 1024,
+            "native checkbox receipt missing or excessive")
+    report = parse_json(receipt.read_bytes())
+    require(report.get("schema") == SCHEMA and report.get("commit") == commit
+            and re.fullmatch(r"[0-9a-f]{40}", commit), "checkbox source identity differs")
+    require(report.get("exe_sha256") == sha256(Path(exe).read_bytes()).hexdigest(),
+            "checkbox EXE differs")
+    main = parse_json((root.parent / "window-check.json").read_bytes())
+    require(all(report.get(key) == main.get(key) for key in
+                ("commit", "exe_sha256", "bank_sha256", "midi_sha256")), "checkbox/main build differs")
+    require(report.get("passed") is True and report.get("clean_exits") == 1
+            and report.get("client_exit") == 0, "checkbox native execution incomplete")
+    require(all(report.get(key) is False for key in
+                ("physical_input", "physical_sound", "physical_game", "narrator_manual",
+                 "os_high_contrast_changed", "monitor_dpi_changed")), "checkbox proof overclaims scope")
+    processes = report.get("processes", [])
+    require(len(processes) == 1 and type(processes[0]) is int and processes[0] > 0
+            and report.get("process_exits") == [dict(pid=processes[0], code=0)], "checkbox process differs")
+    sources = report.get("source_files", [])
+    require([row.get("file") for row in sources] == list(SOURCE_FILES), "checkbox source closure differs")
+    for row in sources:
+        data = (ROOT / row["file"]).read_bytes()
+        require(sha256(data).hexdigest() == row.get("sha256"), "checkbox source changed: " + row["file"])
+    transcript = checked(root, report.get("transcript"), 1024 * 1024).splitlines(keepends=True)
+    commands = report.get("commands", [])
+    require(1 < len(commands) < 128 and len(transcript) == len(commands) + 1,
+            "checkbox UIA transcript incomplete")
+    require(parse_json(transcript[0]) == dict(ready=True, apartment="MTA", api="System.Windows.Automation"),
+            "checkbox client is not the real MTA UIA client")
+    responses = {}
+    for index, (command, raw) in enumerate(zip(commands, transcript[1:]), 1):
+        require(command.get("ordinal") == index and command.get("response_bytes") == len(raw)
+                and command.get("response_sha256") == sha256(raw).hexdigest(), "checkbox UIA response differs")
+        require(command.get("label") not in responses, "duplicate checkbox UIA label")
+        responses[command["label"]] = parse_json(raw)
+    rows = report.get("observations", [])
+    require(len(rows) == len(EXPECTED), "checkbox observation inventory differs")
+    for row, (step, enabled, state, focus) in zip(rows, EXPECTED):
+        require(row.get("step") == step and row.get("enabled") is enabled
+                and row.get("check") == state and row.get("style") & 0xF == 3,
+                "native BUTTON check/style differs: " + step)
+        protected = sha256(b"future keyboard timing schema").hexdigest() if step in ("corrupt", "disabled_refused") else None
+        require(row.get("profile_sha256") == protected, "native checkbox route changed protected settings: " + step)
+        require(row.get("frame") == row.get("audition") == 0
+                and row.get("source_sha256") == report["midi_sha256"], "checkbox changed playback/source")
+        checkbox = responses[step + "_checkbox"]
+        require(checkbox.get("ok") is True, "checkbox UIA node unavailable")
+        node = checkbox["result"]
+        require(node.get("automation_id") == "1001" and node.get("control_type") == 50002
+                and node.get("name") == "Подбирать интервалы автоматически"
+                and node.get("process_id") == processes[0] and node.get("framework") == "Win32"
+                and node.get("enabled") is enabled and node.get("toggle") == state
+                and 10015 in node.get("patterns", []), "native system Toggle semantics differ: " + step)
+        focused = responses[step + "_focus"]
+        require(focused.get("ok") is True and focused["result"].get("automation_id") == focus
+                and focused["result"].get("focused") is True, "native keyboard focus differs: " + step)
+    refusal = responses.get("disabled_toggle", {})
+    require(refusal.get("ok") is False
+            and refusal.get("error") == "System.Windows.Automation.ElementNotEnabledException",
+            "disabled Toggle was not refused by Windows")
+    require(report.get("keyboard") == [dict(step="space_on", key=32, id=1001),
+            dict(step="tab_skips_disabled", key=9, id=1001), dict(step="tab_manual", key=9, id=1001)],
+            "native queued keyboard route differs")
+    require(report.get("corrupt_preserved") is True and report.get("settings_unwritten") is True,
+            "checkbox proof modified settings")
+    panels = report.get("captures", [])
+    require([row.get("file") for row in panels] == list(PANEL_FRAMES), "checkbox panel captures differ")
+    for row in panels:
+        png_pixels(checked(root, row), frame_size=(760, 600))
+        require(row.get("geometry", {}).get("dpi") == 96
+                and row["geometry"].get("overlaps") == 0, "checkbox panel geometry differs")
+    controls = report.get("control_captures", [])
+    require([row.get("name") for row in controls] == list(CONTROL_FRAMES), "checkbox control captures differ")
+    for row in controls:
+        raw = checked(root, row.get("raw"))
+        require(row.get("size") == [720, 28] and row.get("dpi") == 96 and row.get("capture") == "WM_PRINTCLIENT/native BUTTON",
+                "checkbox control capture origin differs")
+        _, _, rgb = png_pixels(checked(root, row.get("png")), frame_size=(720, 28))
+        require(rgb == rgb_bytes(raw), "checkbox PNG differs from native bytes")
+        if row["name"].endswith("disabled"):
+            flat_disabled(raw, 720, 28, 40)
+    scales = report.get("render_scales", [])
+    require([row.get("font_scale") for row in scales] == list(SCALES), "checkbox font scale coverage differs")
+    for row, scale in zip(scales, SCALES):
+        width, height = 440 * scale // 96, 28 * scale // 96
+        require(row.get("monitor_dpi_changed") is False and row.get("size") == [width, height]
+                and [part.get("state") for part in row.get("frames", [])] == list(STATES),
+                "checkbox scale mislabeled")
+        raw = [checked(root, part) for part in row["frames"]]
+        require(all(len(data) == width * height * 4 for data in raw)
+                and len(set(raw)) == len(STATES), "checkbox states have blank or identical rasters")
+        flat_disabled(raw[-1], width, height, 40 * scale // 96)
+        _, _, sheet = png_pixels(checked(root, row.get("sheet")), frame_size=(width, height * 5))
+        require(sheet == rgb_bytes(b"".join(raw)), "checkbox scale sheet changes native pixels")
+    return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"], passed=True,
+        observations=len(EXPECTED), uia_commands=len(commands), disabled_refusals=1,
+        keyboard_routes=3, panel_captures=len(PANEL_FRAMES), control_captures=len(CONTROL_FRAMES),
+        font_scale_frames=len(SCALES) * len(STATES), source_files=len(SOURCE_FILES),
+        clean_exits=1, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path")
+    parser.add_argument("exe")
+    parser.add_argument("commit")
+    args = parser.parse_args()
+    print(json.dumps(verify(args.path, args.exe, args.commit), ensure_ascii=False, sort_keys=True))

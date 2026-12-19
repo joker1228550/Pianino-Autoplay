@@ -12,6 +12,7 @@ from preparation_settings_receipt import FIELDS, DESKTOP
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.midi-import-settings.native.v1"
 SOURCE_FILES = (
+    "rust/crates/neon/src/win/native_checkboxes.rs",
     "rust/crates/neon/src/main.rs", "rust/crates/neon/src/win.rs",
     "rust/crates/neon/src/canvas.rs", "rust/crates/neon/src/layer.rs",
     "rust/crates/neon/src/bin/pianino-profile.rs", "rust/crates/neon/src/legacy_settings.rs",

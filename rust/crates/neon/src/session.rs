@@ -193,7 +193,7 @@ fn read(path: &Path) -> Result<State, &'static str> {
     State::decode(&bytes).ok_or(BAD)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Store {
     path: PathBuf,
     state: State,
@@ -212,6 +212,17 @@ impl Store {
 
     pub fn draft(&self) -> Option<Pin> {
         self.state.draft
+    }
+
+    /// An idle snapshot belongs to the session revision captured when its
+    /// writer started. A later refresh or document switch must win, even when
+    /// the bytes on disk now agree with the newly adopted in-memory revision.
+    /// This changes only the recovery choice, never the saved playback cue.
+    pub fn save_checkpoint(&mut self, expected: &Self, draft: Pin) -> Result<(), String> {
+        if self != expected {
+            return Err(CONFLICT.into());
+        }
+        self.save(None, Some(draft))
     }
 
     /// None means keep the previous value. For instance, closing another

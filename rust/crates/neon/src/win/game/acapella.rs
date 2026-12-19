@@ -296,6 +296,7 @@ impl Panel {
         let bindings = Bindings::new(&root);
         let saved_profile = profiles.load()?;
         let saved_binding = bindings.load(song)?;
+        let needs_relink = saved_binding.as_ref().is_some_and(Binding::needs_relink);
         let recovery_state = recovery::status(&root);
         let saved_receipt = receipt::load_summary(&root).is_ok();
         Ok(Self {
@@ -305,10 +306,14 @@ impl Panel {
             report: None,
             status: recovery_state
                 .message()
-                .unwrap_or("Выберите дорожку, сохраните настройки и откройте «Выступление».")
+                .unwrap_or(if needs_relink {
+                    "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл."
+                } else {
+                    "Выберите дорожку, сохраните настройки и откройте «Выступление»."
+                })
                 .into(),
             error: recovery_state != RecoveryState::Ready,
-            focus: ATTACH,
+            focus: if needs_relink { RELOCATE } else { ATTACH },
             offset_step: OffsetStep::default(),
             correction_step: OffsetStep::Fine,
             song,
@@ -624,6 +629,9 @@ impl Panel {
             .clone()
             .filter(|b| b.settings.enabled)
             .ok_or("Включите сохранённую акапеллу для этой композиции.")?;
+        if binding.needs_relink() {
+            return Err("После переноса выберите соответствующий аудиофайл через «Найти».".into());
+        }
         self.profile.validate(&[])?;
         self.profile.route()?;
         if self.review.report.speed != 100 {
@@ -1184,7 +1192,13 @@ impl Panel {
                     .binding
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
+                let pending = self.binding.clone().filter(Binding::needs_relink);
                 self.worker(move |stop, scan| {
+                    if let Some(binding) = pending {
+                        let (binding, reader) =
+                            Preparation::tracked(stop, scan).relocate(binding, path)?;
+                        return Ok(ResultItem::Relocated(binding, reader.verified_report()?));
+                    }
                     let (binding, reader) =
                         Preparation::tracked(stop, scan).attach(song, path, settings)?;
                     Ok(ResultItem::Attachment(binding, reader.verified_report()?))
@@ -1225,7 +1239,13 @@ impl Panel {
                     .binding
                     .as_ref()
                     .map_or_else(Settings::default, |b| b.settings);
+                let pending = self.binding.clone().filter(Binding::needs_relink);
                 self.worker(move |stop, scan| {
+                    if let Some(binding) = pending {
+                        let (binding, reader) = Preparation::tracked(stop, scan)
+                            .relocate(binding, selected.path().to_path_buf())?;
+                        return Ok(ResultItem::Relocated(binding, reader.verified_report()?));
+                    }
                     let (binding, reader) =
                         Preparation::tracked(stop, scan).reuse(&selected, song, settings)?;
                     Ok(ResultItem::Attachment(binding, reader.verified_report()?))

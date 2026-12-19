@@ -107,6 +107,91 @@ fn stale_writer_cannot_recreate_a_deleted_or_replaced_profile() {
 }
 
 #[test]
+fn idle_checkpoint_keeps_the_playback_cue_and_requires_its_original_session_revision() {
+    let tmp = Temp::new();
+    let mut store = tmp.open();
+    store.save(Some(B), Some(PIN)).unwrap();
+    let captured = store.clone();
+    let idle = Pin {
+        digest: [4; 32],
+        // An independent text draft never inherits the old song association.
+        link: None,
+    };
+    store.save_checkpoint(&captured, idle).unwrap();
+    assert_eq!(tmp.open().opened(), Some(B));
+    assert_eq!(tmp.open().draft(), Some(idle));
+    let current = fs::read(&store.path).unwrap();
+    assert_eq!(store.save_checkpoint(&captured, PIN).unwrap_err(), CONFLICT);
+    assert_eq!(fs::read(&store.path).unwrap(), current);
+
+    // A refreshed owner cannot publish a late result from an older worker,
+    // even though its current in-memory state now agrees with the disk.
+    let pending = store.clone();
+    tmp.open().save(Some(A), Some(PIN)).unwrap();
+    store = tmp.open();
+    let current = fs::read(&store.path).unwrap();
+    assert_eq!(store.save_checkpoint(&pending, idle).unwrap_err(), CONFLICT);
+    assert_eq!(fs::read(&store.path).unwrap(), current);
+    assert_eq!(store.opened(), Some(A));
+    assert_eq!(store.draft(), Some(PIN));
+
+    let pending = store.clone();
+    tmp.open().save(Some(B), None).unwrap();
+    assert_eq!(store.save_checkpoint(&pending, idle).unwrap_err(), CONFLICT);
+    assert_eq!(tmp.open().opened(), Some(B));
+    assert_eq!(tmp.open().draft(), Some(PIN));
+    let different_profile = Temp::new().open();
+    assert_eq!(
+        store.save_checkpoint(&different_profile, idle).unwrap_err(),
+        CONFLICT
+    );
+}
+
+#[test]
+fn a_refused_checkpoint_pin_keeps_the_exact_raw_snapshot_for_manual_recovery() {
+    use crate::recovery::{Reason, Store as Versions};
+    use pianino_midi::project_file::writing::{self, Draft};
+
+    let tmp = Temp::new();
+    let versions = Versions::new(tmp.0.join("Versions"));
+    let raw = Draft {
+        text: "; Припев 🎹\r\n[tu".into(),
+        anchor: 0,
+        caret: 0,
+        top: 0,
+        resume: true,
+    };
+    let data = writing::encode_loose(&raw).unwrap();
+    let mut session = tmp.open();
+    session.save(Some(B), Some(PIN)).unwrap();
+    let expected = session.clone();
+    let entry = versions.put(&data, Reason::Idle, "Припев").unwrap();
+    tmp.open().save(Some(A), None).unwrap();
+    assert_eq!(
+        session
+            .save_checkpoint(
+                &expected,
+                Pin {
+                    digest: entry.digest,
+                    link: None
+                }
+            )
+            .unwrap_err(),
+        CONFLICT
+    );
+    assert_eq!(versions.load(&entry).unwrap(), data);
+    assert_eq!(
+        writing::open_loose(&versions.load(&entry).unwrap())
+            .unwrap()
+            .unwrap()
+            .0,
+        raw
+    );
+    assert_eq!(tmp.open().opened(), Some(A));
+    assert_eq!(tmp.open().draft(), Some(PIN));
+}
+
+#[test]
 fn reject_corrupt_and_noncanonical_records_without_replacing_the_last_good_choice() {
     let tmp = Temp::new();
     let mut store = tmp.open();

@@ -2,6 +2,275 @@ use super::*;
 use pianino_midi::project_file::writing::{Draft, encode_loose};
 const MIDI: &[u8] = include_bytes!("../../../../fixtures/neon-etude.mid");
 static GO: AtomicBool = AtomicBool::new(false);
+
+fn vocal_for(lib: &Library, path: &Path) -> Binding {
+    let song = &lib.songs()[0];
+    Binding::attach(
+        SongIdentity {
+            id: song.id,
+            digest: song.digest,
+        },
+        path.to_owned(),
+        pianino_neon::acapella::binding::Settings {
+            enabled: true,
+            volume: 43,
+            offset_ms: -1327,
+            normalize: true,
+        },
+        &GO,
+    )
+    .unwrap()
+}
+
+#[test]
+fn vocal_library_transfer_preserves_metadata_remaps_ids_and_requires_exact_relink() {
+    let f = Temp::new();
+    let mut src = f.source();
+    let audio = f.0.join("Исходный вокал.wav");
+    fs::write(&audio, b"bounded original audio identity").unwrap();
+    let binding = vocal_for(&src, &audio);
+    let original = binding.portable().unwrap();
+    let source_store = VocalStore::new(&src.directory().join("P09"));
+    source_store.save(&binding, None).unwrap();
+    fs::write(
+        src.directory().join("P09/PRIVATE-DEVICE-PROFILE"),
+        b"private-endpoint-and-voice-key",
+    )
+    .unwrap();
+    // Missing external audio does not erase previously verified metadata.
+    fs::remove_file(&audio).unwrap();
+    let plan = export(&src, None, f.zip(), &GO).unwrap();
+    assert_eq!(plan.summary.vocals, 1);
+    assert!(plan.summary.details().contains("Neon 3"));
+    plan.apply(&mut src).unwrap();
+    let archive = zip::read(&fs::read(f.zip()).unwrap()).unwrap();
+    let manifest = manifest::parse(&archive["library.json"]).unwrap();
+    assert_eq!(manifest.tracks[0].vocal.as_ref(), Some(&original));
+    for data in archive.values() {
+        assert!(
+            !data
+                .windows(audio.to_str().unwrap().len())
+                .any(|w| w == audio.to_str().unwrap().as_bytes())
+        );
+        assert!(
+            !data
+                .windows(b"private-endpoint-and-voice-key".len())
+                .any(|w| w == b"private-endpoint-and-voice-key")
+        );
+        assert!(data != b"bounded original audio identity");
+    }
+    let mut target = f.target();
+    let unrelated = f.0.join("Ранее добавлено.txt");
+    fs::write(&unrelated, b"q e t").unwrap();
+    target.add(vec![(unrelated, sha256(b"q e t"))]).unwrap();
+    let result = import(&target, f.zip(), &GO)
+        .unwrap()
+        .apply(&mut target)
+        .unwrap();
+    assert!(!result.incomplete());
+    let song = target
+        .songs()
+        .iter()
+        .find(|song| song.digest == binding.song().digest)
+        .unwrap();
+    let identity = SongIdentity {
+        id: song.id,
+        digest: song.digest,
+    };
+    assert_ne!(identity.id, binding.song().id);
+    let store = VocalStore::new(&target.directory().join("P09"));
+    let pending = store.load(identity).unwrap().unwrap();
+    assert!(pending.needs_relink() && pending.verify(&GO).is_err());
+    assert_eq!(pending.portable().unwrap(), original);
+    assert_eq!(pending.path(), Path::new("Исходный вокал.wav"));
+    let again = f.0.join("До выбора файла.zip");
+    export(&target, None, again.clone(), &GO)
+        .unwrap()
+        .apply(&mut target)
+        .unwrap();
+    let second = zip::read(&fs::read(again).unwrap()).unwrap();
+    assert_eq!(
+        manifest::parse(&second["library.json"])
+            .unwrap()
+            .tracks
+            .iter()
+            .find(|track| track.digest == identity.digest)
+            .unwrap()
+            .vocal
+            .as_ref(),
+        Some(&original)
+    );
+    let chosen = f.0.join("Вокал с другого компьютера.wav");
+    fs::write(&chosen, b"different audio with same display purpose").unwrap();
+    let mut linked = pending.clone();
+    assert!(linked.relocate(chosen.clone(), &GO).is_err());
+    assert_eq!(linked, pending);
+    fs::write(&chosen, b"bounded original audio identity").unwrap();
+    linked.relocate(chosen, &GO).unwrap();
+    assert!(!linked.needs_relink());
+    assert_eq!(linked.settings, original.settings);
+    store.save(&linked, Some(&pending)).unwrap();
+    // Reimport never detaches a local path or replaces local preferences.
+    let repeated = import(&target, f.zip(), &GO).unwrap();
+    assert!(
+        repeated
+            .summary
+            .rows
+            .iter()
+            .any(|row| row.contains("местные параметры"))
+    );
+    repeated.apply(&mut target).unwrap();
+    assert_eq!(store.load(identity).unwrap(), Some(linked.clone()));
+    // A removed attachment must not return from the archived .info descriptor.
+    store.remove(&linked).unwrap();
+    let removed = f.0.join("После удаления.zip");
+    export(&target, None, removed.clone(), &GO)
+        .unwrap()
+        .apply(&mut target)
+        .unwrap();
+    let removed = zip::read(&fs::read(removed).unwrap()).unwrap();
+    assert!(
+        manifest::parse(&removed["library.json"])
+            .unwrap()
+            .tracks
+            .iter()
+            .all(|track| track.vocal.is_none())
+    );
+}
+
+#[test]
+fn vocal_transfer_into_existing_song_reports_write_failure_and_retries_without_replacing_audio() {
+    let f = Temp::new();
+    let mut src = f.source();
+    let audio = f.0.join("voice.ogg");
+    fs::write(&audio, b"known-small-audio").unwrap();
+    let binding = vocal_for(&src, &audio);
+    VocalStore::new(&src.directory().join("P09"))
+        .save(&binding, None)
+        .unwrap();
+    let selected = src.songs()[0].clone();
+    export(&src, Some(&[selected.id]), f.zip(), &GO)
+        .unwrap()
+        .apply(&mut src)
+        .unwrap();
+    let mut target = f.target();
+    target
+        .add(vec![(selected.path.clone(), selected.digest)])
+        .unwrap();
+    let blocked = target.directory().join("P09");
+    // The parent is deliberately unwritable as a directory. Preview must
+    // report read errors rather than silently omit a malformed local store.
+    fs::write(&blocked, b"keep me").unwrap();
+    assert!(import(&target, f.zip(), &GO).is_err());
+    fs::remove_file(&blocked).unwrap();
+    let plan = import(&target, f.zip(), &GO).unwrap();
+    fs::write(&blocked, b"created after review").unwrap();
+    // A readable absent P09 at review became inaccessible: fail before commit.
+    assert!(plan.apply(&mut target).is_err());
+    fs::remove_file(&blocked).unwrap();
+    let plan = import(&target, f.zip(), &GO).unwrap();
+    // A competing writer's stage blocks publication without being removed.
+    let song = &target.songs()[0];
+    let identity = SongIdentity {
+        id: song.id,
+        digest: song.digest,
+    };
+    let store = VocalStore::new(&target.directory().join("P09"));
+    let dir = target.directory().join("P09/vocals.v1");
+    fs::create_dir_all(&dir).unwrap();
+    let stage = dir.join(format!(
+        "{:016x}-{}.writing",
+        identity.id,
+        hex(&identity.digest)
+    ));
+    fs::write(&stage, b"another writer").unwrap();
+    let before_zip = fs::read(f.zip()).unwrap();
+    let report = plan.apply(&mut target).unwrap();
+    assert!(report.incomplete());
+    assert!(
+        report
+            .rows
+            .iter()
+            .any(|row| row.contains("Сбой (акапелла)"))
+    );
+    assert!(target.sets().is_empty());
+    assert_eq!(fs::read(&stage).unwrap(), b"another writer");
+    assert_eq!(store.load(identity).unwrap(), None);
+    fs::remove_file(stage).unwrap();
+    let done = report.retry(&mut target, &GO).unwrap();
+    assert!(!done.incomplete());
+    assert_eq!(target.songs().len(), 1);
+    assert_eq!(target.sets().len(), 1);
+    assert_eq!(
+        store.load(identity).unwrap().unwrap().portable().unwrap(),
+        binding.portable().unwrap()
+    );
+    assert_eq!(fs::read(f.zip()).unwrap(), before_zip);
+    assert_eq!(fs::read(audio).unwrap(), b"known-small-audio");
+}
+
+#[test]
+fn vocal_plan_does_not_overwrite_attachment_created_after_preview() {
+    let f = Temp::new();
+    let mut src = f.source();
+    let audio = f.0.join("voice.mp3");
+    fs::write(&audio, b"voice identity").unwrap();
+    let binding = vocal_for(&src, &audio);
+    VocalStore::new(&src.directory().join("P09"))
+        .save(&binding, None)
+        .unwrap();
+    let selected = src.songs()[0].clone();
+    export(&src, Some(&[selected.id]), f.zip(), &GO)
+        .unwrap()
+        .apply(&mut src)
+        .unwrap();
+    let mut target = f.target();
+    target.add(vec![(selected.path, selected.digest)]).unwrap();
+    let plan = import(&target, f.zip(), &GO).unwrap();
+    let mut local = vocal_for(&target, &audio);
+    local.settings.volume = 76;
+    let store = VocalStore::new(&target.directory().join("P09"));
+    store.save(&local, None).unwrap();
+    assert!(plan.apply(&mut target).unwrap_err().contains("изменилась"));
+    assert_eq!(store.load(local.song()).unwrap(), Some(local.clone()));
+    assert!(target.sets().is_empty());
+    import(&target, f.zip(), &GO)
+        .unwrap()
+        .apply(&mut target)
+        .unwrap();
+    assert_eq!(store.load(local.song()).unwrap(), Some(local));
+}
+
+#[test]
+fn restored_removed_song_keeps_its_local_vocal_and_completes_collections() {
+    let f = Temp::new();
+    let mut src = f.source();
+    let audio = f.0.join("voice.mp3");
+    fs::write(&audio, b"voice identity").unwrap();
+    let binding = vocal_for(&src, &audio);
+    VocalStore::new(&src.directory().join("P09"))
+        .save(&binding, None)
+        .unwrap();
+    let selected = src.songs()[0].clone();
+    export(&src, Some(&[selected.id]), f.zip(), &GO)
+        .unwrap()
+        .apply(&mut src)
+        .unwrap();
+    let mut target = f.target();
+    target.add(vec![(selected.path, selected.digest)]).unwrap();
+    let mut local = vocal_for(&target, &audio);
+    local.settings.volume = 27;
+    let store = VocalStore::new(&target.directory().join("P09"));
+    store.save(&local, None).unwrap();
+    target.remove(&[local.song().id]).unwrap();
+    let plan = import(&target, f.zip(), &GO).unwrap();
+    assert!(plan.summary.rows[0].contains("местные параметры"));
+    let result = plan.apply(&mut target).unwrap();
+    assert!(!result.incomplete());
+    assert_eq!(target.songs()[0].id, local.song().id);
+    assert_eq!(target.sets().len(), 1);
+    assert_eq!(store.load(local.song()).unwrap(), Some(local));
+}
 struct Temp(PathBuf);
 impl Drop for Temp {
     fn drop(&mut self) {

@@ -2,7 +2,7 @@
 //! with a newer global position. Neither route calls a transport action.
 use super::*;
 use crate::{
-    recovery::{Entry, Reason},
+    recovery::{Entry, preview::Preview},
     session::{Choice, Pin, Request, Store},
 };
 
@@ -20,6 +20,7 @@ pub struct Pane {
     pub title: Option<String>,
     pub pin: Option<Pin>,
     pub entry: Option<Entry>,
+    pub preview: Option<Preview>,
     pub focus: ResumeAction,
 }
 pub(super) fn show(app: &mut App) -> Result<(), String> {
@@ -35,14 +36,30 @@ pub(super) fn show(app: &mut App) -> Result<(), String> {
         })
         .map(|s| s.title.clone());
     let pin = store.draft();
-    let entry =
-        if let Some(pin) = pin {
-            app.history.store()?.list()?.into_iter().find(|e| {
-                e.digest == pin.digest && matches!(e.reason, Reason::Switch | Reason::Close)
-            })
-        } else {
-            None
-        };
+    let mut entry = if let Some(pin) = pin {
+        // Idle writes may reuse an identical manual or transition image.
+        // The pin identifies verified payload bytes, not its save reason.
+        app.history
+            .store()?
+            .list()?
+            .into_iter()
+            .find(|entry| entry.digest == pin.digest)
+    } else {
+        None
+    };
+    // Verify the selected payload before displaying its raw-text excerpt.
+    // A bad snapshot cannot leave an apparently usable Restore button.
+    let preview = entry.as_ref().map_or(Ok(None), |entry| {
+        let bytes = app.history.store()?.load(entry)?;
+        Preview::read(&bytes).map_err(String::from)
+    });
+    let (preview, error) = match preview {
+        Ok(preview) => (preview, None),
+        Err(error) => {
+            entry = None;
+            (None, Some(error))
+        }
+    };
     let focus = if title.is_some() {
         Continue
     } else if entry.is_some() {
@@ -56,9 +73,10 @@ pub(super) fn show(app: &mut App) -> Result<(), String> {
         title,
         pin,
         entry,
+        preview,
         focus,
     });
-    p.notice("", false);
+    p.notice(error.as_deref().unwrap_or(""), error.is_some());
     // Viewing or refreshing explicitly adopts this revision for subsequent writes.
     if app.history.session.is_some() {
         app.history.session = Some(Ok(store));

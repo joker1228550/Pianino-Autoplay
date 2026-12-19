@@ -117,6 +117,7 @@ pub(super) fn refresh(hwnd: Handle) {
             || info.flags & 1 != 0
     };
     HIGH.set(high);
+    crate::win::native_checkboxes::refresh(hwnd, high);
     let dark = i32::from(!high);
     // The title-bar preference is local to this HWND and optional on older
     // Windows. Never change the OS theme or the user's accessibility setting.

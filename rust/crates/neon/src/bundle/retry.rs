@@ -14,6 +14,9 @@ pub(super) struct Install {
     pub hash: Digest,
     pub groups: Vec<Membership>,
     pub digests: Vec<Digest>,
+    /// Manifest row and path-free audio metadata. Local IDs are resolved only
+    /// after the song/index transaction, never copied from another machine.
+    pub vocals: Vec<(usize, Portable)>,
 }
 
 #[derive(Debug, Clone)]
@@ -28,6 +31,7 @@ enum Payload {
     // Canonical, validated metadata. Never retain music or artwork in RAM.
     Info(Arc<[u8]>),
     Member(String),
+    Vocal(Portable),
 }
 #[derive(Debug, Clone)]
 pub(super) struct Pending {
@@ -86,13 +90,31 @@ impl Install {
             hash,
             groups,
             digests,
+            vocals,
         } = self;
         if sha256(&read(&s.path, zip::MAX_ARCHIVE)?) != hash
             || dir.parent() != Some(lib.directory())
         {
             return Err(CHANGED.into());
         }
-        if files.is_empty() {
+        // A binding created after the preview belongs to the local user. Do
+        // not publish the song transaction against an outdated attachment plan.
+        let store = VocalStore::new(&lib.directory().join("P09"));
+        for (row, _) in &vocals {
+            if let Some(id) = lib.known_song_id(digests[*row])
+                && store
+                    .load(SongIdentity {
+                        id,
+                        digest: digests[*row],
+                    })?
+                    .is_some()
+            {
+                return Err(
+                    "Привязка акапеллы изменилась. Выполните проверку архива заново.".into(),
+                );
+            }
+        }
+        if files.is_empty() && vocals.is_empty() {
             lib.apply_merge(merge)?;
             return Ok(s);
         }
@@ -124,7 +146,9 @@ impl Install {
                     }
                 }
             }
-            if !repairs.is_empty() && !groups.is_empty() {
+            // Group publication waits for both ordinary sidecars and P09.
+            // The latter needs the actual local IDs from the committed index.
+            if (!repairs.is_empty() || !vocals.is_empty()) && !groups.is_empty() {
                 merge = lib.without_pending_sets(merge)?;
             }
             lib.apply_merge(merge)
@@ -136,12 +160,20 @@ impl Install {
             let _ = fs::remove_dir(dir);
             return Err(e);
         }
-        if !repairs.is_empty() {
+        if !repairs.is_empty() || !vocals.is_empty() {
             let ids: HashMap<_, _> = lib.songs().iter().map(|t| (t.digest, t.id)).collect();
             let expected = digests.into_iter().map(|d| (ids[&d], d)).collect();
+            for (row, value) in vocals {
+                repairs.push(Repair {
+                    owners: vec![row],
+                    name: format!("vocal-{row}.pnv"),
+                    data: Payload::Vocal(value),
+                    error: None,
+                });
+            }
             let original_rows = std::mem::take(&mut s.rows);
             s.new_sets = 0;
-            Pending {
+            let mut pending = Pending {
                 dir,
                 hash,
                 expected,
@@ -149,8 +181,26 @@ impl Install {
                 repairs,
                 original_rows,
                 index_busy: false,
+            };
+            // Successful attachment writes are retained in the pending plan
+            // until all sidecars and collections are committed. A retry checks
+            // their exact identity again without replacing local edits.
+            for i in 0..pending.repairs.len() {
+                if matches!(pending.repairs[i].data, Payload::Vocal(_)) {
+                    let error = pending
+                        .restore(lib, &pending.repairs[i], &Files::new())
+                        .err();
+                    pending.repairs[i].error = error;
+                }
             }
-            .update(&mut s, None);
+            let mut group_error = None;
+            if pending.outstanding().next().is_none() && !pending.groups.is_empty() {
+                match lib.merge_pending_sets(&pending.expected, &pending.groups) {
+                    Ok(n) => s.new_sets = n,
+                    Err(e) => group_error = Some(e),
+                }
+            }
+            pending.update(&mut s, group_error);
         }
         Ok(s)
     }
@@ -165,7 +215,7 @@ impl Pending {
 
     pub(super) fn details(&self) -> String {
         format!(
-            "Музыка сохранена. Повторить   ·   Файлы сведений и оформления  {}     Подборки  {}",
+            "Музыка сохранена. Повторить   ·   Сведения, оформление и акапелла  {}     Подборки  {}",
             self.outstanding().count(),
             self.groups.len()
         )
@@ -178,6 +228,8 @@ impl Pending {
                 "сведения"
             } else if item.name.ends_with(".image") {
                 "обложка"
+            } else if matches!(item.data, Payload::Vocal(_)) {
+                "акапелла"
             } else {
                 "оригинал MIDI"
             };
@@ -215,6 +267,28 @@ impl Pending {
         Ok(())
     }
     fn restore(&self, lib: &Library, item: &Repair, archive: &Files) -> Result<(), String> {
+        if let Payload::Vocal(portable) = &item.data {
+            let row = *item.owners.first().ok_or(BAD)?;
+            let (id, digest) = self.expected[row];
+            let song = lib
+                .songs()
+                .iter()
+                .find(|song| song.id == id && song.digest == digest)
+                .ok_or("Композиция изменилась или удалена.")?;
+            if !crate::library::source_matches(song) {
+                return Err("Исходник композиции изменён или недоступен.".into());
+            }
+            let next = Binding::from_portable(SongIdentity { id, digest }, portable)?;
+            let store = VocalStore::new(&lib.directory().join("P09"));
+            return match store.load(next.song())? {
+                Some(current) if current == next => Ok(()),
+                Some(_) => Err(
+                    "Местная привязка акапеллы изменилась и сохранена. Проверьте архив заново."
+                        .into(),
+                ),
+                None => store.save(&next, None).map_err(str::to_owned),
+            };
+        }
         // A shared original needs at least one unchanged, still present
         // arrangement. Membership of each collection is checked separately.
         let mut owner = Err(BAD.into());
@@ -228,6 +302,7 @@ impl Pending {
         let bytes: &[u8] = match &item.data {
             Payload::Info(bytes) => bytes,
             Payload::Member(key) => archive.get(key).ok_or(BAD)?,
+            Payload::Vocal(_) => unreachable!("handled before file restoration"),
         };
         let path = self.dir.join(&item.name);
         // A previous invocation may already have supplied the exact file.

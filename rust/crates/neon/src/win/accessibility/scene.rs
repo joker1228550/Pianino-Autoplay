@@ -233,7 +233,25 @@ impl Builder<'_> {
                     music::ResumeAction::Draft => r.pin.is_some() && r.entry.is_some(),
                     _ => true,
                 };
+                if key == music::ResumeAction::Draft
+                    && let Some(preview) = &r.preview
+                {
+                    n.help = format!("{}. {}", preview.summary(), preview.text);
+                }
                 self.add(n, Some(Command::Resume(key)));
+            }
+            if let (Some(preview), Some((x, y, width, height))) =
+                (&r.preview, self.layout.resume_preview_rect())
+            {
+                let mut node = Node::new(
+                    "session.draft-preview",
+                    format!("Текст: {}", preview.text),
+                    Role::Text,
+                    self.layout.accessible_rect(x, y, width, height),
+                );
+                node.identity = format!("{:?}", r.pin);
+                node.help = preview.summary();
+                self.add(node, None);
             }
             self.status(if p.message.is_empty() {
                 r.title.as_deref().unwrap_or("Позиция ещё не сохранена")

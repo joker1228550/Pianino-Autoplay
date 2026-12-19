@@ -10,6 +10,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+#[path = "recovery/preview.rs"]
+pub mod preview;
 #[path = "recovery/view.rs"]
 pub(crate) mod view;
 

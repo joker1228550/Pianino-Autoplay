@@ -22,6 +22,7 @@ use crate::{
 };
 use manifest::{Group, Manifest, Track};
 use pianino_midi::project_file::sha256;
+use pianino_neon::acapella::binding::{Binding, Portable, SongIdentity, Store as VocalStore};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     fs::{self, File, OpenOptions},
@@ -48,6 +49,7 @@ pub struct Summary {
     pub existing: usize,
     pub conflicts: usize,
     pub new_sets: usize,
+    pub vocals: usize,
     pub rows: Vec<String>,
     pub importing: bool,
     pub native: bool,
@@ -73,6 +75,11 @@ impl Summary {
             format!(
                 "Новых  {}     Уже есть  {}     Расхождений  {}     Новых подборок  {}",
                 self.added, self.existing, self.conflicts, self.new_sets
+            )
+        } else if self.vocals != 0 {
+            format!(
+                "Формат Neon 3. Привязок акапеллы: {}. После импорта выберите соответствующие аудиофайлы.",
+                self.vocals
             )
         } else if self.native {
             "Формат Neon 2. Для восстановления понадобится новая версия Pianino Studio.".into()
@@ -304,6 +311,16 @@ fn sidecar(
     remaining: &mut usize,
 ) -> Result<Track, String> {
     let mut track = attached_track(lib.directory(), song)?;
+    // Local P09 records are authoritative, including explicit removal. Never
+    // resurrect an old attachment from the imported .info file. Reading a
+    // binding is metadata-only and does not open a possibly missing audio file.
+    track.vocal = VocalStore::new(&lib.directory().join("P09"))
+        .load(SongIdentity {
+            id: song.id,
+            digest: song.digest,
+        })?
+        .map(|binding| binding.portable())
+        .transpose()?;
     track.id = hex(&song.digest[..16]);
     // Always authenticate the original attachment, even while hidden.
     let mut image = track
@@ -391,10 +408,15 @@ pub fn export(
             return Err(BAD.into());
         }
         rows.push(format!(
-            "{}   ·   {}   ·   тегов  {}",
+            "{}   ·   {}   ·   тегов  {}{}",
             s.title,
             t.ext,
-            t.tags.len()
+            t.tags.len(),
+            if t.vocal.is_some() {
+                "   ·   акапелла: параметры и идентичность аудио"
+            } else {
+                ""
+            }
         ));
         tracks.push(t);
     }
@@ -428,6 +450,11 @@ pub fn export(
             sets: doc.groups.len(),
             bytes: data.len(),
             native,
+            vocals: doc
+                .tracks
+                .iter()
+                .filter(|track| track.vocal.is_some())
+                .count(),
             rows,
             ..Summary::default()
         },
@@ -463,8 +490,14 @@ pub(crate) fn import_verified(
     let mut songs = Vec::new();
     let mut covers = Vec::new();
     let mut originals = HashMap::new();
+    let mut vocal_identity = HashMap::new();
     for (index, t) in doc.tracks.iter_mut().enumerate() {
         check(stop)?;
+        if let Some(previous) = vocal_identity.insert(t.digest, t.vocal.clone())
+            && previous != t.vocal
+        {
+            return Err("Повтор композиции содержит разные привязки акапеллы.".into());
+        }
         let data = archive.remove(&song_key(t)).ok_or(BAD)?;
         let base = hex(&t.digest);
         let name = format!("{base}.{}", t.ext);
@@ -533,11 +566,14 @@ pub(crate) fn import_verified(
     };
     let local: HashMap<_, _> = lib.songs().iter().map(|s| (s.digest, s)).collect();
     let mut seen = HashSet::new();
+    let mut vocals = Vec::new();
+    let vocal_store = VocalStore::new(&lib.directory().join("P09"));
     for (i, ((t, (file, data)), cover)) in doc.tracks.into_iter().zip(songs).zip(covers).enumerate()
     {
         check(stop)?;
         let base = hex(&t.digest);
-        let status = if !seen.insert(t.digest) {
+        let first = seen.insert(t.digest);
+        let status = if !first {
             "повтор в архиве"
         } else if let Some(s) = local.get(&t.digest) {
             if s.title != t.title
@@ -565,7 +601,35 @@ pub(crate) fn import_verified(
         } else {
             ""
         };
-        rows.push(format!("{}   ·   {status}{assets}{kept}", t.title));
+        let vocal_status = if let Some(portable) = &t.vocal {
+            summary.vocals += 1;
+            if first {
+                let existing = lib
+                    .known_song_id(t.digest)
+                    .map(|id| {
+                        vocal_store.load(SongIdentity {
+                            id,
+                            digest: t.digest,
+                        })
+                    })
+                    .transpose()?
+                    .flatten();
+                if existing.is_some() {
+                    "   ·   акапелла: оставлены местные параметры"
+                } else {
+                    vocals.push((i, portable.clone()));
+                    "   ·   акапелла: после переноса выберите файл"
+                }
+            } else {
+                "   ·   акапелла: повтор"
+            }
+        } else {
+            ""
+        };
+        rows.push(format!(
+            "{}   ·   {status}{assets}{kept}{vocal_status}",
+            t.title
+        ));
         if merge.install[i] {
             files.insert(file, data);
             if let Some(cover) = cover {
@@ -611,6 +675,7 @@ pub(crate) fn import_verified(
             hash,
             groups,
             digests: incoming.iter().map(|entry| entry.digest).collect(),
+            vocals,
         })),
     })
 }

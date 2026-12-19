@@ -6,6 +6,13 @@ use crate::win::music::{
 const TOP: i32 = 194;
 type Button = (ResumeAction, i32, i32, i32, &'static str);
 impl Layout {
+    pub(crate) fn resume_preview_rect(&self) -> Option<(i32, i32, i32, i32)> {
+        // Keep the footer and the two existing choices intact at 880 × 520.
+        // Smaller legacy windows retain the same excerpt in the draft's UIA
+        // help text rather than painting it over a footer action or message.
+        let top = TOP + 196;
+        (top + 22 < self.h - 104).then_some((36, top, self.w - 72, 22))
+    }
     pub(super) fn resume_buttons(&self) -> [Button; 4] {
         let (w, b) = (self.w, self.h - 48);
         [
@@ -74,7 +81,7 @@ impl Canvas<'_> {
         } else {
             (
                 "Черновика пока нет",
-                "Студия создаёт копию перед сменой партии.".into(),
+                "Студия создаёт копию при правках и перед сменой партии.".into(),
             )
         };
         for (y, heading, name, sub, color) in [
@@ -95,6 +102,18 @@ impl Canvas<'_> {
             self.label((59, y - 31, w - 340), heading, 14, 700, color, 0);
             self.label((59, y, w - 340), name, 20, 700, WHITE, 0);
             self.label((59, y + 31, w - 340), &sub, 14, 600, MUTED, 0);
+        }
+        if let (Some(preview), Some((x, y, width, height))) =
+            (&r.preview, self.layout.resume_preview_rect())
+        {
+            self.label(
+                (x, y + height / 2, width),
+                &format!("Текст: {}", preview.text),
+                14,
+                500,
+                MUTED,
+                0,
+            );
         }
         let message = if p.message.is_empty() {
             "Черновик откроется в отдельном файле. Текущая партия останется в истории."

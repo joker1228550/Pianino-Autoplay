@@ -13,7 +13,12 @@ use std::{
 pub(super) const TIMER: usize = 6;
 pub(crate) const TEXT_ENTRY: usize = 0x1420;
 
-type Write = JoinHandle<Result<(), String>>;
+struct Checkpoint {
+    entry: Entry,
+    session: Option<Result<crate::session::Store, String>>,
+    link: Option<(crate::library::Id, [u8; 32])>,
+}
+type Write = JoinHandle<Result<Checkpoint, String>>;
 pub struct History {
     store: Option<Store>,
     pub(super) session: Option<Result<crate::session::Store, String>>,
@@ -74,11 +79,34 @@ impl History {
             let result = worker
                 .join()
                 .unwrap_or_else(|_| Err("Не удалось завершить автосохранение".into()));
-            if result.is_ok() {
-                self.saved += 1;
-            }
-            self.warning = result.err();
+            self.warning = match result {
+                Ok(checkpoint) => {
+                    self.saved += 1;
+                    self.pin_checkpoint(checkpoint).err()
+                }
+                Err(error) => Some(error),
+            };
         }
+    }
+
+    fn pin_checkpoint(&mut self, checkpoint: Checkpoint) -> Result<(), String> {
+        let Some(expected) = checkpoint.session else {
+            return Ok(());
+        };
+        let expected = expected?;
+        let store = self
+            .session
+            .as_mut()
+            .ok_or("Сеанс изменился. Автосохранение доступно в разделе «Версии».")?
+            .as_mut()
+            .map_err(|error| error.clone())?;
+        store.save_checkpoint(
+            &expected,
+            crate::session::Pin {
+                digest: checkpoint.entry.digest,
+                link: checkpoint.link,
+            },
+        )
     }
 }
 fn title(app: &App) -> String {
@@ -162,9 +190,20 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             let store = app.history.store()?.clone();
             let bytes = app.book.recovery_bytes()?;
             let name = title(app);
+            let session = app.history.session.clone();
+            let independent = app.book.text.as_ref().is_some_and(|e| e.independent());
+            let link = app.music_link.filter(|_| !independent);
             std::thread::Builder::new()
                 .name("studio-version".into())
-                .spawn(move || store.put(&bytes, Reason::Idle, &name).map(|_| ()))
+                .spawn(move || {
+                    store
+                        .put(&bytes, Reason::Idle, &name)
+                        .map(|entry| Checkpoint {
+                            entry,
+                            session,
+                            link,
+                        })
+                })
                 .map_err(|_| "Не удалось запустить автосохранение.".into())
         };
         match launch() {

@@ -31,6 +31,7 @@ try {
             $result = $null
             switch ([string]$request.op) {
                 'bind' { $result = [PianinoUiaClient]::Bind([long]$request.hwnd, [int]$request.pid) }
+                'bind-native-settings' { $result = [PianinoUiaClient]::BindNativeSettings([long]$request.hwnd, [int]$request.pid) }
                 'watch' { $result = [PianinoUiaClient]::Watch() }
                 'snapshot' { $result = [PianinoUiaClient]::Snapshot() }
                 'node' { $result = [PianinoUiaClient]::Node([string]$request.id) }

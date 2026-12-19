@@ -12,6 +12,7 @@ use std::{
 };
 
 const MAGIC: &[u8; 8] = b"PNVOCAL1";
+const PENDING_MAGIC: &[u8; 8] = b"PNVOCAL2";
 const MAX_PATH: usize = 32 * 1024;
 const MAX_CATALOG_FILES: usize = 4096;
 const MAX_CATALOG_TRACKS: usize = 256;
@@ -21,6 +22,14 @@ const IO: &str = "Не удалось сохранить или прочитат
 const CHANGED: &str = "Вокальный файл изменился. Выберите его заново.";
 const CONFLICT: &str = "Привязка изменилась. Обновите настройки композиции.";
 const BUSY: &str = "Привязка занята другой записью. Исходные данные не изменены.";
+const RELINK: &str = "Параметры вокала перенесены. Нажмите «Найти» и выберите тот же аудиофайл перед прослушиванием или выступлением.";
+
+#[path = "binding/portable.rs"]
+mod portable;
+pub use portable::Portable;
+#[cfg(test)]
+#[path = "binding/portable_tests.rs"]
+mod portable_tests;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SongIdentity {
@@ -91,6 +100,7 @@ pub struct Binding {
     song: SongIdentity,
     path: PathBuf,
     fingerprint: Fingerprint,
+    needs_relink: bool,
     pub settings: Settings,
 }
 
@@ -298,6 +308,7 @@ impl Binding {
         stop: &AtomicBool,
         progress: Option<&ScanProgress>,
     ) -> Result<PinnedSource, String> {
+        self.require_local()?;
         let (pin, fingerprint) = PinnedSource::open(&self.path, stop, progress)?;
         if fingerprint != self.fingerprint {
             return Err(CHANGED.into());
@@ -321,6 +332,7 @@ impl Binding {
             song,
             path,
             fingerprint,
+            needs_relink: false,
             settings,
         };
         Ok((binding, pin))
@@ -342,6 +354,7 @@ impl Binding {
             song,
             path: self.path.clone(),
             fingerprint: self.fingerprint,
+            needs_relink: false,
             settings,
         };
         Ok((binding, pin))
@@ -359,6 +372,7 @@ impl Binding {
             return Err(CHANGED.into());
         }
         self.path = path;
+        self.needs_relink = false;
         Ok((self, pin))
     }
 
@@ -378,6 +392,7 @@ impl Binding {
             song,
             path,
             fingerprint,
+            needs_relink: false,
             settings,
         })
     }
@@ -390,14 +405,70 @@ impl Binding {
         &self.path
     }
 
+    /// Pending records contain only a display name, never a usable relative
+    /// path. Only explicit relocation with matching bytes makes them local.
+    pub fn needs_relink(&self) -> bool {
+        self.needs_relink
+    }
+
+    fn require_local(&self) -> Result<(), &'static str> {
+        if self.needs_relink {
+            Err(RELINK)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Export saved metadata even when an external file is absent. Playback
+    /// and relocation authenticate its bytes separately, never its basename.
+    pub fn portable(&self) -> Result<Portable, &'static str> {
+        let filename = self
+            .path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or(BAD)?
+            .to_owned();
+        let value = Portable {
+            filename,
+            bytes: self.fingerprint.bytes,
+            digest: self.fingerprint.digest,
+            settings: self.settings,
+        };
+        value.validate()?;
+        Ok(value)
+    }
+
+    /// Bind portable metadata to the checked, local composition identity.
+    /// Importing cannot open a file, activate a device or perform input.
+    pub fn from_portable(song: SongIdentity, value: &Portable) -> Result<Self, &'static str> {
+        value.validate()?;
+        if song.id == 0 {
+            return Err(BAD);
+        }
+        Ok(Self {
+            song,
+            path: PathBuf::from(&value.filename),
+            fingerprint: Fingerprint {
+                bytes: value.bytes,
+                digest: value.digest,
+            },
+            needs_relink: true,
+            settings: value.settings,
+        })
+    }
+
     /// Match the exact source identity, not the song or editable settings.
     /// A cached analysis still needs a fresh read lease and SHA-256 check.
     #[cfg(windows)]
     pub(crate) fn same_audio_source(&self, other: &Self) -> bool {
-        self.path == other.path && self.fingerprint == other.fingerprint
+        !self.needs_relink
+            && !other.needs_relink
+            && self.path == other.path
+            && self.fingerprint == other.fingerprint
     }
 
     pub fn verify(&self, stop: &AtomicBool) -> Result<(), String> {
+        self.require_local()?;
         if fingerprint(&self.path, stop)? != self.fingerprint {
             return Err(CHANGED.into());
         }
@@ -420,6 +491,7 @@ impl Binding {
             song,
             path: self.path.clone(),
             fingerprint: self.fingerprint,
+            needs_relink: false,
             settings,
         })
     }
@@ -430,6 +502,7 @@ impl Binding {
             return Err(CHANGED.into());
         }
         self.path = path;
+        self.needs_relink = false;
         Ok(())
     }
 
@@ -440,11 +513,20 @@ impl Binding {
     }
 
     fn encode(&self) -> Result<Vec<u8>, &'static str> {
-        let path = path_text(&self.path)?;
+        let path = if self.needs_relink {
+            self.portable()?.validate()?;
+            self.path.to_str().ok_or(BAD)?
+        } else {
+            path_text(&self.path)?
+        };
         if self.song.id == 0 || self.settings.volume > 100 || self.fingerprint.bytes == 0 {
             return Err(BAD);
         }
-        let mut bytes = MAGIC.to_vec();
+        let mut bytes = if self.needs_relink {
+            PENDING_MAGIC.to_vec()
+        } else {
+            MAGIC.to_vec()
+        };
         bytes.extend(self.song.id.to_le_bytes());
         bytes.extend(self.song.digest);
         bytes.extend(self.fingerprint.bytes.to_le_bytes());
@@ -471,7 +553,11 @@ impl Binding {
         if sha256(payload) != *digest {
             return None;
         }
-        let mut raw = payload.strip_prefix(MAGIC)?;
+        let (needs_relink, mut raw) = if let Some(raw) = payload.strip_prefix(PENDING_MAGIC) {
+            (true, raw)
+        } else {
+            (false, payload.strip_prefix(MAGIC)?)
+        };
         let song = SongIdentity {
             id: u64::from_le_bytes(take(&mut raw)?),
             digest: take(&mut raw)?,
@@ -494,18 +580,27 @@ impl Binding {
             return None;
         }
         let path = PathBuf::from(std::str::from_utf8(raw).ok()?);
-        path_text(&path).ok()?;
-        Some(Self {
+        let binding = Self {
             song,
             path,
             fingerprint,
+            needs_relink,
             settings: Settings {
                 enabled: flags & 1 != 0,
                 normalize: flags & 2 != 0,
                 volume,
                 offset_ms,
             },
-        })
+        };
+        if needs_relink {
+            let value = binding.portable().ok()?;
+            if binding.path.to_str()? != value.filename {
+                return None;
+            }
+        } else {
+            path_text(&binding.path).ok()?;
+        }
+        Some(binding)
     }
 }
 
@@ -624,6 +719,9 @@ impl Store {
                 catalog.skipped += 1;
                 continue;
             };
+            if binding.needs_relink() {
+                continue;
+            }
             if catalog
                 .tracks
                 .iter()

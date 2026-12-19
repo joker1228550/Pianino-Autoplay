@@ -30,6 +30,9 @@ from midi_import_settings_receipt import verify as verify_midi_import_receipt
 from keyboard_timing_settings_receipt import verify as verify_keyboard_timing_receipt
 from accessibility_receipt import verify as verify_accessibility_receipt
 from accessibility_versions_receipt import verify as verify_accessibility_versions_receipt
+from draft_recovery_receipt import verify as verify_draft_recovery_receipt
+from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
+from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from recognition_studio_receipt import verify as verify_recognition_studio_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
@@ -216,6 +219,9 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     keyboard_timing_settings = verify_keyboard_timing_receipt(receipt.parent, exe_path, commit)
     accessibility = verify_accessibility_receipt(receipt.parent, exe_path, commit)
     accessibility_versions = verify_accessibility_versions_receipt(receipt.parent, exe_path, commit)
+    draft_recovery = verify_draft_recovery_receipt(receipt.parent, exe_path, commit)
+    acapella_transfer = verify_acapella_transfer_receipt(receipt.parent, exe_path, commit)
+    native_checkboxes = verify_native_checkboxes_receipt(receipt.parent, exe_path, commit)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
         raise ValueError("tested executable directory contains a different WebView2 loader")
@@ -253,6 +259,9 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "keyboard_timing_settings": keyboard_timing_settings,
             "accessibility": accessibility,
             "accessibility_versions": accessibility_versions,
+            "draft_recovery": draft_recovery,
+            "acapella_transfer": acapella_transfer,
+            "native_checkboxes": native_checkboxes,
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,

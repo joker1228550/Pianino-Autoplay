@@ -852,6 +852,17 @@ impl Library {
         &self.index.songs
     }
 
+    /// The identity reused by plan_merge, including a removed entry that can
+    /// be restored. Per-song local preferences outlive removal from the list.
+    pub fn known_song_id(&self, digest: [u8; 32]) -> Option<Id> {
+        self.index
+            .songs
+            .iter()
+            .chain(&self.index.removed)
+            .find(|song| song.digest == digest)
+            .map(|song| song.id)
+    }
+
     /// Visible order before applying search, favorites or title sorting.
     /// songs() itself always remains in ID order for binary search.
     pub fn ordered_ids(&self, set: Option<Id>) -> Vec<Id> {

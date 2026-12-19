@@ -1,0 +1,280 @@
+use super::*;
+use crate::layer::Dib;
+use crate::win::{CreateWindowExW, GetModuleHandleW, ShowWindow, wide};
+use std::{fs, io::Write, path::PathBuf};
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn DestroyWindow(hwnd: Handle) -> i32;
+    fn EnableWindow(hwnd: Handle, enabled: i32) -> i32;
+    fn SetFocus(hwnd: Handle) -> Handle;
+    fn SetActiveWindow(hwnd: Handle) -> Handle;
+}
+#[link(name = "comctl32")]
+unsafe extern "system" {
+    fn GetWindowSubclass(hwnd: Handle, proc: Subclass, id: usize, data: *mut usize) -> i32;
+}
+#[link(name = "gdi32")]
+unsafe extern "system" {
+    fn GetTextColor(dc: Handle) -> u32;
+    fn GetBkMode(dc: Handle) -> i32;
+    fn CreateFontW(
+        height: i32,
+        width: i32,
+        escapement: i32,
+        orientation: i32,
+        weight: i32,
+        italic: u32,
+        underline: u32,
+        strikeout: u32,
+        charset: u32,
+        out: u32,
+        clip: u32,
+        quality: u32,
+        family: u32,
+        face: *const u16,
+    ) -> Handle;
+}
+
+struct Controls {
+    parent: Handle,
+    checkbox: Handle,
+    ordinary_button: Handle,
+    font: Handle,
+    size: [i32; 2],
+    _guard: std::sync::MutexGuard<'static, ()>,
+}
+impl Controls {
+    fn new(scale: i32) -> Self {
+        let guard = crate::win::NATIVE_HWND_TEST_GUARD
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let px = |value| value * scale / 96;
+        let size = [px(440), px(28)];
+        let parent = unsafe {
+            CreateWindowExW(
+                0,
+                wide("STATIC").as_ptr(),
+                wide("Owned native checkbox fixture").as_ptr(),
+                0x00cf0000,
+                40,
+                40,
+                size[0] + 50,
+                size[1] + 100,
+                0,
+                0,
+                GetModuleHandleW(std::ptr::null()),
+                0,
+            )
+        };
+        assert_ne!(parent, 0);
+        let child = |style: u32, id: usize| unsafe {
+            CreateWindowExW(
+                0,
+                wide("BUTTON").as_ptr(),
+                wide("Подбирать интервалы автоматически").as_ptr(),
+                0x50010000 | style,
+                0,
+                0,
+                size[0],
+                size[1],
+                parent,
+                id,
+                GetModuleHandleW(std::ptr::null()),
+                0,
+            )
+        };
+        let checkbox = child(3, 1001);
+        let ordinary_button = child(0, 1002);
+        assert_ne!(checkbox, 0);
+        assert_ne!(ordinary_button, 0);
+        let font = unsafe {
+            CreateFontW(
+                -px(14),
+                0,
+                0,
+                0,
+                400,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                5,
+                0,
+                wide("Segoe UI").as_ptr(),
+            )
+        };
+        assert_ne!(font, 0);
+        unsafe {
+            SendMessageW(checkbox, 0x30, font, 1);
+            ShowWindow(ordinary_button, 0);
+            ShowWindow(parent, 4);
+            SetActiveWindow(parent);
+            SetFocus(parent);
+        }
+        refresh(parent, false);
+        Self {
+            parent,
+            checkbox,
+            ordinary_button,
+            font,
+            size,
+            _guard: guard,
+        }
+    }
+    fn render(&self) -> Vec<u32> {
+        let mut dib = Dib::new(self.size).unwrap();
+        let dc = dib.context();
+        let saved_color = unsafe { SetTextColor(dc, 0x123456) };
+        let saved_mode = unsafe { SetBkMode(dc, 2) };
+        unsafe { SendMessageW(self.checkbox, 0x318, dc, 0) };
+        assert_eq!(unsafe { GetTextColor(dc) }, 0x123456);
+        assert_eq!(unsafe { GetBkMode(dc) }, 2);
+        unsafe {
+            SetTextColor(dc, saved_color);
+            SetBkMode(dc, saved_mode);
+        }
+        dib.pixels_mut().iter().map(|p| p & 0xffffff).collect()
+    }
+    fn proof(&self, scale: i32, state: &str, pixels: &[u32]) {
+        let Some(root) = std::env::var_os("PIANINO_NATIVE_CHECKBOX_PROOF_DIR") else {
+            return;
+        };
+        let root = PathBuf::from(root).join(if cfg!(debug_assertions) {
+            "debug"
+        } else {
+            "release"
+        });
+        fs::create_dir_all(&root).unwrap();
+        let path = root.join(format!("checkbox-{scale}-{state}.bgra"));
+        let mut file = fs::File::create_new(path).unwrap();
+        for pixel in pixels {
+            file.write_all(&pixel.to_le_bytes()).unwrap();
+        }
+    }
+}
+impl Drop for Controls {
+    fn drop(&mut self) {
+        unsafe {
+            DestroyWindow(self.parent);
+            DeleteObject(self.font);
+        }
+    }
+}
+
+#[test]
+fn native_checkboxes_keep_button_semantics_and_flat_disabled_paint_at_four_font_scales() {
+    for scale in [96, 120, 144, 192] {
+        let controls = Controls::new(scale);
+        let mut data = usize::MAX;
+        unsafe {
+            assert_eq!(
+                GetWindowSubclass(controls.checkbox, checkbox_proc, SUBCLASS_ID, &mut data),
+                1
+            );
+            assert_eq!(data, 0);
+            assert_eq!(
+                GetWindowSubclass(
+                    controls.ordinary_button,
+                    checkbox_proc,
+                    SUBCLASS_ID,
+                    &mut data
+                ),
+                0
+            );
+            assert_eq!(GetWindowLongPtrW(controls.checkbox, -16) as u32 & 0xf, 3);
+            assert_eq!(SendMessageW(controls.checkbox, 0xf0, 0, 0), 0);
+        }
+        let unchecked = controls.render();
+        assert_eq!(unchecked[0], BG);
+        assert!(unchecked.iter().filter(|pixel| **pixel != BG).count() > 80);
+        controls.proof(scale, "unchecked", &unchecked);
+        // Use the real native auto-checkbox command, not a private theme setter.
+        unsafe {
+            SendMessageW(controls.checkbox, 0xf5, 0, 0);
+            SetFocus(controls.parent);
+        }
+        assert_eq!(unsafe { SendMessageW(controls.checkbox, 0xf0, 0, 0) }, 1);
+        let checked = controls.render();
+        assert_ne!(checked, unchecked);
+        controls.proof(scale, "checked", &checked);
+        unsafe { SendMessageW(controls.checkbox, 0xf3, 1, 0) };
+        let pressed = controls.render();
+        assert_ne!(pressed, checked);
+        controls.proof(scale, "pressed", &pressed);
+        unsafe {
+            SendMessageW(controls.checkbox, 0xf3, 0, 0);
+            ShowWindow(controls.parent, 4);
+            SetActiveWindow(controls.parent);
+            SetFocus(controls.checkbox);
+        }
+        let focus = controls.render();
+        assert_ne!(focus, checked);
+        controls.proof(scale, "focused", &focus);
+        unsafe { EnableWindow(controls.checkbox, 0) };
+        let disabled = controls.render();
+        assert_ne!(disabled, checked);
+        assert_eq!(unsafe { SendMessageW(controls.checkbox, 0xf0, 0, 0) }, 1);
+        // Classic DrawState's white embossed offset must not reappear in the
+        // caption. Single-pass muted text may only blend between BG and MUTED.
+        let caption_start = 40 * scale as usize / 96;
+        let width = controls.size[0] as usize;
+        let mut text_pixels = 0;
+        for row in disabled.chunks_exact(width) {
+            for &pixel in &row[caption_start..] {
+                if pixel != BG {
+                    text_pixels += 1;
+                }
+                for shift in [0, 8, 16] {
+                    assert!(((pixel >> shift) & 255) <= ((MUTED >> shift) & 255));
+                }
+            }
+        }
+        assert!(text_pixels > 30);
+        controls.proof(scale, "disabled", &disabled);
+        unsafe {
+            EnableWindow(controls.checkbox, 1);
+            SetFocus(controls.parent);
+        }
+        assert_eq!(controls.render(), checked);
+    }
+}
+
+#[test]
+fn high_contrast_branch_delegates_to_the_unchanged_system_button_renderer() {
+    let controls = Controls::new(96);
+    unsafe { SendMessageW(controls.checkbox, 0xf1, 1, 0) };
+    refresh(controls.parent, true);
+    let mut data = 0;
+    unsafe {
+        assert_eq!(
+            GetWindowSubclass(controls.checkbox, checkbox_proc, SUBCLASS_ID, &mut data),
+            1
+        );
+        assert_eq!(data, 1);
+    }
+    // This tests delegation, not the OS high-contrast setting. Never change
+    // that user setting as part of CI. Native paint can change HDC state, so
+    // compare pixels directly rather than imposing the Neon HDC contract.
+    let system_pixels = || {
+        let mut dib = Dib::new(controls.size).unwrap();
+        unsafe { SendMessageW(controls.checkbox, 0x318, dib.context(), 0) };
+        dib.pixels_mut()
+            .iter()
+            .map(|p| p & 0xffffff)
+            .collect::<Vec<_>>()
+    };
+    let delegated = system_pixels();
+    unsafe {
+        assert_ne!(
+            RemoveWindowSubclass(controls.checkbox, checkbox_proc, SUBCLASS_ID),
+            0
+        )
+    };
+    assert_eq!(system_pixels(), delegated);
+    refresh(controls.parent, false);
+    assert_eq!(unsafe { SendMessageW(controls.checkbox, 0xf0, 0, 0) }, 1);
+    assert_ne!(controls.render(), delegated);
+}

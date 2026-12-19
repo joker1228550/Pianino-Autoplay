@@ -58,6 +58,9 @@ impl Plan {
         if binding.song() != expected || !binding.settings.enabled {
             return Err("Нет включённой привязки для текущей композиции.");
         }
+        if binding.needs_relink() {
+            return Err("После переноса выберите соответствующий аудиофайл через «Найти».");
+        }
         if binding.settings.volume > 100 || review.report.speed != 100 {
             return Err("Проверьте громкость и сохранение исходного темпа.");
         }
@@ -413,6 +416,15 @@ mod tests {
     }
 
     struct Reader;
+
+    #[test]
+    fn imported_pending_audio_cannot_arm_even_with_a_known_duration() {
+        let mut f = Fixture::new();
+        f.binding =
+            Binding::from_portable(f.binding.song(), &f.binding.portable().unwrap()).unwrap();
+        assert!(f.plan().err().unwrap().contains("Найти"));
+    }
+
     impl VocalRead for Reader {
         fn frames(&self) -> u64 {
             44_100

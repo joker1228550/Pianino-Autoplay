@@ -11,6 +11,7 @@ from browser_receipt import png_pixels, require
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.preparation-settings.native.v1"
 SOURCE_FILES = (
+    "rust/crates/neon/src/win/native_checkboxes.rs",
     "rust/crates/neon/src/lib.rs", "rust/crates/neon/src/main.rs",
     "rust/crates/neon/src/win.rs", "rust/crates/neon/src/legacy_settings.rs",
     "rust/crates/neon/src/bin/profile/settings_review.rs",

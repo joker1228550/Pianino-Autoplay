@@ -18,6 +18,7 @@ mod lesson;
 pub(crate) mod manual;
 mod midi_import_settings;
 pub(crate) mod music;
+mod native_checkboxes;
 mod notice_bridge;
 pub(crate) mod notifications;
 pub(crate) mod playlist;

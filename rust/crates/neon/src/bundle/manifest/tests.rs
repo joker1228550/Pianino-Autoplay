@@ -150,7 +150,7 @@ fn duplicate_ids_stale_links_bad_names_and_invalid_attributes_fail() {
     for (src, dst) in [
         ("\"Version\":1", "\"Version\":1.00000000000000001"),
         ("\"Version\":1", r#""Version":1,"\u0056ersion":1"#),
-        ("\"Version\":1", "\"Version\":3"),
+        ("\"Version\":1", "\"Version\":4"),
         (".autoplay", ".mid"),
         (".autoplay", ".AUTOPLAY"),
         (".autoplay", "/a.mid"),
