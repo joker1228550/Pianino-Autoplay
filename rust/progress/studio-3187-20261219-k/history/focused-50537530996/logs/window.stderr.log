@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_transfer_window.py", line 393, in <module>
+    main()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_transfer_window.py", line 370, in main
+    proof.run(Path(temporary.name))
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_transfer_window.py", line 238, in run
+    self.open_route("primary", keyboard=True)
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_transfer_window.py", line 156, in open_route
+    self.observe("primary_route", {850: 1, 851: 1, 853: 0, 854: 0})
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_transfer_window.py", line 132, in observe
+    last = tree(response["result"], self.process.pid)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_receipt.py", line 139, in tree
+    require(isinstance(rows, list) and 2 <= len(rows) <= 512, "UIA tree bound differs")
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_receipt.py", line 93, in require
+    raise ValueError(reason)
+ValueError: UIA tree bound differs

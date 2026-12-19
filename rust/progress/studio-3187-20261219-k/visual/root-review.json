@@ -1,0 +1,58 @@
+{
+  "schema": "pianino.studio3187.block-k-visual-review.v1",
+  "source_commit": "1e92eae8ba8ac8b7eebcc9f2a1f04304388fc68c",
+  "scope": "application",
+  "reviewer": "root",
+  "passed": true,
+  "blocking_findings": [],
+  "captures": [
+    {
+      "file": "window/draft-transfer/draft-transfer-preview.png",
+      "bytes": 44611,
+      "sha256": "5620734cbca8e106a62ba00aa0f8884da4bf9f451b9d6f9283823bb29654029d",
+      "reviewed": true,
+      "notes": "Компактный кадр 880×520: обе группы primary/backup, источник, назначение, отмена и создание архива видимы без наложения. До архива выбор и открытие не активны. Длинные пути заканчиваются многоточием."
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-preview-wide.png",
+      "bytes": 63933,
+      "sha256": "c5f21d501fc0ef586900f606af0b64804b062d56d742fb67a166066dbbdede7f",
+      "reviewed": true,
+      "notes": "Кадр 1024×640: направление и режим различимы, полные пути этой фикстуры помещаются, блоки primary/backup и нижние действия остаются согласованными с компактным видом."
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-archived.png",
+      "bytes": 44335,
+      "sha256": "c157a30ee923bf46bff0a28338525a3e50a0b9782f6220378097f1626d9c7e2b",
+      "reviewed": true,
+      "notes": "После проверки архива доступны подходящие проекты; рамка фокуса на основном черновике не означает автоматический выбор. Открытие остаётся неактивным до явного выбора; текст объясняет отдельную рабочую копию."
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-primary.png",
+      "bytes": 42173,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0",
+      "reviewed": true,
+      "notes": "Открытый прежний текст сохранён в редакторе вместе с незавершённым фрагментом и Unicode. Диагностика неизвестного символа читаема и соответствует намеренно некорректному raw-черновику; верхние и нижние команды не перекрываются."
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-review.png",
+      "bytes": 45418,
+      "sha256": "e4bb480c8ab86ca0f015f6b57efb86a4c7338d88154c02d0f692ea3562d5e1c9",
+      "reviewed": true,
+      "notes": "Причина проверки основного черновика видна в начале строки: ручные пометки не найдены в правилах пауз. Основной и резервный результаты разделены. Длинный хвост составной причины усечён в ширине 880 пикселей; это ограничение данного кадра, без блокирующего наложения."
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-refused.png",
+      "bytes": 33146,
+      "sha256": "819b2587224d081f04ca44dc457ff953e65175b74703de75f6b79a785d0b4602",
+      "reviewed": true,
+      "notes": "Отказ ясно сообщает «Каталог или файл ревизии изменился.»; служебной приставки нет. Небезопасное открытие недоступно, возврат и повторная проверка видимы."
+    }
+  ],
+  "scope_details": "All six actual main native/Portable PNGs were visually inspected. WM_PRINTCLIENT submitted pixels at 96 DPI in Windows CI, not a physical desktop or Windows 10/11 user acceptance.",
+  "limitations": [
+    "Long paths and the tail of a compound review reason are ellipsized in compact captures.",
+    "No separate selected-backup screenshot is present; backup behavior is supported by the native transcript and retained project bytes.",
+    "Physical monitor DPI, audible playback, game input, Narrator and IME are not accepted by this image review."
+  ]
+}

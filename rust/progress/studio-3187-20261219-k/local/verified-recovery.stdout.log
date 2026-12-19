@@ -1,0 +1,10 @@
+
+running 5 tests
+test notes::loading::selection::tests::verified_recovery_refuses_even_a_dangling_output_link ... ok
+test notes::loading::selection::tests::verified_recovery_cancellation_before_and_after_decode_never_publishes ... ok
+test notes::loading::selection::tests::verified_recovery_refuses_changed_digest_loose_text_and_occupied_output_without_writes ... ok
+test notes::loading::selection::tests::verified_recovery_keeps_raw_last_good_rules_and_manual_pauses_until_explicit_publication ... ok
+test notes::loading::selection::tests::verified_recovery_keeps_owned_bytes_and_ignores_midi_import_defaults ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 583 filtered out; finished in 0.01s
+

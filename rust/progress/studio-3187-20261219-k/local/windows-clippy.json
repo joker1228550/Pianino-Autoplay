@@ -1,0 +1,41 @@
+{
+  "schema": "pianino.studio.k.windows-clippy.v1",
+  "argv": [
+    "/home/agent/.cargo/bin/cargo",
+    "clippy",
+    "-p",
+    "pianino-neon",
+    "--bin",
+    "pianino-neon",
+    "--target",
+    "x86_64-pc-windows-gnu",
+    "--frozen",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "workdir": "/workspace/scratch/54a4b36a8bcf/Pianino-Autoplay/rust",
+  "environment_overrides": {
+    "PATH_prefix": "/home/agent/.cargo/bin",
+    "CARGO_TARGET_DIR": "/workspace/scratch/a6f351180446/target",
+    "CARGO_INCREMENTAL": "0"
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 22.708,
+  "native_execution": false,
+  "tests_run": false,
+  "logs": {
+    "stdout": {
+      "file": "windows-clippy.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "complete": true
+    },
+    "stderr": {
+      "file": "windows-clippy.stderr.log",
+      "bytes": 13534,
+      "sha256": "71770cf1fa570f69d7d52c85f488e92fdf6bee0651b40a85019707072328c787",
+      "complete": true
+    }
+  }
+}

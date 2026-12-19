@@ -1,0 +1,16 @@
+PIANINO-LEGACY-DRAFT-2
+origin=previous
+policy=notation-only-legacy-text-v1
+primary=review-envelope
+primary.editor=none
+primary.markers=unavailable
+primary.manual-count=0
+primary.unmatched-count=0
+backup=missing
+backup.editor=none
+backup.markers=unavailable
+backup.manual-count=0
+backup.unmatched-count=0
+file=primary.json;15;5dbbb4652cc2549ad6a0b7c148e534351517cce87da261e25762580990ecec21
+activation=none
+scope=detached-recovery

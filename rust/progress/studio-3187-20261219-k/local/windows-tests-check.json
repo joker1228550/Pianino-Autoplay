@@ -1,0 +1,31 @@
+{
+  "command": [
+    "/home/agent/.cargo/bin/cargo",
+    "check",
+    "--manifest-path",
+    "rust/Cargo.toml",
+    "-p",
+    "pianino-neon",
+    "--bin",
+    "pianino-neon",
+    "--tests",
+    "--target",
+    "x86_64-pc-windows-gnu",
+    "--frozen"
+  ],
+  "cwd": "/workspace/scratch/54a4b36a8bcf/Pianino-Autoplay",
+  "env": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_TARGET_DIR": "/workspace/scratch/a6f351180446/target"
+  },
+  "exit_code": 0,
+  "seconds": 13.9509814270059,
+  "stdout": "windows-tests-check.stdout.log",
+  "stderr": "windows-tests-check.stderr.log",
+  "kind": "Windows cross-platform typecheck, no Windows execution",
+  "sources": {
+    "rust/crates/neon/src/notes/loading/selection.rs": "77d4519712c5e0525c70de17604a3ffc718f8d913cdf651f759bbb594fb77dbe",
+    "rust/crates/neon/src/win/import/drafts.rs": "9910d1f35aed2513a6ae922b0eac2d4bebaa1f8a873e237fd6607bf3b6866c29",
+    "rust/crates/neon/src/win/import/drafts_tests.rs": "32e14a61ee18252f33b6d9bde057ccd0b6fa8578d3ea29976a2a0c0310d22c7d"
+  }
+}

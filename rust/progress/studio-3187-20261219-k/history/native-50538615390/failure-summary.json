@@ -1,0 +1,22 @@
+{
+  "schema": "pianino.studio3187.block-k-intermediate-native-failure.v1",
+  "source_commit": "081617175dce3db6d814978b34d489e3b57773a7",
+  "run_id": 50538615390,
+  "job_id": 155941119873,
+  "conclusion": "failure",
+  "failed_step": "Package the exact tested portable binary",
+  "draft_native_step": "success",
+  "portable_packer_completed": true,
+  "failed_followup": "portable_stock.py: packaged stock GUI tab selection",
+  "observed_error": "ValueError: Tab switch failed",
+  "cause": "The profile tab gained import.draft_mode (key 12); the positional Tab loop now contains 13 controls, not 12. Ten Tab presses from key 3 select key 0 instead of stock key 1.",
+  "fix_commit": "1e92eae8ba8ac8b7eebcc9f2a1f04304388fc68c",
+  "fix": "Use current native AutomationId for UIA Focus and real Enter; preserve Tab, Esc, byte identity, cancellation, overwrite refusal and no-activation assertions.",
+  "intermediate_portable": {
+    "bytes": 27712608,
+    "sha256": "dc29963668606b1f66230622fb87af84910f32eb3825d67d35e135b12abe98b4",
+    "accepted": false,
+    "used_for_setup": false
+  },
+  "production_acceptance": false
+}

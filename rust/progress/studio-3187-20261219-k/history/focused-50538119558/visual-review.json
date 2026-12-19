@@ -1,0 +1,103 @@
+{
+  "schema": "pianino.studio3187.block-k.intermediate-visual-review.v1",
+  "source_commit": "d3548ee36c3999dc58caa652fb1d1b6a12203322",
+  "run_id": 50538119558,
+  "artifact_id": 17329279061,
+  "artifact_bytes": 6191937,
+  "artifact_sha256": "8f22eb71703b07de5aca93e255344b0a5bcae6c5587fa7708a403f2c291c8c57",
+  "files": [
+    {
+      "file": "inputs.json",
+      "bytes": 1508,
+      "sha256": "8cb35d3ea0667ee094b0fa94f7802227f8973feaa5c1ecbdea96aa62da934eec"
+    },
+    {
+      "file": "logs/readback.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/readback.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/readback.stdout.log",
+      "bytes": 676,
+      "sha256": "51e329ead44e71ec6307595eb69563388cd28493739e2c0a06699b390390010b"
+    },
+    {
+      "file": "logs/window.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/window.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/window.stdout.log",
+      "bytes": 704,
+      "sha256": "2a9b04779242b58427ad1e61a2a7a6372918797d7afed6432045e0d9e1f5c68a"
+    },
+    {
+      "file": "window/draft-transfer/accessibility-client-transcript.jsonl",
+      "bytes": 244796,
+      "sha256": "5844fab8d494026c643e5ebfa8113121e7bd15a0dad823d317553361ff348dcd"
+    },
+    {
+      "file": "window/draft-transfer/check.json",
+      "bytes": 87002,
+      "sha256": "bda7e05525858373ceac7e2f51836cf12bd509dac0e2452be7067e4c769edb6e"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-archived.png",
+      "bytes": 44174,
+      "sha256": "e8699bfabf75466a21006c1f862a78340154f3b96bac10f82a9a5d0d4782bb76"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-preview-wide.png",
+      "bytes": 63674,
+      "sha256": "e1ca3d47f670d683fbd68236d0de4cb2b686be3f3807140e6b814254912e62e5"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-preview.png",
+      "bytes": 44454,
+      "sha256": "49885d25dcbfd1f5354031c35f01de932ce98ecf35558e7c53b25870f928ab1d"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-primary.png",
+      "bytes": 42173,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-refused.png",
+      "bytes": 33572,
+      "sha256": "9c03084d27e2baf76cddf2c6a6833ee692342c0cb07f86f6b7b7ee0cb4fe665e"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-review.png",
+      "bytes": 45279,
+      "sha256": "a0641f818ce2e35cd916844f46b124f95ab8fa679be5ca7ee8bfb9a97939613d"
+    }
+  ],
+  "native_passed": true,
+  "root_reviewed": 6,
+  "independent_reviewed": 6,
+  "visual_findings": [
+    {
+      "file": "window/draft-transfer/draft-transfer-refused.png",
+      "finding": "The refusal presented a service-only companion prefix. The underlying refusal was correct.",
+      "correction": "081617175dce3db6d814978b34d489e3b57773a7",
+      "final_verification": "Pending final-source native and visual readback; these old frames are not final-source evidence."
+    }
+  ],
+  "other_visual_notes": [
+    "Compact and wide controls fit without overlap. Long destination ellipsis is intentional; full path is available to UIA.",
+    "The archived first button is focused, not selected: Open remains disabled.",
+    "At 880 pixels the review reason remains readable while trailing details are ellipsized; UIA has the complete text."
+  ],
+  "root_and_independent_role_provenance": "Both reviewers inspected these six original PNG bytes through view_image during this work session.",
+  "production_acceptance": false
+}

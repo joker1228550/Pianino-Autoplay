@@ -1,0 +1,24 @@
+{
+  "command": [
+    "/workspace/scratch/a6f351180446/target/debug/deps/pianino_neon-1c89369a64ecc14f",
+    "verified_recovery",
+    "--nocapture"
+  ],
+  "cwd": "/workspace/scratch/54a4b36a8bcf/Pianino-Autoplay",
+  "env": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_TARGET_DIR": "/workspace/scratch/a6f351180446/target"
+  },
+  "exit_code": 0,
+  "seconds": 0.01922390599793289,
+  "stdout": "verified-recovery.stdout.log",
+  "stderr": "verified-recovery.stderr.log",
+  "kind": "retained focused Linux binary, no rebuild",
+  "sources": {
+    "rust/crates/neon/src/notes/loading/selection.rs": "77d4519712c5e0525c70de17604a3ffc718f8d913cdf651f759bbb594fb77dbe",
+    "rust/crates/neon/src/win/import/drafts.rs": "9910d1f35aed2513a6ae922b0eac2d4bebaa1f8a873e237fd6607bf3b6866c29",
+    "rust/crates/neon/src/win/import/drafts_tests.rs": "32e14a61ee18252f33b6d9bde057ccd0b6fa8578d3ea29976a2a0c0310d22c7d"
+  },
+  "binary_sha256": "6ca0586616dd6b00c2e46851a2fbb319f9ea464ee518485327f3e7d64d3fd022",
+  "compilation_note": "Successful cargo test command and result are in tool history; full compiler logs were not retained before the receipt request. This direct test invocation retains complete stdout/stderr."
+}

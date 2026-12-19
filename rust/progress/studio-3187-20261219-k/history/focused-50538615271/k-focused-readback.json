@@ -1,0 +1,843 @@
+{
+  "schema": "pianino.studio3187.block-k-focused-readback.v1",
+  "passed": true,
+  "source_commit": "081617175dce3db6d814978b34d489e3b57773a7",
+  "workflow": {
+    "run_id": 50538615271,
+    "source_commit": "081617175dce3db6d814978b34d489e3b57773a7",
+    "attempt": 1,
+    "workflow_path": ".github/workflows/pianino-draft-transfer-focused.yml",
+    "repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50538615271",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 155941088892,
+        "name": "focused",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50538615271,
+        "head_sha": "081617175dce3db6d814978b34d489e3b57773a7",
+        "run_attempt": 1
+      }
+    ]
+  },
+  "artifact": {
+    "id": 17330316065,
+    "name": "pianino-draft-transfer-focused-50538615271-1",
+    "size_in_bytes": 6193745,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17330316065",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17330316065/zip",
+    "expired": false,
+    "created_at": "2026-12-19T20:58:21Z",
+    "expires_at": "2026-12-26T20:58:19Z",
+    "updated_at": "2026-12-19T20:58:21Z",
+    "digest": "sha256:20e539f0e9725cd398a9883b5e46ae5ff248388359ba922a5a2ecf694034dfa3",
+    "workflow_run": {
+      "id": 50538615271,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "081617175dce3db6d814978b34d489e3b57773a7"
+    }
+  },
+  "summary": {
+    "schema": "pianino.draft-transfer.native.v1",
+    "commit": "081617175dce3db6d814978b34d489e3b57773a7",
+    "exe_sha256": "f6f9262fe894bb30aa6c323a716d3c8ef6f427d766d2e51d18a1b38e685c8f8f",
+    "worker_sha256": "34301f07c1dbb2c72fd33b624c5008e6355f216564416a716bf9e4b10efc9cc5",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "receipt_sha256": "5a22236a4d9098f52df6320c8e299b532c7e960ddd5f75ab652596f174b62b04",
+    "native_passed": true,
+    "observations": 31,
+    "commands": 93,
+    "clean_exits": 7,
+    "archives": 5,
+    "screenshots": 6,
+    "retained_files": 81,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "production_acceptance": false
+  },
+  "git_sources": [
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "bytes": 4370,
+      "sha256": "830fcf3e3e4b24b22c1509fe597a46f48aea2ab7bf54d5bc9b409c7108abd639"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 295,
+      "sha256": "3e455d83aa92f54293e17daf24899e00df66b4e3a9e75221d540986486ffce65"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 69783,
+      "sha256": "f95fbcc68266ef0431f71b5f65d5bac98e282338ec5670c6262c6d387065b425"
+    },
+    {
+      "file": "rust/crates/neon/src/draft_transfer.rs",
+      "bytes": 13362,
+      "sha256": "c0968ae021c75b0aa3c45957fcb438690e73d3648ea4b34df7ab05e327d4548b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "bytes": 43730,
+      "sha256": "6a929be330d224d1e223c677ea69c26af0f46142202c0066f97281087f7c8ef3"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/import.rs",
+      "bytes": 10456,
+      "sha256": "a569d58007a5ed12330e2e4aefcdc133fd0730d0967fba8d8c14a2bbbc814303"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "bytes": 28072,
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading.rs",
+      "bytes": 9703,
+      "sha256": "6f9047da008897a85d384f1d06eb1359ed75e25375953c42fb9574a5781a883c"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading/selection.rs",
+      "bytes": 42262,
+      "sha256": "77d4519712c5e0525c70de17604a3ffc718f8d913cdf651f759bbb594fb77dbe"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/recovery.rs",
+      "bytes": 11215,
+      "sha256": "a78e1b38ef19c3e0920593ab43a2e7cb0d531b3117b7d5a3c82220f8dd645428"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "bytes": 22300,
+      "sha256": "015d69d592cf181815f45caa11408b115af1422df90efc234a8eb77a44e67bcf"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/timing.rs",
+      "bytes": 5231,
+      "sha256": "0057b3bd6f15897b07b37f257da6089c40cde2e988eac0168ebb142f0de93180"
+    },
+    {
+      "file": "rust/crates/neon/src/win/import.rs",
+      "bytes": 21773,
+      "sha256": "6b8ebf39deab68a8c3a9ff43c34567f02e66c373f488e112730e20b509d86e22"
+    },
+    {
+      "file": "rust/crates/neon/src/win/import/drafts.rs",
+      "bytes": 16482,
+      "sha256": "9910d1f35aed2513a6ae922b0eac2d4bebaa1f8a873e237fd6607bf3b6866c29"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 35327,
+      "sha256": "070cc7dc3dc86924abcf59653f4fa14016756db9969b486b87504449e845682d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "bytes": 19821,
+      "sha256": "90ff0db246db6ea97580421a22d7f01062cf3d68e8a7b8d00468f69cf9920003"
+    },
+    {
+      "file": "rust/crates/neon/src/win/versions.rs",
+      "bytes": 20531,
+      "sha256": "ec950a3162a28489ab03f0d3f4d028a71ec0f204223691477986d0e5b485bb15"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "bytes": 57179,
+      "sha256": "30839237fd6a15ec6a03ecab3877eaf903cecd2e63c5bcae9a523326c1d10014"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "bytes": 25748,
+      "sha256": "4cc7f38d53acdedc16b81916dab66da8b3e89a196199a6fe0c72d7accc67a41b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 39644,
+      "sha256": "33007f4c35c9da5e912542444bdc57b0aadae6b3861876119d74ffc0b28afea1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/import.rs",
+      "bytes": 5054,
+      "sha256": "117b02f8ce02f1387f74160740dbad177b91b4e7ba2f4c49e44edfa3a94f0c4c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 21002,
+      "sha256": "35c3aaee7e05cfb074366ba6a500d8d9908c945ac6466fce7c615939b30e1878"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "bytes": 36306,
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "bytes": 22998,
+      "sha256": "81c5c6d37dd4a03da9588c74634639360ce27893a86081801fd75f8cc1e07eac"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/pianino-profile.rs",
+      "bytes": 31361,
+      "sha256": "ad6c7312866fe3113a3c3c395a3ad0a67ceee1d053b21bca321c62d4f3399828"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/plan.rs",
+      "bytes": 38718,
+      "sha256": "d739a1897ce8f8927e25923f5633fd1941a45bfacd6bd2d1fbf6caf0f72882ff"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/draft_archive.rs",
+      "bytes": 24577,
+      "sha256": "0dd31e4ce4db8d564e32dcdfdd470107f57445602782674ca2c4ab246fb7a246"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/draft_archive_v2.rs",
+      "bytes": 8628,
+      "sha256": "2edfc467915af25322c62ff7540b5ac04efd395ecdc452a18ae0dac1d3596104"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/publication.rs",
+      "bytes": 6488,
+      "sha256": "b12ac3ae1c1e5de59e3b5178cb1c6a7a19421c27c66344eddd1ff3284fe238ff"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/destination.rs",
+      "bytes": 9327,
+      "sha256": "2f1fc48bf1b5f9addccd879a70d8ad983e06ac5d2e4272140e32b27072b07c07"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/writing.rs",
+      "bytes": 11223,
+      "sha256": "293416eb9004686c6187c0f9359f5c58b4a1c40a82e595cf17488e40dd3eed3e"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_window.py",
+      "bytes": 21375,
+      "sha256": "2cd0c7e2bc67985ae338b2dad80dd426b1ea9eec000ac71cfac189deaee98ed5"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_receipt.py",
+      "bytes": 26838,
+      "sha256": "5ac6bab1264c4d48988b4b5c638806916677bae7d2401dff9be4a305b3528421"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4432,
+      "sha256": "5e7292dec81cdf1216aba8a7db56ca710ff0426857c654afc6f7bd4eeffd0745"
+    },
+    {
+      "file": "rust/baseline/tools/draft_bridge_v2.py",
+      "bytes": 30779,
+      "sha256": "730d3973c2ca0af65d286de59fe3cccfa13251f3922c315992975ff907d4937f"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_timing_receipt.py",
+      "bytes": 31040,
+      "sha256": "12830f1242deb263cb298794fc34d0c2519fc501d9fed7b4829138de299740f8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 23478,
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "bytes": 36454,
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 24218,
+      "sha256": "174dd3019d090a7af1646144a9327b5598cb6777742eae0a8b187be77d46e237"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "bytes": 4151,
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "bytes": 1783,
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_versions_fixture.py",
+      "bytes": 2909,
+      "sha256": "080e67a797f415bf2dd08220d0cc67ca49102f3cd7295366afc2506b5f7458d8"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "bytes": 15089,
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "bytes": 7049,
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "bytes": 44655,
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "bytes": 47776,
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/preparation_settings_receipt.py",
+      "bytes": 12018,
+      "sha256": "3244a41717ccd9fe88e1253011f0c876ca96f2bbb7b133f950c71cd6f43e5844"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    },
+    {
+      "file": "rust/baseline/tools/package_portable.py",
+      "bytes": 38790,
+      "sha256": "3ae185a698a0ebaaf8425ee3064f971560fe8002fdfe8c7400619013df6933e2"
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "bytes": 58539,
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    },
+    {
+      "file": ".github/workflows/pianino-draft-transfer-focused.yml",
+      "bytes": 5063,
+      "sha256": "2ca6fc395ead500c34674b9576017defe75331317486b9a184b39d409e518aac"
+    },
+    {
+      "file": ".github/workflows/pianino-rust3187-reference.yml",
+      "bytes": 33047,
+      "sha256": "453c8ced07d918433af8f70c80261eb6109a30c05b2e3226c1ee5177b76248a6"
+    },
+    {
+      "file": "rust/fixtures/draft-bridge-v1/provenance.json",
+      "bytes": 1807,
+      "sha256": "d58aa34a9e8ebd78e9bfe74721b1fb30fc3c784e941bb3ea3f931293f6d29e6b"
+    },
+    {
+      "file": "rust/fixtures/draft-bridge-v1/archive/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "rust/fixtures/draft-bridge-v1/archive/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    }
+  ],
+  "retained_files": [
+    {
+      "file": "inputs.json",
+      "bytes": 1508,
+      "sha256": "7f3884e939d9d80a374d3b043a82658ed89b2773545a705d653b500e3b2bc1b4"
+    },
+    {
+      "file": "logs/readback.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/readback.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/readback.stdout.log",
+      "bytes": 676,
+      "sha256": "2396f6d9f224cbeaaa8d95051a8b97f9baef9eab77da1849b9fb7a47b9540f3a"
+    },
+    {
+      "file": "logs/window.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/window.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/window.stdout.log",
+      "bytes": 704,
+      "sha256": "dec80655a8ea96cf07536292db2e7751b90aedad6ba515515815258ad4f898fc"
+    },
+    {
+      "file": "window/draft-transfer/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "window/draft-transfer/accessibility-client-transcript.jsonl",
+      "bytes": 244573,
+      "sha256": "3c33c89ec5ccbc0cef2826d1b54cd5c4d3ddae2a1f68577f1e2c99a3e456397b"
+    },
+    {
+      "file": "window/draft-transfer/after/backup/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/after/backup/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/after/backup/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/after/backup/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/after/backup/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/after/backup/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/after/midi/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/after/midi/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/after/midi/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/after/midi/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/after/midi/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/after/midi/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/after/primary/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/after/primary/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/after/primary/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/after/primary/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/after/primary/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/after/primary/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/after/review/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/after/review/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/after/review/draft.manifest",
+      "bytes": 803,
+      "sha256": "aa82bc03d3b77a3ef9f16894b365091e2f58b4f915f85b678f323ec5d0fcff7a"
+    },
+    {
+      "file": "window/draft-transfer/after/review/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/after/review/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "window/draft-transfer/after/review/primary.json",
+      "bytes": 1645,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "file": "window/draft-transfer/after/tamper/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/after/tamper/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/after/tamper/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/after/tamper/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/after/tamper/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/after/tamper/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/archives/backup/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/archives/backup/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/archives/backup/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/archives/backup/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/archives/backup/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/archives/backup/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/archives/midi/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/archives/midi/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/archives/midi/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/archives/midi/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/archives/midi/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/archives/midi/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/archives/primary/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/archives/primary/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/archives/primary/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/archives/primary/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/archives/primary/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/archives/primary/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/archives/review/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/archives/review/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/archives/review/draft.manifest",
+      "bytes": 803,
+      "sha256": "aa82bc03d3b77a3ef9f16894b365091e2f58b4f915f85b678f323ec5d0fcff7a"
+    },
+    {
+      "file": "window/draft-transfer/archives/review/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/archives/review/primary-score.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "file": "window/draft-transfer/archives/review/primary.json",
+      "bytes": 1645,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "file": "window/draft-transfer/archives/tamper/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/archives/tamper/backup.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/archives/tamper/draft.manifest",
+      "bytes": 814,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "file": "window/draft-transfer/archives/tamper/primary-midi.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/archives/tamper/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/archives/tamper/primary.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/check.json",
+      "bytes": 86988,
+      "sha256": "5a22236a4d9098f52df6320c8e299b532c7e960ddd5f75ab652596f174b62b04"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-archived.png",
+      "bytes": 44215,
+      "sha256": "5650d53e5bd4f09efc15c91aa90a6a729ff0c9d87f0cfbe8749576e53dd9400b"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-preview-wide.png",
+      "bytes": 63862,
+      "sha256": "799e781e1ee110583e583d435ec393bca9f48fb0077a17d65e3a8f7217d51ea9"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-preview.png",
+      "bytes": 44499,
+      "sha256": "e392075f6391dac365878114fc16ef99f6a4e6faecd9e543fba0d7ec283b1f08"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-primary.png",
+      "bytes": 42173,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-refused.png",
+      "bytes": 32863,
+      "sha256": "6e394a0ea09420e8dec37a562bfe64f0ea6b6025e929e1de1abd43b4a42293a8"
+    },
+    {
+      "file": "window/draft-transfer/draft-transfer-review.png",
+      "bytes": 45347,
+      "sha256": "effa0464f608488051f9aff430289bb2eda39093204bdd12d5129f1c78c87687"
+    },
+    {
+      "file": "window/draft-transfer/fixture/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/fixture/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/fixture/review-primary.json",
+      "bytes": 1645,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "file": "window/draft-transfer/refusals/stale-primary.json",
+      "bytes": 1577,
+      "sha256": "0b91c754537fb3a56e38236f0ee0f2d42d34ce5c6285ec1550aea9b3b662171d"
+    },
+    {
+      "file": "window/draft-transfer/refusals/tampered.pianino",
+      "bytes": 689,
+      "sha256": "845b58152870529553a40342c5a1cf7f8d4f277e331762df9dd84f9d3fe39c63"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/backup/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/backup/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/midi/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/midi/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/primary/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/primary/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/review/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/review/primary.json",
+      "bytes": 1645,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/tamper/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/sources-after/tamper/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/working/backup-open.pianino",
+      "bytes": 666,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "file": "window/draft-transfer/working/midi-open.pianino",
+      "bytes": 800,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "file": "window/draft-transfer/working/primary-open.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/working/primary-restart.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/working/primary-saved.pianino",
+      "bytes": 689,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "file": "window/draft-transfer/working/review-open.pianino",
+      "bytes": 502,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    }
+  ],
+  "retained_binary_descriptors": [
+    {
+      "file": "bin/pianino-neon.exe",
+      "bytes": 9312256,
+      "sha256": "f6f9262fe894bb30aa6c323a716d3c8ef6f427d766d2e51d18a1b38e685c8f8f"
+    },
+    {
+      "file": "bin/pianino-profile.exe",
+      "bytes": 4840448,
+      "sha256": "34301f07c1dbb2c72fd33b624c5008e6355f216564416a716bf9e4b10efc9cc5"
+    }
+  ],
+  "artifact_programs_executed_locally": false,
+  "scope": "Supplemental exact-source focused route; the main native proof separately binds the actual Portable binaries.",
+  "production_acceptance": false
+}

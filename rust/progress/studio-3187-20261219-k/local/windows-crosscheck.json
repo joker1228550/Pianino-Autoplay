@@ -1,0 +1,21 @@
+{
+  "schema": "pianino.studio.k.windows-crosscheck.v1",
+  "repository": "/workspace/scratch/54a4b36a8bcf/Pianino-Autoplay",
+  "workdir": "/workspace/scratch/54a4b36a8bcf/Pianino-Autoplay/rust",
+  "command": "PATH=/home/agent/.cargo/bin:$PATH CARGO_TARGET_DIR=/workspace/scratch/a6f351180446/target CARGO_INCREMENTAL=0 /home/agent/.cargo/bin/cargo check -p pianino-neon --bin pianino-neon --target x86_64-pc-windows-gnu --frozen",
+  "exit_code": 0,
+  "native_execution": false,
+  "tests_run": false,
+  "output_capture": {
+    "tool": "exec_command/write_stdin",
+    "command_session": 80854,
+    "combined_stdout_stderr": true,
+    "complete_output_saved": false,
+    "final_output_file": "windows-crosscheck-final-tail.log",
+    "limitation": "The logging request arrived after execution started. Complete merged output appeared in tool results (initial dependency checks and existing tinyvec/lewton warnings), but only the exact final captured tail is saved locally. This receipt does not claim separate or complete stdout/stderr logs.",
+    "observed_warning_origins": [
+      "rust/vendor/tinyvec",
+      "rust/vendor/lewton"
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "pianino.studio3187.block-k.windows-state-test-coverage.v1",
+  "source_commit": "1e92eae8ba8ac8b7eebcc9f2a1f04304388fc68c",
+  "run_id": 50541143797,
+  "job_id": 155949052491,
+  "passed": true,
+  "tests": {
+    "cancelled_read_keeps_its_worker_until_drain_and_invalidates_the_captured_epoch": 2,
+    "pending_writer_cannot_be_cancelled_or_superseded_by_an_enabled_control": 2,
+    "source_or_destination_reset_discards_the_previous_proposal_and_open_choice": 2,
+    "members_require_checked_archive_and_explicit_choice_before_open": 2,
+    "damaged_primary_never_selects_an_available_backup_automatically": 2
+  },
+  "workspace_profiles": {
+    "debug": {
+      "cancelled_read_keeps_its_worker_until_drain_and_invalidates_the_captured_epoch": 1,
+      "pending_writer_cannot_be_cancelled_or_superseded_by_an_enabled_control": 1,
+      "source_or_destination_reset_discards_the_previous_proposal_and_open_choice": 1,
+      "members_require_checked_archive_and_explicit_choice_before_open": 1,
+      "damaged_primary_never_selects_an_available_backup_automatically": 1
+    },
+    "release": {
+      "cancelled_read_keeps_its_worker_until_drain_and_invalidates_the_captured_epoch": 1,
+      "pending_writer_cannot_be_cancelled_or_superseded_by_an_enabled_control": 1,
+      "source_or_destination_reset_discards_the_previous_proposal_and_open_choice": 1,
+      "members_require_checked_archive_and_explicit_choice_before_open": 1,
+      "damaged_primary_never_selects_an_available_backup_automatically": 1
+    }
+  },
+  "interpretation": "Each named state test appears once inside Debug and once inside Release workspace sections. These executions are already part of workspace totals; they are not added again.",
+  "test_source": {
+    "file": "rust/crates/neon/src/win/import/drafts_tests.rs",
+    "bytes": 7108,
+    "sha256": "32e14a61ee18252f33b6d9bde057ccd0b6fa8578d3ea29976a2a0c0310d22c7d"
+  },
+  "log": {
+    "file": "job-155949052491.log",
+    "bytes": 809651,
+    "sha256": "6dda759f5df501a5d3718455f9e07cd0f7aab130af16c72ff4b7ade37e28a329"
+  }
+}

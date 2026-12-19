@@ -1,0 +1,66 @@
+{
+  "schema": "pianino.studio3187.block-k.initial-failure.v1",
+  "application_source": "f932346066162be8a0c5f3e9ac1425ef192ae937",
+  "run_id": 50537530996,
+  "artifact_id": 17329289058,
+  "artifact_bytes": 5860295,
+  "artifact_sha256": "2bb5b9331dcaf8faf33ec5faa7fd63d948e780aed51d0e60a0f377d18b284ca2",
+  "artifact_members": 12,
+  "retained_files": [
+    {
+      "file": "logs/window.exit.txt",
+      "bytes": 13,
+      "sha256": "4fa76b808b0441857562232acabf29490555d9e389f4509f2b240b0a5b5e3812"
+    },
+    {
+      "file": "inputs.json",
+      "bytes": 1508,
+      "sha256": "075fd201687bfbde40a2d480f558e27d0f0b08e8e0682c33864d88553b6fae90"
+    },
+    {
+      "file": "logs/window.stderr.log",
+      "bytes": 1271,
+      "sha256": "08984c4ddbe52ae85e385caac8ec6c251544a23b657fc95e7a2b97c42dd7d3a9"
+    },
+    {
+      "file": "logs/window.stdout.log",
+      "bytes": 1098,
+      "sha256": "ea0a367dbe667c2e85fbce57ce94ceb90bcd6b78a773067c3cb54ff0fd7e5b5f"
+    },
+    {
+      "file": "window/draft-transfer/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "window/draft-transfer/accessibility-client-transcript.jsonl",
+      "bytes": 4997,
+      "sha256": "0700e54f8578ee0ef79dc392f831020b2a34177cdf9712efbf5f3a0cf037c82b"
+    },
+    {
+      "file": "window/draft-transfer/check.json",
+      "bytes": 15186,
+      "sha256": "51a78fed3de08c4a5a663e63957045595c23d466a13269c6844f6275eeca21ae"
+    },
+    {
+      "file": "window/draft-transfer/fixture/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "window/draft-transfer/fixture/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "window/draft-transfer/fixture/review-primary.json",
+      "bytes": 1645,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    }
+  ],
+  "passed": false,
+  "cause": "The test-only C# UIA client omitted import. from its prefix allowlist and filtered valid native children out of snapshots.",
+  "correction_commit": "0982ec833059ffc12459b0d16d393e76845c5607",
+  "reader_conditions_weakened": false,
+  "executed_locally": false
+}

@@ -1,0 +1,218 @@
+name: Pianino Rust local setup and retained launcher
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-rust-setup.yml'
+      - '.github/scripts/rust_setup_*.py'
+      - '.github/scripts/rust_setup_*.ps1'
+      - 'Release3187Package/rust_setup_inputs.json'
+      - 'Release3187Upgrade/Current/**'
+      - 'Release3187Upgrade/Rust/selector.rs'
+      - 'Release3187Upgrade/Rust/liveness.rs'
+      - 'rust/crates/neon/src/trial_receipt.rs'
+      - 'rust/crates/neon/src/bundle/zip.rs'
+      - 'rust/crates/neon/src/bundle/zip/tests.rs'
+      - 'rust/crates/midi/src/deflate.rs'
+      - '.github/scripts/rust_candidate_*.py'
+      - '.github/scripts/rust_candidate_*.ps1'
+      - '.github/workflows/pianino-rust-candidate.yml'
+      - 'Release3187Package/rust_contract.py'
+      - 'Release3187Package/rust_candidate.py'
+      - 'Release3187Package/rust_inputs.json'
+      - 'rust/baseline/tools/recognition_window.py'
+      - 'rust/baseline/tools/diagnostic_disk.py'
+      - 'rust/baseline/tools/profile_plan.py'
+      - 'rust/fixtures/t08-tail.autoplay'
+      - 'rust/rust-toolchain.toml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve two real tested Portable inputs
+        id: inputs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = Get-Content -Raw Release3187Package/rust_setup_inputs.json | ConvertFrom-Json
+          if ($pins.schema -cne 'pianino.rust-setup.inputs.v1') { throw 'Unknown setup pins' }
+          foreach ($slot in @('A', 'B')) {
+            $pin = $pins.slots.$slot
+            if ($pin.run_id -le 0 -or $pin.run_attempt -le 0) { throw 'Missing app run/attempt' }
+            "$($slot.ToLowerInvariant())_run=$($pin.run_id)" >> $env:GITHUB_OUTPUT
+            "$($slot.ToLowerInvariant())_artifact=windows-piano-proof-$($pin.run_id)-$($pin.run_attempt)" >> $env:GITHUB_OUTPUT
+          }
+          python -B .github/scripts/rust_setup_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Setup readback negative controls failed' }
+      - name: Download the exact previously tested Portable
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.inputs.outputs.a_run }}
+          name: ${{ steps.inputs.outputs.a_artifact }}
+          path: ${{ runner.temp }}/rust-setup/input/A
+      - name: Download the exact newer tested Portable without rebuilding it
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.inputs.outputs.b_run }}
+          name: ${{ steps.inputs.outputs.b_artifact }}
+          path: ${{ runner.temp }}/rust-setup/input/B
+      - name: Authenticate exact input identities before preparing CI signatures
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+          python -B .github/scripts/rust_setup_receipt.py --signature-inputs `
+            --pins Release3187Package/rust_setup_inputs.json `
+            --a-zip "$root/input/A/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --b-zip "$root/input/B/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Portable identity differs' }
+      - name: Create an ephemeral internal-test authority solely for the native proof
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path '.github/scripts/rust_setup_signatures.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -ne 0) { throw ($errors | Out-String) }
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+          ./.github/scripts/rust_setup_signatures.ps1 -Inputs "$root/signature-inputs.json" `
+            -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+      - name: Build the unconfigured user kit and separately instrumented internal proof
+        working-directory: rust
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+          $null = New-Item -ItemType Directory -Path "$root/helpers", "$root/kit"
+          rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned native Rust unavailable' }
+          rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs
+          if ($LASTEXITCODE -ne 0) { throw 'Native setup formatting differs' }
+          $testAnchor = $env:PN_CURRENT_ANCHOR
+          Remove-Item Env:PN_CURRENT_ANCHOR
+          rustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Ordinary.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary setup build failed' }
+          Copy-Item -LiteralPath "$root/helpers/Pianino_Setup_Ordinary.exe" -Destination "$root/kit/Pianino_Studio_Setup.exe"
+          $env:PN_CURRENT_ANCHOR = $testAnchor
+          rustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup --cfg current_setup_test --cfg current_native_proof `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Internal.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Internal setup build failed' }
+          rustc --edition=2024 -Dwarnings --test ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/current-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Existing Current tests failed to compile' }
+          & "$root/helpers/current-tests.exe" --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/current.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Existing Current tests failed' }
+          rustc --edition=2024 -Dwarnings --test --cfg current_setup --cfg current_setup_test `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/setup-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Setup regression build failed' }
+          & "$root/helpers/setup-tests.exe" setup::tests --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/model.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Setup model/settle regression failed' }
+          & "$root/helpers/setup-tests.exe" setup::ui::tests --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/ui.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Native setup geometry/font/renderer regression failed' }
+          & "$root/helpers/setup-tests.exe" software_ --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/archive.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded software archive regression failed' }
+          & "$root/helpers/setup-tests.exe" process::tests::setup_owned_job_closes_on_drop --exact --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/job.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual outer Job ownership regression failed' }
+          & "$root/helpers/setup-tests.exe" setup::store::tests::setup_publish_collision_preserves_destination --exact --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/publication.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Non-replacing publication regression failed' }
+          & "$root/helpers/setup-tests.exe" setup::store::tests::setup_windows_path_case_aliases_are_separate --exact --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/paths.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Unicode path/profile preflight regression failed' }
+          $compile = [ordered]@{
+            schema = 'pianino.rust-setup.compile.v1'; setup_commit = $env:GITHUB_SHA
+            rustc = '1.88.0'; target = 'x86_64-pc-windows-msvc'
+            ordinary_cfg = @('current_setup'); ordinary_anchor = $null
+            internal_cfg = @('current_setup', 'current_setup_test', 'current_native_proof')
+            internal_anchor = $testAnchor; publisher_key_used = $false
+          }
+          [IO.File]::WriteAllText("$root/helpers/compile.json", ($compile | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))
+      - name: Exercise native confirmation, installation, update, rollback and wizard crash recovery
+        timeout-minutes: 10
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+          python -B .github/scripts/rust_setup_trial.py `
+            --pins Release3187Package/rust_setup_inputs.json `
+            --a-zip "$root/input/A/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --b-zip "$root/input/B/Pianino_Studio_3.18.7_Rust_Portable.zip" `
+            --signatures "$root/signatures" --ordinary "$root/kit/Pianino_Studio_Setup.exe" `
+            --internal "$root/helpers/Pianino_Setup_Internal.exe" --helpers "$root/helpers" `
+            --output "$root/proof" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual native setup route failed' }
+      - name: Read back actual journals, retained bytes, signatures, profile and frames
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+          python -B .github/scripts/rust_setup_receipt.py --proof "$root/proof/rust-setup-native.json" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Independent setup evidence readback failed' }
+      - name: Complete the separate ordinary setup kit with honest channel metadata
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup'
+          Copy-Item -LiteralPath Release3187Upgrade/Current/SETUP_RU.md -Destination "$root/kit/README_RU.md"
+          $meta = [ordered]@{
+            schema = 'pianino.rust-setup.kit.v1'; setup_commit = $env:GITHUB_SHA
+            channel_configured = $false; publisher_signature_verified = $false
+            public_release = $false; payload_included = $false; runtime_trust_override = $false
+          }
+          [IO.File]::WriteAllText("$root/kit/build.json", ($meta | ConvertTo-Json) + "`n", [Text.UTF8Encoding]::new($false))
+          $sums = foreach ($name in @('Pianino_Studio_Setup.exe', 'README_RU.md', 'build.json')) {
+            $sha = (Get-FileHash -LiteralPath "$root/kit/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$sha  $name"
+          }
+          [IO.File]::WriteAllText("$root/kit/SHA256SUMS.txt", ($sums -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+      - name: Keep the separately reviewable unconfigured user kit
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Pianino_Studio_Setup_UNCONFIGURED-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-setup/kit/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Preserve exact native evidence and helpers including failed attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-setup-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rust-setup/proof/
+            ${{ runner.temp }}/rust-setup/helpers/
+            ${{ runner.temp }}/rust-setup/signatures/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download the exact Windows proof without executing the native kit
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-setup-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-setup
+      - name: Recompute signatures, durable decisions, retained profile, exact sources and PNGs
+        run: |
+          python -B .github/scripts/rust_setup_receipt.py --self-test
+          python -B .github/scripts/rust_setup_receipt.py \
+            --proof "$RUNNER_TEMP/rust-setup/proof/rust-setup-native.json" --commit "$GITHUB_SHA"

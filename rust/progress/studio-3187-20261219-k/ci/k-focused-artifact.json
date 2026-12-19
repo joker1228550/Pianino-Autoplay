@@ -1,0 +1,19 @@
+{
+  "id": 17331062210,
+  "name": "pianino-draft-transfer-focused-50541143909-1",
+  "size_in_bytes": 6194142,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17331062210",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17331062210/zip",
+  "expired": false,
+  "created_at": "2026-12-19T21:23:33Z",
+  "expires_at": "2026-12-26T21:23:32Z",
+  "updated_at": "2026-12-19T21:23:33Z",
+  "digest": "sha256:737765ab54be603a8768962c45556b9048d7db2c57d78e1da342c6aa8676e1ea",
+  "workflow_run": {
+    "id": 50541143909,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "1e92eae8ba8ac8b7eebcc9f2a1f04304388fc68c"
+  }
+}

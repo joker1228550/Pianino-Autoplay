@@ -1,0 +1,9 @@
+{
+  "schema": "pianino.rust-setup.kit.v1",
+  "setup_commit": "ab9f7d5a04102284acb32ab62c489bae90d7f477",
+  "channel_configured": false,
+  "publisher_signature_verified": false,
+  "public_release": false,
+  "payload_included": false,
+  "runtime_trust_override": false
+}

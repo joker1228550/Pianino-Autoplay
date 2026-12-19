@@ -1,0 +1,137 @@
+{
+  "schema": "pianino.studio3187.block-k.local-validation.v1",
+  "application_source": "081617175dce3db6d814978b34d489e3b57773a7",
+  "source_binding_scope": "Earlier local work-time checks. application_source is the checkpoint for the explicitly listed selected-file comparisons; it is not a claim that every local command ran on that complete committed tree. Final native and workspace acceptance uses separate exact-source GitHub CI receipts.",
+  "retained_receipts_passed": true,
+  "checks": {
+    "proposal_parser": {
+      "passed": 10,
+      "failed": 0,
+      "executed": "Linux",
+      "capture": "Observed successful cargo tool result; full compiler/output log not retained."
+    },
+    "verified_recovery": {
+      "passed": 5,
+      "failed": 0,
+      "executed": "Linux",
+      "receipt": "local/verified-recovery.json"
+    },
+    "windows_production_check": {
+      "exit_code": 0,
+      "executed_native_windows": false,
+      "complete_output_retained": false,
+      "receipt": "local/windows-crosscheck.json"
+    },
+    "windows_clippy": {
+      "exit_code": 0,
+      "warnings_as_errors": true,
+      "receipt": "local/windows-clippy.json"
+    },
+    "windows_tests_typecheck": {
+      "exit_code": 0,
+      "executed_native_windows": false,
+      "receipt": "local/windows-tests-check.json"
+    },
+    "reader_controls": {
+      "positive_projects": 2,
+      "negative_controls": 8,
+      "capture": "Observed --self-test tool result; native CI repeats these controls before its proof."
+    }
+  },
+  "source_matches": [
+    {
+      "receipt": "verified-recovery.json",
+      "file": "rust/crates/neon/src/notes/loading/selection.rs",
+      "matches_published_bytes": true
+    },
+    {
+      "receipt": "verified-recovery.json",
+      "file": "rust/crates/neon/src/win/import/drafts.rs",
+      "matches_published_bytes": true
+    },
+    {
+      "receipt": "verified-recovery.json",
+      "file": "rust/crates/neon/src/win/import/drafts_tests.rs",
+      "matches_published_bytes": true
+    },
+    {
+      "receipt": "windows-tests-check.json",
+      "file": "rust/crates/neon/src/notes/loading/selection.rs",
+      "matches_published_bytes": true
+    },
+    {
+      "receipt": "windows-tests-check.json",
+      "file": "rust/crates/neon/src/win/import/drafts.rs",
+      "matches_published_bytes": true
+    },
+    {
+      "receipt": "windows-tests-check.json",
+      "file": "rust/crates/neon/src/win/import/drafts_tests.rs",
+      "matches_published_bytes": true
+    }
+  ],
+  "records": [
+    {
+      "file": "local/verified-recovery.json",
+      "bytes": 1201,
+      "sha256": "6d631c7482e829cd3e72a1495c1918994807434d741e9f01fba10f6d7d3fcfa9"
+    },
+    {
+      "file": "local/verified-recovery.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "local/verified-recovery.stdout.log",
+      "bytes": 715,
+      "sha256": "4e0c5687e375a1d35ff333df738dd5b6bc35a7e5aea356e3f5459ab1918eb2fa"
+    },
+    {
+      "file": "local/windows-clippy.json",
+      "bytes": 1023,
+      "sha256": "07a94c7faab707c7dea87a04e33d1d85b76a6aaf6ad131f008e4c24f710a42c9"
+    },
+    {
+      "file": "local/windows-clippy.stderr.log",
+      "bytes": 13534,
+      "sha256": "71770cf1fa570f69d7d52c85f488e92fdf6bee0651b40a85019707072328c787"
+    },
+    {
+      "file": "local/windows-clippy.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "local/windows-crosscheck-final-tail.log",
+      "bytes": 73,
+      "sha256": "755cea8c3538fa43b459c72568a4950a676f9483fd55ffcae288751e436b05f5"
+    },
+    {
+      "file": "local/windows-crosscheck.json",
+      "bytes": 1141,
+      "sha256": "a0783c344ff63c60f7c3baf587ecebe218adc35475fb523d947b83313fd37df0"
+    },
+    {
+      "file": "local/windows-tests-check.json",
+      "bytes": 1019,
+      "sha256": "e436650d606bb04ce42b116885469ba35963ffcc643e7ff42e68a1b394410a2e"
+    },
+    {
+      "file": "local/windows-tests-check.stderr.log",
+      "bytes": 12996,
+      "sha256": "03c74dac96763699c95b3393ffc116c54cf4b55f67fd977082659e19de274db7"
+    },
+    {
+      "file": "local/windows-tests-check.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "local_results_added_to_workspace_totals": false,
+  "local_execution_of_downloaded_pe": false,
+  "physical_game": false,
+  "physical_sound": false,
+  "user_playlist": false,
+  "full_corpus": false,
+  "release_accepted": false
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "pianino.studio3187.block-k.source-correspondence.v1",
+  "application_commit": "0982ec833059ffc12459b0d16d393e76845c5607",
+  "supplementary_focused_commit": "d3548ee36c3999dc58caa652fb1d1b6a12203322",
+  "rust_tree": "490b07d309d46d2b8d77242c64cd1a360fbf8ff1",
+  "rust_tree_identical": true,
+  "changed_paths": [
+    ".github/workflows/pianino-draft-transfer-focused.yml"
+  ],
+  "diff": "diff --git a/.github/workflows/pianino-draft-transfer-focused.yml b/.github/workflows/pianino-draft-transfer-focused.yml\nindex c358200..d08b335 100644\n--- a/.github/workflows/pianino-draft-transfer-focused.yml\n+++ b/.github/workflows/pianino-draft-transfer-focused.yml\n@@ -6,6 +6,7 @@ on:\n     paths:\n       - .github/workflows/pianino-draft-transfer-focused.yml\n       - rust/baseline/tools/draft_transfer_*.py\n+      - rust/baseline/tools/accessibility_client.cs\n       - rust/crates/neon/src/draft_transfer*\n       - rust/crates/neon/src/draft_transfer/**\n       - rust/crates/neon/src/win/import.rs\n",
+  "application_claim_scope": "The main native proof and Portable bind the application commit; the supplemental focused run has its own source identity.",
+  "passed": true
+}

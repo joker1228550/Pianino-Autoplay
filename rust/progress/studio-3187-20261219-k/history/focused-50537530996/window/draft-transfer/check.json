@@ -1,0 +1,484 @@
+{
+  "schema": "pianino.draft-transfer.native.v1",
+  "commit": "f932346066162be8a0c5f3e9ac1425ef192ae937",
+  "passed": false,
+  "clean_exits": 0,
+  "exe_sha256": "cb898d2b09ab2e5ae672811b35fad6d07d852491f94fb631e09e68eba213eb15",
+  "worker_sha256": "fe0a8fe437f087426d7aa2aa62bbf88687c316edd62913932416126a81542e4f",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "830fcf3e3e4b24b22c1509fe597a46f48aea2ab7bf54d5bc9b409c7108abd639"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "sha256": "3e455d83aa92f54293e17daf24899e00df66b4e3a9e75221d540986486ffce65"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "f95fbcc68266ef0431f71b5f65d5bac98e282338ec5670c6262c6d387065b425"
+    },
+    {
+      "file": "rust/crates/neon/src/draft_transfer.rs",
+      "sha256": "c0968ae021c75b0aa3c45957fcb438690e73d3648ea4b34df7ab05e327d4548b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "sha256": "6a929be330d224d1e223c677ea69c26af0f46142202c0066f97281087f7c8ef3"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/import.rs",
+      "sha256": "a569d58007a5ed12330e2e4aefcdc133fd0730d0967fba8d8c14a2bbbc814303"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading.rs",
+      "sha256": "6f9047da008897a85d384f1d06eb1359ed75e25375953c42fb9574a5781a883c"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading/selection.rs",
+      "sha256": "77d4519712c5e0525c70de17604a3ffc718f8d913cdf651f759bbb594fb77dbe"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/recovery.rs",
+      "sha256": "a78e1b38ef19c3e0920593ab43a2e7cb0d531b3117b7d5a3c82220f8dd645428"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "sha256": "015d69d592cf181815f45caa11408b115af1422df90efc234a8eb77a44e67bcf"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/timing.rs",
+      "sha256": "0057b3bd6f15897b07b37f257da6089c40cde2e988eac0168ebb142f0de93180"
+    },
+    {
+      "file": "rust/crates/neon/src/win/import.rs",
+      "sha256": "a5866b5e53249e8e5674807f89bcd11119b7b480117a3bf2a55a9bdf08dbdd59"
+    },
+    {
+      "file": "rust/crates/neon/src/win/import/drafts.rs",
+      "sha256": "9910d1f35aed2513a6ae922b0eac2d4bebaa1f8a873e237fd6607bf3b6866c29"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "070cc7dc3dc86924abcf59653f4fa14016756db9969b486b87504449e845682d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "sha256": "90ff0db246db6ea97580421a22d7f01062cf3d68e8a7b8d00468f69cf9920003"
+    },
+    {
+      "file": "rust/crates/neon/src/win/versions.rs",
+      "sha256": "ec950a3162a28489ab03f0d3f4d028a71ec0f204223691477986d0e5b485bb15"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "sha256": "30839237fd6a15ec6a03ecab3877eaf903cecd2e63c5bcae9a523326c1d10014"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "4cc7f38d53acdedc16b81916dab66da8b3e89a196199a6fe0c72d7accc67a41b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "33007f4c35c9da5e912542444bdc57b0aadae6b3861876119d74ffc0b28afea1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/import.rs",
+      "sha256": "117b02f8ce02f1387f74160740dbad177b91b4e7ba2f4c49e44edfa3a94f0c4c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "35c3aaee7e05cfb074366ba6a500d8d9908c945ac6466fce7c615939b30e1878"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "81c5c6d37dd4a03da9588c74634639360ce27893a86081801fd75f8cc1e07eac"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/pianino-profile.rs",
+      "sha256": "ad6c7312866fe3113a3c3c395a3ad0a67ceee1d053b21bca321c62d4f3399828"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/plan.rs",
+      "sha256": "d739a1897ce8f8927e25923f5633fd1941a45bfacd6bd2d1fbf6caf0f72882ff"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/draft_archive.rs",
+      "sha256": "0dd31e4ce4db8d564e32dcdfdd470107f57445602782674ca2c4ab246fb7a246"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/draft_archive_v2.rs",
+      "sha256": "2edfc467915af25322c62ff7540b5ac04efd395ecdc452a18ae0dac1d3596104"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/publication.rs",
+      "sha256": "b12ac3ae1c1e5de59e3b5178cb1c6a7a19421c27c66344eddd1ff3284fe238ff"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/destination.rs",
+      "sha256": "2f1fc48bf1b5f9addccd879a70d8ad983e06ac5d2e4272140e32b27072b07c07"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/writing.rs",
+      "sha256": "293416eb9004686c6187c0f9359f5c58b4a1c40a82e595cf17488e40dd3eed3e"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_window.py",
+      "sha256": "2cd0c7e2bc67985ae338b2dad80dd426b1ea9eec000ac71cfac189deaee98ed5"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_receipt.py",
+      "sha256": "5ac6bab1264c4d48988b4b5c638806916677bae7d2401dff9be4a305b3528421"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "sha256": "5e7292dec81cdf1216aba8a7db56ca710ff0426857c654afc6f7bd4eeffd0745"
+    },
+    {
+      "file": "rust/baseline/tools/draft_bridge_v2.py",
+      "sha256": "730d3973c2ca0af65d286de59fe3cccfa13251f3922c315992975ff907d4937f"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_timing_receipt.py",
+      "sha256": "12830f1242deb263cb298794fc34d0c2519fc501d9fed7b4829138de299740f8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "21421b3320e619054ebe718196c00686285177c6e448f18096b777ea448fc107"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_versions_fixture.py",
+      "sha256": "080e67a797f415bf2dd08220d0cc67ca49102f3cd7295366afc2506b5f7458d8"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/preparation_settings_receipt.py",
+      "sha256": "3244a41717ccd9fe88e1253011f0c876ca96f2bbb7b133f950c71cd6f43e5844"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    },
+    {
+      "file": "rust/baseline/tools/package_portable.py",
+      "sha256": "3ae185a698a0ebaaf8425ee3064f971560fe8002fdfe8c7400619013df6933e2"
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    },
+    {
+      "file": ".github/workflows/pianino-draft-transfer-focused.yml",
+      "sha256": "69c2f70004fca5b22fd3fcd1b6d7ca36ce811f9e1ca962875f92541444af76eb"
+    },
+    {
+      "file": ".github/workflows/pianino-rust3187-reference.yml",
+      "sha256": "453c8ced07d918433af8f70c80261eb6109a30c05b2e3226c1ee5177b76248a6"
+    },
+    {
+      "file": "rust/fixtures/draft-bridge-v1/provenance.json",
+      "sha256": "d58aa34a9e8ebd78e9bfe74721b1fb30fc3c784e941bb3ea3f931293f6d29e6b"
+    },
+    {
+      "file": "rust/fixtures/draft-bridge-v1/archive/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "rust/fixtures/draft-bridge-v1/archive/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    }
+  ],
+  "processes": [
+    {
+      "label": "primary",
+      "pid": 4580,
+      "hwnd": 262614
+    }
+  ],
+  "process_exits": [],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "primary_bind",
+      "request": {
+        "op": "bind",
+        "hwnd": 262614,
+        "pid": 4580
+      },
+      "response_bytes": 439,
+      "response_sha256": "723ec5f32e143b3afe7ca8445911f80d2dfea2fb1dd4ea33bebd2cfb0bbaf7f0"
+    },
+    {
+      "ordinal": 2,
+      "label": "primary_home",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3416,
+      "response_sha256": "807fcf057e5b098e6a6139f5ad740b9de036124dc234a2fc18391e3c63abd4e6"
+    },
+    {
+      "ordinal": 3,
+      "label": "primary_import",
+      "request": {
+        "op": "invoke",
+        "id": "home.import",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "17c0c7d6e94e56e03a1d11dd368c98b28e0df01b61e569118f6bee06c363c144"
+    },
+    {
+      "ordinal": 4,
+      "label": "primary_draft_mode",
+      "request": {
+        "op": "toggle",
+        "id": "import.draft_mode",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "7a2c015db7f7860fdb125067b28d86da2638d1ffe5d715925f03c1e1379291f4"
+    },
+    {
+      "ordinal": 5,
+      "label": "primary_route",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 495,
+      "response_sha256": "a9ac8e978b94d466164baa9bc1efed99260522e4324f6926e517e2e75f095889"
+    },
+    {
+      "ordinal": 6,
+      "label": "failure_snapshot",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 484,
+      "response_sha256": "f7e05086c9947f93dd487f18e82d0314d3e94c181c2a459b0341461dadc789c6"
+    }
+  ],
+  "observations": [
+    {
+      "step": "primary_home",
+      "process": "primary",
+      "pid": 4580,
+      "hwnd": 262614,
+      "command": 2,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "164": -1,
+        "165": -1,
+        "175": 0,
+        "315": 1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "760": 0,
+        "761": -1,
+        "762": -1,
+        "763": -1,
+        "764": -1,
+        "765": -1,
+        "766": -1,
+        "769": -1,
+        "850": 0,
+        "851": 0,
+        "852": 0,
+        "853": 0,
+        "854": 0,
+        "855": 0,
+        "856": -1,
+        "857": 0,
+        "858": 0
+      },
+      "pauses": {
+        "32": [
+          -1,
+          -1
+        ],
+        "58": [
+          -1,
+          -1
+        ],
+        "59": [
+          -1,
+          -1
+        ]
+      }
+    }
+  ],
+  "captures": [],
+  "files": [
+    {
+      "file": "fixture/primary.json",
+      "bytes": 1545,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "file": "fixture/backup.json",
+      "bytes": 750,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "file": "fixture/review-primary.json",
+      "bytes": 1645,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    }
+  ],
+  "archives": [],
+  "keyboard": [],
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "narrator_manual": false,
+  "user_playlist": false,
+  "full_corpus": false,
+  "production_acceptance": false,
+  "live_network": false,
+  "inputs_sha256": "075fd201687bfbde40a2d480f558e27d0f0b08e8e0682c33864d88553b6fae90",
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "failure": {
+    "error": "ValueError: UIA tree bound differs",
+    "step": "primary_route",
+    "expected": {
+      "850": 1,
+      "851": 1,
+      "853": 0,
+      "854": 0
+    },
+    "child_exit_code": null,
+    "values": {
+      "0": 0,
+      "43": 0,
+      "160": 0,
+      "162": -1,
+      "164": -1,
+      "165": -1,
+      "175": 0,
+      "315": 1,
+      "690": 0,
+      "691": 0,
+      "692": 0,
+      "694": 0,
+      "695": 0,
+      "697": 0,
+      "760": 0,
+      "761": -1,
+      "762": -1,
+      "763": -1,
+      "764": -1,
+      "765": -1,
+      "766": -1,
+      "769": -1,
+      "850": 1,
+      "851": 1,
+      "852": 0,
+      "853": 0,
+      "854": 0,
+      "855": 0,
+      "856": -1,
+      "857": 2,
+      "858": 0
+    },
+    "title": "Pianino Studio | M1 | Ready",
+    "snapshot": {
+      "ok": true,
+      "result": {
+        "process_id": 4580,
+        "nodes": [
+          {
+            "automation_id": "pianino.studio",
+            "name": "Pianino Studio",
+            "control_type": 50033,
+            "enabled": true,
+            "focusable": false,
+            "focused": false,
+            "offscreen": false,
+            "control": true,
+            "content": true,
+            "process_id": 4580,
+            "bounds_empty": false,
+            "bounds": [
+              28,
+              51,
+              880,
+              520
+            ],
+            "runtime_id": [
+              42,
+              262614
+            ],
+            "framework": "Pianino.Win32",
+            "help": "Нет открытой композиции",
+            "parent": "",
+            "patterns": [
+              10009,
+              10016
+            ]
+          }
+        ],
+        "focused": "import.source"
+      },
+      "elapsed_ms": 10.1292
+    }
+  },
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 4997,
+    "sha256": "0700e54f8578ee0ef79dc392f831020b2a34177cdf9712efbf5f3a0cf037c82b"
+  }
+}

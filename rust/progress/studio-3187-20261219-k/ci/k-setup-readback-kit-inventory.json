@@ -1,0 +1,30 @@
+{
+  "archive": {
+    "file": "k-setup-kit.zip",
+    "bytes": 244709,
+    "sha256": "ffc907999a1a1f4b62881a86f318adc75bd2b785e5cbe4ee2288c33d4f1e1afe"
+  },
+  "api_matched": true,
+  "members": [
+    {
+      "file": "README_RU.md",
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "file": "Pianino_Studio_Setup.exe",
+      "bytes": 536576,
+      "sha256": "3bc681cd72e4e71b928a08fde3fea6393a4dfc34a3f0360066ff6f65cb9c812f"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 247,
+      "sha256": "e80d3bee1e66cc90aea3b9dae54190ddeedeadf217b2d093fb1dc0ce3f82b87e"
+    },
+    {
+      "file": "build.json",
+      "bytes": 277,
+      "sha256": "77c6145471d3e03ada1b8986602054e11a467987e137937042ac3b541cc5bcab"
+    }
+  ]
+}

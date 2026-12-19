@@ -7,6 +7,18 @@
 
 ## Сейчас
 
+Подтверждён ограниченный программный [блок K: старые черновики в нативном мастере](rust/progress/Studio-3187-20261219-K.md).
+
+Приложение и Portable — [`1e92eae`](https://github.com/joker1228550/Pianino-Autoplay/commit/1e92eae8ba8ac8b7eebcc9f2a1f04304388fc68c). [Native/Portable 50541143793](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50541143793), [Rust CI 50541143797](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50541143797) и [focused K 50541143909](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50541143909) — **SUCCESS** на этом исходнике. Полные Debug/Release: Linux **1 847/1 847 passed**, Windows **2 043/2 043 passed**. Локальные и focused-повторы к workspace totals не прибавлены.
+
+Новый маршрут: **наблюдения — 31; команды UIA — 93; штатные завершения — 7; архивы — 5**. Все **6 PNG** просмотрены основным и независимым проверяющими. Перенос проходит от раздельного предложения primary/backup до явного открытия рабочей копии; отмена, устаревший источник, подмена архива и Save/restart проверены.
+
+Portable: **27 712 598 байт**, SHA-256 **`84c6977f82384853b3a0148f66dcddeadece479199a4d36e63d6629b2513e19d`**, **7 внутренних SHA-256 / 8 совпавших членов**. Setup [`ab9f7d5`](https://github.com/joker1228550/Pianino-Autoplay/commit/ab9f7d5a04102284acb32ab62c489bae90d7f477), [run 50543179593](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50543179593) — **SUCCESS**: J → K → J сохранил **7 файлов в 8 снимках** синтетического профиля. Канал **UNCONFIGURED**. [Итоговый readback K](rust/progress/Studio-3187-20261219-K-READBACK.json) связывает точные исходники, успешные Actions, Portable, setup и два просмотра новых кадров.
+
+Инженерная оценка — **около 93%**; **43 основные строки / 42 действующих маршрута / 0 полностью принятых**. Статусы сохранены. Следующий [блок L](rust/progress/studio-3187-20261219-k/next-gap-review.md) — просмотр прежнего индекса истории и перенос одной явно выбранной версии. Физические Windows 10/11, звук, игровой ввод, полный пользовательский набор и производственный выпуск остаются открытыми.
+
+### Подтверждённый предшественник · блок J
+
 Подтверждён ограниченный программный [блок J: версионируемый перенос .NET-черновиков](rust/progress/Studio-3187-20261219-J.md). Явный архив `PIANINO-LEGACY-DRAFT-2` сохраняет `LegacyTextV1`, темп, паузы, подстановки и документные ручные пометки только для подтверждённого текстового Document. Raw-текст остаётся отдельным черновиком; неоднозначные данные получают review. Прежний v1 воспроизведён побайтно.
 
 Приложение и Portable — [`2e48f6d`](https://github.com/joker1228550/Pianino-Autoplay/commit/2e48f6d96146f41fd4c9d7435051c623a3ed5b9b). [Rust CI 50532793282](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793282) и [native/Portable 50532793264](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50532793264) — **SUCCESS** на этом точном исходнике. Полные Debug/Release: **1 827/1 827 passed на Linux**, **2 015/2 015 passed на Windows**. Локальные 10 core + 4 integration и focused-повторы к этим totals не прибавлены.
