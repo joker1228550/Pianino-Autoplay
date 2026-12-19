@@ -2,18 +2,18 @@
   "schema": "pianino.rust-setup.inputs.v1",
   "slots": {
     "A": {
-      "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
-      "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
-      "run_id": 50404046599,
-      "run_attempt": 1,
-      "sequence": 3
-    },
-    "B": {
       "commit": "c0d7a458badfa3b931dd12dd1e96a89c8f16c04a",
       "portable_sha256": "f293a358eaebabb30a577981e6b369d3d3c198658b9376c0fb8be18cc74de888",
       "run_id": 50414293492,
       "run_attempt": 1,
       "sequence": 4
+    },
+    "B": {
+      "commit": "b673a959112da6bc5ee7326a6aeb94fdb7f608f6",
+      "portable_sha256": "a7e7e1a39dd4a1a2d1825202e90f35a90ef076d7b33c81ba0171531757884a7c",
+      "run_id": 50451979294,
+      "run_attempt": 1,
+      "sequence": 5
     }
   }
 }
