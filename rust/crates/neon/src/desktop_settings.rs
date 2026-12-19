@@ -1,6 +1,7 @@
 //! Local device and HUD choices. No document, playback or activation flags.
 //! Independent section comparisons prevent a HUD save from losing newer audio
 //! choices (and vice versa); unknown versions are retained without overwrite.
+#[path = "desktop_settings/disk.rs"]
 pub(crate) mod disk;
 #[cfg(test)]
 use std::fs;

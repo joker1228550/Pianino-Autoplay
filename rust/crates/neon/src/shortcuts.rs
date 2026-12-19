@@ -80,6 +80,7 @@ pub enum Control {
     Save,
     OpenData,
     OpenPreparation,
+    OpenMidiImport,
 }
 pub struct Editor {
     pub draft: Bindings,

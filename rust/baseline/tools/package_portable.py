@@ -26,6 +26,7 @@ from document_loading_receipt import verify_native_receipt as verify_loading_rec
 from legacy_recovery_receipt import verify_native_receipt as verify_legacy_receipt
 from desktop_settings_receipt import verify as verify_desktop_receipt
 from preparation_settings_receipt import verify as verify_preparation_receipt
+from midi_import_settings_receipt import verify as verify_midi_import_receipt
 from accessibility_receipt import verify as verify_accessibility_receipt
 from recognition_studio_receipt import verify as verify_recognition_studio_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
@@ -63,8 +64,16 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 и разрешение изменения темпа. Предложение из старого профиля переносится
 в черновик отдельно; «Сохранить» применяет его к следующим подготовкам,
 «Отмена» оставляет текущие значения. Уже подготовленная партия не меняется.
+«Управление → Данные → Импорт MIDI» задаёт октаву аранжировки следующего
+открываемого MIDI: автоматически или вручную от −3 до +3. Открытая композиция
+сохраняет свои параметры. Исходный MIDI и его оригинальное прослушивание
+остаются без переноса; рабочее прослушивание использует новую аранжировку.
+Канал ударных остаётся без переноса. Сохранённые проекты, библиотека,
+возобновление сеанса и результаты распознавания сохраняют свои аранжировки.
 Основные экраны предоставляют Windows UI Automation имена, состояния,
 фокус и действия: главная, транспорт, список музыки, поиск, разбор нот и HUD.
+Scroll и ScrollItem позволяют прокручивать музыку и исходные ноты без смены
+выбранной строки, затем возвращать выбранную строку в видимую область.
 Проверены вызовы стандартных шаблонов из отдельного процесса; ручная работа
 с экранным диктором и доступность всех дополнительных панелей ещё открыты.
 В «Каталогах» выберите результат Online Sequencer или Virtual Piano и нажмите «Подготовить».
@@ -193,6 +202,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     legacy_recovery = verify_legacy_receipt(proof, receipt.parent)
     desktop_settings = verify_desktop_receipt(receipt.parent / "desktop-settings-check.json", exe_path, commit)
     preparation_settings = verify_preparation_receipt(receipt.parent, exe_path, commit)
+    midi_import_settings = verify_midi_import_receipt(receipt.parent, exe_path, commit)
     accessibility = verify_accessibility_receipt(receipt.parent, exe_path, commit)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
@@ -227,6 +237,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "legacy_recovery": legacy_recovery,
             "desktop_settings": desktop_settings,
             "preparation_settings": preparation_settings,
+            "midi_import_settings": midi_import_settings,
             "accessibility": accessibility,
             "catalog_material": material,
             "catalog_virtual": virtual,

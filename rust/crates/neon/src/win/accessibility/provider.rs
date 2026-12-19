@@ -18,9 +18,11 @@ const VALUE_SLOT: usize = 5;
 const RANGE_SLOT: usize = 6;
 const SELECTION_SLOT: usize = 7;
 const ITEM_SLOT: usize = 8;
+const SCROLL_SLOT: usize = 9;
+const SCROLL_ITEM_SLOT: usize = 10;
 
 pub struct Object {
-    interfaces: [Interface; 9],
+    interfaces: [Interface; 11],
     references: AtomicU32,
     bridge: Arc<Bridge>,
     ticket: Ticket,
@@ -59,7 +61,7 @@ fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
     Ok((o, node))
 }
 pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut Object {
-    let tables: [*const c_void; 9] = [
+    let tables: [*const c_void; 11] = [
         (&SIMPLE_VT as *const SimpleVtable).cast(),
         (&FRAGMENT_VT as *const FragmentVtable).cast(),
         (&ROOT_VT as *const RootVtable).cast(),
@@ -69,6 +71,8 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (&RANGE_VT as *const RangeVtable).cast(),
         (&SELECTION_VT as *const SelectionVtable).cast(),
         (&ITEM_VT as *const SelectionItemVtable).cast(),
+        (&SCROLL_VT as *const ScrollVtable).cast(),
+        (&SCROLL_ITEM_VT as *const ScrollItemVtable).cast(),
     ];
     let mut mask = 3;
     for (slot, present) in [
@@ -79,6 +83,8 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (RANGE_SLOT, node.range.is_some()),
         (SELECTION_SLOT, node.role == Role::List),
         (ITEM_SLOT, node.selected.is_some()),
+        (SCROLL_SLOT, node.scroll.is_some()),
+        (SCROLL_ITEM_SLOT, node.scroll_item),
     ] {
         if present {
             mask |= 1 << slot;
@@ -164,6 +170,10 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
             7
         } else if id == SELECTION_ITEM {
             8
+        } else if id == SCROLL {
+            9
+        } else if id == SCROLL_ITEM {
+            10
         } else {
             return NO_INTERFACE;
         };
@@ -216,8 +226,10 @@ extern "system" fn pattern(p: *mut Interface, pattern: i32, out: *mut *mut Inter
             10001 => SELECTION_SLOT,
             10002 => VALUE_SLOT,
             10003 => RANGE_SLOT,
+            10004 => SCROLL_SLOT,
             10010 => ITEM_SLOT,
             10015 => TOGGLE_SLOT,
+            10017 => SCROLL_ITEM_SLOT,
             _ => return OK,
         };
         if o.mask & (1 << slot) != 0 {
@@ -251,6 +263,8 @@ pub(super) fn property_value(node: &Node, property: i32, hwnd: Handle) -> Result
         30024 => Variant::string("Pianino.Win32")?,
         30031 => Variant::boolean(node.invoke),
         30033 => Variant::boolean(node.range.is_some()),
+        30034 => Variant::boolean(node.scroll.is_some()),
+        30035 => Variant::boolean(node.scroll_item),
         30036 => Variant::boolean(node.selected.is_some()),
         30037 => Variant::boolean(node.role == Role::List),
         30041 => Variant::boolean(node.toggle.is_some()),
@@ -266,6 +280,17 @@ pub(super) fn property_value(node: &Node, property: i32, hwnd: Handle) -> Result
                 30051 => r.step * 5.,
                 _ => r.step,
             })
+        }
+        30053..=30058 if node.scroll.is_some() => {
+            let scroll = node.scroll.unwrap();
+            match property {
+                30053 => Variant::number(-1.),
+                30054 => Variant::number(100.),
+                30055 => Variant::number(scroll.percent()),
+                30056 => Variant::number(scroll.view_size()),
+                30057 => Variant::boolean(false),
+                _ => Variant::boolean(scroll.scrollable()),
+            }
         }
         30060 => Variant::boolean(node.multiple),
         30061 => Variant::boolean(node.id == "source.notes"),
@@ -492,6 +517,15 @@ extern "system" fn select_remove(p: *mut Interface) -> Hr {
 extern "system" fn set_range(p: *mut Interface, value: f64) -> Hr {
     operation(p, actions::Operation::Range(value))
 }
+extern "system" fn scroll(p: *mut Interface, horizontal: i32, vertical: i32) -> Hr {
+    operation(p, actions::Operation::ScrollAmount(horizontal, vertical))
+}
+extern "system" fn scroll_percent(p: *mut Interface, horizontal: f64, vertical: f64) -> Hr {
+    operation(p, actions::Operation::ScrollPercent(horizontal, vertical))
+}
+extern "system" fn scroll_into_view(p: *mut Interface) -> Hr {
+    operation(p, actions::Operation::ScrollIntoView)
+}
 extern "system" fn set_value(p: *mut Interface, value: *const u16) -> Hr {
     protect(|| {
         if value.is_null() {
@@ -552,6 +586,10 @@ int_property!(required, |n: &Node| i32::from(n.id == "source.notes"));
 int_property!(is_selected, |n: &Node| i32::from(
     n.selected.unwrap_or(false)
 ));
+int_property!(scroll_horizontal, |_: &Node| 0);
+int_property!(scroll_vertical, |n: &Node| i32::from(
+    n.scroll.is_some_and(|s| s.scrollable())
+));
 macro_rules! number_property {
     ($name:ident,$value:expr) => {
         extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
@@ -570,6 +608,32 @@ number_property!(range_min, |r: crate::accessibility::Range| r.min);
 number_property!(range_max, |r: crate::accessibility::Range| r.max);
 number_property!(range_large, |r: crate::accessibility::Range| r.step * 5.);
 number_property!(range_small, |r: crate::accessibility::Range| r.step);
+macro_rules! scroll_property {
+    ($name:ident,$value:expr) => {
+        extern "system" fn $name(p: *mut Interface, out: *mut f64) -> Hr {
+            protect(|| match live(p) {
+                Ok((_, node)) => match node.scroll {
+                    Some(scroll) => write(out, ($value)(scroll)),
+                    None => NOT_SUPPORTED,
+                },
+                Err(e) => e,
+            })
+        }
+    };
+}
+scroll_property!(
+    scroll_horizontal_percent,
+    |_: crate::accessibility::Scroll| -1.
+);
+scroll_property!(
+    scroll_vertical_percent,
+    |s: crate::accessibility::Scroll| s.percent()
+);
+scroll_property!(scroll_horizontal_size, |_: crate::accessibility::Scroll| {
+    100.
+});
+scroll_property!(scroll_vertical_size, |s: crate::accessibility::Scroll| s
+    .view_size());
 extern "system" fn selection(p: *mut Interface, out: *mut *mut c_void) -> Hr {
     protect(|| {
         if write(out, null_mut()) < 0 {
@@ -685,6 +749,21 @@ static ITEM_VT: SelectionItemVtable = SelectionItemVtable {
     selected: is_selected,
     container: selection_container,
 };
+static SCROLL_VT: ScrollVtable = ScrollVtable {
+    unknown: unknown(),
+    scroll,
+    percent: scroll_percent,
+    horizontal_percent: scroll_horizontal_percent,
+    vertical_percent: scroll_vertical_percent,
+    horizontal_size: scroll_horizontal_size,
+    vertical_size: scroll_vertical_size,
+    horizontal: scroll_horizontal,
+    vertical: scroll_vertical,
+};
+static SCROLL_ITEM_VT: ScrollItemVtable = ScrollItemVtable {
+    unknown: unknown(),
+    into_view: scroll_into_view,
+};
 
 #[cfg(test)]
 mod tests {
@@ -713,6 +792,14 @@ mod tests {
             std::mem::size_of::<RootVtable>(),
             std::mem::size_of::<usize>() * 5
         );
+        assert_eq!(
+            std::mem::size_of::<ScrollVtable>(),
+            std::mem::size_of::<usize>() * 11
+        );
+        assert_eq!(
+            std::mem::size_of::<ScrollItemVtable>(),
+            std::mem::size_of::<usize>() * 4
+        );
     }
     fn fixture() -> (Arc<Bridge>, Ticket, Node) {
         let node = Node::button(
@@ -725,6 +812,9 @@ mod tests {
                 height: 30.,
             },
         );
+        fixture_node(node)
+    }
+    fn fixture_node(node: Node) -> (Arc<Bridge>, Ticket, Node) {
         let mut state = Published::default();
         assert!(state.publish(crate::accessibility::Scene {
             context: "home".into(),
@@ -743,6 +833,73 @@ mod tests {
             ticket,
             node,
         )
+    }
+    #[test]
+    fn scroll_interfaces_properties_and_stale_callbacks_match_native_contract() {
+        let mut node = Node::new("source.notes", "Ноты", Role::List, Bounds::default());
+        node.scroll = Some(crate::accessibility::Scroll::new(4, 4, 12));
+        let (bridge, ticket, node) = fixture_node(node);
+        let p = create(bridge.clone(), ticket, &node);
+        let simple = interface(p, SIMPLE_SLOT);
+        let mut pattern_pointer = null_mut();
+        assert_eq!(pattern(simple, 10004, &mut pattern_pointer), OK);
+        assert_eq!(pattern_pointer, interface(p, SCROLL_SLOT));
+        let mut identity = null_mut();
+        assert_eq!(query(pattern_pointer, &UNKNOWN, &mut identity), OK);
+        assert_eq!(identity, simple.cast());
+        release_interface(identity.cast());
+        release_interface(pattern_pointer);
+        let mut queried = null_mut();
+        assert_eq!(query(simple, &SCROLL, &mut queried), OK);
+        assert_eq!(queried, interface(p, SCROLL_SLOT).cast());
+        release_interface(queried.cast());
+        let mut number = 0.;
+        assert_eq!(scroll_vertical_percent(simple, &mut number), OK);
+        assert_eq!(number, 50.);
+        for (property, expected) in [
+            (30053, -1.),
+            (30054, 100.),
+            (30055, 50.),
+            (30056, 100. / 3.),
+        ] {
+            let value = property_value(&node, property, 0).unwrap();
+            assert_eq!(value.vt, 5);
+            assert!((unsafe { value.data.number } - expected).abs() < 0.000001);
+        }
+        assert_eq!(scroll_percent(simple, -1., f64::NAN), INVALID_ARGUMENT);
+        assert_eq!(scroll_percent(simple, 0., 50.), INVALID_OPERATION);
+        assert_eq!(scroll(simple, 2, 9), INVALID_ARGUMENT);
+        assert_eq!(scroll(simple, 3, 2), INVALID_OPERATION);
+        let mut next = bridge.lock().scene.clone();
+        next.context = "replacement-source".into();
+        bridge.lock().publish(next);
+        assert_eq!(scroll_vertical_percent(simple, &mut number), UNAVAILABLE);
+        assert_eq!(scroll_percent(simple, -1., 50.), UNAVAILABLE);
+        assert_eq!(scroll(simple, 2, 3), UNAVAILABLE);
+        release_owner(p);
+
+        let mut node = Node::button("source.note.0.0", "Нота", Bounds::default());
+        node.scroll_item = true;
+        node.offscreen = true;
+        let (bridge, ticket, node) = fixture_node(node);
+        let p = create(bridge.clone(), ticket, &node);
+        let simple = interface(p, SIMPLE_SLOT);
+        assert_eq!(pattern(simple, 10017, &mut pattern_pointer), OK);
+        assert_eq!(pattern_pointer, interface(p, SCROLL_ITEM_SLOT));
+        assert_eq!(query(simple, &SCROLL_ITEM, &mut queried), OK);
+        release_interface(queried.cast());
+        assert_eq!(
+            actions::allowed(&node, &actions::Operation::ScrollIntoView),
+            OK
+        );
+        assert_eq!(
+            actions::allowed(&node, &actions::Operation::Focus),
+            NOT_SUPPORTED
+        );
+        bridge.lock().close();
+        assert_eq!(scroll_into_view(pattern_pointer), UNAVAILABLE);
+        release_interface(pattern_pointer);
+        release_owner(p);
     }
     #[test]
     fn all_interfaces_share_one_com_identity_and_retained_object_fails_after_close() {

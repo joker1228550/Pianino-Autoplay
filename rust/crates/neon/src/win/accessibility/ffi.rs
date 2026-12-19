@@ -41,6 +41,8 @@ pub const VALUE: Guid = guid(0xc7935180_6fb3_4201_b174_7df73adbf64a);
 pub const RANGE: Guid = guid(0x36dc7aef_33e6_4691_afe1_2be7274b3d33);
 pub const SELECTION: Guid = guid(0xfb8b03af_3bdf_48d4_bd36_1a65793be168);
 pub const SELECTION_ITEM: Guid = guid(0x2acad808_b2d4_452d_a407_91ff1ad167b2);
+pub const SCROLL: Guid = guid(0xb38b8077_1fc3_42a5_8cae_d40c2215055a);
+pub const SCROLL_ITEM: Guid = guid(0x2360c714_4bf1_4b26_ba65_9b21316127eb);
 #[repr(C)]
 pub struct Interface {
     pub vtable: *const c_void,
@@ -125,6 +127,23 @@ pub struct SelectionItemVtable {
     pub remove: Action,
     pub selected: IntOut,
     pub container: ObjectOut,
+}
+#[repr(C)]
+pub struct ScrollVtable {
+    pub unknown: UnknownVtable,
+    pub scroll: extern "system" fn(*mut Interface, i32, i32) -> Hr,
+    pub percent: extern "system" fn(*mut Interface, f64, f64) -> Hr,
+    pub horizontal_percent: NumberOut,
+    pub vertical_percent: NumberOut,
+    pub horizontal_size: NumberOut,
+    pub vertical_size: NumberOut,
+    pub horizontal: IntOut,
+    pub vertical: IntOut,
+}
+#[repr(C)]
+pub struct ScrollItemVtable {
+    pub unknown: UnknownVtable,
+    pub into_view: Action,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]

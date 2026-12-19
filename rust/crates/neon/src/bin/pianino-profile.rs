@@ -9,6 +9,10 @@ mod catalog_destination;
 #[path = "../catalog_project.rs"]
 #[allow(dead_code)]
 mod catalog_project;
+#[cfg(any(windows, test))]
+#[path = "../desktop_settings.rs"]
+#[allow(dead_code)]
+mod desktop_settings;
 #[path = "../diagnostics.rs"]
 #[allow(dead_code)]
 mod diagnostics;
@@ -22,6 +26,10 @@ mod legacy_restore;
 #[path = "../library.rs"]
 #[allow(dead_code)]
 mod library;
+#[cfg(any(windows, test))]
+#[path = "../midi_import_settings.rs"]
+#[allow(dead_code)]
+mod midi_import_settings;
 #[path = "../notes.rs"]
 #[allow(dead_code)]
 mod notes;

@@ -10,6 +10,20 @@ pub(super) enum Operation {
     Value(String),
     Range(f64),
     Select(u8),
+    ScrollAmount(i32, i32),
+    ScrollPercent(f64, f64),
+    ScrollIntoView,
+}
+fn scroll_target(scroll: crate::accessibility::Scroll, op: &Operation) -> Result<usize, i32> {
+    let result = match op {
+        Operation::ScrollAmount(horizontal, vertical) => scroll.by_amount(*horizontal, *vertical),
+        Operation::ScrollPercent(horizontal, vertical) => scroll.by_percent(*horizontal, *vertical),
+        _ => return Err(ffi::NOT_SUPPORTED),
+    };
+    result.map_err(|error| match error {
+        crate::accessibility::ScrollError::Argument => ffi::INVALID_ARGUMENT,
+        crate::accessibility::ScrollError::Axis => ffi::INVALID_OPERATION,
+    })
 }
 pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 {
     if !node.enabled {
@@ -24,6 +38,12 @@ pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 
             ffi::INVALID_ARGUMENT
         }
         Operation::Select(_) if node.selected.is_none() => ffi::NOT_SUPPORTED,
+        Operation::ScrollAmount(..) | Operation::ScrollPercent(..) => {
+            node.scroll.map_or(ffi::NOT_SUPPORTED, |scroll| {
+                scroll_target(scroll, op).map_or_else(|error| error, |_| ffi::OK)
+            })
+        }
+        Operation::ScrollIntoView if !node.scroll_item => ffi::NOT_SUPPORTED,
         _ => ffi::OK,
     }
 }
@@ -68,6 +88,53 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             if !music::accessibility_value(app, value) {
                 return ffi::INVALID_ARGUMENT;
             }
+        }
+        (Command::MusicScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
+            let count = client_layout(hwnd).music_count();
+            let Some(p) = app.music.as_mut() else {
+                return ffi::UNAVAILABLE;
+            };
+            let scroll = crate::accessibility::Scroll::new(
+                p.view.first_row(count),
+                count,
+                p.view.rows.len(),
+            );
+            let first = match scroll_target(scroll, op) {
+                Ok(first) => first,
+                Err(error) => return error,
+            };
+            p.view.scroll_to(first, count);
+        }
+        (Command::Song(id), Operation::ScrollIntoView) => {
+            let count = client_layout(hwnd).music_count();
+            let Some(p) = app.music.as_mut() else {
+                return ffi::UNAVAILABLE;
+            };
+            let Some(index) = p.view.rows.iter().position(|&i| p.lib.songs()[i].id == *id) else {
+                return ffi::UNAVAILABLE;
+            };
+            let scroll = crate::accessibility::Scroll::new(
+                p.view.first_row(count),
+                count,
+                p.view.rows.len(),
+            );
+            p.view.scroll_to(scroll.reveal(index), count);
+        }
+        (Command::SourceScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
+            let scroll = client_layout(hwnd).accessible_source_scroll(&app.book);
+            let first = match scroll_target(scroll, op) {
+                Ok(first) => first,
+                Err(error) => return error,
+            };
+            app.book.scroll_to(first, scroll.visible);
+        }
+        (Command::Source(key), Operation::ScrollIntoView) if *key >= crate::notes::SELECT => {
+            let index = *key - crate::notes::SELECT;
+            if index >= app.book.project.ids().len() {
+                return ffi::UNAVAILABLE;
+            }
+            let scroll = client_layout(hwnd).accessible_source_scroll(&app.book);
+            app.book.scroll_to(scroll.reveal(index), scroll.visible);
         }
         (Command::Source(key), Operation::Invoke | Operation::Select(0)) => {
             source::handle(hwnd, app, *key)
@@ -163,6 +230,7 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             }
         }
         Command::ShortcutValue => {}
+        Command::MusicScroll | Command::SourceScroll => return ffi::NOT_SUPPORTED,
     }
     ffi::OK
 }

@@ -252,6 +252,7 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
     match operation {
         0 => p.focus_row(index, false, false),
         1 => {
+            p.view.follow_cursor();
             p.view.marked.insert(id);
             p.view.current = index;
             p.focus = Row(index);
@@ -260,6 +261,7 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
             p.view.marked.remove(&id);
         }
         _ => {
+            p.view.follow_cursor();
             p.view.current = index;
             p.focus = Row(index);
         }

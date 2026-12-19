@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded cross-process UI Automation proof on two isolated native windows.
+"""Bounded cross-process UI Automation proof on three isolated native windows.
 
 The managed client is CI instrumentation only. Every action under test uses a
 real UIA pattern. Native messages only read state, size/close the owned window,
@@ -20,8 +20,9 @@ import time
 
 from browser_window import Win32
 from desktop_settings_window import Proof as NativeProof
-from accessibility_receipt import (SCHEMA, SOURCE_FILES, frames, parse_json,
+from accessibility_receipt import (SCHEMA, SOURCE_FILES, METRICS, frames, parse_json,
                                    require, tree, verify)
+from accessibility_fixture import COUNT, evidence_files
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / ".github/scripts"))
@@ -158,7 +159,7 @@ class Proof(NativeProof):
             nodes = tree(latest, self.process.pid)
             return check(nodes) and all(self.metric(k) == v for k, v in (expected or {}).items())
         self.wait(matches, step, seconds=seconds)
-        values = {str(k): self.metric(k) for k in (0, 43, 70, 190, 192, 710, 712, 716, 717)}
+        values = {str(k): self.metric(k) for k in METRICS}
         require(values["0"] >= 0 and values["43"] == 0 and (playback or values["0"] == 0),
                 "UIA unexpectedly started playback")
         self.evidence["observations"].append(dict(step=step,
@@ -260,13 +261,32 @@ class Proof(NativeProof):
         notes = self.observe("source_open", lambda n: "source.notes" in n)
         first_note = next(k for k in notes if k.startswith("source.note."))
         self.call("select_note", "select", id=first_note)
+        self.call("retain_source_note", "keep", id=first_note, key="source-note")
+        selected = self.observe("source_selected", lambda n: n["source.notes"].get("selection") == [first_note])
+        self.call("source_to_bottom", "scroll-percent", id="source.notes", horizontal=-1, vertical=100)
+        self.observe("source_scroll_bottom", lambda n: n["source.notes"]["scroll"]["vertical_percent"] == 100
+                     and n[first_note]["offscreen"] and n[first_note]["selected"])
+        self.capture("accessibility-source-scroll-bottom.png")
+        held = self.call("source_retained_offscreen", "retained", key="source-note")["result"]
+        require(held["offscreen"] and held["runtime_id"] == selected[first_note]["runtime_id"],
+                "scroll invalidated the selected source note")
+        self.call("source_reveal", "retained-scroll-item", key="source-note")
+        self.observe("source_scroll_restored", lambda n: not n[first_note]["offscreen"]
+                     and n["source.notes"]["scroll"]["vertical_percent"] == 0)
+        self.capture("accessibility-source-scroll-restored.png")
+        self.call("source_one_row", "scroll", id="source.notes", horizontal=2, vertical=4)
+        self.observe("source_scroll_small", lambda n: 0 < n["source.notes"]["scroll"]["vertical_percent"] < 100
+                     and n["source.notes"]["selection"] == [first_note])
+        self.call("source_to_top", "scroll-percent", id="source.notes", horizontal=-1, vertical=0)
+        self.observe("source_scroll_top", lambda n: not n[first_note]["offscreen"]
+                     and n["source.notes"]["scroll"]["vertical_percent"] == 0)
         self.call("edit_note", "invoke", id="source.action.edit")
         draft = self.observe("source_draft", lambda n: "source.field.velocity" in n)
         old = draft["source.field.velocity"]["range"][0]
         value = 64 if old != 64 else 65
         self.call("set_velocity", "range", id="source.field.velocity", number=value)
         self.observe("source_velocity_changed", lambda n: n["source.field.velocity"]["range"][0] == value)
-        self.capture(frames[2])
+        self.capture("accessibility-source-draft.png")
         self.call("cancel_note", "invoke", id="source.action.back")
         self.observe("source_cancelled", lambda n: "source.notes" in n and "source.field.velocity" not in n)
         self.call("reopen_note", "invoke", id="source.action.edit")
@@ -275,6 +295,7 @@ class Proof(NativeProof):
         self.observe("source_second_cancel", lambda n: "source.notes" in n)
         self.call("close_source", "invoke", id="source.action.back")
         self.observe("studio_after_source", lambda n: "studio.controls" in n and "source.notes" not in n)
+        self.negative("stale_source_scroll_item", "retained-scroll-item", stale, key="source-note")
         self.call("open_controls", "invoke", id="studio.controls")
         self.observe("controls_open", lambda n: "studio.hud-settings" in n)
         self.call("open_hud", "invoke", id="studio.hud-settings")
@@ -284,7 +305,7 @@ class Proof(NativeProof):
         self.call("toggle_motion", "toggle", id="hud.motion")
         self.observe("hud_draft", lambda n: n.get("hud.motion", {}).get("toggle") == 0,
                      {710:1, 712:55, 716:1})
-        self.capture(frames[3])
+        self.capture("accessibility-hud-draft.png")
         self.call("cancel_hud", "invoke", id="hud.cancel")
         self.observe("hud_cancelled", lambda n: "hud.right" not in n, {710:0, 712:50, 716:0, 717:55})
         self.negative("stale_hud", "retained", stale, key="hud-control")
@@ -306,10 +327,61 @@ class Proof(NativeProof):
         self.events("second_events")
         self.close()
         self.negative("closed_second_root", "retained", stale, key="second-root")
+        self.call("second_unwatch", "unwatch")
+
+        long_work = work / "scroll-library"
+        long_work.mkdir()
+        scroll_files = evidence_files()
+        for _, relative, data in scroll_files:
+            path = long_work / "Music" / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        long_profile = long_work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
+        self.launch(long_work, long_profile, song=False)
+        self.bind()
+        self.call("retain_third_root", "keep", id="pianino.studio", key="third-root")
+        self.call("focus_scroll_home", "focus", id="home.music")
+        self.call("open_scroll_library", "invoke", id="home.music")
+        self.observe("scroll_library_open", lambda n: "library.song.1" in n
+                     and n["library.list"]["scroll"]["vertical_scrollable"], {190:1, 192:COUNT})
+        self.call("select_scroll_song", "select", id="library.song.1")
+        self.call("retain_scroll_song", "keep", id="library.song.1", key="scroll-song")
+        self.observe("scroll_library_selected", lambda n: n["library.list"]["selection"] == ["library.song.1"]
+                     and n["library.list"]["scroll"]["vertical_percent"] == 0)
+        self.capture("accessibility-scroll-library-top.png")
+        self.call("library_one_page", "scroll", id="library.list", horizontal=2, vertical=3)
+        self.observe("scroll_library_page", lambda n: 0 < n["library.list"]["scroll"]["vertical_percent"] < 100)
+        self.call("library_to_bottom", "scroll-percent", id="library.list", horizontal=-1, vertical=100)
+        self.observe("scroll_library_bottom", lambda n: n["library.list"]["scroll"]["vertical_percent"] == 100
+                     and n["library.song.1"]["offscreen"] and f"library.song.{COUNT}" in n)
+        self.capture("accessibility-scroll-library-bottom.png")
+        self.call("library_retained_offscreen", "retained", key="scroll-song")
+        self.negative("scroll_percent_out_of_range", "scroll-percent",
+            ("System.ArgumentException", "System.ArgumentOutOfRangeException"),
+            id="library.list", horizontal=-1, vertical=101)
+        self.negative("scroll_horizontal_unsupported", "scroll-percent", ("System.InvalidOperationException",),
+            id="library.list", horizontal=0, vertical=0)
+        self.observe("scroll_library_refusals_unchanged", lambda n: n["library.list"]["scroll"]["vertical_percent"] == 100
+                     and n["library.list"]["selection"] == ["library.song.1"])
+        self.call("library_reveal", "scroll-item", id="library.song.1")
+        self.observe("scroll_library_restored", lambda n: not n["library.song.1"]["offscreen"]
+                     and n["library.list"]["scroll"]["vertical_percent"] == 0)
+        self.call("scroll_library_filter", "set-value", id="library.search", text="Прокрутка 048")
+        self.observe("scroll_library_filtered", lambda n: "library.song.48" in n and "library.song.1" not in n
+                     and not n["library.list"]["scroll"]["vertical_scrollable"], {192:1})
+        self.call("scroll_library_clear", "set-value", id="library.search", text="")
+        self.observe("scroll_library_clear", lambda n: n["library.search"]["value"] == ""
+                     and n["library.list"]["scroll"]["vertical_scrollable"], {192:COUNT})
+        self.events("third_events")
+        self.close()
+        self.negative("closed_third_root", "retained", stale, key="third-root")
+        self.negative("closed_library_scroll_item", "retained-scroll-item", stale, key="scroll-song")
         self.client.finish()
         self.protect(index[0], "accessibility-library-index.pnlib", index[1])
         self.protect(score[0], "accessibility-score.autoplay", score[1])
         self.protect(self.midi, "accessibility-input.mid", midi_bytes)
+        for name, relative, data in scroll_files:
+            self.protect(long_work / "Music" / relative, name, data)
         self.evidence["passed"] = True
 
 

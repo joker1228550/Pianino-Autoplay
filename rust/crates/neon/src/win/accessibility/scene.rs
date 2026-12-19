@@ -1,6 +1,6 @@
 //! Product semantics built from the current screen and shared paint geometry.
 use super::*;
-use crate::accessibility::{Node, Range, Role, Scene};
+use crate::accessibility::{Bounds, Node, Range, Role, Scene, Scroll};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -13,8 +13,10 @@ pub(super) enum Command {
     Music(music::Action),
     Song(crate::library::Id),
     MusicValue,
+    MusicScroll,
     Resume(music::ResumeAction),
     Source(usize),
+    SourceScroll,
     Velocity,
     Shortcut(sc::Control),
     ShortcutValue,
@@ -22,9 +24,9 @@ pub(super) enum Command {
 pub struct Frame {
     pub(super) scene: Scene,
     pub(super) commands: BTreeMap<String, Command>,
-    // Retain the immutable archive while its pointer identifies this document.
+    // Retain both archives while their pointers identify this document/layer.
     // A replacement allocation therefore cannot reuse the live identity.
-    pub(super) _document: pianino_midi::Project,
+    pub(super) _documents: [pianino_midi::Project; 2],
 }
 struct Builder<'a> {
     app: &'a App,
@@ -342,15 +344,17 @@ impl Builder<'_> {
             );
             list.multiple = true;
             list.enabled = !writing;
-            self.add(list, None);
             let count = self.layout.music_count();
-            let first = p.view.current / count * count;
-            // Visible rows and selected rows from other pages form the fragment.
-            // Offscreen selected entries retain identity and correct Selection.
+            let first = p.view.first_row(count);
+            list.scroll = Some(Scroll::new(first, count, p.view.rows.len()));
+            self.add(list, Some(Command::MusicScroll));
+            // Only the viewport and marked/current rows form the fragment.
+            // Retained selected entries can scroll back without changing selection.
             for (index, &row) in p.view.rows.iter().enumerate() {
                 let song = &p.lib.songs()[row];
                 let selected = p.view.marked.contains(&song.id);
-                if !(first..first + count).contains(&index) && !selected {
+                if !(first..first + count).contains(&index) && !selected && index != p.view.current
+                {
                     continue;
                 }
                 let bounds = self.layout.accessible_music_row(p, index);
@@ -362,6 +366,7 @@ impl Builder<'_> {
                 n.parent = "library.list".into();
                 n.role = Role::ListItem;
                 n.selected = Some(selected);
+                n.scroll_item = true;
                 n.offscreen = bounds.width == 0.;
                 n.enabled = !writing;
                 n.focused = p.focus == Row(index);
@@ -462,16 +467,21 @@ impl Builder<'_> {
                 }
             }
         } else {
-            self.add(
-                Node::new(
-                    "source.notes",
-                    "Ноты исходника",
-                    Role::List,
-                    self.layout.accessible_rect(36, 140, 300, 300),
-                ),
-                None,
+            let mut list = Node::new(
+                "source.notes",
+                "Ноты исходника",
+                Role::List,
+                self.layout.accessible_note_list(b),
             );
-            for (index, bounds, _) in self.layout.accessible_notes(b) {
+            list.enabled = source::available(self.app);
+            list.scroll = Some(self.layout.accessible_source_scroll(b));
+            self.add(list, Some(Command::SourceScroll));
+            let mut rows = self.layout.accessible_notes(b);
+            if b.cursor < b.project.ids().len() && !rows.iter().any(|row| row.0 == b.cursor) {
+                rows.push((b.cursor, Bounds::default(), String::new()));
+                rows.sort_by_key(|row| row.0);
+            }
+            for (index, bounds, _) in rows {
                 let id = b.project.ids()[index];
                 let info = b.project.info(id).unwrap();
                 let note = &b.project.original().notes[info.original];
@@ -489,6 +499,9 @@ impl Builder<'_> {
                 n.role = Role::ListItem;
                 n.parent = "source.notes".into();
                 n.selected = Some(b.cursor == index);
+                n.scroll_item = true;
+                n.offscreen = bounds.width == 0.;
+                n.enabled = source::available(self.app);
                 n.focused = b.cursor == index && !b.pick_focus && !b.text_focus && !b.track_focus;
                 n.identity = format!("{id:?}");
                 self.add(n, Some(Command::Source(crate::notes::SELECT + index)));
@@ -537,6 +550,7 @@ impl Builder<'_> {
                         C::Cancel => ("cancel", "Отмена"),
                         C::Save => ("save", "Сохранить"),
                         C::OpenData => ("open-data", "Открыть данные"),
+                        C::OpenMidiImport => ("open-midi-import", "Импорт MIDI"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())
@@ -631,11 +645,15 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     root.help = app.title.clone();
     let frame = Frame {
         scene: Scene {
-            context: format!("{context}:{:p}", app.book.root().bytes().as_ptr()),
+            context: format!(
+                "{context}:{:p}:{:p}",
+                app.book.root().bytes().as_ptr(),
+                app.book.project.bytes().as_ptr(),
+            ),
             nodes: vec![],
         },
         commands: BTreeMap::new(),
-        _document: app.book.root().clone(),
+        _documents: [app.book.root().clone(), app.book.project.clone()],
     };
     let mut b = Builder {
         app,
@@ -663,7 +681,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         if b.frame
             .scene
             .node(&id)
-            .is_some_and(|n| n.focusable && n.enabled && !n.offscreen)
+            .is_some_and(|n| n.focusable && n.enabled)
         {
             for n in &mut b.frame.scene.nodes {
                 n.focused = app.focused && n.id == id;

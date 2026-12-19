@@ -101,6 +101,88 @@ pub struct Range {
     pub max: f64,
     pub step: f64,
 }
+/// A vertical row viewport. Scrolling changes its first row, never a selection.
+/// The horizontal axis is absent; UIA uses -1 / 100 for its percent / view size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Scroll {
+    pub first: usize,
+    pub visible: usize,
+    pub total: usize,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollError {
+    Argument,
+    Axis,
+}
+impl Scroll {
+    pub fn new(first: usize, visible: usize, total: usize) -> Self {
+        let visible = visible.max(1);
+        Self {
+            first: first.min(total.saturating_sub(visible)),
+            visible,
+            total,
+        }
+    }
+    pub fn scrollable(self) -> bool {
+        self.total > self.visible
+    }
+    pub fn percent(self) -> f64 {
+        if self.scrollable() {
+            self.first as f64 * 100. / (self.total - self.visible) as f64
+        } else {
+            -1.
+        }
+    }
+    pub fn view_size(self) -> f64 {
+        if self.total == 0 {
+            100.
+        } else {
+            self.visible.min(self.total) as f64 * 100. / self.total as f64
+        }
+    }
+    pub fn by_amount(self, horizontal: i32, vertical: i32) -> Result<usize, ScrollError> {
+        if !(0..=4).contains(&horizontal) || !(0..=4).contains(&vertical) {
+            return Err(ScrollError::Argument);
+        }
+        if horizontal != 2 || vertical != 2 && !self.scrollable() {
+            return Err(ScrollError::Axis);
+        }
+        Ok(match vertical {
+            0 => self.first.saturating_sub(self.visible),
+            1 => self.first.saturating_sub(1),
+            3 => self.first.saturating_add(self.visible),
+            4 => self.first.saturating_add(1),
+            _ => self.first,
+        }
+        .min(self.total.saturating_sub(self.visible)))
+    }
+    pub fn by_percent(self, horizontal: f64, vertical: f64) -> Result<usize, ScrollError> {
+        let valid =
+            |value: f64| value.is_finite() && (value == -1. || (0. ..=100.).contains(&value));
+        if !valid(horizontal) || !valid(vertical) {
+            return Err(ScrollError::Argument);
+        }
+        if horizontal != -1. || vertical != -1. && !self.scrollable() {
+            return Err(ScrollError::Axis);
+        }
+        if vertical == -1. {
+            Ok(self.first)
+        } else {
+            let end = self.total.saturating_sub(self.visible);
+            Ok((vertical * end as f64 / 100.).round().min(end as f64) as usize)
+        }
+    }
+    pub fn reveal(self, row: usize) -> usize {
+        if row < self.first {
+            row
+        } else if row >= self.first.saturating_add(self.visible) {
+            row.saturating_sub(self.visible - 1)
+        } else {
+            self.first
+        }
+        .min(self.total.saturating_sub(self.visible))
+    }
+}
 impl Range {
     pub fn accepts(self, value: f64) -> bool {
         value.is_finite()
@@ -129,6 +211,8 @@ pub struct Node {
     pub value: Option<String>,
     pub read_only: bool,
     pub range: Option<Range>,
+    pub scroll: Option<Scroll>,
+    pub scroll_item: bool,
     pub selected: Option<bool>,
     pub multiple: bool,
 }
@@ -158,6 +242,8 @@ impl Node {
             value: None,
             read_only: false,
             range: None,
+            scroll: None,
+            scroll_item: false,
             selected: None,
             multiple: false,
         }
@@ -200,12 +286,17 @@ impl Scene {
                         .all(f64::is_finite)
                     && n.bounds.width >= 0.0
                     && n.bounds.height >= 0.0
+                    && n.scroll.is_none_or(|s| {
+                        s.visible > 0 && s.first <= s.total.saturating_sub(s.visible)
+                    })
             })
     }
     pub fn focus(&self) -> Option<&str> {
         self.nodes
             .iter()
-            .find(|n| n.focused && n.focusable && n.enabled && !n.offscreen)
+            // A retained selected row may keep focus outside the viewport.
+            // Scrolling is not a request to move the keyboard cursor.
+            .find(|n| n.focused && n.focusable && n.enabled)
             .map(|n| n.id.as_str())
     }
 }
@@ -288,6 +379,87 @@ impl Published {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn scroll_percent_amount_and_reveal_agree_at_both_edges() {
+        let start = Scroll::new(0, 8, 100_000);
+        assert_eq!(start.percent(), 0.);
+        assert_eq!(start.view_size(), 0.008);
+        assert_eq!(start.by_amount(2, 0), Ok(0));
+        assert_eq!(start.by_amount(2, 1), Ok(0));
+        assert_eq!(start.by_amount(2, 3), Ok(8));
+        assert_eq!(start.by_amount(2, 4), Ok(1));
+        assert_eq!(start.by_percent(-1., 100.), Ok(99_992));
+        let end = Scroll::new(usize::MAX, 8, 100_000);
+        assert_eq!(end.percent(), 100.);
+        assert_eq!(end.by_amount(2, 3), Ok(99_992));
+        assert_eq!(end.by_amount(2, 4), Ok(99_992));
+        assert_eq!(end.by_percent(-1., 50.), Ok(49_996));
+        assert_eq!(end.by_percent(-1., -1.), Ok(end.first));
+        assert_eq!(end.reveal(0), 0);
+        assert_eq!(start.reveal(99_999), 99_992);
+        assert_eq!(start.reveal(7), 0);
+        assert_eq!(start.reveal(8), 1);
+        assert_eq!(Scroll::new(6, 4, 20).reveal(5), 5);
+        assert_eq!(Scroll::new(0, 6, 13).by_percent(-1., 50.), Ok(4));
+    }
+    #[test]
+    fn scroll_rejects_invalid_values_and_unsupported_axes_before_mutation() {
+        let s = Scroll::new(0, 8, 100);
+        for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -2., 100.01] {
+            assert_eq!(s.by_percent(-1., invalid), Err(ScrollError::Argument));
+            assert_eq!(s.by_percent(invalid, 0.), Err(ScrollError::Argument));
+        }
+        for invalid in [-1, 5, i32::MIN, i32::MAX] {
+            assert_eq!(s.by_amount(invalid, 2), Err(ScrollError::Argument));
+            assert_eq!(s.by_amount(2, invalid), Err(ScrollError::Argument));
+        }
+        assert_eq!(s.by_percent(0., 50.), Err(ScrollError::Axis));
+        assert_eq!(s.by_amount(4, 3), Err(ScrollError::Axis));
+        for total in [0, 1, 8] {
+            let short = Scroll::new(usize::MAX, 8, total);
+            assert!(!short.scrollable());
+            assert_eq!(short.percent(), -1.);
+            assert_eq!(short.view_size(), 100.);
+            assert_eq!(short.by_amount(2, 2), Ok(0));
+            assert_eq!(short.by_percent(-1., -1.), Ok(0));
+            assert_eq!(short.by_amount(2, 3), Err(ScrollError::Axis));
+            assert_eq!(short.by_percent(-1., 0.), Err(ScrollError::Axis));
+        }
+    }
+    #[test]
+    fn retained_offscreen_selection_survives_scroll_but_retired_rows_and_documents_do_not() {
+        let mut s = scene("document-one");
+        s.nodes[1] = Node::new("source.notes", "Ноты", Role::List, Bounds::default());
+        s.nodes[1].scroll = Some(Scroll::new(0, 3, 100_000));
+        for index in 0..3 {
+            let mut item = Node::button(format!("note.{index}"), "Нота", Bounds::default());
+            item.role = Role::ListItem;
+            item.parent = "source.notes".into();
+            item.selected = Some(index == 0);
+            item.focused = index == 0;
+            item.scroll_item = true;
+            s.nodes.push(item);
+        }
+        let mut p = Published::default();
+        p.publish(s.clone());
+        let selected = p.ticket("note.0").unwrap();
+        let retired = p.ticket("note.1").unwrap();
+        s.nodes[1].scroll = Some(Scroll::new(99_997, 3, 100_000));
+        s.nodes[2].offscreen = true;
+        s.nodes.truncate(3);
+        p.publish(s.clone());
+        assert!(p.resolve(&selected).unwrap().offscreen);
+        assert_eq!(p.scene.focus(), Some("note.0"));
+        assert_eq!(p.resolve(&selected).unwrap().selected, Some(true));
+        assert!(p.resolve(&retired).is_none());
+        s.nodes[1].scroll = Some(Scroll::new(0, 3, 100_000));
+        s.nodes[2].offscreen = false;
+        p.publish(s.clone());
+        assert!(!p.resolve(&selected).unwrap().offscreen);
+        s.context = "document-two".into();
+        p.publish(s);
+        assert!(p.resolve(&selected).is_none());
+    }
     fn scene(context: &str) -> Scene {
         Scene {
             context: context.into(),

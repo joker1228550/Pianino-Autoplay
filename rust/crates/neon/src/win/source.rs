@@ -495,6 +495,7 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
 
 fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     let b = &mut app.book;
+    b.follow_cursor();
     b.message = None;
     b.export_note = None;
     b.error = false;

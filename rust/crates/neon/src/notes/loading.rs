@@ -24,6 +24,32 @@ pub(crate) struct Loaded {
     pub digest: [u8; 32],
 }
 
+impl Loaded {
+    /// The source bytes, digest and saved documents remain authoritative.
+    /// Only a raw SMF decoded for an explicit local import can get defaults.
+    pub(super) fn apply_import(
+        &mut self,
+        settings: Result<crate::midi_import_settings::Settings, &'static str>,
+    ) -> Result<Option<crate::midi_import_settings::Applied>, String> {
+        let Input::Score(book) = &mut self.input else {
+            return Ok(None);
+        };
+        if book.home
+            || book.disk.is_some()
+            || book.script.is_some()
+            || book.backup.is_some()
+            || !book.project.bytes().starts_with(b"MThd")
+        {
+            return Ok(None);
+        }
+        let applied = settings?.arrange(&mut book.project)?;
+        if let Some(applied) = applied {
+            book.export_note = Some(applied.notice());
+        }
+        Ok(applied)
+    }
+}
+
 pub(crate) fn supported(path: &Path) -> bool {
     path.extension().and_then(|s| s.to_str()).is_some_and(|s| {
         ["midi", "mid", "pianino", "autoplay", "txt"]

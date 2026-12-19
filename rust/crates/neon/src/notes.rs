@@ -74,6 +74,8 @@ pub struct Book {
     pub streams: bool,
     pub stream_phase: usize,
     pub cursor: usize,
+    /// View-only scrolling is invalidated by navigation or a new source root.
+    viewport: Option<(usize, usize, usize)>,
     pub draft: Option<Edit>,
     pub selection: Option<Selection>,
     pub batch: Option<Batch>,
@@ -210,6 +212,7 @@ impl Book {
             streams: false,
             stream_phase: 0,
             cursor: 0,
+            viewport: None,
             draft: None,
             selection: None,
             batch: None,
@@ -366,11 +369,13 @@ impl Book {
         self.export_note = Some("Слишком много копий в папке".into());
     }
     pub fn begin(&mut self) {
+        self.follow_cursor();
         self.draft = Some(self.project.edit(self.id()));
         self.field = 0;
         self.group = false;
     }
     pub fn jump(&mut self, k: usize) {
+        self.follow_cursor();
         let last = self.project.ids().len() - 1;
         let current = self.cursor;
         self.cursor = match k {
@@ -391,6 +396,29 @@ impl Book {
             SELECT..=usize::MAX => (k - SELECT).min(last),
             _ => current,
         };
+    }
+    /// The inspector can scroll without moving the editable note cursor. Normal
+    /// navigation or another source layer resumes the centered cursor viewport.
+    pub fn first_row(&self, visible: usize) -> usize {
+        let visible = visible.max(1);
+        self.viewport
+            .filter(|(cursor, document, _)| {
+                *cursor == self.cursor && *document == self.project.bytes().as_ptr() as usize
+            })
+            .map_or(self.cursor.saturating_sub(visible / 2), |(_, _, first)| {
+                first
+            })
+            .min(self.project.ids().len().saturating_sub(visible))
+    }
+    pub fn scroll_to(&mut self, first: usize, visible: usize) {
+        self.viewport = Some((
+            self.cursor,
+            self.project.bytes().as_ptr() as usize,
+            first.min(self.project.ids().len().saturating_sub(visible.max(1))),
+        ));
+    }
+    pub fn follow_cursor(&mut self) {
+        self.viewport = None;
     }
     pub fn grid(&self) -> u32 {
         let e = self.edit();
@@ -663,6 +691,36 @@ mod tests {
             include_bytes!("../../../fixtures/neon-etude.mid"),
         )
         .unwrap()
+    }
+    #[test]
+    fn scrolling_does_not_edit_notes_or_move_cursor_and_navigation_follows_again() {
+        let mut b = opened();
+        let total = b.project.ids().len();
+        assert!(total > 6);
+        b.jump(SELECT + 1);
+        let cursor = b.cursor;
+        let id = b.id();
+        let bytes = b.project.bytes().to_vec();
+        let edits = b.project.edits().clone();
+        let dirty = b.dirty();
+        b.scroll_to(usize::MAX, 3);
+        assert_eq!(b.first_row(3), total - 3);
+        assert_eq!(b.first_row(6), total - 6);
+        assert_eq!((b.cursor, b.id(), b.dirty()), (cursor, id, dirty));
+        assert_eq!(b.project.bytes(), bytes);
+        assert_eq!(b.project.edits(), &edits);
+        b.jump(SELECT + cursor);
+        assert_eq!(b.first_row(3), 0);
+        b.scroll_to(total - 3, 3);
+        b.cursor += 1;
+        assert_eq!(b.first_row(3), b.cursor - 1);
+        b.scroll_to(total - 3, 3);
+        b.project = opened().project;
+        assert_eq!(b.first_row(3), b.cursor - 1);
+        b.scroll_to(total - 3, 3);
+        b.begin();
+        assert_eq!(b.first_row(3), b.cursor - 1);
+        assert!(!b.dirty());
     }
     #[test]
     fn cancelling_or_undoing_a_draft_has_no_pending_changes() {

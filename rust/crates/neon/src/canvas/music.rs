@@ -179,7 +179,7 @@ impl Layout {
         }
         let n = self.music_count();
         let row = ((y - TOP) / HEIGHT) as usize;
-        let i = p.view.current / n * n + row;
+        let i = p.view.first_row(n) + row;
         (row < n && i < p.view.rows.len()).then_some(if x < 80 {
             Mark(i)
         } else if x < 117 {
@@ -243,7 +243,7 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let n = self.layout.music_count();
         let view = &p.view;
-        let first = view.current / n * n;
+        let first = view.first_row(n);
         let total = view.rows.len();
         if total == 0 {
             self.panel(36, 150, w - 72, 177, PURPLE);

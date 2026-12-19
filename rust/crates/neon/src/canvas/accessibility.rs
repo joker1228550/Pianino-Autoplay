@@ -4,6 +4,7 @@ use crate::accessibility::Bounds;
 use crate::win;
 
 pub type Area<T> = (T, Bounds, String);
+
 impl Layout {
     pub fn accessible_rect(&self, x: i32, y: i32, w: i32, h: i32) -> Bounds {
         Bounds {
@@ -95,7 +96,7 @@ impl Layout {
     }
     pub fn accessible_music_row(&self, p: &win::music::Panel, index: usize) -> Bounds {
         let count = self.music_count();
-        let first = p.view.current / count * count;
+        let first = p.view.first_row(count);
         if !(first..first + count).contains(&index) {
             return Bounds::default();
         }
@@ -139,6 +140,19 @@ impl Layout {
                 )
             })
             .collect()
+    }
+    pub fn accessible_source_scroll(&self, b: &crate::notes::Book) -> crate::accessibility::Scroll {
+        let count = self.source_row_count();
+        crate::accessibility::Scroll::new(b.first_row(count), count, b.project.ids().len())
+    }
+    pub fn accessible_note_list(&self, b: &crate::notes::Book) -> Bounds {
+        let (_, _, stride) = self.source_list(b);
+        self.accessible_rect(
+            36,
+            self.source_top() + 41,
+            self.source_column() - 48,
+            self.source_row_count() as i32 * stride,
+        )
     }
     pub fn accessible_note_field(&self, field: usize) -> Bounds {
         let span = (self.w - 84) / 2;
@@ -199,6 +213,41 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::notes::Book;
+    use std::path::Path;
+
+    #[test]
+    fn source_scroll_geometry_keeps_last_row_inside_the_painted_list_at_each_scale() {
+        let mut book = Book::read(
+            Path::new("source-scroll.mid"),
+            include_bytes!("../../../../fixtures/neon-etude.mid"),
+        )
+        .unwrap();
+        for (width, height) in [(850, 500), (960, 600), (1280, 720), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let layout = Layout::new(width, height, dpi);
+                let state = layout.accessible_source_scroll(&book);
+                book.scroll_to(usize::MAX, state.visible);
+                let state = layout.accessible_source_scroll(&book);
+                let bounds = layout.accessible_note_list(&book);
+                let rows = layout.accessible_notes(&book);
+                assert_eq!(rows.len(), state.visible.min(state.total));
+                assert_eq!(rows.last().unwrap().0 + 1, state.total);
+                assert!(bounds.x >= 0. && bounds.y >= 0.);
+                assert!(bounds.x + bounds.width <= width as f64);
+                assert!(bounds.y + bounds.height <= height as f64);
+                for (index, row, _) in rows {
+                    assert!((state.first..state.first + state.visible).contains(&index));
+                    assert!(row.width > 0. && row.height > 0.);
+                    assert!(row.x >= bounds.x && row.y >= bounds.y);
+                    assert!(row.x + row.width <= bounds.x + bounds.width);
+                    assert!(row.y + row.height <= bounds.y + bounds.height);
+                }
+                assert_eq!(book.cursor, 0);
+                assert!(!book.dirty());
+            }
+        }
+    }
     #[test]
     fn semantic_targets_match_native_hit_testing_at_fractional_dpi() {
         for (w, h) in [(880, 554), (1024, 640), (1366, 768), (1920, 1080)] {

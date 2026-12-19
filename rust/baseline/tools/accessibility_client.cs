@@ -95,7 +95,9 @@ public static class PianinoUiaClient
         Automation.AddAutomationPropertyChangedEventHandler(root, TreeScope.Subtree,
             propertyHandler, AutomationElement.NameProperty, AutomationElement.IsEnabledProperty,
             TogglePattern.ToggleStateProperty, SelectionItemPattern.IsSelectedProperty,
-            ValuePattern.ValueProperty, RangeValuePattern.ValueProperty);
+            ValuePattern.ValueProperty, RangeValuePattern.ValueProperty,
+            AutomationElement.IsOffscreenProperty, ScrollPattern.VerticalScrollPercentProperty,
+            ScrollPattern.VerticalViewSizeProperty, ScrollPattern.VerticallyScrollableProperty);
         return true;
     }
 
@@ -201,6 +203,18 @@ public static class PianinoUiaClient
             row["multiple_selection"] = p.CanSelectMultiple;
             row["selection_required"] = p.IsSelectionRequired;
         }
+        if (element.TryGetCurrentPattern(ScrollPattern.Pattern, out value))
+        {
+            ScrollPattern.ScrollPatternInformation p = ((ScrollPattern)value).Current;
+            Dictionary<string, object> scroll = Map();
+            scroll["horizontal_percent"] = p.HorizontalScrollPercent;
+            scroll["horizontal_view_size"] = p.HorizontalViewSize;
+            scroll["horizontal_scrollable"] = p.HorizontallyScrollable;
+            scroll["vertical_percent"] = p.VerticalScrollPercent;
+            scroll["vertical_view_size"] = p.VerticalViewSize;
+            scroll["vertical_scrollable"] = p.VerticallyScrollable;
+            row["scroll"] = scroll;
+        }
         return row;
     }
 
@@ -227,6 +241,32 @@ public static class PianinoUiaClient
         if (element == null || element.Current.ProcessId != process)
             throw new InvalidOperationException("UIA hit point escaped the owned process.");
         return Read(element);
+    }
+
+    public static object Scroll(string id, int horizontal, int vertical)
+    {
+        ((ScrollPattern)Find(id).GetCurrentPattern(ScrollPattern.Pattern)).Scroll(
+            (ScrollAmount)horizontal, (ScrollAmount)vertical);
+        return true;
+    }
+
+    public static object ScrollPercent(string id, double horizontal, double vertical)
+    {
+        ((ScrollPattern)Find(id).GetCurrentPattern(ScrollPattern.Pattern)).SetScrollPercent(
+            horizontal, vertical);
+        return true;
+    }
+
+    public static object ScrollItem(string id)
+    {
+        ((ScrollItemPattern)Find(id).GetCurrentPattern(ScrollItemPattern.Pattern)).ScrollIntoView();
+        return true;
+    }
+
+    public static object RetainedScrollItem(string key)
+    {
+        ((ScrollItemPattern)retained[key].GetCurrentPattern(ScrollItemPattern.Pattern)).ScrollIntoView();
+        return true;
     }
 
     public static object Action(string operation, string id, string text, double number)

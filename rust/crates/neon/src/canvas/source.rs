@@ -39,16 +39,16 @@ impl Layout {
     }
     pub(super) fn source_list(&self, b: &Book) -> (usize, usize, i32) {
         let height = self.h - 150 - self.source_top();
-        let rows = ((height - 43) / 42).clamp(3, 8) as usize;
-        let first = b
-            .cursor
-            .saturating_sub(rows / 2)
-            .min(b.project.ids().len().saturating_sub(rows));
+        let rows = self.source_row_count();
+        let first = b.first_row(rows);
         (
             first,
             (first + rows).min(b.project.ids().len()),
             ((height - 43) / rows as i32).min(64),
         )
+    }
+    pub(super) fn source_row_count(&self) -> usize {
+        ((self.h - 150 - self.source_top() - 43) / 42).clamp(3, 8) as usize
     }
     pub(super) fn source_column(&self) -> i32 {
         (self.w * 29 / 100).clamp(267, 395)

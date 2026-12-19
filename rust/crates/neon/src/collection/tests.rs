@@ -1,6 +1,46 @@
 use super::*;
 use std::fs;
 #[test]
+fn scrolling_keeps_marks_cursor_order_and_resets_on_navigation_or_filter() {
+    let dir = std::env::temp_dir().join(format!("pn-view-scroll-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        (0..25)
+            .map(|i| (dir.join(format!("row-{i:02}.mid")), [i + 1; 32]))
+            .collect(),
+    )
+    .unwrap();
+    let mut v = View::default();
+    v.rebuild(&lib, None);
+    v.select(&lib, 1, true, false);
+    let original = (v.current, v.anchor, v.ids(), v.visible_ids(&lib));
+    v.scroll_to(usize::MAX, 6);
+    assert_eq!(v.first_row(6), 19);
+    assert_eq!(
+        (v.current, v.anchor, v.ids(), v.visible_ids(&lib)),
+        original
+    );
+    assert_eq!(v.first_row(10), 15); // A larger resized view remains in range.
+    v.select(&lib, v.current, true, false);
+    assert_eq!(v.first_row(6), 0); // Re-selecting the same cursor also follows it.
+    v.scroll_to(19, 6);
+    v.query = "row-00".into();
+    v.filter(&lib, None);
+    assert_eq!(v.first_row(6), 0);
+    assert_eq!(v.rows.len(), 1);
+    v.reset_filters(&lib);
+    v.scroll_to(19, 6);
+    v.resort(&lib);
+    assert_eq!(v.first_row(6), 0);
+    v.query = "missing".into();
+    v.filter(&lib, None);
+    v.scroll_to(usize::MAX, 6);
+    assert_eq!(v.first_row(6), 0);
+    assert!(v.ids().is_empty());
+    fs::remove_dir_all(dir).unwrap();
+}
+#[test]
 fn sort_retains_reverse_range_and_all_is_limited_to_visible_rows() {
     let dir = std::env::temp_dir().join(format!("pn-view-sort-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

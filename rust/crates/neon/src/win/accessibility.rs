@@ -169,10 +169,23 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 (30005, before.name != node.name),
                 (30010, before.enabled != node.enabled),
                 (30008, before.focused != node.focused),
+                (30022, before.offscreen != node.offscreen),
                 (30045, before.value != node.value),
                 (30047, before.range != node.range),
                 (30086, before.toggle != node.toggle),
                 (30079, before.selected != node.selected),
+                (
+                    30055,
+                    before.scroll.map(|s| s.percent()) != node.scroll.map(|s| s.percent()),
+                ),
+                (
+                    30056,
+                    before.scroll.map(|s| s.view_size()) != node.scroll.map(|s| s.view_size()),
+                ),
+                (
+                    30058,
+                    before.scroll.map(|s| s.scrollable()) != node.scroll.map(|s| s.scrollable()),
+                ),
             ];
             for (property, changed) in changes {
                 if changed && r.events.len() < 128 {

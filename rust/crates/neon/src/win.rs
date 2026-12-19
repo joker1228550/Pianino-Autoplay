@@ -15,6 +15,7 @@ mod ime;
 pub(crate) mod import;
 mod lesson;
 pub(crate) mod manual;
+mod midi_import_settings;
 pub(crate) mod music;
 mod notice_bridge;
 pub(crate) mod notifications;
@@ -1820,6 +1821,7 @@ pub fn launch() -> Result<(), String> {
         fn drop(&mut self) {
             accessibility::shutdown();
             preparation_settings::close_all();
+            midi_import_settings::close_all();
             recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
@@ -1914,7 +1916,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !preparation_settings::dialog_message(&mut m)
+                    if !midi_import_settings::dialog_message(&mut m)
+                        && !preparation_settings::dialog_message(&mut m)
                         && !recognition::translate(&mut m)
                         && !browser_window::translate(&mut m)
                     {

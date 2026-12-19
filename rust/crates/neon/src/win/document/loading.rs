@@ -72,6 +72,7 @@ struct Pending {
 struct Ready {
     snapshot: selection::Snapshot,
     prepared: Option<source::PreparedDocument>,
+    imported: Option<crate::midi_import_settings::Applied>,
 }
 #[derive(Default)]
 struct Hold {
@@ -239,6 +240,9 @@ fn start(
     };
     let bank = Arc::clone(&app.bank);
     let tone = app.sound.applied;
+    // Freeze defaults with the request, before a worker can read/decode it.
+    // The reader applies them only to a raw local File request.
+    let import_settings = midi_import_settings::defaults(app.ci);
     let kind = destination.kind();
     // Only this CI process can choose the small file held after real decode.
     // No window message provides a pointer or a filesystem path.
@@ -255,7 +259,7 @@ fn start(
         return Err("Не удалось начать открытие композиции.".into());
     }
     let task = match reader::Task::spawn(move |cancel| {
-        let snapshot = request.read(cancel)?;
+        let (snapshot, imported) = request.read_with_import(import_settings, cancel)?;
         worker_phase.store(2, Ordering::Release);
         if let (Some(hold), Some(name)) = (worker_hold, pause_name)
             && snapshot.path.file_name() == Some(name.as_os_str())
@@ -288,7 +292,11 @@ fn start(
         snapshot.verify()?;
         reader::check(cancel)?;
         worker_phase.store(3, Ordering::Release);
-        Ok(Ready { snapshot, prepared })
+        Ok(Ready {
+            snapshot,
+            prepared,
+            imported,
+        })
     }) {
         Ok(task) => task,
         Err(error) => {
@@ -352,7 +360,11 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
     }
     ready_to_change(app)?;
     ready.snapshot.verify()?;
-    let Ready { snapshot, prepared } = ready;
+    let Ready {
+        snapshot,
+        prepared,
+        imported,
+    } = ready;
     match pending.destination {
         Destination::Library(song, accepted) => {
             music::finish_loaded(hwnd, app, song, snapshot.loaded, prepared, accepted)
@@ -371,6 +383,15 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
                     install(hwnd, app, snapshot.path, *book, take);
                     if is_startup {
                         calibrate::reload(hwnd, app);
+                    }
+                    if let Some(imported) = imported {
+                        notice(
+                            hwnd,
+                            app,
+                            if is_startup { 3 } else { 1 },
+                            imported.notice(),
+                            false,
+                        );
                     }
                 }
                 (Input::Draft(editor), None) => {

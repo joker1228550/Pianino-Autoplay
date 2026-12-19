@@ -1,0 +1,37 @@
+"""Small, deterministic owned list for native Scroll/ScrollItem proof.
+
+Forty-eight tiny synthetic MIDI files exercise several viewports. No private
+library, full-size corpus, physical instrument or external recording is used.
+"""
+from hashlib import sha256
+import struct
+
+COUNT = 48
+
+
+def files():
+    result = {}
+    index = bytearray(b"PNMUSIC5PNMUSIC1" + struct.pack("<QII", COUNT + 1, COUNT, 0))
+    for identity in range(1, COUNT + 1):
+        tag = f"UIA scroll {identity:03}".encode("ascii")
+        events = (b"\0\xff\x03" + bytes([len(tag)]) + tag
+                  + b"\0\x90\x3c\x64\x83\x60\x80\x3c\0\0\xff\x2f\0")
+        midi = (b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480)
+                + b"MTrk" + struct.pack(">I", len(events)) + events)
+        digest = sha256(midi).digest()
+        title = f"Прокрутка {identity:03}".encode("utf-8")
+        path = f"pn-import-1-1-0/{digest.hex()}.mid"
+        encoded = path.encode("ascii")
+        index.extend(struct.pack("<QB", identity, 0) + digest
+                     + struct.pack("<I", len(title)) + title
+                     + struct.pack("<I", len(encoded)) + encoded)
+        result[path] = midi
+    result["music.pnlib"] = bytes(index) + sha256(index).digest()
+    return result
+
+
+def evidence_files():
+    """Stable artifact names, mapped to the exact managed relative paths."""
+    return [("accessibility-scroll-index.pnlib" if path == "music.pnlib"
+             else f"accessibility-scroll-input-{i + 1:03}.mid", path, data)
+            for i, (path, data) in enumerate(files().items())]

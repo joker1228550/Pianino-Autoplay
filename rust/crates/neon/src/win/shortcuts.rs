@@ -184,6 +184,13 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 open_data(hwnd, app);
             }
         }
+        C::OpenMidiImport => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else if let Err(error) = midi_import_settings::open(hwnd, app.ci) {
+                p.notice = error;
+            }
+        }
         C::OpenPreparation => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();

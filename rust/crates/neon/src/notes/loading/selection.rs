@@ -40,6 +40,25 @@ fn verify_song(library: &Library, song: &Song) -> Result<(), String> {
 }
 
 impl Request {
+    /// Captured settings belong to this one user-selected local import.
+    /// Recognition's exact output, library entries and resumed sessions retain
+    /// their existing arrangement, including when the profile is damaged.
+    pub(crate) fn read_with_import(
+        self,
+        settings: Result<crate::midi_import_settings::Settings, &'static str>,
+        cancel: &AtomicBool,
+    ) -> Result<(Snapshot, Option<crate::midi_import_settings::Applied>), String> {
+        let import = matches!(&self, Self::File { library: false, .. });
+        let mut snapshot = self.read(cancel)?;
+        let applied = if import {
+            snapshot.loaded.apply_import(settings)?
+        } else {
+            None
+        };
+        check(cancel)?;
+        Ok((snapshot, applied))
+    }
+
     pub(crate) fn read(self, cancel: &AtomicBool) -> Result<Snapshot, String> {
         check(cancel)?;
         let snapshot = match self {
@@ -602,5 +621,159 @@ mod tests {
         assert_eq!(bytes(&snapshot), SCORE);
         assert_eq!(fs::read(index).unwrap(), before);
         assert!(!Path::new(&song.path).exists());
+    }
+
+    #[test]
+    fn midi_import_defaults_are_captured_once_and_saved_arrangement_is_not_rebased() {
+        use crate::midi_import_settings::{Settings, Store as SettingsStore};
+        let fixture = Fixture::new();
+        let path = fixture.0.join("import.mid");
+        fs::write(&path, SCORE).unwrap();
+        let store = SettingsStore::new(fixture.0.join(crate::midi_import_settings::NAME));
+        let start = store.load().unwrap();
+        let first = store
+            .save(
+                Settings {
+                    automatic: false,
+                    octave: 1,
+                },
+                &start,
+                None,
+            )
+            .unwrap();
+        let captured = store.load().unwrap().settings;
+        store
+            .save(
+                Settings {
+                    automatic: false,
+                    octave: -1,
+                },
+                &first,
+                None,
+            )
+            .unwrap();
+        let (mut loaded, applied) = Request::File {
+            path: path.clone(),
+            library: false,
+        }
+        .read_with_import(Ok(captured), &RUN)
+        .unwrap();
+        assert_eq!(applied.unwrap().octave, 1);
+        assert_eq!(loaded.loaded.digest, sha256(SCORE));
+        let Input::Score(book) = &mut loaded.loaded.input else {
+            panic!("expected score")
+        };
+        assert!(book.dirty());
+        assert!(book.export_note.as_ref().unwrap().contains("+1 октав"));
+        assert_eq!(book.project.bytes(), SCORE);
+        assert!(
+            book.project
+                .song()
+                .notes
+                .iter()
+                .zip(&book.project.original().notes)
+                .all(|(a, b)| a.pitch
+                    == if b.channel == 9 {
+                        b.pitch
+                    } else {
+                        b.pitch + 12
+                    })
+        );
+        let expected = book.project.song().clone();
+        book.save().unwrap();
+        let saved = fs::read(path.with_extension("pianino")).unwrap();
+        let (reopened, applied) = Request::File {
+            path: path.with_extension("pianino"),
+            library: false,
+        }
+        .read_with_import(Err("profile damaged"), &RUN)
+        .unwrap();
+        assert!(applied.is_none());
+        let Input::Score(book) = reopened.loaded.input else {
+            panic!("expected score")
+        };
+        assert_eq!(book.project.song(), &expected);
+        assert!(book.saved && !book.dirty());
+        assert_eq!(book.project.bytes(), SCORE);
+        assert_eq!(fs::read(path.with_extension("pianino")).unwrap(), saved);
+        let (_, next) = Request::File {
+            path: path.clone(),
+            library: false,
+        }
+        .read_with_import(Ok(store.load().unwrap().settings), &RUN)
+        .unwrap();
+        assert_eq!(next.unwrap().octave, -1);
+        assert_eq!(fs::read(path).unwrap(), SCORE);
+    }
+
+    #[test]
+    fn recognition_library_and_session_keep_their_exact_notes_despite_import_defaults() {
+        use crate::midi_import_settings::Settings;
+        let fixture = Fixture::new();
+        let (library, song) = fixture.library("Music", "score.mid", SCORE);
+        let directory = library.directory().to_owned();
+        let input = pianino_midi::Project::new(SCORE).unwrap();
+        let defaults = Settings {
+            automatic: false,
+            octave: 2,
+        };
+        for request in [
+            Request::File {
+                path: song.path.clone(),
+                library: true,
+            },
+            Request::VerifiedFile {
+                path: song.path.clone(),
+                digest: song.digest,
+            },
+            Request::Session {
+                directory,
+                choice: choice(&song, 0),
+            },
+            Request::Saved { library, song },
+        ] {
+            let (loaded, applied) = request.read_with_import(Ok(defaults), &RUN).unwrap();
+            assert!(applied.is_none());
+            let Input::Score(book) = loaded.loaded.input else {
+                panic!("expected score")
+            };
+            assert_eq!(book.project.song(), input.song());
+            assert!(book.project.mix().is_empty());
+            assert!(!book.dirty());
+        }
+    }
+
+    #[test]
+    fn legacy_and_text_open_even_with_bad_import_profile_but_raw_midi_refuses_it() {
+        let fixture = Fixture::new();
+        for (name, data) in [
+            (
+                "legacy.autoplay",
+                include_bytes!("../../../../../fixtures/t05-dusk.autoplay").as_slice(),
+            ),
+            ("draft.txt", b"q [we".as_slice()),
+        ] {
+            let path = fixture.0.join(name);
+            fs::write(&path, data).unwrap();
+            let (_, applied) = Request::File {
+                path: path.clone(),
+                library: false,
+            }
+            .read_with_import(Err("profile damaged"), &RUN)
+            .unwrap();
+            assert!(applied.is_none());
+            assert_eq!(fs::read(path).unwrap(), data);
+        }
+        let path = fixture.0.join("raw.mid");
+        fs::write(&path, SCORE).unwrap();
+        let error = Request::File {
+            path: path.clone(),
+            library: false,
+        }
+        .read_with_import(Err("profile damaged"), &RUN)
+        .err()
+        .unwrap();
+        assert_eq!(error, "profile damaged");
+        assert_eq!(fs::read(path).unwrap(), SCORE);
     }
 }

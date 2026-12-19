@@ -8,14 +8,18 @@ import re
 import sys
 
 from browser_receipt import png_pixels
+from accessibility_fixture import COUNT, evidence_files
 
 ROOT = Path(__file__).resolve().parents[3]
-SCHEMA = "pianino.accessibility.native.v1"
+SCHEMA = "pianino.accessibility.native.v2"
+METRICS = (0, 31, 33, 37, 38, 39, 42, 43, 70, 190, 192, 710, 712, 716, 717)
 frames = ("accessibility-home.png", "accessibility-library.png",
-          "accessibility-source-draft.png", "accessibility-hud-draft.png")
+          "accessibility-source-scroll-bottom.png", "accessibility-source-scroll-restored.png",
+          "accessibility-source-draft.png", "accessibility-hud-draft.png",
+          "accessibility-scroll-library-top.png", "accessibility-scroll-library-bottom.png")
 SOURCE_FILES = (
     *("rust/crates/neon/src/" + name for name in (
-        "accessibility.rs", "main.rs", "win.rs", "canvas.rs", "notes.rs",
+        "accessibility.rs", "main.rs", "win.rs", "canvas.rs", "notes.rs", "collection.rs",
         "canvas/accessibility.rs", "canvas/home.rs", "canvas/music.rs",
         "canvas/resume.rs", "canvas/source.rs", "canvas/hud_controls.rs",
         "canvas/shortcuts.rs", "canvas/game.rs", "canvas/versions.rs",
@@ -24,7 +28,7 @@ SOURCE_FILES = (
         "win/home.rs", "win/music.rs", "win/music/resume.rs", "win/shortcuts.rs",
         "win/source.rs", "shortcuts.rs", "hud.rs")),
     *("rust/baseline/tools/" + name for name in (
-        "accessibility_window.py", "accessibility_receipt.py",
+        "accessibility_window.py", "accessibility_receipt.py", "accessibility_fixture.py",
         "accessibility_client.cs", "accessibility_client.ps1",
         "desktop_settings_window.py", "browser_window.py", "browser_receipt.py")),
     ".github/scripts/rust_candidate_receipt.py", "rust/fixtures/t08-tail.autoplay",
@@ -32,10 +36,13 @@ SOURCE_FILES = (
 STEPS = (
     "home_focus", "library_open", "library_empty_search", "library_search_restored",
     "library_selection", "library_document_loaded", "studio_ready", "volume_changed",
-    "invalid_actions_unchanged", "source_open", "source_draft", "source_velocity_changed",
+    "invalid_actions_unchanged", "source_open", "source_selected", "source_scroll_bottom",
+    "source_scroll_restored", "source_scroll_small", "source_scroll_top", "source_draft", "source_velocity_changed",
     "source_cancelled", "source_original_restored", "source_second_cancel",
     "studio_after_source", "controls_open", "hud_open", "hud_draft", "hud_cancelled",
     "transport_playing", "transport_finished",
+    "scroll_library_open", "scroll_library_selected", "scroll_library_page", "scroll_library_bottom",
+    "scroll_library_refusals_unchanged", "scroll_library_restored", "scroll_library_filtered", "scroll_library_clear",
 )
 ACTIONS = (
     ("focus_home", "focus", "home.music"), ("open_library", "invoke", "home.music"),
@@ -44,21 +51,40 @@ ACTIONS = (
     ("focus_volume", "focus", "studio.volume"), ("set_volume", "range", "studio.volume"),
     ("volume_out_of_range", "range", "studio.volume"), ("disabled_pause", "invoke", "studio.pause"),
     ("open_source", "invoke", "studio.source"), ("select_note", "select", None),
+    ("source_to_bottom", "scroll-percent", "source.notes"),
+    ("source_reveal", "retained-scroll-item", "source-note"),
+    ("source_one_row", "scroll", "source.notes"),
+    ("source_to_top", "scroll-percent", "source.notes"),
     ("edit_note", "invoke", "source.action.edit"), ("set_velocity", "range", "source.field.velocity"),
     ("cancel_note", "invoke", "source.action.back"), ("reopen_note", "invoke", "source.action.edit"),
     ("cancel_reopened_note", "invoke", "source.action.back"), ("close_source", "invoke", "source.action.back"),
+    ("stale_source_scroll_item", "retained-scroll-item", "source-note"),
     ("open_controls", "invoke", "studio.controls"), ("open_hud", "invoke", "studio.hud-settings"),
     ("move_hud", "invoke", "hud.right"), ("toggle_motion", "toggle", "hud.motion"),
     ("cancel_hud", "invoke", "hud.cancel"),
     ("play_clocked_transport", "invoke", "studio.play"),
+    ("focus_scroll_home", "focus", "home.music"), ("open_scroll_library", "invoke", "home.music"),
+    ("select_scroll_song", "select", "library.song.1"),
+    ("library_one_page", "scroll", "library.list"),
+    ("library_to_bottom", "scroll-percent", "library.list"),
+    ("scroll_percent_out_of_range", "scroll-percent", "library.list"),
+    ("scroll_horizontal_unsupported", "scroll-percent", "library.list"),
+    ("library_reveal", "scroll-item", "library.song.1"),
+    ("scroll_library_filter", "set-value", "library.search"),
+    ("scroll_library_clear", "set-value", "library.search"),
+    ("closed_library_scroll_item", "retained-scroll-item", "scroll-song"),
 )
 ACTION_OPS = {"focus", "invoke", "toggle", "select", "add-selection",
-              "remove-selection", "set-value", "range"}
+              "remove-selection", "set-value", "range", "scroll", "scroll-percent",
+              "scroll-item", "retained-scroll-item"}
 NEGATIVE = {
     **{key: ("System.Windows.Automation.ElementNotAvailableException",) for key in
-       ("stale_home", "stale_song", "closed_first_root", "stale_hud", "closed_second_root")},
+       ("stale_home", "stale_song", "closed_first_root", "stale_hud", "closed_second_root",
+        "stale_source_scroll_item", "closed_third_root", "closed_library_scroll_item")},
     "volume_out_of_range": ("System.ArgumentException", "System.ArgumentOutOfRangeException"),
     "disabled_pause": ("System.Windows.Automation.ElementNotEnabledException",),
+    "scroll_percent_out_of_range": ("System.ArgumentException", "System.ArgumentOutOfRangeException"),
+    "scroll_horizontal_unsupported": ("System.InvalidOperationException",),
 }
 
 
@@ -121,6 +147,19 @@ def tree(snapshot, pid):
             require(isinstance(value, list) and len(value) == 5 and all(number(v) for v in value)
                     and value[1] <= value[0] <= value[2] and value[3] > 0 and value[4] > 0
                     and type(row.get("range_readonly")) is bool, "UIA range contract differs")
+        if 10004 in patterns:
+            value = row.get("scroll", {})
+            require(set(value) == {axis + "_" + field for axis in ("horizontal", "vertical")
+                                  for field in ("percent", "view_size", "scrollable")},
+                    "UIA Scroll properties missing")
+            for axis in ("horizontal", "vertical"):
+                percent, size, available = (value[axis + "_" + field]
+                                            for field in ("percent", "view_size", "scrollable"))
+                require(number(percent) and number(size) and 0 <= size <= 100
+                        and type(available) is bool
+                        and (0 <= percent <= 100 and size < 100 if available
+                             else percent == -1 and size == 100), "UIA Scroll axis contract differs")
+            require(value["horizontal_scrollable"] is False, "unexpected horizontal scrolling")
         if 10015 in patterns:
             require(type(row.get("toggle")) is int and row["toggle"] in (0, 1, 2), "UIA toggle state differs")
         if 10002 in patterns:
@@ -175,7 +214,7 @@ def observations(report, responses):
     require(isinstance(stages, list) and [r.get("step") for r in stages] == list(STEPS),
             "UIA observations incomplete or reordered")
     pids = report.get("processes")
-    require(isinstance(pids, list) and len(pids) == 2 and len(set(pids)) == 2
+    require(isinstance(pids, list) and len(pids) == 3 and len(set(pids)) == 3
             and all(type(v) is int and v > 0 for v in pids), "UIA owned process inventory differs")
     views, last = {}, 0
     for i, row in enumerate(stages):
@@ -185,9 +224,10 @@ def observations(report, responses):
         command, reply = commands[ordinal - 1], responses[ordinal - 1]
         require(command["label"] == row["step"] and command["request"] == {"op":"snapshot"}
                 and reply.get("ok") is True, "UIA observation is not an actual snapshot")
-        views[row["step"]] = tree(reply["result"], pids[0 if i < 6 else 1])
+        process = 2 if row["step"].startswith("scroll_library_") else (0 if i < 6 else 1)
+        views[row["step"]] = tree(reply["result"], pids[process])
         values = row.get("values", {})
-        require(set(values) == {str(k) for k in (0,43,70,190,192,710,712,716,717)}
+        require(set(values) == {str(k) for k in METRICS}
                 and all(type(v) is int for v in values.values())
                 and values["0"] >= 0 and values["43"] == 0
                 and (row["step"] in ("transport_playing", "transport_finished") or values["0"] == 0),
@@ -256,9 +296,67 @@ def observations(report, responses):
             and type(transport["duration_frames"]) is int
             and 0 < transport["duration_frames"] <= 4_800_000
             and type(transport["completed_frames"]) is int
-            and transport["completed_frames"] == transport["duration_frames"] == stages[-1]["values"]["0"],
+            and transport["completed_frames"] == transport["duration_frames"]
+                == next(r["values"]["0"] for r in stages if r["step"] == "transport_finished"),
             "clocked transport did not reach the native duration")
+    scroll_observations(views)
+    stage_values = {row["step"]: row["values"] for row in stages}
+    before = stage_values["source_selected"]
+    for step in ("source_scroll_bottom", "source_scroll_restored", "source_scroll_small", "source_scroll_top"):
+        require(all(stage_values[step][str(k)] == before[str(k)] for k in (0,31,33,37,38,39,42,43,70)),
+                "source scrolling changed cursor, velocity, history or edits: " + step)
+    for step, total in (("scroll_library_open", COUNT), ("scroll_library_filtered", 1), ("scroll_library_clear", COUNT)):
+        require(stage_values[step]["190"] == 1 and stage_values[step]["192"] == total,
+                "scroll library native count differs: " + step)
     return views
+
+
+def scroll_observations(views):
+    short = views["library_selection"]["library.list"]
+    require(10004 in short["patterns"] and short["scroll"]["vertical_percent"] == -1
+            and not short["scroll"]["vertical_scrollable"], "single row unexpectedly scrollable")
+    for prefix, container, first, top, bottom, restored, small in (
+        ("source.", "source.notes", None, "source_selected", "source_scroll_bottom",
+         "source_scroll_restored", "source_scroll_small"),
+        ("library.", "library.list", "library.song.1", "scroll_library_selected", "scroll_library_bottom",
+         "scroll_library_restored", "scroll_library_page")):
+        initial = views[top][container]
+        selection = initial["selection"]
+        require(len(selection) == 1, "scroll fixture must start with one selection")
+        first = first or selection[0]
+        require(selection == [first] and 10004 in initial["patterns"]
+                and initial["scroll"]["vertical_scrollable"] is True
+                and initial["scroll"]["vertical_percent"] == 0, "scroll fixture is not at the top")
+        original = views[top][first]
+        require(10017 in original["patterns"] and not original["offscreen"], "ScrollItem unavailable")
+        for step in (bottom, restored, small):
+            listing, item = views[step][container], views[step][first]
+            require(listing["selection"] == selection and item["selected"]
+                    and item["runtime_id"] == original["runtime_id"]
+                    and item["name"] == original["name"] and item["focused"] == original["focused"]
+                    and 10017 in item["patterns"], "scroll changed selection, focus or item identity")
+        require(views[bottom][container]["scroll"]["vertical_percent"] == 100
+                and views[bottom][first]["offscreen"]
+                and views[restored][container]["scroll"]["vertical_percent"] == 0
+                and not views[restored][first]["offscreen"]
+                and 0 < views[small][container]["scroll"]["vertical_percent"] < 100,
+                "Scroll/SetScrollPercent/ScrollIntoView did not move the viewport")
+    require(views["source_scroll_top"]["source.notes"]["selection"]
+                == views["source_selected"]["source.notes"]["selection"]
+            and views["source_scroll_top"]["source.notes"]["scroll"]["vertical_percent"] == 0,
+            "source scroll did not return to its original selection")
+    refused = views["scroll_library_refusals_unchanged"]
+    bottom = views["scroll_library_bottom"]
+    require(refused["library.list"]["scroll"] == bottom["library.list"]["scroll"]
+            and refused["library.list"]["selection"] == ["library.song.1"]
+            and f"library.song.{COUNT}" in bottom and not bottom[f"library.song.{COUNT}"]["offscreen"],
+            "scroll refusals changed state or last row is missing")
+    filtered = views["scroll_library_filtered"]["library.list"]
+    require(filtered["scroll"]["vertical_percent"] == -1
+            and not filtered["scroll"]["vertical_scrollable"]
+            and filtered["selection"] == ["library.song.48"], "search did not reset the viewport")
+    require(views["scroll_library_clear"]["library.list"]["scroll"]["vertical_scrollable"]
+            and views["scroll_library_clear"]["library.search"]["value"] == "", "clear did not restore list")
 
 
 def verify(path, exe, commit):
@@ -275,7 +373,7 @@ def verify(path, exe, commit):
     main = parse_json((root / "window-check.json").read_bytes())
     require(all(report.get(key) == main.get(key) for key in
                 ("commit", "exe_sha256", "bank_sha256", "midi_sha256")), "UIA main proof identity differs")
-    require(report.get("passed") is True and report.get("clean_exits") == 2
+    require(report.get("passed") is True and report.get("clean_exits") == 3
             and report.get("client_exit") == 0, "UIA scenario did not finish cleanly")
     require(all(report.get(key) is False for key in ("physical_input", "physical_sound", "physical_game",
             "narrator_manual", "shipped_managed_client")), "UIA proof scope differs")
@@ -322,6 +420,7 @@ def verify(path, exe, commit):
         ("retain_song", "stale_song", "library.song.1", "library-song"),
         ("retain_second_root", "closed_second_root", "pianino.studio", "second-root"),
         ("retain_hud", "stale_hud", "hud.right", "hud-control"),
+        ("retain_third_root", "closed_third_root", "pianino.studio", "third-root"),
     )
     for keep, expired, identity, key in retained_pairs:
         saved = by_label.get(keep, [])
@@ -333,8 +432,24 @@ def verify(path, exe, commit):
         require(query["request"] == {"op":"retained", "key":key}
                 and query["ordinal"] > saved[0][0]["ordinal"],
                 "UIA stale query substituted another retained element: " + expired)
+    for keep, live, expired, key, pattern in (
+        ("retain_source_note", "source_retained_offscreen", "stale_source_scroll_item", "source-note", r"source\.note\.\d+\.\d+"),
+        ("retain_scroll_song", "library_retained_offscreen", "closed_library_scroll_item", "scroll-song", r"library\.song\.1")):
+        saved, offscreen, stale = (by_label.get(label, []) for label in (keep, live, expired))
+        require(len(saved) == len(offscreen) == len(stale) == 1, "retained ScrollItem proof missing")
+        request, original = saved[0][0]["request"], saved[0][1]["result"]
+        held = offscreen[0][1]["result"]
+        require(set(request) == {"op", "id", "key"} and request["op"] == "keep" and request["key"] == key
+                and re.fullmatch(pattern, request["id"]) and request["id"] == original["automation_id"]
+                and offscreen[0][0]["request"] == {"op":"retained", "key":key}
+                and held["automation_id"] == original["automation_id"]
+                and held["runtime_id"] == original["runtime_id"] and held["offscreen"] is True
+                and held["selected"] is True and 10017 in held["patterns"]
+                and stale[0][0]["request"] == {"op":"retained-scroll-item", "key":key}
+                and saved[0][0]["ordinal"] < offscreen[0][0]["ordinal"] < stale[0][0]["ordinal"],
+                "retained ScrollItem identity, live query or stale action differs")
     binds, subscriptions = by_label.get("bind", []), by_label.get("watch", [])
-    require(len(binds) == len(subscriptions) == 2, "UIA root/subscription count differs")
+    require(len(binds) == len(subscriptions) == 3, "UIA root/subscription count differs")
     for (bound, reply), (watch, watched), pid in zip(binds, subscriptions, report.get("processes", [])):
         require(set(bound["request"]) == {"op","hwnd","pid"} and bound["request"]["op"] == "bind"
                 and type(bound["request"]["hwnd"]) is int and bound["request"]["hwnd"] > 0
@@ -348,7 +463,7 @@ def verify(path, exe, commit):
     for command, (label, op, identity) in zip(actual, ACTIONS):
         request = command["request"]
         require(command["label"] == label and request["op"] == op
-                and (request.get("id") == identity if identity else
+                and (request.get("key" if op == "retained-scroll-item" else "id") == identity if identity else
                      re.fullmatch(r"source\.note\.\d+\.\d+", request.get("id", ""))),
                 "UIA pattern action was replaced or reordered: " + label)
     require(by_label["set_volume"][0][0]["request"]["number"] == 55
@@ -356,6 +471,15 @@ def verify(path, exe, commit):
             "UIA requested volume values differ")
     require(by_label["search_empty"][0][0]["request"]["text"] == "неттакойкомпозиции"
             and by_label["search_clear"][0][0]["request"]["text"] == "", "UIA search text differs")
+    for label, horizontal, vertical in (
+        ("source_to_bottom", -1, 100), ("source_one_row", 2, 4), ("source_to_top", -1, 0),
+        ("library_one_page", 2, 3), ("library_to_bottom", -1, 100),
+        ("scroll_percent_out_of_range", -1, 101), ("scroll_horizontal_unsupported", 0, 0)):
+        calls = by_label.get(label, [])
+        require(len(calls) == 1 and calls[0][0]["request"].get("horizontal") == horizontal
+                and calls[0][0]["request"].get("vertical") == vertical, "UIA scroll arguments differ: " + label)
+    require(by_label["scroll_library_filter"][0][0]["request"]["text"] == "Прокрутка 048"
+            and by_label["scroll_library_clear"][0][0]["request"]["text"] == "", "UIA bounded list filter differs")
     require(commands[-1]["request"] == {"op":"quit"}, "UIA client did not quit")
     views = observations(report, responses)
     point = by_label.get("home_hit_test", [])
@@ -365,7 +489,7 @@ def verify(path, exe, commit):
     require(by_label["set_velocity"][0][0]["request"]["number"] == (64 if original != 64 else 65),
             "UIA requested velocity differs")
     events_count = 0
-    for label in ("first_events", "second_events"):
+    for label in ("first_events", "second_events", "third_events"):
         calls = by_label.get(label, [])
         require(calls and all(c["request"] == {"op":"events"} for c,_ in calls), "UIA event calls missing")
         value = calls[-1][1]["result"]
@@ -390,7 +514,8 @@ def verify(path, exe, commit):
                 "UIA native capture origin, geometry or pixels differ")
     protected = report.get("protected_files", [])
     require([r.get("file") for r in protected] == ["accessibility-library-index.pnlib",
-            "accessibility-score.autoplay", "accessibility-input.mid"], "UIA protected file inventory differs")
+            "accessibility-score.autoplay", "accessibility-input.mid"]
+            + [name for name, _, _ in evidence_files()], "UIA protected file inventory differs")
     retained = []
     for row in protected:
         value = checked_file(root, row, 2*1024*1024)
@@ -403,9 +528,11 @@ def verify(path, exe, commit):
     require(retained[0] == fixture[PROFILE + "/Music/music.pnlib"]
             and retained[1] == next(data for name,data in fixture.items() if name.endswith(".autoplay"))
             and sha256(retained[2]).hexdigest() == report["midi_sha256"], "UIA fixture bytes differ")
+    require(retained[3:] == [data for _, _, data in evidence_files()], "UIA scroll fixture bytes differ")
     return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"],
                 commands=len(commands), observations=len(STEPS), semantic_events=events_count,
-                patterns=["Invoke","Toggle","Value","RangeValue","Selection","SelectionItem"],
-                negative_checks=len(NEGATIVE), captures=len(captures), clean_exits=2,
+                patterns=["Invoke","Toggle","Value","RangeValue","Selection","SelectionItem","Scroll","ScrollItem"],
+                negative_checks=len(NEGATIVE), captures=len(captures), clean_exits=3,
+                scroll_fixture_songs=COUNT, protected_files=len(protected),
                 clocked_transport=True, narrator_manual=False, passed=True,
                 receipt_sha256=sha256(data).hexdigest())

@@ -67,6 +67,9 @@ use pianino_neon::manual;
 #[cfg(all(test, not(windows)))]
 #[path = "win/browser/portable_tests.rs"]
 mod browser_portable;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod midi_import_settings;
 #[cfg(windows)]
 mod midi_in;
 #[cfg(any(windows, test))]

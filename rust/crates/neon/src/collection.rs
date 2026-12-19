@@ -14,11 +14,30 @@ pub struct View {
     pub marked: BTreeSet<Id>,
     pub current: usize,
     pub rows: Vec<usize>,
+    /// A temporary viewport is anchored to the keyboard cursor. A direct
+    /// navigation change therefore resumes the existing page-follow behavior.
+    viewport: Option<(usize, usize)>,
     anchor: usize,
     normalized: Vec<String>,
     order: Vec<usize>,
 }
 impl View {
+    pub fn first_row(&self, visible: usize) -> usize {
+        let visible = visible.max(1);
+        self.viewport
+            .filter(|(cursor, _)| *cursor == self.current)
+            .map_or(self.current / visible * visible, |(_, first)| first)
+            .min(self.rows.len().saturating_sub(visible))
+    }
+    pub fn scroll_to(&mut self, first: usize, visible: usize) {
+        self.viewport = Some((
+            self.current,
+            first.min(self.rows.len().saturating_sub(visible.max(1))),
+        ));
+    }
+    pub fn follow_cursor(&mut self) {
+        self.viewport = None;
+    }
     pub fn song<'a>(&self, lib: &'a Library, i: usize) -> Option<&'a Song> {
         lib.songs().get(*self.rows.get(i)?)
     }
@@ -142,6 +161,7 @@ impl View {
         self.filter(lib, current);
     }
     pub fn select(&mut self, lib: &Library, i: usize, toggle: bool, range: bool) {
+        self.follow_cursor();
         if self.rows.is_empty() {
             self.current = 0;
             self.anchor = 0;
