@@ -100,7 +100,10 @@ impl Panel {
             self.focus = 10;
         }
         self.failed = true;
-        self.note = reason;
+        self.note = reason
+            .strip_prefix("Стенд переключения: ")
+            .unwrap_or(&reason)
+            .to_owned();
     }
 
     fn pick(&mut self, hwnd: Handle, ci: bool, key: usize) -> Result<(), String> {
