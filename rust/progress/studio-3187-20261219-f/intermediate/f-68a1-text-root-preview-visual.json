@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.block-f.text-preview-root-visual.v1",
+  "source_commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "run_id": 50495024931,
+  "artifact_id": 17312049648,
+  "diagnostic_only": true,
+  "main_window_bound": false,
+  "native_acceptance": false,
+  "frames_actually_opened": 4,
+  "frames": [
+    {
+      "file": "window/accessibility-text/text-initial.png",
+      "bytes": 54294,
+      "sha256": "793e164d8e8d9e0b516f4680dfc82068bde36ee5b5c091e68014221795d2be00",
+      "width": 880,
+      "height": 520,
+      "actually_opened_with": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "Просмотрен исходный редактор 880×520: заголовок, кнопки, строка/столбец, подсветка синтетического текста и сообщение о незакрытом аккорде видны. Ошибка [a является намеренной частью фикстуры. Наложений контролов не обнаружено.",
+      "new_visible_defects": []
+    },
+    {
+      "file": "window/accessibility-text/text-selected.png",
+      "bytes": 54508,
+      "sha256": "f369c3ba721f7e225f3dc35e835c5f3b664ae1cb8c42f025d9b9892699eff736",
+      "width": 880,
+      "height": 520,
+      "actually_opened_with": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "Просмотрено выделение emoji в первой строке: выделение не захватывает соседние кириллические символы; Cut/Copy доступны, счётчик столбца обновлён. Кнопки и статус не пересекаются.",
+      "new_visible_defects": []
+    },
+    {
+      "file": "window/accessibility-text/text-scrolled.png",
+      "bytes": 53553,
+      "sha256": "22748ceaba037f2bcd8bfe496e609e732ca7824fcfe8a759434fc14116553b0e",
+      "width": 880,
+      "height": 520,
+      "actually_opened_with": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "Просмотрена прокрутка к строке 35 с незакрытым [a: диапазон находится внутри редактора, полоса прокрутки и сообщение ошибки видны. Нижняя панель не перекрывает текст.",
+      "new_visible_defects": []
+    },
+    {
+      "file": "window/accessibility-text/text-restored-wide.png",
+      "bytes": 65839,
+      "sha256": "daeb01e4dc9270b3611ac00b63fa5a2d756148356202fc5f12fb3fe24e056030",
+      "width": 1024,
+      "height": 640,
+      "actually_opened_with": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "Просмотрен редактор 1024×640 после Undo: видны сохранённый черновик, доступный Redo, полная подсказка по выделению/прокрутке и темп. Раскладка перестроена, наложений и обрезанных кнопок нет.",
+      "new_visible_defects": []
+    }
+  ],
+  "scope": {
+    "full_portable_acceptance": false,
+    "physical_narrator_ime_acceptance": false,
+    "managed_text_bridge_compatibility_accepted": false,
+    "legacy_managed_failure_still_recorded": true
+  },
+  "passed_for_visual_preview": true
+}

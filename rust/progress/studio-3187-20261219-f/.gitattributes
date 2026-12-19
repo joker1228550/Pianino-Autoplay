@@ -1,0 +1,5 @@
+# Preserve original evidence bytes and Windows CRLF for exact SHA-256 readback.
+* -text whitespace=cr-at-eol
+# Raw downloaded logs and stderr retain their original spaces as well.
+*.log -whitespace
+*.txt -whitespace

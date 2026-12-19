@@ -1,0 +1,24 @@
+{
+  "schema": "pianino.studio3187.block-f-visual-ledger-negative-controls.v1",
+  "positive_reports": [
+    "f-app-root-visual.json",
+    "f-app-search-independent-visual.json",
+    "f-app-text-independent-readback.json",
+    "f-setup-root-visual.json",
+    "f-release-setup-independent-visual.json"
+  ],
+  "rejected": [
+    "wrong_source",
+    "wrong_run",
+    "wrong_artifact",
+    "incomplete_review",
+    "failed_scoped_result",
+    "top_level_blocker",
+    "frame_blocker",
+    "frame_layout_defect"
+  ],
+  "passed": true,
+  "application_or_pe_executed": false,
+  "full_test_suite_run": false,
+  "validator_sha256": "c488fa8757890108870f65e01fff6406c128d12589053d8578d723fd3c123c50"
+}

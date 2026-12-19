@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.studio3187.settings-search-png-reader-fix.v1",
+  "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+  "run_id": 50492792462,
+  "artifact_id": 17311483205,
+  "observations": 31,
+  "commands": 54,
+  "clean_exits": 1,
+  "changed_reader_sha256": "1be06ad12903e8e8bcff7c864686a20c5f7272a29358c340522e6542fcb2f89e",
+  "captures": [
+    {
+      "file": "midi-search.png",
+      "width": 880,
+      "height": 520,
+      "sha256": "843ba1f2585349d6f705bbb26817d1661ae0910d0f54f858cf20a273cff16753",
+      "bytes": 37225,
+      "wrong_dimensions_refused": true
+    },
+    {
+      "file": "midi-panel.png",
+      "width": 680,
+      "height": 490,
+      "sha256": "8b211b7f112eadb2d2b2274673dd4c0be5d7677d7b534d55ffa02889cb2ade64",
+      "bytes": 17562,
+      "wrong_dimensions_refused": true
+    },
+    {
+      "file": "preparation-panel.png",
+      "width": 680,
+      "height": 430,
+      "sha256": "fa3f798e59f765bd4677afff0d7bbbafee8fc505c2b39a8e99af6c3a0427d3d1",
+      "bytes": 14432,
+      "wrong_dimensions_refused": true
+    },
+    {
+      "file": "timing-panel.png",
+      "width": 760,
+      "height": 600,
+      "sha256": "db4e4de805452f90cb3f928102aedce2d4ef5f5e56152b855287fb5ab6af0bd6",
+      "bytes": 22818,
+      "wrong_dimensions_refused": true
+    },
+    {
+      "file": "dirty-refusal.png",
+      "width": 880,
+      "height": 520,
+      "sha256": "91126cb1dd7968673305f9aa6d6a2eb14ee6b292e975bbde78b196cb15f0fde8",
+      "bytes": 42309,
+      "wrong_dimensions_refused": true
+    },
+    {
+      "file": "data-panel.png",
+      "width": 880,
+      "height": 520,
+      "sha256": "8ee5e2e42676d2033ff4de5d1f1915e3c6c7742f25ed5ee888c3c4efa8f64611",
+      "bytes": 34840,
+      "wrong_dimensions_refused": true
+    }
+  ],
+  "original_native_run_accepted": false,
+  "scope": "Only original six PNG bytes decoded at the fixed expected per-frame size; no EXE replay and no full receipt acceptance.",
+  "passed": true
+}

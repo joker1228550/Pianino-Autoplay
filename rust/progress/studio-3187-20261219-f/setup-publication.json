@@ -1,0 +1,23 @@
+{
+  "commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+  "parent": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "tree": "a9ed2c66cf24ef622634e3b4bebcbe368c7ea0cb",
+  "rust_crates_tree": "23f72b90217210b4c39e62107b5d33647cbc6c31",
+  "files": [
+    {
+      "path": "Release3187Package/rust_setup_inputs.json",
+      "bytes": 552,
+      "sha": "85b9578a467fb25411718a1a94d98ed1f482289e",
+      "sha256": "ecfab4b71d11377230675228b5802b50b047f584c689b20d63e98bdf73cec997",
+      "mode": "100644"
+    },
+    {
+      "path": "rust/progress/Studio-3187-20261219-F.md",
+      "bytes": 28296,
+      "sha": "8c4aa01819bdb0e5f2f10512c301e1295fd1fd36",
+      "sha256": "76f0a341d8a21d72e64d559cfbdf6bfe3cbfc9ea4147629cf849aa44b6d31d9d",
+      "mode": "100644"
+    }
+  ],
+  "remote_bytes_verified": true
+}

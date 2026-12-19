@@ -1,0 +1,1140 @@
+{
+  "schema": "pianino.studio3187.block-f-numeric-readback.v1",
+  "passed": true,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "run": {
+    "id": 50495024928,
+    "attempt": 1,
+    "name": "Pianino 3.18.7 Rust development checks",
+    "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "branch": "implementation/neon-studio-20261207",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50495024928",
+    "created_at": "2026-12-19T13:48:24Z",
+    "updated_at": "2026-12-19T13:56:57Z"
+  },
+  "job": {
+    "id": 155808171874,
+    "name": "numeric-review",
+    "status": "completed",
+    "conclusion": "success",
+    "run_id": 50495024928,
+    "logs_url": null,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Read Linux evidence from the same matrix",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Read Windows evidence from the same matrix",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4
+      },
+      {
+        "name": "Compare exact inputs and numeric boundaries without inference",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Compare deterministic arithmetic candidates across both OS",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Reuse the previous exact Linux numeric controls",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Reuse the previous exact Windows numeric controls",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8
+      },
+      {
+        "name": "Verify historical native numeric controls and review active retuning",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9
+      },
+      {
+        "name": "Review padded log compatibility and active-tuning stages on both OS",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 10
+      },
+      {
+        "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 11
+      },
+      {
+        "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 22
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 23
+      }
+    ]
+  },
+  "raw_log": {
+    "file": "f-68a1-ci-numeric-review.log",
+    "bytes": 39884,
+    "sha256": "ae92c0fcc63335747baf7d04a1e98a18d257530a6f67b77c996dfd911cd0ca91",
+    "crlf": 0,
+    "lf": 261,
+    "bare_lf": 261,
+    "checkout_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "checkout_line": 105
+  },
+  "summaries": {
+    "M1_NUMERIC_REVIEW": {
+      "log_line": 158,
+      "json_bytes": 3200,
+      "json_sha256": "4b6207068506eda069a86830e667e39a06e640f719fa46c86e3404e6f295e9b4",
+      "document": {
+        "schema": "pianino-dettato-numeric-review-v2",
+        "same_components": [
+          "fft_first_magnitude",
+          "fft_periodic_window",
+          "fft_symmetric_window",
+          "fixed_hcqt_power",
+          "fixed_log_input",
+          "fixed_pcen_exp",
+          "fixed_pcen_long_input",
+          "fixed_pcen_mean",
+          "fixed_ratio_pcm",
+          "fixed_short_bands",
+          "fixed_standardise",
+          "math_exp32",
+          "math_harmonic_ordered_candidate",
+          "math_harmonic_powi",
+          "math_hypot_ordered_candidate",
+          "math_pcen_tail",
+          "pcm_input",
+          "tuning_grid",
+          "tuning_peak_indices",
+          "tuning_spectra",
+          "tuning_tap_indices"
+        ],
+        "differing_components": [
+          "fft_first_frame",
+          "fft_roots",
+          "fixed_grouper_log",
+          "fixed_hcqt_log",
+          "fixed_pcen",
+          "fixed_pcen_denom",
+          "fixed_pcen_long",
+          "fixed_pcen_prelog",
+          "math_atan2",
+          "math_hypot",
+          "math_ln32",
+          "math_log2",
+          "math_powf32",
+          "math_powf64",
+          "math_sin_cos",
+          "tuning_accumulator",
+          "tuning_circular_vectors",
+          "tuning_peak_values",
+          "tuning_result",
+          "tuning_salience",
+          "tuning_tap_weights"
+        ],
+        "stage_chains": [
+          {
+            "chain": "tuning_plan",
+            "first_different": "tuning_tap_weights",
+            "differing": [
+              "tuning_tap_weights"
+            ]
+          },
+          {
+            "chain": "tuning_frames",
+            "first_different": "tuning_salience",
+            "differing": [
+              "tuning_salience",
+              "tuning_peak_values",
+              "tuning_circular_vectors",
+              "tuning_accumulator",
+              "tuning_result"
+            ]
+          },
+          {
+            "chain": "pcen_240_frames",
+            "first_different": "fixed_pcen_denom",
+            "differing": [
+              "fixed_pcen_denom",
+              "fixed_pcen_prelog",
+              "fixed_pcen_long"
+            ]
+          }
+        ],
+        "alternatives": [
+          {
+            "original": "math_hypot",
+            "candidate": "math_hypot_ordered_candidate",
+            "original_cross_os_exact": false,
+            "candidate_cross_os_exact": true,
+            "candidate_linux_exact": false,
+            "candidate_windows_exact": true,
+            "promoted": false
+          },
+          {
+            "original": "math_harmonic_powi",
+            "candidate": "math_harmonic_ordered_candidate",
+            "original_cross_os_exact": true,
+            "candidate_cross_os_exact": true,
+            "candidate_linux_exact": true,
+            "candidate_windows_exact": true,
+            "promoted": false
+          }
+        ],
+        "synthetic_frontend": [
+          {
+            "rate": 16000,
+            "frames": 272000,
+            "exact": false,
+            "contexts": [
+              {
+                "core": [
+                  0,
+                  256000
+                ],
+                "context": [
+                  0,
+                  272000
+                ],
+                "exact": false,
+                "first_different_stage": "tuning",
+                "differing_stages": [
+                  {
+                    "stage": "tuning",
+                    "changed": [
+                      "tuning_bits"
+                    ]
+                  },
+                  {
+                    "stage": "retune",
+                    "changed": [
+                      "retuned_pcm"
+                    ]
+                  },
+                  {
+                    "stage": "lane_frontend",
+                    "changed": [
+                      "lane_power",
+                      "lane_log"
+                    ]
+                  },
+                  {
+                    "stage": "grouper_frontend",
+                    "changed": [
+                      "grouper_power",
+                      "grouper_log"
+                    ]
+                  }
+                ]
+              },
+              {
+                "core": [
+                  256000,
+                  272000
+                ],
+                "context": [
+                  192000,
+                  272000
+                ],
+                "exact": false,
+                "first_different_stage": "tuning",
+                "differing_stages": [
+                  {
+                    "stage": "tuning",
+                    "changed": [
+                      "tuning_bits"
+                    ]
+                  },
+                  {
+                    "stage": "retune",
+                    "changed": [
+                      "retuned_pcm"
+                    ]
+                  },
+                  {
+                    "stage": "lane_frontend",
+                    "changed": [
+                      "lane_power",
+                      "lane_log"
+                    ]
+                  },
+                  {
+                    "stage": "grouper_frontend",
+                    "changed": [
+                      "grouper_power",
+                      "grouper_log"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "scope": "unpadded-context-frontend-not-neural-trace"
+          },
+          {
+            "rate": 44100,
+            "frames": 88200,
+            "exact": false,
+            "contexts": [
+              {
+                "core": [
+                  0,
+                  88200
+                ],
+                "context": [
+                  0,
+                  88200
+                ],
+                "exact": false,
+                "first_different_stage": "tuning",
+                "differing_stages": [
+                  {
+                    "stage": "tuning",
+                    "changed": [
+                      "tuning_bits"
+                    ]
+                  },
+                  {
+                    "stage": "retune",
+                    "changed": [
+                      "retuned_pcm"
+                    ]
+                  },
+                  {
+                    "stage": "lane_frontend",
+                    "changed": [
+                      "lane_power",
+                      "lane_log"
+                    ]
+                  },
+                  {
+                    "stage": "grouper_frontend",
+                    "changed": [
+                      "grouper_power",
+                      "grouper_log"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "scope": "unpadded-context-frontend-not-neural-trace"
+          }
+        ],
+        "inputs_exact": true,
+        "root_cause_proven": false,
+        "historical_gate_changed": false,
+        "production_dispatch_changed": false,
+        "promoted": false,
+        "release_accepted": false,
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+      }
+    },
+    "M1_FRONTEND_MATH_REVIEW": {
+      "log_line": 163,
+      "json_bytes": 3184,
+      "json_sha256": "db073bce3f99c4e4414586361226f70051843441234f3a02a10fc2cb2c5e1b6e",
+      "document": {
+        "schema": "pianino-dettato-frontend-math-review-v1",
+        "cases": [
+          {
+            "rate": 16000,
+            "frames": 32000,
+            "policies": [
+              {
+                "policy": "native",
+                "log_exact": false,
+                "group_exact": false,
+                "linux_native_exact": true,
+                "windows_native_exact": true,
+                "linux_difference": {
+                  "log_changed": 0,
+                  "group_changed": 0,
+                  "log_max_abs": 0,
+                  "group_max_abs": 0
+                },
+                "windows_difference": {
+                  "log_changed": 0,
+                  "group_changed": 0,
+                  "log_max_abs": 0,
+                  "group_max_abs": 0
+                }
+              },
+              {
+                "policy": "log_only",
+                "log_exact": true,
+                "group_exact": false,
+                "linux_native_exact": false,
+                "windows_native_exact": false,
+                "linux_difference": {
+                  "log_changed": 2550,
+                  "group_changed": 15372,
+                  "log_max_abs": 9.5367431640625e-07,
+                  "group_max_abs": 5.245208740234375e-06
+                },
+                "windows_difference": {
+                  "log_changed": 773,
+                  "group_changed": 4465,
+                  "log_max_abs": 4.76837158203125e-07,
+                  "group_max_abs": 1.5497207641601562e-06
+                }
+              },
+              {
+                "policy": "power_only",
+                "log_exact": false,
+                "group_exact": false,
+                "linux_native_exact": false,
+                "windows_native_exact": false,
+                "linux_difference": {
+                  "log_changed": 0,
+                  "group_changed": 4058,
+                  "log_max_abs": 0,
+                  "group_max_abs": 1.0728836059570312e-06
+                },
+                "windows_difference": {
+                  "log_changed": 0,
+                  "group_changed": 161,
+                  "log_max_abs": 0,
+                  "group_max_abs": 6.854534149169922e-07
+                }
+              },
+              {
+                "policy": "all_portable",
+                "log_exact": true,
+                "group_exact": true,
+                "linux_native_exact": false,
+                "windows_native_exact": false,
+                "linux_difference": {
+                  "log_changed": 2550,
+                  "group_changed": 17325,
+                  "log_max_abs": 9.5367431640625e-07,
+                  "group_max_abs": 5.245208740234375e-06
+                },
+                "windows_difference": {
+                  "log_changed": 773,
+                  "group_changed": 4485,
+                  "log_max_abs": 4.76837158203125e-07,
+                  "group_max_abs": 1.5497207641601562e-06
+                }
+              }
+            ]
+          },
+          {
+            "rate": 44100,
+            "frames": 132300,
+            "policies": [
+              {
+                "policy": "native",
+                "log_exact": false,
+                "group_exact": false,
+                "linux_native_exact": true,
+                "windows_native_exact": true,
+                "linux_difference": {
+                  "log_changed": 0,
+                  "group_changed": 0,
+                  "log_max_abs": 0,
+                  "group_max_abs": 0
+                },
+                "windows_difference": {
+                  "log_changed": 0,
+                  "group_changed": 0,
+                  "log_max_abs": 0,
+                  "group_max_abs": 0
+                }
+              },
+              {
+                "policy": "log_only",
+                "log_exact": true,
+                "group_exact": false,
+                "linux_native_exact": false,
+                "windows_native_exact": false,
+                "linux_difference": {
+                  "log_changed": 765,
+                  "group_changed": 1770,
+                  "log_max_abs": 9.5367431640625e-07,
+                  "group_max_abs": 4.887580871582031e-06
+                },
+                "windows_difference": {
+                  "log_changed": 340,
+                  "group_changed": 1013,
+                  "log_max_abs": 9.5367431640625e-07,
+                  "group_max_abs": 1.430511474609375e-06
+                }
+              },
+              {
+                "policy": "power_only",
+                "log_exact": false,
+                "group_exact": false,
+                "linux_native_exact": false,
+                "windows_native_exact": false,
+                "linux_difference": {
+                  "log_changed": 0,
+                  "group_changed": 619,
+                  "log_max_abs": 0,
+                  "group_max_abs": 9.5367431640625e-07
+                },
+                "windows_difference": {
+                  "log_changed": 0,
+                  "group_changed": 234,
+                  "log_max_abs": 0,
+                  "group_max_abs": 7.152557373046875e-07
+                }
+              },
+              {
+                "policy": "all_portable",
+                "log_exact": true,
+                "group_exact": true,
+                "linux_native_exact": false,
+                "windows_native_exact": false,
+                "linux_difference": {
+                  "log_changed": 765,
+                  "group_changed": 1774,
+                  "log_max_abs": 9.5367431640625e-07,
+                  "group_max_abs": 4.887580871582031e-06
+                },
+                "windows_difference": {
+                  "log_changed": 340,
+                  "group_changed": 1066,
+                  "log_max_abs": 9.5367431640625e-07,
+                  "group_max_abs": 1.430511474609375e-06
+                }
+              }
+            ]
+          }
+        ],
+        "candidate_cross_os_exact": [
+          "all_portable"
+        ],
+        "candidate_requires_musical_ab": true,
+        "production_dispatch_changed": false,
+        "inference": false,
+        "promoted": false,
+        "release_accepted": false,
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+      }
+    },
+    "M1_TUNING_REVIEW": {
+      "log_line": 214,
+      "json_bytes": 2780,
+      "json_sha256": "f11a2ae491699aa7be9edcea8f3ba85658f8d202c487948d8493f088dccc9cb2",
+      "document": {
+        "schema": "pianino-dettato-tuning-review-v1",
+        "cases": [
+          {
+            "id": "flat-16k",
+            "active": true,
+            "mono_exact": true,
+            "policies": {
+              "native": {
+                "tuning_exact": false,
+                "retuned_exact": false
+              },
+              "portable": {
+                "tuning_exact": true,
+                "retuned_exact": true
+              }
+            }
+          },
+          {
+            "id": "sharp-44100",
+            "active": true,
+            "mono_exact": true,
+            "policies": {
+              "native": {
+                "tuning_exact": false,
+                "retuned_exact": false
+              },
+              "portable": {
+                "tuning_exact": true,
+                "retuned_exact": true
+              }
+            }
+          },
+          {
+            "id": "reference-48000",
+            "active": false,
+            "mono_exact": true,
+            "policies": {
+              "native": {
+                "tuning_exact": false,
+                "retuned_exact": true
+              },
+              "portable": {
+                "tuning_exact": true,
+                "retuned_exact": true
+              }
+            }
+          },
+          {
+            "id": "silence-16k",
+            "active": false,
+            "mono_exact": true,
+            "policies": {
+              "native": {
+                "tuning_exact": true,
+                "retuned_exact": true
+              },
+              "portable": {
+                "tuning_exact": true,
+                "retuned_exact": true
+              }
+            }
+          },
+          {
+            "id": "short-16k",
+            "active": false,
+            "mono_exact": true,
+            "policies": {
+              "native": {
+                "tuning_exact": true,
+                "retuned_exact": true
+              },
+              "portable": {
+                "tuning_exact": true,
+                "retuned_exact": true
+              }
+            }
+          }
+        ],
+        "portable_all_exact": true,
+        "plan_measurements": {
+          "linux": {
+            "trials": 7,
+            "build_median_ns": 314082,
+            "fresh_median_ns": 1657982,
+            "cached_median_ns": 1336810,
+            "exact": true,
+            "speedup": 1.2402525414980439
+          },
+          "windows": {
+            "trials": 7,
+            "build_median_ns": 362100,
+            "fresh_median_ns": 1572500,
+            "cached_median_ns": 1162200,
+            "exact": true,
+            "speedup": 1.353037342970229
+          }
+        },
+        "native_resampler": true,
+        "production_math_changed": false,
+        "historical_midi_verified": false,
+        "inference": false,
+        "promoted": false,
+        "release_accepted": false,
+        "native_regression": {
+          "linux": {
+            "changed_components": [],
+            "frontend": [
+              {
+                "rate": 16000,
+                "frames": 272000,
+                "exact": true,
+                "contexts": [
+                  {
+                    "core": [
+                      0,
+                      256000
+                    ],
+                    "context": [
+                      0,
+                      272000
+                    ],
+                    "exact": true,
+                    "first_different_stage": null,
+                    "differing_stages": []
+                  },
+                  {
+                    "core": [
+                      256000,
+                      272000
+                    ],
+                    "context": [
+                      192000,
+                      272000
+                    ],
+                    "exact": true,
+                    "first_different_stage": null,
+                    "differing_stages": []
+                  }
+                ],
+                "scope": "unpadded-context-frontend-not-neural-trace"
+              },
+              {
+                "rate": 44100,
+                "frames": 88200,
+                "exact": true,
+                "contexts": [
+                  {
+                    "core": [
+                      0,
+                      88200
+                    ],
+                    "context": [
+                      0,
+                      88200
+                    ],
+                    "exact": true,
+                    "first_different_stage": null,
+                    "differing_stages": []
+                  }
+                ],
+                "scope": "unpadded-context-frontend-not-neural-trace"
+              }
+            ],
+            "exact": true
+          },
+          "windows": {
+            "changed_components": [],
+            "frontend": [
+              {
+                "rate": 16000,
+                "frames": 272000,
+                "exact": true,
+                "contexts": [
+                  {
+                    "core": [
+                      0,
+                      256000
+                    ],
+                    "context": [
+                      0,
+                      272000
+                    ],
+                    "exact": true,
+                    "first_different_stage": null,
+                    "differing_stages": []
+                  },
+                  {
+                    "core": [
+                      256000,
+                      272000
+                    ],
+                    "context": [
+                      192000,
+                      272000
+                    ],
+                    "exact": true,
+                    "first_different_stage": null,
+                    "differing_stages": []
+                  }
+                ],
+                "scope": "unpadded-context-frontend-not-neural-trace"
+              },
+              {
+                "rate": 44100,
+                "frames": 88200,
+                "exact": true,
+                "contexts": [
+                  {
+                    "core": [
+                      0,
+                      88200
+                    ],
+                    "context": [
+                      0,
+                      88200
+                    ],
+                    "exact": true,
+                    "first_different_stage": null,
+                    "differing_stages": []
+                  }
+                ],
+                "scope": "unpadded-context-frontend-not-neural-trace"
+              }
+            ],
+            "exact": true
+          }
+        },
+        "native_historical_controls_exact": true,
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "prior_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe"
+      }
+    },
+    "M1_ARITHMETIC_REVIEW": {
+      "log_line": 219,
+      "json_bytes": 5214,
+      "json_sha256": "7b045e37f7eca186f906a9472d1fe592ba2ad59fe8ae8bb975835049af8d69aa",
+      "document": {
+        "schema": "pianino-dettato-arithmetic-review-v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "log": {
+          "primitive": {
+            "split": {
+              "cross_os_exact": true,
+              "linux_native_exact": true,
+              "windows_native_exact": false,
+              "linux_changed": 0,
+              "windows_changed": 31,
+              "linux_max_ulp": 0,
+              "windows_max_ulp": 1
+            },
+            "fused": {
+              "cross_os_exact": true,
+              "linux_native_exact": true,
+              "windows_native_exact": false,
+              "linux_changed": 0,
+              "windows_changed": 31,
+              "linux_max_ulp": 0,
+              "windows_max_ulp": 1
+            },
+            "wide": {
+              "cross_os_exact": true,
+              "linux_native_exact": false,
+              "windows_native_exact": false,
+              "linux_changed": 26,
+              "windows_changed": 11,
+              "linux_max_ulp": 1,
+              "windows_max_ulp": 1
+            }
+          },
+          "cases": [
+            {
+              "rate": 16000,
+              "frames": 32000,
+              "windows": [
+                {
+                  "start": 0,
+                  "power_exact": true,
+                  "native_log_exact": false,
+                  "policies": {
+                    "split": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 1993,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "fused": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 1993,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "wide": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": false,
+                      "windows_native_exact": false,
+                      "linux_changed": 1764,
+                      "windows_changed": 699,
+                      "linux_max_ulp": 1,
+                      "windows_max_ulp": 1
+                    }
+                  }
+                },
+                {
+                  "start": 32000,
+                  "power_exact": true,
+                  "native_log_exact": false,
+                  "policies": {
+                    "split": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 1993,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "fused": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 1993,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "wide": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": false,
+                      "windows_native_exact": false,
+                      "linux_changed": 1764,
+                      "windows_changed": 699,
+                      "linux_max_ulp": 1,
+                      "windows_max_ulp": 1
+                    }
+                  }
+                },
+                {
+                  "start": 64000,
+                  "power_exact": true,
+                  "native_log_exact": false,
+                  "policies": {
+                    "split": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 1962,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "fused": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 1962,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "wide": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": false,
+                      "windows_native_exact": false,
+                      "linux_changed": 1742,
+                      "windows_changed": 690,
+                      "linux_max_ulp": 1,
+                      "windows_max_ulp": 1
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "rate": 44100,
+              "frames": 44100,
+              "windows": [
+                {
+                  "start": 0,
+                  "power_exact": true,
+                  "native_log_exact": false,
+                  "policies": {
+                    "split": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 479,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "fused": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 479,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "wide": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": false,
+                      "windows_native_exact": false,
+                      "linux_changed": 471,
+                      "windows_changed": 152,
+                      "linux_max_ulp": 1,
+                      "windows_max_ulp": 1
+                    }
+                  }
+                },
+                {
+                  "start": 32000,
+                  "power_exact": true,
+                  "native_log_exact": false,
+                  "policies": {
+                    "split": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 479,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "fused": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 479,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "wide": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": false,
+                      "windows_native_exact": false,
+                      "linux_changed": 471,
+                      "windows_changed": 152,
+                      "linux_max_ulp": 1,
+                      "windows_max_ulp": 1
+                    }
+                  }
+                },
+                {
+                  "start": 64000,
+                  "power_exact": true,
+                  "native_log_exact": false,
+                  "policies": {
+                    "split": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 460,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "fused": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": true,
+                      "windows_native_exact": false,
+                      "linux_changed": 0,
+                      "windows_changed": 460,
+                      "linux_max_ulp": 0,
+                      "windows_max_ulp": 1
+                    },
+                    "wide": {
+                      "cross_os_exact": true,
+                      "linux_native_exact": false,
+                      "windows_native_exact": false,
+                      "linux_changed": 452,
+                      "windows_changed": 152,
+                      "linux_max_ulp": 1,
+                      "windows_max_ulp": 1
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "candidates_matching_linux_native_and_cross_os": [
+            "split",
+            "fused"
+          ],
+          "historical_midi_verified": false
+        },
+        "tuning": {
+          "plans": {
+            "native": {
+              "interpolation": {
+                "first_different": "tap_weights",
+                "differing": [
+                  "tap_weights"
+                ]
+              },
+              "fft": {
+                "first_different": "fft_roots",
+                "differing": [
+                  "fft_roots"
+                ]
+              }
+            },
+            "portable": {
+              "interpolation": {
+                "first_different": null,
+                "differing": []
+              },
+              "fft": {
+                "first_different": null,
+                "differing": []
+              }
+            }
+          },
+          "cases": [
+            {
+              "rate": 16000,
+              "frequency": 433,
+              "fixed_ratio_pcm_exact": true,
+              "policies": {
+                "native": {
+                  "first_different": "first_complex",
+                  "differing": [
+                    "first_complex",
+                    "spectra",
+                    "salience",
+                    "peak_values",
+                    "vectors",
+                    "accumulator",
+                    "result"
+                  ]
+                },
+                "portable": {
+                  "first_different": null,
+                  "differing": []
+                }
+              }
+            },
+            {
+              "rate": 44100,
+              "frequency": 448,
+              "fixed_ratio_pcm_exact": true,
+              "policies": {
+                "native": {
+                  "first_different": "first_complex",
+                  "differing": [
+                    "first_complex",
+                    "spectra",
+                    "salience",
+                    "peak_values",
+                    "vectors",
+                    "accumulator",
+                    "result"
+                  ]
+                },
+                "portable": {
+                  "first_different": null,
+                  "differing": []
+                }
+              }
+            }
+          ],
+          "root_cause_proven": false
+        },
+        "inference": false,
+        "historical_midi_verified": false,
+        "production_math_changed": false,
+        "promoted": false,
+        "release_accepted": false
+      }
+    }
+  },
+  "four_summary_commits_match": true,
+  "local_actions": {
+    "completed_evidence_only": true,
+    "new_tests_run": false,
+    "inference_run": false,
+    "artifact_programs_executed": false,
+    "repository_modified": false
+  }
+}

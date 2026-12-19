@@ -1,0 +1,1979 @@
+{
+  "schema": "pianino.studio3187.block-f-rust-ci.v1",
+  "passed": false,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+  "rust_crates_tree": "b2064d4c68e1688cc4d3c04ed15926a867731881",
+  "run": {
+    "id": 50492792352,
+    "attempt": 1,
+    "name": "Pianino 3.18.7 Rust development checks",
+    "head_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+    "branch": "implementation/neon-studio-20261207",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50492792352",
+    "created_at": "2026-12-19T13:24:54Z",
+    "updated_at": "2026-12-19T13:34:50Z"
+  },
+  "jobs": [
+    {
+      "key": "format",
+      "id": 155798951607,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50492792352,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Check offline Dettato evaluation and annotated corpus staging",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify formatting and retain exact source-only patch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Keep exact formatter output",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ],
+      "raw_log": {
+        "file": "f-4080-ci-format.log",
+        "bytes": 25346,
+        "sha256": "b53c07ec4a70591d816bdd9451977914aa98f7b4cba89f556b88bde0f9f8c83f",
+        "crlf": 0,
+        "lf": 318,
+        "bare_lf": 318,
+        "checkout_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+        "checkout_line": 209
+      }
+    },
+    {
+      "key": "windows",
+      "id": 155798951791,
+      "name": "rust (windows-2022)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_id": 50492792352,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "number": 9
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 13
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 14
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 16
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 17
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41
+        }
+      ],
+      "raw_log": {
+        "file": "f-4080-ci-windows.log",
+        "bytes": 467877,
+        "sha256": "0aba422a8c411dbe3f29bf8291200e73603994b1516f6126783f30fc16b68fa8",
+        "crlf": 4976,
+        "lf": 4978,
+        "bare_lf": 2,
+        "checkout_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+        "checkout_line": 201,
+        "workspace_profiles": {
+          "debug": {
+            "groups": 48,
+            "complete": true,
+            "passed": 1904,
+            "failed": 0,
+            "ignored": 32,
+            "command_section": "Run mkdir -p evidence",
+            "section_start_line": 504,
+            "section_end_line": 3160,
+            "summaries": [
+              {
+                "line": 966,
+                "result": "ok",
+                "passed": 27,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 978,
+                "result": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 995,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1010,
+                "result": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1024,
+                "result": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1038,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1048,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1065,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1072,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1121,
+                "result": "ok",
+                "passed": 43,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1132,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1149,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1165,
+                "result": "ok",
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1187,
+                "result": "ok",
+                "passed": 16,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1201,
+                "result": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1214,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1227,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1238,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1250,
+                "result": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1260,
+                "result": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1271,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1280,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1289,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1302,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1317,
+                "result": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1667,
+                "result": "ok",
+                "passed": 339,
+                "failed": 0,
+                "ignored": 3,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2338,
+                "result": "ok",
+                "passed": 659,
+                "failed": 0,
+                "ignored": 6,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2760,
+                "result": "ok",
+                "passed": 411,
+                "failed": 0,
+                "ignored": 5,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2767,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2778,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2785,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2803,
+                "result": "ok",
+                "passed": 12,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2825,
+                "result": "ok",
+                "passed": 16,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2880,
+                "result": "ok",
+                "passed": 49,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2887,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2895,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2902,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3082,
+                "result": "ok",
+                "passed": 160,
+                "failed": 0,
+                "ignored": 14,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3089,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3101,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3114,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3123,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3129,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3135,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3141,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3147,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3153,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3159,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              }
+            ]
+          },
+          "release": {
+            "groups": 0,
+            "complete": false,
+            "passed": null,
+            "failed": null,
+            "ignored": null,
+            "command_section": "Run cargo build --workspace --release --frozen",
+            "section_start_line": 3641,
+            "section_end_line": 4488,
+            "summaries": []
+          }
+        },
+        "focused_summaries_outside_workspace": [
+          {
+            "group": "Run cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture",
+            "line": 3177,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 11
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture",
+            "line": 3183,
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 16
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+            "line": 3202,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 11
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+            "line": 3208,
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 16
+          },
+          {
+            "group": "Run cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+            "line": 3639,
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 0
+          }
+        ],
+        "focused_excluded_from_workspace_totals": true
+      }
+    },
+    {
+      "key": "linux",
+      "id": 155798951913,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50492792352,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41
+        }
+      ],
+      "raw_log": {
+        "file": "f-4080-ci-linux.log",
+        "bytes": 679352,
+        "sha256": "35d2bfbb2cc7d37eb25223508bb38bfee730c68800de1a91319a106413c845df",
+        "crlf": 0,
+        "lf": 6530,
+        "bare_lf": 6530,
+        "checkout_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+        "checkout_line": 214,
+        "workspace_profiles": {
+          "debug": {
+            "groups": 48,
+            "complete": true,
+            "passed": 1707,
+            "failed": 0,
+            "ignored": 28,
+            "command_section": "Run mkdir -p evidence",
+            "section_start_line": 515,
+            "section_end_line": 2968,
+            "summaries": [
+              {
+                "line": 977,
+                "result": "ok",
+                "passed": 27,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 989,
+                "result": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1007,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1021,
+                "result": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1035,
+                "result": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1048,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1060,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1076,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1083,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1132,
+                "result": "ok",
+                "passed": 43,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1143,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1160,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1176,
+                "result": "ok",
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1198,
+                "result": "ok",
+                "passed": 16,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1212,
+                "result": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1225,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1238,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1249,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1261,
+                "result": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1271,
+                "result": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1282,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1291,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1300,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1313,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1328,
+                "result": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 1639,
+                "result": "ok",
+                "passed": 303,
+                "failed": 0,
+                "ignored": 2,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2158,
+                "result": "ok",
+                "passed": 510,
+                "failed": 0,
+                "ignored": 3,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2581,
+                "result": "ok",
+                "passed": 412,
+                "failed": 0,
+                "ignored": 5,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2588,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2595,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2601,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2611,
+                "result": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2633,
+                "result": "ok",
+                "passed": 16,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2688,
+                "result": "ok",
+                "passed": 49,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2695,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2703,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2710,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2890,
+                "result": "ok",
+                "passed": 160,
+                "failed": 0,
+                "ignored": 14,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2897,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2909,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2922,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2932,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2937,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2943,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2949,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2955,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2961,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 2967,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              }
+            ]
+          },
+          "release": {
+            "groups": 48,
+            "complete": true,
+            "passed": 1707,
+            "failed": 0,
+            "ignored": 28,
+            "command_section": "Run cargo build --workspace --release --frozen",
+            "section_start_line": 2969,
+            "section_end_line": 5839,
+            "summaries": [
+              {
+                "line": 3848,
+                "result": "ok",
+                "passed": 27,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3860,
+                "result": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3878,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3892,
+                "result": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3906,
+                "result": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3919,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3930,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3947,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 3954,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4003,
+                "result": "ok",
+                "passed": 43,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4014,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4031,
+                "result": "ok",
+                "passed": 11,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4047,
+                "result": "ok",
+                "passed": 10,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4069,
+                "result": "ok",
+                "passed": 16,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4083,
+                "result": "ok",
+                "passed": 8,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4096,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4109,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4120,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4132,
+                "result": "ok",
+                "passed": 6,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4142,
+                "result": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4153,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4162,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4171,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4184,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4199,
+                "result": "ok",
+                "passed": 9,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 4510,
+                "result": "ok",
+                "passed": 303,
+                "failed": 0,
+                "ignored": 2,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5029,
+                "result": "ok",
+                "passed": 510,
+                "failed": 0,
+                "ignored": 3,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5452,
+                "result": "ok",
+                "passed": 412,
+                "failed": 0,
+                "ignored": 5,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5460,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5466,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5472,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5482,
+                "result": "ok",
+                "passed": 4,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5504,
+                "result": "ok",
+                "passed": 16,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5559,
+                "result": "ok",
+                "passed": 49,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5566,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5574,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5581,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5761,
+                "result": "ok",
+                "passed": 160,
+                "failed": 0,
+                "ignored": 14,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5768,
+                "result": "ok",
+                "passed": 1,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5780,
+                "result": "ok",
+                "passed": 5,
+                "failed": 0,
+                "ignored": 1,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5793,
+                "result": "ok",
+                "passed": 7,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5802,
+                "result": "ok",
+                "passed": 3,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5808,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5814,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5820,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5826,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5832,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              },
+              {
+                "line": 5838,
+                "result": "ok",
+                "passed": 0,
+                "failed": 0,
+                "ignored": 0,
+                "measured": 0,
+                "filtered": 0
+              }
+            ]
+          }
+        },
+        "focused_summaries_outside_workspace": [
+          {
+            "group": "Run set -o pipefail",
+            "line": 5913,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 173
+          },
+          {
+            "group": "Run set -o pipefail",
+            "line": 5933,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 173
+          },
+          {
+            "group": "Run set -o pipefail",
+            "line": 5953,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 173
+          },
+          {
+            "group": "Run set -o pipefail",
+            "line": 5974,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 173
+          },
+          {
+            "group": "Run set -o pipefail",
+            "line": 5983,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 173
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "line": 6016,
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 173
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "line": 6022,
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 1
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "line": 6028,
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 6
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "line": 6034,
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 7
+          },
+          {
+            "group": "Run cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+            "line": 6040,
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "measured": 0,
+            "filtered": 3
+          }
+        ],
+        "focused_excluded_from_workspace_totals": true
+      }
+    },
+    {
+      "key": "numeric-review",
+      "id": 155801885274,
+      "name": "numeric-review",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_id": 50492792352,
+      "logs_url": null,
+      "steps": null,
+      "raw_log": null
+    }
+  ],
+  "artifacts": {
+    "artifacts": [
+      {
+        "id": 17312525063,
+        "name": "pianino-rust-windows-2022-50492792352-1",
+        "size_in_bytes": 6428512,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312525063",
+        "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312525063/zip",
+        "expired": false,
+        "created_at": "2026-12-19T13:34:45Z",
+        "expires_at": "2026-12-26T13:34:43Z",
+        "updated_at": "2026-12-19T13:34:45Z",
+        "digest": "sha256:e246d83458ceb4c7d6ec38bc1c0544dd6520f28515a1ae67854be4182daf20fa",
+        "workflow_run": {
+          "id": 50492792352,
+          "repository_id": 1306090009,
+          "head_repository_id": 1306090009,
+          "head_branch": "implementation/neon-studio-20261207",
+          "head_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97"
+        }
+      },
+      {
+        "id": 17312240471,
+        "name": "pianino-rust-ubuntu-24.04-50492792352-1",
+        "size_in_bytes": 2587175,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312240471",
+        "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312240471/zip",
+        "expired": false,
+        "created_at": "2026-12-19T13:29:00Z",
+        "expires_at": "2026-12-26T13:28:57Z",
+        "updated_at": "2026-12-19T13:29:00Z",
+        "digest": "sha256:48471eb22b07f1fbf13f3674f8c8b8367ab5379ed144cac68556f4389ece0142",
+        "workflow_run": {
+          "id": 50492792352,
+          "repository_id": 1306090009,
+          "head_repository_id": 1306090009,
+          "head_branch": "implementation/neon-studio-20261207",
+          "head_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97"
+        }
+      },
+      {
+        "id": 17311393415,
+        "name": "pianino-format-50492792352-1",
+        "size_in_bytes": 2312475,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17311393415",
+        "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17311393415/zip",
+        "expired": false,
+        "created_at": "2026-12-19T13:25:22Z",
+        "expires_at": "2026-12-26T13:25:21Z",
+        "updated_at": "2026-12-19T13:25:22Z",
+        "digest": "sha256:2277f9241918ef011d0919ad411448ef3e3eafa4d8bf846389f151c056a0469d",
+        "workflow_run": {
+          "id": 50492792352,
+          "repository_id": 1306090009,
+          "head_repository_id": 1306090009,
+          "head_branch": "implementation/neon-studio-20261207",
+          "head_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97"
+        }
+      }
+    ]
+  },
+  "raw_logs_saved_without_line_ending_normalization": true,
+  "workspace_profiles_recounted_from_exact_command_sections": true,
+  "focused_tests_excluded_from_workspace_totals": true,
+  "all_four_workspace_profiles_completed": false,
+  "numeric_review_completed": false,
+  "limitation": "Windows Release cancelled before completion; only the explicitly complete profiles are counted. Numeric-review cancelled without execution or summaries.",
+  "local_actions": {
+    "completed_evidence_only": true,
+    "new_tests_run": false,
+    "inference_run": false,
+    "artifact_programs_executed": false,
+    "repository_modified": false
+  }
+}

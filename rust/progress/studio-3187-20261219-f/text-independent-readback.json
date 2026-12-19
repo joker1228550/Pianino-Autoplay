@@ -1,0 +1,964 @@
+{
+  "schema": "pianino.accessibility-text.independent-native-readback.v1",
+  "reviewed_at_utc": "2026-12-19T14:06:48.312531+00:00",
+  "reviewer": "/root/accessibility_block",
+  "source_commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "run_id": 50495024874,
+  "run_attempt": 1,
+  "artifact": {
+    "file": "f-68a1-native.zip",
+    "bytes": 57251145,
+    "sha256": "d9021545247dcb2f68949c45a89e5178dce91b80a53eb14a769d77bc0406f3fc",
+    "id": 17312892276,
+    "name": "windows-piano-proof-50495024874-1",
+    "members": 830,
+    "api_hash_and_size_matched": true,
+    "extracted_root": "/workspace/scratch/faf6ca846472/f-68a1-native"
+  },
+  "scope": "Mandatory Windows native TextPattern scenario, exact Portable executable byte binding and four final PNG views",
+  "readback_passed": true,
+  "diagnostic_only": false,
+  "main_window_bound": true,
+  "native_acceptance": true,
+  "visual_review_complete": true,
+  "all_four_png_actually_viewed": true,
+  "summary": {
+    "schema": "pianino.accessibility-text.native.v1",
+    "native_passed": true,
+    "diagnostic_only": false,
+    "native_acceptance": true,
+    "main_window_bound": true,
+    "scenario_completed": true,
+    "text_api": "IUIAutomationTextPattern/IUIAutomationTextRange",
+    "event_observer": "System.Windows.Automation",
+    "observations": 11,
+    "commands": 52,
+    "screenshots": 4,
+    "stale_refusals": 54,
+    "clean_exits": 1,
+    "source_files": 48,
+    "raw_utf8_bytes": 3632,
+    "raw_utf16_units": 2528,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "narrator_manual": false
+  },
+  "counts": {
+    "required_command_labels": 51,
+    "actual_commands": 52,
+    "events_wait_commands": 1,
+    "transcript_lines_including_ready": 53,
+    "observations": 11,
+    "stale_refusals": 54,
+    "source_files": 48,
+    "screenshots": 4,
+    "clean_exits": 1,
+    "client_exit": 0
+  },
+  "portable": {
+    "archive": {
+      "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+      "bytes": 27534186,
+      "sha256": "5a792d51c9a0409d530fdaddfeb12904d26046bfc237e6b5825b6f365e684fc6"
+    },
+    "exe_member": "Pianino_Studio.exe",
+    "exe_bytes": 8952320,
+    "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+    "exe_executed_locally": false,
+    "member_crc_checked_by_zipfile_read": true,
+    "build_member": "build.json",
+    "build_bytes": 16968,
+    "build_sha256": "d575e3466da2311325eda48a3cf718f3deffb835a4145f57d2b1edf0f994e3e1",
+    "embedded_text_summary_equals_independent_reader": true,
+    "window_receipt_sha256_equals_file": true,
+    "release_accepted": false
+  },
+  "identity": {
+    "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+  },
+  "parent_binding": {
+    "file": "window/window-check.json",
+    "sha256": "cbe9e5cbea07f9401e8db8611273b2130d9d2ca80ec0930577be3fa41275eebb",
+    "bytes": 1048305,
+    "schema": "pianino.m1.window.v1",
+    "passed": true,
+    "closed_cleanly": true,
+    "all_four_identity_fields_matched": true
+  },
+  "native_binding": {
+    "pid": 7408,
+    "hwnd": 3080794,
+    "root_runtime_id": [
+      42,
+      3080794
+    ],
+    "editor_runtime_id_from_tab_snapshot": [
+      42,
+      3080794,
+      4,
+      10
+    ],
+    "automation_id": "source.text",
+    "all_observation_pid_and_keyboard_hwnd_pid_matched": true,
+    "keyboard_physical": false
+  },
+  "transport": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "IUIAutomationTextPattern/IUIAutomationTextRange",
+    "event_observer": "System.Windows.Automation"
+  },
+  "events": {
+    "overflow": false,
+    "records": [
+      20014,
+      20014,
+      20015,
+      20014,
+      20015,
+      20014
+    ],
+    "selection_changed_20014": 4,
+    "text_changed_20015": 2
+  },
+  "stale_results": [
+    {
+      "label": "stale_after_edit",
+      "count": 18,
+      "expected_hresult": -2147220991,
+      "results": [
+        {
+          "method": "clone",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "compare",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "compare_endpoints",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "expand",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "find_attribute",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "find_text",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "attribute",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "rectangles",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "enclosing",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "text",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move_endpoint",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move_by_range",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "select",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "add",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "remove",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "scroll",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "children",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        }
+      ]
+    },
+    {
+      "label": "stale_after_undo",
+      "count": 18,
+      "expected_hresult": -2147220991,
+      "results": [
+        {
+          "method": "clone",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "compare",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "compare_endpoints",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "expand",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "find_attribute",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "find_text",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "attribute",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "rectangles",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "enclosing",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "text",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move_endpoint",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move_by_range",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "select",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "add",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "remove",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "scroll",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "children",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        }
+      ]
+    },
+    {
+      "label": "stale_after_close",
+      "count": 18,
+      "expected_hresult": -2147220991,
+      "results": [
+        {
+          "method": "clone",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "compare",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "compare_endpoints",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "expand",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "find_attribute",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "find_text",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "attribute",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "rectangles",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "enclosing",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "text",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move_endpoint",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "move_by_range",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "select",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "add",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "remove",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "scroll",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        },
+        {
+          "method": "children",
+          "ok": false,
+          "error": "System.Runtime.InteropServices.COMException",
+          "hresult": -2147220991
+        }
+      ]
+    }
+  ],
+  "other_refusals": {
+    "single_add_refused": {
+      "ok": false,
+      "error": "System.InvalidOperationException",
+      "message": "Operation is not valid due to the current state of the object.",
+      "hresult": -2146233079,
+      "elapsed_ms": 14.208300000000001
+    },
+    "disabled_select": {
+      "ok": false,
+      "error": "System.Runtime.InteropServices.COMException",
+      "message": "Exception from HRESULT: 0x80040200",
+      "hresult": -2147220992,
+      "elapsed_ms": 8.1529
+    },
+    "disabled_scroll": {
+      "ok": false,
+      "error": "System.Runtime.InteropServices.COMException",
+      "message": "Exception from HRESULT: 0x80040200",
+      "hresult": -2147220992,
+      "elapsed_ms": 3.4485
+    }
+  },
+  "verification": {
+    "strict_reader_called": true,
+    "strict_reader": "rust/baseline/tools/accessibility_text_receipt.py::verify",
+    "allow_diagnostic": false,
+    "exact_portable_exe_rehashed": true,
+    "published_source_blob_equality_count": 48,
+    "working_source_sha_equality_count": 48,
+    "exact_raw_fixture_unchanged": true,
+    "all_response_line_sha_bytes_and_ordinals": true,
+    "expected_ui_geometry_and_utf16_ranges": true,
+    "mandatory_native_flags": true,
+    "no_test_suite_or_pe_execution": true
+  },
+  "evidence_files": [
+    {
+      "file": "window/accessibility-text/check.json",
+      "bytes": 30369,
+      "sha256": "a004d87a6b04ed12f67f5c7ff143bd468ccf817e87cced431c445cf8a10918a7"
+    },
+    {
+      "file": "window/accessibility-text/accessibility-client-transcript.jsonl",
+      "bytes": 86007,
+      "sha256": "58aee2fecb8d8f327c635fbe766ddf4dd0bf2ee51828b2384416202cc7167871"
+    },
+    {
+      "file": "window/accessibility-text/accessibility-client-stderr.txt",
+      "bytes": 8700,
+      "sha256": "f11f9bf01771ae2ef5804b4079d6c31582576670ef24fdcc5d2a2f35c8e3d417"
+    },
+    {
+      "file": "window/accessibility-text/owned-input.pianino",
+      "bytes": 3736,
+      "sha256": "ad8536790e32d9fa86f095986aaa932b0a61cb693a29f93bef3b01fe5825f93b"
+    },
+    {
+      "file": "window/window-check.json",
+      "bytes": 1048305,
+      "sha256": "cbe9e5cbea07f9401e8db8611273b2130d9d2ca80ec0930577be3fa41275eebb"
+    }
+  ],
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "ae571010f07a0772156281e5b63837d99b2a2877607911874f6f620e2a9332bc",
+      "bytes": 4029,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "31574efc4b68ff82a941f604bdf99445f0602440146770529790416e3465288e",
+      "bytes": 68925,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "sha256": "a269e701595a875271fcc28db790ce0f08544ec931da17be31e390dfeb66099f",
+      "bytes": 43558,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "81c5c6d37dd4a03da9588c74634639360ce27893a86081801fd75f8cc1e07eac",
+      "bytes": 22998,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility/text.rs",
+      "sha256": "c183856037e7f2bf6838e1b3defc1eea64926a7618f170fdf6be0b5585498e40",
+      "bytes": 14421,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d",
+      "bytes": 28072,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad.rs",
+      "sha256": "079c3f78a8dd816f9f2b75dc7e209f1f82503fb43e198fb4ca8cce6f92fa766a",
+      "bytes": 16292,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/accessibility.rs",
+      "sha256": "347e5bfee2ebe1a40fb89b34d533a2566d2f5dfb295388c67b838667849f39b1",
+      "bytes": 3017,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/navigation.rs",
+      "sha256": "56aa946637b19e57d571daa854e893187f6eb2b00dbc112b1e025efbdaaef6fc",
+      "bytes": 7379,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/grapheme.rs",
+      "sha256": "4507fd84ad06dbc763d4ba884e63c83b69870b9bc118f035eb59dff9e064687a",
+      "bytes": 4254,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/unicode.rs",
+      "sha256": "c132add8e0b769b57b47d17fc231ece496c17ab210912fcdd49a13e17e171d18",
+      "bytes": 19422,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/syntax.rs",
+      "sha256": "65b584da6b4b5b5294597bbea3140601762cbf17d82158210d0b7d44c8c19421",
+      "bytes": 5984,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/tests.rs",
+      "sha256": "1e3f6a7676430a36757ce2301500702689a7ab87c767dbe10eec57f412471170",
+      "bytes": 15482,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "sha256": "b998bd59c862cac4809c77eeb735c0c1b033b4949948d76d1fa11282a0002e9f",
+      "bytes": 21229,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/composition.rs",
+      "sha256": "eea2a8af1dc615fffaf4de5ef045226b4276abaf278358ea1fcab4d0aa8622d6",
+      "bytes": 13284,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/recovery.rs",
+      "sha256": "a78e1b38ef19c3e0920593ab43a2e7cb0d531b3117b7d5a3c82220f8dd645428",
+      "bytes": 11215,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/text_commands.rs",
+      "sha256": "a85f7593c974621407e18612d9c9cfe1eb2d2c921c69534258dc2ff1b0d58211",
+      "bytes": 630,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/accessibility.rs",
+      "sha256": "4d4d2772459846899cb31854c0c4c46e0e2330eff2a47f629e96b165bf48961a",
+      "bytes": 17948,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "sha256": "15a1343a633eabb03aca16227b96873bba5884864434cad78aff237ec15849a0",
+      "bytes": 35616,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source/notation.rs",
+      "sha256": "aa276e52c6413eec4882a61465e9f5b064bab9bdfce84f4c3ac576c6aa265b8d",
+      "bytes": 22086,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/writing.rs",
+      "sha256": "747755523148f93c90d86d92995c2ce3950148adb20207beeade0648b7e0aaa3",
+      "bytes": 18640,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "e59429f6759ab349d9a4d198ab8b997333adb97e216355afbbc65a53a76128ee",
+      "bytes": 24861,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "78e3bc3f1c6fdd3d6fb3787c8ee5010800fa3d261ed029d92eb5c881318202bd",
+      "bytes": 35295,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/versions.rs",
+      "sha256": "ec950a3162a28489ab03f0d3f4d028a71ec0f204223691477986d0e5b485bb15",
+      "bytes": 20531,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/ime.rs",
+      "sha256": "c2ea76f8343c2fd08f4ac42b52f700b82f1ebde6a2462b6992f3b50e7b07bcb2",
+      "bytes": 7583,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "3790ea91711fb8b84bc887b789f36d788f7c600743b5885bbedcd60ae822d02b",
+      "bytes": 25454,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "c743f2896ffacb53493cd91be259b44ca1a168c3a92f3617f84e5362d723dffb",
+      "bytes": 38143,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "33321cc91e84b777b3a776830292ee059fea7b1e268e5b14ba947f0c2a990bf9",
+      "bytes": 16189,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/ffi.rs",
+      "sha256": "497892a39503a7881b4e3c535eb46727bb166bd07adc8cf251292a47fecf8a95",
+      "bytes": 10666,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f",
+      "bytes": 36306,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider/text.rs",
+      "sha256": "ff4bdb4a29ef60ef9776e45157bd9105fecbad7ea68939636f808a93fbb19475",
+      "bytes": 28828,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "d1ad6528c784f3629ed94fb5902ff67fd0066fa4e3a0bf5342c8c3ba7ac6b8c0",
+      "bytes": 20517,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/writing.rs",
+      "sha256": "eb24510963be9b5b8cb2f137f511b82486644d91d0c5ec96ebf0c533d35da312",
+      "bytes": 8856,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_window.py",
+      "sha256": "08986d3b46c50e94f0960146fd08e074fec0e40f29b3c2e6293e7f5201fc4da4",
+      "bytes": 15115,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_receipt.py",
+      "sha256": "3cab24d180de0ba953d426e1de1d6923729864886f9dced5d7b1d56a8b75a991",
+      "bytes": 26196,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_client.cs",
+      "sha256": "ba25cb9322d40c98ba3e8f0a6e1ea69cb4f77003e2630e83a43c1c3acc2c4e31",
+      "bytes": 26290,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_client.ps1",
+      "sha256": "150fdd56ee442ec45e78dc677fc5ac1d5b7ed89f35801b40ff2d33f501f1e41e",
+      "bytes": 4444,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a",
+      "bytes": 23478,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3",
+      "bytes": 36454,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c",
+      "bytes": 1783,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "7536b351dd8710bfc293bb511adce9956a8ceb0f0504d0ee7d132fa25c8cba6f",
+      "bytes": 23963,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab",
+      "bytes": 4151,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e",
+      "bytes": 15089,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2",
+      "bytes": 7049,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705",
+      "bytes": 44655,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769",
+      "bytes": 47776,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080",
+      "bytes": 58539,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    },
+    {
+      "file": "rust/fixtures/neon-etude.mid",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "bytes": 983,
+      "working_tree_equal": true,
+      "published_blob_equal": true
+    }
+  ],
+  "frames": [
+    {
+      "file": "window/accessibility-text/text-initial.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 54294,
+      "sha256": "793e164d8e8d9e0b516f4680dfc82068bde36ee5b5c091e68014221795d2be00",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "dpi": 96,
+      "command_ordinal": 4,
+      "command_label": "initial",
+      "observations": [
+        "В окне 880×520 заголовок, имя документа, поиск, статус «Сохранено» и кнопки читаемы; перекрытий не видно.",
+        "Кириллица, монохромный emoji и комбинируемый знак видны; длинные строки переносятся внутри редактора.",
+        "Ошибка незакрытого аккорда на строке 35 размещена отдельно от нижних действий."
+      ],
+      "visible_layout_defect_found": false
+    },
+    {
+      "file": "window/accessibility-text/text-selected.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 54508,
+      "sha256": "f369c3ba721f7e225f3dc35e835c5f3b664ae1cb8c42f025d9b9892699eff736",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "dpi": 96,
+      "command_ordinal": 27,
+      "command_label": "selected_emoji",
+      "observations": [
+        "Подсветка охватывает только emoji в первой строке; соседние Я и é остаются вне выделения.",
+        "Cut/Copy визуально доступны, позиция отображается как строка 1 / столбец 14.",
+        "Сообщение об ошибке и нижние действия читаемы, наложений не видно."
+      ],
+      "visible_layout_defect_found": false
+    },
+    {
+      "file": "window/accessibility-text/text-scrolled.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 53553,
+      "sha256": "22748ceaba037f2bcd8bfe496e609e732ca7824fcfe8a759434fc14116553b0e",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "dpi": 96,
+      "command_ordinal": 34,
+      "command_label": "scrolled_tail",
+      "observations": [
+        "Видны строки 31–35 и хвост `[a`; незакрытая скобка отмечена розовым, scrollbar находится у низа.",
+        "Позиция строка 1 / столбец 14 согласуется с сохранённым выделением emoji вне viewport; прокрутка не представлена как смена выделения.",
+        "Текст остаётся внутри области редактора, нижние действия не перекрыты."
+      ],
+      "visible_layout_defect_found": false
+    },
+    {
+      "file": "window/accessibility-text/text-restored-wide.png",
+      "width": 1024,
+      "height": 640,
+      "bytes": 65839,
+      "sha256": "daeb01e4dc9270b3611ac00b63fa5a2d756148356202fc5f12fb3fe24e056030",
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "dpi": 96,
+      "command_ordinal": 46,
+      "command_label": "resize_retained",
+      "observations": [
+        "На 1024×640 область текста расширилась и переносы перестроились; кнопки помещаются в окно.",
+        "Полностью читается статус «Черновик сохранён», видны обозначение темпа и клавиатурная подсказка.",
+        "Повтор доступен после Undo. Видимого обрезания подписей или наложения элементов нет; отсутствие прежней красной ошибки не трактуется как компиляционная проверка текста."
+      ],
+      "visible_layout_defect_found": false
+    }
+  ],
+  "concrete_visual_blockers": [],
+  "compatibility": {
+    "legacy_dotnet_text_range_status": "open",
+    "legacy_failure": "Prior diagnostic System.Windows.Automation TextPattern.GetSelection()[0].GetText raised an unhandled AccessViolation. This run uses native COM text interfaces; it does not resolve or attribute that failure.",
+    "managed_component_in_this_run": "System.Windows.Automation observes events and generic element actions; no managed TextPatternRange transport.",
+    "narrator_manual": false,
+    "full_T33_accepted": false
+  },
+  "limitations": [
+    "This confirms the recorded native TextPattern route and its Portable EXE identity, not complete UI, Narrator, all assistive clients or hardware acceptance.",
+    "No physical input, sound or game validation in this route.",
+    "The focused artifact was not substituted for this final artifact; all four final paths were actually opened again, even though their pixel hashes match the earlier diagnostic captures.",
+    "No new runtime tests or PE execution were performed in this local readback."
+  ]
+}

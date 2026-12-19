@@ -1,0 +1,4378 @@
+{
+  "schema": "pianino.studio3187.block-f-readback.v1",
+  "status": "passed_for_stated_scope",
+  "date": "2026-12-19",
+  "timezone": "Europe/Moscow",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "branch": "implementation/neon-studio-20261207",
+  "base_commit": "949499affad48dd0f4787e3f62496692baf347ea",
+  "application": {
+    "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "source_tree": "87a8d56516b684c3bb9381e30bc0dde2c3e96f26",
+    "rust_crates_tree": "23f72b90217210b4c39e62107b5d33647cbc6c31",
+    "rust_run": {
+      "id": 50495024928,
+      "name": "Pianino 3.18.7 Rust development checks",
+      "node_id": "WFR_kwLOTdlaGc8AAAALwbzvIA",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+      "path": ".github/workflows/pianino-rust3187.yml",
+      "display_title": "test(accessibility): verify full text ranges through native UI Automa…",
+      "run_number": 567,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "workflow_id": 450506247,
+      "check_suite_id": 136456435601,
+      "check_suite_node_id": "CS_kwDOTdlaGc8AAAAfxW_3kQ",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50495024928",
+      "pull_requests": [],
+      "created_at": "2026-12-19T13:48:24Z",
+      "updated_at": "2026-12-19T13:56:57Z",
+      "actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "run_attempt": 1,
+      "referenced_workflows": [],
+      "run_started_at": "2026-12-19T13:48:24Z",
+      "triggering_actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/jobs",
+      "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/logs",
+      "check_suite_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-suites/136456435601",
+      "artifacts_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/artifacts",
+      "cancel_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/cancel",
+      "rerun_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/rerun",
+      "previous_attempt_url": null,
+      "workflow_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/workflows/450506247",
+      "head_commit": {
+        "id": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "tree_id": "87a8d56516b684c3bb9381e30bc0dde2c3e96f26",
+        "message": "test(accessibility): verify full text ranges through native UI Automation COM",
+        "timestamp": "2026-12-19T13:48:20Z",
+        "author": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        },
+        "committer": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        }
+      },
+      "repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      },
+      "head_repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      }
+    },
+    "native_run": {
+      "id": 50495024874,
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "node_id": "WFR_kwLOTdlaGc8AAAALwbzu6g",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "display_title": "test(accessibility): verify full text ranges through native UI Automa…",
+      "run_number": 515,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "workflow_id": 450513426,
+      "check_suite_id": 136456435510,
+      "check_suite_node_id": "CS_kwDOTdlaGc8AAAAfxW_3Ng",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024874",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50495024874",
+      "pull_requests": [],
+      "created_at": "2026-12-19T13:48:24Z",
+      "updated_at": "2026-12-19T14:04:31Z",
+      "actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "run_attempt": 1,
+      "referenced_workflows": [],
+      "run_started_at": "2026-12-19T13:48:24Z",
+      "triggering_actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024874/jobs",
+      "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024874/logs",
+      "check_suite_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-suites/136456435510",
+      "artifacts_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024874/artifacts",
+      "cancel_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024874/cancel",
+      "rerun_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024874/rerun",
+      "previous_attempt_url": null,
+      "workflow_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/workflows/450513426",
+      "head_commit": {
+        "id": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "tree_id": "87a8d56516b684c3bb9381e30bc0dde2c3e96f26",
+        "message": "test(accessibility): verify full text ranges through native UI Automation COM",
+        "timestamp": "2026-12-19T13:48:20Z",
+        "author": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        },
+        "committer": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        }
+      },
+      "repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      },
+      "head_repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      }
+    },
+    "artifact": {
+      "id": 17312892276,
+      "name": "windows-piano-proof-50495024874-1",
+      "bytes": 57251145,
+      "sha256": "d9021545247dcb2f68949c45a89e5178dce91b80a53eb14a769d77bc0406f3fc",
+      "run_id": 50495024874,
+      "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+      "api_matched": true,
+      "extracted_files": 830,
+      "zip_crc_and_safe_paths": true,
+      "api": {
+        "file": "studio-3187-20261219-f/native-artifact-api.json",
+        "bytes": 786,
+        "sha256": "f814515d2b665b33545b5c2b9fb1698b4fe87cca0d0c5726b03254fd82426ff7"
+      },
+      "inventory": {
+        "file": "studio-3187-20261219-f/native-inventory.json",
+        "bytes": 142306,
+        "sha256": "683746c5c14345ccfe3bf51f7ac4900b8a9c2c9268e273299df5b73d383ddd43"
+      }
+    },
+    "portable": {
+      "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+      "bytes": 27534186,
+      "sha256": "5a792d51c9a0409d530fdaddfeb12904d26046bfc237e6b5825b6f365e684fc6",
+      "files": [
+        {
+          "file": "Pianino_Studio.exe",
+          "bytes": 8952320,
+          "sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7"
+        },
+        {
+          "file": "bank.bin",
+          "bytes": 28681288,
+          "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+        },
+        {
+          "file": "WebView2Loader.dll",
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        },
+        {
+          "file": "README_RU.txt",
+          "bytes": 14639,
+          "sha256": "05d6d9f87f8a4e430d99de7dd40f302523bcbfa77a4859fceb31170611912d5c"
+        },
+        {
+          "file": "build.json",
+          "bytes": 16968,
+          "sha256": "d575e3466da2311325eda48a3cf718f3deffb835a4145f57d2b1edf0f994e3e1"
+        },
+        {
+          "file": "pianino-profile.exe",
+          "bytes": 4768768,
+          "sha256": "4dc027fc9a17790fc35d212cf11766975bb7be014c075c80ca2eb6b4c9b98214"
+        },
+        {
+          "file": "THIRD_PARTY_NOTICES.txt",
+          "bytes": 49140,
+          "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+        },
+        {
+          "file": "SHA256SUMS.txt",
+          "bytes": 578,
+          "sha256": "dcf9f9fc478c82738433ca0e6fb2781f1eff3f2a4757fcca6ef026bf8051e73d"
+        }
+      ],
+      "checked_internal_sha256": 7,
+      "rebuilt_identical_members": 8
+    },
+    "build": {
+      "version": "3.18.7",
+      "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+      "unsigned": true,
+      "ordinary_start_without_external_midi": true,
+      "window_receipt_sha256": "cbe9e5cbea07f9401e8db8611273b2130d9d2ca80ec0930577be3fa41275eebb",
+      "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "p09": {
+        "native_ui_verified": true,
+        "native_checks": 156,
+        "typed_report_export_verified": true,
+        "focused_shortcuts_verified": true,
+        "physical_audio_verified": false,
+        "physical_game_verified": false,
+        "t43_accepted": false
+      },
+      "notifications": {
+        "native_ui_verified": true,
+        "native_checks": 72,
+        "rendered_windows": 6,
+        "profile_save_restart_verified": true,
+        "legacy_values_preserved": true,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog": {
+        "native_ui_verified": true,
+        "native_checks": 107,
+        "rendered_windows": 8,
+        "fixture_search_verified": true,
+        "query_history_restart_verified": true,
+        "legacy_queue_copy_verified": true,
+        "fresh_cache_navigation_verified": true,
+        "cache_fixture_restored_verified": true,
+        "queue_cancel_retry_clear_verified": true,
+        "queue_stale_corrupt_refusal_verified": true,
+        "live_network_verified": false,
+        "download_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "browser": {
+        "native_ui_verified": true,
+        "native_snapshots": 25,
+        "main_snapshots": 8,
+        "rendered_windows": 6,
+        "receipt_files": 5,
+        "clean_exits": 4,
+        "installed_runtime_version": "131.0.2903.86",
+        "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+        "loopback_navigation_verified": true,
+        "explicit_transfer_verified": true,
+        "cookie_profile_isolation_verified": true,
+        "challenge_http_redirect_refusal_verified": true,
+        "pending_stop_close_verified": true,
+        "loader_failure_isolated_verified": true,
+        "live_provider_verified": false,
+        "runtime_auto_installed": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false,
+        "lifecycle_snapshots": 6,
+        "lifecycle_main_snapshots": 3,
+        "lifecycle_frames": 3,
+        "startup_stop_late_callback_verified": true,
+        "explicit_browser_recovery_verified": true,
+        "full_application_cookie_restart_verified": true
+      },
+      "webview2_loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "local_loading": {
+        "bounded_real_read": true,
+        "held_after_decode": true,
+        "responsive_roundtrips_ms": [
+          0.1321,
+          0.0862,
+          0.0774,
+          0.0785,
+          0.0768,
+          0.0755
+        ],
+        "cancelled_without_install": true,
+        "current_notes_after_cancel": 21,
+        "opened_after_cancel": true
+      },
+      "document_loading": {
+        "native_ui_verified": true,
+        "native_snapshots": 19,
+        "rendered_windows": 6,
+        "responsive_roundtrips": 18,
+        "startup_close_while_pending_verified": true,
+        "startup_visible_failure_verified": true,
+        "startup_fixed_training_verified": true,
+        "saved_catalog_cancel_retry_verified": true,
+        "displayed_session_cancel_retry_verified": true,
+        "stale_library_refusal_verified": true,
+        "session_no_autoplay_verified": true,
+        "fixture_only": true,
+        "physical_input_verified": false,
+        "physical_sound_verified": false,
+        "live_network_verified": false
+      },
+      "legacy_recovery": {
+        "native_ui_verified": true,
+        "native_snapshots": 31,
+        "queue_snapshots": 2,
+        "rendered_windows": 8,
+        "fixture_stages": 21,
+        "evidence_members": 304,
+        "clean_exits": 2,
+        "real_migration_commands": 6,
+        "companion_sha256": "4dc027fc9a17790fc35d212cf11766975bb7be014c075c80ca2eb6b4c9b98214",
+        "original_trash_ids": 2,
+        "distinct_native_ids": 2,
+        "active_queue_items": 2,
+        "source_and_archive_preserved": true,
+        "explicit_restore_confirmed": true,
+        "stale_index_refused": true,
+        "corrupt_archive_refused": true,
+        "changed_mapped_file_refused": true,
+        "idempotent_restart_verified": true,
+        "unavailable_queue_refused": true,
+        "explicit_queue_replacement_verified": true,
+        "stale_queue_refused": true,
+        "confirmation_cancel_preserved": true,
+        "native_queue_no_autoplay": true,
+        "physical_input_verified": false,
+        "physical_audio_verified": false,
+        "user_archive_verified": false
+      },
+      "desktop_settings": {
+        "schema": "pianino.desktop-settings.native.v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "observations": 15,
+        "checked_values": 85,
+        "captures": 4,
+        "profiles": 3,
+        "clean_exits": 5,
+        "passed": true,
+        "receipt_sha256": "0dcfc4ea64ae859b5e79acee12da7dac824d491479c867dfa5db03c038ae28b7"
+      },
+      "preparation_settings": {
+        "schema": "pianino.preparation-settings.native.v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "observations": 15,
+        "main_observations": 8,
+        "checked_values": 162,
+        "captures": 4,
+        "files": 7,
+        "clean_exits": 3,
+        "passed": true,
+        "receipt_sha256": "a0a2a2f0a30303c852731f8d971e796d95ce9d93f70ef5f130c61cde7c6a31de"
+      },
+      "midi_import_settings": {
+        "schema": "pianino.midi-import-settings.native.v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "observations": 17,
+        "main_observations": 11,
+        "checked_values": 246,
+        "captures": 5,
+        "files": 10,
+        "clean_exits": 3,
+        "passed": true,
+        "receipt_sha256": "85da180e58dfbe979597e21a406e5d1cece3c66177a8a4978792770246f1c1f3"
+      },
+      "keyboard_timing_settings": {
+        "schema": "pianino.keyboard-timing-settings.native.v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "observations": 19,
+        "main_observations": 15,
+        "checked_values": 612,
+        "captures": 6,
+        "files": 11,
+        "oracle_cases": 10,
+        "legacy_sources": 7,
+        "clean_exits": 3,
+        "passed": true,
+        "receipt_sha256": "e43475a8fb34ff08f3cb97c438d463a9266857874416c000b5a7bed376600b6c"
+      },
+      "accessibility": {
+        "schema": "pianino.accessibility.native.v2",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "commands": 106,
+        "observations": 35,
+        "semantic_events": 161,
+        "patterns": [
+          "Invoke",
+          "Toggle",
+          "Value",
+          "RangeValue",
+          "Selection",
+          "SelectionItem",
+          "Scroll",
+          "ScrollItem"
+        ],
+        "negative_checks": 12,
+        "captures": 8,
+        "clean_exits": 3,
+        "scroll_fixture_songs": 48,
+        "protected_files": 52,
+        "clocked_transport": true,
+        "narrator_manual": false,
+        "passed": true,
+        "receipt_sha256": "d20bb6bece09da5f37d72ecabad0c269996a980c2f68d2086806ad335128ae6b"
+      },
+      "accessibility_versions": {
+        "schema": "pianino.accessibility-versions.native.v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "passed": true,
+        "commands": 57,
+        "observations": 22,
+        "negative_checks": 10,
+        "captures": 5,
+        "semantic_events": 58,
+        "clean_exits": 1,
+        "fixture_versions": 24,
+        "protected_files": 24,
+        "named_copy": true,
+        "explicit_restore": true,
+        "equal_digest_distinct_versions": true,
+        "replaced_snapshot_retired": true,
+        "keyboard_routes": 6,
+        "narrator_manual": false,
+        "receipt_sha256": "53657de39445ebdd7746685ba10ed991c3f5db4f0b388fffe94f9dd1d492dd01"
+      },
+      "accessibility_text": {
+        "schema": "pianino.accessibility-text.native.v1",
+        "native_passed": true,
+        "diagnostic_only": false,
+        "native_acceptance": true,
+        "main_window_bound": true,
+        "scenario_completed": true,
+        "text_api": "IUIAutomationTextPattern/IUIAutomationTextRange",
+        "event_observer": "System.Windows.Automation",
+        "observations": 11,
+        "commands": 52,
+        "screenshots": 4,
+        "stale_refusals": 54,
+        "clean_exits": 1,
+        "source_files": 48,
+        "raw_utf8_bytes": 3632,
+        "raw_utf16_units": 2528,
+        "physical_input": false,
+        "physical_sound": false,
+        "physical_game": false,
+        "narrator_manual": false
+      },
+      "settings_search": {
+        "passed": true,
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "diagnostic_only": false,
+        "main_window_bound": true,
+        "native_acceptance": true,
+        "destinations": 4,
+        "native_dialogs": 3,
+        "data_routes": 2,
+        "observations": 31,
+        "uia_commands": 54,
+        "native_keys": 9,
+        "native_pngs": 6,
+        "protected_files": 7,
+        "prepared_midi_equal": true,
+        "dirty_draft_refused": true,
+        "legacy_data_search_preserved": true,
+        "binding_commands": 73,
+        "clean_exits": 1,
+        "source_files": 64,
+        "physical_input": false,
+        "physical_sound": false,
+        "physical_game": false,
+        "production_acceptance": false
+      },
+      "draft_recovery": {
+        "schema": "pianino.draft-recovery.native.v1",
+        "native_passed": true,
+        "observations": 13,
+        "commands": 34,
+        "clean_exits": 4,
+        "forced_exits": 1,
+        "screenshots": 4,
+        "retained_files": 8,
+        "raw_utf8_bytes": 468,
+        "preview_chars": 160,
+        "physical_input": false,
+        "physical_sound": false,
+        "physical_game": false
+      },
+      "acapella_transfer": {
+        "schema": "pianino.acapella-transfer.native.v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "passed": true,
+        "observations": 25,
+        "checked_values": 290,
+        "captures": 4,
+        "archives": 3,
+        "uia_status_reads": 12,
+        "uia_commands": 16,
+        "metadata_only": true,
+        "remapped_ids": [
+          41,
+          1
+        ],
+        "clean_exits": 4,
+        "protected_checkpoints": 12,
+        "receipt_sha256": "b19ad7e0f5eed8e4d54e877caf8505228c7c41717501322fddc5af476aab986f"
+      },
+      "native_checkboxes": {
+        "schema": "pianino.native-checkboxes.v1",
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+        "passed": true,
+        "observations": 10,
+        "uia_commands": 34,
+        "disabled_refusals": 1,
+        "disabled_refusal_focus": "1001",
+        "focus_restored_after_refusal": true,
+        "keyboard_routes": 3,
+        "panel_captures": 3,
+        "control_captures": 3,
+        "control_panel_matches": 3,
+        "distinct_control_states": 3,
+        "control_capture_source": "owned_panel_rgb_region",
+        "font_scale_frames": 20,
+        "source_files": 67,
+        "clean_exits": 1,
+        "receipt_sha256": "2bb60d1a67577bdb51055d9bb5965ac637e275c47105bcbd451e6855e0b365f4"
+      },
+      "catalog_material": {
+        "native_ui_verified": true,
+        "native_checks": 119,
+        "rendered_windows": 7,
+        "exact_identity_observations": 10,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "dirty_open_refusal_verified": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "async_saved_open_cancel_retry_verified": true,
+        "stale_library_open_refusal_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_virtual": {
+        "native_ui_verified": true,
+        "native_checks": 101,
+        "rendered_windows": 6,
+        "exact_identity_observations": 9,
+        "fixture_preparation_verified": true,
+        "cancel_retry_verified": true,
+        "private_preview_ownership_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_save_verified": true,
+        "challenge_refusal_verified": true,
+        "exact_html_recovery_verified": true,
+        "estimated_notation_timing": true,
+        "explicit_studio_open_verified": true,
+        "standalone_original_recovery_verified": true,
+        "live_network_verified": false,
+        "download_queue_execution_verified": false,
+        "browser_session_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_download": {
+        "native_ui_verified": true,
+        "native_checks": 184,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "catalog_virtual_download": {
+        "native_ui_verified": true,
+        "native_checks": 218,
+        "rendered_windows": 7,
+        "exact_identity_observations": 4,
+        "clean_exits": 2,
+        "fixture_queue_execution_verified": true,
+        "no_autostart_verified": true,
+        "provider_isolation_verified": true,
+        "os_store_unchanged_verified": true,
+        "receipt_retry_without_html_verified": true,
+        "timing_is_estimated": true,
+        "browser_session_verified": false,
+        "fixture_gate_mode": "owned-per-attempt-release-v1",
+        "held_attempts": 7,
+        "released_attempts": 5,
+        "canceled_attempt_not_released": true,
+        "interrupted_attempt_not_released": true,
+        "pause_and_panel_close_verified": true,
+        "cancel_retry_verified": true,
+        "receipt_retry_without_refetch_verified": true,
+        "pinned_destination_verified": true,
+        "deduplicated_library_verified": true,
+        "corrupt_source_refused": true,
+        "restart_waiting_verified": true,
+        "exact_original_attachment_verified": true,
+        "studio_preserved": true,
+        "live_network_verified": false,
+        "current_user_playlist_verified": false,
+        "physical_input_verified": false,
+        "physical_sound_verified": false
+      },
+      "data": {
+        "native_ui_verified": true,
+        "native_checks": 107,
+        "rendered_windows": 7,
+        "cache_plan_confirm_verified": true,
+        "stale_plan_refusal_verified": true,
+        "protected_files_preserved": true,
+        "synthetic_cache_files_removed": 3,
+        "partial_apply_verified": true,
+        "locked_candidate_preserved": true,
+        "fresh_retry_verified": true,
+        "synthetic_removal_events": 6,
+        "synthetic_logical_bytes_removed": 746,
+        "companion_sha256": "4dc027fc9a17790fc35d212cf11766975bb7be014c075c80ca2eb6b4c9b98214",
+        "physical_input_verified": false,
+        "physical_disk_reclaim_verified": false
+      },
+      "release_accepted": false,
+      "recognition_worker_sha256": "4dc027fc9a17790fc35d212cf11766975bb7be014c075c80ca2eb6b4c9b98214",
+      "recognition_receipt_sha256": "5f65169d31136621d7206d05276467ef7f609c480141c499d8d6b630215906b0",
+      "recognition_studio": {
+        "schema": "pianino.recognition-studio.v1",
+        "explicit_open_verified": true,
+        "same_process": true,
+        "no_extra_inference": true,
+        "no_autoplay": true,
+        "dirty_score_preserved": true,
+        "independent_project_saves_verified": true,
+        "result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+        "source_files": {
+          "job.manifest": "cd20d01f1d3e37744ae2f5b1b9cff4ffbc48bc9f08d9c70e92d25e71739790cc",
+          "recognition-result.manifest": "5a9169c67cf61696a8198300c9750b347c28c402b18cf9ed29728c5fa26948b3",
+          "transcription.mid": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+        },
+        "project_files": {
+          "recognition-studio-project-first.pianino": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+          "recognition-studio-project-second.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88"
+        },
+        "session_continuation_verified": true,
+        "prior_session_pin_preserved": true,
+        "session_files": {
+          "recognition-studio-library.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+          "recognition-studio-session.pns": "984e50b0d7488715f2434363a94a3beb6f00b99abdc352a7c12c0141cf8de60a"
+        },
+        "musical_quality_accepted": false
+      },
+      "dettato_experimental_ui_verified": true,
+      "dettato_real_model_accepted": false
+    },
+    "native_sections": {
+      "settings_search": {
+        "summary": {
+          "passed": true,
+          "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+          "diagnostic_only": false,
+          "main_window_bound": true,
+          "native_acceptance": true,
+          "destinations": 4,
+          "native_dialogs": 3,
+          "data_routes": 2,
+          "observations": 31,
+          "uia_commands": 54,
+          "native_keys": 9,
+          "native_pngs": 6,
+          "protected_files": 7,
+          "prepared_midi_equal": true,
+          "dirty_draft_refused": true,
+          "legacy_data_search_preserved": true,
+          "binding_commands": 73,
+          "clean_exits": 1,
+          "source_files": 64,
+          "physical_input": false,
+          "physical_sound": false,
+          "physical_game": false,
+          "production_acceptance": false
+        },
+        "receipt": {
+          "file": "window/settings-search/check.json",
+          "bytes": 130362,
+          "sha256": "edd8e1b7bbf1b2c3eff2680d1a7b9e1c077fe21af31e9d19425889f212ab5e33"
+        },
+        "source_files": 64,
+        "observations": 31,
+        "clean_exits": 1,
+        "forced_exits": 0,
+        "processes": 1,
+        "commands": 54
+      },
+      "accessibility_text": {
+        "summary": {
+          "schema": "pianino.accessibility-text.native.v1",
+          "native_passed": true,
+          "diagnostic_only": false,
+          "native_acceptance": true,
+          "main_window_bound": true,
+          "scenario_completed": true,
+          "text_api": "IUIAutomationTextPattern/IUIAutomationTextRange",
+          "event_observer": "System.Windows.Automation",
+          "observations": 11,
+          "commands": 52,
+          "screenshots": 4,
+          "stale_refusals": 54,
+          "clean_exits": 1,
+          "source_files": 48,
+          "raw_utf8_bytes": 3632,
+          "raw_utf16_units": 2528,
+          "physical_input": false,
+          "physical_sound": false,
+          "physical_game": false,
+          "narrator_manual": false
+        },
+        "receipt": {
+          "file": "window/accessibility-text/check.json",
+          "bytes": 30369,
+          "sha256": "a004d87a6b04ed12f67f5c7ff143bd468ccf817e87cced431c445cf8a10918a7"
+        },
+        "source_files": 48,
+        "observations": 11,
+        "clean_exits": 1,
+        "forced_exits": 0,
+        "processes": 1,
+        "commands": 52
+      }
+    },
+    "python_sources_checked_before_execution": 205,
+    "mechanical_readback": {
+      "file": "studio-3187-20261219-f/application-mechanical-readback.json",
+      "bytes": 62170,
+      "sha256": "64fd5a3e0330cc46a0d755aedb12b64e716af13ea9999ab407c3810e8c77a526"
+    },
+    "mechanical_stage_visual_review_complete": false,
+    "visual_review_complete": true,
+    "captures": [
+      {
+        "section": "settings_search",
+        "file": "window/settings-search/data-panel.png",
+        "bytes": 34840,
+        "sha256": "8ee5e2e42676d2033ff4de5d1f1915e3c6c7742f25ed5ee888c3c4efa8f64611",
+        "width": 880,
+        "height": 520,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/data-panel.png"
+      },
+      {
+        "section": "settings_search",
+        "file": "window/settings-search/dirty-refusal.png",
+        "bytes": 42309,
+        "sha256": "91126cb1dd7968673305f9aa6d6a2eb14ee6b292e975bbde78b196cb15f0fde8",
+        "width": 880,
+        "height": 520,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/dirty-refusal.png"
+      },
+      {
+        "section": "settings_search",
+        "file": "window/settings-search/midi-panel.png",
+        "bytes": 17562,
+        "sha256": "8b211b7f112eadb2d2b2274673dd4c0be5d7677d7b534d55ffa02889cb2ade64",
+        "width": 680,
+        "height": 490,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/midi-panel.png"
+      },
+      {
+        "section": "settings_search",
+        "file": "window/settings-search/midi-search.png",
+        "bytes": 37225,
+        "sha256": "843ba1f2585349d6f705bbb26817d1661ae0910d0f54f858cf20a273cff16753",
+        "width": 880,
+        "height": 520,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/midi-search.png"
+      },
+      {
+        "section": "settings_search",
+        "file": "window/settings-search/preparation-panel.png",
+        "bytes": 14432,
+        "sha256": "fa3f798e59f765bd4677afff0d7bbbafee8fc505c2b39a8e99af6c3a0427d3d1",
+        "width": 680,
+        "height": 430,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/preparation-panel.png"
+      },
+      {
+        "section": "settings_search",
+        "file": "window/settings-search/timing-panel.png",
+        "bytes": 22818,
+        "sha256": "db4e4de805452f90cb3f928102aedce2d4ef5f5e56152b855287fb5ab6af0bd6",
+        "width": 760,
+        "height": 600,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/timing-panel.png"
+      },
+      {
+        "section": "accessibility_text",
+        "file": "window/accessibility-text/text-initial.png",
+        "bytes": 54294,
+        "sha256": "793e164d8e8d9e0b516f4680dfc82068bde36ee5b5c091e68014221795d2be00",
+        "width": 880,
+        "height": 520,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/text-initial.png"
+      },
+      {
+        "section": "accessibility_text",
+        "file": "window/accessibility-text/text-restored-wide.png",
+        "bytes": 65839,
+        "sha256": "daeb01e4dc9270b3611ac00b63fa5a2d756148356202fc5f12fb3fe24e056030",
+        "width": 1024,
+        "height": 640,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/text-restored-wide.png"
+      },
+      {
+        "section": "accessibility_text",
+        "file": "window/accessibility-text/text-scrolled.png",
+        "bytes": 53553,
+        "sha256": "22748ceaba037f2bcd8bfe496e609e732ca7824fcfe8a759434fc14116553b0e",
+        "width": 880,
+        "height": 520,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/text-scrolled.png"
+      },
+      {
+        "section": "accessibility_text",
+        "file": "window/accessibility-text/text-selected.png",
+        "bytes": 54508,
+        "sha256": "f369c3ba721f7e225f3dc35e835c5f3b664ae1cb8c42f025d9b9892699eff736",
+        "width": 880,
+        "height": 520,
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/text-selected.png"
+      }
+    ]
+  },
+  "final_setup": {
+    "commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+    "source_tree": "a9ed2c66cf24ef622634e3b4bebcbe368c7ea0cb",
+    "rust_crates_tree": "23f72b90217210b4c39e62107b5d33647cbc6c31",
+    "run": {
+      "id": 50496935500,
+      "name": "Pianino Rust local setup and retained launcher",
+      "node_id": "WFR_kwLOTdlaGc8AAAALwdoWTA",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+      "path": ".github/workflows/pianino-rust-setup.yml",
+      "display_title": "Verify Neon setup with block F Portable and retained rollback",
+      "run_number": 16,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "workflow_id": 459877082,
+      "check_suite_id": 136461530312,
+      "check_suite_node_id": "CS_kwDOTdlaGc8AAAAfxb20yA",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50496935500",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50496935500",
+      "pull_requests": [],
+      "created_at": "2026-12-19T14:08:07Z",
+      "updated_at": "2026-12-19T14:09:59Z",
+      "actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "run_attempt": 1,
+      "referenced_workflows": [],
+      "run_started_at": "2026-12-19T14:08:07Z",
+      "triggering_actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50496935500/jobs",
+      "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50496935500/logs",
+      "check_suite_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-suites/136461530312",
+      "artifacts_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50496935500/artifacts",
+      "cancel_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50496935500/cancel",
+      "rerun_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50496935500/rerun",
+      "previous_attempt_url": null,
+      "workflow_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/workflows/459877082",
+      "head_commit": {
+        "id": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+        "tree_id": "a9ed2c66cf24ef622634e3b4bebcbe368c7ea0cb",
+        "message": "Verify Neon setup with block F Portable and retained rollback",
+        "timestamp": "2026-12-19T14:08:03Z",
+        "author": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        },
+        "committer": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        }
+      },
+      "repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      },
+      "head_repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      }
+    },
+    "proof_artifact": {
+      "id": 17313068741,
+      "name": "pianino-rust-setup-proof-50496935500-1",
+      "bytes": 117931035,
+      "sha256": "04c8ec7b02ee731efbf08d22225206214c598641f0d94504b717308cc4970490",
+      "run_id": 50496935500,
+      "head_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+      "api_matched": true,
+      "extracted_files": 345,
+      "zip_crc_and_safe_paths": true,
+      "api": {
+        "file": "studio-3187-20261219-f/setup-proof-artifact-api.json",
+        "bytes": 792,
+        "sha256": "a0ac06650e84969970f4c9171f1c2cee3dea1e00adfd05faa4a58357b4492279"
+      },
+      "inventory": {
+        "file": "studio-3187-20261219-f/setup-proof-inventory.json",
+        "bytes": 65870,
+        "sha256": "037ea09b227cc9991e98d356c7942e342a6262c023dc9690105862f6c0b282c2"
+      }
+    },
+    "kit_artifact": {
+      "id": 17313402593,
+      "name": "Pianino_Studio_Setup_UNCONFIGURED-50496935500-1",
+      "bytes": 244710,
+      "sha256": "64ded8cad84a7a0bb617e6fb7906c80def025ad02448e39714df81a9eb8c963a",
+      "run_id": 50496935500,
+      "head_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+      "api_matched": true,
+      "extracted_files": 4,
+      "zip_crc_and_safe_paths": true,
+      "api": {
+        "file": "studio-3187-20261219-f/setup-kit-artifact-api.json",
+        "bytes": 798,
+        "sha256": "bc9f43f64b85a32e865f043107baa7acecde8f7cbd9f78d7990fe6f9d3ce3814"
+      },
+      "inventory": {
+        "file": "studio-3187-20261219-f/setup-kit-inventory.json",
+        "bytes": 807,
+        "sha256": "fe4a680970b0c51b120047d6f9427052b4f44ea5e5b4cde7e3ee4e0adbf2994f"
+      }
+    },
+    "application_pins": {
+      "A": {
+        "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "portable_sha256": "432f80e7a85de90440c4bbd4112bf8fef8f37e887ea9bddd7e59ebf198a1cf7b",
+        "run_id": 50484147769,
+        "run_attempt": 1,
+        "sequence": 7
+      },
+      "B": {
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "portable_sha256": "5a792d51c9a0409d530fdaddfeb12904d26046bfc237e6b5825b6f365e684fc6",
+        "run_id": 50495024874,
+        "run_attempt": 1,
+        "sequence": 8
+      }
+    },
+    "summary": {
+      "passed": true,
+      "setup_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+      "application_commits": {
+        "A": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "B": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+      },
+      "native_launches": 6,
+      "native_helper_commands": 11,
+      "actual_ready_frames": 3,
+      "durable_snapshots": 20,
+      "profile_snapshots": 8,
+      "native_pngs": 8,
+      "tests": 32,
+      "neon": {
+        "states": 7,
+        "captures": 7,
+        "uia_commands": 49,
+        "keyboard_routes": 6,
+        "native_button_provider": true,
+        "disabled_invoke_refusals": 1,
+        "actual_dpi": 96,
+        "font_fixture_scales": [
+          100,
+          125,
+          150,
+          200
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "local_wizard": true,
+      "retained_launcher": true,
+      "explicit_confirmation": true,
+      "owned_wizard_crash_recovered": true,
+      "rollback_preserves_high_water": true,
+      "ordinary_channel_configured": false,
+      "publisher_trust": false,
+      "release_accepted": false
+    },
+    "source_files": 48,
+    "ordinary_kit": {
+      "files": [
+        {
+          "file": "Pianino_Studio_Setup.exe",
+          "bytes": 536576,
+          "sha256": "c149f5ea89b4f924bdb6650eee644b5ee9300587de6a93fb4aad0b356c52117a"
+        },
+        {
+          "file": "README_RU.md",
+          "bytes": 19687,
+          "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+        },
+        {
+          "file": "SHA256SUMS.txt",
+          "bytes": 247,
+          "sha256": "6ff4de49feb06ce756bf585a27df734c338c20fc193e0d3258f12f77dd2bbb20"
+        },
+        {
+          "file": "build.json",
+          "bytes": 277,
+          "sha256": "b5f0cfb5650c77dd60217ed217e633f27b0e4395deccf21a0e74fe6de1776ebc"
+        }
+      ],
+      "checked_internal_sha256": 3,
+      "ordinary_helper_identical": true,
+      "metadata": {
+        "schema": "pianino.rust-setup.kit.v1",
+        "setup_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+        "channel_configured": false,
+        "publisher_signature_verified": false,
+        "public_release": false,
+        "payload_included": false,
+        "runtime_trust_override": false
+      }
+    },
+    "python_sources_checked_before_execution": 205,
+    "native_observations": 11,
+    "native_wizard_states": 9,
+    "native_appearance_states": 7,
+    "mechanical_readback": {
+      "file": "studio-3187-20261219-f/setup-mechanical-readback.json",
+      "bytes": 54060,
+      "sha256": "1c7a87b995d79ce525c8f64bcff69f5eb7c0277351e854a610ad19b061355f9f"
+    },
+    "independent_mechanical_readback_equal": true,
+    "mechanical_stage_visual_review_complete": false,
+    "visual_review_complete": true,
+    "captures": [
+      {
+        "file": "proof/setup-unconfigured.png",
+        "bytes": 23419,
+        "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+        "width": 924,
+        "height": 665,
+        "label": "ordinary-refused",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-unconfigured.png"
+      },
+      {
+        "file": "proof/setup-unconfigured-compact.png",
+        "bytes": 22853,
+        "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+        "width": 840,
+        "height": 600,
+        "label": "ordinary-compact",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-unconfigured-compact.png"
+      },
+      {
+        "file": "proof/setup-initial-plan.png",
+        "bytes": 30898,
+        "sha256": "5dacde7c88ae829949d1d5b91bee0382c7716bc004b8cf532eb28c1db1ab9ad1",
+        "width": 924,
+        "height": 665,
+        "label": "initial-plan",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-initial-plan.png"
+      },
+      {
+        "file": "proof/setup-plan-compact.png",
+        "bytes": 26909,
+        "sha256": "e95f751e14207c5be58e731ecf8c583cdd4963b777138003d792569ed4b4c530",
+        "width": 840,
+        "height": 600,
+        "label": "plan-compact",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-plan-compact.png"
+      },
+      {
+        "file": "proof/setup-confirmation.png",
+        "bytes": 7764,
+        "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+        "width": 410,
+        "height": 179,
+        "label": "confirmation",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-confirmation.png"
+      },
+      {
+        "file": "proof/setup-install-busy.png",
+        "bytes": 24496,
+        "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486",
+        "width": 924,
+        "height": 741,
+        "label": "install-busy",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-install-busy.png"
+      },
+      {
+        "file": "proof/setup-after-rollback.png",
+        "bytes": 28039,
+        "sha256": "2644e32e1d890a5efaf8980eea5c7e205c03a820e74c54aa2f28d94dbfcca297",
+        "width": 924,
+        "height": 665,
+        "label": "after-rollback",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-after-rollback.png"
+      },
+      {
+        "file": "proof/setup-updated-library.png",
+        "bytes": 39874,
+        "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+        "width": 960,
+        "height": 600,
+        "label": "updated-application",
+        "root_reviewed": true,
+        "independently_reviewed": true,
+        "published_file": "studio-3187-20261219-f/setup-updated-library.png"
+      }
+    ]
+  },
+  "rust_ci": {
+    "report": {
+      "file": "studio-3187-20261219-f/rust-ci.json",
+      "bytes": 71346,
+      "sha256": "61a3a7996bfd2f4abeb1b0e1fc5868edfccb4a0e557d17f75ce637cf895e3457"
+    },
+    "run": {
+      "id": 50495024928,
+      "name": "Pianino 3.18.7 Rust development checks",
+      "node_id": "WFR_kwLOTdlaGc8AAAALwbzvIA",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+      "path": ".github/workflows/pianino-rust3187.yml",
+      "display_title": "test(accessibility): verify full text ranges through native UI Automa…",
+      "run_number": 567,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "workflow_id": 450506247,
+      "check_suite_id": 136456435601,
+      "check_suite_node_id": "CS_kwDOTdlaGc8AAAAfxW_3kQ",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50495024928",
+      "pull_requests": [],
+      "created_at": "2026-12-19T13:48:24Z",
+      "updated_at": "2026-12-19T13:56:57Z",
+      "actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "run_attempt": 1,
+      "referenced_workflows": [],
+      "run_started_at": "2026-12-19T13:48:24Z",
+      "triggering_actor": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/jobs",
+      "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/logs",
+      "check_suite_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-suites/136456435601",
+      "artifacts_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/artifacts",
+      "cancel_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/cancel",
+      "rerun_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50495024928/rerun",
+      "previous_attempt_url": null,
+      "workflow_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/workflows/450506247",
+      "head_commit": {
+        "id": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "tree_id": "87a8d56516b684c3bb9381e30bc0dde2c3e96f26",
+        "message": "test(accessibility): verify full text ranges through native UI Automation COM",
+        "timestamp": "2026-12-19T13:48:20Z",
+        "author": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        },
+        "committer": {
+          "name": "joker1228550",
+          "email": "joker1228550@gmail.com"
+        }
+      },
+      "repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      },
+      "head_repository": {
+        "id": 1306090009,
+        "node_id": "R_kgDOTdlaGQ",
+        "name": "Pianino-Autoplay",
+        "full_name": "joker1228550/Pianino-Autoplay",
+        "private": false,
+        "owner": {
+          "login": "joker1228550",
+          "id": 306911976,
+          "node_id": "U_kgDOEksa6A",
+          "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/joker1228550",
+          "html_url": "https://github.com/joker1228550",
+          "followers_url": "https://api.github.com/users/joker1228550/followers",
+          "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+          "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+          "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+          "repos_url": "https://api.github.com/users/joker1228550/repos",
+          "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+        "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+        "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+        "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+        "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+        "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+        "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+        "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+        "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+        "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+        "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+        "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+        "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+        "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+        "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+      }
+    },
+    "all_four_jobs_success": true,
+    "root_recount": {
+      "file": "studio-3187-20261219-f/root-ci-recount.json",
+      "bytes": 1573,
+      "sha256": "2a0020ee6d0018fb3cd2874ab7cd4e99cf3541d3b7792dadd2c817a59bc0fb63"
+    },
+    "workspace_profiles": {
+      "linux": {
+        "debug": {
+          "groups": 48,
+          "complete": true,
+          "passed": 1707,
+          "failed": 0,
+          "ignored": 28,
+          "command_section": "Run mkdir -p evidence",
+          "section_start_line": 515,
+          "section_end_line": 2968,
+          "summaries": [
+            {
+              "line": 977,
+              "result": "ok",
+              "passed": 27,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 989,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1007,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1021,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1035,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1048,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1059,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1076,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1083,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1132,
+              "result": "ok",
+              "passed": 43,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1143,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1160,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1176,
+              "result": "ok",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1198,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1212,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1225,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1238,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1249,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1261,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1271,
+              "result": "ok",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1282,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1291,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1300,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1313,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1328,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1639,
+              "result": "ok",
+              "passed": 303,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2158,
+              "result": "ok",
+              "passed": 510,
+              "failed": 0,
+              "ignored": 3,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2581,
+              "result": "ok",
+              "passed": 412,
+              "failed": 0,
+              "ignored": 5,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2588,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2595,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2601,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2611,
+              "result": "ok",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2633,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2688,
+              "result": "ok",
+              "passed": 49,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2695,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2703,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2710,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2890,
+              "result": "ok",
+              "passed": 160,
+              "failed": 0,
+              "ignored": 14,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2897,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2909,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2922,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2931,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2937,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2943,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2949,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2955,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2961,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2967,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            }
+          ]
+        },
+        "release": {
+          "groups": 48,
+          "complete": true,
+          "passed": 1707,
+          "failed": 0,
+          "ignored": 28,
+          "command_section": "Run cargo build --workspace --release --frozen",
+          "section_start_line": 2969,
+          "section_end_line": 5839,
+          "summaries": [
+            {
+              "line": 3848,
+              "result": "ok",
+              "passed": 27,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3860,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3877,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3892,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3906,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3920,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3930,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3947,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3954,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4003,
+              "result": "ok",
+              "passed": 43,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4014,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4031,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4047,
+              "result": "ok",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4069,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4083,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4096,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4109,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4120,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4132,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4142,
+              "result": "ok",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4153,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4162,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4171,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4184,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4199,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4510,
+              "result": "ok",
+              "passed": 303,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5029,
+              "result": "ok",
+              "passed": 510,
+              "failed": 0,
+              "ignored": 3,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5452,
+              "result": "ok",
+              "passed": 412,
+              "failed": 0,
+              "ignored": 5,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5459,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5466,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5472,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5482,
+              "result": "ok",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5504,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5559,
+              "result": "ok",
+              "passed": 49,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5566,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5574,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5581,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5761,
+              "result": "ok",
+              "passed": 160,
+              "failed": 0,
+              "ignored": 14,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5768,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5780,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5793,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5803,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5808,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5814,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5820,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5826,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5832,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5838,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            }
+          ]
+        }
+      },
+      "windows": {
+        "debug": {
+          "groups": 48,
+          "complete": true,
+          "passed": 1905,
+          "failed": 0,
+          "ignored": 32,
+          "command_section": "Run mkdir -p evidence",
+          "section_start_line": 503,
+          "section_end_line": 3160,
+          "summaries": [
+            {
+              "line": 965,
+              "result": "ok",
+              "passed": 27,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 977,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 994,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1009,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1023,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1036,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1047,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1064,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1071,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1120,
+              "result": "ok",
+              "passed": 43,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1131,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1148,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1164,
+              "result": "ok",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1186,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1200,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1213,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1226,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1237,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1249,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1259,
+              "result": "ok",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1270,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1279,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1288,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1301,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1316,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 1666,
+              "result": "ok",
+              "passed": 339,
+              "failed": 0,
+              "ignored": 3,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2338,
+              "result": "ok",
+              "passed": 660,
+              "failed": 0,
+              "ignored": 6,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2760,
+              "result": "ok",
+              "passed": 411,
+              "failed": 0,
+              "ignored": 5,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2767,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2778,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2785,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2803,
+              "result": "ok",
+              "passed": 12,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2825,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2880,
+              "result": "ok",
+              "passed": 49,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2887,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2895,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 2902,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3082,
+              "result": "ok",
+              "passed": 160,
+              "failed": 0,
+              "ignored": 14,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3089,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3101,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3114,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3123,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3129,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3135,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3141,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3147,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3153,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 3159,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            }
+          ]
+        },
+        "release": {
+          "groups": 48,
+          "complete": true,
+          "passed": 1905,
+          "failed": 0,
+          "ignored": 32,
+          "command_section": "Run cargo build --workspace --release --frozen",
+          "section_start_line": 3641,
+          "section_end_line": 6715,
+          "summaries": [
+            {
+              "line": 4520,
+              "result": "ok",
+              "passed": 27,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4532,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4549,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4564,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4578,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4591,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4602,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4619,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4626,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4675,
+              "result": "ok",
+              "passed": 43,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4686,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4703,
+              "result": "ok",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4719,
+              "result": "ok",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4741,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4755,
+              "result": "ok",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4768,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4781,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4792,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4804,
+              "result": "ok",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4814,
+              "result": "ok",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4825,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4834,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4843,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4856,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 4871,
+              "result": "ok",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5221,
+              "result": "ok",
+              "passed": 339,
+              "failed": 0,
+              "ignored": 3,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 5893,
+              "result": "ok",
+              "passed": 660,
+              "failed": 0,
+              "ignored": 6,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6315,
+              "result": "ok",
+              "passed": 411,
+              "failed": 0,
+              "ignored": 5,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6322,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6333,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6340,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6358,
+              "result": "ok",
+              "passed": 12,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6380,
+              "result": "ok",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6435,
+              "result": "ok",
+              "passed": 49,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6442,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6450,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6457,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6637,
+              "result": "ok",
+              "passed": 160,
+              "failed": 0,
+              "ignored": 14,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6644,
+              "result": "ok",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6656,
+              "result": "ok",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6669,
+              "result": "ok",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6678,
+              "result": "ok",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6684,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6690,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6696,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6702,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6708,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            },
+            {
+              "line": 6714,
+              "result": "ok",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered": 0
+            }
+          ]
+        }
+      }
+    },
+    "focused_tests_excluded_from_workspace_totals": true
+  },
+  "numeric_review": {
+    "report": {
+      "file": "studio-3187-20261219-f/numeric-review.json",
+      "bytes": 36342,
+      "sha256": "1cc642ebcfefaa88424e59a31f2b7dc77ef0c26ab5dc4637900d0bc6f664bf5a"
+    },
+    "passed": true,
+    "promotes_musical_quality": false,
+    "release_accepted": false,
+    "historical_musicnet_2628_regression_open": true,
+    "historical_musicnet_2382_difference_open": true
+  },
+  "visual_review": {
+    "completed": true,
+    "root_view_image_count": 18,
+    "independent_view_image_count": 18,
+    "application_pngs": 10,
+    "setup_pngs": 8,
+    "original_png_bytes_preserved": true,
+    "reports": [
+      {
+        "file": "studio-3187-20261219-f/app-root-visual.json",
+        "bytes": 7721,
+        "sha256": "2e72fcce5ad671117452a4d0ff0acd3af1131d0ff85ced2347eeee30799c197f"
+      },
+      {
+        "file": "studio-3187-20261219-f/search-independent-visual.json",
+        "bytes": 10041,
+        "sha256": "3119442ce79e9ec278500a438d8b12cda80c14db16001c48dc9e52118019fb0a"
+      },
+      {
+        "file": "studio-3187-20261219-f/text-independent-readback.json",
+        "bytes": 33071,
+        "sha256": "d716017db56c2eae5ea60c0315d05cf322919d8c458ae239c7a07e395db64713"
+      },
+      {
+        "file": "studio-3187-20261219-f/setup-root-visual.json",
+        "bytes": 7116,
+        "sha256": "ed5bc82dfc5982546c9d54807c499a87bf2ea0f557d58a72d94edb88dbdcfac9"
+      },
+      {
+        "file": "studio-3187-20261219-f/setup-independent-visual.json",
+        "bytes": 16287,
+        "sha256": "87c76601c3982abeb6412616e7d7965a832f18b9dc2e8bc6ddcc018fb29bc6c1"
+      }
+    ],
+    "application_search_text_capture_dpi": 96,
+    "setup_wizard_capture_dpi": 96,
+    "setup_updated_application_capture_dpi_recorded": false,
+    "setup_test_font_scales": [
+      100,
+      125,
+      150,
+      200
+    ],
+    "all_mechanical_report_false_visual_flags_resolved_by_separate_reviews": true,
+    "known_chrome_residuals": [
+      "native_setup_status_scrollbar",
+      "system_confirmation_icon_patch",
+      "native_midi_combobox_arrow"
+    ]
+  },
+  "intermediate": {
+    "index": {
+      "file": "studio-3187-20261219-f/intermediate/f-intermediate-index.json",
+      "bytes": 52491,
+      "sha256": "77fc3033f308e99c0fb8f2c959a02a3da6c967ce5d6bf4b163471ccadb363ecd"
+    },
+    "failed_and_cancelled_runs_preserved": true,
+    "preliminary_setup_pair_only": "0cc4b2b/6 -> 46f87ad/7",
+    "focused_results_are_diagnostic_only": true,
+    "legacy_managed_text_bridge_access_violation_open": true,
+    "bridge_failure_internal_cause_not_proven": true
+  },
+  "readiness": {
+    "software_readiness_estimate_percent": 93,
+    "previous_estimate_percent": 92,
+    "estimate_meaning": "Engineering estimate of implemented and checked software before one unified owner test; not accepted requirements, public release readiness or remaining time.",
+    "main_matrix_rows": 43,
+    "active_routes": 42,
+    "fully_accepted_routes": 0,
+    "complete_acceptance_statuses_unchanged": true,
+    "main_matrix_statuses": {
+      "T01": "Частично",
+      "T02": "Частично",
+      "T03": "Частично",
+      "T04": "Частично",
+      "T05": "Частично",
+      "T06": "Частично",
+      "T07": "Частично",
+      "T08": "Частично",
+      "T09": "Частично",
+      "T10": "Частично",
+      "T11": "Частично",
+      "T12": "Частично",
+      "T13": "Частично",
+      "T14": "Частично",
+      "T15": "Частично",
+      "T16": "Частично",
+      "T17": "Частично",
+      "T18": "Частично",
+      "T19": "Частично",
+      "T20": "Частично",
+      "T21": "Частично",
+      "T22": "Частично",
+      "T23": "Частично",
+      "T24": "Открыт",
+      "T25": "Частично",
+      "T26": "Частично",
+      "T27": "Частично",
+      "T28": "Частично",
+      "T29": "Частично",
+      "T30": "Частично",
+      "T31": "Снят",
+      "T32": "Частично",
+      "T33": "Частично",
+      "T34": "Частично",
+      "T35": "Частично",
+      "T36": "Частично",
+      "T37": "Частично",
+      "T38": "Частично",
+      "T39": "Частично",
+      "T40": "Частично",
+      "T41": "Частично",
+      "T42": "Частично",
+      "T43": "Частично, не принят"
+    }
+  },
+  "limits": {
+    "public_release_accepted": false,
+    "ordinary_setup_channel_configured": false,
+    "publisher_trust_accepted": false,
+    "downloaded_windows_programs_executed_locally": false,
+    "new_full_user_corpus_test": false,
+    "user_playlist_65_plus_90_modified": false,
+    "historical_stock_gate_128_unchanged": true,
+    "physical_windows_10_11_owner_acceptance": false,
+    "physical_midi_audio_game_acceptance": false,
+    "actual_virtual_cable_acceptance": false,
+    "os_high_contrast_and_narrator_acceptance": false,
+    "physical_monitor_dpi_acceptance": false,
+    "full_neon_ui_acceptance": false,
+    "legacy_managed_text_bridge_compatibility_accepted": false,
+    "new_local_model_inference": false,
+    "intermediate_owner_test_requested": false
+  },
+  "passed_for_stated_scope": true,
+  "supporting_files": [
+    {
+      "file": "studio-3187-20261219-f/.gitattributes",
+      "bytes": 216,
+      "sha256": "5899ad95d9bd29340cf36837a7d203f6b9faabdb049bffb0138c516891e9858f"
+    },
+    {
+      "file": "studio-3187-20261219-f/accessibility-text-receipt.json",
+      "bytes": 30369,
+      "sha256": "a004d87a6b04ed12f67f5c7ff143bd468ccf817e87cced431c445cf8a10918a7"
+    },
+    {
+      "file": "studio-3187-20261219-f/app-root-visual.json",
+      "bytes": 7721,
+      "sha256": "2e72fcce5ad671117452a4d0ff0acd3af1131d0ff85ced2347eeee30799c197f"
+    },
+    {
+      "file": "studio-3187-20261219-f/application-mechanical-readback.json",
+      "bytes": 62170,
+      "sha256": "64fd5a3e0330cc46a0d755aedb12b64e716af13ea9999ab407c3810e8c77a526"
+    },
+    {
+      "file": "studio-3187-20261219-f/application-publication.json",
+      "bytes": 326,
+      "sha256": "9cedc378e783ea43588cd147559a291a5dd0ebe5abba6e016c16a487bfc67c18"
+    },
+    {
+      "file": "studio-3187-20261219-f/data-panel.png",
+      "bytes": 34840,
+      "sha256": "8ee5e2e42676d2033ff4de5d1f1915e3c6c7742f25ed5ee888c3c4efa8f64611"
+    },
+    {
+      "file": "studio-3187-20261219-f/dirty-refusal.png",
+      "bytes": 42309,
+      "sha256": "91126cb1dd7968673305f9aa6d6a2eb14ee6b292e975bbde78b196cb15f0fde8"
+    },
+    {
+      "file": "studio-3187-20261219-f/final-actions-api.json",
+      "bytes": 45002,
+      "sha256": "31fe5f694dcd81cd750ca05402ca8533d320a60f5a944dfa54b5ad0ef7c61108"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-ci-format.log",
+      "bytes": 25346,
+      "sha256": "b53c07ec4a70591d816bdd9451977914aa98f7b4cba89f556b88bde0f9f8c83f"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-ci-rust.json",
+      "bytes": 56889,
+      "sha256": "e581208198c2d2f8a515d4bbfe62c78200a432bba5c0e74c4f9b5ff8c82b46cc"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-focused/window/accessibility-text/accessibility-client-stderr.txt",
+      "bytes": 3881,
+      "sha256": "cacc3c51b9cf1770973bf8994dd3ce46436379f8510f5fecd6840de4a9ea8140"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-focused-failure.json",
+      "bytes": 1830,
+      "sha256": "eb4b2e1e269455b807038a311b977c883de8b4aca7cdd660dec438872922cae0"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-focused.log",
+      "bytes": 63912,
+      "sha256": "b26b67ef8005a6e492f6b115224e8ed3003821de700fe5a23378d5cbbe490934"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-native-cancelled.json",
+      "bytes": 21299,
+      "sha256": "8a51ea2dabe0cb040a9bf442dba60db0feb6d7ab1bfa010d84006462322cb5a5"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-search-root-visual.json",
+      "bytes": 3222,
+      "sha256": "3b6f07fc9490d217fb55030b665f7ce72378b059e3fe7c065b9814c2d7af6699"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-search-size-readback.json",
+      "bytes": 1956,
+      "sha256": "8285a05ebfaf2d190d3da4f2e2e7047d09431dbb947e45d1119c217b4f801420"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-4080-search-visual.json",
+      "bytes": 12377,
+      "sha256": "cfe34c6eca5d7e3518004b662f576682ea399441c5fb452d62490313984a1420"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-5813a33-setup-failed-job.log",
+      "bytes": 37276,
+      "sha256": "e8d840b7ed605597759ff83b3dcb97b3583b95ae62b2184c2d19924edcd7e89b"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-62d8-setup-failed/proof/rust-setup-failed.json",
+      "bytes": 17415,
+      "sha256": "612ab0d76fffa4eb1325d3778964c6785eabd0dd88aaa12373cfce3104b55bf7"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-62d8-setup-failed/proof/setup-uia-transcript.jsonl",
+      "bytes": 528,
+      "sha256": "319379beb8af874bfa649af59c44965adf41416ae5e9be2c72965eeadc89aac0"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-62d8eb7-setup-failed-job.log",
+      "bytes": 41958,
+      "sha256": "cc729521ad6173f6548db33e94050fbedfaed13acd0c2f647324b118be5eb8aa"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-68a1-focused-inventory.json",
+      "bytes": 7787,
+      "sha256": "7fea49eb3443fa926caff907c5e088ee5321e1088bc880ba3d76db13a4578d76"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-68a1-focused-metadata.json",
+      "bytes": 803,
+      "sha256": "bba8307b1057f40cf7787037c07fdc5e2c8f6d3ea3f8752361e1d3e59887e559"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-68a1-focused.log",
+      "bytes": 83912,
+      "sha256": "76bb16cb0d047d992112f9aea9434d3db46565f87f2e83bf10891f0d42b4fca6"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-68a1-text-preview-readback.json",
+      "bytes": 23916,
+      "sha256": "c1f5a9f0e4f8fb9389c1a3fdad8777bc3555fdc2c47d8eeac4b742e38f859ca4"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-68a1-text-root-preview-visual.json",
+      "bytes": 3377,
+      "sha256": "7efdd73a26a0601b096e4b134ff837e1d2955227013806062e33435f30904d3e"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-937b-root-setup-preview-visual.json",
+      "bytes": 4890,
+      "sha256": "42f0c2c51e5d0f5e81ac240e479b7ca32ed8f3b67fd64069a36d95ab43bce261"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-937b-setup-preview/proof/setup-inputs.json",
+      "bytes": 552,
+      "sha256": "8e37847e6807ea9a1cd7b0745e3ec1f695dbf3305bd7cc9a23cbd0ef5656c199"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-937b-setup-preview-readback.json",
+      "bytes": 51000,
+      "sha256": "27638894f2c2bea5c4a3ccfbfd9bccb85ab86cab8b3bb633e7c8c301070d8ed6"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-937b-visual-setup-preview.json",
+      "bytes": 9344,
+      "sha256": "0ce3374bbc98cc61abf57186135cab19f9621f38b08448d061d0536736985e19"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ci-937b46b-setup-metadata.json",
+      "bytes": 8416,
+      "sha256": "a7b78b3cfcf0144286dcfdab47b922d07683710783343c7d043b3f327ad044bc"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ci-937b46b-setup-readback.log",
+      "bytes": 14250,
+      "sha256": "445be7ed309afbf20281a00b623cb566710113e3a63f521168b474b59cd98fdb"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ci-937b46b-setup-windows.log",
+      "bytes": 47953,
+      "sha256": "b555b8b8a7c4c19af4a737b20628e2a66259e4668784ab9a0c9b82867aff3d7f"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-df1-ci-format.log",
+      "bytes": 25284,
+      "sha256": "14ab36914a755683bbb4cd738aa89dd5dc3e2ea534d0c20e7afadbc8c0f76b18"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-df1-ci-numeric-review.log",
+      "bytes": 39880,
+      "sha256": "87bc20e22bf64234340f2214c1621d04ae97f5614aadc23d0da2520c1d5f10b9"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-df1-ci-rust.json",
+      "bytes": 71342,
+      "sha256": "fc0f63d1bb5183ba57f6cdab9e968213a3c0b42b7a9454364ddc21e6b6f203f1"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-df1-native-failed-metadata.json",
+      "bytes": 786,
+      "sha256": "02f615cf63fa5faac60a1968476d19bb719dc530bad8e9fe88436ef1724fc712"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-df1-settings-search-failure.json",
+      "bytes": 2004,
+      "sha256": "b6b87daa044285977c8d2fd75b83e88e36b33b65898b02e6301f3338e0b84983"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-df1e618-setup-failed-job.log",
+      "bytes": 37283,
+      "sha256": "4fc4eed78b2a7095e06daf5c9c11dce909263afc0227a4ad0b3b5863826cf17f"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-ci-format.log",
+      "bytes": 25284,
+      "sha256": "0a7cd9467ca4bfd5ac21fb6fd369077e035b36d9f45234967ac6aa123057ca39"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-ci-numeric-review.log",
+      "bytes": 39881,
+      "sha256": "e13692466b6a052e44388a95a20198e0f28a983f6fc10f99d367abd95fb8e327"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-ci-rust.json",
+      "bytes": 71346,
+      "sha256": "23dc60322fb26c6296d649aebd7c2fb6b00811d501c9ad3a76e0d16489f484b1"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-focused/logs/settings-search.stdout.log",
+      "bytes": 682,
+      "sha256": "c3621eeda316abf9cb002c53d18eab5bbecb311833210e674da71b2c328a8f9d"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-focused/logs/text-safearray.stdout.log",
+      "bytes": 238,
+      "sha256": "0fd0e93de7064eb7b90bac0dc5ea73a27b7ff4887cc1d14e16d351e6604873d5"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-focused/window/accessibility-text/accessibility-client-stderr.txt",
+      "bytes": 4361,
+      "sha256": "a4c2925ebb0af19e039d90293c9cdbcc4dca42a4b4705c913a244f175e330a6a"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-focused-failure.json",
+      "bytes": 1888,
+      "sha256": "1238f25ea88b6e582a2cc72638d6989bad4b1ed78b22e9099302a2ef023c37ac"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-focused.log",
+      "bytes": 90902,
+      "sha256": "55be51d64ef356f0716a5b5a6aba70537edf6b0aac70da600e719682589a1815"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-ea74-native-terminal.json",
+      "bytes": 21298,
+      "sha256": "334c533819cdf14a2eb3d62bbbce1273e89ad1c013dd1b66ca2017b54aea2484"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-intermediate-index.json",
+      "bytes": 52491,
+      "sha256": "77fc3033f308e99c0fb8f2c959a02a3da6c967ce5d6bf4b163471ccadb363ecd"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-intermediate-log-excerpts.json",
+      "bytes": 221902,
+      "sha256": "2f418ac8877f72f2309212923d68a0c8aed1fd7d115b5dfff1872d77dd8f8528"
+    },
+    {
+      "file": "studio-3187-20261219-f/intermediate/f-setup-intermediate-failures.json",
+      "bytes": 5761,
+      "sha256": "1bd03ffe5818ca1664af3a8035af8799460b035fd291f7e821d9ac5b9e1e9bc7"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/README.md",
+      "bytes": 2045,
+      "sha256": "a66d71c6bf4612e9924c77ea1bef3312816a9acb033bab95894b2ecb9c0df20c"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/f-final-history.md",
+      "bytes": 4487,
+      "sha256": "5d6d091d558b205058cbe9b5dae94671978c5fee74b6fa238f1be124ba79855a"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/f-final-report.template.md",
+      "bytes": 15940,
+      "sha256": "3652d48ed47ca1a53b2b4cf9f876e461645cb006ed17e755cfbcea260eae32f8"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/f-ledger-visual-validation.json",
+      "bytes": 689,
+      "sha256": "935afa2e62b93b0e377b1045c050b5350462b0983d65630f5bf7956bc21d2548"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/f_artifact_readback.py",
+      "bytes": 7692,
+      "sha256": "e653a97b82a6accee94426d101c19c7b14ab551c91370d25f0336db10ace55a3"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/f_finalize_reports.py",
+      "bytes": 17893,
+      "sha256": "c488fa8757890108870f65e01fff6406c128d12589053d8578d723fd3c123c50"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/f_setup_readback.py",
+      "bytes": 5574,
+      "sha256": "20ffd69438c399cedff77faf0f4132d4f1fbb2185c24a0fe311f4a1851eb0c72"
+    },
+    {
+      "file": "studio-3187-20261219-f/ledger/f_update_entrypoints.py",
+      "bytes": 14451,
+      "sha256": "5d6b94f1cb2b1d5f1ec40f078a17d958206bd267ff9e092003c97d4750ddd162"
+    },
+    {
+      "file": "studio-3187-20261219-f/midi-panel.png",
+      "bytes": 17562,
+      "sha256": "8b211b7f112eadb2d2b2274673dd4c0be5d7677d7b534d55ffa02889cb2ade64"
+    },
+    {
+      "file": "studio-3187-20261219-f/midi-search.png",
+      "bytes": 37225,
+      "sha256": "843ba1f2585349d6f705bbb26817d1661ae0910d0f54f858cf20a273cff16753"
+    },
+    {
+      "file": "studio-3187-20261219-f/native-artifact-api.json",
+      "bytes": 786,
+      "sha256": "f814515d2b665b33545b5c2b9fb1698b4fe87cca0d0c5726b03254fd82426ff7"
+    },
+    {
+      "file": "studio-3187-20261219-f/native-ci-readback.json",
+      "bytes": 6135,
+      "sha256": "e6d8a295fff4091b65856eac40d02f4dda05a2ada5c4e4eac2e720e4981d54bd"
+    },
+    {
+      "file": "studio-3187-20261219-f/native-inventory.json",
+      "bytes": 142306,
+      "sha256": "683746c5c14345ccfe3bf51f7ac4900b8a9c2c9268e273299df5b73d383ddd43"
+    },
+    {
+      "file": "studio-3187-20261219-f/native-jobs-api.json",
+      "bytes": 6310,
+      "sha256": "603017110713aef009ccc47dea058d96c8778b9c3be933b3ea2072ea344e2b22"
+    },
+    {
+      "file": "studio-3187-20261219-f/native.log",
+      "bytes": 419928,
+      "sha256": "981de333278b1f7bd6a857e8577529c7aacc3cd2b0bdc5ac9799d90941492fc0"
+    },
+    {
+      "file": "studio-3187-20261219-f/next-settings-gap-review.md",
+      "bytes": 10935,
+      "sha256": "520d2898a6042c504acdab901479607fde701895817c8e10c8eaa5177ad8a777"
+    },
+    {
+      "file": "studio-3187-20261219-f/numeric-review.json",
+      "bytes": 36342,
+      "sha256": "1cc642ebcfefaa88424e59a31f2b7dc77ef0c26ab5dc4637900d0bc6f664bf5a"
+    },
+    {
+      "file": "studio-3187-20261219-f/preparation-panel.png",
+      "bytes": 14432,
+      "sha256": "fa3f798e59f765bd4677afff0d7bbbafee8fc505c2b39a8e99af6c3a0427d3d1"
+    },
+    {
+      "file": "studio-3187-20261219-f/root-ci-recount.json",
+      "bytes": 1573,
+      "sha256": "2a0020ee6d0018fb3cd2874ab7cd4e99cf3541d3b7792dadd2c817a59bc0fb63"
+    },
+    {
+      "file": "studio-3187-20261219-f/rust-ci.json",
+      "bytes": 71346,
+      "sha256": "61a3a7996bfd2f4abeb1b0e1fc5868edfccb4a0e557d17f75ce637cf895e3457"
+    },
+    {
+      "file": "studio-3187-20261219-f/rust-format.log",
+      "bytes": 25284,
+      "sha256": "17a1336a6a57cc64fa9e14211486fb219a47e81feea80ef98a3cf93ba1ec8bf4"
+    },
+    {
+      "file": "studio-3187-20261219-f/rust-linux.log",
+      "bytes": 679363,
+      "sha256": "ee6f17949c416bb768f42c63ca1dd9ee08cb8839bea21ee8d486883c4678db9f"
+    },
+    {
+      "file": "studio-3187-20261219-f/rust-numeric.log",
+      "bytes": 39884,
+      "sha256": "ae92c0fcc63335747baf7d04a1e98a18d257530a6f67b77c996dfd911cd0ca91"
+    },
+    {
+      "file": "studio-3187-20261219-f/rust-windows.log",
+      "bytes": 770268,
+      "sha256": "91d1c3b38ae6a78df73130706e07acebe036d9dcc9538d31d8295a22b5b4cc5b"
+    },
+    {
+      "file": "studio-3187-20261219-f/search-independent-visual.json",
+      "bytes": 10041,
+      "sha256": "3119442ce79e9ec278500a438d8b12cda80c14db16001c48dc9e52118019fb0a"
+    },
+    {
+      "file": "studio-3187-20261219-f/settings-search-receipt.json",
+      "bytes": 130362,
+      "sha256": "edd8e1b7bbf1b2c3eff2680d1a7b9e1c077fe21af31e9d19425889f212ab5e33"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-after-rollback.png",
+      "bytes": 28039,
+      "sha256": "2644e32e1d890a5efaf8980eea5c7e205c03a820e74c54aa2f28d94dbfcca297"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-ci.json",
+      "bytes": 15634,
+      "sha256": "497c0ea28e453144540407a69235de10ae1b9299844d8cc44763f1dab9b8b6e1"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-confirmation.png",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-independent-mechanical-readback.json",
+      "bytes": 54060,
+      "sha256": "1c7a87b995d79ce525c8f64bcff69f5eb7c0277351e854a610ad19b061355f9f"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-independent-visual.json",
+      "bytes": 16287,
+      "sha256": "87c76601c3982abeb6412616e7d7965a832f18b9dc2e8bc6ddcc018fb29bc6c1"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-initial-plan.png",
+      "bytes": 30898,
+      "sha256": "5dacde7c88ae829949d1d5b91bee0382c7716bc004b8cf532eb28c1db1ab9ad1"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-install-busy.png",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-jobs-api.json",
+      "bytes": 4370,
+      "sha256": "bdcc9a3f01639c8cc85b10879c701c6c927170843eec96f7838a10804f515224"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-kit-artifact-api.json",
+      "bytes": 798,
+      "sha256": "bc9f43f64b85a32e865f043107baa7acecde8f7cbd9f78d7990fe6f9d3ce3814"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-kit-inventory.json",
+      "bytes": 807,
+      "sha256": "fe4a680970b0c51b120047d6f9427052b4f44ea5e5b4cde7e3ee4e0adbf2994f"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-linux.log",
+      "bytes": 14249,
+      "sha256": "aa6e7ec2aeeb8038c9f19f49bd347a8b9da78ffbc90d68bdeba746063d1e1cf7"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-mechanical-readback.json",
+      "bytes": 54060,
+      "sha256": "1c7a87b995d79ce525c8f64bcff69f5eb7c0277351e854a610ad19b061355f9f"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-native-receipt.json",
+      "bytes": 190294,
+      "sha256": "f8e0b63f1b4d762a6f32bd638d51c1739ce970ec28142b0c64e36f4e3980145c"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-pin-binding.json",
+      "bytes": 1714,
+      "sha256": "064d709ef807539d3a9158f3ef00cf1266f8ec58374c5653e7a3a91827e3d9f3"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-plan-compact.png",
+      "bytes": 26909,
+      "sha256": "e95f751e14207c5be58e731ecf8c583cdd4963b777138003d792569ed4b4c530"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-proof-artifact-api.json",
+      "bytes": 792,
+      "sha256": "a0ac06650e84969970f4c9171f1c2cee3dea1e00adfd05faa4a58357b4492279"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-proof-inventory.json",
+      "bytes": 65870,
+      "sha256": "037ea09b227cc9991e98d356c7942e342a6262c023dc9690105862f6c0b282c2"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-publication.json",
+      "bytes": 797,
+      "sha256": "9d12e7bd37aa9d39eb2d150aef064c43cf8ad5c2aeefee9c71f00e5214cd1ba2"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-root-visual.json",
+      "bytes": 7116,
+      "sha256": "ed5bc82dfc5982546c9d54807c499a87bf2ea0f557d58a72d94edb88dbdcfac9"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-unconfigured-compact.png",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-unconfigured.png",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-updated-library.png",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f"
+    },
+    {
+      "file": "studio-3187-20261219-f/setup-windows.log",
+      "bytes": 47962,
+      "sha256": "eaa71c9b72f36fbf331cc23893df3067b1b27e007f7655376bc4547728534183"
+    },
+    {
+      "file": "studio-3187-20261219-f/text-independent-readback.json",
+      "bytes": 33071,
+      "sha256": "d716017db56c2eae5ea60c0315d05cf322919d8c458ae239c7a07e395db64713"
+    },
+    {
+      "file": "studio-3187-20261219-f/text-initial.png",
+      "bytes": 54294,
+      "sha256": "793e164d8e8d9e0b516f4680dfc82068bde36ee5b5c091e68014221795d2be00"
+    },
+    {
+      "file": "studio-3187-20261219-f/text-restored-wide.png",
+      "bytes": 65839,
+      "sha256": "daeb01e4dc9270b3611ac00b63fa5a2d756148356202fc5f12fb3fe24e056030"
+    },
+    {
+      "file": "studio-3187-20261219-f/text-scrolled.png",
+      "bytes": 53553,
+      "sha256": "22748ceaba037f2bcd8bfe496e609e732ca7824fcfe8a759434fc14116553b0e"
+    },
+    {
+      "file": "studio-3187-20261219-f/text-selected.png",
+      "bytes": 54508,
+      "sha256": "f369c3ba721f7e225f3dc35e835c5f3b664ae1cb8c42f025d9b9892699eff736"
+    },
+    {
+      "file": "studio-3187-20261219-f/timing-panel.png",
+      "bytes": 22818,
+      "sha256": "db4e4de805452f90cb3f928102aedce2d4ef5f5e56152b855287fb5ab6af0bd6"
+    },
+    {
+      "file": "studio-3187-20261219-f/versions-diagnostic.json",
+      "bytes": 4915,
+      "sha256": "ad385e997132257cad4b7353ba1d02221daf8ce31c129185f3e80c2e6fd68800"
+    }
+  ]
+}

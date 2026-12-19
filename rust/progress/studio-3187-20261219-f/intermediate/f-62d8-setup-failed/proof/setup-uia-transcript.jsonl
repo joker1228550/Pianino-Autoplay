@@ -1,0 +1,3 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation","surface":"native-setup"}
+{"result":{"class":"PianinoNativeSetup1","id":"","control_type":"ControlType.Window","hwnd":393272,"readonly":null,"bounds":[78,64,940,704],"name":"Pianino Studio — установка и запуск","invoke":false,"value":null,"enabled":true,"framework":"Win32","focusable":false,"focused":true,"pid":4364},"ok":true}
+{"ok":false,"error":"System.InvalidOperationException","message":"Unsupported Pattern.","hresult":-2146233079}

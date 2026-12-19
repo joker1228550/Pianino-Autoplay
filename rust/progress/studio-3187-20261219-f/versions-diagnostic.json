@@ -1,0 +1,186 @@
+{
+  "schema": "pianino.studio3187.block-f-versions-readback.v1",
+  "passed": true,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "run": {
+    "id": 50495024872,
+    "attempt": 1,
+    "name": "Pianino Versions focused Windows diagnosis",
+    "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "branch": "implementation/neon-studio-20261207",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50495024872",
+    "created_at": "2026-12-19T13:48:24Z",
+    "updated_at": "2026-12-19T13:51:07Z"
+  },
+  "jobs": [
+    {
+      "id": 155805791538,
+      "name": "diagnose",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50495024872,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Recover only the pinned source assets for the isolated probe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Build the exact Windows application for callback diagnosis",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Prepare the verified loader and source piano assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Diagnose real Versions callbacks without a main-window acceptance claim",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Retain the bounded diagnostic receipt and actual frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        }
+      ]
+    }
+  ],
+  "raw_log": {
+    "file": "f-68a1-ci-versions-diagnose.log",
+    "bytes": 47658,
+    "sha256": "be0613e11d3d348b7661d8ee920bc7ef1c7c8d9cae9990a84ad4099120c1a6b8",
+    "crlf": 648,
+    "lf": 648,
+    "bare_lf": 0,
+    "checkout_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "checkout_line": 98
+  },
+  "diagnostic": {
+    "log_line": 603,
+    "document": {
+      "schema": "pianino.accessibility-versions.diagnostic.v1",
+      "scenario_completed": true,
+      "native_acceptance": false,
+      "main_window_bound": false,
+      "provider_callbacks": [
+        {
+          "label": "selected_add_is_idempotent",
+          "command": 20,
+          "before": {
+            "730": 1,
+            "731": 3,
+            "732": 0,
+            "733": 0,
+            "734": 0,
+            "735": 1,
+            "736": 57,
+            "737": 0
+          },
+          "after": {
+            "730": 1,
+            "731": 4,
+            "732": 0,
+            "733": 1,
+            "734": 0,
+            "735": 3,
+            "736": 56,
+            "737": 0
+          }
+        },
+        {
+          "label": "required_selection",
+          "command": 21,
+          "before": {
+            "730": 1,
+            "731": 4,
+            "732": 0,
+            "733": 1,
+            "734": 0,
+            "735": 3,
+            "736": 56,
+            "737": 0
+          },
+          "after": {
+            "730": 1,
+            "731": 5,
+            "732": 0,
+            "733": 1,
+            "734": 1,
+            "735": 4,
+            "736": 56,
+            "737": 0
+          }
+        },
+        {
+          "label": "second_selection",
+          "command": 22,
+          "before": {
+            "730": 1,
+            "731": 5,
+            "732": 0,
+            "733": 1,
+            "734": 1,
+            "735": 4,
+            "736": 56,
+            "737": 0
+          },
+          "after": {
+            "730": 1,
+            "731": 6,
+            "732": 0,
+            "733": 2,
+            "734": 1,
+            "735": 3,
+            "736": 57,
+            "737": 0
+          }
+        }
+      ]
+    }
+  },
+  "scope": "Focused Versions callback diagnosis only; not full native acceptance.",
+  "local_actions": {
+    "completed_evidence_only": true,
+    "new_tests_run": false,
+    "inference_run": false,
+    "artifact_programs_executed": false,
+    "repository_modified": false
+  }
+}

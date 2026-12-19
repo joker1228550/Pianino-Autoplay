@@ -1,0 +1,78 @@
+{
+  "schema": "pianino.studio3187.block-f-search-preview-root-visual.v1",
+  "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+  "run_id": 50492792462,
+  "artifact_id": 17311483205,
+  "frames_actually_opened": 6,
+  "captures": [
+    {
+      "file": "midi-search.png",
+      "bytes": 37225,
+      "sha256": "843ba1f2585349d6f705bbb26817d1661ae0910d0f54f858cf20a273cff16753",
+      "width": 880,
+      "height": 520,
+      "actually_opened_with": "tools.view_image",
+      "observation": "Ctrl+K query, one result, section list, destination and keyboard help are legible and separated; focus outline visible.",
+      "new_blocking_visual_defects": []
+    },
+    {
+      "file": "midi-panel.png",
+      "bytes": 17562,
+      "sha256": "8b211b7f112eadb2d2b2274673dd4c0be5d7677d7b534d55ffa02889cb2ade64",
+      "width": 680,
+      "height": 490,
+      "actually_opened_with": "tools.view_image",
+      "observation": "Native MIDI draft panel fits680x490; current/previous values, unchecked checkbox, manual+2octaves, Cancel/Save and scope notes visible. Native combobox retains a light arrow.",
+      "new_blocking_visual_defects": []
+    },
+    {
+      "file": "preparation-panel.png",
+      "bytes": 14432,
+      "sha256": "fa3f798e59f765bd4677afff0d7bbbafee8fc505c2b39a8e99af6c3a0427d3d1",
+      "width": 680,
+      "height": 430,
+      "actually_opened_with": "tools.view_image",
+      "observation": "Native preparation panel fits680x430; checked/unchecked choices and disabled previous-values action remain distinct; Cancel/Save and scope note clear.",
+      "new_blocking_visual_defects": []
+    },
+    {
+      "file": "dirty-refusal.png",
+      "bytes": 42309,
+      "sha256": "91126cb1dd7968673305f9aa6d6a2eb14ee6b292e975bbde78b196cb15f0fde8",
+      "width": 880,
+      "height": 520,
+      "actually_opened_with": "tools.view_image",
+      "observation": "Unsaved shortcuts refusal is orange and unobscured; pending draft count0, Undo, Cancel and Save visible; no settings dialog is open.",
+      "new_blocking_visual_defects": []
+    },
+    {
+      "file": "data-panel.png",
+      "bytes": 34840,
+      "sha256": "8ee5e2e42676d2033ff4de5d1f1915e3c6c7742f25ed5ee888c3c4efa8f64611",
+      "width": 880,
+      "height": 520,
+      "actually_opened_with": "tools.view_image",
+      "observation": "Data page correctly asks to choose an area; Calculate disabled; path and search fields and back button fit880x520.",
+      "new_blocking_visual_defects": []
+    },
+    {
+      "file": "timing-panel.png",
+      "bytes": 22818,
+      "sha256": "db4e4de805452f90cb3f928102aedce2d4ef5f5e56152b855287fb5ab6af0bd6",
+      "width": 760,
+      "height": 600,
+      "actually_opened_with": "tools.view_image",
+      "observation": "Native timing panel fits760x600; four manual numeric values and current/previous columns fit; focus and disabled previous-values action are distinct.",
+      "new_blocking_visual_defects": []
+    }
+  ],
+  "diagnostic_only": true,
+  "original_workflow_conclusion": "failure",
+  "native_acceptance": false,
+  "portable_acceptance": false,
+  "full_neon_acceptance": false,
+  "native_chrome_residuals": [
+    "Light arrow in the native MIDI combobox."
+  ],
+  "passed_for_visual_scope": true
+}

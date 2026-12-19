@@ -1,0 +1,57 @@
+{
+  "schema": "pianino.studio3187.block-f-focused-failure.v1",
+  "commit": "ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+  "run_id": 50493648531,
+  "job_id": 155801582016,
+  "conclusion": "failure",
+  "artifact": {
+    "id": 17311913350,
+    "name": "pianino-studio-accessibility-diagnosis-50493648531-1",
+    "size_in_bytes": 192126,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17311913350",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17311913350/zip",
+    "expired": false,
+    "created_at": "2026-12-19T13:38:06Z",
+    "expires_at": "2026-12-26T13:38:05Z",
+    "updated_at": "2026-12-19T13:38:06Z",
+    "digest": "sha256:80837947e2726ed2b37a116cac2bdc0f1439bd4205f58b39baf9d52f77767696",
+    "workflow_run": {
+      "id": 50493648531,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "ea74f8c8384dee6b429f2c335193fb0acf4379f3"
+    }
+  },
+  "raw_log": {
+    "file": "f-ea74-focused.log",
+    "bytes": 90902,
+    "sha256": "55be51d64ef356f0716a5b5a6aba70537edf6b0aac70da600e719682589a1815"
+  },
+  "settings": {
+    "diagnostic_reader_passed": true,
+    "observations": 31,
+    "commands": 54,
+    "clean_exits": 1,
+    "native_acceptance": false
+  },
+  "text": {
+    "safearray_test_passed": true,
+    "checked_refcounts": [
+      2,
+      3,
+      2,
+      1
+    ],
+    "native_com_same_pid_runtime_id": true,
+    "native_com_document_utf16": 2528,
+    "native_com_selection_utf16": 0,
+    "native_com_visible_utf16": 323,
+    "range_read_after_array_release": true,
+    "managed_selection_get_text_access_violation": true,
+    "root_cause_inside_legacy_bridge_proven": false,
+    "mandatory_route_passed": false
+  },
+  "native_acceptance": false,
+  "portable_built": false
+}

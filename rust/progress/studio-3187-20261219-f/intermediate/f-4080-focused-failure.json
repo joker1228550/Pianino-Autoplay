@@ -1,0 +1,50 @@
+{
+  "schema": "pianino.studio3187.block-f-focused-failure.v1",
+  "commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+  "run_id": 50492792462,
+  "job_id": 155798951592,
+  "conclusion": "failure",
+  "raw_log": {
+    "file": "f-4080-focused.log",
+    "bytes": 63912,
+    "sha256": "b26b67ef8005a6e492f6b115224e8ed3003821de700fe5a23378d5cbbe490934",
+    "crlf": 765
+  },
+  "artifact": {
+    "id": 17311483205,
+    "name": "pianino-studio-accessibility-diagnosis-50492792462-1",
+    "size_in_bytes": 189424,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17311483205",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17311483205/zip",
+    "expired": false,
+    "created_at": "2026-12-19T13:27:13Z",
+    "expires_at": "2026-12-26T13:27:12Z",
+    "updated_at": "2026-12-19T13:27:13Z",
+    "digest": "sha256:5e3694b0f4122da7aa16447adb65f62572268b1ff6061c226958083fe0833abf",
+    "workflow_run": {
+      "id": 50492792462,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "4080c5463645beea5e49c9cfb817a6d48b2e3d97"
+    }
+  },
+  "settings": {
+    "functional_observations": 31,
+    "uia_commands": 54,
+    "clean_exits": 1,
+    "reader_failed": "browser PNG format differs: decoder was not given exact per-frame dimensions",
+    "accepted": false
+  },
+  "text": {
+    "last_step": "range.text on first GetSelection result",
+    "document_get_text_completed": 2,
+    "exception": "System.AccessViolationException",
+    "stack_entry": "MS.Internal.Automation.UiaCoreApi.RawTextRange_GetText",
+    "application_alive": true,
+    "cause_proven": false,
+    "accepted": false
+  },
+  "native_acceptance": false,
+  "portable_built": false
+}

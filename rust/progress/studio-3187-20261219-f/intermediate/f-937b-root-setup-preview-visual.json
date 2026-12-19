@@ -1,0 +1,109 @@
+{
+  "schema": "pianino.studio3187.block-f-root-setup-preview.v1",
+  "setup_commit": "937b46ba32de3bb04714e2fa07c2de5ce21fa009",
+  "run_id": 50491281583,
+  "passed": true,
+  "frames_actually_opened": 8,
+  "captures": [
+    {
+      "file": "setup-unconfigured.png",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "width": 924,
+      "height": 665,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "Поля и недоступные действия видимы; явное сообщение о ненастроенном канале. Бирюзовый фокус на проверке плана.",
+      "blocking_visible_defects": []
+    },
+    {
+      "file": "setup-unconfigured-compact.png",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+      "width": 840,
+      "height": 600,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "При840×600 источник в фокусе; все поля, сообщение и нижние действия помещаются.",
+      "blocking_visible_defects": []
+    },
+    {
+      "file": "setup-initial-plan.png",
+      "bytes": 30903,
+      "sha256": "fbe97e6fdd421521c93e3002745a8751c458aa06ad3cf4db101786f7282e6209",
+      "width": 924,
+      "height": 665,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "Проверенный внутренний план A0cc/sequence6, hash и каталоги видны; подтверждение в фокусе.",
+      "blocking_visible_defects": []
+    },
+    {
+      "file": "setup-plan-compact.png",
+      "bytes": 26917,
+      "sha256": "6d7e8487de8e9ddd4866f5367b922a4bb393b8241461f63d2da638f85bd5a2d5",
+      "width": 840,
+      "height": 600,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "Компактный план840×600; длинное описание прокручивается в отдельном поле, кнопки не перекрыты.",
+      "blocking_visible_defects": []
+    },
+    {
+      "file": "setup-confirmation.png",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+      "width": 410,
+      "height": 179,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "Собственное модальное подтверждение: действия Yes/No на языке Windows runner; по умолчанию выделен No. Текст помещается.",
+      "blocking_visible_defects": []
+    },
+    {
+      "file": "setup-install-busy.png",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486",
+      "width": 924,
+      "height": 741,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "Busy поля и действия отключены; Остановить в бирюзовом фокусе; видимый текст сообщает об ожидании пробного приложения.",
+      "blocking_visible_defects": []
+    },
+    {
+      "file": "setup-after-rollback.png",
+      "bytes": 28084,
+      "sha256": "1c195c89b6d717a80ba3e81b264eb7ce0d14dba8215250188bbe46d6683c17ee",
+      "width": 924,
+      "height": 665,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "Возврат кA0cc/sequence6 с сохранённым high-water7; запуск доступен и выделен, профиль остаётся привязан.",
+      "blocking_visible_defects": []
+    },
+    {
+      "file": "setup-updated-library.png",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "width": 960,
+      "height": 600,
+      "actually_opened_with": "tools.view_image",
+      "reviewer": "/root",
+      "observation_ru": "B46 открыла одну синтетическую композицию; Сеанс, уведомления и очередь разделены; нижние действия без наложения.",
+      "blocking_visible_defects": []
+    }
+  ],
+  "application_pins": {
+    "A": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+    "B": "46f87add6346f05103a74710f4a7dbfb3bba21be"
+  },
+  "scope": "Preliminary setup theme on historical A0cc/B46. New app still pending.",
+  "native_chrome_residuals": [
+    "Light native vertical scrollbar in readonly status",
+    "Native question icon and OS-language Yes/No"
+  ],
+  "full_neon_acceptance": false,
+  "physical_monitor_dpi_acceptance": false,
+  "release_accepted": false
+}

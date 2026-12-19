@@ -1,0 +1,191 @@
+{
+  "schema": "pianino.settings-search.preliminary-visual-readback.v1",
+  "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+  "focused_run_id": 50492792462,
+  "reviewer": "/root/native_theme",
+  "scope": "preliminary diagnostic PNG visual review; not Portable acceptance",
+  "diagnostic_only": true,
+  "main_window_bound": false,
+  "native_acceptance": false,
+  "portable_acceptance": false,
+  "release_acceptance": false,
+  "receipt": {
+    "path": "/workspace/scratch/faf6ca846472/f-4080-focused/window/settings-search/check.json",
+    "sha256": "827aa5bc5cce71e3dfce23ad06766dfc9492143ee37a9c6d63b38e8bcac16a93",
+    "bytes": 130335,
+    "schema": "pianino.settings-search.diagnostic.v1",
+    "writer_passed": true,
+    "observations": 31,
+    "commands": 54,
+    "clean_exits": 1,
+    "strict_reader_pass_claimed": false,
+    "reader_status_note_ru": "По сообщению root, итоговый reader этого запуска отказал на ожидании размера PNG. Значение passed в check.json относится к выполненному сценарию и не выдаётся за успешную полную приёмку."
+  },
+  "visual_review_complete": true,
+  "personally_viewed_png_count": 6,
+  "visual_layout_pass": true,
+  "blocking_visual_defect_seen": false,
+  "fully_uniform_neon_chrome": false,
+  "residual_findings": [
+    {
+      "filename": "midi-panel.png",
+      "kind": "native_combo_chrome",
+      "severity": "visual_consistency_residual",
+      "observation_ru": "В поле ручного переноса видна светлая системная рамка и светлая кнопка со стрелкой списка. Это остаток штатного оформления; полная унификация Neon не подтверждается."
+    }
+  ],
+  "frames": [
+    {
+      "filename": "midi-search.png",
+      "path": "/workspace/scratch/faf6ca846472/f-4080-focused/window/settings-search/midi-search.png",
+      "sha256": "843ba1f2585349d6f705bbb26817d1661ae0910d0f54f858cf20a273cff16753",
+      "bytes": 37225,
+      "width": 880,
+      "height": 520,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_step": "midi_query",
+      "receipt_dpi": 96,
+      "receipt_pid": 7032,
+      "receipt_hwnd": 196758,
+      "personally_viewed": true,
+      "view_method": "tools.view_image of the original file, no image modification",
+      "neon_content_readable": true,
+      "blank_capture_seen": false,
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "native_chrome_residual_seen": false,
+      "observations_ru": [
+        "Лично открыт исходный PNG через view_image. Запрос «ИМПОРТ октава», счётчик 1/1, результат «Импорт MIDI…», активный раздел «Данные» и клавиатурные подсказки читаются полностью.",
+        "Тёмный фон и бирюзовый акцент согласованы; фокус поля поиска видим. Верхняя панель, список разделов, результат и кнопка закрытия не перекрываются; видимой обрезки текста нет."
+      ]
+    },
+    {
+      "filename": "midi-panel.png",
+      "path": "/workspace/scratch/faf6ca846472/f-4080-focused/window/settings-search/midi-panel.png",
+      "sha256": "8b211b7f112eadb2d2b2274673dd4c0be5d7677d7b534d55ffa02889cb2ade64",
+      "bytes": 17562,
+      "width": 680,
+      "height": 490,
+      "capture": "PrintWindow/owned native settings dialog",
+      "receipt_step": "midi_open",
+      "receipt_dpi": 96,
+      "receipt_pid": 7032,
+      "receipt_hwnd": 196944,
+      "personally_viewed": true,
+      "view_method": "tools.view_image of the original file, no image modification",
+      "neon_content_readable": true,
+      "blank_capture_seen": false,
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "native_chrome_residual_seen": true,
+      "observations_ru": [
+        "Лично открыт исходный PNG через view_image. Таблица текущих и прежних значений, ручной перенос +2 октавы, флажок, пояснения и четыре кнопки читаются полностью.",
+        "Флажок с видимым контуром фокуса, тёмные кнопки и приглушённая недоступная команда видны без рельефной двойной подписи. Перекрытий или обрезки нет.",
+        "Остаток стандартного оформления: светлая системная рамка и кнопка со стрелкой выпадающего списка октавы. Это видимый native chrome; кадр не подтверждает полностью единый Neon."
+      ]
+    },
+    {
+      "filename": "preparation-panel.png",
+      "path": "/workspace/scratch/faf6ca846472/f-4080-focused/window/settings-search/preparation-panel.png",
+      "sha256": "fa3f798e59f765bd4677afff0d7bbbafee8fc505c2b39a8e99af6c3a0427d3d1",
+      "bytes": 14432,
+      "width": 680,
+      "height": 430,
+      "capture": "PrintWindow/owned native settings dialog",
+      "receipt_step": "preparation_open",
+      "receipt_dpi": 96,
+      "receipt_pid": 7032,
+      "receipt_hwnd": 197052,
+      "personally_viewed": true,
+      "view_method": "tools.view_image of the original file, no image modification",
+      "neon_content_readable": true,
+      "blank_capture_seen": false,
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "native_chrome_residual_seen": false,
+      "observations_ru": [
+        "Лично открыт исходный PNG через view_image. Две строки значений, отмеченный флажок «Надёжный ввод», второй пустой флажок, пояснения и три кнопки читаются полностью.",
+        "Бирюзовый контур фокуса и отметка флажка различимы; недоступная команда прежних значений выглядит приглушённой и плоской. Перекрытий, обрезки или пустых областей захвата нет."
+      ]
+    },
+    {
+      "filename": "timing-panel.png",
+      "path": "/workspace/scratch/faf6ca846472/f-4080-focused/window/settings-search/timing-panel.png",
+      "sha256": "db4e4de805452f90cb3f928102aedce2d4ef5f5e56152b855287fb5ab6af0bd6",
+      "bytes": 22818,
+      "width": 760,
+      "height": 600,
+      "capture": "PrintWindow/owned native settings dialog",
+      "receipt_step": "timing_open",
+      "receipt_dpi": 96,
+      "receipt_pid": 7032,
+      "receipt_hwnd": 262754,
+      "personally_viewed": true,
+      "view_method": "tools.view_image of the original file, no image modification",
+      "neon_content_readable": true,
+      "blank_capture_seen": false,
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "native_chrome_residual_seen": false,
+      "observations_ru": [
+        "Лично открыт исходный PNG через view_image. Сохранённые значения 35/6/4/12 и соответствующие четыре поля, флажок автоматического выбора, длинные пояснения и четыре кнопки размещены в пределах клиентской области.",
+        "Тёмная панель, светлый основной текст, приглушённые пояснения и бирюзовый фокус различимы. Таблица, подписи полей и кнопки не перекрываются; видимой обрезки нет."
+      ]
+    },
+    {
+      "filename": "dirty-refusal.png",
+      "path": "/workspace/scratch/faf6ca846472/f-4080-focused/window/settings-search/dirty-refusal.png",
+      "sha256": "91126cb1dd7968673305f9aa6d6a2eb14ee6b292e975bbde78b196cb15f0fde8",
+      "bytes": 42309,
+      "width": 880,
+      "height": 520,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_step": "dirty_refused",
+      "receipt_dpi": 96,
+      "receipt_pid": 7032,
+      "receipt_hwnd": 196758,
+      "personally_viewed": true,
+      "view_method": "tools.view_image of the original file, no image modification",
+      "neon_content_readable": true,
+      "blank_capture_seen": false,
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "native_chrome_residual_seen": false,
+      "observations_ru": [
+        "Лично открыт исходный PNG через view_image. Предупреждение «Сначала сохраните или отмените изменения клавиш» выделено тёплым цветом и показано полностью под кнопками перехода.",
+        "Фокус «Импорт MIDI…», команда «Шаг назад», нижние «Отмена» и «Сохранить» различимы. Предупреждение и нижний ряд не перекрываются; видимой обрезки текста нет."
+      ]
+    },
+    {
+      "filename": "data-panel.png",
+      "path": "/workspace/scratch/faf6ca846472/f-4080-focused/window/settings-search/data-panel.png",
+      "sha256": "8ee5e2e42676d2033ff4de5d1f1915e3c6c7742f25ed5ee888c3c4efa8f64611",
+      "bytes": 34840,
+      "width": 880,
+      "height": 520,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "receipt_step": "data_open",
+      "receipt_dpi": 96,
+      "receipt_pid": 7032,
+      "receipt_hwnd": 196758,
+      "personally_viewed": true,
+      "view_method": "tools.view_image of the original file, no image modification",
+      "neon_content_readable": true,
+      "blank_capture_seen": false,
+      "visible_overlap_seen": false,
+      "visible_text_clipping_seen": false,
+      "native_chrome_residual_seen": false,
+      "observations_ru": [
+        "Лично открыт исходный PNG через view_image. Заголовок, выбор области, поле поиска, заголовки таблицы, пустое состояние и поясняющая карточка читаются полностью.",
+        "Сообщение об отсутствии выбранной области и приглушённая кнопка «Рассчитать» визуально согласованы. Нижняя навигация, подсказки и кнопка расчёта не перекрываются; видимой обрезки нет."
+      ]
+    }
+  ],
+  "limitations_ru": [
+    "Это ранний просмотр шести PNG из focused diagnostic запуска исходника 4080c546; финальные кадры нового полного native gate и Portable потребуется сверить отдельно.",
+    "Проверены только видимые состояния в сохранённых PNG, их исходные SHA256, размеры и соответствие метаданным capture. UIA и клавиатурный сценарий в этом обзоре заново не запускались и не заменяются визуальными выводами.",
+    "Флаги main_window_bound=false и native_acceptance=false сохранены. Этот отчёт не повышает статус полной приёмки, Release или Portable.",
+    "Кадры сняты при DPI 96 согласно receipt. Физическая смена DPI/монитора, high contrast, Narrator, физический ввод и аудио этим обзором не проверены.",
+    "PNG показывают клиентские области. Оформление внешних системных рамок и заголовков окон по ним не оценивается."
+  ]
+}

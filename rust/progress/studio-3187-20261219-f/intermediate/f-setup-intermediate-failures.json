@@ -1,0 +1,118 @@
+[
+  {
+    "source_commit": "5813a33d6d13638cf2131e722cbf478f44da87eb",
+    "run_id": 50489806124,
+    "artifact": {
+      "id": 17310607110,
+      "name": "pianino-rust-setup-proof-50489806124-1",
+      "size_in_bytes": 4835892,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17310607110",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17310607110/zip",
+      "expired": false,
+      "created_at": "2026-12-19T12:54:41Z",
+      "expires_at": "2027-01-02T12:54:40Z",
+      "updated_at": "2026-12-19T12:54:41Z",
+      "digest": "sha256:ff362eba346699c3af33ac0f00354e65279dd1ecf9e66dc03c4e5fe129194558",
+      "workflow_run": {
+        "id": 50489806124,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "5813a33d6d13638cf2131e722cbf478f44da87eb"
+      }
+    },
+    "files": 19,
+    "api_hash_and_size_match": true,
+    "zip_crc_and_paths_checked": true,
+    "ui_log": {
+      "file": "/workspace/scratch/faf6ca846472/f-5813-setup-failed/helpers/ui.log",
+      "bytes": 940,
+      "sha256": "c538fe8e0a07067d5a603ac5c01ff7c5bc557e9966fa2522f1c0e156cf553c66"
+    },
+    "observed_ui_summary": [
+      "test setup::ui::tests::high_contrast_button_branch_delegates_to_windows ... SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false",
+      "test setup::ui::tests::native_buttons_keep_dialog_contract_and_render_states ... SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true",
+      "  left: [1028, 752]",
+      " right: [1280, 760]",
+      "test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.28s"
+    ],
+    "final_setup_acceptance": false
+  },
+  {
+    "source_commit": "df1e6182234b1091bdd99077ee315494bf95c50a",
+    "run_id": 50490269572,
+    "artifact": {
+      "id": 17309938866,
+      "name": "pianino-rust-setup-proof-50490269572-1",
+      "size_in_bytes": 4838297,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17309938866",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17309938866/zip",
+      "expired": false,
+      "created_at": "2026-12-19T12:59:58Z",
+      "expires_at": "2027-01-02T12:59:57Z",
+      "updated_at": "2026-12-19T12:59:58Z",
+      "digest": "sha256:3c5b8eb3e5c6dc8eea05eb26d2a94005b5784783ef1045a838e1df864d539db8",
+      "workflow_run": {
+        "id": 50490269572,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "df1e6182234b1091bdd99077ee315494bf95c50a"
+      }
+    },
+    "files": 19,
+    "api_hash_and_size_match": true,
+    "zip_crc_and_paths_checked": true,
+    "ui_log": {
+      "file": "/workspace/scratch/faf6ca846472/f-df1e618-setup-failed/helpers/ui.log",
+      "bytes": 942,
+      "sha256": "1272545bb0a802f8cfad54ff9ccdf464bf73c882b5ff251aa344cfc4f584bdeb"
+    },
+    "observed_ui_summary": [
+      "test setup::ui::tests::high_contrast_button_branch_delegates_to_windows ... SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false",
+      "test setup::ui::tests::native_buttons_keep_dialog_contract_and_render_states ... SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true",
+      "  left: [1680, 1182]",
+      " right: [1680, 1000]",
+      "test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.44s"
+    ],
+    "final_setup_acceptance": false
+  },
+  {
+    "source_commit": "62d8eb7ff6f266b6676fea5e5c3aaafa0742e38b",
+    "run_id": 50490659027,
+    "artifact": {
+      "id": 17310732497,
+      "name": "pianino-rust-setup-proof-50490659027-1",
+      "size_in_bytes": 60562244,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17310732497",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17310732497/zip",
+      "expired": false,
+      "created_at": "2026-12-19T13:03:57Z",
+      "expires_at": "2027-01-02T13:03:54Z",
+      "updated_at": "2026-12-19T13:03:57Z",
+      "digest": "sha256:7e86e71d46ef5f3ee6ec624043d34901742e28947c488d00d46b2136d4e27a31",
+      "workflow_run": {
+        "id": 50490659027,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "62d8eb7ff6f266b6676fea5e5c3aaafa0742e38b"
+      }
+    },
+    "files": 107,
+    "api_hash_and_size_match": true,
+    "zip_crc_and_paths_checked": true,
+    "ui_log": {
+      "file": "/workspace/scratch/faf6ca846472/f-62d8-setup-failed/helpers/ui.log",
+      "bytes": 682,
+      "sha256": "ea724976d9ec9c103ff0e8c504851ab74d2d0d7a79724ee581c15b3d716deb1c"
+    },
+    "observed_ui_summary": [
+      "test setup::ui::tests::high_contrast_button_branch_delegates_to_windows ... SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false",
+      "test setup::ui::tests::native_buttons_keep_dialog_contract_and_render_states ... SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true",
+      "test setup::ui::tests::native_setup_fits_actual_fonts_and_compact_bounds ... SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1200@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false",
+      "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.43s"
+    ],
+    "final_setup_acceptance": false
+  }
+]

@@ -1,0 +1,181 @@
+{
+  "schema": "pianino.studio3187.block-f-native-ci-readback.v1",
+  "passed": true,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "run": {
+    "id": 50495024874,
+    "run_attempt": 1,
+    "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "head_branch": "implementation/neon-studio-20261207",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50495024874",
+    "created_at": "2026-12-19T13:48:24Z",
+    "updated_at": "2026-12-19T14:04:31Z"
+  },
+  "job": {
+    "id": 155805826892,
+    "name": "verify",
+    "status": "completed",
+    "conclusion": "success",
+    "run_id": 50495024874
+  },
+  "required_steps": [
+    {
+      "name": "Check command and settings search with explicit native destinations",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 22
+    },
+    {
+      "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 23
+    },
+    {
+      "name": "Package the exact tested portable binary",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 27
+    },
+    {
+      "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 28
+    }
+  ],
+  "raw_log": {
+    "file": "f-68a1-native.log",
+    "bytes": 419928,
+    "sha256": "981de333278b1f7bd6a857e8577529c7aacc3cd2b0bdc5ac9799d90941492fc0",
+    "crlf": 5778,
+    "lf": 5831,
+    "bare_lf": 53,
+    "checkout_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+    "checkout_line": 98
+  },
+  "markers": {
+    "M1_SETTINGS_SEARCH_PASS": {
+      "log_line": 4918,
+      "json_sha256": "3daa703843f2f7755345f6f8cc521febf4610f3831cc1e60032178250046fd82",
+      "document": {
+        "binding_commands": 73,
+        "clean_exits": 1,
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "data_routes": 2,
+        "destinations": 4,
+        "diagnostic_only": false,
+        "dirty_draft_refused": true,
+        "legacy_data_search_preserved": true,
+        "main_window_bound": true,
+        "native_acceptance": true,
+        "native_dialogs": 3,
+        "native_keys": 9,
+        "native_pngs": 6,
+        "observations": 31,
+        "passed": true,
+        "physical_game": false,
+        "physical_input": false,
+        "physical_sound": false,
+        "prepared_midi_equal": true,
+        "production_acceptance": false,
+        "protected_files": 7,
+        "source_files": 64,
+        "uia_commands": 54
+      }
+    },
+    "M1_ACCESSIBILITY_TEXT_PASS": {
+      "log_line": 4933,
+      "json_sha256": "fdeb24fd3f1967c78d3d00999c10350db46c7510d708fca04ea1f29cf2e7a0b6",
+      "document": {
+        "clean_exits": 1,
+        "commands": 52,
+        "diagnostic_only": false,
+        "event_observer": "System.Windows.Automation",
+        "main_window_bound": true,
+        "narrator_manual": false,
+        "native_acceptance": true,
+        "native_passed": true,
+        "observations": 11,
+        "physical_game": false,
+        "physical_input": false,
+        "physical_sound": false,
+        "raw_utf16_units": 2528,
+        "raw_utf8_bytes": 3632,
+        "scenario_completed": true,
+        "schema": "pianino.accessibility-text.native.v1",
+        "screenshots": 4,
+        "source_files": 48,
+        "stale_refusals": 54,
+        "text_api": "IUIAutomationTextPattern/IUIAutomationTextRange"
+      }
+    }
+  },
+  "portable": {
+    "log_line": 5707,
+    "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "sha256": "5a792d51c9a0409d530fdaddfeb12904d26046bfc237e6b5825b6f365e684fc6"
+  },
+  "extracted_zip": {
+    "log_line": 5723,
+    "summary": "4 speeds, stop, tie, switch, backup and 9 exported rows",
+    "virtual_key": [
+      {
+        "log_line": 5724,
+        "speed": 100,
+        "actual_sha256": "3351b725d722466a9855687b8772e9ae44b0de2b908b245b579d8afec7701f21",
+        "expected_sha256": "3351b725d722466a9855687b8772e9ae44b0de2b908b245b579d8afec7701f21"
+      },
+      {
+        "log_line": 5725,
+        "speed": 85,
+        "actual_sha256": "2ca057d10f74df2db64291566455d4048140dbe138b83b93ce29ad7d8298ccda",
+        "expected_sha256": "2ca057d10f74df2db64291566455d4048140dbe138b83b93ce29ad7d8298ccda"
+      },
+      {
+        "log_line": 5726,
+        "speed": 70,
+        "actual_sha256": "74074a98453cc4e2765f44088a86c2c927f4cd96abc43719bef67216bba98158",
+        "expected_sha256": "74074a98453cc4e2765f44088a86c2c927f4cd96abc43719bef67216bba98158"
+      },
+      {
+        "log_line": 5727,
+        "speed": 50,
+        "actual_sha256": "044816693c225e62f2797a1c8f6475f69f87463645d067c5c00f04a20521d52b",
+        "expected_sha256": "044816693c225e62f2797a1c8f6475f69f87463645d067c5c00f04a20521d52b"
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 17312892276,
+      "name": "windows-piano-proof-50495024874-1",
+      "size_in_bytes": 57251145,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312892276",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312892276/zip",
+      "expired": false,
+      "created_at": "2026-12-19T14:04:27Z",
+      "expires_at": "2027-01-02T14:04:24Z",
+      "updated_at": "2026-12-19T14:04:27Z",
+      "digest": "sha256:d9021545247dcb2f68949c45a89e5178dce91b80a53eb14a769d77bc0406f3fc",
+      "workflow_run": {
+        "id": 50495024874,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+      }
+    }
+  ],
+  "scope": "CI metadata and exact raw-log readback; artifact bytes are reviewed separately by root.",
+  "local_actions": {
+    "completed_evidence_only": true,
+    "new_tests_run": false,
+    "inference_run": false,
+    "artifact_programs_executed": false,
+    "repository_modified": false
+  }
+}

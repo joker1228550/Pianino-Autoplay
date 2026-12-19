@@ -1,0 +1,512 @@
+{
+  "schema": "pianino.studio3187.block-f-final-setup-ci.v1",
+  "passed": true,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+  "source_tree": "a9ed2c66cf24ef622634e3b4bebcbe368c7ea0cb",
+  "application_commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "rust_crates_trees": {
+    "application": "23f72b90217210b4c39e62107b5d33647cbc6c31",
+    "setup": "23f72b90217210b4c39e62107b5d33647cbc6c31"
+  },
+  "application_rust_crates_unchanged": true,
+  "changed_files": [
+    "Release3187Package/rust_setup_inputs.json",
+    "rust/progress/Studio-3187-20261219-F.md"
+  ],
+  "run": {
+    "id": 50496935500,
+    "run_attempt": 1,
+    "head_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+    "head_branch": "implementation/neon-studio-20261207",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50496935500",
+    "created_at": "2026-12-19T14:08:07Z",
+    "updated_at": "2026-12-19T14:09:59Z"
+  },
+  "jobs": [
+    {
+      "id": 155811590694,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50496935500,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Resolve two real tested Portable inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Download the exact previously tested Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Download the exact newer tested Portable without rebuilding it",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Authenticate exact input identities before preparing CI signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Create an ephemeral internal-test authority solely for the native proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Build the unconfigured user kit and separately instrumented internal proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Exercise native confirmation, installation, update, rollback and wizard crash recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Read back actual journals, retained bytes, signatures, profile and frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete the separate ordinary setup kit with honest channel metadata",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Keep the separately reviewable unconfigured user kit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Preserve exact native evidence and helpers including failed attempts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27
+        }
+      ]
+    },
+    {
+      "id": 155812062002,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50496935500,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Download the exact Windows proof without executing the native kit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Recompute signatures, durable decisions, retained profile, exact sources and PNGs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    }
+  ],
+  "pins": {
+    "schema": "pianino.rust-setup.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "portable_sha256": "432f80e7a85de90440c4bbd4112bf8fef8f37e887ea9bddd7e59ebf198a1cf7b",
+        "run_id": 50484147769,
+        "run_attempt": 1,
+        "sequence": 7
+      },
+      "B": {
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "portable_sha256": "5a792d51c9a0409d530fdaddfeb12904d26046bfc237e6b5825b6f365e684fc6",
+        "run_id": 50495024874,
+        "run_attempt": 1,
+        "sequence": 8
+      }
+    }
+  },
+  "raw_logs": {
+    "windows": {
+      "file": "f-release-setup-windows.log",
+      "bytes": 47962,
+      "sha256": "eaa71c9b72f36fbf331cc23893df3067b1b27e007f7655376bc4547728534183",
+      "crlf": 523,
+      "lf": 526,
+      "bare_lf": 3,
+      "checkout_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+      "checkout_line": 100
+    },
+    "linux": {
+      "file": "f-release-setup-linux.log",
+      "bytes": 14249,
+      "sha256": "aa6e7ec2aeeb8038c9f19f49bd347a8b9da78ffbc90d68bdeba746063d1e1cf7",
+      "crlf": 0,
+      "lf": 152,
+      "bare_lf": 152,
+      "checkout_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+      "checkout_line": 104
+    }
+  },
+  "raw_logs_saved_without_line_ending_normalization": true,
+  "windows_test_summaries": [
+    {
+      "log_line": 318,
+      "result": "ok",
+      "passed": 19,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "log_line": 327,
+      "result": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 39
+    },
+    {
+      "log_line": 338,
+      "result": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 40
+    },
+    {
+      "log_line": 346,
+      "result": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 40
+    },
+    {
+      "log_line": 352,
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 42
+    },
+    {
+      "log_line": 358,
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 42
+    },
+    {
+      "log_line": 364,
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 42
+    }
+  ],
+  "summary": {
+    "actual_ready_frames": 3,
+    "application_commits": {
+      "A": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+      "B": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+    },
+    "durable_snapshots": 20,
+    "explicit_confirmation": true,
+    "local_wizard": true,
+    "native_helper_commands": 11,
+    "native_launches": 6,
+    "native_pngs": 8,
+    "neon": {
+      "actual_dpi": 96,
+      "captures": 7,
+      "disabled_invoke_refusals": 1,
+      "font_fixture_scales": [
+        100,
+        125,
+        150,
+        200
+      ],
+      "keyboard_routes": 6,
+      "monitor_dpi_changed": false,
+      "native_button_provider": true,
+      "os_high_contrast_changed": false,
+      "states": 7,
+      "uia_commands": 49
+    },
+    "ordinary_channel_configured": false,
+    "owned_wizard_crash_recovered": true,
+    "passed": true,
+    "profile_snapshots": 8,
+    "publisher_trust": false,
+    "release_accepted": false,
+    "retained_launcher": true,
+    "rollback_preserves_high_water": true,
+    "setup_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+    "tests": 32
+  },
+  "summary_evidence": {
+    "windows": [
+      {
+        "log_line": 387,
+        "json_sha256": "635149bcbb73f7740e19c089ffb65eeb34147e5ff08586e0f39528804473ca82",
+        "document": {
+          "actual_ready_frames": 3,
+          "application_commits": {
+            "A": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+            "B": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+          },
+          "durable_snapshots": 20,
+          "explicit_confirmation": true,
+          "local_wizard": true,
+          "native_helper_commands": 11,
+          "native_launches": 6,
+          "native_pngs": 8,
+          "neon": {
+            "actual_dpi": 96,
+            "captures": 7,
+            "disabled_invoke_refusals": 1,
+            "font_fixture_scales": [
+              100,
+              125,
+              150,
+              200
+            ],
+            "keyboard_routes": 6,
+            "monitor_dpi_changed": false,
+            "native_button_provider": true,
+            "os_high_contrast_changed": false,
+            "states": 7,
+            "uia_commands": 49
+          },
+          "ordinary_channel_configured": false,
+          "owned_wizard_crash_recovered": true,
+          "passed": true,
+          "profile_snapshots": 8,
+          "publisher_trust": false,
+          "release_accepted": false,
+          "retained_launcher": true,
+          "rollback_preserves_high_water": true,
+          "setup_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+          "tests": 32
+        }
+      },
+      {
+        "log_line": 403,
+        "json_sha256": "635149bcbb73f7740e19c089ffb65eeb34147e5ff08586e0f39528804473ca82",
+        "document": {
+          "actual_ready_frames": 3,
+          "application_commits": {
+            "A": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+            "B": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+          },
+          "durable_snapshots": 20,
+          "explicit_confirmation": true,
+          "local_wizard": true,
+          "native_helper_commands": 11,
+          "native_launches": 6,
+          "native_pngs": 8,
+          "neon": {
+            "actual_dpi": 96,
+            "captures": 7,
+            "disabled_invoke_refusals": 1,
+            "font_fixture_scales": [
+              100,
+              125,
+              150,
+              200
+            ],
+            "keyboard_routes": 6,
+            "monitor_dpi_changed": false,
+            "native_button_provider": true,
+            "os_high_contrast_changed": false,
+            "states": 7,
+            "uia_commands": 49
+          },
+          "ordinary_channel_configured": false,
+          "owned_wizard_crash_recovered": true,
+          "passed": true,
+          "profile_snapshots": 8,
+          "publisher_trust": false,
+          "release_accepted": false,
+          "retained_launcher": true,
+          "rollback_preserves_high_water": true,
+          "setup_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+          "tests": 32
+        }
+      }
+    ],
+    "linux": [
+      {
+        "log_line": 140,
+        "json_sha256": "635149bcbb73f7740e19c089ffb65eeb34147e5ff08586e0f39528804473ca82",
+        "document": {
+          "actual_ready_frames": 3,
+          "application_commits": {
+            "A": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+            "B": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+          },
+          "durable_snapshots": 20,
+          "explicit_confirmation": true,
+          "local_wizard": true,
+          "native_helper_commands": 11,
+          "native_launches": 6,
+          "native_pngs": 8,
+          "neon": {
+            "actual_dpi": 96,
+            "captures": 7,
+            "disabled_invoke_refusals": 1,
+            "font_fixture_scales": [
+              100,
+              125,
+              150,
+              200
+            ],
+            "keyboard_routes": 6,
+            "monitor_dpi_changed": false,
+            "native_button_provider": true,
+            "os_high_contrast_changed": false,
+            "states": 7,
+            "uia_commands": 49
+          },
+          "ordinary_channel_configured": false,
+          "owned_wizard_crash_recovered": true,
+          "passed": true,
+          "profile_snapshots": 8,
+          "publisher_trust": false,
+          "release_accepted": false,
+          "retained_launcher": true,
+          "rollback_preserves_high_water": true,
+          "setup_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+          "tests": 32
+        }
+      }
+    ]
+  },
+  "windows_and_linux_summary_identical": true,
+  "artifacts": [
+    {
+      "id": 17313402593,
+      "name": "Pianino_Studio_Setup_UNCONFIGURED-50496935500-1",
+      "size_in_bytes": 244710,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17313402593",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17313402593/zip",
+      "expired": false,
+      "created_at": "2026-12-19T14:09:31Z",
+      "expires_at": "2027-01-02T14:09:30Z",
+      "updated_at": "2026-12-19T14:09:31Z",
+      "digest": "sha256:64ded8cad84a7a0bb617e6fb7906c80def025ad02448e39714df81a9eb8c963a",
+      "workflow_run": {
+        "id": 50496935500,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563"
+      }
+    },
+    {
+      "id": 17313068741,
+      "name": "pianino-rust-setup-proof-50496935500-1",
+      "size_in_bytes": 117931035,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17313068741",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17313068741/zip",
+      "expired": false,
+      "created_at": "2026-12-19T14:09:38Z",
+      "expires_at": "2027-01-02T14:09:31Z",
+      "updated_at": "2026-12-19T14:09:38Z",
+      "digest": "sha256:04c8ec7b02ee731efbf08d22225206214c598641f0d94504b717308cc4970490",
+      "workflow_run": {
+        "id": 50496935500,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "d1d26c3d9740a5145b083f239ac9530017bf6563"
+      }
+    }
+  ],
+  "artifact_payload_reviewed": false,
+  "scope": "Completed CI API, exact raw logs and committed pin/source identity. Artifact contents reviewed separately.",
+  "local_actions": {
+    "completed_evidence_only": true,
+    "new_tests_run": false,
+    "inference_run": false,
+    "artifact_programs_executed": false,
+    "repository_modified": false
+  }
+}

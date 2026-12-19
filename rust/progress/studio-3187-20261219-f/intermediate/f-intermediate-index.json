@@ -1,0 +1,1406 @@
+{
+  "schema": "pianino.studio3187.block-f-intermediate-index.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "scope": "Historical intermediate block F ledger through ea74f8c; no final F application/setup or Release acceptance",
+  "coverage_through_commit": "ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+  "index_integrity_check_passed": true,
+  "workflow_records": [
+    {
+      "key": "f-5813-setup-failed",
+      "workflow": "Pianino Rust local setup and retained launcher",
+      "source_commit": "5813a33d6d13638cf2131e722cbf478f44da87eb",
+      "run_id": 50489806124,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50489806124",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/5813a33d6d13638cf2131e722cbf478f44da87eb",
+      "final_block_f_acceptance": false,
+      "job_id": 155789748915,
+      "failed_step": 8,
+      "artifact_id": 17310607110,
+      "status_basis": "Retained exact failing GitHub job log and source-bound artifact; final failure recorded during the original monitoring",
+      "evidence": [
+        "f-setup-intermediate-failures.json",
+        "f-5813a33-setup-failed-job.log"
+      ],
+      "local_helper_verified": {
+        "file": "f-5813-setup-failed/helpers/ui.log",
+        "bytes": 940,
+        "sha256": "c538fe8e0a07067d5a603ac5c01ff7c5bc557e9966fa2522f1c0e156cf553c66"
+      },
+      "failure": {
+        "kind": "test_fixture_geometry_mismatch",
+        "actual_client": [
+          1028,
+          752
+        ],
+        "expected_client": [
+          1280,
+          760
+        ],
+        "ui_tests": {
+          "passed": 2,
+          "failed": 1,
+          "ignored": 0
+        },
+        "managed_uia_route_completed": false
+      },
+      "partial_successes": [
+        "Native button painter/default/focus/disabled state test",
+        "High contrast delegate branch equality test; OS high contrast unchanged"
+      ],
+      "raw_log_markers": {
+        "file": "f-5813a33-setup-failed-job.log",
+        "checkout_lines": [
+          100
+        ],
+        "observed_lines": [
+          {
+            "line": 338,
+            "text": "2026-12-19T12:54:40.1295218Z \u001b[31;1m  left: [1028, 752]\u001b[0m"
+          },
+          {
+            "line": 339,
+            "text": "2026-12-19T12:54:40.1298900Z \u001b[31;1m right: [1280, 760]\u001b[0m"
+          },
+          {
+            "line": 348,
+            "text": "2026-12-19T12:54:40.1310586Z test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.28s"
+          },
+          {
+            "line": 355,
+            "text": "2026-12-19T12:54:40.2337865Z ##[error]Process completed with exit code 1."
+          }
+        ]
+      }
+    },
+    {
+      "key": "f-df1e618-setup-failed",
+      "workflow": "Pianino Rust local setup and retained launcher",
+      "source_commit": "df1e6182234b1091bdd99077ee315494bf95c50a",
+      "run_id": 50490269572,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50490269572",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/df1e6182234b1091bdd99077ee315494bf95c50a",
+      "final_block_f_acceptance": false,
+      "job_id": 155791190965,
+      "failed_step": 8,
+      "artifact_id": 17309938866,
+      "status_basis": "Retained exact failing GitHub job log and source-bound artifact; final failure recorded during the original monitoring",
+      "evidence": [
+        "f-setup-intermediate-failures.json",
+        "f-df1e618-setup-failed-job.log"
+      ],
+      "local_helper_verified": {
+        "file": "f-df1e618-setup-failed/helpers/ui.log",
+        "bytes": 942,
+        "sha256": "1272545bb0a802f8cfad54ff9ccdf464bf73c882b5ff251aa344cfc4f584bdeb"
+      },
+      "failure": {
+        "kind": "test_fixture_geometry_mismatch",
+        "actual_client": [
+          1680,
+          1182
+        ],
+        "expected_client": [
+          1680,
+          1000
+        ],
+        "ui_tests": {
+          "passed": 2,
+          "failed": 1,
+          "ignored": 0
+        },
+        "managed_uia_route_completed": false
+      },
+      "partial_successes": [
+        "Native button painter/default/focus/disabled state test",
+        "High contrast delegate branch equality test; OS high contrast unchanged"
+      ],
+      "raw_log_markers": {
+        "file": "f-df1e618-setup-failed-job.log",
+        "checkout_lines": [
+          100
+        ],
+        "observed_lines": [
+          {
+            "line": 338,
+            "text": "2026-12-19T12:59:56.8756520Z \u001b[31;1m  left: [1680, 1182]\u001b[0m"
+          },
+          {
+            "line": 339,
+            "text": "2026-12-19T12:59:56.8761723Z \u001b[31;1m right: [1680, 1000]\u001b[0m"
+          },
+          {
+            "line": 348,
+            "text": "2026-12-19T12:59:56.8780928Z test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.44s"
+          },
+          {
+            "line": 355,
+            "text": "2026-12-19T12:59:57.0944046Z ##[error]Process completed with exit code 1."
+          }
+        ]
+      }
+    },
+    {
+      "key": "native-df1-failed",
+      "workflow": "Pianino Rust M0 source recovery and Windows render",
+      "source_commit": "df1e6182234b1091bdd99077ee315494bf95c50a",
+      "run_id": 50490269565,
+      "run_attempt": 1,
+      "job_id": 155791220575,
+      "status": "completed",
+      "conclusion": "failure",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50490269565",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/df1e6182234b1091bdd99077ee315494bf95c50a",
+      "final_block_f_acceptance": false,
+      "artifact_id": 17310854154,
+      "failed_steps": [
+        {
+          "number": 22,
+          "scenario": "settings-search",
+          "observed_step": "find_empty_query",
+          "exception": "System.Windows.Automation.ElementNotAvailableException",
+          "hresult": -2147220991,
+          "find_already_active_after_failed_invoke": true,
+          "failure_state_line": 4782,
+          "exception_line": 4802,
+          "exit_code_error_line": 4808,
+          "subsequent_focus_identity_fix_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+          "subsequent_functional_diagnostic_run": 50492792462
+        },
+        {
+          "number": 23,
+          "scenario": "accessibility-text",
+          "observed_step": "text_bind",
+          "exception": "UIA client closed or exceeded line bound",
+          "failure_state_line": 4823,
+          "exception_line": 4841,
+          "exit_code_error_line": 4847,
+          "access_violation_directly_recorded_in_this_log": false,
+          "later_managed_access_violation_observed_in_runs": [
+            50492792462,
+            50493648531
+          ],
+          "root_cause_proven": false
+        }
+      ],
+      "portable_produced": false,
+      "portable_acceptance": false,
+      "proof_gates_changed": false,
+      "status_basis": "Original fatal errors in required steps22/23, source-bound failed artifact and recorded original monitoring outcome. The archive inventory has no application Portable ZIP.",
+      "evidence": [
+        "f-df1-settings-search-failure.json",
+        "f-df1-native-failed-metadata.json",
+        "f-intermediate-log-excerpts.json"
+      ],
+      "raw_log_provenance": {
+        "file": "f-df1-native.log",
+        "bytes": 405701,
+        "sha256": "1c008070a3ad3fcf27accf01ee16621bf51e66dfbf7f566b5a6e5e3aed71e04a"
+      },
+      "artifact_member_count": 794,
+      "new_settings_and_text_proof_subdirectories_retained_in_artifact": false,
+      "limitation": "Original df1 log proves stale Invoke and closed Text client. Later focused traces localize a managed AV; this historical record does not retroactively claim that the df1 log captured its exception or proves the precise root cause."
+    },
+    {
+      "key": "f-62d8-setup-failed",
+      "workflow": "Pianino Rust local setup and retained launcher",
+      "source_commit": "62d8eb7ff6f266b6676fea5e5c3aaafa0742e38b",
+      "run_id": 50490659027,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50490659027",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/62d8eb7ff6f266b6676fea5e5c3aaafa0742e38b",
+      "final_block_f_acceptance": false,
+      "job_id": 155792349438,
+      "failed_step": 9,
+      "artifact_id": 17310732497,
+      "status_basis": "Retained exact failing GitHub job log and source-bound artifact; final failure recorded during the original monitoring",
+      "evidence": [
+        "f-setup-intermediate-failures.json",
+        "f-62d8eb7-setup-failed-job.log",
+        "f-62d8-setup-failed/proof/setup-uia-transcript.jsonl",
+        "f-62d8-setup-failed/proof/rust-setup-failed.json"
+      ],
+      "local_helper_verified": {
+        "file": "f-62d8-setup-failed/helpers/ui.log",
+        "bytes": 682,
+        "sha256": "ea724976d9ec9c103ff0e8c504851ab74d2d0d7a79724ee581c15b3d716deb1c"
+      },
+      "failure": {
+        "kind": "uia_source_value_unsupported_pattern",
+        "receipt_failure": "setup UIA source_value: {'ok': False, 'error': 'System.InvalidOperationException', 'message': 'Unsupported Pattern.', 'hresult': -2146233079}",
+        "ui_tests": {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        "managed_uia_route_completed": false,
+        "production_rendering_defect_proven": false
+      },
+      "partial_successes": [
+        "All three native setup UI tests, including 19-control geometry/font fixtures"
+      ],
+      "raw_log_markers": {
+        "file": "f-62d8eb7-setup-failed-job.log",
+        "checkout_lines": [
+          100
+        ],
+        "observed_lines": [
+          {
+            "line": 406,
+            "text": "2026-12-19T13:03:53.9670891Z ##[error]Process completed with exit code 1."
+          }
+        ]
+      }
+    },
+    {
+      "key": "setup-937b-preview",
+      "workflow": "Pianino Rust local setup and retained launcher",
+      "source_commit": "937b46ba32de3bb04714e2fa07c2de5ce21fa009",
+      "run_id": 50491281583,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50491281583",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/937b46ba32de3bb04714e2fa07c2de5ce21fa009",
+      "final_block_f_acceptance": false,
+      "jobs": [
+        {
+          "id": 155794260330,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 155794753638,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "artifact_id": 17310853438,
+      "setup_preview_passed": true,
+      "application_inputs": {
+        "A": {
+          "commit": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+          "portable_sha256": "1c315f1fc31c5eac10bbfa11a525f40b26a7bb73aea83b7db330f48e01cb50c1",
+          "run_id": 50465178116,
+          "run_attempt": 1,
+          "sequence": 6
+        },
+        "B": {
+          "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+          "portable_sha256": "432f80e7a85de90440c4bbd4112bf8fef8f37e887ea9bddd7e59ebf198a1cf7b",
+          "run_id": 50484147769,
+          "run_attempt": 1,
+          "sequence": 7
+        }
+      },
+      "summary": {
+        "passed": true,
+        "setup_commit": "937b46ba32de3bb04714e2fa07c2de5ce21fa009",
+        "application_commits": {
+          "A": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+          "B": "46f87add6346f05103a74710f4a7dbfb3bba21be"
+        },
+        "native_launches": 6,
+        "native_helper_commands": 11,
+        "actual_ready_frames": 3,
+        "durable_snapshots": 20,
+        "profile_snapshots": 8,
+        "native_pngs": 8,
+        "tests": 32,
+        "neon": {
+          "states": 7,
+          "captures": 7,
+          "uia_commands": 49,
+          "keyboard_routes": 6,
+          "native_button_provider": true,
+          "disabled_invoke_refusals": 1,
+          "actual_dpi": 96,
+          "font_fixture_scales": [
+            100,
+            125,
+            150,
+            200
+          ],
+          "monitor_dpi_changed": false,
+          "os_high_contrast_changed": false
+        },
+        "local_wizard": true,
+        "retained_launcher": true,
+        "explicit_confirmation": true,
+        "owned_wizard_crash_recovered": true,
+        "rollback_preserves_high_water": true,
+        "ordinary_channel_configured": false,
+        "publisher_trust": false,
+        "release_accepted": false
+      },
+      "current_f_application_pair_verified": false,
+      "limitation": "Successful helper/theme/UIA proof on A0cc sequence 6 -> B46 sequence 7; not the final F application pair and not publisher/channel or Release acceptance.",
+      "evidence": [
+        "f-ci-937b46b-setup-metadata.json",
+        "f-ci-937b46b-setup-windows.log",
+        "f-ci-937b46b-setup-readback.log",
+        "f-937b-setup-preview-readback.json",
+        "f-937b-visual-setup-preview.json",
+        "f-937b-setup-preview/proof/setup-inputs.json"
+      ]
+    },
+    {
+      "key": "f-df1-ci-rust",
+      "workflow": "Pianino 3.18.7 Rust development checks",
+      "source_commit": "df1e6182234b1091bdd99077ee315494bf95c50a",
+      "run_id": 50490269613,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50490269613",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/df1e6182234b1091bdd99077ee315494bf95c50a",
+      "final_block_f_acceptance": false,
+      "jobs": [
+        {
+          "id": 155791423817,
+          "name": "format",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-df1-ci-format.log",
+          "profiles": {}
+        },
+        {
+          "id": 155791424037,
+          "name": "rust (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-df1-ci-linux.log",
+          "profiles": {
+            "debug": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1707,
+              "failed": 0,
+              "ignored": 28
+            },
+            "release": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1707,
+              "failed": 0,
+              "ignored": 28
+            }
+          }
+        },
+        {
+          "id": 155791424066,
+          "name": "rust (windows-2022)",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-df1-ci-windows.log",
+          "profiles": {
+            "debug": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1904,
+              "failed": 0,
+              "ignored": 32
+            },
+            "release": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1904,
+              "failed": 0,
+              "ignored": 32
+            }
+          }
+        },
+        {
+          "id": 155795127915,
+          "name": "numeric-review",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-df1-ci-numeric-review.log",
+          "profiles": {}
+        }
+      ],
+      "workflow_fully_passed": true,
+      "evidence": [
+        "f-df1-ci-rust.json",
+        "f-df1-ci-format.log",
+        "f-df1-ci-numeric-review.log",
+        "f-intermediate-log-excerpts.json"
+      ],
+      "partial_successes": [
+        "Format",
+        "Linux debug/release: each 1707 passed, 0 failed, 28 ignored",
+        "Windows debug/release: each 1904 passed, 0 failed, 32 ignored",
+        "numeric-review"
+      ],
+      "application_native_acceptance": false,
+      "raw_logs_retained_locally_not_in_minimum_transfer": [
+        "f-df1-ci-linux.log",
+        "f-df1-ci-windows.log"
+      ],
+      "exact_log_excerpt_source": "f-intermediate-log-excerpts.json"
+    },
+    {
+      "key": "f-4080-ci-rust",
+      "workflow": "Pianino 3.18.7 Rust development checks",
+      "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+      "run_id": 50492792352,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50492792352",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+      "final_block_f_acceptance": false,
+      "jobs": [
+        {
+          "id": 155798951607,
+          "name": "format",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-4080-ci-format.log",
+          "profiles": {}
+        },
+        {
+          "id": 155798951791,
+          "name": "rust (windows-2022)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "raw_log": "f-4080-ci-windows.log",
+          "profiles": {
+            "debug": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1904,
+              "failed": 0,
+              "ignored": 32
+            },
+            "release": {
+              "complete": false,
+              "groups": 0,
+              "passed": null,
+              "failed": null,
+              "ignored": null
+            }
+          }
+        },
+        {
+          "id": 155798951913,
+          "name": "rust (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-4080-ci-linux.log",
+          "profiles": {
+            "debug": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1707,
+              "failed": 0,
+              "ignored": 28
+            },
+            "release": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1707,
+              "failed": 0,
+              "ignored": 28
+            }
+          }
+        },
+        {
+          "id": 155801885274,
+          "name": "numeric-review",
+          "status": "completed",
+          "conclusion": "cancelled"
+        }
+      ],
+      "workflow_fully_passed": false,
+      "evidence": [
+        "f-4080-ci-rust.json",
+        "f-4080-ci-format.log",
+        "f-intermediate-log-excerpts.json"
+      ],
+      "partial_successes": [
+        "Format",
+        "Linux debug/release: each 1707 passed, 0 failed, 28 ignored",
+        "Windows debug: 1904 passed, 0 failed, 32 ignored"
+      ],
+      "not_completed": [
+        "Windows release",
+        "numeric-review"
+      ],
+      "limitation": "Windows Release cancelled before completion; only the explicitly complete profiles are counted. Numeric-review cancelled without execution or summaries.",
+      "raw_logs_retained_locally_not_in_minimum_transfer": [
+        "f-4080-ci-windows.log",
+        "f-4080-ci-linux.log"
+      ],
+      "exact_log_excerpt_source": "f-intermediate-log-excerpts.json"
+    },
+    {
+      "key": "native-4080-cancelled",
+      "workflow": "Pianino Rust M0 source recovery and Windows render",
+      "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+      "run_id": 50492792397,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50492792397",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+      "final_block_f_acceptance": false,
+      "jobs": [
+        {
+          "id": 155798951646,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "cancelled"
+        }
+      ],
+      "stopped_steps": [
+        {
+          "number": 14,
+          "name": "Check the actual Neon client with a clocked test output",
+          "conclusion": "cancelled"
+        }
+      ],
+      "partial_successes": [
+        {
+          "number": 3,
+          "name": "Parse native Windows verification scripts before building"
+        },
+        {
+          "number": 4,
+          "name": "Reject invalid settings-search and text-accessibility evidence before building"
+        },
+        {
+          "number": 5,
+          "name": "Restore the pinned 3.18.7 source without starting legacy binaries"
+        },
+        {
+          "number": 6,
+          "name": "Build Rust preview and recognition probes in release mode"
+        },
+        {
+          "number": 7,
+          "name": "Verify the pinned SDK loader without installing a browser runtime"
+        },
+        {
+          "number": 8,
+          "name": "Compare original performance history and backup recovery"
+        },
+        {
+          "number": 9,
+          "name": "Compare three renders using the verified stock piano"
+        },
+        {
+          "number": 10,
+          "name": "Compare migration proposals with the pinned legacy hotkey resolver"
+        },
+        {
+          "number": 11,
+          "name": "Check ZIP exchange with the pinned 3.18.7 library service"
+        },
+        {
+          "number": 12,
+          "name": "Check the original 128 stock scores through direct migration and restore"
+        },
+        {
+          "number": 13,
+          "name": "Check native recognition, exact MIDI and practice audio on the tested build"
+        },
+        {
+          "number": 29,
+          "name": "Save the receipts, etude stems and owned window frames"
+        },
+        {
+          "number": 58,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
+        },
+        {
+          "number": 59,
+          "name": "Complete job"
+        }
+      ],
+      "portable_acceptance": false,
+      "evidence": [
+        "f-4080-native-cancelled.json"
+      ]
+    },
+    {
+      "key": "f-4080-focused",
+      "workflow": "Pianino Studio settings and text focused Windows diagnosis",
+      "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+      "run_id": 50492792462,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50492792462",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+      "final_block_f_acceptance": false,
+      "job_id": 155798951592,
+      "artifact_id": 17311483205,
+      "diagnostic_only": true,
+      "main_window_bound": false,
+      "native_acceptance": false,
+      "portable_built": false,
+      "settings": {
+        "functional_observations": 31,
+        "uia_commands": 54,
+        "clean_exits": 1,
+        "reader_failed": "browser PNG format differs: decoder was not given exact per-frame dimensions",
+        "accepted": false
+      },
+      "text": {
+        "last_step": "range.text on first GetSelection result",
+        "document_get_text_completed": 2,
+        "exception": "System.AccessViolationException",
+        "stack_entry": "MS.Internal.Automation.UiaCoreApi.RawTextRange_GetText",
+        "application_alive": true,
+        "cause_proven": false,
+        "accepted": false
+      },
+      "evidence": [
+        "f-4080-focused-failure.json",
+        "f-4080-focused.log",
+        "f-4080-focused/window/accessibility-text/accessibility-client-stderr.txt"
+      ],
+      "raw_log_checkout": {
+        "file": "f-4080-focused.log",
+        "checkout_lines": [
+          116
+        ],
+        "observed_lines": [
+          {
+            "line": 672,
+            "text": "2026-12-19T13:27:08.4049764Z ##[error]Process completed with exit code 1."
+          },
+          {
+            "line": 717,
+            "text": "2026-12-19T13:27:12.6969655Z ##[error]Process completed with exit code 1."
+          }
+        ]
+      },
+      "partial_successes": [
+        "Settings-search functional route: 31 observations, 54 UIA commands, 1 clean exit before reader PNG-size rejection",
+        "Managed DocumentRange GetText completed twice before first selected range GetText AccessViolation"
+      ],
+      "diagnostic_reader_passed": false,
+      "mandatory_managed_text_route_passed": false
+    },
+    {
+      "key": "f-ea74-focused",
+      "workflow": "Pianino Studio settings and text focused Windows diagnosis",
+      "source_commit": "ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+      "run_id": 50493648531,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50493648531",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+      "final_block_f_acceptance": false,
+      "job_id": 155801582016,
+      "artifact_id": 17311913350,
+      "diagnostic_only": true,
+      "main_window_bound": false,
+      "native_acceptance": false,
+      "portable_built": false,
+      "settings": {
+        "diagnostic_reader_passed": true,
+        "observations": 31,
+        "commands": 54,
+        "clean_exits": 1,
+        "native_acceptance": false
+      },
+      "text": {
+        "safearray_test_passed": true,
+        "checked_refcounts": [
+          2,
+          3,
+          2,
+          1
+        ],
+        "native_com_same_pid_runtime_id": true,
+        "native_com_document_utf16": 2528,
+        "native_com_selection_utf16": 0,
+        "native_com_visible_utf16": 323,
+        "range_read_after_array_release": true,
+        "managed_selection_get_text_access_violation": true,
+        "root_cause_inside_legacy_bridge_proven": false,
+        "mandatory_route_passed": false
+      },
+      "evidence": [
+        "f-ea74-focused-failure.json",
+        "f-ea74-focused.log",
+        "f-ea74-focused/window/accessibility-text/accessibility-client-stderr.txt",
+        "f-ea74-focused/logs/text-safearray.stdout.log",
+        "f-ea74-focused/logs/settings-search.stdout.log"
+      ],
+      "raw_log_checkout": {
+        "file": "f-ea74-focused.log",
+        "checkout_lines": [
+          116
+        ],
+        "observed_lines": [
+          {
+            "line": 1139,
+            "text": "2026-12-19T13:38:05.7662010Z ##[error]Process completed with exit code 1."
+          }
+        ]
+      },
+      "partial_successes": [
+        "SAFEARRAY ownership: exactly one unit test passed",
+        "Settings-search full diagnostic scenario and strict diagnostic reader passed",
+        "Independent native COM document/selection/visible reads, same PID/runtime identity, retained ranges after array release"
+      ],
+      "mandatory_managed_text_route_passed": false,
+      "root_cause_proven": false
+    },
+    {
+      "key": "f-ea74-ci-rust",
+      "workflow": "Pianino 3.18.7 Rust development checks",
+      "source_commit": "ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+      "run_id": 50493648547,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50493648547",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+      "final_block_f_acceptance": false,
+      "workflow_fully_passed": true,
+      "application_native_acceptance": false,
+      "jobs": [
+        {
+          "id": 155801885979,
+          "name": "rust (windows-2022)",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-ea74-ci-windows.log",
+          "profiles": {
+            "debug": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1905,
+              "failed": 0,
+              "ignored": 32
+            },
+            "release": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1905,
+              "failed": 0,
+              "ignored": 32
+            }
+          }
+        },
+        {
+          "id": 155801886131,
+          "name": "rust (ubuntu-24.04)",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-ea74-ci-linux.log",
+          "profiles": {
+            "debug": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1707,
+              "failed": 0,
+              "ignored": 28
+            },
+            "release": {
+              "complete": true,
+              "groups": 48,
+              "passed": 1707,
+              "failed": 0,
+              "ignored": 28
+            }
+          }
+        },
+        {
+          "id": 155801886150,
+          "name": "format",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-ea74-ci-format.log",
+          "profiles": {}
+        },
+        {
+          "id": 155805149653,
+          "name": "numeric-review",
+          "status": "completed",
+          "conclusion": "success",
+          "raw_log": "f-ea74-ci-numeric-review.log",
+          "profiles": {}
+        }
+      ],
+      "partial_successes": [
+        "Format",
+        "Linux debug/release: each 1707 passed, 0 failed, 28 ignored",
+        "Windows debug/release: each 1905 passed, 0 failed, 32 ignored",
+        "numeric-review"
+      ],
+      "evidence": [
+        "f-ea74-ci-rust.json",
+        "f-ea74-ci-format.log",
+        "f-ea74-ci-numeric-review.log",
+        "f-intermediate-log-excerpts.json"
+      ],
+      "raw_logs_retained_locally_not_in_minimum_transfer": [
+        "f-ea74-ci-windows.log",
+        "f-ea74-ci-linux.log"
+      ],
+      "exact_log_excerpt_source": "f-intermediate-log-excerpts.json"
+    },
+    {
+      "key": "native-ea74-cancelled",
+      "workflow": "Pianino Rust M0 source recovery and Windows render",
+      "source_commit": "ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+      "run_id": 50493648523,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50493648523",
+      "commit_url": "https://github.com/joker1228550/Pianino-Autoplay/commit/ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+      "final_block_f_acceptance": false,
+      "jobs": [
+        {
+          "id": 155801606665,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "cancelled"
+        }
+      ],
+      "stopped_steps": [
+        {
+          "number": 19,
+          "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+          "conclusion": "cancelled"
+        }
+      ],
+      "partial_successes": [
+        {
+          "number": 3,
+          "name": "Parse native Windows verification scripts before building"
+        },
+        {
+          "number": 4,
+          "name": "Reject invalid settings-search and text-accessibility evidence before building"
+        },
+        {
+          "number": 5,
+          "name": "Restore the pinned 3.18.7 source without starting legacy binaries"
+        },
+        {
+          "number": 6,
+          "name": "Build Rust preview and recognition probes in release mode"
+        },
+        {
+          "number": 7,
+          "name": "Verify the pinned SDK loader without installing a browser runtime"
+        },
+        {
+          "number": 8,
+          "name": "Compare original performance history and backup recovery"
+        },
+        {
+          "number": 9,
+          "name": "Compare three renders using the verified stock piano"
+        },
+        {
+          "number": 10,
+          "name": "Compare migration proposals with the pinned legacy hotkey resolver"
+        },
+        {
+          "number": 11,
+          "name": "Check ZIP exchange with the pinned 3.18.7 library service"
+        },
+        {
+          "number": 12,
+          "name": "Check the original 128 stock scores through direct migration and restore"
+        },
+        {
+          "number": 13,
+          "name": "Check native recognition, exact MIDI and practice audio on the tested build"
+        },
+        {
+          "number": 14,
+          "name": "Check the actual Neon client with a clocked test output"
+        },
+        {
+          "number": 15,
+          "name": "Check explicit desktop settings, cancellation and restart in the actual window"
+        },
+        {
+          "number": 16,
+          "name": "Check reviewed legacy preparation settings and future-party application"
+        },
+        {
+          "number": 17,
+          "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources"
+        },
+        {
+          "number": 18,
+          "name": "Check reviewed keyboard timings and immutable future preparation"
+        }
+      ],
+      "portable_acceptance": false,
+      "evidence": [
+        "f-ea74-native-terminal.json"
+      ],
+      "limitation": "The full native workflow was cancelled at its existing UI Automation step19. Neither the failed focused ea74 route nor the later successful focused68a1 diagnosis converts this cancelled run into full native/Portable acceptance."
+    }
+  ],
+  "verification": {
+    "local_sha256_and_size": true,
+    "existing_api_archive_digests_matched": true,
+    "referenced_artifact_member_bytes_matched": true,
+    "raw_log_line_endings_unchanged": true,
+    "no_network_requests": true,
+    "no_application_execution": true,
+    "no_repository_changes": true,
+    "signed_download_urls_in_index": false,
+    "bounded_log_excerpt_bytes_and_line_spans_rechecked": true,
+    "ea74_rust_all_profile_counts_bound_to_original_log_summaries": true
+  },
+  "verified_existing_archives_not_for_transfer": [
+    {
+      "artifact_id": 17310607110,
+      "artifact_name": "pianino-rust-setup-proof-50489806124-1",
+      "run_id": 50489806124,
+      "source_commit": "5813a33d6d13638cf2131e722cbf478f44da87eb",
+      "archive": {
+        "file": "f-5813-setup-failed.zip",
+        "bytes": 4835892,
+        "sha256": "ff362eba346699c3af33ac0f00354e65279dd1ecf9e66dc03c4e5fe129194558"
+      },
+      "inventory_member_count": 19,
+      "metadata_file": {
+        "file": "f-5813-setup-failed-metadata.json",
+        "bytes": 790,
+        "sha256": "58eaccd686e19a4f4a0c677bb2337b6b3dd316170e2dc6c7c2d8784cde139f5b"
+      },
+      "inventory_file": {
+        "file": "f-5813-setup-failed-inventory.json",
+        "bytes": 3280,
+        "sha256": "3ca76c7f3dfce9f4712f810512989fe80c27745a9bcb61ebd3826ae6412f2355"
+      },
+      "api_size_sha256_match": true,
+      "archive_retained_locally": true,
+      "transfer_archive": false
+    },
+    {
+      "artifact_id": 17309938866,
+      "artifact_name": "pianino-rust-setup-proof-50490269572-1",
+      "run_id": 50490269572,
+      "source_commit": "df1e6182234b1091bdd99077ee315494bf95c50a",
+      "archive": {
+        "file": "f-df1e618-setup-failed.zip",
+        "bytes": 4838297,
+        "sha256": "3c5b8eb3e5c6dc8eea05eb26d2a94005b5784783ef1045a838e1df864d539db8"
+      },
+      "inventory_member_count": 19,
+      "metadata_file": {
+        "file": "f-df1e618-setup-failed-metadata.json",
+        "bytes": 790,
+        "sha256": "adf14e1bced337f2248970a8af36b81967af5bbc4a169b58310e13efaac84970"
+      },
+      "inventory_file": {
+        "file": "f-df1e618-setup-failed-inventory.json",
+        "bytes": 3283,
+        "sha256": "82861ef92c583e6b1d07ec8e9f6149dc9e665873e5192fcc6424f0cca81a607d"
+      },
+      "api_size_sha256_match": true,
+      "archive_retained_locally": true,
+      "transfer_archive": false
+    },
+    {
+      "artifact_id": 17310732497,
+      "artifact_name": "pianino-rust-setup-proof-50490659027-1",
+      "run_id": 50490659027,
+      "source_commit": "62d8eb7ff6f266b6676fea5e5c3aaafa0742e38b",
+      "archive": {
+        "file": "f-62d8-setup-failed.zip",
+        "bytes": 60562244,
+        "sha256": "7e86e71d46ef5f3ee6ec624043d34901742e28947c488d00d46b2136d4e27a31"
+      },
+      "inventory_member_count": 107,
+      "metadata_file": {
+        "file": "f-62d8-setup-failed-metadata.json",
+        "bytes": 791,
+        "sha256": "ead933ce920fc7c73a26151bee1511950703f5ed8f1545d863cd8f3ab5ba4ba7"
+      },
+      "inventory_file": {
+        "file": "f-62d8-setup-failed-inventory.json",
+        "bytes": 18996,
+        "sha256": "581138cc0dda0127343cc87727758e434f9692a059503afd0b5697885e3ee31b"
+      },
+      "api_size_sha256_match": true,
+      "archive_retained_locally": true,
+      "transfer_archive": false
+    },
+    {
+      "artifact_id": 17310853438,
+      "artifact_name": "pianino-rust-setup-proof-50491281583-1",
+      "run_id": 50491281583,
+      "source_commit": "937b46ba32de3bb04714e2fa07c2de5ce21fa009",
+      "archive": {
+        "file": "f-937b-setup-preview.zip",
+        "bytes": 117763520,
+        "sha256": "a66bb5aeff9be6345d7b628aebe75d0e51e126ab4f8b798a8263d3ebddcf1a59"
+      },
+      "inventory_member_count": 345,
+      "metadata_file": {
+        "file": "f-937b-setup-preview-metadata.json",
+        "bytes": 792,
+        "sha256": "b9f4e53e2b9e6a1ea85e5a83e52f0bf3d37dff8e8aa3429b01b0aac2bc71c979"
+      },
+      "inventory_file": {
+        "file": "f-937b-setup-preview-inventory.json",
+        "bytes": 65869,
+        "sha256": "d12e309a3a5cee72074a1885fbe3b5c2212ac6f90895223a8584a765506ab932"
+      },
+      "api_size_sha256_match": true,
+      "archive_retained_locally": true,
+      "transfer_archive": false
+    },
+    {
+      "artifact_id": 17311483205,
+      "artifact_name": "pianino-studio-accessibility-diagnosis-50492792462-1",
+      "run_id": 50492792462,
+      "source_commit": "4080c5463645beea5e49c9cfb817a6d48b2e3d97",
+      "archive": {
+        "file": "f-4080-focused.zip",
+        "bytes": 189424,
+        "sha256": "5e3694b0f4122da7aa16447adb65f62572268b1ff6061c226958083fe0833abf"
+      },
+      "inventory_member_count": 36,
+      "metadata_file": {
+        "file": "f-4080-focused-metadata.json",
+        "bytes": 803,
+        "sha256": "26312b60d77d5fe2eff3e9439dc109c56abf6c36666b6571425cf404814d5740"
+      },
+      "inventory_file": {
+        "file": "f-4080-focused-inventory.json",
+        "bytes": 6579,
+        "sha256": "dc68a5e85695547122c2275e332e2065e6aade52045773244e3a05acc3b6e0f9"
+      },
+      "api_size_sha256_match": true,
+      "archive_retained_locally": true,
+      "transfer_archive": false
+    },
+    {
+      "artifact_id": 17311913350,
+      "artifact_name": "pianino-studio-accessibility-diagnosis-50493648531-1",
+      "run_id": 50493648531,
+      "source_commit": "ea74f8c8384dee6b429f2c335193fb0acf4379f3",
+      "archive": {
+        "file": "f-ea74-focused.zip",
+        "bytes": 192126,
+        "sha256": "80837947e2726ed2b37a116cac2bdc0f1439bd4205f58b39baf9d52f77767696"
+      },
+      "inventory_member_count": 39,
+      "metadata_file": {
+        "file": "f-ea74-focused-metadata.json",
+        "bytes": 803,
+        "sha256": "da5de94ffef893b595e3a0da8850fc31740043d4bd259716e1b15e717d5bdbf2"
+      },
+      "inventory_file": {
+        "file": "f-ea74-focused-inventory.json",
+        "bytes": 7069,
+        "sha256": "10137df41eb05d78ecf9422cc80f5bb9228434487f3790f2721899d5569bb49a"
+      },
+      "api_size_sha256_match": true,
+      "archive_retained_locally": true,
+      "transfer_archive": false
+    },
+    {
+      "artifact_id": 17310854154,
+      "artifact_name": "windows-piano-proof-50490269565-1",
+      "run_id": 50490269565,
+      "source_commit": "df1e6182234b1091bdd99077ee315494bf95c50a",
+      "archive": {
+        "file": "f-df1-native-failed.zip",
+        "bytes": 29283380,
+        "sha256": "80a1cebef0f94503d8b696f4187d40bafab3c35046500718f4372ca2abdff0e5"
+      },
+      "inventory_member_count": 794,
+      "metadata_file": {
+        "file": "f-df1-native-failed-metadata.json",
+        "bytes": 786,
+        "sha256": "02f615cf63fa5faac60a1968476d19bb719dc530bad8e9fe88436ef1724fc712"
+      },
+      "inventory_file": {
+        "file": "f-df1-native-failed-inventory.json",
+        "bytes": 135857,
+        "sha256": "2ab86c22f86224815a82432199b175c96dcda1b8eabb0c86671004e3fa1d7d30"
+      },
+      "api_size_sha256_match": true,
+      "archive_retained_locally": true,
+      "transfer_archive": false
+    }
+  ],
+  "transfer_minimum": {
+    "purpose": "Compact historical ledger, structured reports and primary text traces. Six large Rust logs plus the df1 native log use bounded exact excerpts, each bound to the SHA256/size of the unmodified full source. Preserve relative paths under intermediate/ and include this index. Archives, executables, BGRA and preliminary PNG copies are excluded; this is not a full artifact replay.",
+    "files": [
+      {
+        "file": "f-4080-ci-format.log",
+        "bytes": 25346,
+        "sha256": "b53c07ec4a70591d816bdd9451977914aa98f7b4cba89f556b88bde0f9f8c83f",
+        "purpose": "Exact Rust CI log supporting source checkout and per-profile counts"
+      },
+      {
+        "file": "f-4080-ci-rust.json",
+        "bytes": 56889,
+        "sha256": "e581208198c2d2f8a515d4bbfe62c78200a432bba5c0e74c4f9b5ff8c82b46cc",
+        "purpose": "Stored exact Rust workflow/job outcomes and per-profile recount"
+      },
+      {
+        "file": "f-4080-focused-failure.json",
+        "bytes": 1830,
+        "sha256": "eb4b2e1e269455b807038a311b977c883de8b4aca7cdd660dec438872922cae0",
+        "purpose": "Focused workflow failure ledger separating partial successes from acceptance"
+      },
+      {
+        "file": "f-4080-focused.log",
+        "bytes": 63912,
+        "sha256": "b26b67ef8005a6e492f6b115224e8ed3003821de700fe5a23378d5cbbe490934",
+        "purpose": "Exact failed focused workflow job log"
+      },
+      {
+        "file": "f-4080-focused/window/accessibility-text/accessibility-client-stderr.txt",
+        "bytes": 3881,
+        "sha256": "cacc3c51b9cf1770973bf8994dd3ce46436379f8510f5fecd6840de4a9ea8140",
+        "purpose": "Actual client trace with managed GetSelection range GetText AccessViolation"
+      },
+      {
+        "file": "f-4080-native-cancelled.json",
+        "bytes": 21299,
+        "sha256": "8a51ea2dabe0cb040a9bf442dba60db0feb6d7ab1bfa010d84006462322cb5a5",
+        "purpose": "Final API snapshot for cancelled full native workflow and step outcomes"
+      },
+      {
+        "file": "f-4080-search-visual.json",
+        "bytes": 12377,
+        "sha256": "cfe34c6eca5d7e3518004b662f576682ea399441c5fb452d62490313984a1420",
+        "purpose": "Personally viewed six preliminary diagnostic search PNGs; native/Portable acceptance false"
+      },
+      {
+        "file": "f-5813a33-setup-failed-job.log",
+        "bytes": 37276,
+        "sha256": "e8d840b7ed605597759ff83b3dcb97b3583b95ae62b2184c2d19924edcd7e89b",
+        "purpose": "Exact failed GitHub setup job log; source checkout and fatal error"
+      },
+      {
+        "file": "f-62d8-setup-failed/proof/rust-setup-failed.json",
+        "bytes": 17415,
+        "sha256": "612ab0d76fffa4eb1325d3778964c6785eabd0dd88aaa12373cfce3104b55bf7",
+        "purpose": "Failed setup receipt preserving stage and real UIA refusal"
+      },
+      {
+        "file": "f-62d8-setup-failed/proof/setup-uia-transcript.jsonl",
+        "bytes": 528,
+        "sha256": "319379beb8af874bfa649af59c44965adf41416ae5e9be2c72965eeadc89aac0",
+        "purpose": "Actual setup UIA source_value Unsupported Pattern response"
+      },
+      {
+        "file": "f-62d8eb7-setup-failed-job.log",
+        "bytes": 41958,
+        "sha256": "cc729521ad6173f6548db33e94050fbedfaed13acd0c2f647324b118be5eb8aa",
+        "purpose": "Exact failed GitHub setup job log; source checkout and fatal error"
+      },
+      {
+        "file": "f-937b-setup-preview-readback.json",
+        "bytes": 51000,
+        "sha256": "27638894f2c2bea5c4a3ccfbfd9bccb85ab86cab8b3bb633e7c8c301070d8ed6",
+        "purpose": "Strict preliminary setup readback; 49 UIA commands and 7 Neon captures"
+      },
+      {
+        "file": "f-937b-setup-preview/proof/setup-inputs.json",
+        "bytes": 552,
+        "sha256": "8e37847e6807ea9a1cd7b0745e3ec1f695dbf3305bd7cc9a23cbd0ef5656c199",
+        "purpose": "Exact earlier A/B Portable identities and monotonic sequences"
+      },
+      {
+        "file": "f-937b-visual-setup-preview.json",
+        "bytes": 9344,
+        "sha256": "0ce3374bbc98cc61abf57186135cab19f9621f38b08448d061d0536736985e19",
+        "purpose": "Independent personally viewed preliminary 7 wizard + 1 app PNG report"
+      },
+      {
+        "file": "f-ci-937b46b-setup-metadata.json",
+        "bytes": 8416,
+        "sha256": "a7b78b3cfcf0144286dcfdab47b922d07683710783343c7d043b3f327ad044bc",
+        "purpose": "Final successful setup workflow/jobs and source checkout metadata"
+      },
+      {
+        "file": "f-ci-937b46b-setup-readback.log",
+        "bytes": 14250,
+        "sha256": "445be7ed309afbf20281a00b623cb566710113e3a63f521168b474b59cd98fdb",
+        "purpose": "Exact successful preliminary setup job log"
+      },
+      {
+        "file": "f-ci-937b46b-setup-windows.log",
+        "bytes": 47953,
+        "sha256": "b555b8b8a7c4c19af4a737b20628e2a66259e4668784ab9a0c9b82867aff3d7f",
+        "purpose": "Exact successful preliminary setup job log"
+      },
+      {
+        "file": "f-df1-ci-format.log",
+        "bytes": 25284,
+        "sha256": "14ab36914a755683bbb4cd738aa89dd5dc3e2ea534d0c20e7afadbc8c0f76b18",
+        "purpose": "Exact Rust CI log supporting source checkout and per-profile counts"
+      },
+      {
+        "file": "f-df1-ci-numeric-review.log",
+        "bytes": 39880,
+        "sha256": "87bc20e22bf64234340f2214c1621d04ae97f5614aadc23d0da2520c1d5f10b9",
+        "purpose": "Exact Rust CI log supporting source checkout and per-profile counts"
+      },
+      {
+        "file": "f-df1-ci-rust.json",
+        "bytes": 71342,
+        "sha256": "fc0f63d1bb5183ba57f6cdab9e968213a3c0b42b7a9454364ddc21e6b6f203f1",
+        "purpose": "Stored exact Rust workflow/job outcomes and per-profile recount"
+      },
+      {
+        "file": "f-df1-native-failed-metadata.json",
+        "bytes": 786,
+        "sha256": "02f615cf63fa5faac60a1968476d19bb719dc530bad8e9fe88436ef1724fc712",
+        "purpose": "Saved source-bound API artifact identity for the failed full native df1 run"
+      },
+      {
+        "file": "f-df1-settings-search-failure.json",
+        "bytes": 2004,
+        "sha256": "b6b87daa044285977c8d2fd75b83e88e36b33b65898b02e6301f3338e0b84983",
+        "purpose": "Structured original stale Invoke failure, source/run/job and exact full-log provenance"
+      },
+      {
+        "file": "f-df1e618-setup-failed-job.log",
+        "bytes": 37283,
+        "sha256": "4fc4eed78b2a7095e06daf5c9c11dce909263afc0227a4ad0b3b5863826cf17f",
+        "purpose": "Exact failed GitHub setup job log; source checkout and fatal error"
+      },
+      {
+        "file": "f-ea74-ci-format.log",
+        "bytes": 25284,
+        "sha256": "0a7cd9467ca4bfd5ac21fb6fd369077e035b36d9f45234967ac6aa123057ca39",
+        "purpose": "Exact ea74 format/numeric-review CI log"
+      },
+      {
+        "file": "f-ea74-ci-numeric-review.log",
+        "bytes": 39881,
+        "sha256": "e13692466b6a052e44388a95a20198e0f28a983f6fc10f99d367abd95fb8e327",
+        "purpose": "Exact ea74 format/numeric-review CI log"
+      },
+      {
+        "file": "f-ea74-ci-rust.json",
+        "bytes": 71346,
+        "sha256": "23dc60322fb26c6296d649aebd7c2fb6b00811d501c9ad3a76e0d16489f484b1",
+        "purpose": "Completed ea74 Rust CI, all four exact workspace profiles and numeric-review"
+      },
+      {
+        "file": "f-ea74-focused-failure.json",
+        "bytes": 1888,
+        "sha256": "1238f25ea88b6e582a2cc72638d6989bad4b1ed78b22e9099302a2ef023c37ac",
+        "purpose": "Focused workflow failure ledger separating partial successes from acceptance"
+      },
+      {
+        "file": "f-ea74-focused.log",
+        "bytes": 90902,
+        "sha256": "55be51d64ef356f0716a5b5a6aba70537edf6b0aac70da600e719682589a1815",
+        "purpose": "Exact failed focused workflow job log"
+      },
+      {
+        "file": "f-ea74-focused/logs/settings-search.stdout.log",
+        "bytes": 682,
+        "sha256": "c3621eeda316abf9cb002c53d18eab5bbecb311833210e674da71b2c328a8f9d",
+        "purpose": "Strict diagnostic search reader completed with 31 observations and 54 commands"
+      },
+      {
+        "file": "f-ea74-focused/logs/text-safearray.stdout.log",
+        "bytes": 238,
+        "sha256": "0fd0e93de7064eb7b90bac0dc5ea73a27b7ff4887cc1d14e16d351e6604873d5",
+        "purpose": "Exact one passed SAFEARRAY test result"
+      },
+      {
+        "file": "f-ea74-focused/window/accessibility-text/accessibility-client-stderr.txt",
+        "bytes": 4361,
+        "sha256": "a4c2925ebb0af19e039d90293c9cdbcc4dca42a4b4705c913a244f175e330a6a",
+        "purpose": "Actual client trace with managed GetSelection range GetText AccessViolation"
+      },
+      {
+        "file": "f-ea74-native-terminal.json",
+        "bytes": 21298,
+        "sha256": "334c533819cdf14a2eb3d62bbbce1273e89ad1c013dd1b66ca2017b54aea2484",
+        "purpose": "Final API snapshot: full native ea74 cancelled at step19, not diagnostic acceptance"
+      },
+      {
+        "file": "f-intermediate-log-excerpts.json",
+        "bytes": 221902,
+        "sha256": "2f418ac8877f72f2309212923d68a0c8aed1fd7d115b5dfff1872d77dd8f8528",
+        "purpose": "Bounded exact spans for seven large logs; full source SHA/bytes and per-span SHA/line numbers"
+      },
+      {
+        "file": "f-setup-intermediate-failures.json",
+        "bytes": 5761,
+        "sha256": "1bd03ffe5818ca1664af3a8035af8799460b035fd291f7e821d9ac5b9e1e9bc7",
+        "purpose": "Source-bound setup failure archive metadata and original helper summaries"
+      }
+    ],
+    "file_count": 34,
+    "total_bytes": 1074348,
+    "add_index_file": "f-intermediate-index.json",
+    "index_file_excluded_from_total_to_avoid_self_hash": true,
+    "full_raw_logs_represented_by_exact_excerpts": [
+      {
+        "file": "f-df1-ci-linux.log",
+        "bytes": 679306,
+        "sha256": "481cdfd46aec0b48cc5866e1b65487de92504b5e2b8572a29adfbc75a7205dbc"
+      },
+      {
+        "file": "f-df1-ci-windows.log",
+        "bytes": 770029,
+        "sha256": "a62a96d00a9e6fcb89f74ad0a7c62f441aa3b12764724b9016062590d46e6eaf"
+      },
+      {
+        "file": "f-4080-ci-windows.log",
+        "bytes": 467877,
+        "sha256": "0aba422a8c411dbe3f29bf8291200e73603994b1516f6126783f30fc16b68fa8"
+      },
+      {
+        "file": "f-4080-ci-linux.log",
+        "bytes": 679352,
+        "sha256": "35d2bfbb2cc7d37eb25223508bb38bfee730c68800de1a91319a106413c845df"
+      },
+      {
+        "file": "f-df1-native.log",
+        "bytes": 405701,
+        "sha256": "1c008070a3ad3fcf27accf01ee16621bf51e66dfbf7f566b5a6e5e3aed71e04a"
+      },
+      {
+        "file": "f-ea74-ci-windows.log",
+        "bytes": 770360,
+        "sha256": "697276f614cb7a508d440231e3f6ea765e585b64237e6ba876fc41b953f72f16"
+      },
+      {
+        "file": "f-ea74-ci-linux.log",
+        "bytes": 679296,
+        "sha256": "914e3102b562f70d52642b1e0fafc215895f921db14f310e670f93c61b02ba38"
+      }
+    ]
+  },
+  "limitations": [
+    "No APIs queried and no downloads repeated; final outcomes use retained metadata and original exact GitHub job logs.",
+    "Partial success never replaces a failed or cancelled workflow conclusion.",
+    "The successful setup preview937 uses the older A0cc sequence6/B46 sequence7 pair. Final F application Portable and its final setup pins remain outside this index.",
+    "ea74 native COM diagnostic success does not close the mandatory managed TextPattern failure or prove the root cause inside any specific Windows component.",
+    "No release, publisher trust, physical-input, physical-audio, Narrator, actual monitor-DPI change or OS high-contrast acceptance is asserted.",
+    "Seven large raw logs are represented in the minimal transfer by exact bounded excerpts plus existing structured reports. Full raw logs and original artifact archives remain local and are not silently replaced or modified.",
+    "This intermediate index stops at completed ea74 workflow outcomes. Successful focused68a1 diagnosis is a separate diagnostic route; full native68a1 and final application/setup acceptance are not asserted here."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "tree": "87a8d56516b684c3bb9381e30bc0dde2c3e96f26",
+  "files": 6,
+  "bytes": 598373,
+  "remote_bytes_verified": true,
+  "clean": true,
+  "rust_crates_tree": "23f72b90217210b4c39e62107b5d33647cbc6c31",
+  "unchanged_from": "ea74f8c8384dee6b429f2c335193fb0acf4379f3"
+}

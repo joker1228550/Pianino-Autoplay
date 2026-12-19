@@ -1,0 +1,216 @@
+{
+  "schema": "pianino.setup.visual-readback.v1",
+  "reviewer": "native_theme",
+  "source_commit": "937b46ba32de3bb04714e2fa07c2de5ce21fa009",
+  "run_id": 50491281583,
+  "windows_job_id": 155794260330,
+  "readback_job_id": 155794753638,
+  "artifact": {
+    "id": 17310853438,
+    "bytes": 117763520,
+    "sha256": "a66bb5aeff9be6345d7b628aebe75d0e51e126ab4f8b798a8263d3ebddcf1a59"
+  },
+  "application_commits": {
+    "A": "0cc4b2b9a306017d3d60742ad0fa8f0bf86cd3c1",
+    "B": "46f87add6346f05103a74710f4a7dbfb3bba21be"
+  },
+  "input_scope": "Preview only: pinned A0cc sequence 6 and B46 sequence 7; not the final new-app pair.",
+  "receipt": {
+    "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/rust-setup-native.json",
+    "sha256": "0dbe9d8de4847c36402cede8f3e53539614e8ac312ed0cdf00683217e8fc1d9c"
+  },
+  "neon_content_visual_pass": true,
+  "fully_uniform_neon_chrome": false,
+  "blocking_visual_defects": [],
+  "native_chrome_residuals": [
+    {
+      "kind": "light_scrollbar",
+      "severity": "appearance_residual",
+      "frames": 6,
+      "description": "The readonly native multiline status EDIT retains its standard light vertical scrollbar in all six main wizard frames."
+    },
+    {
+      "kind": "system_question_icon",
+      "severity": "appearance_residual",
+      "frames": 1,
+      "description": "The native confirmation question icon retains a light square background; Yes/No captions use the runner OS language."
+    }
+  ],
+  "scope": {
+    "actual_images_viewed": 8,
+    "wizard_images": 7,
+    "app_images": 1,
+    "image_pixels_edited": false,
+    "actual_capture_dpi": 96,
+    "monitor_dpi_changed": false,
+    "os_high_contrast_changed": false,
+    "physical_keyboard_or_mouse": false,
+    "narrator_tested": false,
+    "font_fixture_scales_executed_by_ci": [
+      100,
+      125,
+      150,
+      200
+    ],
+    "font_fixture_rasters_visually_reviewed": false,
+    "note": "The font fixtures are validated by actual native test logs; these eight PNGs depict 96-DPI captures only. No complete T33/Release acceptance is claimed."
+  },
+  "frames": [
+    {
+      "label": "ordinary-refused",
+      "filename": "setup-unconfigured.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-unconfigured.png",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "width": 924,
+      "height": 665,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "actual_dpi": 96,
+      "focused_id": "202",
+      "default_id": 202,
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [
+        "native_light_vertical_status_scrollbar"
+      ],
+      "observation": "Dark Neon background, dark native fields and readable status refusal. Plan has cyan default/focus outline; disabled Apply/Recover/Launch/Rollback/Stop have flat muted captions and dotted inset. All controls fit the client."
+    },
+    {
+      "label": "ordinary-compact",
+      "filename": "setup-unconfigured-compact.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-unconfigured-compact.png",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+      "width": 840,
+      "height": 600,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "actual_dpi": 96,
+      "focused_id": "101",
+      "default_id": 202,
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [
+        "native_light_vertical_status_scrollbar"
+      ],
+      "observation": "At 840x600 the fields and both action rows remain within the client. Source has cyan focus outline; Plan retains its cyan default outline without the second focus outline. Refusal text wraps without overlapping controls."
+    },
+    {
+      "label": "initial-plan",
+      "filename": "setup-initial-plan.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-initial-plan.png",
+      "bytes": 30903,
+      "sha256": "fbe97e6fdd421521c93e3002745a8751c458aa06ad3cf4db101786f7282e6209",
+      "width": 924,
+      "height": 665,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "actual_dpi": 96,
+      "focused_id": "203",
+      "default_id": 203,
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [
+        "native_light_vertical_status_scrollbar"
+      ],
+      "observation": "Internal-test authority label is visible and distinct from public trust. Apply has a cyan double focus/default outline. The status shows the selected A0cc commit, sequence 6 and Portable SHA; paths fit in the visible status region."
+    },
+    {
+      "label": "plan-compact",
+      "filename": "setup-plan-compact.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-plan-compact.png",
+      "bytes": 26917,
+      "sha256": "6d7e8487de8e9ddd4866f5367b922a4bb393b8241461f63d2da638f85bd5a2d5",
+      "width": 840,
+      "height": 600,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "actual_dpi": 96,
+      "focused_id": "203",
+      "default_id": 203,
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [
+        "native_light_vertical_status_scrollbar"
+      ],
+      "observation": "At 840x600 the internal-test label wraps onto two lines and moves the fields/actions down consistently. Apply remains fully visible and focused. The status viewport shows the plan, selected commit/sequence and full SHA; later plan lines require normal scrolling."
+    },
+    {
+      "label": "confirmation",
+      "filename": "setup-confirmation.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-confirmation.png",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+      "width": 410,
+      "height": 179,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "actual_dpi": 96,
+      "focused_id": "7",
+      "default_id": 7,
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [
+        "native_question_icon_light_background",
+        "native_buttons_follow_runner_language"
+      ],
+      "observation": "Owned native confirmation is dark with readable explanatory text and no control overlap. No has the cyan double default/focus outline, Yes remains an ordinary dark button. The Windows question icon retains a light square background; button captions follow the English runner language."
+    },
+    {
+      "label": "install-busy",
+      "filename": "setup-install-busy.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-install-busy.png",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486",
+      "width": 924,
+      "height": 741,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "actual_dpi": 96,
+      "focused_id": "209",
+      "default_id": 209,
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [
+        "native_light_vertical_status_scrollbar"
+      ],
+      "observation": "Native fields and non-cancel actions are visibly disabled; field values are muted and button captions remain flat. Stop is the clear cyan focused/default action. Status explains waiting for My Music/Ready and normal app closure."
+    },
+    {
+      "label": "after-rollback",
+      "filename": "setup-after-rollback.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-after-rollback.png",
+      "bytes": 28084,
+      "sha256": "1c195c89b6d717a80ba3e81b264eb7ce0d14dba8215250188bbe46d6683c17ee",
+      "width": 924,
+      "height": 665,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "actual_dpi": 96,
+      "focused_id": "204",
+      "default_id": 204,
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [
+        "native_light_vertical_status_scrollbar"
+      ],
+      "observation": "Accepted A0cc sequence 6 and high-water sequence 7 are visible in the status. Launch is the cyan focused/default action; previous-version and Stop actions remain visibly disabled. The bound profile is disabled and muted."
+    },
+    {
+      "label": "updated-library",
+      "filename": "setup-updated-library.png",
+      "path": "/workspace/scratch/faf6ca846472/f-937b-setup-preview/proof/setup-updated-library.png",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "width": 960,
+      "height": 600,
+      "viewed_via": "tools.view_image",
+      "native_capture": "PrintWindow-owned-client",
+      "neon_content_pass": true,
+      "blocking_visual_defects": [],
+      "residuals": [],
+      "observation": "Actual updated B46 app displays its dark Neon My Music view with one selected synthetic fixture, readable toolbar and bottom controls. The selected row and Open action are visible; no blank or corrupted regions were observed."
+    }
+  ]
+}

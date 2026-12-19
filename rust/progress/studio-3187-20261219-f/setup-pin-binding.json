@@ -1,0 +1,46 @@
+{
+  "schema": "pianino.studio3187.block-f-final-setup-pins.v1",
+  "application_report_sha256": "64fd5a3e0330cc46a0d755aedb12b64e716af13ea9999ab407c3810e8c77a526",
+  "artifact": {
+    "id": 17312892276,
+    "name": "windows-piano-proof-50495024874-1",
+    "size_in_bytes": 57251145,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312892276",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17312892276/zip",
+    "expired": false,
+    "created_at": "2026-12-19T14:04:27Z",
+    "expires_at": "2027-01-02T14:04:24Z",
+    "updated_at": "2026-12-19T14:04:27Z",
+    "digest": "sha256:d9021545247dcb2f68949c45a89e5178dce91b80a53eb14a769d77bc0406f3fc",
+    "workflow_run": {
+      "id": 50495024874,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6"
+    }
+  },
+  "run_id": 50495024874,
+  "run_attempt": 1,
+  "run_conclusion": "success",
+  "pins": {
+    "schema": "pianino.rust-setup.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "46f87add6346f05103a74710f4a7dbfb3bba21be",
+        "portable_sha256": "432f80e7a85de90440c4bbd4112bf8fef8f37e887ea9bddd7e59ebf198a1cf7b",
+        "run_id": 50484147769,
+        "run_attempt": 1,
+        "sequence": 7
+      },
+      "B": {
+        "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+        "portable_sha256": "5a792d51c9a0409d530fdaddfeb12904d26046bfc237e6b5825b6f365e684fc6",
+        "run_id": 50495024874,
+        "run_attempt": 1,
+        "sequence": 8
+      }
+    }
+  },
+  "exact_previous_B_becomes_A": true
+}

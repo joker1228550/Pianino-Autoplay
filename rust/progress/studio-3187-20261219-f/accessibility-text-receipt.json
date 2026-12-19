@@ -1,0 +1,1101 @@
+{
+  "schema": "pianino.accessibility-text.native.v1",
+  "commit": "68a1af1e2d9355ea6c19e3118acf8fdf899534a6",
+  "exe_sha256": "5c4f55eec68f6eb5a7d70223050cfddb9e3a811e4e54e02e78dab7fd908ddaa7",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "main_window_bound": true,
+  "diagnostic_only": false,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "narrator_manual": false,
+  "shipped_managed_client": false,
+  "passed": true,
+  "clean_exits": 1,
+  "processes": [
+    7408
+  ],
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "ae571010f07a0772156281e5b63837d99b2a2877607911874f6f620e2a9332bc"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "31574efc4b68ff82a941f604bdf99445f0602440146770529790416e3465288e"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "sha256": "a269e701595a875271fcc28db790ce0f08544ec931da17be31e390dfeb66099f"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "81c5c6d37dd4a03da9588c74634639360ce27893a86081801fd75f8cc1e07eac"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility/text.rs",
+      "sha256": "c183856037e7f2bf6838e1b3defc1eea64926a7618f170fdf6be0b5585498e40"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad.rs",
+      "sha256": "079c3f78a8dd816f9f2b75dc7e209f1f82503fb43e198fb4ca8cce6f92fa766a"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/accessibility.rs",
+      "sha256": "347e5bfee2ebe1a40fb89b34d533a2566d2f5dfb295388c67b838667849f39b1"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/navigation.rs",
+      "sha256": "56aa946637b19e57d571daa854e893187f6eb2b00dbc112b1e025efbdaaef6fc"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/grapheme.rs",
+      "sha256": "4507fd84ad06dbc763d4ba884e63c83b69870b9bc118f035eb59dff9e064687a"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/unicode.rs",
+      "sha256": "c132add8e0b769b57b47d17fc231ece496c17ab210912fcdd49a13e17e171d18"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/syntax.rs",
+      "sha256": "65b584da6b4b5b5294597bbea3140601762cbf17d82158210d0b7d44c8c19421"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/pad/tests.rs",
+      "sha256": "1e3f6a7676430a36757ce2301500702689a7ab87c767dbe10eec57f412471170"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "sha256": "b998bd59c862cac4809c77eeb735c0c1b033b4949948d76d1fa11282a0002e9f"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/composition.rs",
+      "sha256": "eea2a8af1dc615fffaf4de5ef045226b4276abaf278358ea1fcab4d0aa8622d6"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing/recovery.rs",
+      "sha256": "a78e1b38ef19c3e0920593ab43a2e7cb0d531b3117b7d5a3c82220f8dd645428"
+    },
+    {
+      "file": "rust/crates/neon/src/text_commands.rs",
+      "sha256": "a85f7593c974621407e18612d9c9cfe1eb2d2c921c69534258dc2ff1b0d58211"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/accessibility.rs",
+      "sha256": "4d4d2772459846899cb31854c0c4c46e0e2330eff2a47f629e96b165bf48961a"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "sha256": "15a1343a633eabb03aca16227b96873bba5884864434cad78aff237ec15849a0"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source/notation.rs",
+      "sha256": "aa276e52c6413eec4882a61465e9f5b064bab9bdfce84f4c3ac576c6aa265b8d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/writing.rs",
+      "sha256": "747755523148f93c90d86d92995c2ce3950148adb20207beeade0648b7e0aaa3"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "e59429f6759ab349d9a4d198ab8b997333adb97e216355afbbc65a53a76128ee"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "78e3bc3f1c6fdd3d6fb3787c8ee5010800fa3d261ed029d92eb5c881318202bd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/versions.rs",
+      "sha256": "ec950a3162a28489ab03f0d3f4d028a71ec0f204223691477986d0e5b485bb15"
+    },
+    {
+      "file": "rust/crates/neon/src/win/ime.rs",
+      "sha256": "c2ea76f8343c2fd08f4ac42b52f700b82f1ebde6a2462b6992f3b50e7b07bcb2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "3790ea91711fb8b84bc887b789f36d788f7c600743b5885bbedcd60ae822d02b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "c743f2896ffacb53493cd91be259b44ca1a168c3a92f3617f84e5362d723dffb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "33321cc91e84b777b3a776830292ee059fea7b1e268e5b14ba947f0c2a990bf9"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/ffi.rs",
+      "sha256": "497892a39503a7881b4e3c535eb46727bb166bd07adc8cf251292a47fecf8a95"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/provider/text.rs",
+      "sha256": "ff4bdb4a29ef60ef9776e45157bd9105fecbad7ea68939636f808a93fbb19475"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "d1ad6528c784f3629ed94fb5902ff67fd0066fa4e3a0bf5342c8c3ba7ac6b8c0"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/writing.rs",
+      "sha256": "eb24510963be9b5b8cb2f137f511b82486644d91d0c5ec96ebf0c533d35da312"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_window.py",
+      "sha256": "08986d3b46c50e94f0960146fd08e074fec0e40f29b3c2e6293e7f5201fc4da4"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_receipt.py",
+      "sha256": "3cab24d180de0ba953d426e1de1d6923729864886f9dced5d7b1d56a8b75a991"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_client.cs",
+      "sha256": "ba25cb9322d40c98ba3e8f0a6e1ea69cb4f77003e2630e83a43c1c3acc2c4e31"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_text_client.ps1",
+      "sha256": "150fdd56ee442ec45e78dc677fc5ac1d5b7ed89f35801b40ff2d33f501f1e41e"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "5a719f334d944443281ee5c1db9efea0b136417fa7cd7e1ce1231b7758e67a1a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "7536b351dd8710bfc293bb511adce9956a8ceb0f0504d0ee7d132fa25c8cba6f"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "77927986b51c09dc399eedec3eb01a8cda86fffd1c23b1e558031a60db0c7fab"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "10266ba8f490593adfba12bd410e1b8b5d4633a86b5fe45b566021416ac0cc1e"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "sha256": "0c1f5561822920c4371938de596da923792448dac3b4ec659b2472e4b8818bc2"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    },
+    {
+      "file": "rust/fixtures/neon-etude.mid",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind",
+      "request": {
+        "op": "bind",
+        "hwnd": 3080794,
+        "pid": 7408
+      },
+      "response_bytes": 429,
+      "response_sha256": "ccf8f71c529189c6535337b953d24c5077739fd989576e6ee7bd51251c81d7ea"
+    },
+    {
+      "ordinal": 2,
+      "label": "text_bind",
+      "request": {
+        "op": "text-bind",
+        "hwnd": 3080794,
+        "pid": 7408
+      },
+      "response_bytes": 4890,
+      "response_sha256": "cc2e296af647d5d4f6145cd808f161641783240e2ef8f7b59c4079a7a0f2fea7"
+    },
+    {
+      "ordinal": 3,
+      "label": "focus_initial",
+      "request": {
+        "op": "focus",
+        "id": "source.text",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "8c3c1f79372f433732821b7b1a2f81a03098d8d6001e86402a7fc1df06bd51a7"
+    },
+    {
+      "ordinal": 4,
+      "label": "initial",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4901,
+      "response_sha256": "0f59b6b9541a2578a1c7e551b04f4fdcb85cdab60e8c721155014d66a12a696d"
+    },
+    {
+      "ordinal": 5,
+      "label": "watch",
+      "request": {
+        "op": "text-watch"
+      },
+      "response_bytes": 59,
+      "response_sha256": "47a29386fba11ec76063f2c4265a3a05ee6a4a54aac9ef0befec4be035f2b46a"
+    },
+    {
+      "ordinal": 6,
+      "label": "keyboard_tab",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4902,
+      "response_sha256": "00ac6007248cb12c880010ae521f186c23874a29d5e99e41e4f480b0014748f7"
+    },
+    {
+      "ordinal": 7,
+      "label": "tab_tree",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 6534,
+      "response_sha256": "7ecf761d522e1bc2d110bfa5a20f5c8671a43d2813222bd0af2c2148f5b7599d"
+    },
+    {
+      "ordinal": 8,
+      "label": "focus_search",
+      "request": {
+        "op": "focus",
+        "id": "source.text.search",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "ae2cd4eb9d69790b5c280af7b3752fd462c1c02d9803475884a03e3c901708a2"
+    },
+    {
+      "ordinal": 9,
+      "label": "search_escape",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4889,
+      "response_sha256": "14deed41b24a9730d3014188fd5b6c22b8eb97a4c84be32ba026d02cb709ed38"
+    },
+    {
+      "ordinal": 10,
+      "label": "focus_again",
+      "request": {
+        "op": "focus",
+        "id": "source.text",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "8731a60c7010ac0143444db8ada2a7002e00b5f2ed0bf2442c81fd53562a0126"
+    },
+    {
+      "ordinal": 11,
+      "label": "document",
+      "request": {
+        "op": "text-document",
+        "key": "original"
+      },
+      "response_bytes": 3980,
+      "response_sha256": "a7b2d9566930d2f633dfec8afb41b07058ddeef60d59a82bef11fff020ee6ae6"
+    },
+    {
+      "ordinal": 12,
+      "label": "emoji",
+      "request": {
+        "op": "text-find",
+        "source": "original",
+        "key": "emoji",
+        "text": "😀",
+        "backwards": false,
+        "ignore_case": false
+      },
+      "response_bytes": 160,
+      "response_sha256": "faa4ea1faed3c0e921b939151759905967ca7b441faa9dc9a6fa338739d032e5"
+    },
+    {
+      "ordinal": 13,
+      "label": "surrogate_short",
+      "request": {
+        "op": "text-get",
+        "key": "emoji",
+        "maximum": 1
+      },
+      "response_bytes": 45,
+      "response_sha256": "562c84fe0aa283035e49142b634304c708c800805514b0c4e3af4d55a351db4d"
+    },
+    {
+      "ordinal": 14,
+      "label": "surrogate_pair",
+      "request": {
+        "op": "text-get",
+        "key": "emoji",
+        "maximum": 2
+      },
+      "response_bytes": 49,
+      "response_sha256": "2b7d389f9d0cd659f1fc219902f98fa6ea0823bd3eef3ddf1863168a0a34709b"
+    },
+    {
+      "ordinal": 15,
+      "label": "clone",
+      "request": {
+        "op": "text-clone",
+        "source": "emoji",
+        "key": "clone"
+      },
+      "response_bytes": 148,
+      "response_sha256": "cf22eadfc7cc1e27ce39cd1b7ed109df38187f8aea026fca25c016467ca363ac"
+    },
+    {
+      "ordinal": 16,
+      "label": "clone_equal",
+      "request": {
+        "op": "text-compare",
+        "key": "emoji",
+        "other": "clone"
+      },
+      "response_bytes": 75,
+      "response_sha256": "40a9170796f6f1b6f8af906cf8788a5945e58e634578159fb8b93c21af22c187"
+    },
+    {
+      "ordinal": 17,
+      "label": "collapse_clone",
+      "request": {
+        "op": "text-by-range",
+        "key": "clone",
+        "endpoint": 0,
+        "other": "emoji",
+        "target": 1
+      },
+      "response_bytes": 129,
+      "response_sha256": "a0ffeeaaf462a2870575e025a0d9740ab3ac1342406823d9652b70571d0f6c0d"
+    },
+    {
+      "ordinal": 18,
+      "label": "clone_different",
+      "request": {
+        "op": "text-compare",
+        "key": "emoji",
+        "other": "clone"
+      },
+      "response_bytes": 77,
+      "response_sha256": "3030d1865dfa25ec2843930689f799ea167ad5584c6fea5411db32cf461a57c5"
+    },
+    {
+      "ordinal": 19,
+      "label": "combining",
+      "request": {
+        "op": "text-find",
+        "source": "original",
+        "key": "combining",
+        "text": "́",
+        "backwards": false,
+        "ignore_case": false
+      },
+      "response_bytes": 158,
+      "response_sha256": "2c64656dc2eda5b2fbfbd4c22ed5ffca4f8cf586edfbcca9e1eca2597cfd252f"
+    },
+    {
+      "ordinal": 20,
+      "label": "combining_character",
+      "request": {
+        "op": "text-expand",
+        "key": "combining",
+        "unit": 0
+      },
+      "response_bytes": 159,
+      "response_sha256": "04bb2ac9a5ce47af712859b679c4c283002f8ef20311b16bc7c2335455991b0d"
+    },
+    {
+      "ordinal": 21,
+      "label": "backwards_case",
+      "request": {
+        "op": "text-find",
+        "source": "original",
+        "key": "case",
+        "text": "ЁЖ",
+        "backwards": true,
+        "ignore_case": true
+      },
+      "response_bytes": 148,
+      "response_sha256": "fdc4f5f1ae1347988b96270c65b4c00c9dd8bc33cf7009d8e1a50300011a629d"
+    },
+    {
+      "ordinal": 22,
+      "label": "move_character",
+      "request": {
+        "op": "text-move",
+        "key": "combining",
+        "unit": 0,
+        "count": 1
+      },
+      "response_bytes": 165,
+      "response_sha256": "1f516611113ba64bf9c35ee8888ba52d0b3cbd4ab1d225f2368c116ad3513c8a"
+    },
+    {
+      "ordinal": 23,
+      "label": "endpoint_character",
+      "request": {
+        "op": "text-endpoint",
+        "key": "clone",
+        "endpoint": 1,
+        "unit": 0,
+        "count": 1
+      },
+      "response_bytes": 166,
+      "response_sha256": "5d24d0fff74fecca65e205facfb178ce14eab994b42a8a3e573fdbaba4945f1a"
+    },
+    {
+      "ordinal": 24,
+      "label": "point_emoji",
+      "request": {
+        "op": "text-point",
+        "key": "point",
+        "x": 281,
+        "y": 210
+      },
+      "response_bytes": 141,
+      "response_sha256": "3fc5b246e4bc4098ae0d81204f2a23fa64020d2bbda5b1be9723ce21684dd4e1"
+    },
+    {
+      "ordinal": 25,
+      "label": "single_add_refused",
+      "request": {
+        "op": "text-select",
+        "key": "emoji",
+        "operation": "add"
+      },
+      "response_bytes": 186,
+      "response_sha256": "07c4d4d50ca890aaa831551fb26514fbfa1a14571fc806389b826166a2a235fb"
+    },
+    {
+      "ordinal": 26,
+      "label": "select_emoji",
+      "request": {
+        "op": "text-select",
+        "key": "emoji",
+        "operation": "select"
+      },
+      "response_bytes": 60,
+      "response_sha256": "70d05515550c0ca8c85c755f0db28c5496454ef8ff61e4d0835a1dc89bfde476"
+    },
+    {
+      "ordinal": 27,
+      "label": "selected_emoji",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4910,
+      "response_sha256": "9b4397bae458545c09b111ba96c4efd4e60d619005bccb19a5a11e3d0066c2ab"
+    },
+    {
+      "ordinal": 28,
+      "label": "disabled",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4910,
+      "response_sha256": "619dc4f25299faa0794f424e7f04bd8c6464f63abd9a8439aa04a3d458a77253"
+    },
+    {
+      "ordinal": 29,
+      "label": "disabled_select",
+      "request": {
+        "op": "text-select",
+        "key": "emoji",
+        "operation": "select"
+      },
+      "response_bytes": 157,
+      "response_sha256": "5b99da4d68cd1ea9bd0be98497fbf44e5629519389a4c631359732af280a3302"
+    },
+    {
+      "ordinal": 30,
+      "label": "disabled_scroll",
+      "request": {
+        "op": "text-scroll",
+        "key": "emoji",
+        "top": true
+      },
+      "response_bytes": 157,
+      "response_sha256": "3fb9dadba77c4cfda686c35683b2a758b8378c5a996506ce499ed0aa8b7925ef"
+    },
+    {
+      "ordinal": 31,
+      "label": "focus_enabled",
+      "request": {
+        "op": "focus",
+        "id": "source.text",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "ebb6e7d63153c690b07e2481cf7ffdbf7227e9afa6a3cdfbd36ffe3668d2c549"
+    },
+    {
+      "ordinal": 32,
+      "label": "tail",
+      "request": {
+        "op": "text-find",
+        "source": "original",
+        "key": "tail",
+        "text": "[a",
+        "backwards": true,
+        "ignore_case": false
+      },
+      "response_bytes": 135,
+      "response_sha256": "ef7fddbae782bf61fd5171352defaa36324d208cdac0dfcbc48342155510d06c"
+    },
+    {
+      "ordinal": 33,
+      "label": "scroll_tail",
+      "request": {
+        "op": "text-scroll",
+        "key": "tail",
+        "top": true
+      },
+      "response_bytes": 47,
+      "response_sha256": "3cd02d4aa1b74b6c0621a0ff202bd0b23465069cf7b72360d1f2fd22f68e7c03"
+    },
+    {
+      "ordinal": 34,
+      "label": "scrolled_tail",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4892,
+      "response_sha256": "2722ba1044460e83a9c55b9a4b5bc39e55d12a8d74a985e25d62a03a3206bf21"
+    },
+    {
+      "ordinal": 35,
+      "label": "collapse_tail",
+      "request": {
+        "op": "text-by-range",
+        "key": "tail",
+        "endpoint": 0,
+        "other": "tail",
+        "target": 1
+      },
+      "response_bytes": 133,
+      "response_sha256": "cc05d9a69b6d82724f30126755a2f9a9ce3a2df34e3aa7fecdce48b757042114"
+    },
+    {
+      "ordinal": 36,
+      "label": "select_caret",
+      "request": {
+        "op": "text-select",
+        "key": "tail",
+        "operation": "select"
+      },
+      "response_bytes": 60,
+      "response_sha256": "07aa04b36a895a3730618ef977e632fc77db236b2f13a97954facc858321c653"
+    },
+    {
+      "ordinal": 37,
+      "label": "caret_end",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4880,
+      "response_sha256": "ecd194d2a44725125ea8a31ce6897993fd8e36231dfb2729dcd402294067d50e"
+    },
+    {
+      "ordinal": 38,
+      "label": "edited",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4894,
+      "response_sha256": "775ee045f4ef678de8b03a681b8a059dfcfba912bc8f6b8f3fa52d302bdc2890"
+    },
+    {
+      "ordinal": 39,
+      "label": "stale_after_edit",
+      "request": {
+        "op": "text-stale",
+        "key": "original"
+      },
+      "response_bytes": 2011,
+      "response_sha256": "d82f9c06deebaa2b57c28ac086de82d21ff14546e59bb5f8213cd36d44f0c620"
+    },
+    {
+      "ordinal": 40,
+      "label": "undo",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.undo",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "f0be3fe3b8797cfd06aaeea8d29a3139a8248f68799308e16b3463eb1d927fbf"
+    },
+    {
+      "ordinal": 41,
+      "label": "undo_restored",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 4880,
+      "response_sha256": "60a2bcec07ea9c0f5eedbb6e0f835969079903a3424d00003c6c4b489e384f88"
+    },
+    {
+      "ordinal": 42,
+      "label": "stale_after_undo",
+      "request": {
+        "op": "text-stale",
+        "key": "original"
+      },
+      "response_bytes": 2011,
+      "response_sha256": "cd03c549ccda7e87273e1f029853c5da579e42f31f00cdd8ad62964cf072602a"
+    },
+    {
+      "ordinal": 43,
+      "label": "restored_document",
+      "request": {
+        "op": "text-document",
+        "key": "restored"
+      },
+      "response_bytes": 3980,
+      "response_sha256": "99c23c98173f81223f038301553ca3725825f2f20484f44a02b10515e1602fc0"
+    },
+    {
+      "ordinal": 44,
+      "label": "scroll_restored",
+      "request": {
+        "op": "text-scroll",
+        "key": "restored",
+        "top": true
+      },
+      "response_bytes": 48,
+      "response_sha256": "19a3a056d75431b6dc5b149609cebcbadcbeebacff666a3da06bff7571edeb5e"
+    },
+    {
+      "ordinal": 45,
+      "label": "wide",
+      "request": {
+        "op": "text-state"
+      },
+      "response_bytes": 5242,
+      "response_sha256": "e15c961489c78c1d286ad1fb293dbaba6aa38f5148b859b65cadca9bc2d20f0f"
+    },
+    {
+      "ordinal": 46,
+      "label": "resize_retained",
+      "request": {
+        "op": "text-read",
+        "key": "restored"
+      },
+      "response_bytes": 4058,
+      "response_sha256": "575f40489f6ba432d596e51bbb2c2548085d47e5b799d04ac19c8b771a615751"
+    },
+    {
+      "ordinal": 47,
+      "label": "events_wait",
+      "request": {
+        "op": "text-events"
+      },
+      "response_bytes": 109,
+      "response_sha256": "feeec6866edb4af6a031c1c3b02d01b0d64b765fd35174faf24fa4850dc6dd56"
+    },
+    {
+      "ordinal": 48,
+      "label": "events",
+      "request": {
+        "op": "text-events"
+      },
+      "response_bytes": 109,
+      "response_sha256": "ce046ec52ba7c3c3dd0e93bd8d257b2b2aab9a55441c16a972441ee3aa565e00"
+    },
+    {
+      "ordinal": 49,
+      "label": "focus_back",
+      "request": {
+        "op": "focus",
+        "id": "source.text.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c4b33b426e4ed1ef7ea0dfeefcbeebe831f18267611779bc889aff7da3bc02a1"
+    },
+    {
+      "ordinal": 50,
+      "label": "closed",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3434,
+      "response_sha256": "d217973f72f8773b37fbd798a0b5e8079097d84779b140cdcc9287279c59015a"
+    },
+    {
+      "ordinal": 51,
+      "label": "stale_after_close",
+      "request": {
+        "op": "text-stale",
+        "key": "restored"
+      },
+      "response_bytes": 2011,
+      "response_sha256": "135eb3c84e5b4c4f807e0937aae5bee08c2631a44e1b5bbba531210c374b9f26"
+    },
+    {
+      "ordinal": 52,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "6aed996dabfe249d8c66f03e82a3adc3224d43831d1b177d131c8ab4ccb9716f"
+    }
+  ],
+  "observations": [
+    {
+      "step": "initial",
+      "pid": 7408,
+      "command": 4,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 0,
+        "165": 1,
+        "167": 0,
+        "168": 0,
+        "169": 0,
+        "171": 0,
+        "172": 0,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "keyboard_tab",
+      "pid": 7408,
+      "command": 6,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 0,
+        "165": 1,
+        "167": 0,
+        "168": 0,
+        "169": 5121,
+        "171": 0,
+        "172": 0,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "search_escape",
+      "pid": 7408,
+      "command": 9,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 0,
+        "165": 1,
+        "167": 0,
+        "168": 0,
+        "169": 0,
+        "171": 0,
+        "172": 0,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "selected_emoji",
+      "pid": 7408,
+      "command": 27,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 25,
+        "165": 1,
+        "167": 4,
+        "168": 0,
+        "169": 0,
+        "171": 0,
+        "172": 14,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "disabled",
+      "pid": 7408,
+      "command": 28,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 25,
+        "165": 1,
+        "167": 4,
+        "168": 0,
+        "169": 0,
+        "171": 0,
+        "172": 14,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "scrolled_tail",
+      "pid": 7408,
+      "command": 34,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 25,
+        "165": 1,
+        "167": 4,
+        "168": 58,
+        "169": 0,
+        "171": 0,
+        "172": 14,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "caret_end",
+      "pid": 7408,
+      "command": 37,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 3632,
+        "165": 1,
+        "167": 0,
+        "168": 58,
+        "169": 0,
+        "171": 0,
+        "172": 2528,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "edited",
+      "pid": 7408,
+      "command": 38,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3633,
+        "163": 3633,
+        "165": 0,
+        "167": 0,
+        "168": 58,
+        "169": 0,
+        "171": 0,
+        "172": 2529,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "undo_restored",
+      "pid": 7408,
+      "command": 41,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 3632,
+        "165": 1,
+        "167": 0,
+        "168": 58,
+        "169": 0,
+        "171": 0,
+        "172": 2528,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "wide",
+      "pid": 7408,
+      "command": 45,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 1,
+        "162": 3632,
+        "163": 3632,
+        "165": 1,
+        "167": 0,
+        "168": 0,
+        "169": 0,
+        "171": 0,
+        "172": 2528,
+        "173": 67,
+        "174": 0,
+        "175": 1
+      }
+    },
+    {
+      "step": "closed",
+      "pid": 7408,
+      "command": 50,
+      "values": {
+        "0": 0,
+        "43": 0,
+        "160": 0,
+        "162": -1,
+        "163": -1,
+        "165": -1,
+        "167": -1,
+        "168": -1,
+        "169": -1,
+        "171": -1,
+        "172": -1,
+        "173": -1,
+        "174": -1,
+        "175": 0
+      }
+    }
+  ],
+  "captures": [
+    {
+      "file": "text-initial.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "793e164d8e8d9e0b516f4680dfc82068bde36ee5b5c091e68014221795d2be00",
+      "colors": 1848,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "command": 4
+    },
+    {
+      "file": "text-selected.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "f369c3ba721f7e225f3dc35e835c5f3b664ae1cb8c42f025d9b9892699eff736",
+      "colors": 1862,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "command": 27
+    },
+    {
+      "file": "text-scrolled.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "22748ceaba037f2bcd8bfe496e609e732ca7824fcfe8a759434fc14116553b0e",
+      "colors": 1758,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "command": 34
+    },
+    {
+      "file": "text-restored-wide.png",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "sha256": "daeb01e4dc9270b3611ac00b63fa5a2d756148356202fc5f12fb3fe24e056030",
+      "colors": 1923,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "command": 46
+    }
+  ],
+  "files": [
+    {
+      "file": "owned-input.pianino",
+      "bytes": 3736,
+      "sha256": "ad8536790e32d9fa86f095986aaa932b0a61cb693a29f93bef3b01fe5825f93b"
+    }
+  ],
+  "keyboard": [
+    {
+      "kind": "tab",
+      "pid": 7408,
+      "hwnd": 3080794,
+      "key": 9,
+      "physical": false
+    },
+    {
+      "kind": "escape",
+      "pid": 7408,
+      "hwnd": 3080794,
+      "key": 27,
+      "physical": false
+    },
+    {
+      "kind": "type",
+      "pid": 7408,
+      "hwnd": 3080794,
+      "unit": 93,
+      "physical": false
+    },
+    {
+      "kind": "enter",
+      "pid": 7408,
+      "hwnd": 3080794,
+      "key": 13,
+      "physical": false
+    }
+  ],
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "IUIAutomationTextPattern/IUIAutomationTextRange",
+    "event_observer": "System.Windows.Automation"
+  },
+  "original_after_sha256": "ad8536790e32d9fa86f095986aaa932b0a61cb693a29f93bef3b01fe5825f93b",
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 86007,
+    "sha256": "58aee2fecb8d8f327c635fbe766ddf4dd0bf2ee51828b2384416202cc7167871"
+  },
+  "duration_ms": 2313
+}

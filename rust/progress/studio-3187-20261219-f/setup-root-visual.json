@@ -1,0 +1,147 @@
+{
+  "schema": "pianino.studio3187.block-f-setup-root-visual.v1",
+  "source_commit": "d1d26c3d9740a5145b083f239ac9530017bf6563",
+  "run_id": 50496935500,
+  "run_attempt": 1,
+  "artifact_id": 17313068741,
+  "passed_for_stated_scope": true,
+  "visual_review_complete": true,
+  "frames_actually_opened": 8,
+  "frames": [
+    {
+      "file": "proof/setup-unconfigured.png",
+      "label": "ordinary-refused",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "width": 924,
+      "height": 665,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "924×665: обычный комплект явно сообщает, что канал и издатель не настроены, план не разрешён. Все три поля, сообщение и нижние действия читаются. Фокус выделен у проверки плана; доступность действий различима.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": [
+        "native_light_vertical_status_scrollbar"
+      ]
+    },
+    {
+      "file": "proof/setup-unconfigured-compact.png",
+      "label": "ordinary-compact",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+      "width": 840,
+      "height": 600,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "840×600: поля и статус сохраняют читаемую компоновку, фокус первого поля выделен, нижние кнопки полностью внутри окна. Текст отказа перенесён внутри status area.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": [
+        "native_light_vertical_status_scrollbar"
+      ]
+    },
+    {
+      "file": "proof/setup-initial-plan.png",
+      "label": "initial-plan",
+      "bytes": 30898,
+      "sha256": "5dacde7c88ae829949d1d5b91bee0382c7716bc004b8cf532eb28c1db1ab9ad1",
+      "width": 924,
+      "height": 665,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "924×665: внутренний CI-комплект показывает точную A46/sequence7 и SHA прежнего Portable. Подтверждение выделено, отдельные каталоги приложения и профиля видны. Наложений нет.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": [
+        "native_light_vertical_status_scrollbar"
+      ]
+    },
+    {
+      "file": "proof/setup-plan-compact.png",
+      "label": "plan-compact",
+      "bytes": 26909,
+      "sha256": "e95f751e14207c5be58e731ecf8c583cdd4963b777138003d792569ed4b4c530",
+      "width": 840,
+      "height": 600,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "840×600: предупреждение CI перенеслось на две строки, остальные поля сдвинуты согласованно. A46/7 и SHA видимы в прокручиваемом отчёте, нижние действия помещаются.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": [
+        "native_light_vertical_status_scrollbar"
+      ]
+    },
+    {
+      "file": "proof/setup-confirmation.png",
+      "label": "confirmation",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+      "width": 410,
+      "height": 179,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "410×179: сообщение и обе системные кнопки читаемы, No выбран по умолчанию и выделен бирюзовым контуром. Светлая площадка значка и английские Yes/No остаются нативными деталями runner.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": [
+        "system_icon_light_patch",
+        "system_dialog_button_language"
+      ]
+    },
+    {
+      "file": "proof/setup-install-busy.png",
+      "label": "install-busy",
+      "bytes": 24496,
+      "sha256": "133da6e95a4302a734ebdd95ed46d6c522df5a963b30e2ffc6d1a584ca1c2486",
+      "width": 924,
+      "height": 741,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "924×741: во время проверки запуска поля и недоступные действия приглушены, Stop остаётся доступным и в фокусе. Сообщение шага3 помещается в отчёт, нижняя строка кнопок не пересекается с ним.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": [
+        "native_light_vertical_status_scrollbar"
+      ]
+    },
+    {
+      "file": "proof/setup-after-rollback.png",
+      "label": "after-rollback",
+      "bytes": 28039,
+      "sha256": "2644e32e1d890a5efaf8980eea5c7e205c03a820e74c54aa2f28d94dbfcca297",
+      "width": 924,
+      "height": 665,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "924×665: статус показывает возврат к46/7 при сохранённом наибольшем номере8; видны Accepted и прежний профиль. Доступен запуск Studio, подтверждение и повторный откат не притворяются доступными.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": [
+        "native_light_vertical_status_scrollbar"
+      ]
+    },
+    {
+      "file": "proof/setup-updated-library.png",
+      "label": "updated-application",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "width": 960,
+      "height": 600,
+      "actual_viewed": true,
+      "view_tool": "tools.view_image",
+      "root_reviewed": true,
+      "observation_ru": "960×600: обновлённая B открыла библиотеку с одной синтетической партией. Колокольчик, сеанс, очередь, строка выбора и нижние действия разделены; название читаемо, длинный digest корректно сокращён.",
+      "blocking_visual_defects": [],
+      "native_chrome_residuals": []
+    }
+  ],
+  "blocking_visual_defects": [],
+  "ordinary_channel_configured": false,
+  "publisher_trust": false,
+  "release_accepted": false,
+  "fully_uniform_neon_chrome": false,
+  "physical_monitor_dpi_acceptance": false,
+  "wizard_capture_actual_dpi": 96,
+  "updated_application_png_dpi_recorded": false
+}
