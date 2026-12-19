@@ -2,8 +2,12 @@
 //! provided by Windows. All verification, unpacking and child waits run away
 //! from the UI thread; no callback from a worker may mutate controls.
 use super::{archive, model, store};
+mod layout;
+#[cfg(test)]
+mod tests;
+mod theme;
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::BTreeMap,
     ffi::c_void,
     io,
@@ -31,6 +35,9 @@ const RECOVER: usize = 207;
 const CLOSE: usize = 208;
 const CANCEL: usize = 209;
 const BODY: usize = 302;
+const BUTTONS: [usize; 9] = [
+    BROWSE, PLAN, APPLY, LAUNCH, ROLLBACK, REFRESH, RECOVER, CLOSE, CANCEL,
+];
 const CLASS: &str = "PianinoNativeSetup1";
 const TITLE: &str = "Pianino Studio — установка и запуск";
 
@@ -133,6 +140,9 @@ unsafe extern "system" {
     fn SendMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize;
     fn SetWindowLongPtrW(hwnd: Handle, index: i32, value: isize) -> isize;
     fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
+    fn GetPropW(hwnd: Handle, name: *const u16) -> Handle;
+    fn SetPropW(hwnd: Handle, name: *const u16, value: Handle) -> i32;
+    fn RemovePropW(hwnd: Handle, name: *const u16) -> Handle;
     fn SetTimer(hwnd: Handle, id: usize, ms: u32, callback: usize) -> usize;
     fn KillTimer(hwnd: Handle, id: usize) -> i32;
     fn GetMessageW(message: *mut Message, hwnd: Handle, low: u32, high: u32) -> i32;
@@ -144,6 +154,9 @@ unsafe extern "system" {
     fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
     fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
     fn SetFocus(hwnd: Handle) -> Handle;
+    fn GetFocus() -> Handle;
+    fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn AdjustWindowRectExForDpi(rect: *mut Rect, style: u32, menu: i32, ex: u32, dpi: u32) -> i32;
     fn LoadCursorW(instance: Handle, name: *const u16) -> Handle;
     fn MessageBoxW(hwnd: Handle, text: *const u16, title: *const u16, kind: u32) -> i32;
     fn GetDpiForWindow(hwnd: Handle) -> u32;
@@ -200,6 +213,7 @@ struct Window {
     fonts: [Handle; 2],
     automatic_profile: bool,
     download_pid: u32,
+    default_button: Cell<usize>,
 }
 
 impl Drop for Window {
@@ -319,6 +333,42 @@ impl Window {
             !self.busy && configured && self.snapshot.as_ref().is_some_and(|s| s.committed),
         );
         self.enable(CANCEL, self.busy);
+        let primary = if self.busy {
+            CANCEL
+        } else if self.plan.is_some() && configured {
+            APPLY
+        } else if selected.is_some_and(|s| s.pending.is_none()) && configured {
+            LAUNCH
+        } else {
+            PLAN
+        };
+        self.set_default(primary);
+        let focus = unsafe { GetFocus() };
+        if self.controls.values().any(|&h| h == focus) && unsafe { IsWindowEnabled(focus) } == 0 {
+            unsafe {
+                SetFocus(self.control(primary));
+            }
+        }
+        theme::invalidate(self.hwnd);
+    }
+
+    fn set_default(&self, id: usize) {
+        if !BUTTONS.contains(&id) || unsafe { IsWindowEnabled(self.control(id)) } == 0 {
+            return;
+        }
+        self.default_button.set(id);
+        // DM_GETDEFID can re-enter through native control/provider callbacks.
+        // The HWND property avoids borrowing Window during those callbacks.
+        unsafe {
+            SetPropW(self.hwnd, wide("Pianino.Setup.Default").as_ptr(), id);
+        }
+        for button in BUTTONS {
+            // Keep native BS_PUSHBUTTON/BS_DEFPUSHBUTTON, including DLGC_* and
+            // the Windows Invoke provider. No owner-draw style is introduced.
+            unsafe {
+                SendMessageW(self.control(button), 0xf4, usize::from(button == id), 1);
+            }
+        }
     }
 
     fn start(&mut self) {
@@ -328,7 +378,20 @@ impl Window {
     }
 
     fn confirm(&self, title: &str, text: &str) -> bool {
-        unsafe { MessageBoxW(self.hwnd, wide(text).as_ptr(), wide(title).as_ptr(), 0x124) == 6 }
+        theme::confirm(self.hwnd, title, text)
+    }
+
+    fn close(&mut self) {
+        if self.busy {
+            if self.confirm("Остановить действие", "Остановить действие этого мастера и закрыть окно после завершения? Неполный пакет не будет использован. Журнал подтверждённой установки сохранится для явного продолжения.") {
+                self.closing = true;
+                self.cancel.store(true, Ordering::Release);
+            }
+        } else {
+            unsafe {
+                DestroyWindow(self.hwnd);
+            }
+        }
     }
 
     fn refresh(&mut self) {
@@ -372,6 +435,9 @@ impl Window {
     }
 
     fn clicked(&mut self, id: usize) {
+        if !BUTTONS.contains(&id) || unsafe { IsWindowEnabled(self.control(id)) } == 0 {
+            return;
+        }
         if self.busy {
             if id == CANCEL {
                 self.cancel.store(true, Ordering::Release);
@@ -433,9 +499,7 @@ impl Window {
             LAUNCH => self.manage(store::Manage::Launch),
             ROLLBACK => self.manage(store::Manage::Rollback),
             RECOVER => self.manage(store::Manage::Recover),
-            CLOSE => unsafe {
-                DestroyWindow(self.hwnd);
-            },
+            CLOSE => self.close(),
             _ => {}
         }
     }
@@ -520,40 +584,37 @@ impl Window {
         }
     }
 
+    fn measured_layout(&self, width: i32, height: i32) -> layout::Layout {
+        let dpi = unsafe { GetDpiForWindow(self.hwnd) }.max(96) as i32;
+        let space = (width - 44 * dpi / 96).max(1);
+        let measure = |id, wrap| theme::extent(self.control(id), space, wrap);
+        layout::arrange(
+            width,
+            height,
+            &layout::Metrics {
+                dpi,
+                line: measure(310, false)[1],
+                heading: measure(300, true)[1],
+                channel: measure(301, true)[1],
+                labels: [310, 311, 312].map(|id| measure(id, true)[1]),
+                buttons: BUTTONS.map(|id| measure(id, false)[0]),
+            },
+        )
+    }
+
     fn layout(&self) {
         let mut rect = Rect::default();
         unsafe {
             GetClientRect(self.hwnd, &mut rect);
         }
-        let dpi = unsafe { GetDpiForWindow(self.hwnd) }.max(96) as i32;
-        let s = |v: i32| v * dpi / 96;
-        let width = rect.right * 96 / dpi;
-        let height = rect.bottom * 96 / dpi;
-        let place = |id, x, y, w, h| {
+        for (id, bounds) in self.measured_layout(rect.right, rect.bottom).controls {
             if let Some(&window) = self.controls.get(&id) {
                 unsafe {
-                    MoveWindow(window, s(x), s(y), s(w), s(h), 1);
+                    MoveWindow(window, bounds.x, bounds.y, bounds.width, bounds.height, 1);
                 }
             }
-        };
-        place(300, 24, 16, width - 48, 28);
-        place(301, 24, 50, width - 48, 50);
-        place(310, 24, 106, width - 48, 20);
-        place(SOURCE, 24, 128, width - 164, 28);
-        place(BROWSE, width - 128, 127, 104, 30);
-        place(311, 24, 166, width - 48, 20);
-        place(ROOT, 24, 188, width - 48, 28);
-        place(312, 24, 226, width - 48, 20);
-        place(PROFILE, 24, 248, width - 48, 28);
-        place(PLAN, 24, 292, 176, 34);
-        place(APPLY, 210, 292, 188, 34);
-        place(REFRESH, 408, 292, 184, 34);
-        place(RECOVER, 602, 292, width - 626, 34);
-        place(BODY, 24, 342, width - 48, (height - 422).max(100));
-        place(LAUNCH, 24, height - 58, 164, 34);
-        place(ROLLBACK, 198, height - 58, 184, 34);
-        place(CANCEL, 392, height - 58, 152, 34);
-        place(CLOSE, width - 140, height - 58, 116, 34);
+        }
+        theme::invalidate(self.hwnd);
     }
 
     fn controls(&mut self, root: &std::path::Path) -> io::Result<()> {
@@ -592,6 +653,7 @@ impl Window {
             (APPLY, "BUTTON", "Под&твердить план…", 0x10000),
             (REFRESH, "BUTTON", "Обновить &состояние", 0x10000),
             (RECOVER, "BUTTON", "&Восстановить…", 0x10000),
+            (303, "STATIC", "План и состояние", 0),
             (BODY, "EDIT", "", 0x10000 | 0x200000 | 0x800 | 0x40 | 4),
             (LAUNCH, "BUTTON", "&Запустить Studio", 0x10000),
             (ROLLBACK, "BUTTON", "Ве&рнуть предыдущую…", 0x10000),
@@ -630,6 +692,7 @@ impl Window {
         }
         self.set(ROOT, &root.to_string_lossy());
         self.set(PROFILE, &root.join("Profile").to_string_lossy());
+        theme::refresh(self.hwnd);
         self.fonts();
         self.layout();
         self.buttons();
@@ -666,6 +729,20 @@ fn choose(owner: Handle) -> Option<PathBuf> {
 }
 
 unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize {
+    if message == 0x400 {
+        let id = unsafe { GetPropW(hwnd, wide("Pianino.Setup.Default").as_ptr()) };
+        if id != 0 {
+            return (0x534b << 16) | id as isize;
+        }
+    }
+    if message == 0x82 {
+        unsafe {
+            RemovePropW(hwnd, wide("Pianino.Setup.Default").as_ptr());
+        }
+    }
+    if let Some(result) = theme::message(hwnd, message, wp, lp) {
+        return result;
+    }
     // DestroyWindow can synchronously reenter while a button/close action
     // holds the RefCell borrow. Final lifecycle messages do not borrow state.
     if message == 2 {
@@ -680,6 +757,10 @@ unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: i
         && let Ok(mut window) = unsafe { &*raw }.try_borrow_mut()
     {
         match message {
+            0x401 => {
+                window.set_default(wp);
+                return 1;
+            }
             // Observation only in the separate internal-test binary. The
             // controller retains this exact worker handle before cancellation.
             #[cfg(current_setup_test)]
@@ -695,7 +776,13 @@ unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: i
             }
             0x111 => {
                 let id = wp & 0xffff;
-                if [SOURCE, ROOT, PROFILE].contains(&id) && wp >> 16 == 0x300 && !window.busy {
+                if id == 2 && wp >> 16 == 0 {
+                    window.close();
+                } else if id == 1 && wp >> 16 == 0 {
+                    let default = window.default_button.get();
+                    window.clicked(default);
+                } else if [SOURCE, ROOT, PROFILE].contains(&id) && wp >> 16 == 0x300 && !window.busy
+                {
                     window.plan = None;
                     let discarded_partial = window.partial.take().is_some();
                     if id == ROOT {
@@ -753,24 +840,24 @@ unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: i
                 if lp != 0 {
                     let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96) as i32;
                     let limits = unsafe { &mut *(lp as *mut Minimum) };
+                    let width = 800 * dpi / 96;
+                    let mut rect = Rect {
+                        right: width,
+                        bottom: window.measured_layout(width, 1).minimum_height,
+                        ..Rect::default()
+                    };
+                    unsafe {
+                        AdjustWindowRectExForDpi(&mut rect, 0x02cf_0000, 0, 0x10000, dpi as u32);
+                    }
                     limits.minimum = Point {
-                        x: 840 * dpi / 96,
-                        y: 650 * dpi / 96,
+                        x: rect.right - rect.left,
+                        y: rect.bottom - rect.top,
                     };
                 }
                 return 0;
             }
             0x10 => {
-                if window.busy {
-                    if window.confirm("Остановить действие", "Остановить действие этого мастера и закрыть окно после завершения? Неполный пакет не будет использован. Журнал подтверждённой установки сохранится для явного продолжения.") {
-                        window.closing = true;
-                        window.cancel.store(true, Ordering::Release);
-                    }
-                } else {
-                    unsafe {
-                        DestroyWindow(hwnd);
-                    }
-                }
+                window.close();
                 return 0;
             }
             _ => {}
@@ -823,7 +910,7 @@ pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
             0x10000,
             name.as_ptr(),
             wide(TITLE).as_ptr(),
-            0x00cf_0000,
+            0x02cf_0000,
             i32::MIN,
             i32::MIN,
             width,
@@ -853,6 +940,7 @@ pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
         fonts: [0, 0],
         automatic_profile: true,
         download_pid: 0,
+        default_button: Cell::new(PLAN),
     }));
     unsafe {
         SetWindowLongPtrW(hwnd, -21, (&*state as *const RefCell<Window>) as isize);

@@ -2,6 +2,7 @@
 //! No App reference or GDI object crosses this ABI. AddRef/Release are atomic;
 //! UseComThreading confines all other callbacks to the owner STA.
 use super::*;
+mod text;
 use crate::accessibility::{Bounds, Node, Role, Ticket};
 use ffi::*;
 use std::{
@@ -20,9 +21,10 @@ const SELECTION_SLOT: usize = 7;
 const ITEM_SLOT: usize = 8;
 const SCROLL_SLOT: usize = 9;
 const SCROLL_ITEM_SLOT: usize = 10;
+const TEXT_SLOT: usize = 11;
 
 pub struct Object {
-    interfaces: [Interface; 11],
+    interfaces: [Interface; 12],
     references: AtomicU32,
     bridge: Arc<Bridge>,
     ticket: Ticket,
@@ -61,7 +63,7 @@ fn live(p: *mut Interface) -> Result<(&'static Object, Node), Hr> {
     Ok((o, node))
 }
 pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut Object {
-    let tables: [*const c_void; 11] = [
+    let tables: [*const c_void; 12] = [
         (&SIMPLE_VT as *const SimpleVtable).cast(),
         (&FRAGMENT_VT as *const FragmentVtable).cast(),
         (&ROOT_VT as *const RootVtable).cast(),
@@ -73,6 +75,7 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (&ITEM_VT as *const SelectionItemVtable).cast(),
         (&SCROLL_VT as *const ScrollVtable).cast(),
         (&SCROLL_ITEM_VT as *const ScrollItemVtable).cast(),
+        (&text::TEXT_VT as *const TextVtable).cast(),
     ];
     let mut mask = 3;
     for (slot, present) in [
@@ -85,6 +88,7 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         (ITEM_SLOT, node.selected.is_some()),
         (SCROLL_SLOT, node.scroll.is_some()),
         (SCROLL_ITEM_SLOT, node.scroll_item),
+        (TEXT_SLOT, node.text.is_some()),
     ] {
         if present {
             mask |= 1 << slot;
@@ -174,6 +178,8 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
             9
         } else if id == SCROLL_ITEM {
             10
+        } else if id == TEXT {
+            11
         } else {
             return NO_INTERFACE;
         };
@@ -230,6 +236,7 @@ extern "system" fn pattern(p: *mut Interface, pattern: i32, out: *mut *mut Inter
             10010 => ITEM_SLOT,
             10015 => TOGGLE_SLOT,
             10017 => SCROLL_ITEM_SLOT,
+            10014 => TEXT_SLOT,
             _ => return OK,
         };
         if o.mask & (1 << slot) != 0 {
@@ -267,6 +274,7 @@ pub(super) fn property_value(node: &Node, property: i32, hwnd: Handle) -> Result
         30035 => Variant::boolean(node.scroll_item),
         30036 => Variant::boolean(node.selected.is_some()),
         30037 => Variant::boolean(node.role == Role::List),
+        30040 => Variant::boolean(node.text.is_some()),
         30041 => Variant::boolean(node.toggle.is_some()),
         30043 => Variant::boolean(node.value.is_some()),
         30045 if node.value.is_some() => Variant::string(node.value.as_deref().unwrap())?,

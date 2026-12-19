@@ -83,6 +83,41 @@ pub enum Control {
     OpenMidiImport,
     OpenKeyboardTiming,
 }
+
+/// Explicit destinations already exposed by the Data section. A search match
+/// does not apply settings, assign a key or start a background operation.
+pub struct SettingDestination {
+    pub control: Control,
+    pub title: &'static str,
+    pub description: &'static str,
+    aliases: &'static str,
+}
+pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
+    SettingDestination {
+        control: Control::OpenPreparation,
+        title: "Параметры подготовки…",
+        description: "Режим ввода и разрешение замедления для новой подготовки.",
+        aliases: "подготовка настройки исполнение режим надежный ввод исходный темп замедление прежние параметры",
+    },
+    SettingDestination {
+        control: Control::OpenMidiImport,
+        title: "Импорт MIDI…",
+        description: "Автооктава и смещение октавы для следующего импорта MIDI.",
+        aliases: "настройки midi миди импорт автооктава октава смещение перенос прежние параметры",
+    },
+    SettingDestination {
+        control: Control::OpenKeyboardTiming,
+        title: "Тайминги клавиш…",
+        description: "Автоматические или ручные интервалы следующей подготовки.",
+        aliases: "настройки тайминги клавиши клавиатура интервалы задержки нажатие shift шифт группа пауза автоматические ручные",
+    },
+    SettingDestination {
+        control: Control::OpenData,
+        title: "Открыть данные",
+        description: "Объём профиля и явный выбор кэша для обслуживания.",
+        aliases: "настройки данные профиль обслуживание очистка кеш кэш место размер хранилище",
+    },
+];
 pub struct Editor {
     pub draft: Bindings,
     pub group: usize,
@@ -94,6 +129,7 @@ pub struct Editor {
     undo: std::collections::VecDeque<Bindings>,
     pub query: String,
     pub matches: Vec<usize>,
+    setting_matches: Vec<usize>,
     pub cursor: usize,
 }
 impl Editor {
@@ -109,6 +145,7 @@ impl Editor {
             undo: Default::default(),
             query: String::new(),
             matches: Vec::new(),
+            setting_matches: Vec::new(),
             cursor: 0,
         }
     }
@@ -171,16 +208,51 @@ impl Editor {
                 self.matches.push(i);
             }
         }
+        self.setting_matches.clear();
+        // Keep the established empty-query command catalog and its order.
+        // Named settings join nonempty queries; their rows are never bindings.
+        if !query.trim().is_empty() {
+            for (i, item) in SETTING_DESTINATIONS.iter().enumerate() {
+                // Data already has a searchable shortcut row and an explicit
+                // Open action after Enter. Do not duplicate that same result.
+                if item.control == Control::OpenData
+                    && self.matches.iter().any(|&i| ACTIONS[i].command == DATA)
+                {
+                    continue;
+                }
+                let text = fold(&format!(
+                    "{} {} {}",
+                    item.title, item.description, item.aliases
+                ));
+                if query.split_whitespace().all(|word| text.contains(word)) {
+                    self.setting_matches.push(i);
+                }
+            }
+        }
         self.cursor = 0;
         self.reveal();
+    }
+    pub fn setting_match_count(&self) -> usize {
+        self.setting_matches.len()
+    }
+    pub fn match_count(&self) -> usize {
+        self.matches.len() + self.setting_matches.len()
+    }
+    pub fn selected_setting(&self) -> Option<&'static SettingDestination> {
+        self.cursor
+            .checked_sub(self.matches.len())
+            .and_then(|i| self.setting_matches.get(i))
+            .map(|&i| &SETTING_DESTINATIONS[i])
     }
     fn reveal(&mut self) {
         if let Some(&i) = self.matches.get(self.cursor) {
             self.group = ACTIONS[i].group;
+        } else if self.selected_setting().is_some() {
+            self.group = DATA_GROUP;
         }
     }
     pub fn cycle(&mut self, reverse: bool) {
-        let n = self.matches.len();
+        let n = self.match_count();
         if n > 0 {
             self.cursor = (self.cursor + if reverse { n - 1 } else { 1 }) % n;
             self.reveal();
@@ -189,6 +261,8 @@ impl Editor {
     pub fn accept_match(&mut self) {
         if let Some(&i) = self.matches.get(self.cursor) {
             self.focus = Control::Bind(i);
+        } else if let Some(item) = self.selected_setting() {
+            self.focus = item.control;
         }
     }
     pub fn rows(&self) -> impl Iterator<Item = usize> + use<'_> {
@@ -259,6 +333,96 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn settings_query(editor: &mut Editor, query: &str) {
+        editor.find();
+        for c in query.chars() {
+            editor.input(c);
+        }
+    }
+    #[test]
+    fn named_settings_search_is_multilingual_order_independent_and_side_effect_free() {
+        for (query, expected) in [
+            ("ИМПОРТ   октава", Control::OpenMidiImport),
+            ("октава MIDI", Control::OpenMidiImport),
+            ("наДёЖНЫЙ темп", Control::OpenPreparation),
+            ("ручные интервалы", Control::OpenKeyboardTiming),
+            ("явный выбор кэша", Control::OpenData),
+        ] {
+            let mut editor = Editor::new(Bindings::extended());
+            let before = editor.draft;
+            settings_query(&mut editor, query);
+            assert_eq!(editor.matches, [], "{query}");
+            assert_eq!(editor.setting_match_count(), 1, "{query}");
+            assert_eq!(editor.match_count(), 1, "{query}");
+            assert_eq!(editor.selected_setting().unwrap().control, expected);
+            assert_eq!(editor.group, DATA_GROUP);
+            assert_eq!(editor.focus, Control::Find);
+            editor.accept_match();
+            assert_eq!(editor.focus, expected);
+            assert_eq!(editor.draft, before);
+            assert_eq!(editor.listening, None);
+            assert!(!editor.can_undo());
+        }
+    }
+    #[test]
+    fn settings_search_cycles_only_current_matches_and_empty_query_preserves_catalog() {
+        let mut editor = Editor::new(Bindings::default());
+        settings_query(&mut editor, "прежние параметры");
+        assert_eq!(editor.match_count(), 2);
+        assert_eq!(
+            editor.selected_setting().unwrap().control,
+            Control::OpenPreparation
+        );
+        editor.cycle(true);
+        assert_eq!(
+            editor.selected_setting().unwrap().control,
+            Control::OpenMidiImport
+        );
+        editor.cycle(false);
+        assert_eq!(
+            editor.selected_setting().unwrap().control,
+            Control::OpenPreparation
+        );
+        editor.input('ж');
+        assert_eq!(editor.match_count(), 0);
+        assert_eq!(editor.cursor, 0);
+        editor.cycle(true);
+        editor.accept_match();
+        assert_eq!(editor.focus, Control::Find);
+        assert!(editor.selected_setting().is_none());
+        settings_query(&mut editor, " ");
+        assert_eq!(editor.matches.len(), COUNT);
+        assert_eq!(editor.setting_match_count(), 0);
+        editor.cycle(true);
+        assert_eq!(editor.cursor, COUNT - 1);
+        assert!(editor.selected_setting().is_none());
+    }
+    #[test]
+    fn data_search_keeps_one_existing_command_and_does_not_start_maintenance() {
+        let mut editor = Editor::new(Bindings::default());
+        settings_query(&mut editor, "данные");
+        assert_eq!(editor.matches, [72]);
+        assert_eq!(editor.match_count(), 1);
+        assert_eq!(editor.setting_match_count(), 0);
+        editor.accept_match();
+        assert_eq!(editor.focus, Control::Bind(72));
+        assert_eq!(editor.listening, None);
+        assert_eq!(editor.draft.0[72], 0);
+    }
+    #[test]
+    fn settings_search_preserves_dirty_shortcut_draft_and_undo_history() {
+        let mut editor = Editor::new(Bindings::default());
+        editor.replace(Bindings::empty());
+        settings_query(&mut editor, "импорт октава");
+        assert_eq!(editor.draft, Bindings::empty());
+        assert!(editor.can_undo());
+        editor.accept_match();
+        assert_eq!(editor.focus, Control::OpenMidiImport);
+        assert_eq!(editor.draft, Bindings::empty());
+        assert!(editor.can_undo());
+        editor.undo();
+        assert_eq!(editor.draft, Bindings::default());
+    }
     #[test]
     fn find_across_groups_with_multiple_words_and_no_implicit_binding() {
         let mut p = Editor::new(Bindings::default());

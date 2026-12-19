@@ -211,6 +211,18 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
     }
     Ok(())
 }
+
+pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, key: usize) {
+    accessibility::product_focus();
+    if let Err(error) = press(hwnd, app, key)
+        && let Some(editor) = &mut app.book.text
+    {
+        editor.error = None;
+        editor.status = error;
+    }
+    refresh(hwnd, app);
+    invalidate(hwnd);
+}
 fn set_query(e: &mut Editor, s: &str) -> Result<(), String> {
     if s.len() > crate::notes::pad::MAX_BYTES {
         return Err("Слишком длинный запрос".into());
@@ -405,6 +417,15 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    // Product input can move focus between the body, search, and toolbar.
+    // Do not let a retained UIA focus override the editor's resulting state.
+    // UIA-routed Tab/Enter already returned before reaching this handler.
+    if matches!(
+        msg,
+        0x100 | 0x102 | ime::START | ime::CHARACTER | ime::UPDATE
+    ) {
+        accessibility::product_focus();
+    }
     let e = app.book.text.as_mut().unwrap();
     let (_, _, _, _, cols, rows) = l.text_grid();
     e.pad.layout(cols, rows);

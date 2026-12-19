@@ -13,6 +13,15 @@ pub(super) enum Operation {
     ScrollAmount(i32, i32),
     ScrollPercent(f64, f64),
     ScrollIntoView,
+    TextSelect(
+        Arc<crate::accessibility::text::Text>,
+        crate::accessibility::text::Span,
+    ),
+    TextScroll(
+        Arc<crate::accessibility::text::Text>,
+        crate::accessibility::text::Span,
+        bool,
+    ),
 }
 fn scroll_target(scroll: crate::accessibility::Scroll, op: &Operation) -> Result<usize, i32> {
     let result = match op {
@@ -44,6 +53,18 @@ pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 
             })
         }
         Operation::ScrollIntoView if !node.scroll_item => ffi::NOT_SUPPORTED,
+        Operation::TextSelect(text, span) | Operation::TextScroll(text, span, _) => {
+            match &node.text {
+                Some(document) if Arc::ptr_eq(text, &document.text) => {
+                    if document.valid(*span) {
+                        ffi::OK
+                    } else {
+                        ffi::INVALID_ARGUMENT
+                    }
+                }
+                _ => ffi::UNAVAILABLE,
+            }
+        }
         _ => ffi::OK,
     }
 }
@@ -52,6 +73,54 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         return focus(app, command);
     }
     match (command, op) {
+        (
+            Command::Text,
+            Operation::TextSelect(text, span) | Operation::TextScroll(text, span, _),
+        ) => {
+            let Some(editor) = &mut app.book.text else {
+                return ffi::UNAVAILABLE;
+            };
+            if !Arc::ptr_eq(text, &editor.pad.accessible_text()) {
+                return ffi::UNAVAILABLE;
+            }
+            match op {
+                Operation::TextSelect(..) => {
+                    editor.pad.select(
+                        editor.pad.from_utf16(span.start),
+                        editor.pad.from_utf16(span.end),
+                    );
+                    editor.find = false;
+                    editor.focused = 0;
+                    editor.confirm = 0;
+                }
+                Operation::TextScroll(_, _, align_top) => {
+                    let (_, _, _, _, _, rows) = client_layout(hwnd).text_grid();
+                    let at = if *align_top { span.start } else { span.end };
+                    let row = editor.pad.position(editor.pad.from_utf16(at)).0;
+                    editor.pad.restore_top(if *align_top {
+                        row
+                    } else {
+                        row.saturating_sub(rows - 1)
+                    });
+                    editor.restored_top = None;
+                }
+                _ => unreachable!(),
+            }
+        }
+        (Command::TextControl(key), Operation::Invoke) => {
+            writing::accessibility_action(hwnd, app, *key)
+        }
+        (Command::TextSearch, Operation::Value(value)) => {
+            if value.chars().count() > 1120 || value.chars().any(char::is_control) {
+                return ffi::INVALID_ARGUMENT;
+            }
+            let Some(editor) = &mut app.book.text else {
+                return ffi::UNAVAILABLE;
+            };
+            editor.pad.set_query(value);
+            editor.find = true;
+            editor.focused = 0;
+        }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
         (Command::Volume, Operation::Range(value)) => app.player.set_volume(*value as u8),
@@ -240,6 +309,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Text | Command::TextSearch | Command::TextControl(_) => {
+            let Some(editor) = &mut app.book.text else {
+                return ffi::UNAVAILABLE;
+            };
+            editor.find = matches!(command, Command::TextSearch);
+            editor.focused = if let Command::TextControl(key) = command {
+                *key
+            } else {
+                0
+            };
+            editor.confirm = 0;
+        }
         Command::Home(index) => app.focus = Some(*index),
         Command::Transport(index) => app.focus = Some(*index),
         Command::Volume => app.focus = Some(3),

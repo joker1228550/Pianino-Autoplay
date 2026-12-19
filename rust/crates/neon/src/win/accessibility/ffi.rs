@@ -43,6 +43,8 @@ pub const SELECTION: Guid = guid(0xfb8b03af_3bdf_48d4_bd36_1a65793be168);
 pub const SELECTION_ITEM: Guid = guid(0x2acad808_b2d4_452d_a407_91ff1ad167b2);
 pub const SCROLL: Guid = guid(0xb38b8077_1fc3_42a5_8cae_d40c2215055a);
 pub const SCROLL_ITEM: Guid = guid(0x2360c714_4bf1_4b26_ba65_9b21316127eb);
+pub const TEXT: Guid = guid(0x3589c92c_63f3_4367_99bb_ada653b77cf2);
+pub const TEXT_RANGE: Guid = guid(0x5347ad7b_c355_46f8_aff5_909033582f63);
 #[repr(C)]
 pub struct Interface {
     pub vtable: *const c_void,
@@ -147,6 +149,47 @@ pub struct ScrollItemVtable {
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+#[repr(C)]
+pub struct TextVtable {
+    pub unknown: UnknownVtable,
+    pub selection: ArrayOut,
+    pub visible: ArrayOut,
+    pub child: extern "system" fn(*mut Interface, *mut Interface, *mut *mut Interface) -> Hr,
+    pub point: extern "system" fn(*mut Interface, Point, *mut *mut Interface) -> Hr,
+    pub document: ObjectOut,
+    pub supported_selection: IntOut,
+}
+#[repr(C)]
+pub struct TextRangeVtable {
+    pub unknown: UnknownVtable,
+    pub clone: ObjectOut,
+    pub compare: extern "system" fn(*mut Interface, *mut Interface, *mut i32) -> Hr,
+    pub compare_endpoints:
+        extern "system" fn(*mut Interface, i32, *mut Interface, i32, *mut i32) -> Hr,
+    pub expand: extern "system" fn(*mut Interface, i32) -> Hr,
+    pub find_attribute:
+        extern "system" fn(*mut Interface, i32, Variant, i32, *mut *mut Interface) -> Hr,
+    pub find_text:
+        extern "system" fn(*mut Interface, *const u16, i32, i32, *mut *mut Interface) -> Hr,
+    pub attribute: extern "system" fn(*mut Interface, i32, *mut Variant) -> Hr,
+    pub rectangles: ArrayOut,
+    pub enclosing: ObjectOut,
+    pub text: extern "system" fn(*mut Interface, i32, *mut *mut u16) -> Hr,
+    pub move_range: extern "system" fn(*mut Interface, i32, i32, *mut i32) -> Hr,
+    pub move_endpoint: extern "system" fn(*mut Interface, i32, i32, i32, *mut i32) -> Hr,
+    pub move_by_range: extern "system" fn(*mut Interface, i32, *mut Interface, i32) -> Hr,
+    pub select: Action,
+    pub add_selection: Action,
+    pub remove_selection: Action,
+    pub scroll: extern "system" fn(*mut Interface, i32) -> Hr,
+    pub children: ArrayOut,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub union VariantData {
     pub integer: i32,
     pub boolean: i16,
@@ -211,6 +254,7 @@ impl Variant {
 }
 #[link(name = "uiautomationcore")]
 unsafe extern "system" {
+    pub fn UiaGetReservedNotSupportedValue(out: *mut *mut Interface) -> Hr;
     pub fn UiaReturnRawElementProvider(
         hwnd: usize,
         wp: usize,
@@ -237,6 +281,7 @@ unsafe extern "system" {
 #[link(name = "oleaut32")]
 unsafe extern "system" {
     pub fn SysAllocStringLen(value: *const u16, len: u32) -> *mut u16;
+    pub fn SysStringLen(value: *const u16) -> u32;
     pub fn VariantClear(value: *mut Variant) -> Hr;
     pub fn SafeArrayCreateVector(vt: u16, lower: i32, count: u32) -> *mut c_void;
     pub fn SafeArrayPutElement(array: *mut c_void, index: *const i32, value: *const c_void) -> Hr;

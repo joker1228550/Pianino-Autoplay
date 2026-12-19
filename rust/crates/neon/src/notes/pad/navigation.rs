@@ -43,6 +43,7 @@ impl Pad {
         self.wrap_from(0);
     }
     pub(super) fn wrap_from(&mut self, row: usize) {
+        self.accessible_lines.take();
         self.starts.truncate(row + 1);
         let mut col = 0;
         for i in self.starts[row]..self.cells.len() - 1 {

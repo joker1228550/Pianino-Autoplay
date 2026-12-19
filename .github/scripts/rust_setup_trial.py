@@ -22,6 +22,14 @@ def wizard_type():
     sys.path.insert(0, str(proof.ROOT / "rust/baseline/tools"))
     import recognition_window as win
     C, W = win.C, win.W
+    get_style = win.api("GetWindowLongPtrW", win.I, W.HWND, C.c_int)
+    resize = win.api("SetWindowPos", W.BOOL, W.HWND, W.HWND, C.c_int, C.c_int, C.c_int, C.c_int, W.UINT)
+
+    class GuiThread(C.Structure):
+        _fields_ = [("size", W.DWORD), ("flags", W.DWORD), ("active", W.HWND), ("focus", W.HWND),
+                    ("capture", W.HWND), ("menu", W.HWND), ("move", W.HWND), ("caret", W.HWND), ("rect", W.RECT)]
+
+    gui_info = win.api("GetGUIThreadInfo", W.BOOL, W.DWORD, C.POINTER(GuiThread))
 
     class Wizard(win.Window):
         def __init__(self, executable, environment, root=None):
@@ -84,14 +92,67 @@ def wizard_type():
             proof.require(len(found) <= 1, "ambiguous confirmation dialog")
             return found[0] if found else None
 
-        def confirm(self, control, title, yes=True):
+        def confirm(self, control, title, yes=True, inspect=None):
             self.click(control)
             self.wait(lambda: self.dialog(title) is not None, "explicit confirmation " + title)
             dialog = self.dialog(title)
-            button = win.child(dialog, 6 if yes else 7)
-            proof.require(button and win.is_enabled(button), "missing native confirmation choice")
-            proof.require(win.post(button, 0x00F5, 0, 0), "cannot choose confirmation")
+            handled = bool(inspect(dialog)) if inspect else False
+            if not handled:
+                button = win.child(dialog, 6 if yes else 7)
+                proof.require(button and win.is_enabled(button), "missing native confirmation choice")
+                proof.require(win.post(button, 0x00F5, 0, 0), "cannot choose confirmation")
             self.wait(lambda: self.dialog(title) is None, "confirmation returned")
+
+        def key(self, control, key, hwnd=None):
+            handle = win.child(hwnd or self.hwnd, control)
+            proof.require(handle and win.is_enabled(handle), "queued key target is disabled or absent")
+            proof.require(win.post(handle, 0x100, key, 1) and win.post(handle, 0x101, key, 0xc0000001), "cannot queue native dialog key")
+
+        def focused(self, control):
+            pid, info = W.DWORD(), GuiThread()
+            info.size = C.sizeof(info)
+            thread = win.window_pid(self.hwnd, C.byref(pid))
+            proof.require(pid.value == self.process.pid and gui_info(thread, C.byref(info)), "native focus owner differs")
+            return info.focus == self.control(control)
+
+        def resize_client(self, width, height):
+            outer, client = W.RECT(), W.RECT()
+            proof.require(win.get_rect(self.hwnd, C.byref(outer)) and win.get_client(self.hwnd, C.byref(client)), "wizard resize bounds missing")
+            proof.require(resize(self.hwnd, None, 0, 0, width + outer.right - outer.left - client.right,
+                                 height + outer.bottom - outer.top - client.bottom, 0x16), "wizard resize failed")
+            def exact_size():
+                proof.require(win.get_client(self.hwnd, C.byref(client)), "resized client missing")
+                return [client.right, client.bottom] == [width, height]
+            self.wait(exact_size, "exact resized native client")
+
+        def geometry(self, hwnd=None, dialog=False):
+            hwnd = hwnd or self.hwnd
+            pid, origin, client, name = W.DWORD(), W.POINT(), W.RECT(), C.create_unicode_buffer(128)
+            thread = win.window_pid(hwnd, C.byref(pid))
+            proof.require(pid.value == self.process.pid and self.process.poll() is None, "geometry owner differs")
+            proof.require(win.client_to_screen(hwnd, C.byref(origin)) and win.get_client(hwnd, C.byref(client)), "native geometry absent")
+            win.class_name(hwnd, name, len(name))
+            proof.exact(name.value, "#32770" if dialog else "PianinoNativeSetup1", "actual setup class")
+            info = GuiThread(); info.size = C.sizeof(info)
+            proof.require(gui_info(thread, C.byref(info)), "native dialog focus absent")
+            rows = []
+            for identity in ((6, 7) if dialog else proof.SETUP_CONTROL_IDS):
+                child = win.child(hwnd, identity)
+                proof.require(child, "missing native setup control")
+                owned, rect, kind = W.DWORD(), W.RECT(), C.create_unicode_buffer(128)
+                win.window_pid(child, C.byref(owned)); win.class_name(child, kind, len(kind))
+                proof.require(owned.value == self.process.pid and win.get_rect(child, C.byref(rect)), "native child bounds/owner differ")
+                style = get_style(child, -16)
+                rows.append(dict(id=str(identity), hwnd=child, pid=owned.value, **{"class": kind.value},
+                                 bounds=[rect.left-origin.x, rect.top-origin.y, rect.right-rect.left, rect.bottom-rect.top],
+                                 enabled=bool(win.is_enabled(child)), focused=info.focus == child, style=style,
+                                 button_state=self.message(child, 0xf2) if kind.value.lower() == "button" else None))
+            result = dict(hwnd=hwnd, pid=pid.value, **{"class": name.value}, client=[client.right, client.bottom],
+                          origin=[origin.x, origin.y], dpi=win.get_dpi(hwnd), controls=rows,
+                          default_id=self.message(hwnd, 0x400) & 0xffff,
+                          monitor_dpi_changed=False, os_high_contrast_changed=False)
+            proof.setup_geometry(result, dialog)
+            return result
 
         def plan(self, source=None):
             self.wait(lambda: self.enabled(202), "wizard is idle")
@@ -110,14 +171,15 @@ def wizard_type():
             self.click(208)
             proof.require(self.process.wait(timeout=5) == 0, "wizard did not close cleanly")
 
-        def capture(self, path):
+        def capture(self, path, hwnd=None, dialog=False):
+            hwnd = hwnd or self.hwnd
             pid = W.DWORD()
-            win.window_pid(self.hwnd, C.byref(pid))
+            win.window_pid(hwnd, C.byref(pid))
             proof.require(pid.value == self.process.pid and self.process.poll() is None, "capture owner differs")
             rect = W.RECT()
-            proof.require(win.get_client(self.hwnd, C.byref(rect)) and win.get_dpi(self.hwnd) == 96, "wizard DPI differs")
+            proof.require(win.get_client(hwnd, C.byref(rect)) and win.get_dpi(hwnd) == 96 and not win.high_contrast(), "wizard DPI/Neon environment differs")
             width, height = rect.right, rect.bottom
-            proof.require(640 <= width <= 1920 and 400 <= height <= 1080, "wizard does not fit capture")
+            proof.require((200 if dialog else 640) <= width <= 1920 and (100 if dialog else 400) <= height <= 1080, "wizard does not fit capture")
             dc, bits = win.create_dc(None), C.c_void_p()
             proof.require(dc, "cannot allocate wizard capture DC")
             header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, width*height*4, 0, 0, 0, 0))
@@ -126,15 +188,19 @@ def wizard_type():
                 bitmap = win.create_dib(dc, header, 0, C.byref(bits), None, 0)
                 proof.require(bitmap and bits.value, "cannot allocate wizard DIB")
                 old = win.select_object(dc, bitmap)
-                proof.require(old and win.print_window(self.hwnd, dc, 3), "actual wizard PrintWindow failed")
+                proof.require(old and win.print_window(hwnd, dc, 3), "actual wizard PrintWindow failed")
                 raw = C.string_at(bits, width*height*4)
                 rgb = bytearray(width*height*3)
                 rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
                 data = win.png_bytes(width, height, rgb)
-                pixels = proof.native_png(data, width, height)
+                # Retain the actual frame even if a new geometry/pixel gate
+                # fails, so the uploaded failure can be diagnosed honestly.
                 native.write_new(path, data)
+                geometry = self.geometry(hwnd, dialog)
+                pixels = proof.native_png(data, width, height, dialog=dialog)
+                proof.neon_controls(rgb, width, height, geometry)
                 return dict(file=path.name, bytes=len(data), sha256=proof.digest(data),
-                            pid=self.process.pid, capture="PrintWindow-owned-client", **pixels)
+                            pid=self.process.pid, capture="PrintWindow-owned-client", geometry=geometry, **pixels)
             finally:
                 if old: win.select_object(dc, old)
                 if bitmap: win.delete_object(bitmap)
@@ -182,7 +248,7 @@ class SetupProof(native.NativeProof):
             self.record["helpers"][key] = self.file("helpers/setup-" + key + ".exe", getattr(args, key).read_bytes())
         self.record["compiler"] = self.file("helpers/rustc.txt", (args.helpers / "rustc.txt").read_bytes())
         self.record["compile"] = self.file("helpers/compile.json", (args.helpers / "compile.json").read_bytes())
-        for name in ("current", "model", "archive", "job", "publication", "paths"):
+        for name in ("current", "model", "ui", "archive", "job", "publication", "paths"):
             self.record["test_logs"][name] = self.file("helpers/" + name + ".log", (args.helpers / (name + ".log")).read_bytes())
         for name in proof.SOURCE_FILES:
             raw = (proof.ROOT / name).read_bytes()
@@ -190,6 +256,10 @@ class SetupProof(native.NativeProof):
             proof.exact(raw, frozen, "source modified after checkout: " + name)
             self.record["source_manifest"].append(dict(path=name, **self.file("source/" + name, raw)))
         self.save_profile("initial")
+        from rust_setup_uia import Client
+        self.record["accessibility"] = dict(commands=[], keyboard=[])
+        self.record["appearance"] = []
+        self.uia = Client(self.output, self.record["accessibility"])
 
     def wizard(self, root, ordinary=False, automatic=False):
         executable = root / "Pianino_Studio_Setup.exe" if automatic else self.args.ordinary if ordinary else self.args.internal
@@ -204,7 +274,73 @@ class SetupProof(native.NativeProof):
                    apply_enabled=view.enabled(203), root_exists=root.exists(), clicks=view.clicks)
         self.record["ui"].append(row)
         if capture:
-            self.record["wizard_captures"].append(dict(label=label, **view.capture(self.output / capture)))
+            image = self.appearance(view, label, capture) if hasattr(self, "uia") else view.capture(self.output / capture)
+            self.record["wizard_captures"].append(dict(label=label, **image))
+
+    def appearance(self, view, label, filename, dialog=None):
+        hwnd = dialog or view.hwnd
+        request = dict(hwnd=hwnd, pid=view.process.pid)
+        if dialog:
+            request["owner"] = view.hwnd
+        self.uia.call(label + "_bind", "bind-dialog" if dialog else "bind", **request)
+        focus = {"ordinary-refused": 202, "ordinary-compact": 101, "initial-plan": 203,
+                 "plan-compact": 203, "confirmation": 7, "install-busy": 209, "after-rollback": 204}[label]
+        self.uia.call(label + "_focus", "focus", id=str(focus))
+        identities = [str(i) for i in ((6, 7) if dialog else proof.SETUP_CONTROL_IDS)]
+        self.uia.call(label + "_snapshot", "snapshot", ids=identities)
+        image = view.capture(self.output / filename, hwnd, bool(dialog))
+        self.record["appearance"].append(dict(label=label, hwnd=hwnd, pid=view.process.pid,
+                                              dialog=bool(dialog), focused_id=str(focus), image=image))
+        return image
+
+    def focus_probe(self, view, label, identity):
+        self.uia.call(label + "_focus", "focus", id=str(identity))
+        view.wait(lambda: view.focused(identity), "native focused target " + label)
+        result = self.uia.call(label + "_node", "node", id=str(identity))["result"]
+        proof.require(result["focused"] is True and result["enabled"] is True, "UIA focus state differs")
+
+    def keyboard(self, view, label, identity, key, target=None, close=False, hwnd=None):
+        after = len(self.record["accessibility"]["commands"])
+        view.key(identity, key, hwnd)
+        if target is not None:
+            view.wait(lambda: view.focused(target), "queued dialog navigation " + label)
+            result = self.uia.call(label + "_result", "node", id=str(target))["result"]
+            proof.require(result["focused"] is True, "UIA did not observe queued navigation")
+        elif close:
+            proof.exact(view.process.wait(timeout=5), 0, "Escape closed the owned wizard")
+        self.record["accessibility"]["keyboard"].append(dict(label=label, pid=view.process.pid,
+            hwnd=hwnd or view.hwnd, id=str(identity), key=key, target=None if target is None else str(target),
+            closed=close, after_command=after, exit_code=0 if close else None))
+
+    def ordinary_ui(self, view):
+        self.uia.call("ordinary_bind", "bind", hwnd=view.hwnd, pid=view.process.pid)
+        self.uia.call("source_value", "set-value", id="101", value=str(self.sources["A"]))
+        self.uia.call("profile_value", "set-value", id="103", value=str(self.profile))
+        self.focus_probe(view, "source", 101)
+        self.keyboard(view, "tab_source", 101, 9, target=201)
+        self.focus_probe(view, "plan_tab", 202)
+        self.keyboard(view, "tab_skips_disabled", 202, 9, target=206)
+        self.focus_probe(view, "plan_space", 202)
+        proof.require("Поля изменены" in view.text(302), "Space route lacks editable baseline")
+        self.uia.call("space_baseline", "node", id="302")
+        self.keyboard(view, "space_plan", 202, 32)
+        view.wait(lambda: view.enabled(202) and "Доверенный издатель не задан" in view.text(302), "Space refusal")
+        self.uia.call("space_refusal", "node", id="302")
+        for label, action in (("enter", "keyboard"), ("invoke", "uia")):
+            self.uia.call(label + "_clear", "set-value", id="101", value="")
+            self.uia.call(label + "_restore", "set-value", id="101", value=str(self.sources["A"]))
+            proof.require("Поля изменены" in view.text(302), "new default action lacks editable baseline")
+            self.uia.call(label + "_baseline", "node", id="302")
+            if action == "keyboard":
+                self.focus_probe(view, "source_enter", 101)
+                self.keyboard(view, "enter_plan", 101, 13)
+            else:
+                self.uia.call("invoke_plan", "invoke", id="202")
+            view.wait(lambda: view.enabled(202) and "Доверенный издатель не задан" in view.text(302), label + " refusal")
+            self.uia.call(label + "_refusal", "node", id="302")
+        refusal = self.uia.call("disabled_apply", "invoke", id="203", allow_error=True)
+        proof.require(refusal.get("ok") is False and refusal.get("error") == "System.Windows.Automation.ElementNotEnabledException", "disabled Apply did not refuse native Invoke")
+        self.uia.call("disabled_apply_state", "node", id="203")
 
     def save_state(self, stage, root):
         super().save_state(stage, self.roots[root] / "state")
@@ -243,6 +379,8 @@ class SetupProof(native.NativeProof):
         app = self.View(child)
         app.wait(app.locate, label + " real Studio")
         self.observe(label + "-home", app, slot)
+        if label == "first-A" and hasattr(self, "uia"):
+            self.appearance(view, "install-busy", "setup-install-busy.png")
         self.save_state(label + "-waiting", root)
         before_ready = path.read_bytes()
         proof.require(b"PNREADY1 " not in before_ready and b"ACCEPTED\n" not in before_ready,
@@ -337,13 +475,14 @@ class SetupProof(native.NativeProof):
     def run(self):
         rejected = self.work / "Unconfigured-Installation"
         ordinary = self.wizard(rejected, ordinary=True)
-        ordinary.set(101, self.sources["A"])
-        ordinary.set(103, self.profile)
-        ordinary.click(202)
-        ordinary.wait(lambda: "Доверенный издатель не задан" in ordinary.text(302), "ordinary trust refusal")
+        self.ordinary_ui(ordinary)
         proof.require(not rejected.exists() and not ordinary.enabled(203), "ordinary test trust bypass")
         self.ui(ordinary, "ordinary-refused", rejected, "setup-unconfigured.png")
-        ordinary.close()
+        ordinary.resize_client(840, 600)
+        self.appearance(ordinary, "ordinary-compact", "setup-unconfigured-compact.png")
+        proof.require(not rejected.exists(), "UIA/default actions created an unconfigured installation")
+        proof.exact(native.inventory(self.profile), self.initial_profile, "UIA actions changed the selected profile")
+        self.keyboard(ordinary, "escape_close", 101, 27, close=True)
 
         root = self.roots["main"]
         main = self.wizard(root)
@@ -351,8 +490,15 @@ class SetupProof(native.NativeProof):
         main.set(103, self.profile)
         main.plan(self.sources["A"])
         self.ui(main, "initial-plan", root, "setup-initial-plan.png")
+        main.resize_client(840, 600)
+        self.appearance(main, "plan-compact", "setup-plan-compact.png")
+        main.resize_client(924, 741)
         proof.require(not root.exists(), "planning created an installation")
-        main.confirm(203, "Подтверждение плана", yes=False)
+        def inspect_confirmation(dialog):
+            self.appearance(main, "confirmation", "setup-confirmation.png", dialog)
+            self.keyboard(main, "enter_default_no", 7, 13, hwnd=dialog)
+            return True
+        main.confirm(203, "Подтверждение плана", yes=False, inspect=inspect_confirmation)
         self.ui(main, "confirmation-cancelled", root)
         proof.require(not root.exists(), "cancelled confirmation created an installation")
         main.set(103, self.work / "Different-Profile")
@@ -384,6 +530,7 @@ class SetupProof(native.NativeProof):
         main.confirm(205, "Подтверждение возврата")
         main.wait(lambda: main.enabled(204) and not main.enabled(205), "explicit rollback completion")
         self.ui(main, "after-rollback", root)
+        self.appearance(main, "after-rollback", "setup-after-rollback.png")
         self.save_state("after-rollback", "main")
         main.close()
         before = self.logs("main", "launch-installed")
@@ -415,9 +562,13 @@ class SetupProof(native.NativeProof):
         self.save_state("interrupted-final", "interrupted")
         self.retained()
         self.save_profile("final")
+        self.uia.finish()
 
     def cleanup(self):
         errors = []
+        if hasattr(self, "uia"):
+            try: self.uia.cleanup()
+            except BaseException as error: errors.append(str(error))
         for view in self.active_wizards:
             try:
                 if view.process.poll() is None:

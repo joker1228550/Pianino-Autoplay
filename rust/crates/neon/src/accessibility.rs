@@ -1,6 +1,7 @@
 //! Platform-independent semantic tree. A published element keeps its identity
 //! while its value changes; removal or a different document invalidates it.
 use std::collections::{BTreeMap, BTreeSet};
+pub mod text;
 
 /// Only properties that the transport timer can change in the exposed tree.
 /// Playback frames are intentionally absent; reaching Ready with a nonzero
@@ -219,6 +220,7 @@ pub struct Node {
     pub selected: Option<bool>,
     pub multiple: bool,
     pub selection_required: bool,
+    pub text: Option<std::sync::Arc<text::Document>>,
 }
 impl Node {
     pub fn new(id: impl Into<String>, name: impl Into<String>, role: Role, bounds: Bounds) -> Self {
@@ -252,6 +254,7 @@ impl Node {
             selected: None,
             multiple: false,
             selection_required: false,
+            text: None,
         }
     }
     pub fn button(id: impl Into<String>, name: impl Into<String>, bounds: Bounds) -> Self {

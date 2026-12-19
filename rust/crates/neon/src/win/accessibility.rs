@@ -77,6 +77,7 @@ enum Event {
     Property(Ticket, Box<(Node, Node)>, i32),
     Invoked(Ticket),
     Selected(Ticket, bool),
+    Text(Ticket, i32),
 }
 struct Request {
     ticket: Ticket,
@@ -226,6 +227,19 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             let Some(ticket) = state.ticket(&node.id) else {
                 continue;
             };
+            if let (Some(before), Some(after)) = (&before.text, &node.text) {
+                for (event, changed) in [
+                    (20015, !Arc::ptr_eq(&before.text, &after.text)),
+                    (
+                        20014,
+                        before.selection != after.selection || before.caret != after.caret,
+                    ),
+                ] {
+                    if changed && r.events.len() < 128 {
+                        r.events.push(Event::Text(ticket.clone(), event));
+                    }
+                }
+            }
             let changes = [
                 (30005, before.name != node.name),
                 (30010, before.enabled != node.enabled),
@@ -422,7 +436,12 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
         return valid;
     }
     let result = actions::execute(hwnd, app, &command, &request.operation);
-    if result >= 0 && matches!(request.operation, actions::Operation::Focus) {
+    if result >= 0
+        && matches!(
+            request.operation,
+            actions::Operation::Focus | actions::Operation::TextSelect(..)
+        )
+    {
         RUNTIME.with(|slot| {
             if let Some(r) = slot.borrow_mut().as_mut() {
                 r.focus = Some(request.ticket);
@@ -644,6 +663,7 @@ pub fn flush() {
             | Event::Property(t, ..)
             | Event::Invoked(t)
             | Event::Selected(t, _) => Some(t.clone()),
+            Event::Text(t, _) => Some(t.clone()),
         };
         let Some(ticket) = ticket else {
             continue;
@@ -661,6 +681,9 @@ pub fn flush() {
                 }
                 Event::Focus(_) => {
                     ffi::UiaRaiseAutomationEvent(ptr, 20005);
+                }
+                Event::Text(_, event) => {
+                    ffi::UiaRaiseAutomationEvent(ptr, event);
                 }
                 Event::Invoked(_) => {
                     ffi::UiaRaiseAutomationEvent(ptr, 20009);

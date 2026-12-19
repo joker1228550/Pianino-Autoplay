@@ -308,7 +308,14 @@ fn panel_key(
     if p.focus == C::Find {
         match wp {
             27 => p.select(p.group),
-            13 => p.accept_match(),
+            13 => {
+                if let Some(item) = p.selected_setting() {
+                    let target = item.control;
+                    select(hwnd, app, target);
+                } else {
+                    p.accept_match();
+                }
+            }
             0x26 | 0x28 => p.cycle(wp == 0x26),
             9 => p.select(p.group),
             _ => {}
@@ -477,6 +484,19 @@ pub(super) fn metric(app: &App, i: usize, n: usize) -> isize {
         132 => p.map_or(-1, |p| p.matches.len() as isize),
         133 => p.is_some_and(|p| p.focus == C::Find) as isize,
         134 => p.map_or(-1, |p| p.group as isize),
+        135 => p.map_or(-1, |p| p.setting_match_count() as isize),
+        136 => p.map_or(-1, |p| p.match_count() as isize),
+        137 => p.map_or(-1, |p| {
+            p.selected_setting().map_or(0, |item| {
+                sc::SETTING_DESTINATIONS
+                    .iter()
+                    .position(|x| x.control == item.control)
+                    .unwrap() as isize
+                    + 1
+            })
+        }),
+        138 => p.map_or(-1, |p| p.cursor as isize),
+        139 => p.is_some_and(|p| p.draft != app.keys) as isize,
         _ => -1,
     }
 }

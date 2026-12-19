@@ -17,6 +17,9 @@ pub(super) enum Command {
     Resume(music::ResumeAction),
     Source(usize),
     SourceScroll,
+    Text,
+    TextControl(usize),
+    TextSearch,
     Version(versions::Action),
     VersionItem(crate::recovery::Entry),
     VersionName,
@@ -43,6 +46,12 @@ impl Builder<'_> {
     fn add(&mut self, mut node: Node, command: Option<Command>) {
         node.bounds.x += self.origin[0] as f64;
         node.bounds.y += self.origin[1] as f64;
+        if let Some(document) = &mut node.text {
+            for cell in &mut Arc::make_mut(document).cells {
+                cell.bounds.x += self.origin[0] as f64;
+                cell.bounds.y += self.origin[1] as f64;
+            }
+        }
         node.name = node.name.chars().take(4096).collect();
         node.help = node.help.chars().take(8192).collect();
         if node.focused {
@@ -418,9 +427,75 @@ impl Builder<'_> {
             p.message.clone()
         });
     }
+    fn text(&mut self) {
+        use crate::notes::writing::*;
+        let editor = self.app.book.text.as_ref().unwrap();
+        let (bounds, document) = self.layout.accessible_text(&editor.pad);
+        let mut n = Node::new("source.text", "Текстовая партитура", Role::Edit, bounds);
+        n.text = Some(Arc::new(document));
+        n.focusable = true;
+        n.focused = editor.focused == 0 && !editor.find;
+        n.enabled = source::available(self.app) && !editor.composing;
+        n.help = "Сырой текст партитуры. Стрелки перемещают курсор, Shift выделяет, Ctrl+F ищет, Escape возвращает назад.".into();
+        self.add(n, Some(Command::Text));
+        for (key, bounds, label) in self.layout.accessible_writing(editor) {
+            let tail = match key {
+                BACK => "back",
+                UNDO => "undo",
+                REDO => "redo",
+                CUT => "cut",
+                COPY => "copy",
+                PASTE => "paste",
+                FIND => "search",
+                PREV => "previous",
+                NEXT => "next",
+                PLAY => "play",
+                SAVE => "save",
+                SAVE_AS => "save-as",
+                APPLY => "apply",
+                versions::TEXT_ENTRY => "versions",
+                _ => continue,
+            };
+            let mut n = Node::button(format!("source.text.{tail}"), label, bounds);
+            n.enabled = source::available(self.app)
+                && !editor.composing
+                && match key {
+                    UNDO => editor.pad.can_undo(),
+                    REDO => editor.pad.can_redo(),
+                    COPY | CUT => !editor.pad.selection().is_empty(),
+                    PREV | NEXT => !editor.pad.matches().is_empty(),
+                    _ => true,
+                };
+            n.focused = editor.focused == key;
+            n.shortcut = if key == BACK {
+                "Esc".into()
+            } else {
+                self.app.keys.label(sc::TEXT, key)
+            };
+            if key == FIND {
+                n.role = Role::Edit;
+                n.invoke = false;
+                n.value = Some(editor.pad.query().into());
+                n.name = "Поиск в тексте".into();
+                n.focused = editor.find;
+                self.add(n, Some(Command::TextSearch));
+            } else {
+                self.add(n, Some(Command::TextControl(key)));
+            }
+        }
+        self.status(if let Some(issue) = &editor.error {
+            issue.message.to_owned()
+        } else {
+            editor.status.clone()
+        });
+    }
     fn source(&mut self) {
         let b = &self.app.book;
-        if b.text.is_some() || b.rack.is_some() || b.selecting() || b.streams {
+        if b.text.is_some() {
+            self.text();
+            return;
+        }
+        if b.rack.is_some() || b.selecting() || b.streams {
             self.status("Дополнительный редактор. Escape возвращает к разбору нот.");
             return;
         }
@@ -635,7 +710,7 @@ impl Builder<'_> {
                     let (id, name) = match key {
                         C::Swap => ("swap", "Обменять"),
                         C::Keep => ("keep", "Оставить"),
-                        C::Find => ("find", "Поиск команд"),
+                        C::Find => ("find", "Поиск команд и настроек"),
                         C::Undo => ("undo", "Шаг назад"),
                         C::Reset => ("reset", "По умолчанию"),
                         C::Extended => ("extended", "Расширенные"),

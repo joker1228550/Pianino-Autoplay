@@ -31,7 +31,10 @@ impl Layout {
         }
         if p.focus == C::Find {
             v.retain(|a| matches!(a.0, C::Group(_) | C::Bind(_)));
-            if p.matches.is_empty() {
+            if let Some(item) = p.selected_setting() {
+                v.retain(|a| matches!(a.0, C::Group(_)));
+                v.push(Area(item.control, 275, 174, (w - 319).min(440), 40));
+            } else if p.matches.is_empty() {
                 v.retain(|a| matches!(a.0, C::Group(_)));
             }
             v.push(Area(C::Find, w - 400, 73, 354, 34));
@@ -145,7 +148,7 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn shortcuts(&mut self, app: &App, p: &Editor) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((296, 32, 234), "Горячие клавиши", 18, 700, WHITE, 0);
+        self.label((296, 32, 234), "Управление", 18, 700, WHITE, 0);
         self.label(
             (w - 320, 32, 284),
             &format!(
@@ -171,8 +174,20 @@ impl Canvas<'_> {
                 MUTED,
                 2,
             );
-        } else if searching && p.matches.is_empty() {
+        } else if searching && p.match_count() == 0 {
             self.label((275, 150, w - 320), "Ничего не найдено", 16, 600, MUTED, 0);
+        }
+        if searching && let Some(item) = p.selected_setting() {
+            self.label((275, 140, w - 319), "Настройка", 16, 700, CYAN, 0);
+            self.label((275, 245, w - 319), item.description, 13, 400, MUTED, 0);
+            self.label(
+                (275, 270, w - 319),
+                "Открытие панели не меняет сохранённые значения.",
+                13,
+                400,
+                MUTED,
+                0,
+            );
         }
         let step = ((h - 211) / 7).clamp(40, 66);
         let mut counts = [(0, 0); GROUPS.len()];
@@ -250,13 +265,13 @@ impl Canvas<'_> {
                     "Шаг назад".into()
                 }
                 C::Find if searching => {
-                    let count = p.matches.len();
+                    let count = p.match_count();
                     let pos = if count == 0 { 0 } else { p.cursor + 1 };
                     let skip = p.query.chars().count().saturating_sub(18);
                     let tail: String = p.query.chars().skip(skip).collect();
                     format!("{tail}│     {pos}/{count}")
                 }
-                C::Find => "Поиск команд   Ctrl+K".into(),
+                C::Find => "Команды и настройки · Ctrl+K".into(),
                 C::OpenData => {
                     ink = CYAN;
                     fill = 0x15303d;
@@ -381,7 +396,7 @@ impl Canvas<'_> {
         let info = if p.group == sc::CATALOG_GROUP && p.listening.is_none() && p.notice.is_empty() {
             "Ctrl+Enter — открыть каталог     ·     Enter — назначить клавишу     ·     Esc — назад"
         } else if searching {
-            "↑ ↓ — результаты     ·     Enter — перейти к команде     ·     Esc — выйти из поиска"
+            "↑ ↓ — результаты     ·     Enter — открыть выбранное     ·     Esc — выйти из поиска"
         } else if !p.notice.is_empty() {
             p.notice.as_str()
         } else if p.listening.is_some_and(|i| ACTIONS[i].scope == sc::TEXT) {
@@ -434,6 +449,64 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_setting_search_has_one_visible_destination_without_hidden_binding_actions() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1280, 720, 96),
+            (1280, 720, 144),
+            (1920, 1080, 192),
+            (2560, 1440, 192),
+        ] {
+            let layout = Layout::new(w, h, dpi);
+            let mut panel = Editor::new(sc::Bindings::default());
+            for query in [
+                "импорт октава",
+                "ручные интервалы",
+                "надежный темп",
+                "явный выбор кэша",
+            ] {
+                panel.find();
+                for c in query.chars() {
+                    panel.input(c);
+                }
+                let target = panel.selected_setting().unwrap().control;
+                let areas = layout.shortcut_controls(&panel);
+                assert_eq!(areas.iter().filter(|a| a.0 == target).count(), 1);
+                for (i, &Area(c, x, y, width, height)) in areas.iter().enumerate() {
+                    assert!(matches!(c, C::Group(_) | C::Find | C::Cancel) || c == target);
+                    assert!(x >= 0 && y >= 0 && x + width <= layout.w && y + height <= layout.h);
+                    assert_eq!(
+                        layout.shortcut_hit(
+                            &panel,
+                            layout.px(x + width / 2),
+                            layout.px(y + height / 2)
+                        ),
+                        Some(c)
+                    );
+                    for &Area(_, left, top, bw, bh) in &areas[i + 1..] {
+                        assert!(
+                            x + width <= left
+                                || left + bw <= x
+                                || y + height <= top
+                                || top + bh <= y,
+                            "overlapping search controls at {w}x{h}/{dpi}"
+                        );
+                    }
+                }
+                panel.input('ж');
+                assert_eq!(panel.match_count(), 0);
+                assert!(
+                    layout
+                        .shortcut_controls(&panel)
+                        .iter()
+                        .all(|a| matches!(a.0, C::Group(_) | C::Find | C::Cancel))
+                );
+            }
+        }
+    }
 
     #[test]
     fn every_group_is_reachable_above_the_footer_at_each_size() {

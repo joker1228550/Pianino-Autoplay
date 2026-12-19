@@ -17,6 +17,7 @@ on:
       - "rust/baseline/tools/midi_import_settings*.py"
       - "rust/baseline/tools/keyboard_timing*"
       - "rust/baseline/tools/accessibility*"
+      - "rust/baseline/tools/settings_search*"
       - "rust/baseline/tools/draft_recovery*"
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
@@ -111,6 +112,13 @@ jobs:
               }
             }
           }
+      - name: Reject invalid settings-search and text-accessibility evidence before building
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/settings_search_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Settings-search evidence negative checks failed' }
+          python -B rust/baseline/tools/accessibility_text_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Text-accessibility evidence negative checks failed' }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries
         shell: pwsh
         timeout-minutes: 8
@@ -273,6 +281,24 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/browser_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw "Native WebView2 browser verification failed" }
+      - name: Check command and settings search with explicit native destinations
+        id: settings_search
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/settings_search_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Command and settings search native verification failed' }
+      - name: Check actual text ranges, selection and stale editor providers through UI Automation
+        id: accessibility_text
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/accessibility_text_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'TextPattern native verification failed' }
       - name: Check idle draft recovery after a process exit and explicit restoration
         id: draft_recovery
         # Independent owned fixtures retain all three diagnostics after a
@@ -306,7 +332,7 @@ jobs:
           python -B rust/baseline/tools/native_checkboxes_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA "$root/proof/window/native-checkbox-scales/release"
           if ($LASTEXITCODE -ne 0) { throw 'Native checkbox interaction verification failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'

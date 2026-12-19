@@ -30,6 +30,8 @@ from midi_import_settings_receipt import verify as verify_midi_import_receipt
 from keyboard_timing_settings_receipt import verify as verify_keyboard_timing_receipt
 from accessibility_receipt import verify as verify_accessibility_receipt
 from accessibility_versions_receipt import verify as verify_accessibility_versions_receipt
+from accessibility_text_receipt import verify as verify_accessibility_text_receipt
+from settings_search_receipt import verify as verify_settings_search_receipt
 from draft_recovery_receipt import verify as verify_draft_recovery_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
@@ -80,6 +82,11 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 остаются без переноса; рабочее прослушивание использует новую аранжировку.
 Канал ударных остаётся без переноса. Сохранённые проекты, библиотека,
 возобновление сеанса и результаты распознавания сохраняют свои аранжировки.
+В «Управление» поиск Ctrl+K находит команды и настройки по нескольким словам:
+«импорт октава», «ручные интервалы», «подготовка темп». Стрелки выбирают результат,
+Enter открывает найденную настройку. Для команды клавиши Enter по-прежнему
+только выбирает строку назначения. Несохранённые назначения нужно сохранить
+или отменить перед открытием другой панели; поиск сам ничего не записывает.
 Основные экраны предоставляют Windows UI Automation имена, состояния,
 фокус и действия: главная, транспорт, список музыки, поиск, разбор нот и HUD.
 Scroll и ScrollItem позволяют прокручивать музыку и исходные ноты без смены
@@ -87,6 +94,9 @@ Scroll и ScrollItem позволяют прокручивать музыку и
 В «Версиях» доступны выбор и прокрутка сохранённых копий, ввод имени новой
 копии и отдельное восстановление. Tab и Shift+Tab перемещают фокус между
 полем имени, списком и доступными действиями; закрытие сохраняет текущую партию.
+Текстовый редактор предоставляет полный текст, выделение и видимые строки
+через TextPattern. Можно найти фрагмент, выделить его и прокрутить в область
+просмотра; кнопки редактора выполняют те же действия, что мышь и клавиатура.
 Проверены вызовы стандартных шаблонов из отдельного процесса; ручная работа
 с экранным диктором и доступность всех дополнительных панелей ещё открыты.
 В «Каталогах» выберите результат Online Sequencer или Virtual Piano и нажмите «Подготовить».
@@ -219,6 +229,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     keyboard_timing_settings = verify_keyboard_timing_receipt(receipt.parent, exe_path, commit)
     accessibility = verify_accessibility_receipt(receipt.parent, exe_path, commit)
     accessibility_versions = verify_accessibility_versions_receipt(receipt.parent, exe_path, commit)
+    accessibility_text = verify_accessibility_text_receipt(receipt.parent, exe_path, commit)
+    settings_search = verify_settings_search_receipt(receipt.parent, exe_path, commit)
     draft_recovery = verify_draft_recovery_receipt(receipt.parent, exe_path, commit)
     acapella_transfer = verify_acapella_transfer_receipt(receipt.parent, exe_path, commit)
     native_checkboxes = verify_native_checkboxes_receipt(receipt.parent, exe_path, commit)
@@ -259,6 +271,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "keyboard_timing_settings": keyboard_timing_settings,
             "accessibility": accessibility,
             "accessibility_versions": accessibility_versions,
+            "accessibility_text": accessibility_text,
+            "settings_search": settings_search,
             "draft_recovery": draft_recovery,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,

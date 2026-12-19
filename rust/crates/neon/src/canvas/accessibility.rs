@@ -159,6 +159,66 @@ impl Layout {
             })
             .collect()
     }
+    pub fn accessible_writing(&self, editor: &crate::notes::writing::Editor) -> Vec<Area<usize>> {
+        self.writing_controls(editor.can_save_as())
+            .map(|source::Button(key, x, y, w, label)| {
+                let half = self.source_button_half(y, w);
+                (
+                    key,
+                    self.accessible_rect(x, y - half, w, half * 2),
+                    label.into(),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_text(
+        &self,
+        pad: &crate::notes::pad::Pad,
+    ) -> (Bounds, crate::accessibility::text::Document) {
+        use crate::accessibility::text::{Cell, Document, Span};
+        let (x, y, cw, ch, cols, rows) = self.text_grid();
+        let top = pad.top();
+        let last = (top + rows).min(pad.line_count());
+        let mut cells = vec![];
+        for row in top..last {
+            let mut empty = true;
+            for (span, col, width) in pad.cells(row) {
+                empty = false;
+                cells.push(Cell {
+                    span: Span::new(pad.to_utf16(span.start), pad.to_utf16(span.end)),
+                    bounds: self.accessible_rect(
+                        x + col as i32 * cw,
+                        y + (row - top) as i32 * ch,
+                        width as i32 * cw,
+                        ch,
+                    ),
+                });
+            }
+            if empty {
+                let at = pad.to_utf16(pad.line(row).start);
+                cells.push(Cell {
+                    span: Span::new(at, at),
+                    bounds: self.accessible_rect(x, y + (row - top) as i32 * ch, 1, ch),
+                });
+            }
+        }
+        let end = if last == pad.line_count() {
+            pad.text().len()
+        } else {
+            pad.line(last).start
+        };
+        (
+            self.accessible_rect(x, y, cols as i32 * cw, rows as i32 * ch),
+            Document {
+                text: pad.accessible_text(),
+                lines: pad.accessible_lines(),
+                cells,
+                selection: Span::new(pad.to_utf16(pad.anchor()), pad.to_utf16(pad.caret())),
+                caret: pad.to_utf16(pad.caret()),
+                visible: Span::new(pad.to_utf16(pad.line(top).start), pad.to_utf16(end)),
+            },
+        )
+    }
     pub fn accessible_notes(&self, b: &crate::notes::Book) -> Vec<Area<usize>> {
         let (start, end, stride) = self.source_list(b);
         (start..end)

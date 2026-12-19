@@ -1,5 +1,7 @@
 //! Text editing independent of the window. All offsets are global UTF-8 bytes
 //! unless explicitly marked UTF-16. The text is kept verbatim, including CRLF.
+#[path = "pad/accessibility.rs"]
+pub mod accessibility;
 #[path = "pad/grapheme.rs"]
 mod grapheme;
 #[path = "pad/navigation.rs"]
@@ -70,6 +72,8 @@ pub struct Pad {
     history: VecDeque<Change>,
     history_bytes: usize,
     applied: usize,
+    accessible_text: std::cell::OnceCell<std::sync::Arc<accessibility::Text>>,
+    accessible_lines: std::cell::OnceCell<std::sync::Arc<[usize]>>,
 }
 
 impl Pad {
@@ -91,6 +95,8 @@ impl Pad {
             history: VecDeque::new(),
             history_bytes: 0,
             applied: 0,
+            accessible_text: Default::default(),
+            accessible_lines: Default::default(),
         };
         pad.rebuild();
         pad
@@ -154,6 +160,7 @@ impl Pad {
     // The text has already changed. Reuse its two untouched runs of cells
     // only when both old endpoints and the intervening Unicode state are known.
     fn refresh(&mut self, at: usize, removed: usize, inserted: usize) {
+        self.accessible_text.take();
         // All splices, including undo/redo and full grapheme rebuilds, pass here.
         self.syntax.edited(at);
         // Keep the temporary cell buffer small on large pastes.

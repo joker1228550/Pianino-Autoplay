@@ -67,7 +67,10 @@ impl Layout {
         (LEFT, TOP, cw, ch, cols, rows)
     }
 
-    fn writing_controls(&self, can_copy: bool) -> impl Iterator<Item = Button> {
+    pub(in crate::canvas) fn writing_controls(
+        &self,
+        can_copy: bool,
+    ) -> impl Iterator<Item = Button> {
         let w = self.w;
         let bottom = self.h - 49;
         let search = (w / 3).clamp(300, 400);

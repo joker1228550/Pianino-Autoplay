@@ -23,10 +23,12 @@ import rust_contract as contract
 require, exact, digest = common.require, common.exact, common.digest
 SOURCE_FILES = tuple(dict.fromkeys((
     ".github/scripts/rust_setup_receipt.py", ".github/scripts/rust_setup_trial.py",
+    ".github/scripts/rust_setup_uia.py", ".github/scripts/rust_setup_uia.ps1",
     ".github/scripts/rust_setup_signatures.ps1", ".github/workflows/pianino-rust-setup.yml",
     "Release3187Package/rust_setup_inputs.json", "Release3187Upgrade/Current/SETUP_RU.md",
     "Release3187Upgrade/Current/setup.rs",
     *("Release3187Upgrade/Current/setup/" + name + ".rs" for name in ("model", "archive", "store", "ui", "tests", "download", "download_file", "download_http", "download_policy")),
+    *("Release3187Upgrade/Current/setup/ui/" + name + ".rs" for name in ("theme", "layout", "tests")),
     "rust/crates/neon/src/bundle/zip.rs", "rust/crates/neon/src/bundle/zip/tests.rs",
     "rust/crates/midi/src/deflate.rs", *common.SOURCE_FILES,
 )))
@@ -44,6 +46,8 @@ CLAIMS = dict(schema="pianino.rust-setup.native.v1", passed=True,
               publisher_signature_verified=False, outer_packages_signed=False,
               production_installer=False, release_accepted=False,
               application_ci_mode=True, ordinary_channel_configured=False)
+SETUP_CONTROL_IDS = (101, 102, 103, *range(201, 210), 300, 301, 302, 303, 310, 311, 312)
+APPEARANCE = ("ordinary-refused", "ordinary-compact", "initial-plan", "plan-compact", "confirmation", "install-busy", "after-rollback")
 
 
 def flags(value):
@@ -234,8 +238,9 @@ def compiler(raw):
             "setup compiler must be pinned Rust 1.88.0 Windows MSVC")
 
 
-def native_png(raw, width, height):
-    require(raw.startswith(b"\x89PNG\r\n\x1a\n") and 640 <= width <= 1920 and 400 <= height <= 1080, "native setup PNG missing")
+def native_png(raw, width, height, *, dialog=False, pixels=False):
+    require(raw.startswith(b"\x89PNG\r\n\x1a\n") and (200 if dialog else 640) <= width <= 1920
+            and (100 if dialog else 400) <= height <= 1080, "native setup PNG missing")
     at, kinds, compressed = 8, [], bytearray()
     while at < len(raw):
         require(at + 12 <= len(raw), "truncated PNG")
@@ -255,13 +260,229 @@ def native_png(raw, width, height):
     decoder = zlib.decompressobj()
     data = decoder.decompress(compressed, limit + 1)
     require(len(data) == limit and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail, "PNG raster differs")
-    colors = Counter()
+    colors, rgb = Counter(), bytearray()
     for row in range(height):
         scan = data[row * (width * 3 + 1):(row + 1) * (width * 3 + 1)]
         require(scan[0] == 0, "unexpected PNG filter")
+        rgb.extend(scan[1:])
         colors.update(zip(scan[1::3], scan[2::3], scan[3::3]))
     require(len(colors) >= 16 and colors.most_common(1)[0][1] < width * height * .97, "blank native wizard image")
-    return dict(width=width, height=height, colors=len(colors))
+    background, surface, accent = (colors[c] for c in ((8, 9, 20), (20, 22, 43), (68, 255, 223)))
+    require(background > width * height // (10 if dialog else 8)
+            and surface > width * height // (100 if dialog else 8) and accent > 30,
+            "native wizard has no actual Neon background, surface or action")
+    result = dict(width=width, height=height, colors=len(colors), theme="neon",
+                  background_pixels=background, surface_pixels=surface, accent_pixels=accent)
+    return (result, bytes(rgb)) if pixels else result
+
+
+def setup_geometry(value, dialog=False):
+    common.pid(value["pid"])
+    require(type(value["hwnd"]) is int and value["hwnd"] > 0, "setup HWND missing")
+    exact(value["class"], "#32770" if dialog else "PianinoNativeSetup1", "setup geometry class")
+    exact(value["dpi"], 96, "actual setup runner DPI")
+    exact((value["monitor_dpi_changed"], value["os_high_contrast_changed"]), (False, False), "physical theme settings changed")
+    width, height = value["client"]
+    require(all(type(v) is int for v in value["client"] + value["origin"]), "setup physical bounds must be integer")
+    controls = value["controls"]
+    exact([r["id"] for r in controls], [str(i) for i in ((6, 7) if dialog else SETUP_CONTROL_IDS)], "exact native control coverage")
+    for i, row in enumerate(controls):
+        exact(row["pid"], value["pid"], "native child owner")
+        require(type(row["hwnd"]) is int and row["hwnd"] > 0 and type(row["style"]) is int
+                and type(row["enabled"]) is bool and type(row["focused"]) is bool, "native child type differs")
+        x, y, w, h = row["bounds"]
+        require(all(type(v) is int for v in row["bounds"]) and 0 <= x < x+w <= width and 0 <= y < y+h <= height,
+                "native child escapes client: " + row["id"])
+        exact(bool(row["style"] & 0x08000000), not row["enabled"], "native disabled style differs")
+        identity = int(row["id"])
+        expected = "button" if dialog or 201 <= identity <= 209 else "edit" if identity in (101, 102, 103, 302) else "static"
+        exact(row["class"].lower(), expected, "native provider class changed")
+        if expected == "button":
+            require(row["style"] & 15 in (0, 1), "button replaced by owner-draw or another type")
+            require(type(row["button_state"]) is int, "native button state absent")
+        for prior in controls[:i]:
+            a, b, c, d = prior["bounds"]
+            require(x+w <= a or a+c <= x or y+h <= b or b+d <= y, "native setup controls overlap")
+    selected = next((r for r in controls if int(r["id"]) == value["default_id"]), None)
+    require(selected is not None and selected["class"].lower() == "button" and selected["enabled"], "native default action absent or disabled")
+    return controls
+
+
+def neon_controls(rgb, width, height, geometry):
+    require(len(rgb) == width * height * 3 and geometry["client"] == [width, height], "setup pixels/geometry disagree")
+    for row in geometry["controls"]:
+        if row["class"].lower() != "button":
+            continue
+        x, y, w, h = row["bounds"]
+        require(w > 16 and h > 12, "button text region missing")
+        pixels = [rgb[((y+dy)*width+x+dx)*3:((y+dy)*width+x+dx)*3+3]
+                  for dy in range(6, h-6) for dx in range(8, w-8)]
+        require(sum(p in (b"\x14\x16\x2b", b"\x2b\x30\x4b") for p in pixels) > len(pixels)//2
+                and sum(max(p) > 0x80 for p in pixels) > 10, "empty or non-Neon native button: " + row["id"])
+        if not row["enabled"]:
+            require(all(all(c <= maximum for c, maximum in zip(p, (0xa7, 0xaf, 0xd0))) for p in pixels),
+                    "disabled button label contains a bright embossed pass")
+
+
+def uia_json(raw):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, "duplicate setup UIA JSON key")
+            result[key] = value
+        return result
+    value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+    require(type(value) is dict, "setup UIA response is not an object")
+    return value
+
+
+def setup_appearance(folder, value, ui):
+    evidence = value["accessibility"]
+    ready = dict(ready=True, apartment="MTA", api="System.Windows.Automation", surface="native-setup")
+    exact(evidence["client"], ready, "native setup external UIA API")
+    require(type(evidence["exit_code"]) is int and evidence["exit_code"] == 0, "setup UIA client failed")
+    lines = common.load_file(folder, evidence["transcript"], 1 << 20).splitlines(keepends=True)
+    commands = evidence["commands"]
+    require(0 < len(commands) < 128 and len(lines) == len(commands) + 1, "setup UIA transcript length differs")
+    exact(uia_json(lines[0]), ready, "retained UIA ready line")
+    before = ("ordinary_bind", "source_value", "profile_value", "source_focus", "source_node", "tab_source_result",
+              "plan_tab_focus", "plan_tab_node", "tab_skips_disabled_result", "plan_space_focus", "plan_space_node",
+              "space_baseline", "space_refusal", "enter_clear", "enter_restore", "enter_baseline",
+              "source_enter_focus", "source_enter_node", "enter_refusal", "invoke_clear", "invoke_restore",
+              "invoke_baseline", "invoke_plan", "invoke_refusal", "disabled_apply", "disabled_apply_state")
+    labels = list(before) + [label + suffix for label in APPEARANCE for suffix in ("_bind", "_focus", "_snapshot")] + ["quit"]
+    exact([r["label"] for r in commands], labels, "ordered native UIA actions and snapshots")
+    responses, requests, ordinals = {}, {}, {}
+    for ordinal, (row, line) in enumerate(zip(commands, lines[1:]), 1):
+        exact(row["ordinal"], ordinal, "UIA ordinal")
+        exact((row["response_bytes"], row["response_sha256"]), (len(line), digest(line)), "UIA response bytes")
+        response = uia_json(line)
+        label = row["label"]
+        if label == "disabled_apply":
+            require(response.get("ok") is False and response.get("error") == "System.Windows.Automation.ElementNotEnabledException",
+                    "disabled Apply was not refused by native UIA")
+        else:
+            require(response.get("ok") is True, "failed setup UIA operation: " + label)
+        responses[label], requests[label], ordinals[label] = response, row["request"], ordinal
+    result = lambda label: responses[label]["result"]
+    ordinary = ui["ordinary-refused"]
+    root = result("ordinary_bind")
+    require(root["pid"] == ordinary["pid"] and root["class"] == "PianinoNativeSetup1" and root["framework"] == "Win32",
+            "ordinary UIA root differs")
+    exact(requests["ordinary_bind"], dict(op="bind", hwnd=root["hwnd"], pid=root["pid"]), "owned ordinary UIA bind")
+    for label, identity, text in (("source_value", "101", ordinary["source"]), ("profile_value", "103", ordinary["profile"]),
+                                  ("enter_clear", "101", ""), ("enter_restore", "101", ordinary["source"]),
+                                  ("invoke_clear", "101", ""), ("invoke_restore", "101", ordinary["source"])):
+        exact(requests[label], dict(op="set-value", id=identity, value=text), "real native Value action")
+        exact(result(label), True, "Value action completed")
+    for label, identity in (("source", "101"), ("plan_tab", "202"), ("plan_space", "202"), ("source_enter", "101")):
+        exact(requests[label + "_focus"], dict(op="focus", id=identity), "real UIA focus action")
+        exact(requests[label + "_node"], dict(op="node", id=identity), "focus observation identity")
+        row = result(label + "_node")
+        require(row["pid"] == root["pid"] and row["id"] == identity and row["focused"] is True and row["enabled"] is True,
+                "UIA focus was not observed")
+    for label, identity in (("tab_source", "201"), ("tab_skips_disabled", "206")):
+        exact(requests[label + "_result"], dict(op="node", id=identity), "Tab result identity")
+        require(result(label + "_result")["focused"] is True and result(label + "_result")["pid"] == root["pid"], "Tab focus result differs")
+    for route in ("space", "enter", "invoke"):
+        for stage, phrase in (("baseline", "Поля изменены"), ("refusal", "Доверенный издатель не задан")):
+            label = route + "_" + stage
+            exact(requests[label], dict(op="node", id="302"), "status baseline/refusal observation")
+            row = result(label)
+            require(row["id"] == "302" and row["pid"] == root["pid"] and row["readonly"] is True
+                    and phrase in row["value"], "missing independently observed status transition")
+    exact(requests["invoke_plan"], dict(op="invoke", id="202"), "real enabled Invoke action")
+    exact(requests["disabled_apply"], dict(op="invoke", id="203"), "real disabled Invoke action")
+    exact(requests["disabled_apply_state"], dict(op="node", id="203"), "disabled state observation")
+    disabled = result("disabled_apply_state")
+    require(disabled["id"] == "203" and disabled["pid"] == root["pid"] and disabled["enabled"] is False
+            and disabled["invoke"] is True and disabled["framework"] == "Win32", "disabled native BUTTON contract changed")
+
+    views = value["appearance"]
+    exact([row["label"] for row in views], list(APPEARANCE), "seven actual Neon setup states")
+    images = {}
+    for row in views:
+        label, dialog = row["label"], row["dialog"]
+        exact(dialog, label == "confirmation", "owned confirmation classification")
+        image = row["image"]
+        geometry = image["geometry"]
+        exact((row["hwnd"], row["pid"]), (geometry["hwnd"], geometry["pid"]), "appearance native binding")
+        require(image["pid"] == row["pid"] and image["capture"] == "PrintWindow-owned-client", "appearance capture provenance")
+        controls = setup_geometry(geometry, dialog)
+        bind = dict(op="bind-dialog" if dialog else "bind", hwnd=row["hwnd"], pid=row["pid"])
+        if dialog:
+            bind["owner"] = images["initial-plan"]["geometry"]["hwnd"]
+        exact(requests[label + "_bind"], bind, "UIA and capture use the same owned HWND")
+        bound = result(label + "_bind")
+        require(bound["pid"] == row["pid"] and bound["hwnd"] == row["hwnd"] and bound["class"] == geometry["class"]
+                and bound["framework"] == "Win32", "native UIA provider root changed")
+        identities = [str(i) for i in ((6, 7) if dialog else SETUP_CONTROL_IDS)]
+        exact(requests[label + "_snapshot"], dict(op="snapshot", ids=identities), "UIA snapshot coverage")
+        nodes = result(label + "_snapshot")
+        exact([node["id"] for node in nodes], identities, "UIA ordered controls")
+        exact(requests[label + "_focus"], dict(op="focus", id=row["focused_id"]), "captured native focus action")
+        for node, native in zip(nodes, controls):
+            require(node["hwnd"] == native["hwnd"] and node["pid"] == native["pid"] and node["class"].lower() == native["class"].lower()
+                    and node["framework"] == "Win32", "UIA/native control ownership mismatch")
+            exact((node["enabled"], node["focused"]), (native["enabled"], native["focused"]), "UIA/native state disagreement")
+            x, y, w, h = native["bounds"]
+            expected = [geometry["origin"][0]+x, geometry["origin"][1]+y, w, h]
+            require(len(node["bounds"]) == 4 and all(type(v) in (int, float) for v in node["bounds"])
+                    and all(abs(a-b) <= 1 for a, b in zip(node["bounds"], expected)), "UIA/native physical bounds disagree")
+            if native["class"].lower() == "button":
+                require(node["invoke"] is True and node["control_type"] == "ControlType.Button" and bool(node["name"].strip()), "native button Invoke/name absent")
+            if node["id"] == "302":
+                require(node["readonly"] is True and bool(node["value"].strip()), "native status is not readable/read-only")
+        focused = [node["id"] for node in nodes if node["focused"]]
+        exact(focused, [row["focused_id"]], "captured focus is not visible to native UIA")
+        raw = common.load_file(folder, image, 8 << 20)
+        pixels, rgb = native_png(raw, image["width"], image["height"], dialog=dialog, pixels=True)
+        exact({key: image[key] for key in pixels}, pixels, "retained actual Neon pixels")
+        neon_controls(rgb, image["width"], image["height"], geometry)
+        images[label] = image
+        by_id = {node["id"]: node for node in nodes}
+        if label in ("ordinary-refused", "ordinary-compact"):
+            require(row["pid"] == ordinary["pid"] and by_id["203"]["enabled"] is False and geometry["default_id"] == 202,
+                    "ordinary setup exposed an install action")
+        if label in ("initial-plan", "plan-compact"):
+            require(row["pid"] == ui["initial-plan"]["pid"] and by_id["203"]["enabled"] is True and geometry["default_id"] == 203,
+                    "verified plan lacks its explicit primary action")
+        if label in ("ordinary-refused", "ordinary-compact", "initial-plan", "plan-compact", "after-rollback"):
+            page = ui["ordinary-refused" if label.startswith("ordinary") else "initial-plan" if label in ("initial-plan", "plan-compact") else label]
+            exact(by_id["302"]["value"], common.load_file(folder, page["body"]).decode("utf-8"), "UIA and retained status text differ")
+            for identity, field in (("101", "source"), ("102", "destination"), ("103", "profile")):
+                exact(by_id[identity]["value"], page[field], "UIA/native edit value differs")
+        if label == "install-busy":
+            require(row["pid"] == ui["initial-plan"]["pid"] and geometry["default_id"] == 209
+                    and by_id["209"]["enabled"] is True
+                    and all(by_id[str(i)]["enabled"] is False for i in (101, 102, 103, *range(201, 209))), "busy state actions differ")
+        if dialog:
+            exact(geometry["default_id"], 7, "confirmation default must remain No")
+        if label == "after-rollback":
+            require(row["pid"] == ui[label]["pid"] and geometry["default_id"] == 204 and by_id["204"]["enabled"] is True
+                    and by_id["205"]["enabled"] is False, "retained launcher/rollback state differs")
+    for label in ("ordinary-compact", "plan-compact"):
+        exact(images[label]["geometry"]["client"], [840, 600], "actual compact setup size")
+    for image in value["wizard_captures"]:
+        exact({k: v for k, v in image.items() if k != "label"}, images[image["label"]], "existing wizard capture rebound")
+    keys = evidence["keyboard"]
+    routes = [("tab_source", "101", 9, "201", "source_node"),
+              ("tab_skips_disabled", "202", 9, "206", "plan_tab_node"),
+              ("space_plan", "202", 32, None, "space_baseline"),
+              ("enter_plan", "101", 13, None, "source_enter_node"),
+              ("escape_close", "101", 27, None, "ordinary-compact_snapshot"),
+              ("enter_default_no", "7", 13, None, "confirmation_snapshot")]
+    exact(len(keys), len(routes), "native keyboard route count")
+    for row, (label, identity, key, target, after) in zip(keys, routes):
+        parent = images["confirmation"]["geometry"] if label == "enter_default_no" else root
+        closed = label == "escape_close"
+        exact(row, dict(label=label, pid=parent["pid"], hwnd=parent["hwnd"], id=identity, key=key,
+                        target=target, closed=closed, after_command=ordinals[after], exit_code=0 if closed else None),
+              "exact native queued keyboard route")
+    exact(requests["quit"], dict(op="quit"), "UIA client quit")
+    return dict(states=len(views), captures=len(images), uia_commands=len(commands), keyboard_routes=len(keys),
+                native_button_provider=True, disabled_invoke_refusals=1, actual_dpi=96,
+                font_fixture_scales=[100, 125, 150, 200], monitor_dpi_changed=False, os_high_contrast_changed=False)
 
 
 def observation(row, slot, process, library):
@@ -299,9 +520,15 @@ def verify(path, commit):
                      target="x86_64-pc-windows-msvc", ordinary_cfg=["current_setup"], ordinary_anchor=None,
                      internal_cfg=["current_setup", "current_setup_test", "current_native_proof"],
                      internal_anchor=anchor, publisher_key_used=False), "native compile contract")
-    for name, count, ignored in (("current", 19, 1), ("model", 4, 0), ("archive", 3, 0), ("job", 1, 0), ("publication", 1, 0), ("paths", 1, 0)):
+    for name, count, ignored in (("current", 19, 1), ("model", 4, 0), ("ui", 3, 0), ("archive", 3, 0), ("job", 1, 0), ("publication", 1, 0), ("paths", 1, 0)):
         raw = common.load_file(folder, value["test_logs"][name], 65536).decode("utf-8-sig")
         require(f"test result: ok. {count} passed; 0 failed; {ignored} ignored;" in raw, "real helper test log " + name)
+        if name == "ui":
+            for marker in ("native_buttons_keep_dialog_contract_and_render_states", "native_setup_fits_actual_fonts_and_compact_bounds",
+                           "high_contrast_button_branch_delegates_to_windows", "SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true",
+                           "SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1000@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false",
+                           "SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false"):
+                require(marker in raw, "missing actual setup UI test: " + marker)
     states, raw_states = {}, {}
     for row in value["states"]:
         require(row["stage"] not in states, "duplicate state snapshot")
@@ -470,6 +697,7 @@ def verify(path, commit):
         pixels = native_png(common.load_file(folder, image, 8 << 20), image["width"], image["height"])
         exact({k: image[k] for k in pixels}, pixels, "actual wizard raster")
     exact([r["label"] for r in value["wizard_captures"]], ["ordinary-refused", "initial-plan"], "two actual wizard frames")
+    appearance = setup_appearance(folder, value, ui)
     exact(len(value["captures"]), 1, "actual updated app frame")
     image = value["captures"][0]
     require(image["pid"] == trial_rows["update-B"]["pid"] and image["capture"] == "PrintWindow-owned-client", "app capture owner differs")
@@ -477,7 +705,7 @@ def verify(path, commit):
     exact({k: image[k] for k in pixels}, pixels, "real updated app scene")
     return dict(passed=True, setup_commit=commit, application_commits=value["application_commits"],
                 native_launches=6, native_helper_commands=11, actual_ready_frames=3, durable_snapshots=len(states),
-                profile_snapshots=len(expected_profiles), native_pngs=3, tests=29,
+                profile_snapshots=len(expected_profiles), native_pngs=8, tests=32, neon=appearance,
                 local_wizard=True, retained_launcher=True, explicit_confirmation=True,
                 owned_wizard_crash_recovered=True, rollback_preserves_high_water=True,
                 ordinary_channel_configured=False, publisher_trust=False, release_accepted=False)
