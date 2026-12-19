@@ -2,6 +2,7 @@
 from hashlib import sha256
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import struct
@@ -15,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[3]
 SUBDIR = "accessibility-text"
 SCHEMA = "pianino.accessibility-text.native.v1"
 DIAGNOSTIC_SCHEMA = "pianino.accessibility-text.diagnostic.v1"
+TEXT_API = "IUIAutomationTextPattern/IUIAutomationTextRange"
+EVENT_OBSERVER = "System.Windows.Automation"
+CLIENT = dict(ready=True, apartment="MTA", api=TEXT_API, event_observer=EVENT_OBSERVER)
 RAW = "; Проверка Я😀e\u0301 ЁЖ ёж\r\n[t u]\n" + "".join(
     f"; Строка {i:02d}: " + "яйца abc " * 7 + "\r\n" for i in range(32)) + "[a"
 FRAMES = ("text-initial.png", "text-selected.png", "text-scrolled.png", "text-restored-wide.png")
@@ -93,6 +97,10 @@ def _mode(report, allow_diagnostic=False):
     return diagnostic
 
 
+def _client(report, ready):
+    require(ready == CLIENT and report.get("client") == CLIENT, "native COM text transport/event observer differs")
+
+
 def _span(row, text, expected=None):
     require(isinstance(row, dict) and type(row.get("start")) is int and type(row.get("end")) is int,
             "text range endpoint schema")
@@ -162,7 +170,7 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
     transcript = _file(root, report["transcript"])
     lines = transcript.splitlines(keepends=True)
     replies = [parse_json(line) for line in lines]
-    require(replies[0] == dict(ready=True, apartment="MTA", api="System.Windows.Automation"), "real MTA text client missing")
+    _client(report, replies[0])
     commands = report.get("commands", [])
     require(1 < len(commands) <= 256 and len(replies) == len(commands) + 1, "text transcript command bound/count")
     _commands(commands)
@@ -190,7 +198,9 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
     binding = labels["bind"][0]
     require(type(binding.get("hwnd")) is int and binding["hwnd"] > 0 and binding == dict(op="bind", hwnd=binding["hwnd"], pid=processes[0]),
             "text root bind ownership")
-    result("text_bind", "text-bind", hwnd=binding["hwnd"], pid=processes[0])
+    bound = result("text_bind", "text-bind", hwnd=binding["hwnd"], pid=processes[0])
+    require(bound.get("text_api") == TEXT_API and bound.get("event_observer") == EVENT_OBSERVER,
+            "text binding uses another transport/observer")
     for label in ("focus_initial", "focus_again", "focus_enabled"):
         result(label, "focus", id="source.text", text="", number=0)
     result("focus_back", "focus", id="source.text.back", text="", number=0)
@@ -223,8 +233,10 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
     hit = result("point_emoji", "text-point", key="point")
     require(_span(hit, RAW, "") == (emoji_span[0], emoji_span[0]), "RangeFromPoint missed the visible grapheme")
     point_request = labels["point_emoji"][0]
-    require(emoji["rectangles"] and point_request["x"] == emoji["rectangles"][0][0] + 1
-            and point_request["y"] == emoji["rectangles"][0][1] + 1, "point query not bound to actual range geometry")
+    require(emoji["rectangles"] and type(point_request.get("x")) is int and type(point_request.get("y")) is int
+            and point_request["x"] == math.floor(emoji["rectangles"][0][0] + 1)
+            and point_request["y"] == math.floor(emoji["rectangles"][0][1] + 1),
+            "native physical POINT not bound to actual range geometry")
     result("single_add_refused", "text-select", key="emoji", operation="add")
     result("select_emoji", "text-select", key="emoji", operation="select")
     result("disabled_select", "text-select", key="emoji", operation="select")
@@ -263,6 +275,7 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
         require(commands[index-1]["request"] == dict(op="text-state") and state.get("document") == expected_text
                 and state.get("utf16_length") == units(expected_text), "TextPattern differs from the raw document")
         require(state.get("automation_id") == "source.text" and state.get("process_id") == processes[0]
+                and state.get("text_api") == TEXT_API and state.get("event_observer") == EVENT_OBSERVER
                 and state.get("supported_selection") == 1 and state.get("value_pattern") is False
                 and state.get("readonly") is False and state.get("hidden") is False
                 and state.get("unsupported_font") is True, "text pattern/attribute contract")
@@ -306,6 +319,7 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
                 and len(set(zip(pixels[0::3], pixels[1::3], pixels[2::3]))) >= 8, "text blank/wrong-size PNG")
     return dict(schema=report["schema"], native_passed=not diagnostic, diagnostic_only=diagnostic,
                 native_acceptance=not diagnostic, main_window_bound=not diagnostic, scenario_completed=True,
+                text_api=TEXT_API, event_observer=EVENT_OBSERVER,
                 observations=len(observations), commands=len(commands),
                 screenshots=len(captures), stale_refusals=3 * len(STALE_METHODS),
                 clean_exits=1, source_files=len(sources), raw_utf8_bytes=len(RAW.encode()), raw_utf16_units=units(RAW),
@@ -319,6 +333,7 @@ def self_test():
     diagnostic = dict(schema=DIAGNOSTIC_SCHEMA, diagnostic_only=True, main_window_bound=False, native_acceptance=False)
     require(_mode(native) is False and _mode(diagnostic, allow_diagnostic=True) is True, "text mode controls")
     _identity(identity, None, identity["midi_sha256"])
+    _client(dict(client=CLIENT), CLIENT)
     def mandatory_diagnostic(schema):
         # Exercise the public default reader before any PE/main receipt exists.
         with tempfile.TemporaryDirectory(prefix="text-reader-negative-") as directory:
@@ -347,7 +362,9 @@ def self_test():
              lambda: _commands(commands[:at] + [dict(label="events_wait", request=dict(op="text-events", extra=1))] + commands[at:]),
              lambda: mandatory_diagnostic(SCHEMA), lambda: mandatory_diagnostic(DIAGNOSTIC_SCHEMA),
              lambda: _mode(dict(diagnostic, main_window_bound=True), allow_diagnostic=True),
-             lambda: _mode(dict(diagnostic, native_acceptance=True), allow_diagnostic=True)]
+             lambda: _mode(dict(diagnostic, native_acceptance=True), allow_diagnostic=True),
+             lambda: _client(dict(client=CLIENT), dict(ready=True, apartment="MTA", api=EVENT_OBSERVER)),
+             lambda: _client(dict(client=dict(CLIENT, event_observer="unknown")), CLIENT)]
     for key in identity:
         changed = dict(identity, **{key: "e" * len(identity[key])})
         calls.append(lambda changed=changed: _identity(identity, changed, identity["midi_sha256"]))
@@ -356,7 +373,7 @@ def self_test():
             call()
         except (ValueError, UnicodeError):
             failures += 1
-    require(failures == 20, "text negative reader controls accepted")
+    require(failures == 22, "text negative reader controls accepted")
     return dict(negative_controls=failures, utf8_bytes=len(RAW.encode()), utf16_units=units(RAW), source_files=len(SOURCE_FILES))
 
 

@@ -11,7 +11,7 @@ $references = @([System.Windows.Automation.AutomationElement].Assembly.Location,
     [System.Windows.Rect].Assembly.Location, [System.Diagnostics.Stopwatch].Assembly.Location) | Select-Object -Unique
 Add-Type -Path @((Join-Path $PSScriptRoot 'accessibility_client.cs'),
     (Join-Path $PSScriptRoot 'accessibility_text_client.cs')) -ReferencedAssemblies $references
-[Console]::Out.WriteLine('{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}')
+[Console]::Out.WriteLine('{"ready":true,"apartment":"MTA","api":"IUIAutomationTextPattern/IUIAutomationTextRange","event_observer":"System.Windows.Automation"}')
 $count = 0
 try {
     while ($null -ne ($line = [Console]::In.ReadLine())) {
@@ -39,11 +39,11 @@ try {
                 'text-compare' { $result = [PianinoTextClient]::Compare([string]$r.key, [string]$r.other) }
                 'text-select' { $result = [PianinoTextClient]::Select([string]$r.key, [string]$r.operation) }
                 'text-scroll' { $result = [PianinoTextClient]::Scroll([string]$r.key, [bool]$r.top) }
-                'text-point' { $result = [PianinoTextClient]::Point([string]$r.key, [double]$r.x, [double]$r.y) }
+                'text-point' { $result = [PianinoTextClient]::Point([string]$r.key, [int]$r.x, [int]$r.y) }
                 'text-watch' { $result = [PianinoTextClient]::Watch() }
                 'text-events' { $result = [PianinoTextClient]::Events() }
                 'text-stale' { $result = [PianinoTextClient]::Stale([string]$r.key) }
-                'quit' { [PianinoTextClient]::Unwatch(); $result = $true }
+                'quit' { [PianinoTextClient]::Close(); $result = $true }
                 default { $result = [PianinoUiaClient]::Action([string]$r.op, [string]$r.id, [string]$r.text, [double]$r.number) }
             }
             $response = @{ ok = $true; result = $result; elapsed_ms = $timer.Elapsed.TotalMilliseconds }
@@ -56,4 +56,4 @@ try {
         [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress -Depth 16))
         if ($null -ne $r -and $r.op -eq 'quit') { break }
     }
-} finally { [PianinoTextClient]::Unwatch(); [PianinoUiaClient]::Unwatch() }
+} finally { [PianinoTextClient]::Close(); [PianinoUiaClient]::Unwatch() }

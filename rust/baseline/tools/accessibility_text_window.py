@@ -8,6 +8,7 @@ import argparse
 from ctypes import wintypes as W
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import queue
@@ -19,7 +20,7 @@ import time
 
 from accessibility_window import Client
 from accessibility_receipt import parse_json, require
-from accessibility_text_receipt import (DIAGNOSTIC_SCHEMA, FRAMES, METRICS, RAW, ROOT, SCHEMA, SOURCE_FILES, SUBDIR,
+from accessibility_text_receipt import (CLIENT, DIAGNOSTIC_SCHEMA, FRAMES, METRICS, RAW, ROOT, SCHEMA, SOURCE_FILES, SUBDIR,
                                         fixture, units, verify)
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
@@ -32,17 +33,15 @@ class TextClient(Client):
         self.log = self.path.open("xb")
         self.errors = (output / "accessibility-client-stderr.txt").open("xb")
         self.lines = queue.Queue(maxsize=2)
-        environment = os.environ.copy()
-        environment["PIANINO_TEXT_DIAGNOSTIC_ONLY"] = "1" if evidence.get("diagnostic_only") is True else "0"
         self.process = subprocess.Popen(
             ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
              "-File", str(Path(__file__).with_name("accessibility_text_client.ps1"))],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors, env=environment)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.reader.start()
         try:
             ready = self.receive()
-            require(ready == dict(ready=True, apartment="MTA", api="System.Windows.Automation"), "real MTA TextPattern client absent")
+            require(ready == CLIENT, "real MTA native COM TextPattern client/observer absent")
             self.evidence["client"] = ready
         except BaseException:
             self.cleanup()
@@ -155,7 +154,7 @@ class Proof(NativeProof):
         self.call("endpoint_character", "text-endpoint", key="clone", endpoint=1, unit=0, count=1)
         require(emoji["rectangles"], "visible emoji has no bounding rectangle")
         rect = emoji["rectangles"][0]
-        self.call("point_emoji", "text-point", key="point", x=rect[0] + 1, y=rect[1] + 1)
+        self.call("point_emoji", "text-point", key="point", x=math.floor(rect[0] + 1), y=math.floor(rect[1] + 1))
         self.call("single_add_refused", "text-select", key="emoji", operation="add", allow_error=True)
         self.call("select_emoji", "text-select", key="emoji", operation="select")
         self.observe("selected_emoji", {167: 4, 172: units(RAW[:RAW.index("😀")]) + 2})
