@@ -139,16 +139,6 @@ jobs:
       - name: Build Rust preview and recognition probes in release mode
         working-directory: rust
         run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize --bin pianino-profile
-      - name: Compare legacy tempo rounding with the original CLR methods
-        id: legacy_timing_oracle
-        shell: pwsh
-        timeout-minutes: 3
-        run: |
-          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
-          cargo build --manifest-path rust/Cargo.toml -p pianino-midi --example legacy_timing_oracle --release --frozen
-          if ($LASTEXITCODE -ne 0) { throw 'Legacy timing Rust oracle build failed' }
-          python -B rust/baseline/tools/legacy_timing_oracle.py --native rust/target/release/examples/legacy_timing_oracle.exe --output "$root/proof/legacy-timing-oracle.json" --commit $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { throw 'Original CLR timing comparison failed' }
       - name: Verify the pinned SDK loader without installing a browser runtime
         shell: pwsh
         run: python -B rust/baseline/tools/webview2_loader.py rust/target/release
@@ -164,6 +154,16 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
+      - name: Compare legacy tempo rounding with the original CLR methods
+        id: legacy_timing_oracle
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          cargo build --manifest-path rust/Cargo.toml -p pianino-midi --example legacy_timing_oracle --release --frozen
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy timing Rust oracle build failed' }
+          python -B rust/baseline/tools/legacy_timing_oracle.py --native rust/target/release/examples/legacy_timing_oracle.exe --output "$root/proof/legacy-timing-oracle.json" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Original CLR timing comparison failed' }
       - name: Compare migration proposals with the pinned legacy hotkey resolver
         shell: pwsh
         run: |
