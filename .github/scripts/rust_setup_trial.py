@@ -314,6 +314,10 @@ class SetupProof(native.NativeProof):
 
     def ordinary_ui(self, view):
         self.uia.call("ordinary_bind", "bind", hwnd=view.hwnd, pid=view.process.pid)
+        geometry = view.geometry()
+        self.record["accessibility"]["initial_geometry"] = geometry
+        nodes = self.uia.call("ordinary_preflight", "snapshot", ids=list(proof.UIA_PREFLIGHT))["result"]
+        proof.uia_preflight(nodes, geometry)
         self.uia.call("source_value", "set-value", id="101", value=str(self.sources["A"]))
         self.uia.call("profile_value", "set-value", id="103", value=str(self.profile))
         self.focus_probe(view, "source", 101)

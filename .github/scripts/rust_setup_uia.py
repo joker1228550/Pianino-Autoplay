@@ -22,7 +22,7 @@ class Client:
         threading.Thread(target=self.read, daemon=True).start()
         try:
             ready = self.receive()
-            proof.exact(ready, dict(ready=True, apartment="MTA", api="System.Windows.Automation", surface="native-setup"), "real setup UIA client")
+            proof.exact(ready, proof.UIA_READY, "real setup UIA client")
             evidence["client"] = ready
         except BaseException:
             self.cleanup()

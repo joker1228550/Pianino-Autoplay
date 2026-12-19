@@ -48,6 +48,9 @@ CLAIMS = dict(schema="pianino.rust-setup.native.v1", passed=True,
               application_ci_mode=True, ordinary_channel_configured=False)
 SETUP_CONTROL_IDS = (101, 102, 103, *range(201, 210), 300, 301, 302, 303, 310, 311, 312)
 APPEARANCE = ("ordinary-refused", "ordinary-compact", "initial-plan", "plan-compact", "confirmation", "install-busy", "after-rollback")
+UIA_READY = dict(ready=True, apartment="MTA", api="System.Windows.Automation", surface="native-setup",
+                 win32_proxies="registered-system-defaults")
+UIA_PREFLIGHT = ("101", "103", "202", "203", "302")
 
 
 def flags(value):
@@ -336,16 +339,47 @@ def uia_json(raw):
     return value
 
 
+def uia_native_control(node, native, geometry):
+    require(node["id"] == native["id"] and node["hwnd"] == native["hwnd"] and node["pid"] == native["pid"]
+            and node["class"].lower() == native["class"].lower() and node["framework"] == "Win32",
+            "UIA/native control ownership mismatch")
+    exact((node["enabled"], node["focused"]), (native["enabled"], native["focused"]), "UIA/native state disagreement")
+    x, y, w, h = native["bounds"]
+    expected = [geometry["origin"][0]+x, geometry["origin"][1]+y, w, h]
+    require(len(node["bounds"]) == 4 and all(type(v) in (int, float) for v in node["bounds"])
+            and all(abs(a-b) <= 1 for a, b in zip(node["bounds"], expected)), "UIA/native physical bounds disagree")
+    if native["class"].lower() == "button":
+        require(node["invoke"] is True and node["control_type"] == "ControlType.Button" and bool(node["name"].strip()),
+                "native button Invoke/name absent")
+    if node["id"] in ("101", "102", "103"):
+        # The Microsoft WindowsEditBox proxy reports disabled controls as
+        # read-only as well as controls carrying ES_READONLY. These three
+        # native fields keep their editable style even while disabled.
+        require(node["control_type"] == "ControlType.Edit" and node["value_pattern"] is True
+                and type(node["value"]) is str and not native["style"] & 0x800
+                and node["readonly"] is (not native["enabled"]), "native single-line ValuePattern state differs")
+    if node["id"] == "302":
+        require(node["text_pattern"] is True and node["text_readonly"] is True
+                and type(node["text"]) is str and bool(node["text"].strip()), "native status TextPattern is not readable/read-only")
+
+
+def uia_preflight(nodes, geometry):
+    controls = {row["id"]: row for row in setup_geometry(geometry)}
+    exact([node["id"] for node in nodes], list(UIA_PREFLIGHT), "owned preflight control coverage")
+    for node in nodes:
+        uia_native_control(node, controls[node["id"]], geometry)
+
+
 def setup_appearance(folder, value, ui):
     evidence = value["accessibility"]
-    ready = dict(ready=True, apartment="MTA", api="System.Windows.Automation", surface="native-setup")
+    ready = UIA_READY
     exact(evidence["client"], ready, "native setup external UIA API")
     require(type(evidence["exit_code"]) is int and evidence["exit_code"] == 0, "setup UIA client failed")
     lines = common.load_file(folder, evidence["transcript"], 1 << 20).splitlines(keepends=True)
     commands = evidence["commands"]
     require(0 < len(commands) < 128 and len(lines) == len(commands) + 1, "setup UIA transcript length differs")
     exact(uia_json(lines[0]), ready, "retained UIA ready line")
-    before = ("ordinary_bind", "source_value", "profile_value", "source_focus", "source_node", "tab_source_result",
+    before = ("ordinary_bind", "ordinary_preflight", "source_value", "profile_value", "source_focus", "source_node", "tab_source_result",
               "plan_tab_focus", "plan_tab_node", "tab_skips_disabled_result", "plan_space_focus", "plan_space_node",
               "space_baseline", "space_refusal", "enter_clear", "enter_restore", "enter_baseline",
               "source_enter_focus", "source_enter_node", "enter_refusal", "invoke_clear", "invoke_restore",
@@ -370,6 +404,10 @@ def setup_appearance(folder, value, ui):
     require(root["pid"] == ordinary["pid"] and root["class"] == "PianinoNativeSetup1" and root["framework"] == "Win32",
             "ordinary UIA root differs")
     exact(requests["ordinary_bind"], dict(op="bind", hwnd=root["hwnd"], pid=root["pid"]), "owned ordinary UIA bind")
+    initial = evidence["initial_geometry"]
+    exact((initial["hwnd"], initial["pid"]), (root["hwnd"], root["pid"]), "preflight uses the owned ordinary HWND")
+    exact(requests["ordinary_preflight"], dict(op="snapshot", ids=list(UIA_PREFLIGHT)), "preflight precedes every Value action")
+    uia_preflight(result("ordinary_preflight"), initial)
     for label, identity, text in (("source_value", "101", ordinary["source"]), ("profile_value", "103", ordinary["profile"]),
                                   ("enter_clear", "101", ""), ("enter_restore", "101", ordinary["source"]),
                                   ("invoke_clear", "101", ""), ("invoke_restore", "101", ordinary["source"])):
@@ -389,8 +427,8 @@ def setup_appearance(folder, value, ui):
             label = route + "_" + stage
             exact(requests[label], dict(op="node", id="302"), "status baseline/refusal observation")
             row = result(label)
-            require(row["id"] == "302" and row["pid"] == root["pid"] and row["readonly"] is True
-                    and phrase in row["value"], "missing independently observed status transition")
+            require(row["id"] == "302" and row["pid"] == root["pid"] and row["text_pattern"] is True
+                    and row["text_readonly"] is True and phrase in row["text"], "missing independently observed status transition")
     exact(requests["invoke_plan"], dict(op="invoke", id="202"), "real enabled Invoke action")
     exact(requests["disabled_apply"], dict(op="invoke", id="203"), "real disabled Invoke action")
     exact(requests["disabled_apply_state"], dict(op="node", id="203"), "disabled state observation")
@@ -422,17 +460,7 @@ def setup_appearance(folder, value, ui):
         exact([node["id"] for node in nodes], identities, "UIA ordered controls")
         exact(requests[label + "_focus"], dict(op="focus", id=row["focused_id"]), "captured native focus action")
         for node, native in zip(nodes, controls):
-            require(node["hwnd"] == native["hwnd"] and node["pid"] == native["pid"] and node["class"].lower() == native["class"].lower()
-                    and node["framework"] == "Win32", "UIA/native control ownership mismatch")
-            exact((node["enabled"], node["focused"]), (native["enabled"], native["focused"]), "UIA/native state disagreement")
-            x, y, w, h = native["bounds"]
-            expected = [geometry["origin"][0]+x, geometry["origin"][1]+y, w, h]
-            require(len(node["bounds"]) == 4 and all(type(v) in (int, float) for v in node["bounds"])
-                    and all(abs(a-b) <= 1 for a, b in zip(node["bounds"], expected)), "UIA/native physical bounds disagree")
-            if native["class"].lower() == "button":
-                require(node["invoke"] is True and node["control_type"] == "ControlType.Button" and bool(node["name"].strip()), "native button Invoke/name absent")
-            if node["id"] == "302":
-                require(node["readonly"] is True and bool(node["value"].strip()), "native status is not readable/read-only")
+            uia_native_control(node, native, geometry)
         focused = [node["id"] for node in nodes if node["focused"]]
         exact(focused, [row["focused_id"]], "captured focus is not visible to native UIA")
         raw = common.load_file(folder, image, 8 << 20)
@@ -449,7 +477,7 @@ def setup_appearance(folder, value, ui):
                     "verified plan lacks its explicit primary action")
         if label in ("ordinary-refused", "ordinary-compact", "initial-plan", "plan-compact", "after-rollback"):
             page = ui["ordinary-refused" if label.startswith("ordinary") else "initial-plan" if label in ("initial-plan", "plan-compact") else label]
-            exact(by_id["302"]["value"], common.load_file(folder, page["body"]).decode("utf-8"), "UIA and retained status text differ")
+            exact(by_id["302"]["text"], common.load_file(folder, page["body"]).decode("utf-8"), "UIA and retained status text differ")
             for identity, field in (("101", "source"), ("102", "destination"), ("103", "profile")):
                 exact(by_id[identity]["value"], page[field], "UIA/native edit value differs")
         if label == "install-busy":
