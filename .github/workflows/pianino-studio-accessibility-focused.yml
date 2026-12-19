@@ -118,6 +118,20 @@ jobs:
           '@
           $assetCheck | python -B - $probeAssets $probeBinary $probeRoot $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Pinned asset copy readback failed' }
+      - name: Diagnose real SAFEARRAY text-range ownership before cross-process clients
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        working-directory: rust
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $probeLogs = Join-Path $env:RUNNER_TEMP 'studio-accessibility3187/proof/logs'
+          cargo test -p pianino-neon --release --frozen --bin pianino-neon win::accessibility::provider::text::tests::text_safearray_ranges_survive_array_release_with_exact_com_ownership -- --exact --nocapture 1> "$probeLogs/text-safearray.stdout.log" 2> "$probeLogs/text-safearray.stderr.log"
+          $probeCode = $LASTEXITCODE
+          "exit_code=$probeCode" | Set-Content -Encoding utf8 "$probeLogs/text-safearray.exit.txt"
+          Get-Content -LiteralPath "$probeLogs/text-safearray.stdout.log", "$probeLogs/text-safearray.stderr.log"
+          if ($probeCode -ne 0) { throw 'SAFEARRAY ownership diagnosis failed; retained client probes still run independently' }
+          if (-not (Select-String -LiteralPath "$probeLogs/text-safearray.stdout.log" -Pattern '^test result: ok\. 1 passed; 0 failed; 0 ignored;' -Quiet)) { throw 'The exact SAFEARRAY ownership test did not run' }
       - name: Diagnose settings search independently of the TextPattern result
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
         shell: pwsh

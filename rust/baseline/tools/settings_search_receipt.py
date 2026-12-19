@@ -365,7 +365,7 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
     for row in captures:
         width,height,step = FRAMES[row["file"]]
         png=checked(root,row)
-        w,h,rgb=png_pixels(png); colors=Counter(zip(rgb[0::3],rgb[1::3],rgb[2::3]))
+        w,h,rgb=png_pixels(png, (width,height)); colors=Counter(zip(rgb[0::3],rgb[1::3],rgb[2::3]))
         require((w,h)==(width,height)==(row.get("width"),row.get("height")) and row.get("dpi")==96
                 and row.get("step")==step and row.get("pid")==pid and len(colors)>=16
                 and sum(v for c,v in colors.items() if max(c)>150)>=100, "blank/wrong settings-search frame")

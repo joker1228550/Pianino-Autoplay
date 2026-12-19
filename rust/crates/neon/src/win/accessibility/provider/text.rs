@@ -604,6 +604,13 @@ static TEXT_RANGE_VT: TextRangeVtable = TextRangeVtable {
 mod tests {
     use super::*;
     use crate::{accessibility::Scene, notes::pad::Pad};
+    #[link(name = "oleaut32")]
+    unsafe extern "system" {
+        fn SafeArrayGetElement(array: *mut c_void, index: *const i32, out: *mut c_void) -> Hr;
+        fn SafeArrayGetVartype(array: *mut c_void, out: *mut u16) -> Hr;
+        fn SafeArrayGetLBound(array: *mut c_void, dimension: u32, out: *mut i32) -> Hr;
+        fn SafeArrayGetUBound(array: *mut c_void, dimension: u32, out: *mut i32) -> Hr;
+    }
     fn node(id: &str, pad: &Pad) -> Node {
         let mut n = Node::new(id, "Текст", Role::Edit, Bounds::default());
         n.text = Some(Arc::new(Document {
@@ -699,6 +706,55 @@ mod tests {
         // Clone retains the enclosing object after both independent owners go.
         assert!(!read(clone, -1).is_empty());
         range_release(clone);
+    }
+    #[test]
+    fn text_safearray_ranges_survive_array_release_with_exact_com_ownership() {
+        let raw = "я😀e\u{301}\r\nnext";
+        let (_, o, document) = fixture(&Pad::new(raw.into()));
+        for (get, expected) in [(selection as ArrayOut, ""), (visible as ArrayOut, raw)] {
+            let mut array = null_mut();
+            assert_eq!(get(interface(o, TEXT_SLOT), &mut array), OK);
+            let mut kind = 0;
+            let (mut first, mut last) = (-1, -1);
+            let mut retained: *mut Interface = null_mut();
+            unsafe {
+                assert_eq!(SafeArrayGetVartype(array, &mut kind), OK);
+                assert_eq!(SafeArrayGetLBound(array, 1, &mut first), OK);
+                assert_eq!(SafeArrayGetUBound(array, 1, &mut last), OK);
+                assert_eq!((kind, first, last), (13, 0, 0));
+                assert_eq!(
+                    SafeArrayGetElement(array, &0, (&mut retained as *mut *mut Interface).cast()),
+                    OK
+                );
+            }
+            let range = range_object(retained).unwrap();
+            assert_eq!(range.references.load(Ordering::Acquire), 2);
+            let mut unknown = null_mut();
+            assert_eq!(range_query(retained, &UNKNOWN, &mut unknown), OK);
+            assert_eq!(unknown, retained.cast());
+            assert_eq!(range.references.load(Ordering::Acquire), 3);
+            assert_eq!(range_release(unknown.cast()), 2);
+            let mut typed = null_mut();
+            assert_eq!(range_query(retained, &TEXT_RANGE, &mut typed), OK);
+            assert_eq!(typed, retained.cast());
+            assert_eq!(range_release(typed.cast()), 2);
+            unsafe {
+                assert_eq!(SafeArrayDestroy(array), OK);
+            }
+            assert_eq!(range.references.load(Ordering::Acquire), 1);
+            assert_eq!(read(retained, -1), expected);
+            let mut clone = null_mut();
+            assert_eq!(clone_range(retained, &mut clone), OK);
+            assert_eq!(range_release(retained), 0);
+            assert_eq!(read(clone, -1), expected);
+            assert_eq!(range_release(clone), 0);
+            eprintln!(
+                "TEXT_SAFEARRAY_PASS vt=13 bounds=0..0 refs=2,3,2,1 retained_utf16={}",
+                expected.encode_utf16().count()
+            );
+        }
+        range_release(document);
+        release_owner(o);
     }
     #[test]
     fn every_text_range_method_refuses_retired_revision_and_new_pattern_is_live() {

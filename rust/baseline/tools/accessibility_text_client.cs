@@ -2,6 +2,7 @@
 // on its MTA. Retained ranges deliberately cross the process boundary.
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Text;
@@ -37,7 +38,149 @@ public static class PianinoTextClient
             throw new InvalidOperationException("Text editor is absent.");
         Trace("bind.text-pattern");
         pattern = (TextPattern)editor.GetCurrentPattern(TextPattern.Pattern);
+        if (Environment.GetEnvironmentVariable("PIANINO_TEXT_DIAGNOSTIC_ONLY") == "1")
+            NativeTextAudit.Read(new IntPtr(hwnd), pid, editor, Text(pattern.DocumentRange, -1));
         return State();
+    }
+
+    // A read-only diagnostic companion. The managed scenario below still runs
+    // unchanged. This distinguishes provider SAFEARRAY lifetime from the old
+    // HUIATEXTRANGE conversion used by System.Windows.Automation.GetSelection.
+    // Native COM slots/GUIDs are from Microsoft WinSDK UIAutomationClient.h.
+    static class NativeTextAudit
+    {
+        [DllImport("ole32.dll", ExactSpelling = true)]
+        static extern int CoInitializeEx(IntPtr reserved, uint flags);
+        [DllImport("ole32.dll", ExactSpelling = true)]
+        static extern void CoUninitialize();
+        [DllImport("ole32.dll", ExactSpelling = true)]
+        static extern int CoCreateInstance(ref Guid clsid, IntPtr outer, uint context,
+            ref Guid iid, out IntPtr instance);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int FromHandle(IntPtr self, IntPtr hwnd, out IntPtr element);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int Condition(IntPtr self, int property,
+            [MarshalAs(UnmanagedType.Struct)] object value, out IntPtr condition);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int FindAll(IntPtr self, int scope, IntPtr condition, out IntPtr elements);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int Integer(IntPtr self, out int value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int SetBoolean(IntPtr self, int value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int ElementAt(IntPtr self, int index, out IntPtr element);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int ObjectOut(IntPtr self, out IntPtr value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int RuntimeId(IntPtr self,
+            [MarshalAs(UnmanagedType.SafeArray, SafeArraySubType = VarEnum.VT_I4)] out int[] value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int PatternAs(IntPtr self, int pattern, ref Guid iid, out IntPtr value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int TextOut(IntPtr self, int maximum, [MarshalAs(UnmanagedType.BStr)] out string value);
+
+        static T Method<T>(IntPtr instance, int slot) where T : class
+        {
+            if (instance == IntPtr.Zero) throw new InvalidOperationException("Missing COM text interface.");
+            IntPtr address = Marshal.ReadIntPtr(Marshal.ReadIntPtr(instance), slot * IntPtr.Size);
+            return (T)(object)Marshal.GetDelegateForFunctionPointer(address, typeof(T));
+        }
+        static void Check(int hresult)
+        {
+            if (hresult < 0) Marshal.ThrowExceptionForHR(hresult);
+        }
+        static void Release(ref IntPtr value)
+        {
+            if (value != IntPtr.Zero) { Marshal.Release(value); value = IntPtr.Zero; }
+        }
+        static string Text(IntPtr range)
+        {
+            string text;
+            Check(Method<TextOut>(range, 12)(range, -1, out text));
+            if (text == null || text.Length > 20000)
+                throw new InvalidOperationException("COM text fixture bound.");
+            return text;
+        }
+        static string ReadArray(IntPtr textPattern, int slot, string label)
+        {
+            IntPtr array = IntPtr.Zero, range = IntPtr.Zero;
+            try
+            {
+                Trace("com." + label + ".array");
+                Check(Method<ObjectOut>(textPattern, slot)(textPattern, out array));
+                int count;
+                Check(Method<Integer>(array, 3)(array, out count));
+                if (count != 1) throw new InvalidOperationException("COM text range cardinality.");
+                Check(Method<ElementAt>(array, 4)(array, 0, out range));
+                Trace("com." + label + ".release-array");
+                Release(ref array);
+                Trace("com." + label + ".retained-text");
+                string text = Text(range);
+                Trace("com." + label + ".done utf16=" + text.Length);
+                return text;
+            }
+            finally { Release(ref range); Release(ref array); }
+        }
+        public static void Read(IntPtr hwnd, int pid, AutomationElement expected, string expectedText)
+        {
+            Guid clsid = new Guid("e22ad333-b25f-460c-83d0-0581107395c9");
+            Guid automationIid = new Guid("34723aff-0c9d-49d0-9896-7ab52df8cd8a");
+            Guid patternIid = new Guid("32eba289-3583-42c9-9c59-3b6d9a1e9b6a");
+            IntPtr automation = IntPtr.Zero, nativeRoot = IntPtr.Zero, condition = IntPtr.Zero;
+            IntPtr matches = IntPtr.Zero, element = IntPtr.Zero, textPattern = IntPtr.Zero, document = IntPtr.Zero;
+            bool initialized = false;
+            try
+            {
+                Trace("com.initialize");
+                int initialization = CoInitializeEx(IntPtr.Zero, 0);
+                Check(initialization); initialized = true;
+                if (initialization != 0 && initialization != 1)
+                    throw new InvalidOperationException("Unexpected COM initialization result.");
+                Check(CoCreateInstance(ref clsid, IntPtr.Zero, 1, ref automationIid, out automation));
+                Check(Method<SetBoolean>(automation, 59)(automation, 0));
+                int autoFocus;
+                Check(Method<Integer>(automation, 58)(automation, out autoFocus));
+                if (autoFocus != 0) throw new InvalidOperationException("COM automatic focus was not disabled.");
+                Check(Method<FromHandle>(automation, 6)(automation, hwnd, out nativeRoot));
+                int ownerPid;
+                Check(Method<Integer>(nativeRoot, 20)(nativeRoot, out ownerPid));
+                if (ownerPid != pid) throw new InvalidOperationException("COM text owner changed.");
+                Check(Method<Condition>(automation, 23)(automation, 30011, "source.text", out condition));
+                Check(Method<FindAll>(nativeRoot, 6)(nativeRoot, 4, condition, out matches));
+                int count;
+                Check(Method<Integer>(matches, 3)(matches, out count));
+                if (count != 1) throw new InvalidOperationException("Expected one COM text editor.");
+                Check(Method<ElementAt>(matches, 4)(matches, 0, out element));
+                int targetPid;
+                Check(Method<Integer>(element, 20)(element, out targetPid));
+                int[] runtime, expectedRuntime = expected.GetRuntimeId();
+                Check(Method<RuntimeId>(element, 4)(element, out runtime));
+                if (targetPid != pid || runtime == null || runtime.Length == 0 || runtime.Length > 16 ||
+                    expectedRuntime == null || runtime.Length != expectedRuntime.Length)
+                    throw new InvalidOperationException("COM text identity differs.");
+                for (int index = 0; index < runtime.Length; index++)
+                    if (runtime[index] != expectedRuntime[index])
+                        throw new InvalidOperationException("COM text runtime identity differs.");
+                Trace("com.text-pattern");
+                Check(Method<PatternAs>(element, 14)(element, 10014, ref patternIid, out textPattern));
+                Check(Method<ObjectOut>(textPattern, 7)(textPattern, out document));
+                Trace("com.document-text");
+                if (Text(document) != expectedText)
+                    throw new InvalidOperationException("COM and managed document text differ.");
+                if (ReadArray(textPattern, 5, "selection").Length != 0)
+                    throw new InvalidOperationException("COM initial selection is not a caret.");
+                string visible = ReadArray(textPattern, 6, "visible");
+                if (visible.Length == 0 || expectedText.IndexOf(visible, StringComparison.Ordinal) < 0)
+                    throw new InvalidOperationException("COM visible text differs from the document.");
+                Trace("com.audit-done owner-pid=" + pid + " document-utf16=" + expectedText.Length);
+            }
+            finally
+            {
+                foreach (IntPtr value in new IntPtr[] { document, textPattern, element, matches, condition, nativeRoot, automation })
+                    if (value != IntPtr.Zero) Marshal.Release(value);
+                if (initialized) CoUninitialize();
+            }
+        }
     }
     static TextPatternRange Range(string key)
     {

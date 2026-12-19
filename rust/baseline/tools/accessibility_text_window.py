@@ -32,10 +32,12 @@ class TextClient(Client):
         self.log = self.path.open("xb")
         self.errors = (output / "accessibility-client-stderr.txt").open("xb")
         self.lines = queue.Queue(maxsize=2)
+        environment = os.environ.copy()
+        environment["PIANINO_TEXT_DIAGNOSTIC_ONLY"] = "1" if evidence.get("diagnostic_only") is True else "0"
         self.process = subprocess.Popen(
             ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Mta",
              "-File", str(Path(__file__).with_name("accessibility_text_client.ps1"))],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors, env=environment)
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.reader.start()
         try:
