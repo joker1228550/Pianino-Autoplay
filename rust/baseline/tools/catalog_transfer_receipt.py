@@ -517,23 +517,38 @@ def verify_transcript(root, report, rows, owners, timing_panels):
     require(report.get("client_exit") == 0, "transfer UIA client exit")
     for step in PREVIEWS:
         row, panel = rows[step], rows[step]["panel"]
-        indices = []
-        for suffix, ident, control, pattern in (("text", "1303", 50004, 10002), ("apply", "1305", 50000, 10000)):
+        indices, runtime_ids = [], []
+        # The Win32 provider exposes this readonly multiline EDIT as a Document
+        # with Scroll/Text, not an Edit with Value. The bound native window,
+        # child ID, PID and exact rectangle tie it to panel_state's Win32 text.
+        for suffix, ident, control, patterns in (("text", "1303", 50030, [10004, 10014]),
+                                                 ("apply", "1305", 50000, [10000])):
             ordinal, response = by_label[step + "_" + suffix]
             indices.append(ordinal)
             node = response.get("result", {})
+            observed_patterns = node.get("patterns")
             require(node.get("automation_id") == ident and node.get("process_id") == row["pid"]
                     and node.get("framework") == "Win32" and node.get("control_type") == control
-                    and node.get("enabled") is True and pattern in node.get("patterns", []), "transfer native UIA pattern binding")
+                    and node.get("enabled") is True and isinstance(observed_patterns, list)
+                    and all(type(v) is int for v in observed_patterns) and sorted(observed_patterns) == patterns,
+                    "transfer native UIA pattern binding")
+            runtime_id = node.get("runtime_id")
+            require(isinstance(runtime_id, list) and runtime_id and all(type(v) is int for v in runtime_id)
+                    and node.get("offscreen") is False and node.get("bounds_empty") is False,
+                    "transfer native UIA identity/visibility")
+            runtime_ids.append(tuple(runtime_id))
             x, y, w, h = PANEL_BOUNDS[int(ident)]
             origin = panel.get("client_origin")
             require(isinstance(origin, list) and len(origin) == 2 and all(type(v) is int for v in origin)
                     and node.get("bounds") == [origin[0] + x, origin[1] + y, w, h], "transfer UIA native geometry")
             if suffix == "text":
-                require(node.get("value_readonly") is True and isinstance(node.get("value"), str)
-                        and node["value"].replace("\r\n", "\n") == PREVIEWS[step][1], "transfer UIA candidate text differs")
+                require(node.get("name") == "Текст после переноса · просмотр"
+                        and "value" not in node and "value_readonly" not in node
+                        and panel["labels"][ident].replace("\r\n", "\n") == PREVIEWS[step][1],
+                        "transfer UIA Document/native candidate text differs")
             else:
                 require(node.get("name") == panel["labels"][ident], "transfer UIA Apply label differs")
+        require(len(set(runtime_ids)) == len(runtime_ids), "transfer duplicate native UIA identity")
         require(row.get("uia_commands") == indices, "transfer observation not bound to actual UIA replies")
     for label, identity in (("legacy_entry", "source.action.legacy-text"), ("transfer_entry", "source.text.catalog")):
         node = by_label[label][1].get("result", {})
@@ -557,6 +572,23 @@ def verify_transcript(root, report, rows, owners, timing_panels):
         require({k: v for k, v in observed.items() if k != "result"} == expected_action
                 and type(observed.get("result")) is int, "transfer owned native action identity")
     require(native[-1]["result"] == 1, "transfer MIDI rejection did not reach production route")
+
+
+def verify_captures(root, rows, captures):
+    require(isinstance(captures, list) and [row.get("file") for row in captures] == list(FRAMES), "transfer capture coverage")
+    for capture in captures:
+        step, width, height = FRAMES[capture["file"]]
+        row = rows[step]
+        hwnd = row["panel"]["hwnd"] if row["panel"] else row["hwnd"]
+        require(capture.get("step") == step and capture.get("pid") == row["pid"] and capture.get("hwnd") == hwnd
+                and capture.get("width") == width and capture.get("height") == height and capture.get("dpi") == 96,
+                "transfer capture provenance")
+        method = "PrintWindow/owned native catalog transfer" if row["panel"] else "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+        require(capture.get("capture") == method, "transfer capture method")
+        _, _, rgb = png_pixels(checked(root, capture), frame_size=(width, height))
+        colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+        require(len(colors) >= 16 and sum(v for c, v in colors.items() if max(c) > 150) >= 100, "transfer blank native frame")
+    require(len({row["sha256"] for row in captures}) == len(FRAMES), "transfer reused screenshot")
 
 
 def verify(path, exe, commit):
@@ -628,20 +660,7 @@ def verify(path, exe, commit):
     verify_states(rows, projects, report["midi_sha256"])
     verify_transcript(root, report, rows, owners, timing_panels)
     captures = report.get("captures")
-    require(isinstance(captures, list) and [row.get("file") for row in captures] == list(FRAMES), "transfer capture coverage")
-    for capture in captures:
-        step, width, height = FRAMES[capture["file"]]
-        row = rows[step]
-        hwnd = row["panel"]["hwnd"] if row["panel"] else row["hwnd"]
-        require(capture.get("step") == step and capture.get("pid") == row["pid"] and capture.get("hwnd") == hwnd
-                and capture.get("width") == width and capture.get("height") == height and capture.get("dpi") == 96,
-                "transfer capture provenance")
-        method = "PrintWindow/owned native catalog transfer" if row["panel"] else "WM_PRINTCLIENT/owned destination; exact submitted bytes"
-        require(capture.get("capture") == method, "transfer capture method")
-        _, _, rgb = png_pixels(checked(root, capture), frame_size=(width, height))
-        colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
-        require(len(colors) >= 16 and sum(v for c, v in colors.items() if max(c) > 150) >= 100, "transfer blank native frame")
-    require(len({row["sha256"] for row in captures}) == len(FRAMES), "transfer reused screenshot")
+    verify_captures(root, rows, captures)
     return dict(passed=True, commit=commit, native_acceptance=True, main_window_bound=True,
                 receipt_sha256=sha256(raw).hexdigest(), source_files=len(sources), observations=len(observations),
                 commands=len(report["commands"]), native_actions=len(report["native_actions"]), captures=len(captures), clean_exits=4,

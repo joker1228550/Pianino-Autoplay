@@ -158,10 +158,11 @@ def transcript(root, rows, processes, timing):
                 ident = request["id"]
                 x, y, w, h = r.PANEL_BOUNDS[int(ident)]
                 result = dict(automation_id=ident, process_id=processes["ordinary"]["pid"], framework="Win32",
-                              control_type=50004 if ident == "1303" else 50000, enabled=True,
-                              patterns=[10002 if ident == "1303" else 10000], bounds=[20 + x, 20 + y, w, h])
+                              control_type=50030 if ident == "1303" else 50000, enabled=True,
+                              patterns=[10004, 10014] if ident == "1303" else [10000], bounds=[20 + x, 20 + y, w, h],
+                              runtime_id=[71, int(ident)], offscreen=False, bounds_empty=False)
                 if ident == "1303":
-                    result.update(value_readonly=True, value=r.PREVIEWS[step][1])
+                    result["name"] = "Текст после переноса · просмотр"
                 else:
                     result["name"] = "Перенести в черновик"
                 rows[step].setdefault("uia_commands", []).append(ordinal)
@@ -426,6 +427,39 @@ class ReaderControls(unittest.TestCase):
                 report["transcript"].update(bytes=len(raw), sha256=sha256(raw).hexdigest())
                 with self.assertRaises(ValueError):
                     r.verify_transcript(root, report, rows, processes, timing)
+
+    def test_native_document_requires_exact_patterns_identity_and_visibility(self):
+        changes = (
+            dict(control_type=50004, patterns=[10002], value_readonly=True, value=r.TIMED_TEXT),
+            dict(patterns=[10014]), dict(patterns=[10004]), dict(patterns=[10004, 10014, 10002]),
+            dict(automation_id="1304"), dict(framework="WPF"), dict(enabled=False),
+            dict(name="different document"), dict(bounds=[0, 0, 680, 124]),
+            dict(runtime_id=[]), dict(runtime_id=[True]), dict(runtime_id=[71, 1305]),
+            dict(offscreen=True), dict(bounds_empty=True),
+        )
+        for change in changes:
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(change=change):
+                root, rows, processes = Path(temporary), states(), owners()
+                timing = {label: dict(hwnd=4000 + i) for i, label in enumerate(("prepare_rules", "stale_rules_edit"))}
+                report, lines = transcript(root, rows, processes, timing)
+                command = next(c for c in report["commands"] if c["label"] == "preview_replace_text")
+                ordinal = command["ordinal"]
+                reply = json.loads(lines[ordinal]); reply["result"].update(change)
+                lines[ordinal] = (json.dumps(reply) + "\n").encode()
+                command.update(response_bytes=len(lines[ordinal]), response_sha256=sha256(lines[ordinal]).hexdigest())
+                raw = b"".join(lines); (root / "uia.jsonl").write_bytes(raw)
+                report["transcript"].update(bytes=len(raw), sha256=sha256(raw).hexdigest())
+                with self.assertRaises(ValueError):
+                    r.verify_transcript(root, report, rows, processes, timing)
+
+    def test_document_candidate_remains_bound_to_exact_native_child_text(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, rows, processes = Path(temporary), states(), owners()
+            timing = {label: dict(hwnd=4000 + i) for i, label in enumerate(("prepare_rules", "stale_rules_edit"))}
+            report, _ = transcript(root, rows, processes, timing)
+            rows["preview_replace"]["panel"]["labels"]["1303"] = "q"
+            with self.assertRaisesRegex(ValueError, "Document/native candidate text"):
+                r.verify_transcript(root, report, rows, processes, timing)
 
     def test_preview_action_cannot_be_replaced_by_direct_music_apply(self):
         with tempfile.TemporaryDirectory() as temporary:
