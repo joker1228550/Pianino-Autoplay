@@ -77,7 +77,7 @@ class Client:
         commands = self.evidence["commands"]
         require(len(commands) < 256, "UIA command limit")
         request = dict(op=op, **args)
-        if op in ("focus", "invoke", "toggle", "select", "add-selection",
+        if op in ("focus", "invoke", "toggle", "select", "add-selection", "com-add-selection",
                   "remove-selection", "set-value", "range"):
             request.setdefault("text", "")
             request.setdefault("number", 0)

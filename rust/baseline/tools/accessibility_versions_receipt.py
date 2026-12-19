@@ -14,6 +14,8 @@ from browser_receipt import png_pixels
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.accessibility-versions.native.v1"
 SUBDIR = "accessibility-versions"
+VERSION_ACTION_OPS = ACTION_OPS | {"com-add-selection"}
+INVALID_OPERATION = -2146233079
 METRICS = (0, 31, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 47, 70,
            180, 181, 182, 183, 184, 185, 186, 315)
 PROJECT_METRICS = (0, 31, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 47, 70, 315)
@@ -52,8 +54,9 @@ ACTIONS = (
     ("versions_to_bottom", "scroll-percent", "versions.list"),
     ("versions_reveal", "retained-scroll-item", "original-version"),
     ("focus_for_navigation", "focus", TOP),
+    ("selected_add_is_idempotent", "com-add-selection", TOP),
     ("required_selection", "remove-selection", TOP),
-    ("second_selection", "add-selection", OTHER),
+    ("second_selection", "com-add-selection", OTHER),
     ("percent_out_of_range", "scroll-percent", "versions.list"),
     ("refresh_versions", "invoke", "versions.action.refresh"),
     ("stale_refreshed_pattern", "retained-scroll-item", "refresh-version"),
@@ -107,7 +110,7 @@ def transcript(root, report):
         require(type(response.get("ok")) is bool and number(response.get("elapsed_ms"))
                 and 0 <= response["elapsed_ms"] < 12000, "Versions UIA response timed out or malformed")
         request, label = command.get("request", {}), command.get("label")
-        require(request.get("op") in ACTION_OPS | {"bind", "watch", "snapshot", "keep", "retained",
+        require(request.get("op") in VERSION_ACTION_OPS | {"bind", "watch", "snapshot", "keep", "retained",
                 "events", "quit"} and isinstance(label, str) and 0 < len(label) <= 80,
                 "Versions unknown UIA command")
         if label in NEGATIVE:
@@ -124,7 +127,7 @@ def transcript(root, report):
         replies.append(response)
     for label in NEGATIVE:
         require(len(labels.get(label, [])) == 1, "Versions missing negative control: " + label)
-    actual = [command for command in commands if command["request"]["op"] in ACTION_OPS]
+    actual = [command for command in commands if command["request"]["op"] in VERSION_ACTION_OPS]
     require(len(actual) == len(ACTIONS), "Versions action count differs")
     for command, (label, op, identity) in zip(actual, ACTIONS):
         request = command["request"]
@@ -139,6 +142,25 @@ def one(labels, label):
     rows = labels.get(label, [])
     require(len(rows) == 1, "Versions command not unique: " + label)
     return rows[0]
+
+
+def com_selection(response, hwnd, pid, identity, runtime, hresult):
+    """An expected exception must come from the actual native pattern callback."""
+    row = response.get("native_selection") if hresult < 0 else response.get("result")
+    require(isinstance(row, dict) and row.get("api") == "IUIAutomationSelectionItemPattern"
+            and row.get("method") == "AddToSelection"
+            and type(row.get("initialization_hresult")) is int and row["initialization_hresult"] in (0, 1)
+            and row.get("owner_hwnd") == hwnd
+            and row.get("owner_pid") == pid and row.get("target_pid") == pid
+            and row.get("automation_id") == identity and row.get("runtime_id") == runtime
+            and row.get("matched_elements") == 1 and row.get("pattern_id") == 10010
+            and row.get("pattern_iid") == "a8efa66a-0fda-421a-9194-38021f3578ea"
+            and row.get("selected_before") is (hresult == 0)
+            and type(row.get("native_hresult")) is int and row["native_hresult"] == hresult,
+            "Versions actual COM selection call or target differs")
+    require(response.get("ok") is (hresult == 0) and (hresult == 0 or
+            response.get("error") == "System.InvalidOperationException"
+            and response.get("hresult") == hresult), "Versions COM refusal mapping differs")
 
 
 def list_state(nodes, selected, percent, total=COUNT):
@@ -352,6 +374,10 @@ def verify(path, exe, commit):
             and answer["result"]["automation_id"] == "pianino.studio"
             and answer["result"]["process_id"] == request["pid"], "Versions root ownership differs")
     require(one(labels, "watch")[0]["request"] == {"op": "watch"}, "Versions event subscription missing")
+    for label, identity, result in (("selected_add_is_idempotent", TOP, 0),
+                                     ("second_selection", OTHER, INVALID_OPERATION)):
+        com_selection(one(labels, label)[1], request["hwnd"], request["pid"], identity,
+                      views["versions_tab_restore"][identity]["runtime_id"], result)
     for label, text in (("set_cancelled_name", CANCEL_NAME), ("set_saved_name", SAVED_NAME),
                         ("oversized_name", "я" * 65), ("control_in_name", "line\nbreak")):
         require(one(labels, label)[0]["request"]["text"] == text, "Versions Value arguments differ")

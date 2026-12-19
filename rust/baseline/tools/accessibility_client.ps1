@@ -55,6 +55,9 @@ try {
             while ($null -ne $cause.InnerException) { $cause = $cause.InnerException }
             $response = @{ ok = $false; error = $cause.GetType().FullName; hresult = $cause.HResult;
                 message = $cause.Message; elapsed_ms = $timer.Elapsed.TotalMilliseconds }
+            if ($cause.Data.Contains('pianino_uia_selection')) {
+                $response.native_selection = $cause.Data['pianino_uia_selection']
+            }
         }
         [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress -Depth 16))
         if ($null -ne $request -and $request.op -eq 'quit') { break }

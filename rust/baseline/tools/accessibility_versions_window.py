@@ -25,7 +25,7 @@ from accessibility_receipt import parse_json, require, tree
 from accessibility_versions_fixture import (CANCEL_NAME, COUNT, REFRESHED_NAME, SAVED_NAME,
     decode_version, filename, fixture_files, item_id, project_bytes, restored_bytes, version_bytes)
 from accessibility_versions_receipt import (ARGUMENT, FRAMES, METRICS, PROJECT_METRICS, ROOT,
-    SCHEMA, SOURCE_FILES, STALE, SUBDIR, verify)
+    INVALID_OPERATION, SCHEMA, SOURCE_FILES, STALE, SUBDIR, com_selection, verify)
 from browser_receipt import png_bytes
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
@@ -149,6 +149,7 @@ class Proof(NativeProof):
         response = self.call(label, op, allow_error=True, **args)
         require(response.get("ok") is False and response.get("error") in error,
                 f"wrong Versions refusal at {label}: {response}")
+        return response
 
     def retain(self, name, raw):
         with (self.output / name).open("xb") as target:
@@ -268,9 +269,15 @@ class Proof(NativeProof):
         self.key("home_of_versions", 0x24)
         self.observe("versions_home", lambda nodes: TOP in nodes and nodes[TOP]["focused"], {182: 0})
         self.key("tab_to_restore", 9)
-        self.observe("versions_tab_restore", lambda nodes: nodes["versions.action.restore"]["focused"], {182: 0})
+        before_selection = self.observe("versions_tab_restore",
+            lambda nodes: nodes["versions.action.restore"]["focused"], {182: 0})
+        added = self.call("selected_add_is_idempotent", "com-add-selection", id=TOP)
+        com_selection(added, int(self.hwnd), self.process.pid, TOP,
+                      before_selection[TOP]["runtime_id"], 0)
         self.negative("required_selection", "remove-selection", ("System.InvalidOperationException",), id=TOP)
-        self.negative("second_selection", "add-selection", ("System.InvalidOperationException",), id=OTHER)
+        refused = self.negative("second_selection", "com-add-selection", ("System.InvalidOperationException",), id=OTHER)
+        com_selection(refused, int(self.hwnd), self.process.pid, OTHER,
+                      before_selection[OTHER]["runtime_id"], INVALID_OPERATION)
         self.negative("percent_out_of_range", "scroll-percent", ARGUMENT, id="versions.list", horizontal=-1, vertical=101)
         self.observe("versions_refusals", lambda nodes: nodes["versions.list"]["selection"] == [TOP]
             and nodes["versions.list"]["scroll"]["vertical_percent"] == 0, {182: 0})

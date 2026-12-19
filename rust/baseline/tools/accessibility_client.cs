@@ -1,9 +1,10 @@
 // Isolated Windows CI client. This code is never shipped with Pianino.
-// Calls the real cross-process System.Windows.Automation API from an MTA.
+// Calls the real cross-process UI Automation APIs from an MTA.
 // https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-threading
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 
@@ -11,6 +12,7 @@ public static class PianinoUiaClient
 {
     static AutomationElement root;
     static int process;
+    static IntPtr ownerWindow;
     static readonly object gate = new object();
     static readonly List<Dictionary<string, object>> events = new List<Dictionary<string, object>>();
     static readonly Dictionary<string, AutomationElement> retained = new Dictionary<string, AutomationElement>();
@@ -68,6 +70,7 @@ public static class PianinoUiaClient
         if (root == null || root.Current.ProcessId != process ||
             root.Current.AutomationId != "pianino.studio")
             throw new InvalidOperationException("The owned HWND has no Pianino UI Automation provider.");
+        ownerWindow = new IntPtr(handle);
         return Read(root);
     }
 
@@ -303,6 +306,128 @@ public static class PianinoUiaClient
         return true;
     }
 
+    // The deprecated SelectionItemPattern_AddToSelection export used by .NET
+    // replaces selection in a single-select container. Exercise the provider's
+    // AddToSelection contract through the current COM client API instead.
+    // https://learn.microsoft.com/en-us/windows/win32/api/uiautomationcoreapi/nf-uiautomationcoreapi-selectionitempattern_addtoselection
+    // ABI slots/GUIDs: Microsoft SDK UIAutomationClient.h (IUnknown included).
+    static class NativeSelection
+    {
+        [DllImport("ole32.dll", ExactSpelling = true)]
+        static extern int CoInitializeEx(IntPtr reserved, uint flags);
+        [DllImport("ole32.dll", ExactSpelling = true)]
+        static extern void CoUninitialize();
+        [DllImport("ole32.dll", ExactSpelling = true)]
+        static extern int CoCreateInstance(ref Guid clsid, IntPtr outer, uint context,
+            ref Guid iid, out IntPtr instance);
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int FromHandle(IntPtr self, IntPtr hwnd, out IntPtr element);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int PropertyCondition(IntPtr self, int property,
+            [MarshalAs(UnmanagedType.Struct)] object value, out IntPtr condition);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int FindAll(IntPtr self, int scope, IntPtr condition, out IntPtr elements);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int Integer(IntPtr self, out int value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int ElementAt(IntPtr self, int index, out IntPtr element);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int RuntimeId(IntPtr self,
+            [MarshalAs(UnmanagedType.SafeArray, SafeArraySubType = VarEnum.VT_I4)] out int[] value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int PatternAs(IntPtr self, int pattern, ref Guid iid, out IntPtr value);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate int Action(IntPtr self);
+
+        static T Method<T>(IntPtr instance, int slot) where T : class
+        {
+            if (instance == IntPtr.Zero) throw new InvalidOperationException("Missing COM UIA interface.");
+            IntPtr address = Marshal.ReadIntPtr(Marshal.ReadIntPtr(instance), slot * IntPtr.Size);
+            return (T)(object)Marshal.GetDelegateForFunctionPointer(address, typeof(T));
+        }
+
+        static void Check(int hresult)
+        {
+            if (hresult < 0) Marshal.ThrowExceptionForHR(hresult);
+        }
+
+        public static object Add(AutomationElement expected, string id)
+        {
+            if (!id.StartsWith("versions.item.", StringComparison.Ordinal))
+                throw new ArgumentException("The focused COM probe accepts Versions items only.");
+            int[] expectedRuntime = expected.GetRuntimeId();
+            Guid clsid = new Guid("ff48dba4-60ef-4201-aa87-54103eef594e");
+            Guid automationIid = new Guid("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee");
+            Guid patternIid = new Guid("a8efa66a-0fda-421a-9194-38021f3578ea");
+            IntPtr automation = IntPtr.Zero, nativeRoot = IntPtr.Zero, condition = IntPtr.Zero;
+            IntPtr matches = IntPtr.Zero, element = IntPtr.Zero, pattern = IntPtr.Zero;
+            bool initialized = false;
+            try
+            {
+                int initialization = CoInitializeEx(IntPtr.Zero, 0);
+                Check(initialization);
+                initialized = true;
+                if (initialization != 0 && initialization != 1)
+                    throw new InvalidOperationException("Unexpected COM initialization result.");
+                Check(CoCreateInstance(ref clsid, IntPtr.Zero, 1, ref automationIid, out automation));
+                Check(Method<FromHandle>(automation, 6)(automation, ownerWindow, out nativeRoot));
+                int ownerPid;
+                Check(Method<Integer>(nativeRoot, 20)(nativeRoot, out ownerPid));
+                if (ownerPid != process) throw new InvalidOperationException("COM UIA owner changed.");
+                Check(Method<PropertyCondition>(automation, 23)(automation, 30011, id, out condition));
+                Check(Method<FindAll>(nativeRoot, 6)(nativeRoot, 4, condition, out matches));
+                int count;
+                Check(Method<Integer>(matches, 3)(matches, out count));
+                if (count != 1) throw new InvalidOperationException("Expected one COM UIA target.");
+                Check(Method<ElementAt>(matches, 4)(matches, 0, out element));
+                int targetPid;
+                Check(Method<Integer>(element, 20)(element, out targetPid));
+                int[] runtime;
+                Check(Method<RuntimeId>(element, 4)(element, out runtime));
+                if (targetPid != process || runtime == null || runtime.Length == 0 || runtime.Length > 16 ||
+                    expectedRuntime == null || runtime.Length != expectedRuntime.Length)
+                    throw new InvalidOperationException("COM UIA target identity differs.");
+                for (int index = 0; index < runtime.Length; index++)
+                    if (runtime[index] != expectedRuntime[index])
+                        throw new InvalidOperationException("COM UIA runtime identity changed.");
+                Check(Method<PatternAs>(element, 14)(element, 10010, ref patternIid, out pattern));
+                int selected;
+                Check(Method<Integer>(pattern, 6)(pattern, out selected));
+                if (selected != 0 && selected != 1)
+                    throw new InvalidOperationException("Invalid COM UIA selection state.");
+                int result = Method<Action>(pattern, 4)(pattern);
+                Dictionary<string, object> evidence = Map();
+                evidence["api"] = "IUIAutomationSelectionItemPattern";
+                evidence["method"] = "AddToSelection";
+                evidence["initialization_hresult"] = initialization;
+                evidence["owner_hwnd"] = ownerWindow.ToInt64();
+                evidence["owner_pid"] = ownerPid;
+                evidence["target_pid"] = targetPid;
+                evidence["automation_id"] = id;
+                evidence["runtime_id"] = runtime;
+                evidence["matched_elements"] = count;
+                evidence["pattern_id"] = 10010;
+                evidence["pattern_iid"] = patternIid.ToString();
+                evidence["selected_before"] = selected != 0;
+                evidence["native_hresult"] = result;
+                if (result < 0)
+                {
+                    Exception error = Marshal.GetExceptionForHR(result);
+                    error.Data["pianino_uia_selection"] = evidence;
+                    throw error;
+                }
+                return evidence;
+            }
+            finally
+            {
+                foreach (IntPtr value in new IntPtr[] { pattern, element, matches, condition, nativeRoot, automation })
+                    if (value != IntPtr.Zero) Marshal.Release(value);
+                if (initialized) CoUninitialize();
+            }
+        }
+    }
+
     public static object Action(string operation, string id, string text, double number)
     {
         AutomationElement element = Find(id);
@@ -313,6 +438,7 @@ public static class PianinoUiaClient
             case "toggle": ((TogglePattern)element.GetCurrentPattern(TogglePattern.Pattern)).Toggle(); break;
             case "select": ((SelectionItemPattern)element.GetCurrentPattern(SelectionItemPattern.Pattern)).Select(); break;
             case "add-selection": ((SelectionItemPattern)element.GetCurrentPattern(SelectionItemPattern.Pattern)).AddToSelection(); break;
+            case "com-add-selection": return NativeSelection.Add(element, id);
             case "remove-selection": ((SelectionItemPattern)element.GetCurrentPattern(SelectionItemPattern.Pattern)).RemoveFromSelection(); break;
             case "set-value": ((ValuePattern)element.GetCurrentPattern(ValuePattern.Pattern)).SetValue(text); break;
             case "range": ((RangeValuePattern)element.GetCurrentPattern(RangeValuePattern.Pattern)).SetValue(number); break;
