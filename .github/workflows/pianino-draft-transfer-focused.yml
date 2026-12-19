@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/pianino-draft-transfer-focused.yml
       - rust/baseline/tools/draft_transfer_*.py
+      - rust/baseline/tools/accessibility_client.cs
       - rust/crates/neon/src/draft_transfer*
       - rust/crates/neon/src/draft_transfer/**
       - rust/crates/neon/src/win/import.rs
