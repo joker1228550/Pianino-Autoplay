@@ -137,7 +137,10 @@ def live_text_rules(step):
 
 def expected_editor(step):
     text, stage = live_text_rules(step)
-    values = {0: 0, 30: 1, 43: 0, 160: int(text is not None), 774: 1}
+    # Exact MIDI first opens Source for its unavailable-entry snapshot, then
+    # leaves it before opening the ordinary catalog through Controls.
+    values = {0: 0, 30: int(step not in ("midi_ready", "midi_refused")),
+              43: 0, 160: int(text is not None), 774: 1}
     if text is None:
         values.update({key: -1 for key in (761, 762, 763, 764, 765, 766, 767, 768, 769, 772, 775)})
         return values, {str(ord(c)): [-1, -1] for c in CHARACTERS}

@@ -335,6 +335,30 @@ class ReaderControls(unittest.TestCase):
         self.reject_state(lambda rows: rows["midi_ready"]["catalog"].__setitem__("87", 1))
         self.reject_state(lambda rows: rows["midi_refused"].__setitem__("transfer_hwnds", [9876]))
 
+    def test_midi_source_presence_follows_the_actual_navigation_lifecycle(self):
+        # Literal lifecycle contract independent of states() and its generated
+        # observations: Source snapshot -> leave Source -> ordinary catalog.
+        for step, source_open in (("midi_source", 1), ("midi_ready", 0), ("midi_refused", 0)):
+            with self.subTest(step=step):
+                values, pauses = r.expected_editor(step)
+                self.assertEqual(values[30], source_open)
+                self.assertEqual({key: values[key] for key in (0, 43, 160, 774)},
+                                 {0: 0, 43: 0, 160: 0, 774: 1})
+                self.assertTrue(all(values[key] == -1 for key in (761, 762, 763, 764, 765, 766, 767, 768, 769, 772, 775)))
+                self.assertEqual(pauses, {str(ord(c)): [-1, -1] for c in r.CHARACTERS})
+
+    def test_midi_catalog_cannot_claim_source_still_open(self):
+        for step in ("midi_ready", "midi_refused"):
+            with self.subTest(step=step):
+                rows = states()
+                # Establish both real post-Back values independently before
+                # corrupting one; do not derive the reference from the helper.
+                rows["midi_ready"]["values"]["30"] = 0
+                rows["midi_refused"]["values"]["30"] = 0
+                rows[step]["values"]["30"] = 1
+                with self.assertRaisesRegex(ValueError, "transfer state differs: " + step):
+                    r.verify_states(rows, decoded(), "a" * 64)
+
     def test_prepared_source_must_still_be_exact_virtual_piano(self):
         for source in (0, 5, 7):
             with self.subTest(source=source):
