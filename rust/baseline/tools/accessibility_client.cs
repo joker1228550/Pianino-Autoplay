@@ -14,6 +14,7 @@ public static class PianinoUiaClient
     static readonly object gate = new object();
     static readonly List<Dictionary<string, object>> events = new List<Dictionary<string, object>>();
     static readonly Dictionary<string, AutomationElement> retained = new Dictionary<string, AutomationElement>();
+    static readonly Dictionary<string, ScrollItemPattern> retainedScrollItems = new Dictionary<string, ScrollItemPattern>();
     static bool overflow;
     static bool watching;
     static AutomationFocusChangedEventHandler focusHandler;
@@ -244,8 +245,15 @@ public static class PianinoUiaClient
     {
         if (retained.Count >= 16 || retained.ContainsKey(key))
             throw new InvalidOperationException("Retained UIA identity limit.");
-        retained.Add(key, Find(id));
-        return Read(retained[key]);
+        AutomationElement element = Find(id);
+        Dictionary<string, object> row = Read(element);
+        object pattern;
+        bool scrollItem = element.TryGetCurrentPattern(ScrollItemPattern.Pattern, out pattern);
+        if (scrollItem)
+            retainedScrollItems.Add(key, (ScrollItemPattern)pattern);
+        retained.Add(key, element);
+        row["retained_scroll_item"] = scrollItem;
+        return row;
     }
 
     public static object Retained(string key)
@@ -285,7 +293,13 @@ public static class PianinoUiaClient
 
     public static object RetainedScrollItem(string key)
     {
-        ((ScrollItemPattern)retained[key].GetCurrentPattern(ScrollItemPattern.Pattern)).ScrollIntoView();
+        // Acquire while live in Keep, then exercise that same provider even
+        // after retirement. Reacquiring a pattern can mask the stale-provider
+        // exception as .NET's "Unsupported Pattern" before invoking it.
+        ScrollItemPattern pattern;
+        if (!retainedScrollItems.TryGetValue(key, out pattern))
+            throw new InvalidOperationException("No ScrollItem pattern was retained while the element was live.");
+        pattern.ScrollIntoView();
         return true;
     }
 

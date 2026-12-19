@@ -124,6 +124,14 @@ def node_bounds(row):
     return bounds
 
 
+def kept_scroll_item(row):
+    captured = row.get("retained_scroll_item")
+    patterns = row.get("patterns")
+    require(type(captured) is bool and isinstance(patterns, list)
+            and captured == (10017 in patterns), "UIA retained pattern acquisition differs")
+    return captured
+
+
 def tree(snapshot, pid):
     require(isinstance(snapshot, dict) and snapshot.get("process_id") == pid,
             "UIA tree process differs")
@@ -423,6 +431,8 @@ def verify(path, exe, commit):
             require(response["ok"] is True, "UIA command failed: " + label)
         if response["ok"] and request["op"] in {"bind", "node", "keep", "retained", "point"}:
             node_bounds(response.get("result", {}))
+            if request["op"] == "keep":
+                kept_scroll_item(response["result"])
         by_label.setdefault(label, []).append((command, response))
         responses.append(response)
     for label in NEGATIVE:
@@ -454,6 +464,7 @@ def verify(path, exe, commit):
         held = offscreen[0][1]["result"]
         require(set(request) == {"op", "id", "key"} and request["op"] == "keep" and request["key"] == key
                 and re.fullmatch(pattern, request["id"]) and request["id"] == original["automation_id"]
+                and original["retained_scroll_item"] is True
                 and offscreen[0][0]["request"] == {"op":"retained", "key":key}
                 and held["automation_id"] == original["automation_id"]
                 and held["runtime_id"] == original["runtime_id"] and held["offscreen"] is True
