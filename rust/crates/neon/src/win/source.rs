@@ -346,6 +346,7 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
             return Err("Выберите более раннее начало фрагмента");
         }
         player.audition(r.anchor..end)?;
+        playback::configure(app.ci, &mut player)?;
         player.action(0);
         app.audition = Some((if k == t::A { 1 } else { 2 }, player));
         return Ok(());
@@ -364,6 +365,7 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         // Listen to the passage in context. Unchecked notes between the
         // first and last sounding attacks are not edited or silenced.
         player.audition(batch_range(&b.project, &b.project, &ids, duration)?)?;
+        playback::configure(app.ci, &mut player)?;
         player.action(0);
         app.audition = Some((5, player));
         return Ok(());
@@ -400,18 +402,19 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
             .min(duration);
         b.audition_start()?..end
     };
-    let mask = vec![false; song.notes.len()];
     let mut player = Player::new(
         song.into_owned(),
         Arc::clone(&app.bank),
         app.ci,
         duration,
-        Some(mask.clone()),
+        None,
     )
     .map_err(|_| "Ошибка запуска прослушивания")?;
     player.set_sound(app.sound.applied, 1., 0, duration);
-    player.configure_range(100, mask, Some(range))?;
+    // This is a fixed passage audition, not an assigned training session.
+    player.audition(range)?;
     player.set_volume(app.player.volume());
+    playback::configure(app.ci, &mut player)?;
     player.action(0);
     app.audition = Some((if k == 0x41 { 1 } else { 2 }, player));
     Ok(())
@@ -487,6 +490,7 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
         return Err("Нет мелодических нот для фортепиано. MIDI можно сохранить.".into());
     }
     let (mut player, _) = game::make(app, project.song(), 0)?;
+    playback::configure(app.ci, &mut player)?;
     stop(app);
     player.action(0);
     app.audition = Some((if which == Stream::MidiEvents { 3 } else { 4 }, player));

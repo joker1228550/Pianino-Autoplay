@@ -164,7 +164,13 @@ impl Builder<'_> {
                 .as_deref()
                 .unwrap_or(match self.app.state {
                     Phase::Ready => "Готово",
+                    Phase::Playing if self.app.player.repeat_snapshot().armed => {
+                        "Повтор прослушивания"
+                    }
                     Phase::Playing => "Воспроизведение",
+                    Phase::Paused if self.app.player.repeat_snapshot().armed => {
+                        "Повтор прослушивания на паузе"
+                    }
                     Phase::Paused | Phase::CountPaused => "Пауза",
                     Phase::Finished => "Завершено",
                     Phase::Error => "Ошибка вывода",
@@ -720,6 +726,7 @@ impl Builder<'_> {
                         C::OpenData => ("open-data", "Открыть данные"),
                         C::OpenMidiImport => ("open-midi-import", "Импорт MIDI"),
                         C::OpenKeyboardTiming => ("open-keyboard-timing", "Тайминги клавиш"),
+                        C::OpenPlayback => ("open-playback", "Повтор прослушивания"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())

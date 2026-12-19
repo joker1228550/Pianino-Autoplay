@@ -198,6 +198,20 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error;
             }
         }
+        C::OpenPlayback => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else if app.player.read().0.busy()
+                || app
+                    .audition
+                    .as_ref()
+                    .is_some_and(|(_, player)| player.read().0.busy())
+            {
+                p.notice = "Сначала остановите прослушивание".into();
+            } else if let Err(error) = playback_settings::open(hwnd, app.ci) {
+                p.notice = error;
+            }
+        }
         C::OpenPreparation => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();

@@ -43,6 +43,7 @@ impl Layout {
         }
         if p.group == sc::DATA_GROUP {
             v.push(Area(C::OpenData, 275, 118 + 2 * step, 210, 38));
+            v.push(Area(C::OpenPlayback, 275, 118 + 3 * step, 280, 38));
             v.push(Area(C::OpenPreparation, 275, 118 + 4 * step, 280, 38));
             v.push(Area(C::OpenMidiImport, 275, 118 + 5 * step, 280, 38));
             v.push(Area(C::OpenKeyboardTiming, 275, 118 + 6 * step, 280, 38));
@@ -292,6 +293,11 @@ impl Canvas<'_> {
                     fill = 0x15303d;
                     "Тайминги клавиш…".into()
                 }
+                C::OpenPlayback => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    "Повтор прослушивания…".into()
+                }
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),
                 C::Empty => {
@@ -385,7 +391,7 @@ impl Canvas<'_> {
         }
         if p.group == sc::DATA_GROUP && !searching && p.swap.is_none() {
             self.label(
-                (275, 118 + 3 * step + 12, w - 319),
+                (275, 118 + step + 12, w - 319),
                 "Объём профиля и очистка выбранного кэша.",
                 13,
                 400,

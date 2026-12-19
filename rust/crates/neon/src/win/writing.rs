@@ -171,6 +171,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
             };
             if k == PLAY {
                 let (mut player, _) = game::make(app, project.song(), 0)?;
+                playback::configure(app.ci, &mut player)?;
                 player.action(0);
                 app.audition = Some((6, player));
                 let e = app.book.text.as_mut().unwrap();

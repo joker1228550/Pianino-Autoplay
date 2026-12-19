@@ -35,6 +35,7 @@ from settings_search_receipt import verify as verify_settings_search_receipt
 from draft_recovery_receipt import verify as verify_draft_recovery_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
+from playback_repeat_receipt import verify as verify_playback_repeat_receipt
 from recognition_studio_receipt import verify as verify_recognition_studio_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
@@ -87,6 +88,12 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 Enter открывает найденную настройку. Для команды клавиши Enter по-прежнему
 только выбирает строку назначения. Несохранённые назначения нужно сохранить
 или отменить перед открытием другой панели; поиск сам ничего не записывает.
+«Управление → Данные → Повтор прослушивания» или Ctrl+K «повтор фрагмент»
+открывает настройку обычного прослушивания. Сохраните выбор и отдельно
+нажмите «Играть» или «Слушать»: захваченная композиция либо выбранный участок
+повторяется до «Стоп». Перезапуск программы сам не включает воспроизведение.
+Очередь и тренировки используют собственные настройки повтора; этот флажок
+не включает повтор внешнего игрового ввода или акапеллы P09.
 Основные экраны предоставляют Windows UI Automation имена, состояния,
 фокус и действия: главная, транспорт, список музыки, поиск, разбор нот и HUD.
 Scroll и ScrollItem позволяют прокручивать музыку и исходные ноты без смены
@@ -234,6 +241,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     draft_recovery = verify_draft_recovery_receipt(receipt.parent, exe_path, commit)
     acapella_transfer = verify_acapella_transfer_receipt(receipt.parent, exe_path, commit)
     native_checkboxes = verify_native_checkboxes_receipt(receipt.parent, exe_path, commit)
+    playback_repeat = verify_playback_repeat_receipt(receipt.parent, exe_path, commit)
     loader, loader_license = verified_webview2_loader()
     if (exe_path.parent / "WebView2Loader.dll").read_bytes() != loader:
         raise ValueError("tested executable directory contains a different WebView2 loader")
@@ -276,6 +284,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "draft_recovery": draft_recovery,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
+            "playback_repeat": playback_repeat,
             "catalog_material": material,
             "catalog_virtual": virtual,
             "catalog_download": downloads,

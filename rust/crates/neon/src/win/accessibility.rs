@@ -421,6 +421,12 @@ fn request(bridge: &Arc<Bridge>, ticket: Ticket, operation: actions::Operation) 
     result
 }
 fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
+    // Invoke can wait in the owner queue while an earlier request opens a
+    // native modal dialog. Recheck the actual owner at dispatch, not only
+    // when the provider first accepted the request.
+    if unsafe { ffi::IsWindowEnabled(hwnd) } == 0 {
+        return ffi::NOT_ENABLED;
+    }
     publish(hwnd, Frame(Some(scene::build(hwnd, app))));
     let data = RUNTIME.with(|slot| {
         let r = slot.try_borrow().ok()?;

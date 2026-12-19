@@ -1,7 +1,9 @@
 //! The UI never owns COM objects. Shutdown briefly waits for worker cleanup.
 use crate::hud::CountIn;
 use pianino_midi::Song;
-use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
+#[cfg(windows)]
+use pianino_output::wasapi::Wasapi;
+use pianino_output::{Output, Sink, StartGate, State};
 use pianino_preview::{Preview, RATE, Tone, bank::Bank, live, scaled_frame, valid_queue_speed};
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
@@ -53,6 +55,12 @@ struct Run {
     applied: AtomicU64,
     output: OnceLock<(String, u32)>,
     manual_end: Option<Arc<live::ManualEnd>>,
+    repeat: bool,
+    bounds: Range<u64>,
+    // Bit zero authorizes another completion publication. Stop clears it in
+    // the same atomic word as the count, so a late worker cannot increment
+    // the visible count after Stop returns. Upper bits count drained passes.
+    progress: AtomicU64,
 }
 impl Run {
     fn new(id: u64, studio_origin: u64) -> Self {
@@ -64,11 +72,29 @@ impl Run {
             applied: AtomicU64::new(0),
             output: OnceLock::new(),
             manual_end: None,
+            repeat: false,
+            bounds: 0..0,
+            progress: AtomicU64::new(1),
         }
     }
 
     fn publish(&self, phase: Phase, frame: u64) {
         self.snapshot.store((frame << 8) | phase as u64, Release);
+    }
+
+    fn disarm(&self) {
+        self.progress.fetch_and(!1, AcqRel);
+    }
+
+    fn complete_pass(&self) -> bool {
+        self.progress
+            .fetch_update(AcqRel, Acquire, |old| {
+                (old & 1 != 0).then(|| {
+                    let completed = (old >> 1).saturating_add(1).min(u64::MAX >> 1);
+                    (completed << 1) | u64::from(self.repeat)
+                })
+            })
+            .is_ok()
     }
     fn read(&self) -> (Phase, u64) {
         let word = self.snapshot.load(Acquire);
@@ -91,6 +117,19 @@ impl Run {
         };
         (phase, position)
     }
+}
+
+/// The configured switch is separate from the last captured playback run.
+/// Bounds are original 44.1 kHz source frames, with an exclusive end. A new
+/// explicit Start changes run_id; successful repeats only advance completed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RepeatSnapshot {
+    pub enabled: bool,
+    pub run_id: u64,
+    pub completed: u64,
+    pub armed: bool,
+    pub start: u64,
+    pub end: u64,
 }
 
 /// Immutable request. A later toggle must not affect an opening device.
@@ -169,6 +208,7 @@ pub struct Player {
     range: Option<Range<u64>>,
     speed: u8,
     queue: bool,
+    repeat: bool,
     input: Option<live::Input>,
     idle: Phase,
     gate: Arc<StartGate>,
@@ -217,6 +257,7 @@ impl Player {
                         continue;
                     };
                     if !check.is_current(run.id) {
+                        run.disarm();
                         run.publish(Phase::Stopped, 0);
                         continue;
                     }
@@ -257,22 +298,31 @@ impl Player {
                                 &level,
                             )
                         } else {
-                            let opened = match endpoint.as_deref() {
-                                Some(id) => Wasapi::open_endpoint(id),
-                                None => Wasapi::open(),
-                            };
-                            if !check.is_current(run.id) {
-                                return Ok(());
+                            #[cfg(windows)]
+                            {
+                                let opened = match endpoint.as_deref() {
+                                    Some(id) => Wasapi::open_endpoint(id),
+                                    None => Wasapi::open(),
+                                };
+                                if !check.is_current(run.id) {
+                                    return Ok(());
+                                }
+                                let stream = opened?;
+                                // Publish from the actual stream before Playing. A
+                                // different device never inherits an old correction.
+                                let _ = run.output.set(stream.profile_key());
+                                drive(preview, sound.anchor, stream, &run, &check, &level)
                             }
-                            let stream = opened?;
-                            // Publish from the actual stream before Playing. A
-                            // different device never inherits an old correction.
-                            let _ = run.output.set(stream.profile_key());
-                            drive(preview, sound.anchor, stream, &run, &check, &level)
+                            #[cfg(not(windows))]
+                            {
+                                let _ = endpoint;
+                                Err("Native audio output requires Windows".into())
+                            }
                         }
                     });
                     // A failure to flush an active stream is observable even
                     // after cancellation. A previous run never owns the new UI.
+                    run.disarm();
                     if result.is_err() {
                         run.publish(Phase::Error, 0);
                     } else if !check.is_current(run.id) {
@@ -290,6 +340,7 @@ impl Player {
             range: None,
             speed: 100,
             queue: false,
+            repeat: false,
             input: None,
             rehearse: false,
             manual: false,
@@ -305,6 +356,76 @@ impl Player {
 
     pub fn output_key(&self) -> Option<&(String, u32)> {
         self.run.as_ref()?.output.get()
+    }
+
+    /// Repeat ordinary local listening, including a captured audition range.
+    /// Count-in belongs to the explicit Start, not to each subsequent pass.
+    /// An already cancelled opening may be replaced without waiting for its
+    /// worker; this changes only the configuration for the next generation.
+    pub fn set_repeat(&mut self, enabled: bool) -> Result<(), &'static str> {
+        let phase = self.read().0;
+        let cancelled = phase == Phase::Stopping
+            && self
+                .run
+                .as_ref()
+                .is_some_and(|r| !self.gate.is_current(r.id));
+        if phase.busy() && !cancelled {
+            return Err("Сначала остановите прослушивание");
+        }
+        if self.queue || self.manual || self.assigned.is_some() || self.speed != 100 {
+            return Err("Повтор доступен только для прослушивания в студии");
+        }
+        let bounds = self.repeat_bounds();
+        if enabled && bounds.start >= bounds.end {
+            return Err("Нет участка для повторного прослушивания");
+        }
+        self.repeat = enabled;
+        Ok(())
+    }
+
+    fn repeat_bounds(&self) -> Range<u64> {
+        if self.queue || self.manual || self.assigned.is_some() || self.speed != 100 {
+            return 0..0;
+        }
+        match &self.range {
+            Some(range) => range.start.saturating_add(self.sound.anchor)..range.end,
+            None => self.studio_cue.max(self.sound.anchor)..self.duration,
+        }
+    }
+
+    /// enabled is the next-Start configuration. The remaining fields describe
+    /// the last Run, even after Stop; armed becomes false as soon as its gate
+    /// is cancelled. Before enqueue (also during count-in), run_id is zero and
+    /// bounds describe the pending configuration. Unsupported playback modes
+    /// report empty bounds. No read starts an output.
+    pub fn repeat_snapshot(&self) -> RepeatSnapshot {
+        if let Some(run) = &self.run
+            && self.count.is_none()
+        {
+            let phase = run.read().0;
+            let progress = run.progress.load(Acquire);
+            return RepeatSnapshot {
+                enabled: self.repeat,
+                run_id: run.id,
+                completed: progress >> 1,
+                armed: run.repeat
+                    && progress & 1 != 0
+                    && matches!(phase, Phase::Opening | Phase::Playing | Phase::Paused)
+                    && !self.worker.as_ref().is_some_and(JoinHandle::is_finished)
+                    && self.gate.is_current(run.id),
+                start: run.bounds.start,
+                end: run.bounds.end,
+            };
+        }
+        let bounds = self.repeat_bounds();
+        RepeatSnapshot {
+            enabled: self.repeat,
+            run_id: 0,
+            completed: 0,
+            armed: false,
+            start: bounds.start,
+            end: bounds.end,
+        }
     }
 
     /// Studio returns its absolute cursor. A queue, excerpt or A/B comparison
@@ -382,6 +503,7 @@ impl Player {
             || self.studio_cue != 0
             || self.rehearse
             || self.manual
+            || self.repeat
             || self.assigned.is_some()
             || self.range.is_some()
         {
@@ -414,6 +536,7 @@ impl Player {
     pub fn configure(&mut self, speed: u8, assigned: Vec<bool>) -> Result<(), &'static str> {
         let phase = self.read().0;
         if (phase.busy() && phase != Phase::Stopping)
+            || self.repeat
             || !matches!(speed, 50 | 70 | 85 | 100)
             || self
                 .assigned
@@ -479,6 +602,7 @@ impl Player {
         if self.read().0 != Phase::Ready
             || self.assigned.is_some()
             || self.queue
+            || self.repeat
             || self.studio_cue != 0
         {
             return Err("Для ручной игры нужен отдельный проигрыватель");
@@ -546,8 +670,14 @@ impl Player {
     }
 
     fn enqueue(&mut self) {
+        if let Some(run) = &self.run {
+            run.disarm();
+        }
+        let bounds = self.repeat_bounds();
         let cue = std::mem::take(&mut self.studio_cue);
         let mut run = Run::new(self.gate.request(), cue);
+        run.repeat = self.repeat;
+        run.bounds = bounds;
         let mut sound = self.sound;
         if cue != 0 {
             sound.anchor = cue;
@@ -596,13 +726,17 @@ impl Player {
     }
 
     fn command(&mut self, key: usize, now: Instant) {
-        if self.duration == 0 && !self.manual {
+        if self.duration == 0 && !self.manual && key != 2 {
             return;
         }
         if let Some(c) = &mut self.count {
             match key {
                 1 => c.toggle(now),
                 2 => {
+                    self.gate.cancel();
+                    if let Some(run) = &self.run {
+                        run.disarm();
+                    }
                     self.count = None;
                     self.run = None;
                     self.studio_cue = 0;
@@ -631,9 +765,12 @@ impl Player {
                 self.studio_cue = 0;
                 return;
             }
-            2 if matches!(phase, Phase::Opening | Phase::Playing | Phase::Paused) => {
+            2 => {
                 self.silence();
                 self.gate.cancel();
+                if let Some(run) = &self.run {
+                    run.disarm();
+                }
             }
             _ => return,
         }
@@ -650,6 +787,9 @@ impl Player {
 impl Drop for Player {
     fn drop(&mut self) {
         self.gate.cancel();
+        if let Some(run) = &self.run {
+            run.disarm();
+        }
         self.mailbox.closing.store(true, Release);
         if let Some(worker) = self.worker.take() {
             worker.thread().unpark();
@@ -674,6 +814,73 @@ fn drive<S: Sink>(
     gate: &StartGate,
     volume: &AtomicU8,
 ) -> Result<(), String> {
+    drive_wait(preview, anchor, sink, run, gate, volume, |paused| {
+        if paused {
+            thread::park();
+        } else {
+            thread::park_timeout(Duration::from_millis(3));
+        }
+    })
+}
+
+/// The same wait boundary is used for a late open and between passes. Tests
+/// control the device and UI commands here without sleeps or audio hardware.
+fn wait_for_play(
+    run: &Run,
+    gate: &StartGate,
+    frame: u64,
+    wait: &mut impl FnMut(bool),
+) -> Option<u64> {
+    while gate.is_current(run.id) {
+        let pending = run.toggles.load(Acquire);
+        if pending & 1 == 0 {
+            return Some(pending);
+        }
+        run.publish(Phase::Paused, frame);
+        run.applied.store(pending, Release);
+        wait(true);
+    }
+    None
+}
+
+fn play_requested<S: Sink>(
+    out: &mut Output<'_, S>,
+    anchor: u64,
+    run: &Run,
+    gate: &StartGate,
+    wait: &mut impl FnMut(bool),
+) -> Result<Option<u64>, String> {
+    loop {
+        let frame = out.status().position.saturating_sub(anchor);
+        let Some(pending) = wait_for_play(run, gate, frame, wait) else {
+            return Ok(None);
+        };
+        let started = if run.repeat {
+            out.play_guarded_while(gate, run.id, || run.toggles.load(Acquire) == pending)?
+        } else {
+            out.play_guarded(gate, run.id)?
+        };
+        if started {
+            return Ok(Some(pending));
+        }
+        if !gate.is_current(run.id) {
+            return Ok(None);
+        }
+        // Pause changed while starting. The output kept either the pre-start
+        // cue or (if the endpoint already started) its played cursor and queued
+        // suffix. Only an explicit resume can supply a new even token.
+    }
+}
+
+fn drive_wait<S: Sink>(
+    preview: Preview<'_>,
+    anchor: u64,
+    sink: S,
+    run: &Run,
+    gate: &StartGate,
+    volume: &AtomicU8,
+    mut wait: impl FnMut(bool),
+) -> Result<(), String> {
     let mut out = Output::new(preview, sink)?;
     out.set_volume(volume.load(Acquire))?;
     if anchor != 0 {
@@ -681,22 +888,12 @@ fn drive<S: Sink>(
     }
     // Focus can be lost before WASAPI has opened. In that case never
     // start the endpoint, even briefly, until an explicit resume.
-    while gate.is_current(run.id) {
-        let pending = run.toggles.load(Acquire);
-        if pending & 1 == 0 {
-            break;
-        }
-        run.publish(Phase::Paused, 0);
-        run.applied.store(pending, Release);
-        thread::park();
-    }
-    if !out.play_guarded(gate, run.id)? {
-        return Ok(());
-    }
-    let mut toggles = 0;
+    let Some(mut toggles) = play_requested(&mut out, anchor, run, gate, &mut wait)? else {
+        return out.stop();
+    };
     while gate.is_current(run.id) {
         out.set_volume(volume.load(Acquire))?;
-        let pending = run.toggles.load(Acquire);
+        let mut pending = run.toggles.load(Acquire);
         // There is no remaining step to resume after the final chord.
         // Focus loss during its short tail flushes the queue immediately.
         let played = out.status().position;
@@ -713,8 +910,12 @@ fn drive<S: Sink>(
         if (toggles ^ pending) & 1 != 0 && gate.is_current(run.id) {
             if out.status().state == State::Playing {
                 out.pause_session()?;
-            } else if !out.play_guarded(gate, run.id)? {
-                return Ok(());
+            } else {
+                let Some(acknowledged) = play_requested(&mut out, anchor, run, gate, &mut wait)?
+                else {
+                    break;
+                };
+                pending = acknowledged;
             }
         }
         toggles = pending;
@@ -724,6 +925,24 @@ fn drive<S: Sink>(
         let done = out.pump_guarded(gate, run.id)?;
         if !gate.is_current(run.id) {
             break;
+        }
+        if done {
+            // A pass exists only after the full PCM tail drained and reset
+            // succeeded. Stop, a failed reset and a replaced generation never
+            // arrive here. The immutable run owns all subsequent passes.
+            if !run.complete_pass() {
+                break;
+            }
+            if run.repeat {
+                out.recue_finished(anchor)?;
+                let Some(pending) = play_requested(&mut out, anchor, run, gate, &mut wait)? else {
+                    break;
+                };
+                toggles = pending;
+                run.publish(Phase::Playing, 0);
+                run.applied.store(toggles, Release);
+                continue;
+            }
         }
         let s = out.status();
         let phase = match s.state {
@@ -737,11 +956,7 @@ fn drive<S: Sink>(
         if done {
             return Ok(());
         }
-        if phase == Phase::Paused {
-            thread::park()
-        } else {
-            thread::park_timeout(Duration::from_millis(3))
-        }
+        wait(phase == Phase::Paused);
     }
     out.stop()
 }
@@ -800,12 +1015,15 @@ impl Sink for TimedSink {
 }
 
 #[cfg(test)]
+mod repeat_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
     /// A controllable, not-yet-scheduled worker makes the affected
     /// interleavings deterministic without sleeps or a sound device.
-    fn fixture() -> Player {
+    pub(super) fn fixture() -> Player {
         Player {
             audition_output: None,
             sound: Sound::default(),
@@ -815,6 +1033,7 @@ mod tests {
             range: None,
             speed: 100,
             queue: false,
+            repeat: false,
             input: None,
             gate: Arc::new(StartGate::new()),
             run: None,
@@ -1082,7 +1301,7 @@ mod tests {
         assert_eq!(p.read().0, Phase::Opening);
         last.publish(Phase::Finished, 100);
         p.action(2);
-        assert_eq!(p.read(), (Phase::Finished, 100));
+        assert_eq!(p.read(), (Phase::Stopped, 0));
         p.action(0);
         p.action(2);
         p.mailbox.take().unwrap().run.publish(Phase::Stopped, 0);

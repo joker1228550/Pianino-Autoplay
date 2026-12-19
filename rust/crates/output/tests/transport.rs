@@ -503,6 +503,77 @@ fn cue_is_silent_then_plays_the_exact_suffix_with_bends_and_pedal_tails() {
 }
 
 #[test]
+fn repeat_recues_only_a_drained_offline_output_and_never_a_failed_reset() {
+    let bank = piano();
+    let song = pianino_midi::parse(include_bytes!("../../../fixtures/neon-etude.mid")).unwrap();
+    let preview = Preview::prepare_range(&song, &bank, 100, None, 100..1800).unwrap();
+    let device = Fake::new(509);
+    let mut out = Output::new(preview, device.clone()).unwrap();
+    assert!(out.recue_finished(0).is_err());
+    out.play().unwrap();
+    assert!(out.recue_finished(0).is_err());
+    out.pause().unwrap();
+    assert!(out.recue_finished(0).is_err());
+    out.stop().unwrap();
+    assert!(out.recue_finished(0).is_err());
+    out.play().unwrap();
+    for _ in 0..5 {
+        device.consume(509);
+        if out.pump().unwrap() {
+            break;
+        }
+    }
+    assert_eq!(out.status().state, State::Finished);
+    let drained = out.status();
+    let gate = StartGate::new();
+    assert!(
+        out.play_guarded_while(&gate, gate.request(), || true)
+            .is_err()
+    );
+    assert_eq!(out.status(), drained);
+    assert!(out.recue_finished(drained.duration).is_err());
+    assert_eq!(out.status(), drained);
+    let starts = device.0.borrow().starts;
+    out.recue_finished(137).unwrap();
+    assert_eq!(out.status().state, State::Paused);
+    assert_eq!(out.status().position, 137);
+    assert!(device.0.borrow().queue.is_empty());
+    assert_eq!(device.0.borrow().starts, starts);
+    out.play().unwrap();
+    device.0.borrow_mut().fail_on = "reset";
+    let mut failed = false;
+    for _ in 0..5 {
+        device.consume(509);
+        if out.pump().is_err() {
+            failed = true;
+            break;
+        }
+    }
+    assert!(failed);
+    assert_eq!(out.status().state, State::Failed);
+    assert!(out.recue_finished(137).is_err());
+
+    let (_input, rx) = pianino_preview::live::channel(&vec![false; song.notes.len()]);
+    let monitored = Preview::prepare_range(&song, &bank, 100, Some(rx), 100..1800).unwrap();
+    let device = Fake::new(509);
+    let mut out = Output::new(monitored, device.clone()).unwrap();
+    out.play().unwrap();
+    for _ in 0..5 {
+        device.consume(509);
+        if out.pump().unwrap() {
+            break;
+        }
+    }
+    assert_eq!(out.status().state, State::Finished);
+    assert!(out.recue_finished(0).is_err());
+    let gate = StartGate::new();
+    assert!(
+        out.play_guarded_while(&gate, gate.request(), || true)
+            .is_err()
+    );
+}
+
+#[test]
 fn broken_clock_during_drain_cannot_signal_a_completed_song() {
     for fault in ["clock", "lost", "backward", "rate", "zero"] {
         let (device, mut player) = example(4, 8);

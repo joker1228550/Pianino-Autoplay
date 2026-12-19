@@ -708,6 +708,11 @@ impl Canvas<'_> {
             Phase::Stopped => ("Остановлено", MUTED),
             Phase::Error => ("Ошибка вывода", 0xff959e),
         };
+        let phase = if app.state == Phase::Playing && app.player.repeat_snapshot().armed {
+            ("Повтор", CYAN)
+        } else {
+            phase
+        };
         self.label(
             (
                 111,

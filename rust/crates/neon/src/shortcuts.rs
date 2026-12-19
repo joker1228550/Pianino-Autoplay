@@ -82,6 +82,7 @@ pub enum Control {
     OpenPreparation,
     OpenMidiImport,
     OpenKeyboardTiming,
+    OpenPlayback,
 }
 
 /// Explicit destinations already exposed by the Data section. A search match
@@ -116,6 +117,12 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         title: "Открыть данные",
         description: "Объём профиля и явный выбор кэша для обслуживания.",
         aliases: "настройки данные профиль обслуживание очистка кеш кэш место размер хранилище",
+    },
+    SettingDestination {
+        control: Control::OpenPlayback,
+        title: "Повтор прослушивания…",
+        description: "Повтор композиции или выбранного фрагмента в студии.",
+        aliases: "настройки повтор прослушивание композиция фрагмент воспроизведение loopenabled",
     },
 ];
 pub struct Editor {
@@ -347,6 +354,8 @@ mod tests {
             ("наДёЖНЫЙ темп", Control::OpenPreparation),
             ("ручные интервалы", Control::OpenKeyboardTiming),
             ("явный выбор кэша", Control::OpenData),
+            ("повтор фрагмент", Control::OpenPlayback),
+            ("LoopEnabled", Control::OpenPlayback),
         ] {
             let mut editor = Editor::new(Bindings::extended());
             let before = editor.draft;

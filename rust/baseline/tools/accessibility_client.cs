@@ -82,8 +82,9 @@ public static class PianinoUiaClient
         root = AutomationElement.FromHandle(new IntPtr(handle));
         process = expectedProcess;
         if (root == null || root.Current.ProcessId != process ||
-            root.Current.ClassName != "Pianino.Neon.Keyboard.Timing.Settings")
-            throw new InvalidOperationException("The owned HWND is not the native timing panel.");
+            (root.Current.ClassName != "Pianino.Neon.Keyboard.Timing.Settings" &&
+             root.Current.ClassName != "Pianino.Neon.Playback.Settings"))
+            throw new InvalidOperationException("The owned HWND is not a supported native settings panel.");
         ownerWindow = new IntPtr(handle);
         return Read(root);
     }

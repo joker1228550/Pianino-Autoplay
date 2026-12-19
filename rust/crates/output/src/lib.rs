@@ -453,7 +453,15 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 
     fn start_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
-        if !allowed() {
+        self.start_when(allowed, || true)
+    }
+
+    fn start_when(
+        &mut self,
+        allowed: impl Fn() -> bool,
+        ready: impl Fn() -> bool,
+    ) -> Result<bool, String> {
+        if !allowed() || !ready() {
             return Ok(false);
         }
         if self.seeking {
@@ -477,14 +485,14 @@ impl<R: Source, S: Sink> Engine<R, S> {
             .source
             .check_health()
             .and_then(|()| self.check_frozen())
-            .and_then(|()| self.feed(&allowed))
+            .and_then(|()| self.feed(&|| allowed() && ready()))
             .and_then(|()| self.check_frozen())
             .and_then(|()| self.check_clock(true))
         {
             self.clean_failure();
             return Err(e);
         }
-        if !allowed() {
+        if !allowed() || !ready() {
             self.stop()?;
             return Ok(false);
         }
@@ -507,6 +515,13 @@ impl<R: Source, S: Sink> Engine<R, S> {
         self.status.state = State::Playing;
         if !allowed() {
             self.stop()?;
+            return Ok(false);
+        }
+        if !ready() {
+            // Start already happened before this pause request arrived. Keep
+            // the remaining queue and the consumed cursor, rather than
+            // replaying the part which may already have left the endpoint.
+            self.pause()?;
             return Ok(false);
         }
         Ok(true)
@@ -685,6 +700,72 @@ impl<S: Sink> Engine<Preview<'_>, S> {
         self.status.position = position;
         self.status.state = State::Paused;
         Ok(())
+    }
+
+    /// Reuse an offline preview only after its complete natural drain and
+    /// successful endpoint reset. The captured position is in this preview's
+    /// frame space; an excerpt keeps its original window and release boundary.
+    /// This submits no PCM and does not start or reopen the endpoint. The
+    /// caller must honour pause and use play_guarded for the next pass.
+    pub fn recue_finished(&mut self, position: u64) -> Result<(), String> {
+        if self.status.state != State::Finished
+            || self.source.monitoring()
+            || position >= self.status.duration
+        {
+            return Err("repeat requires a drained offline preview and a valid cue".into());
+        }
+        self.prepare_recue(position)
+    }
+
+    /// A repeat's pause token must remain unchanged throughout priming and
+    /// device start, just like its generation. If only the pause token changes,
+    /// discard partially primed audio and preserve the pre-start cursor for an
+    /// explicit resume. A pause arriving after device start retains the queued
+    /// suffix and actual played cursor. Requires Ready/Paused: a finished pass
+    /// must first use recue_finished. The predicate must be non-blocking.
+    pub fn play_guarded_while(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        ready: impl Fn() -> bool,
+    ) -> Result<bool, String> {
+        if self.source.monitoring() || !matches!(self.status.state, State::Ready | State::Paused) {
+            return Err("a guarded repeat start requires a quiet offline preview".into());
+        }
+        let position = self.status.position;
+        let started = self.start_when(|| gate.is_current(id), ready)?;
+        if !started && gate.is_current(id) && self.status.state == State::Stopped {
+            self.prepare_recue(position)?;
+        }
+        Ok(started)
+    }
+
+    fn prepare_recue(&mut self, position: u64) -> Result<(), String> {
+        let result = (|| {
+            self.source.check_health()?;
+            self.check_frozen()?;
+            if position < self.status.duration {
+                self.source.seek(position)?;
+                self.source.play();
+            } else {
+                // A pause can win just as the final buffered sample drains.
+                // Keep that end cursor: resume must deliver its one completion,
+                // without replaying audio or seeking beyond Preview's bounds.
+                self.source.stop();
+            }
+            self.clock = ClockGuard::default();
+            self.submitted = position;
+            self.status.position = position;
+            self.status.queued = 0;
+            self.status.state = State::Paused;
+            self.gain = self.target;
+            self.ramp = 0;
+            self.check_clock(true)
+        })();
+        if result.is_err() {
+            self.clean_failure();
+        }
+        result
     }
 
     /// Practice pauses must not replay a previously held live key when the

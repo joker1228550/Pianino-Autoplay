@@ -21,6 +21,8 @@ pub(crate) mod music;
 mod native_checkboxes;
 mod notice_bridge;
 pub(crate) mod notifications;
+mod playback;
+mod playback_settings;
 pub(crate) mod playlist;
 mod preparation_settings;
 mod recognition;
@@ -904,6 +906,14 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
             }
         }
     }
+    if k == 0 && (!app.state.busy() || app.state == Phase::Stopping) && app.practice.is_none() {
+        if let Err(reason) = playback::configure(app.ci, &mut app.player) {
+            app.hud_error = Some(reason.into());
+            invalidate(hwnd);
+            return;
+        }
+        app.hud_error = None;
+    }
     app.player.action(k);
     refresh(hwnd, app);
 }
@@ -1037,6 +1047,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152 && app.ci {
         match wp {
+            740..=759 => return Some(playback::metric(app, wp, lp)),
             730..=737 => return Some(accessibility::ci_callback_metric(wp)),
             710..=723 => return Some(desktop_settings::metric(app, wp, lp)),
             0 => return Some(app.player.read().1 as isize),
@@ -1826,6 +1837,7 @@ pub fn launch() -> Result<(), String> {
             preparation_settings::close_all();
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
+            playback_settings::close_all();
             recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
@@ -1920,7 +1932,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !keyboard_timing_settings::dialog_message(&mut m)
+                    if !playback_settings::dialog_message(&mut m)
+                        && !keyboard_timing_settings::dialog_message(&mut m)
                         && !midi_import_settings::dialog_message(&mut m)
                         && !preparation_settings::dialog_message(&mut m)
                         && !recognition::translate(&mut m)
