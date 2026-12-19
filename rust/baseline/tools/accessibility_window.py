@@ -22,7 +22,7 @@ from browser_window import Win32
 from desktop_settings_window import Proof as NativeProof
 from accessibility_receipt import (SCHEMA, SOURCE_FILES, METRICS, frames, parse_json,
                                    require, tree, verify)
-from accessibility_fixture import COUNT, evidence_files
+from accessibility_fixture import COUNT, FILTER_QUERY, evidence_files
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / ".github/scripts"))
@@ -366,7 +366,7 @@ class Proof(NativeProof):
         self.call("library_reveal", "scroll-item", id="library.song.1")
         self.observe("scroll_library_restored", lambda n: not n["library.song.1"]["offscreen"]
                      and n["library.list"]["scroll"]["vertical_percent"] == 0)
-        self.call("scroll_library_filter", "set-value", id="library.search", text="Прокрутка 048")
+        self.call("scroll_library_filter", "set-value", id="library.search", text=FILTER_QUERY)
         self.observe("scroll_library_filtered", lambda n: "library.song.48" in n and "library.song.1" not in n
                      and not n["library.list"]["scroll"]["vertical_scrollable"], {192:1})
         self.call("scroll_library_clear", "set-value", id="library.search", text="")

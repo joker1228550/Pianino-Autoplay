@@ -8,7 +8,7 @@ import re
 import sys
 
 from browser_receipt import png_pixels
-from accessibility_fixture import COUNT, evidence_files
+from accessibility_fixture import COUNT, FILTER_QUERY, evidence_files
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.accessibility.native.v2"
@@ -502,7 +502,7 @@ def verify(path, exe, commit):
         calls = by_label.get(label, [])
         require(len(calls) == 1 and calls[0][0]["request"].get("horizontal") == horizontal
                 and calls[0][0]["request"].get("vertical") == vertical, "UIA scroll arguments differ: " + label)
-    require(by_label["scroll_library_filter"][0][0]["request"]["text"] == "Прокрутка 048"
+    require(by_label["scroll_library_filter"][0][0]["request"]["text"] == FILTER_QUERY
             and by_label["scroll_library_clear"][0][0]["request"]["text"] == "", "UIA bounded list filter differs")
     require(commands[-1]["request"] == {"op":"quit"}, "UIA client did not quit")
     views = observations(report, responses)

@@ -7,6 +7,8 @@ from hashlib import sha256
 import struct
 
 COUNT = 48
+# Search also matches SHA filenames, so a numeric suffix alone is ambiguous.
+FILTER_QUERY = "Прокрутка завершающая"
 
 
 def files():
@@ -19,7 +21,8 @@ def files():
         midi = (b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480)
                 + b"MTrk" + struct.pack(">I", len(events)) + events)
         digest = sha256(midi).digest()
-        title = f"Прокрутка {identity:03}".encode("utf-8")
+        title = (f"{FILTER_QUERY} {identity:03}" if identity == COUNT
+                 else f"Прокрутка {identity:03}").encode("utf-8")
         path = f"pn-import-1-1-0/{digest.hex()}.mid"
         encoded = path.encode("ascii")
         index.extend(struct.pack("<QB", identity, 0) + digest
