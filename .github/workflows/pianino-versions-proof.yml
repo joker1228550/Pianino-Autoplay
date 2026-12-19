@@ -1,0 +1,81 @@
+name: Pianino Versions focused Windows diagnosis
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-versions-proof.yml"
+      - "rust/baseline/tools/accessibility*"
+      - "rust/crates/neon/src/accessibility*"
+      - "rust/crates/neon/src/accessibility/**"
+      - "rust/crates/neon/src/recovery*"
+      - "rust/crates/neon/src/recovery/**"
+      - "rust/crates/neon/src/win.rs"
+      - "rust/crates/neon/src/win/accessibility*"
+      - "rust/crates/neon/src/win/accessibility/**"
+      - "rust/crates/neon/src/win/versions.rs"
+      - "rust/crates/neon/src/canvas/accessibility.rs"
+      - "rust/crates/neon/src/canvas/versions.rs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-versions-diagnosis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagnose:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Recover only the pinned source assets for the isolated probe
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $probeRoot = Join-Path $env:RUNNER_TEMP 'versions3187'
+          python -B Release3187/native.py prepare --root $probeRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Versions probe assets unavailable' }
+      - name: Build the exact Windows application for callback diagnosis
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon
+      - name: Prepare the verified loader and source piano assets
+        shell: pwsh
+        run: |
+          $probeRoot = Join-Path $env:RUNNER_TEMP 'versions3187'
+          $probeAssets = Join-Path $probeRoot 'CandidateA/Tower Unite Instrument Autoplayer'
+          $probeBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $probeBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader verification failed' }
+          Copy-Item -Recurse "$probeAssets/GUI/Assets/Fonts3180" "$probeBinary/fonts"
+          python -B -c "import gzip,pathlib,sys; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$probeAssets/Core/Assets/PianoSamples315.bin.gz" "$probeRoot/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Source piano extraction failed' }
+          New-Item -ItemType Directory -Force "$probeRoot/proof/window" | Out-Null
+      - name: Diagnose real Versions callbacks without a main-window acceptance claim
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $probeRoot = Join-Path $env:RUNNER_TEMP 'versions3187'
+          python -B rust/baseline/tools/accessibility_versions_window.py rust/target/release/pianino-neon.exe "$probeRoot/piano.bin" rust/fixtures/neon-etude.mid "$probeRoot/proof/window" $env:GITHUB_SHA --diagnostic-only
+          if ($LASTEXITCODE -ne 0) { throw 'Versions callback diagnosis found a failing assertion; inspect the retained trace' }
+      - name: Retain the bounded diagnostic receipt and actual frames
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-versions-diagnosis-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: ${{ runner.temp }}/versions3187/proof/window/accessibility-versions/**

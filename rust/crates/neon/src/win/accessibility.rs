@@ -18,10 +18,56 @@ struct Bridge {
     hwnd: Handle,
     thread: u32,
     state: Mutex<Published>,
+    ci_callbacks: Option<Mutex<CallbackTrace>>,
+}
+#[derive(Default)]
+struct CallbackTrace {
+    counts: [u32; 4],
+    last_kind: u32,
+    last_serial: u32,
+    overflow: bool,
+}
+impl CallbackTrace {
+    fn record(&mut self, kind: usize, serial: u32) {
+        if self.counts.iter().sum::<u32>() >= 1024 {
+            self.overflow = true;
+            return;
+        }
+        self.counts[kind] += 1;
+        self.last_kind = kind as u32 + 1;
+        self.last_serial = serial;
+    }
+    fn metric(&self, key: usize) -> isize {
+        match key {
+            730 => 1,
+            731..=734 => self.counts[key - 731] as isize,
+            735 => self.last_kind as isize,
+            736 => self.last_serial as isize,
+            737 => self.overflow as isize,
+            _ => -1,
+        }
+    }
 }
 impl Bridge {
     fn lock(&self) -> MutexGuard<'_, Published> {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
+    }
+    fn record_callback(&self, ticket: &Ticket, operation: &actions::Operation) {
+        let Some(trace) = &self.ci_callbacks else {
+            return;
+        };
+        if !ticket.id.starts_with("versions.item.") {
+            return;
+        }
+        let kind = match operation {
+            actions::Operation::Focus => 0,
+            actions::Operation::Select(mode @ 0..=2) => *mode as usize + 1,
+            _ => return,
+        };
+        trace
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .record(kind, ticket.serial);
     }
 }
 #[derive(Clone)]
@@ -50,6 +96,20 @@ struct Runtime {
 thread_local! {static RUNTIME:RefCell<Option<Runtime>>=const{RefCell::new(None)};}
 /// A skipped paint/hover/CI read has no new semantic data to publish.
 pub struct Frame(Option<scene::Frame>);
+
+/// Read-only diagnostics for --ci. Counts actual live provider callbacks;
+/// normal application instances allocate no trace and expose no metric route.
+pub(super) fn ci_callback_metric(key: usize) -> isize {
+    RUNTIME.with(|slot| {
+        let Ok(owner) = slot.try_borrow() else {
+            return -1;
+        };
+        let Some(trace) = owner.as_ref().and_then(|r| r.bridge.ci_callbacks.as_ref()) else {
+            return -1;
+        };
+        trace.lock().unwrap_or_else(|p| p.into_inner()).metric(key)
+    })
+}
 
 fn poll_stamp(hwnd: Handle, app: &App) -> PollStamp {
     PollStamp {
@@ -100,6 +160,7 @@ pub fn attach(hwnd: Handle, frame: Frame) {
         hwnd,
         thread: unsafe { ffi::GetCurrentThreadId() },
         state: Mutex::new(state),
+        ci_callbacks: frame.ci.then(|| Mutex::new(CallbackTrace::default())),
     });
     RUNTIME.with(|slot| {
         *slot.borrow_mut() = Some(Runtime {

@@ -1036,6 +1036,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152 && app.ci {
         match wp {
+            730..=737 => return Some(accessibility::ci_callback_metric(wp)),
             710..=723 => return Some(desktop_settings::metric(app, wp, lp)),
             0 => return Some(app.player.read().1 as isize),
             410..=412 => return Some(app.practice.as_ref()?.clear_times[wp - 410] as isize),

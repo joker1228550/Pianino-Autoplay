@@ -489,6 +489,7 @@ fn operation(p: *mut Interface, op: actions::Operation) -> Hr {
             Ok(v) => v,
             Err(e) => return e,
         };
+        o.bridge.record_callback(&o.ticket, &op);
         let hr = actions::allowed(&node, &op);
         if hr < 0 {
             return hr;
@@ -829,10 +830,49 @@ mod tests {
                 hwnd: 0,
                 thread: unsafe { ffi::GetCurrentThreadId() },
                 state: Mutex::new(state),
+                ci_callbacks: None,
             }),
             ticket,
             node,
         )
+    }
+    #[test]
+    fn ci_versions_trace_records_real_callbacks_and_excludes_stale_objects() {
+        let mut node = Node::new(
+            "versions.item.test",
+            "Версия",
+            Role::ListItem,
+            Bounds::default(),
+        );
+        node.selected = Some(false);
+        node.focusable = true;
+        let (mut bridge, ticket, node) = fixture_node(node);
+        Arc::get_mut(&mut bridge).unwrap().ci_callbacks =
+            Some(Mutex::new(CallbackTrace::default()));
+        let p = create(bridge.clone(), ticket.clone(), &node);
+        let item = interface(p, ITEM_SLOT);
+        assert_eq!(set_focus(interface(p, FRAGMENT_SLOT)), UNAVAILABLE);
+        assert_eq!((ITEM_VT.select)(item), UNAVAILABLE);
+        assert_eq!((ITEM_VT.add)(item), UNAVAILABLE);
+        assert_eq!((ITEM_VT.remove)(item), UNAVAILABLE);
+        let trace = bridge.ci_callbacks.as_ref().unwrap();
+        {
+            let read = trace.lock().unwrap();
+            assert_eq!(read.counts, [1; 4]);
+            assert_eq!(read.metric(735), 4);
+            assert_eq!(read.metric(736), ticket.serial as isize);
+            assert_eq!(read.metric(737), 0);
+        }
+        bridge.lock().close();
+        assert_eq!((ITEM_VT.add)(item), UNAVAILABLE);
+        assert_eq!(set_focus(interface(p, FRAGMENT_SLOT)), UNAVAILABLE);
+        assert_eq!(trace.lock().unwrap().counts, [1; 4]);
+        for _ in 0..1024 {
+            trace.lock().unwrap().record(1, ticket.serial);
+        }
+        assert_eq!(trace.lock().unwrap().counts.iter().sum::<u32>(), 1024);
+        assert_eq!(trace.lock().unwrap().metric(737), 1);
+        release_owner(p);
     }
     #[test]
     fn required_selection_is_typed_dynamic_and_matches_both_native_properties() {

@@ -13,9 +13,12 @@ from browser_receipt import png_pixels
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.accessibility-versions.native.v1"
+DIAGNOSTIC_SCHEMA = "pianino.accessibility-versions.diagnostic.v1"
 SUBDIR = "accessibility-versions"
 VERSION_ACTION_OPS = ACTION_OPS | {"com-add-selection"}
 INVALID_OPERATION = -2146233079
+CALLBACK_METRICS = tuple(range(730, 738))
+CALLBACK_ACTIONS = ("selected_add_is_idempotent", "required_selection", "second_selection")
 METRICS = (0, 31, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 47, 70,
            180, 181, 182, 183, 184, 185, 186, 315)
 PROJECT_METRICS = (0, 31, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 47, 70, 315)
@@ -164,6 +167,15 @@ def com_selection(response, hwnd, pid, identity, runtime, hresult):
     require(response.get("ok") is (hresult == 0) and (hresult == 0 or
             response.get("error") == "System.InvalidOperationException"
             and response.get("hresult") == hresult), "Versions COM refusal mapping differs")
+
+
+def callback_trace(values):
+    require(isinstance(values, dict) and set(values) == {str(key) for key in CALLBACK_METRICS}
+            and all(type(value) is int for value in values.values()) and values["730"] == 1
+            and all(0 <= values[str(key)] <= 1024 for key in range(731, 735))
+            and sum(values[str(key)] for key in range(731, 735)) <= 1024
+            and 0 <= values["735"] <= 4 and 0 <= values["736"] <= 0xffffffff
+            and values["737"] == 0, "Versions provider callback trace missing or overflowed")
 
 
 def list_state(nodes, selected, percent, total=COUNT):
@@ -351,6 +363,8 @@ def verify(path, exe, commit):
     report = parse_json(data)
     require(report.get("schema") == SCHEMA and report.get("commit") == commit
             and re.fullmatch(r"[0-9a-f]{40}", commit), "Versions source identity differs")
+    require(report.get("main_window_bound") is True and report.get("diagnostic_only") is False,
+            "Diagnostic Versions run cannot satisfy native acceptance")
     require(report.get("exe_sha256") == sha256(Path(exe).read_bytes()).hexdigest(), "Versions executable differs")
     main = parse_json((root.parent / "window-check.json").read_bytes())
     require(all(report.get(key) == main.get(key) for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256")),
@@ -367,6 +381,16 @@ def verify(path, exe, commit):
                 and sha256(source.read_bytes()).hexdigest() == row.get("sha256"), "Versions source hash differs: " + row["file"])
     replies, labels = transcript(root, report)
     views, _ = validate_observations(report, replies, labels)
+    callbacks = report.get("provider_callbacks", [])
+    require([row.get("label") for row in callbacks] == list(CALLBACK_ACTIONS),
+            "Versions provider callback checkpoints incomplete")
+    for row in callbacks:
+        command, _ = one(labels, row["label"])
+        require(row.get("command") == command["ordinal"], "Versions callback command binding differs")
+        callback_trace(row.get("before"))
+        callback_trace(row.get("after"))
+        require(all(row["after"][str(key)] >= row["before"][str(key)] for key in range(731, 735)),
+                "Versions callback counters moved backwards")
     require(report.get("fixture_replacement", {}).get("after_command") == one(labels, "retain_for_refresh")[0]["ordinal"]
             and one(labels, "refresh_versions")[0]["ordinal"] == one(labels, "retain_for_refresh")[0]["ordinal"] + 1,
             "Versions external replacement was not bracketed by a live retained pattern and Refresh")

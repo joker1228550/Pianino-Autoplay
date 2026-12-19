@@ -68,6 +68,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pianino-rust3187-native-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: windows-2022

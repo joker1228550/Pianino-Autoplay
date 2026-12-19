@@ -28,6 +28,7 @@ pub(super) enum Command {
 pub struct Frame {
     pub(super) scene: Scene,
     pub(super) commands: BTreeMap<String, Command>,
+    pub(super) ci: bool,
     // Retain both archives while their pointers identify this document/layer.
     // A replacement allocation therefore cannot reuse the live identity.
     pub(super) _documents: [pianino_midi::Project; 2],
@@ -736,6 +737,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             nodes: vec![],
         },
         commands: BTreeMap::new(),
+        ci: app.ci,
         _documents: [app.book.root().clone(), app.book.project.clone()],
     };
     let mut b = Builder {

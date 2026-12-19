@@ -25,7 +25,8 @@ from accessibility_receipt import parse_json, require, tree
 from accessibility_versions_fixture import (CANCEL_NAME, COUNT, REFRESHED_NAME, SAVED_NAME,
     decode_version, filename, fixture_files, item_id, project_bytes, restored_bytes, version_bytes)
 from accessibility_versions_receipt import (ARGUMENT, FRAMES, METRICS, PROJECT_METRICS, ROOT,
-    INVALID_OPERATION, SCHEMA, SOURCE_FILES, STALE, SUBDIR, com_selection, verify)
+    CALLBACK_ACTIONS, CALLBACK_METRICS, DIAGNOSTIC_SCHEMA, INVALID_OPERATION, SCHEMA,
+    SOURCE_FILES, STALE, SUBDIR, callback_trace, com_selection, verify)
 from browser_receipt import png_bytes
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
@@ -34,7 +35,7 @@ TOP, OTHER, LAST = item_id(COUNT), item_id(COUNT - 1), item_id(1)
 
 
 class Proof(NativeProof):
-    def __init__(self, exe, bank, midi, output, commit):
+    def __init__(self, exe, bank, midi, output, commit, diagnostic_only=False):
         self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
         parent = Path(output).resolve(strict=True)
         self.output = parent / SUBDIR
@@ -45,17 +46,23 @@ class Proof(NativeProof):
         self.waiting_for, self.expected = "initialization", {}
         self.last_snapshot = None
         self.started = time.monotonic()
-        self.evidence = dict(schema=SCHEMA, commit=commit,
+        self.diagnostic_only = diagnostic_only
+        self.evidence = dict(schema=DIAGNOSTIC_SCHEMA if diagnostic_only else SCHEMA, commit=commit,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             narrator_manual=False, shipped_managed_client=False, passed=False,
             clean_exits=0, processes=[], source_files=[], commands=[], observations=[],
-            captures=[], protected_files=[], history=[], copies=[], keyboard=[])
-        main = parse_json((parent / "window-check.json").read_bytes())
-        for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
-            require(main[key] == self.evidence[key], f"main/Versions proof {key} differs")
+            captures=[], protected_files=[], history=[], copies=[], keyboard=[], provider_callbacks=[],
+            diagnostic_only=diagnostic_only, main_window_bound=False)
+        if diagnostic_only:
+            self.evidence["native_acceptance"] = False
+        else:
+            main = parse_json((parent / "window-check.json").read_bytes())
+            for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
+                require(main[key] == self.evidence[key], f"main/Versions proof {key} differs")
+            self.evidence["main_window_bound"] = True
         for name in SOURCE_FILES:
             data = (ROOT / name).read_bytes()
             pinned = subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)
@@ -96,7 +103,24 @@ class Proof(NativeProof):
 
     def call(self, label, op, **args):
         self.waiting_for = label
-        return self.client.call(label, op, **args)
+        if label not in CALLBACK_ACTIONS:
+            return self.client.call(label, op, **args)
+        record = dict(label=label, command=len(self.evidence["commands"]) + 1,
+                      before=self.provider_trace())
+        self.evidence["provider_callbacks"].append(record)
+        callback_trace(record["before"])
+        try:
+            response = self.client.call(label, op, **args)
+        finally:
+            try:
+                record["after"] = self.provider_trace()
+            except Exception as error:
+                record["trace_read_error"] = f"{type(error).__name__}: {error}"
+        callback_trace(record.get("after"))
+        return response
+
+    def provider_trace(self):
+        return {str(key): self.metric(key) for key in CALLBACK_METRICS}
 
     def key(self, label, key):
         require(key in (9, 27, 0x23, 0x24), "unplanned Versions keyboard route")
@@ -227,10 +251,11 @@ class Proof(NativeProof):
     def failure_state(self):
         state = dict(step=self.waiting_for, expected=self.expected,
                      child_exit_code=self.process.poll() if self.process else None,
-                     last_snapshot=self.last_snapshot)
+                     last_snapshot=self.last_snapshot, provider_callbacks=self.evidence["provider_callbacks"])
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
-                state.update(values={str(key): self.metric(key) for key in METRICS}, source_sha256=self.source_hash())
+                state.update(values={str(key): self.metric(key) for key in METRICS}, source_sha256=self.source_hash(),
+                             provider_trace=self.provider_trace())
             except Exception as error:
                 state["readback_error"] = f"{type(error).__name__}: {error}"
         return state
@@ -371,10 +396,12 @@ class Proof(NativeProof):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--diagnostic-only", action="store_true",
+                        help="isolated diagnosis; does not satisfy the packaged native gate")
     for name in ("exe", "bank", "midi", "output", "commit"):
         parser.add_argument(name)
     args = parser.parse_args()
-    proof = Proof(args.exe, args.bank, args.midi, args.output, args.commit)
+    proof = Proof(args.exe, args.bank, args.midi, args.output, args.commit, args.diagnostic_only)
     work = tempfile.TemporaryDirectory(prefix="pianino-versions-uia-")
     try:
         proof.run(Path(work.name))
@@ -393,7 +420,12 @@ def main():
         proof.evidence["duration_ms"] = round((time.monotonic() - proof.started) * 1000)
         (proof.output / "check.json").write_text(json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         work.cleanup()
-    verify(proof.output / "check.json", proof.exe, args.commit)
+    if args.diagnostic_only:
+        print("M1_VERSIONS_DIAGNOSTIC " + json.dumps(dict(schema=DIAGNOSTIC_SCHEMA,
+            scenario_completed=proof.evidence["passed"], native_acceptance=False,
+            main_window_bound=False, provider_callbacks=proof.evidence["provider_callbacks"])), flush=True)
+    else:
+        verify(proof.output / "check.json", proof.exe, args.commit)
 
 
 if __name__ == "__main__":
