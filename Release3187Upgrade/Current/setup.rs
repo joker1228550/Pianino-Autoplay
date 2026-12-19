@@ -3,6 +3,12 @@
 //! explicit current_setup_test build, never a runtime trust override.
 #[cfg(windows)]
 mod archive;
+#[cfg(windows)]
+mod download;
+#[cfg(windows)]
+mod download_http;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod download_policy;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod model;
 #[cfg(windows)]
@@ -22,6 +28,11 @@ pub fn run() -> std::io::Result<()> {
     if let [mode, rest @ ..] = args.as_slice()
         && mode == "--supervise"
     {
+        if let [mode, source, directory] = rest
+            && mode == "--download"
+        {
+            return download::worker(source, directory);
+        }
         return crate::native::run(rest);
     }
     let root = match args.as_slice() {

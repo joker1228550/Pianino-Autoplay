@@ -41,7 +41,7 @@ unsafe extern "system" {
     ) -> i32;
 }
 
-fn publish(source: &Path, target: &Path) -> io::Result<()> {
+pub(super) fn publish(source: &Path, target: &Path) -> io::Result<()> {
     let source: Vec<u16> = source.as_os_str().encode_wide().chain([0]).collect();
     let target: Vec<u16> = target.as_os_str().encode_wide().chain([0]).collect();
     // SAFETY: live NUL-terminated absolute paths. MoveFileW has no replacing
@@ -53,7 +53,7 @@ fn publish(source: &Path, target: &Path) -> io::Result<()> {
     }
 }
 
-fn nonce() -> io::Result<u128> {
+pub(super) fn nonce() -> io::Result<u128> {
     let mut bytes = [0_u8; 16];
     // SAFETY: the system-preferred RNG fills exactly the local nonce buffer.
     let status = unsafe { BCryptGenRandom(0, bytes.as_mut_ptr(), 16, 2) };
@@ -64,17 +64,19 @@ fn nonce() -> io::Result<u128> {
     Ok(value)
 }
 
-#[derive(Clone)]
 pub struct Plan {
     pub root: PathBuf,
     pub profile: PathBuf,
     pub package: Arc<archive::Package>,
     pub before: Snapshot,
     pub action: Action,
+    // Declared after Package: its deny-delete pins release before stage cleanup.
+    pub(super) download: Option<super::download::Stage>,
 }
 
 pub enum Event {
     Text(String),
+    DownloadWorker(u32),
     Planned(Result<Plan, String>),
     Refreshed(Result<(String, Snapshot, Option<PathBuf>, Option<PathBuf>), String>),
     Finished(Result<String, String>),
@@ -298,6 +300,7 @@ pub fn plan(root: &Path, profile: &Path, source: &Path) -> io::Result<Plan> {
         package,
         before,
         action,
+        download: None,
     })
 }
 
@@ -308,6 +311,9 @@ impl Plan {
             || "Ещё не установлена".into(),
             |s| format!("{} · номер {}", s.current.build, s.current.sequence),
         );
+        let origin = self.download.as_ref().map_or_else(String::new, |stage| {
+            format!("\r\nИсточник пакета: {}\r\nПолучение завершено. Подтверждение установки требуется отдельно.\r\n", stage.source)
+        });
         format!(
             "Шаг 2 из 3 — проверенный план\r\n\r\n{}\r\nТекущая версия: {current}\r\nВыбранная версия: {} · номер {}\r\nSHA-256 Portable: {}\r\n\r\nКаталог приложения: {}\r\nПрофиль: {}\r\n\r\nПодпись внутреннего канала, исходный архив и все восемь файлов проверены. Профиль остаётся в выбранном каталоге. Предыдущая принятая версия сохраняется для явного возврата.\r\n\r\nПри первом запуске откройте «Моя музыка» в Pianino Studio, затем штатно закройте приложение: только настоящий ответ готовности разрешит завершение. Автоматического воспроизведения нет.\r\n\r\nДля начала нажмите «Подтвердить план…». Изменение полей отменяет этот план.",
             self.action.label(),
@@ -316,7 +322,7 @@ impl Plan {
             version.package,
             self.root.display(),
             self.profile.display()
-        )
+        ) + &origin
     }
 }
 

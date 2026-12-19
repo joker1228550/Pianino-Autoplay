@@ -1,0 +1,156 @@
+name: Pianino Rust explicit signed package download
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-rust-setup-download.yml'
+      - '.github/scripts/rust_setup_*.py'
+      - '.github/scripts/rust_candidate_*.py'
+      - 'Release3187Upgrade/Current/**'
+      - 'Release3187Upgrade/Rust/selector.rs'
+      - 'Release3187Upgrade/Rust/liveness.rs'
+      - 'Release3187Package/rust_contract.py'
+      - 'rust/crates/neon/src/trial_receipt.rs'
+      - 'rust/crates/neon/src/bundle/zip.rs'
+      - 'rust/crates/neon/src/bundle/zip/tests.rs'
+      - 'rust/crates/midi/src/deflate.rs'
+      - 'rust/baseline/tools/recognition_window.py'
+      - 'rust/baseline/tools/diagnostic_disk.py'
+      - 'rust/baseline/tools/profile_plan.py'
+      - 'rust/fixtures/t08-tail.autoplay'
+      - 'rust/rust-toolchain.toml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bind the already successful C/D setup fixture to its immutable artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup-download'
+          $null = New-Item -ItemType Directory -Path $root
+          gh api 'repos/${{ github.repository }}/actions/artifacts/17279691478' |
+            Set-Content -Encoding utf8 "$root/artifact.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned setup artifact metadata unavailable' }
+          python -B .github/scripts/rust_setup_download_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Download reader negative controls failed' }
+      - name: Download exact earlier signed fixtures without rebuilding or resigning them
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50416536651
+          name: pianino-rust-setup-proof-50416536651-1
+          path: ${{ runner.temp }}/rust-setup-download/upstream
+      - name: Verify C/D hashes and existing signatures before compiling the new helper
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup-download'
+          python -B .github/scripts/rust_setup_download_receipt.py --prepare `
+            --source "$root/upstream" --metadata "$root/artifact.json" --output "$root/fixture"
+          if ($LASTEXITCODE -ne 0) { throw 'Fixed prior signed fixture differs' }
+      - name: Build separate unconfigured and compile-time loopback test executables
+        working-directory: rust
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup-download'
+          $null = New-Item -ItemType Directory -Path "$root/helpers"
+          rustc -Vv | Set-Content -Encoding utf8 "$root/helpers/rustc.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Rust unavailable' }
+          rustfmt --edition 2024 --check ../Release3187Upgrade/Current/supervisor.rs
+          if ($LASTEXITCODE -ne 0) { throw 'Download source formatting differs' }
+          Remove-Item Env:PN_CURRENT_ANCHOR -ErrorAction SilentlyContinue
+          rustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Ordinary.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Unconfigured setup build failed' }
+          rustc --edition=2024 -Dwarnings --test --cfg current_setup `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/ordinary-policy.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary policy build failed' }
+          & "$root/helpers/ordinary-policy.exe" setup::download_policy:: --nocapture 2>&1 |
+            Tee-Object -FilePath "$root/helpers/ordinary-policy.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary transport policy failed' }
+          $fixture = Get-Content -Raw "$root/fixture/fixture.json" | ConvertFrom-Json
+          $env:PN_CURRENT_ANCHOR = $fixture.anchor
+          rustc --edition=2024 -Dwarnings -Copt-level=2 --cfg current_setup --cfg current_setup_test --cfg current_native_proof `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/Pianino_Setup_Internal.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Internal download build failed' }
+          rustc --edition=2024 -Dwarnings --test --cfg current_setup --cfg current_setup_test `
+            ../Release3187Upgrade/Current/supervisor.rs -o "$root/helpers/internal-policy.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Internal policy build failed' }
+          & "$root/helpers/internal-policy.exe" setup::download_policy:: --nocapture 2>&1 |
+            Tee-Object -FilePath "$root/helpers/internal-policy.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Compile-time fixture policy failed' }
+          $compile = [ordered]@{
+            schema = 'pianino.rust-setup-download.compile.v1'; setup_commit = $env:GITHUB_SHA
+            rustc = '1.88.0'; target = 'x86_64-pc-windows-msvc'
+            ordinary_cfg = @('current_setup'); ordinary_anchor = $null
+            internal_cfg = @('current_setup', 'current_setup_test', 'current_native_proof')
+            internal_anchor = $fixture.anchor; publisher_key_used = $false; runtime_trust_override = $false
+          }
+          [IO.File]::WriteAllText("$root/helpers/compile.json", ($compile | ConvertTo-Json -Depth 8) + "`n", [Text.UTF8Encoding]::new($false))
+      - name: Exercise real WinHTTP, signature-before-ZIP, cancellation, deadline and explicit native confirmation
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup-download'
+          python -B .github/scripts/rust_setup_download_trial.py --fixture "$root/fixture" `
+            --ordinary "$root/helpers/Pianino_Setup_Ordinary.exe" `
+            --internal "$root/helpers/Pianino_Setup_Internal.exe" --helpers "$root/helpers" `
+            --output "$root/proof" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual download/plan/Ready route failed' }
+      - name: Independently read back requests, signatures, sources, owned exits, journal and native frames
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-setup-download'
+          python -B .github/scripts/rust_setup_download_receipt.py `
+            --proof "$root/proof/rust-setup-download-native.json" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Download evidence readback failed' }
+      - name: Retain source-bound evidence including failed attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-setup-download-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rust-setup-download/proof/
+            ${{ runner.temp }}/rust-setup-download/helpers/
+            ${{ runner.temp }}/rust-setup-download/artifact.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-setup-download-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-setup-download
+      - name: Recompute exact source, fixed signatures and observed download evidence without running Windows code
+        run: |
+          python -B .github/scripts/rust_setup_download_receipt.py --self-test
+          python -B .github/scripts/rust_setup_download_receipt.py \
+            --proof "$RUNNER_TEMP/rust-setup-download/proof/rust-setup-download-native.json" --commit "$GITHUB_SHA"

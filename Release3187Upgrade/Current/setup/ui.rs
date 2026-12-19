@@ -198,6 +198,7 @@ struct Window {
     automatic: bool,
     fonts: [Handle; 2],
     automatic_profile: bool,
+    download_pid: u32,
 }
 
 impl Drop for Window {
@@ -363,7 +364,7 @@ impl Window {
         if self.busy {
             if id == CANCEL {
                 self.cancel.store(true, Ordering::Release);
-                self.body("Останавливаю только процесс, запущенный этим мастером. Журнал и подготовленные файлы сохраняются для проверки и явного продолжения…");
+                self.body("Останавливаю действие этого мастера. Неполный пакет не будет использован; журнал подтверждённой установки сохранится для проверки и явного продолжения…");
             }
             return;
         }
@@ -379,16 +380,19 @@ impl Window {
                 let (root, profile, source) = (
                     PathBuf::from(self.get(ROOT)),
                     PathBuf::from(self.get(PROFILE)),
-                    PathBuf::from(self.get(SOURCE)),
+                    self.get(SOURCE),
                 );
                 self.plan = None;
                 self.start();
                 self.body("Шаг 1 из 3 — проверяю доверие, подпись, исходный ZIP, состав файлов и сохранённое состояние. Каталог установки ещё не изменяется…");
-                let tx = self.tx.clone();
+                let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
                 std::thread::spawn(move || {
-                    let _ = tx.send(store::Event::Planned(
-                        store::plan(&root, &profile, &source).map_err(|e| e.to_string()),
-                    ));
+                    let result = if source.contains("://") {
+                        super::download::plan(&root, &profile, &source, &tx, &cancel)
+                    } else {
+                        store::plan(&root, &profile, &PathBuf::from(source))
+                    };
+                    let _ = tx.send(store::Event::Planned(result.map_err(|e| e.to_string())));
                 });
             }
             APPLY => {
@@ -419,6 +423,7 @@ impl Window {
             };
             match event {
                 store::Event::Text(text) => self.body(&text),
+                store::Event::DownloadWorker(pid) => self.download_pid = pid,
                 store::Event::Planned(result) => {
                     self.busy = false;
                     match result {
@@ -529,14 +534,14 @@ impl Window {
             (
                 300,
                 "STATIC",
-                "Pianino Studio · локальная установка и управление",
+                "Pianino Studio · установка и управление",
                 0x80,
             ),
             (301, "STATIC", channel, 0x80),
             (
                 310,
                 "STATIC",
-                "Подписанный &Portable ZIP (.key, .pnup4 и .sig рядом)",
+                "Подписанный &Portable ZIP: локальный путь или прямая HTTPS-ссылка",
                 0,
             ),
             (SOURCE, "EDIT", "", 0x10000 | 0x80),
@@ -642,6 +647,12 @@ unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: i
         && let Ok(mut window) = unsafe { &*raw }.try_borrow_mut()
     {
         match message {
+            // Observation only in the separate internal-test binary. The
+            // controller retains this exact worker handle before cancellation.
+            #[cfg(current_setup_test)]
+            0x8550 if wp == 0 && lp == 0 => {
+                return isize::try_from(window.download_pid).unwrap_or(0);
+            }
             0x111 => {
                 let id = wp & 0xffff;
                 if [SOURCE, ROOT, PROFILE].contains(&id) && wp >> 16 == 0x300 && !window.busy {
@@ -706,7 +717,7 @@ unsafe extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: i
             }
             0x10 => {
                 if window.busy {
-                    if window.confirm("Остановить действие", "Остановить только запуск, принадлежащий этому мастеру, и закрыть мастер после сохранения состояния? Подготовленные данные останутся для явного продолжения.") {
+                    if window.confirm("Остановить действие", "Остановить действие этого мастера и закрыть окно после завершения? Неполный пакет не будет использован. Журнал подтверждённой установки сохранится для явного продолжения.") {
                         window.closing = true;
                         window.cancel.store(true, Ordering::Release);
                     }
@@ -795,6 +806,7 @@ pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
         automatic,
         fonts: [0, 0],
         automatic_profile: true,
+        download_pid: 0,
     }));
     unsafe {
         SetWindowLongPtrW(hwnd, -21, (&*state as *const RefCell<Window>) as isize);

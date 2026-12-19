@@ -161,17 +161,30 @@ pub(crate) fn inspect(args: &[String]) -> Option<Verified> {
     };
     let floor = manifest::decimal(floor)?;
     let key = bounded(key_file, 384)?;
-    if hex(&key)? != *trusted {
-        return None;
-    }
     let raw = bounded(document, 1024)?;
-    authentic(&key, &raw, &bounded(signature, 384)?)?;
-    let verified = manifest::parse(&raw, trusted, floor)?;
+    let verified = envelope(trusted, &key, &raw, &bounded(signature, 384)?, floor)?;
     let bytes = bounded(zip, verified.length)?;
     if bytes.len() as u64 != verified.length || hex(&bytes)? != verified.package {
         return None;
     }
     Some(verified)
+}
+
+/// The exact same authentication boundary is used before network acquisition
+/// and before local ZIP inspection. The caller supplies its compiled anchor;
+/// metadata can neither replace that anchor nor authorize unsigned ZIP bytes.
+pub(crate) fn envelope(
+    trusted: &str,
+    key: &[u8],
+    raw: &[u8],
+    signature: &[u8],
+    floor: u64,
+) -> Option<Verified> {
+    if key.len() != 384 || raw.is_empty() || raw.len() > 1024 || hex(key)? != trusted {
+        return None;
+    }
+    authentic(key, raw, signature)?;
+    manifest::parse(raw, trusted, floor)
 }
 
 pub(crate) fn pin_directory(path: &std::path::Path) -> Option<Vec<File>> {
