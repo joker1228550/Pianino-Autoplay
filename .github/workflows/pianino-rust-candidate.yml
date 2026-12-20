@@ -7,10 +7,14 @@ on:
       - '.github/workflows/pianino-rust-candidate.yml'
       - '.github/scripts/rust_candidate_*.py'
       - '.github/scripts/rust_candidate_*.ps1'
+      - '.github/scripts/test_rust_payload_inventory.py'
+      - '.github/scripts/test_portable_consumers.py'
       - 'Release3187Package/rust_*.py'
       - 'Release3187Package/test_rust_candidate*.py'
       - 'Release3187Package/rust_inputs.json'
       - 'Release3187Upgrade/Current/**'
+      - 'Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**'
+      - 'rust/crates/midi/src/legacy/json/reader.rs'
   workflow_dispatch:
 
 permissions:
@@ -38,6 +42,8 @@ jobs:
               raise SystemExit(1)
           PY
           python -B .github/scripts/rust_candidate_receipt.py --self-test
+          python -B .github/scripts/test_rust_payload_inventory.py
+          python -B .github/scripts/test_portable_consumers.py -v
 
   windows:
     needs: contract
@@ -67,19 +73,36 @@ jobs:
             (Resolve-Path '.github/scripts/rust_candidate_signatures.ps1'),
             [ref]$tokens, [ref]$parseErrors)
           if ($parseErrors.Count -ne 0) { throw ($parseErrors | Out-String) }
+      - name: Resolve the exact tested Portable inputs
+        id: inputs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = Get-Content -Raw Release3187Package/rust_inputs.json | ConvertFrom-Json
+          if ($pins.schema -cne 'pianino.rust-candidate.inputs.v1') { throw 'Unknown candidate pins' }
+          foreach ($slot in @('previous', 'candidate')) {
+            $pin = $pins.$slot
+            if ($pin.workflow_run -le 0 -or $pin.artifact_name -cnotmatch '^windows-piano-proof-[0-9]+-[0-9]+$') {
+              throw 'Missing Portable run or artifact name'
+            }
+            if (-not $pin.artifact_name.StartsWith("windows-piano-proof-$($pin.workflow_run)-")) {
+              throw 'Portable artifact belongs to a different run'
+            }
+            "${slot}_run=$($pin.workflow_run)" >> $env:GITHUB_OUTPUT
+            "${slot}_artifact=$($pin.artifact_name)" >> $env:GITHUB_OUTPUT
+          }
       - name: Download the exact previous Windows Portable
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 50390247911
-          name: windows-piano-proof-50390247911-1
+          run-id: ${{ steps.inputs.outputs.previous_run }}
+          name: ${{ steps.inputs.outputs.previous_artifact }}
           path: ${{ runner.temp }}/rust-candidate/input/previous
       - name: Download the exact tested candidate without rebuilding the application
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 50404046599
-          name: windows-piano-proof-50404046599-1
+          run-id: ${{ steps.inputs.outputs.candidate_run }}
+          name: ${{ steps.inputs.outputs.candidate_artifact }}
           path: ${{ runner.temp }}/rust-candidate/input/candidate
       - name: Assemble distinct unsigned Full and Update software candidates
         run: |

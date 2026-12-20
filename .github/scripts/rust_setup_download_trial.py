@@ -273,10 +273,10 @@ class DownloadProof(local.SetupProof):
         root = self.roots["main"]
         release = root / "releases" / self.pins["A"]["portable_sha256"]
         rows = []
-        proof.exact(sorted(p.name for p in release.iterdir()), sorted(proof.common.PAYLOAD_ORDER), "downloaded retained eight-file set")
-        for name in sorted(proof.common.PAYLOAD_ORDER):
-            raw = (release / name).read_bytes()
-            proof.exact(raw, self.packages["A"].files[name], "downloaded installed bytes")
+        payload = self.packages["A"]
+        actual = proof.common.retained_files(release, payload.files, payload.schema)
+        for name in sorted(proof.common.payload_order(payload.files, payload.schema)):
+            raw = actual[name]
             rows.append(dict(path=name, **self.file("retained/" + name, raw)))
         retained = root / "packages" / self.pins["A"]["portable_sha256"] / "portable.zip"
         proof.exact(retained.read_bytes(), self.packages["A"].raw, "retained exact downloaded archive")

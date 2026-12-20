@@ -9,7 +9,9 @@ import math
 import os
 from pathlib import Path
 import re
+import stat
 import struct
+import sys
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -52,6 +54,10 @@ from catalog_transfer_receipt import verify as verify_catalog_transfer_receipt
 from recognition_studio_receipt import verify as verify_recognition_studio_receipt
 from webview2_loader import verified as verified_webview2_loader, LOADER_SHA256
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Release3187Package"))
+from rust_contract import (CURRENT_SCHEMA as PORTABLE_SCHEMA, FONT_ASSETS,
+                           PAYLOAD_LIMITS, bounded_file, inspect_portable)
+
 BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
 
@@ -84,7 +90,8 @@ WebView2Loader.dll нужен для встроенных страниц Online 
 При первом запуске студия пуста. Встроенный этюд доступен через --demo.
 Штатный звуковой банк: FreePats Upright Piano KW (CC0-1.0).
 Лицензия: https://creativecommons.org/publicdomain/zero/1.0/
-Шрифты не входят в архив; используются доступные шрифты Windows.
+Шрифты Manrope и Unbounded входят в папку fonts вместе с лицензиями OFL.
+Сохраняйте эту папку рядом с программой при переносе всей сборки.
 Физический вывод звука и приём игры ещё требуют отдельной проверки.
 Колокольчик открывает историю уведомлений; правая кнопка мыши — настройки.
 Обе команды также доступны через поиск Ctrl+K и редактор сочетаний.
@@ -179,6 +186,25 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
+def packaged_fonts(exe_path):
+    """Carry exactly the private font files used by the tested executable."""
+    root = Path(exe_path).parent / "fonts"
+    meta = root.lstat()
+    if (not stat.S_ISDIR(meta.st_mode) or root.is_symlink()
+            or getattr(meta, "st_file_attributes", 0) & 0x400):
+        raise ValueError("tested font directory is not an ordinary local directory")
+    expected = {Path(name).name for name in FONT_ASSETS}
+    if {path.name for path in root.iterdir()} != expected:
+        raise ValueError("tested font directory has missing or unexpected entries")
+    files = {}
+    for name, pin in FONT_ASSETS.items():
+        raw = bounded_file(root / Path(name).name, pin["bytes"])
+        if len(raw) != pin["bytes"] or digest(raw) != pin["sha256"]:
+            raise ValueError("tested font/license/provenance bytes differ: " + name)
+        files[name] = raw
+    return files
+
+
 def validate(exe, bank, proof, commit):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("invalid commit")
@@ -253,6 +279,7 @@ def validate(exe, bank, proof, commit):
 def package(exe_path, bank_path, receipt, commit, output, worker_path=None, worker_receipt=None):
     exe = exe_path.read_bytes()
     bank = bank_path.read_bytes()
+    fonts = packaged_fonts(exe_path)
     proof = json.loads(receipt.read_text(encoding="utf-8-sig"))
     validate(exe, bank, proof, commit)
     p09 = verify_p09_receipt(proof, receipt.parent)
@@ -349,6 +376,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         "README_RU.txt": README.encode("utf-8"),
         "build.json": (json.dumps({
             "version": "3.18.7",
+            "portable_schema": PORTABLE_SCHEMA,
+            "font_assets": {name: digest(raw) for name, raw in fonts.items()},
             "commit": commit,
             "unsigned": True,
             "ordinary_start_without_external_midi": True,
@@ -396,6 +425,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "release_accepted": False,
         }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
     }
+    files.update(fonts)
     if (worker_path is None) != (worker_receipt is None):
         raise ValueError("worker and recognition receipt must be supplied together")
     if worker_path is not None:
@@ -537,7 +567,15 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         for filename in license_files:
             notices.append(f"\n--- {name}/{filename} ---\n")
             notices.append((vendor / name / filename).read_text(encoding="utf-8"))
+    notices.append("\n--- Packaged private fonts ---\n"
+                   "Manrope: fonts/Manrope-OFL.txt\n"
+                   "Unbounded: fonts/Unbounded-OFL.txt\n"
+                   "Pinned source provenance: fonts/font-provenance.json\n")
     files["THIRD_PARTY_NOTICES.txt"] = "\n".join(notices).encode("utf-8")
+    expected = set(PAYLOAD_LIMITS) - {"SHA256SUMS.txt"}
+    if set(files) != expected:
+        raise ValueError("incomplete fifteen-file Portable payload")
+    files = {name: files[name] for name in PAYLOAD_LIMITS if name != "SHA256SUMS.txt"}
     files["SHA256SUMS.txt"] = "".join(
         f"{digest(data)}  {name}\n" for name, data in files.items()
     ).encode("ascii")
@@ -556,6 +594,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             for name, data in files.items():
                 if digest(archive.read(name)) != digest(data):
                     raise ValueError("portable ZIP member mismatch")
+        raw = temporary.read_bytes()
+        inspect_portable(raw, digest(raw), commit, schema=PORTABLE_SCHEMA)
         os.link(temporary, output)
     print(f"M1_PORTABLE_PACKAGE {output.name} sha256={digest(output.read_bytes())}")
 

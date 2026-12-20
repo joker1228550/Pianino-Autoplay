@@ -102,13 +102,14 @@ def windows_api():
     query_path = win.api("QueryFullProcessImageNameW", W.BOOL, W.HANDLE, W.DWORD,
                          W.LPWSTR, C.POINTER(W.DWORD), dll=kernel)
 
-    def sharing_denial(path):
+    def sharing_denial(path, name=None, directory=False):
         # Allow every sharing mode ourselves: a refusal must come from the
-        # verifier's retained read lease denying our requested write access.
+        # verifier's retained lease denying file writes or directory deletion.
         # CRT fopen maps the Win32 failure to errno and loses this raw code.
-        access, sharing, disposition = 0xC0000000, 7, 3
+        access, sharing, disposition = (0x10000 if directory else 0xC0000000), 7, 3
+        flags = 0x02000000 if directory else 0x80
         C.set_last_error(0)
-        handle = create_file(str(path), access, sharing, None, disposition, 0x80, None)
+        handle = create_file(str(path), access, sharing, None, disposition, flags, None)
         error = C.get_last_error()
         invalid = C.c_void_p(-1).value
         if handle not in (None, invalid):
@@ -116,8 +117,11 @@ def windows_api():
             raise ValueError("staged bytes can change while verified: " + path.name)
         proof.require(handle == invalid and error == 32,
                       f"CreateFileW sharing denial differs for {path.name}: Win32 {error}")
-        return dict(file=path.name, proof_api="CreateFileW", desired_access=access,
-                    share_mode=sharing, creation_disposition=disposition, winerror=error)
+        row = dict(file=path.name if name is None else name, proof_api="CreateFileW", desired_access=access,
+                   share_mode=sharing, creation_disposition=disposition, winerror=error)
+        if directory:
+            row["flags_and_attributes"] = flags
+        return row
 
     class Owned:
         def __init__(self, pid, expected):
@@ -266,6 +270,8 @@ class NativeProof:
                            publisher_signature_verified=False, production_installer=False,
                            application_ci_mode=True, ordinary_helper_verified=False,
                            release_accepted=False, passed=False)
+        if self.packages["full"].portable.schema == proof.CURRENT_SCHEMA:
+            self.record["directory_lease_denials"] = []
         self.serial = 0
         self.save_profile("initial")
 
@@ -434,19 +440,21 @@ class NativeProof:
                 proof.require(self.command(f"verify-{slot}-{label}", command, 3) == "", "tampered proof accepted")
         folder = self.work / "Altered-stage"
         folder.mkdir()
-        files = self.packages["full"].portable.files
+        portable = self.packages["full"].portable
+        files = portable.files
+        order = proof.payload_order(files, portable.schema)
         for name, data in files.items():
             write_new(folder / name, data)
         args = [self.args.verifier, "--hold", folder, self.anchor, *self.envelope("B"),
                 str(proof.APP_PINS["B"]["sequence"] - 1)]
         expected = proof.verified_line("B")
         proof.require(self.command("stage-valid-before", args, stdin=b"\1") == expected, "valid stage rejected")
-        for name in proof.PAYLOAD_ORDER:
+        for name in order:
             original = files[name]
             changed = bytes([original[0] ^ 1]) + original[1:]
             target = folder / name
             target.write_bytes(changed)
-            label = "stage-mutated-" + name.replace(".", "-")
+            label = proof.stage_mutation_label(name)
             try:
                 proof.require(self.command(label, args, 3, b"\1") == "", "mutated staged file accepted")
                 self.record["mutations"].append(dict(label=label, file=name, operation="flip-first-byte",
@@ -474,8 +482,14 @@ class NativeProof:
             lines = Lines(guard.stdout)
             try:
                 proof.require(lines.next() == expected, "native read lease unavailable")
-                for target in [self.portables["B"], *(self.slots["B"] / n for n in proof.PAYLOAD_ORDER)]:
-                    self.record["lease_denials"].append(self.sharing_denial(target))
+                self.record["lease_denials"].append(self.sharing_denial(self.portables["B"]))
+                for name in order:
+                    self.record["lease_denials"].append(self.sharing_denial(self.slots["B"] / name, name=name))
+                if portable.schema == proof.CURRENT_SCHEMA:
+                    for target, name in ((self.slots["B"], "Studio-B"),
+                                         (self.slots["B"] / "fonts", "Studio-B/fonts")):
+                        self.record["directory_lease_denials"].append(
+                            self.sharing_denial(target, name=name, directory=True))
                 guard.stdin.write(b"\1")
                 guard.stdin.flush()
                 proof.require(guard.wait(timeout=5) == 0, "read lease helper did not close")
@@ -794,8 +808,7 @@ class NativeProof:
         for slot, role in (("A", "previous_full"), ("B", "full")):
             expected = self.packages[role].portable
             proof.require(self.portables[slot].read_bytes() == expected.raw, "original Portable changed")
-            proof.require({p.name: p.read_bytes() for p in self.slots[slot].iterdir()} == expected.files,
-                          "staged application bytes changed")
+            proof.retained_files(self.slots[slot], expected.files, expected.schema)
         self.record["packages_unchanged"] = True
         self.record["passed"] = True
         return self.record

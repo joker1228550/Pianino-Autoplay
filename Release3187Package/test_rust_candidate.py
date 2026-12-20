@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import stat
 import struct
@@ -34,6 +35,13 @@ def pe(marker):
 
 BANK = b"PNPIANO1synthetic-small-bank"
 LOADER = pe(b"bounded-loader")
+REAL_FONT_ASSETS = {name: dict(pin) for name, pin in contract.FONT_ASSETS.items()}
+SMALL_FONTS = {name: ("small owned fixture " + name).encode("ascii") for name in REAL_FONT_ASSETS}
+
+
+def tree_files(root):
+    return {p.relative_to(root).as_posix(): p.read_bytes()
+            for p in root.rglob("*") if p.is_file()}
 
 
 def zip_bytes(files, *, mode=zipfile.ZIP_STORED, alter=None):
@@ -50,7 +58,7 @@ def zip_bytes(files, *, mode=zipfile.ZIP_STORED, alter=None):
     return stream.getvalue()
 
 
-def files_for(commit, marker, *, historical=False, padding=0):
+def files_for(commit, marker, *, historical=False, legacy=False, padding=0):
     main, worker = pe(b"main-" + marker), pe(b"worker-" + marker)
     build = {"commit": commit, "version": "3.18.7", "unsigned": True,
              "ordinary_start_without_external_midi": True, "dettato_real_model_accepted": False,
@@ -62,11 +70,16 @@ def files_for(commit, marker, *, historical=False, padding=0):
     if not historical:
         files["WebView2Loader.dll"] = LOADER
         build["webview2_loader_sha256"] = contract.digest(LOADER)
+    if not historical and not legacy:
+        build["portable_schema"] = contract.CURRENT_SCHEMA
+        build["font_assets"] = {name: pin["sha256"] for name, pin in contract.FONT_ASSETS.items()}
     files["README_RU.txt"] = "Небольшая синтетическая проверка.\n".encode()
     files["build.json"] = json.dumps(build).encode()
     files["pianino-profile.exe"] = worker
     if not historical:
         files["THIRD_PARTY_NOTICES.txt"] = b"Synthetic notices, no external runtime.\n"
+    if not historical and not legacy:
+        files.update(SMALL_FONTS)
     refresh_sums(files)
     return files
 
@@ -86,14 +99,19 @@ class PackageTests(unittest.TestCase):
         loader = patch.object(contract, "LOADER_SHA256", contract.digest(LOADER))
         bank.start()
         loader.start()
+        fonts = patch.object(contract, "FONT_ASSETS", {
+            name: dict(bytes=len(raw), sha256=contract.digest(raw)) for name, raw in SMALL_FONTS.items()})
+        fonts.start()
         self.addCleanup(bank.stop)
         self.addCleanup(loader.stop)
+        self.addCleanup(fonts.stop)
         self.a = self.portable(A, b"a")
         self.b = self.portable(B, b"b", padding=9000)
 
     def portable(self, commit, marker, **kwargs):
         raw = zip_bytes(files_for(commit, marker, **kwargs))
-        schema = contract.HISTORICAL_SCHEMA if kwargs.get("historical") else contract.CURRENT_SCHEMA
+        schema = (contract.HISTORICAL_SCHEMA if kwargs.get("historical") else
+                  contract.LEGACY_SCHEMA if kwargs.get("legacy") else contract.CURRENT_SCHEMA)
         return contract.inspect_portable(raw, contract.digest(raw), commit, schema)
 
     def envelope(self, kind="full", previous=None, previous_sequence=None, raw=None):
@@ -118,16 +136,37 @@ class PackageTests(unittest.TestCase):
         files["manifest.json"] = contract.json_bytes(manifest)
         return self.envelope(raw=zip_bytes(files))
 
-    def test_current_inventory_is_fixed_eight_independent_of_zip_order(self):
+    def test_current_inventory_is_fixed_fifteen_independent_of_zip_order(self):
         self.assertGreater(len(self.b.files["build.json"]), 8192)
         reversed_zip = zip_bytes(dict(reversed(list(self.b.files.items()))))
         other = contract.inspect_portable(reversed_zip, contract.digest(reversed_zip), B)
         names = ["Pianino_Studio.exe", "pianino-profile.exe", "bank.bin", "WebView2Loader.dll",
-                 "README_RU.txt", "build.json", "THIRD_PARTY_NOTICES.txt", "SHA256SUMS.txt"]
-        text = "PNFILES2\n" + "".join(contract.digest(self.b.files[n]) + "  " + n + "\n" for n in names)
+                 "README_RU.txt", "build.json", "THIRD_PARTY_NOTICES.txt",
+                 *sorted(REAL_FONT_ASSETS), "SHA256SUMS.txt"]
+        self.assertEqual(list(contract.PAYLOAD_LIMITS), names)
+        self.assertEqual(len(names), 15)
+        text = "PNFILES3\n" + "".join(contract.digest(self.b.files[n]) + "  " + n + "\n" for n in names)
         self.assertEqual(other.inventory_sha256, contract.digest(text.encode()))
         self.assertEqual(other.inventory_sha256, self.b.inventory_sha256)
         self.assertNotEqual(other.sha256, self.b.sha256)
+
+    def test_legacy_eight_keeps_exact_pnfiles2_and_never_substitutes_for_fifteen(self):
+        old = self.portable(A, b"prior", legacy=True)
+        read = contract.inspect_portable(old.raw, old.sha256, A)
+        self.assertEqual(read.schema, contract.LEGACY_SCHEMA)
+        self.assertEqual(len(read.files), 8)
+        body = "PNFILES2\n" + "".join(contract.digest(old.files[n]) + "  " + n + "\n"
+                                     for n in contract.LEGACY_LIMITS)
+        self.assertEqual(read.inventory_sha256, contract.digest(body.encode("ascii")))
+        for value, schema in ((old, contract.CURRENT_SCHEMA), (self.a, contract.LEGACY_SCHEMA)):
+            with self.assertRaises(contract.CandidateError):
+                contract.inspect_portable(value.raw, value.sha256, A, schema)
+        for partial in [set(SMALL_FONTS), {next(iter(SMALL_FONTS))}]:
+            files = {name: raw for name, raw in self.b.files.items() if name not in partial}
+            refresh_sums(files)
+            raw = zip_bytes(files)
+            with self.assertRaises(contract.CandidateError):
+                contract.inspect_portable(raw, contract.digest(raw), B)
 
     def test_historical_six_requires_explicit_schema_and_cannot_be_a_target(self):
         old = self.portable(A, b"old", historical=True)
@@ -256,6 +295,66 @@ class PackageTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(contract.CandidateError):
                 contract.inspect_portable(raw, contract.digest(raw), B)
 
+    def test_each_font_license_and_provenance_stays_pinned_after_recomputed_internal_hashes(self):
+        for name in SMALL_FONTS:
+            for rewrite_build in (False, True):
+                files = dict(self.b.files)
+                changed = bytearray(files[name]); changed[-1] ^= 1
+                files[name] = bytes(changed)
+                if rewrite_build:
+                    build = json.loads(files["build.json"])
+                    build["font_assets"][name] = contract.digest(files[name])
+                    files["build.json"] = json.dumps(build).encode()
+                refresh_sums(files)
+                raw = zip_bytes(files)
+                with self.subTest(name=name, rewrite_build=rewrite_build), self.assertRaises(contract.CandidateError):
+                    contract.inspect_portable(raw, contract.digest(raw), B)
+
+    def test_font_paths_types_and_declared_bounds_fail_before_materializing_members(self):
+        chosen = "fonts/Manrope-Regular.ttf"
+        for other in ("Fonts/Manrope-Regular.ttf", "fonts/../Manrope-Regular.ttf",
+                      "fonts\\Manrope-Regular.ttf", "fonts/Manrope-Regular.ttf:stream",
+                      "/fonts/Manrope-Regular.ttf", "fonts/fonts/Manrope-Regular.ttf", "fonts/"):
+            files = dict(self.b.files); files[other] = files.pop(chosen)
+            refresh_sums(files)
+            raw = zip_bytes(files)
+            with self.subTest(path=other), self.assertRaises(contract.CandidateError):
+                contract.inspect_portable(raw, contract.digest(raw), B)
+        raw = zip_bytes(self.b.files, alter=lambda entry:
+                        setattr(entry, "external_attr", (stat.S_IFLNK | 0o777) << 16)
+                        if entry.filename == chosen else None)
+        with self.assertRaises(contract.CandidateError):
+            contract.inspect_portable(raw, contract.digest(raw), B)
+        raw = bytearray(zip_bytes(self.b.files))
+        offset = raw.index(b"PK\x01\x02")
+        while True:
+            name_length, extra_length, comment_length = struct.unpack_from("<HHH", raw, offset + 28)
+            name = raw[offset+46:offset+46+name_length].decode("ascii")
+            if name == chosen:
+                struct.pack_into("<I", raw, offset + 24, contract.PAYLOAD_LIMITS[chosen] + 1)
+                break
+            offset += 46 + name_length + extra_length + comment_length
+        with self.assertRaises(contract.CandidateError):
+            contract.inspect_portable(bytes(raw), contract.digest(raw), B)
+
+    def test_real_released_fonts_match_independent_overlay_manifest_and_new_reader(self):
+        source = Path(__file__).resolve().parents[1] / "Release3180/Overlay"
+        folder = source / "files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180"
+        manifest = json.loads((source / "manifest.json").read_bytes())["files"]
+        with patch.object(contract, "FONT_ASSETS", REAL_FONT_ASSETS):
+            files = files_for(B, b"real-font-byte-readback")
+            for name, pin in REAL_FONT_ASSETS.items():
+                filename = name.removeprefix("fonts/")
+                raw = (folder / filename).read_bytes()
+                self.assertEqual((len(raw), contract.digest(raw)), (pin["bytes"], pin["sha256"]))
+                self.assertEqual(manifest["Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/" + filename]["after_sha256"], pin["sha256"])
+                files[name] = raw
+            self.assertEqual(sum(len(files[name]) for name in REAL_FONT_ASSETS), 790348)
+            refresh_sums(files)
+            raw = zip_bytes(files, mode=zipfile.ZIP_DEFLATED)
+            accepted = contract.inspect_portable(raw, contract.digest(raw), B, contract.CURRENT_SCHEMA)
+            self.assertEqual(accepted.files, {name: files[name] for name in contract.PAYLOAD_LIMITS})
+
     def test_bad_deflate_and_deep_json_are_clean_bounded_refusals(self):
         raw = bytearray(zip_bytes(self.b.files, mode=zipfile.ZIP_DEFLATED))
         name_length, extra_length = struct.unpack_from("<HH", raw, 26)
@@ -272,16 +371,87 @@ class PackageTests(unittest.TestCase):
         output = self.root / "Новая студия"
         report = candidate.stage(checked, output)
         self.assertFalse(report["execution_started"])
-        self.assertEqual({p.name: p.read_bytes() for p in output.iterdir()}, self.b.files)
-        before = {p.name: p.read_bytes() for p in output.iterdir()}
+        self.assertEqual(tree_files(output), self.b.files)
+        before = tree_files(output)
         with self.assertRaises(FileExistsError):
             candidate.stage(checked, output)
-        self.assertEqual({p.name: p.read_bytes() for p in output.iterdir()}, before)
+        self.assertEqual(tree_files(output), before)
         empty = self.root / "Existing empty"
         empty.mkdir()
         with self.assertRaises(FileExistsError):
             candidate.stage(checked, empty)
         self.assertEqual(list(empty.iterdir()), [])
+
+    def test_old_eight_to_new_fifteen_to_old_eight_keeps_separate_complete_directories(self):
+        old = self.portable(A, b"previous-eight", legacy=True)
+        a, b = self.root / "A.zip", self.root / "B.zip"
+        a.write_bytes(old.raw); b.write_bytes(self.b.raw)
+        output = self.root / "Transition"
+        receipt = candidate.build(a, old.sha256, A, b, self.b.sha256, B, 1, 2, output,
+                                  previous_schema=contract.LEGACY_SCHEMA,
+                                  candidate_schema=contract.CURRENT_SCHEMA)
+        prior = contract.read_candidate(output / candidate.OUTPUTS["previous_full"],
+                                        receipt["outputs"]["previous_full"]["sha256"], expected_commit=A)
+        full = contract.read_candidate(output / candidate.OUTPUTS["full"],
+                                       receipt["outputs"]["full"]["sha256"], expected_commit=B)
+        update = contract.read_candidate(output / candidate.OUTPUTS["update"],
+                                         receipt["outputs"]["update"]["sha256"], expected_commit=B,
+                                         previous=old, previous_sequence=1, minimum_sequence=1)
+        self.assertEqual(full.portable.files, update.portable.files)
+        self.assertEqual(update.manifest["previous"]["portable_schema"], contract.LEGACY_SCHEMA)
+        for name, item in (("First A", prior), ("New B", update), ("Restored A", prior)):
+            target = self.root / name
+            result = candidate.stage(item, target)
+            self.assertFalse(result["installed"])
+            self.assertEqual(tree_files(target), item.portable.files)
+            self.assertEqual((target / "fonts").exists(), item.portable.schema == contract.CURRENT_SCHEMA)
+        self.assertEqual(a.read_bytes(), old.raw); self.assertEqual(b.read_bytes(), self.b.raw)
+
+    def test_staged_paths_are_checked_before_creation_and_font_write_never_follows_a_link(self):
+        captured = self.checked()
+        captured.portable.files["../escape"] = b"invalid"
+        output = self.root / "Not created"
+        with self.assertRaises(contract.CandidateError):
+            candidate.stage(captured, output)
+        self.assertFalse(output.exists()); self.assertFalse((self.root / "escape").exists())
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlink API unavailable")
+        outside = self.root / "outside"; outside.mkdir()
+        (outside / "keep").write_bytes(b"outside untouched")
+        output = self.root / "Injected font link"
+        original = candidate._publish_new
+        injected = False
+        def redirect(path, raw):
+            nonlocal injected
+            if path.parent.name == "fonts" and not injected:
+                path.parent.rmdir()
+                try:
+                    path.parent.symlink_to(outside, target_is_directory=True)
+                except OSError as error:
+                    self.skipTest("cannot create owned symlink: " + str(error))
+                injected = True
+            original(path, raw)
+        with patch.object(candidate, "_publish_new", side_effect=redirect), self.assertRaises(contract.CandidateError):
+            candidate.stage(self.checked(), output)
+        self.assertTrue(injected); self.assertTrue((output / ".staging").is_file())
+        self.assertEqual(tree_files(outside), {"keep": b"outside untouched"})
+
+    def test_interrupting_a_font_write_preserves_inert_stage_and_never_adopts_it(self):
+        checked = self.checked(); output = self.root / "Interrupted fonts"
+        original = candidate._publish_new
+        def failing(path, raw):
+            if path.name == "Manrope-SemiBold.ttf":
+                raise OSError("owned font write interrupted")
+            original(path, raw)
+        with patch.object(candidate, "_publish_new", side_effect=failing), self.assertRaises(OSError):
+            candidate.stage(checked, output)
+        before = tree_files(output)
+        self.assertIn(".staging", before)
+        self.assertIn("fonts/Manrope-Regular.ttf", before)
+        self.assertNotIn("fonts/Manrope-SemiBold.ttf", before)
+        with self.assertRaises(FileExistsError):
+            candidate.stage(checked, output)
+        self.assertEqual(tree_files(output), before)
 
     def test_interrupted_stage_stays_ineligible_and_does_not_adopt_or_clean_it(self):
         checked = self.checked()
@@ -297,10 +467,10 @@ class PackageTests(unittest.TestCase):
         with patch.object(candidate, "_publish_new", side_effect=failing), self.assertRaises(OSError):
             candidate.stage(checked, output)
         self.assertTrue((output / ".staging").is_file())
-        before = {p.name: p.read_bytes() for p in output.iterdir()}
+        before = tree_files(output)
         with self.assertRaises(FileExistsError):
             candidate.stage(checked, output)
-        self.assertEqual({p.name: p.read_bytes() for p in output.iterdir()}, before)
+        self.assertEqual(tree_files(output), before)
 
     def test_build_preflight_and_deterministic_output_have_no_install_side_effects(self):
         a, b = self.root / "A.zip", self.root / "B.zip"

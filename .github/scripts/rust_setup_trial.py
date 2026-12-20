@@ -451,11 +451,11 @@ class SetupProof(native.NativeProof):
             for slot in ("AB" if name == "main" else "A"):
                 package = self.pins[slot]["portable_sha256"]
                 folder = root / "releases" / package
-                proof.exact(sorted(p.name for p in folder.iterdir()), sorted(proof.common.PAYLOAD_ORDER), "actual retained file set")
+                payload = self.packages[slot]
+                actual = proof.common.retained_files(folder, payload.files, payload.schema)
                 rows[slot] = []
-                for filename in sorted(proof.common.PAYLOAD_ORDER):
-                    raw = (folder / filename).read_bytes()
-                    proof.exact(raw, self.packages[slot].files[filename], "retained actual payload")
+                for filename in sorted(proof.common.payload_order(payload.files, payload.schema)):
+                    raw = actual[filename]
                     key = slot, filename
                     if key not in shared:
                         shared[key] = self.file("retained/" + slot + "/" + filename, raw)

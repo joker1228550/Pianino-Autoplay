@@ -34,13 +34,15 @@ class DeploymentProof(native.NativeProof):
                            publisher_signature_verified=False, outer_packages_signed=False,
                            production_installer=False, release_accepted=False, passed=False,
                            inputs={}, observations=[], commands=[], trials=[], captures=[], states=[],
-                           profile_inventories=[], clean_exits=[], source_manifest=[])
+                           profile_inventories=[], clean_exits=[], source_manifest=[],
+                           release_checkpoints=[], retained_releases={})
         self.record["pins"] = self.file("deployment-inputs.json", args.pins.read_bytes())
         for slot, value in self.portables_parsed.items():
+            proof.release_inventory(value)
             folder = self.work / ("Studio-" + slot)
             folder.mkdir()
-            for name, raw in value.files.items():
-                native.write_new(folder / name, raw)
+            for name in proof.common.payload_order(value.files, value.schema):
+                native.write_new(folder / name, value.files[name])
             row = self.file("inputs/portable-" + slot + ".zip", value.raw)
             self.record["inputs"][slot] = row
             self.portables[slot] = self.output / row["file"]
@@ -64,6 +66,37 @@ class DeploymentProof(native.NativeProof):
             proof.exact(raw, frozen, "source changed after checkout: " + name)
             self.record["source_manifest"].append(dict(path=name, **self.file("source/" + name, raw)))
         self.save_profile("initial")
+        self.save_releases("staged")
+
+    def save_releases(self, stage):
+        proof.exact(stage, proof.RELEASE_STAGES[len(self.record["release_checkpoints"])],
+                    "release checkpoint order")
+        slots = {}
+        for slot in "ABC":
+            portable = self.portables_parsed[slot]
+            actual = proof.common.retained_files(self.slots[slot], portable.files, portable.schema)
+            slots[slot] = proof.release_inventory(portable, actual)
+            if stage == "failures-final":
+                proof.exact(proof.contract.bounded_file(self.portables[slot]), portable.raw,
+                            "original Portable changed during deployment")
+                files = []
+                for row in slots[slot]["files"]:
+                    name = row["path"]
+                    files.append(dict(path=name, **self.file(
+                        "retained/Studio-" + slot + "/" + name, actual[name])))
+                self.record["retained_releases"][slot] = dict(slots[slot], files=files)
+        self.record["release_checkpoints"].append(dict(stage=stage, slots=slots))
+
+    def cleanup_work(self):
+        # This private directory was created once by this controller. Every
+        # native trial has already reaped its owned Job; retained bytes and
+        # journals live in the separate proof directory.
+        proof.require(not self.record.get("process_failures"), "owned child cleanup is incomplete")
+        proof.exact([row["stage"] for row in self.record["release_checkpoints"]],
+                    list(proof.RELEASE_STAGES), "release bytes must be checked before cleanup")
+        shutil.rmtree(self.work)
+        proof.require(not self.work.exists(), "synthetic deployment work remains")
+        self.record["work_cleanup"] = dict(scope="owned-deployment-work", removed=True)
 
     def envelope(self, name):
         slot = name[0]
@@ -177,12 +210,14 @@ class DeploymentProof(native.NativeProof):
         self.action("reject-reinitialize", "install-init", "A", expected=3)
         self.action("reject-retired-launch", "launch-installed", "C", expected=3)
         self.save_state("main-final", "main")
+        self.save_releases("main-final")
 
         self.trial("failure-A", "failures", "A", "first", "Accepted")
         self.action("failure-initialize", "install-init", "A", journal="failures")
         self.action("failure-offer-B", "offer-installed", "A", "B", journal="failures")
         self.trial("failure-B-first", "failures", "B", "install-first", "RetryManually")
         self.trial("failure-B-retry", "failures", "B", "install-retry", "Previous")
+        self.save_releases("failed-B-cleanup")
         self.action("failure-reject-replay", "offer-installed", "A", "B", journal="failures", expected=3)
         self.action("failure-reject-floor", "offer-installed", "A", "C-regressive", journal="failures", expected=3)
         self.action("failure-reject-old-path", "first", "B", journal="failures", expected=3)
@@ -191,6 +226,7 @@ class DeploymentProof(native.NativeProof):
         self.action("failure-rollback-C", "rollback-installed", "A", "C", journal="failures")
         self.trial("failure-rollback-A", "failures", "A", "launch-installed", "PreviouslyAccepted")
         self.save_state("failures-final", "failures")
+        self.save_releases("failures-final")
 
 
 def main():
@@ -204,6 +240,7 @@ def main():
     controller = DeploymentProof(args)
     try:
         controller.run()
+        controller.cleanup_work()
         controller.record["passed"] = True
         path = args.output / "deployment-check.json"
         native.write_json(path, controller.record)

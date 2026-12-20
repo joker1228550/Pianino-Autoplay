@@ -315,7 +315,8 @@ def verify(path, commit):
         exact({r["path"]: common.load_file(folder, r) for r in row["files"]}, fixture_files, "unchanged five-file synthetic profile")
     exact([r["stage"] for r in value["profile_inventories"]], ["initial", "download-A", "final"], "profile evidence coverage")
     retained = value["retained"]
-    exact([r["path"] for r in retained["files"]], sorted(common.PAYLOAD_ORDER), "downloaded eight-file install")
+    exact([r["path"] for r in retained["files"]], sorted(common.payload_order(packages["A"].files, packages["A"].schema)),
+          "downloaded exact versioned install")
     for row in retained["files"]:
         exact(common.load_file(folder, row, 128 << 20), packages["A"].files[row["path"]], "retained downloaded payload")
     identity = common.load_file(folder, retained["identity"], 131400)

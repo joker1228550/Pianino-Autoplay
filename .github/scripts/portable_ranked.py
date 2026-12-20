@@ -2,11 +2,12 @@
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
-from zipfile import ZipFile
 
 from portable_practice import C, W, Studio, check, get_client, get_dpi
+from portable_stock import stage_portable
 
 
 def switch(app, keyboard=False):
@@ -14,9 +15,7 @@ def switch(app, keyboard=False):
     app.tap(0x42)
     app.wait(lambda: app.metric(12) in (1, 2), "lesson or review")
     if keyboard:
-        for _ in range(2 if fixed else 3):
-            app.tap(9)
-        app.tap(13)
+        app.lesson_action(0x703)
     else:
         rect = W.RECT()
         check(get_client(app.hwnd, C.byref(rect)) and get_dpi(app.hwnd) == 96, "DPI")
@@ -76,10 +75,7 @@ def virtual_keys(exe, local):
 
 
 def verify(package, local):
-    local.mkdir()
-    with ZipFile(package) as archive:
-        for name in ("Pianino_Studio.exe", "bank.bin", "pianino-profile.exe"):
-            archive.extract(name, local)
+    stage_portable(package, local, os.environ.get("GITHUB_SHA"))
     exe = local / "Pianino_Studio.exe"
     # Two C3+C4 pairs. Same PPQ, metre, velocity and assignment as T27.
     track = bytes([0,255,88,4,4,2,24,8])

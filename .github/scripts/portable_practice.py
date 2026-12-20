@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 import json
 
@@ -13,6 +14,59 @@ from recognition_window import (
     C, W, ENUM, Window, api, check, class_name, enum_windows, get_client,
     get_dpi, is_visible, window_pid,
 )
+
+
+def lesson_keyboard_focus(app, identity):
+    """Read the live control order, then prove actual Tab focus before Enter.
+
+    This runs outside resource/latency samples. It never invokes or focuses a
+    UIA element: all focus changes still come from the product's Tab handler.
+    """
+    from accessibility_receipt import tree
+    from accessibility_window import Client
+    from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
+
+    evidence = dict(commands=[])
+    with tempfile.TemporaryDirectory(prefix="pianino-lesson-keyboard-") as temporary:
+        client = Client(Path(temporary), evidence)
+        try:
+            client.call("lesson_bind", "bind", hwnd=int(app.hwnd), pid=app.process.pid)
+            check(api("SetForegroundWindow", W.BOOL, W.HWND)(app.hwnd),
+                  "Owned lesson window could not receive native keyboard focus")
+
+            def snapshot(label):
+                for attempt in range(SNAPSHOT_ATTEMPTS):
+                    check(app.process.poll() is None, "Owned lesson process exited")
+                    reply = client.call(f"{label}_{attempt}", "snapshot", allow_error=True)
+                    if snapshot_reply(reply):
+                        return reply["result"], tree(reply["result"], app.process.pid)
+                    time.sleep(.025)
+                raise AssertionError("Lesson focus snapshot did not settle")
+
+            _, before = snapshot("lesson_before_tab")
+            controls = [name for name, node in before.items()
+                        if name.startswith(("lesson.command.", "review."))
+                        and node["control_type"] == 50000 and node["enabled"]
+                        and node["focusable"] and not node["offscreen"]]
+            check(identity in controls and not any(before[name]["focused"] for name in controls),
+                  "Lesson target missing or panel already has keyboard focus")
+            count = controls.index(identity) + 1
+            check(0 < count <= 24, "Lesson Tab route is unbounded")
+            for _ in range(count):
+                app.tap(9)
+            result, after = snapshot("lesson_after_tab")
+            node = after.get(identity, {})
+            check(result.get("focused") == identity and node.get("focused") is True
+                  and node.get("enabled") is True and node.get("focusable") is True
+                  and node.get("offscreen") is False,
+                  "Actual lesson keyboard focus differs: " + identity)
+            print("PORTABLE_LESSON_KEYBOARD", json.dumps(dict(
+                pid=app.process.pid, hwnd=int(app.hwnd), control=identity,
+                focused=result["focused"], tabs=count), separators=(",", ":")), flush=True)
+            client.finish()
+            return count
+        finally:
+            client.cleanup()
 
 
 class Studio(Window):
@@ -48,6 +102,33 @@ class Studio(Window):
 
     def metric(self, key):
         return self.message(self.hwnd, 0x8152, key)
+
+    def lesson_action(self, command, *, verify_focus=True):
+        page, fixed = self.metric(12), self.metric(29)
+        check(page in (1, 2) and fixed in (0, 1) and self.metric(28) == 0 and command in (0x701, 0x703)
+              and not (command == 0x701 and fixed), "Invalid lesson keyboard action")
+        if not hasattr(self, "_review_controls"):
+            # A live saved-review panel has no selected receipt (metric 6=-1).
+            # Historical executables do not implement this WM_APP query and
+            # DefWindowProc returns zero. This query cannot change the UI.
+            capability = self.message(self.hwnd, 0x816a, 6)
+            check(capability in (-1, 0), "Unexpected saved-review capability")
+            self._review_controls = capability == -1
+            self._lesson_routes = {}
+        key = (command, page, fixed)
+        if self._review_controls and verify_focus:
+            count = lesson_keyboard_focus(self, f"lesson.command.{command}")
+            self._lesson_routes[key] = count
+        else:
+            if self._review_controls:
+                check(key in self._lesson_routes, "Unverified lesson route in measured sample")
+                count = self._lesson_routes[key]
+            else:
+                # Keep the immutable historical UI's existing Tab routes.
+                count = 2 if command == 0x701 or fixed else 3
+            for _ in range(count):
+                self.tap(9)
+        self.tap(13)
 
     def export(self):
         self.tap(0x42)
@@ -318,9 +399,7 @@ def clear_history(exe, root, series, exported):
         app.message(app.hwnd, 7)
         app.tap(0x42)
         app.wait(lambda: app.metric(12) == 2, "practice panel")
-        app.tap(9)
-        app.tap(9)
-        app.tap(13)
+        app.lesson_action(0x701)
         app.wait(lambda: app.metric(28) == 1, "request clear")
 
     # Compare a fresh open before playing against a full practice series.
@@ -337,11 +416,9 @@ def clear_history(exe, root, series, exported):
             app.tap(27)
             check(app.metric(12) == 0 and app.metric(28) == 0, "practice panel did not close")
 
-        def request_clear():
+        def request_clear(*, verify_focus=False):
             open_panel()
-            app.tap(9)
-            app.tap(9)
-            app.tap(13)
+            app.lesson_action(0x701, verify_focus=verify_focus)
             # The disk worker validates both generations before the UI
             # receives Confirm. Include that time in the opening sample.
             app.wait(lambda: app.metric(28) == 1, "clear confirmation did not open")
@@ -351,6 +428,10 @@ def clear_history(exe, root, series, exported):
             check(app.metric(12) == 2 and app.metric(28) == 0, "unexpected default clear")
             close_panel()
 
+        # Confirm the actual control and native keyboard focus once before
+        # sampling. The measured cycles reuse that route without a UIA client.
+        request_clear(verify_focus=True)
+        cancel_clear()
         pressure(app, "practice_500", 50, open_panel, close_panel)
         pressure(app, "cancel_clear_500", 50, request_clear, cancel_clear)
     check(primary.read_bytes() == current and backup.read_bytes() == prior and

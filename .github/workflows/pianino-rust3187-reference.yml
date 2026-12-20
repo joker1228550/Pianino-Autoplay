@@ -59,6 +59,10 @@ on:
       - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/library_scale_fixture.py"
       - "rust/baseline/tools/package_portable.py"
+      - "rust/baseline/tools/portable_zip_*.py"
+      - ".github/scripts/test_portable_consumers.py"
+      - "Release3187Package/rust_contract.py"
+      - "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**"
       - "rust/baseline/tools/browser_*.py"
       - "rust/baseline/tools/webview2_loader.py"
       - "rust/vendor/webview2-loader/**"
@@ -149,6 +153,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Legacy timing oracle evidence negative checks failed' }
           python -B rust/baseline/tools/catalog_transfer_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Catalog transfer evidence negative checks failed' }
+          python -B .github/scripts/test_portable_consumers.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Portable materialization or keyboard focus guards failed' }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries
         shell: pwsh
         timeout-minutes: 8
@@ -604,6 +610,7 @@ jobs:
           python -B rust/baseline/tools/attempt_review_receipt.py "$reviewRoot/proof/window/attempt-review" "$reviewBinary/pianino-neon.exe" "$reviewRoot/piano.bin" $env:GITHUB_SHA --negative-controls --require-main-window
           if ($LASTEXITCODE -ne 0) { throw 'Saved review independent readback failed' }
       - name: Package the exact tested portable binary
+        id: portable
         if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.pending_recovery.outcome == 'success' && steps.appearance.outcome == 'success' && steps.selection_tracks.outcome == 'success' && steps.text_scale.outcome == 'success' && steps.midi_output.outcome == 'success' && steps.attempt_review.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
@@ -612,6 +619,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Portable package verification failed" }
           python -B rust/baseline/tools/portable_stock.py "$root/playlist.zip" "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/profile-corpus.json" $env:GITHUB_SHA "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Offline stock import failed" }
+      - name: Verify the actual extracted Portable and its private fonts
+        id: portable_zip
+        if: ${{ success() && steps.portable.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $portableZip = Join-Path $root 'proof/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          $portableProof = Join-Path $root 'proof/portable-zip'
+          python -B rust/baseline/tools/portable_zip_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted Portable reader controls failed' }
+          python -B rust/baseline/tools/portable_zip_window.py $portableZip $portableProof $env:GITHUB_SHA 1> "$root/proof/logs/portable-zip.stdout.log" 2> "$root/proof/logs/portable-zip.stderr.log"
+          $portableCode = $LASTEXITCODE
+          "exit_code=$portableCode" | Set-Content -Encoding utf8 "$root/proof/logs/portable-zip.exit.txt"
+          Get-Content -LiteralPath "$root/proof/logs/portable-zip.stdout.log", "$root/proof/logs/portable-zip.stderr.log"
+          if ($portableCode -ne 0) { throw 'Extracted Portable startup/font route failed' }
+          python -B rust/baseline/tools/portable_zip_receipt.py $portableProof $portableZip $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted Portable independent readback failed' }
       - name: Exercise the fixed and adaptive modes in the exact extracted ZIP
         shell: pwsh
         run: |
@@ -633,6 +659,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/*.mid
             ${{ runner.temp }}/reference3187/proof/*.zip
+            ${{ runner.temp }}/reference3187/proof/portable-zip/**
             ${{ runner.temp }}/reference3187/proof/catalog-sequence-*.sequence
             ${{ runner.temp }}/reference3187/proof/catalog-virtual-oracle-cases.tsv
             ${{ runner.temp }}/reference3187/proof/recognition-*.png
@@ -662,6 +689,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/selection-tracks/**
             ${{ runner.temp }}/reference3187/proof/window/text-scale/**
             ${{ runner.temp }}/reference3187/proof/window/midi-output/**
+            ${{ runner.temp }}/reference3187/proof/window/attempt-review/**
             ${{ runner.temp }}/reference3187/proof/bin/**
             ${{ runner.temp }}/reference3187/proof/logs/draft-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/history-transfer*
@@ -672,6 +700,8 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/logs/selection-tracks*
             ${{ runner.temp }}/reference3187/proof/logs/text-scale*
             ${{ runner.temp }}/reference3187/proof/logs/midi-output*
+            ${{ runner.temp }}/reference3187/proof/logs/attempt-review*
+            ${{ runner.temp }}/reference3187/proof/logs/portable-zip*
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
             ${{ runner.temp }}/reference3187/proof/window/playback-repeat/**

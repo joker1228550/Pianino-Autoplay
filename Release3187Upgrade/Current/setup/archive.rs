@@ -1,6 +1,6 @@
 //! Authenticate the original local Portable before parsing its bounded ZIP.
 use super::{model, zip};
-use crate::signed;
+use crate::signed::{self, Schema};
 use std::{
     collections::BTreeMap,
     fs::File,
@@ -8,17 +8,6 @@ use std::{
     os::windows::fs::{MetadataExt, OpenOptionsExt},
     path::{Component, Path, PathBuf},
 };
-
-pub const NAMES: [&str; 8] = [
-    "Pianino_Studio.exe",
-    "pianino-profile.exe",
-    "bank.bin",
-    "WebView2Loader.dll",
-    "README_RU.txt",
-    "build.json",
-    "THIRD_PARTY_NOTICES.txt",
-    "SHA256SUMS.txt",
-];
 
 pub fn bad(text: impl Into<String>) -> io::Error {
     io::Error::other(text.into())
@@ -107,6 +96,7 @@ pub fn fields(portable: &Path) -> io::Result<[String; 6]> {
 
 pub struct Package {
     pub verified: signed::Verified,
+    pub schema: Schema,
     pub bytes: Vec<u8>,
     pub manifest: Vec<u8>,
     pub signature: Vec<u8>,
@@ -114,6 +104,27 @@ pub struct Package {
     pub members: BTreeMap<String, Vec<u8>>,
     // No writable sharing until the plan has finished or been discarded.
     _pins: Vec<File>,
+}
+
+fn inventory(members: &BTreeMap<String, Vec<u8>>) -> io::Result<(Schema, String)> {
+    let schema = Schema::detect(members.keys().map(String::as_str))
+        .filter(|schema| matches!(schema, Schema::Legacy8 | Schema::Fonts15))
+        .ok_or_else(|| bad("Неполный или неизвестный состав программы."))?;
+    if !schema.build_matches(&members["build.json"]) {
+        return Err(bad("Описание сборки не совпадает с составом программы."));
+    }
+    let mut ledger = String::from(schema.inventory_header());
+    for &(name, _) in schema.payloads() {
+        let data = &members[name];
+        let digest = signed::hex(data).ok_or_else(|| bad("Ошибка SHA-256."))?;
+        if !schema.font_matches(name, data.len() as u64, &digest) {
+            return Err(bad(format!(
+                "Недопустимый размер или изменённый ресурс программы: {name}"
+            )));
+        }
+        ledger.push_str(&format!("{digest}  {name}\n"));
+    }
+    Ok((schema, ledger))
 }
 
 pub fn inspect(source: &Path) -> io::Result<Package> {
@@ -139,21 +150,15 @@ pub fn inspect(source: &Path) -> io::Result<Package> {
         return Err(bad("Изменился подписанный архив."));
     }
     let members = zip::read_software(&bytes).map_err(bad)?;
-    let mut ledger = String::from("PNFILES2\n");
-    for name in NAMES {
-        let data = members
-            .get(name)
-            .ok_or_else(|| bad("Неполный состав программы."))?;
-        ledger.push_str(&format!(
-            "{}  {name}\n",
-            signed::hex(data).ok_or_else(|| bad("Ошибка SHA-256."))?
-        ));
-    }
+    let (schema, ledger) = inventory(&members)?;
     if signed::hex(ledger.as_bytes()).as_deref() != Some(&verified.inventory) {
-        return Err(bad("Состав программы отличается от подписанного PNFILES2."));
+        return Err(bad(
+            "Состав программы отличается от подписанного перечня файлов.",
+        ));
     }
     Ok(Package {
         verified,
+        schema,
         bytes,
         members,
         manifest: read(Path::new(&fields[2]), 1024)?,
@@ -174,4 +179,117 @@ pub fn pinned(root: &Path, package: &str) -> io::Result<(signed::Verified, Vec<F
     let fields = fields(&retained(root, package))?;
     signed::pinned(&fields, &text(&root.join("releases").join(package))?)
         .ok_or_else(|| bad("Сохранённый пакет, подпись или файлы установленной версии изменились."))
+}
+
+#[cfg(test)]
+pub(super) fn test_members(schema: Schema) -> BTreeMap<String, Vec<u8>> {
+    let mut members: BTreeMap<_, _> = schema
+        .payloads()
+        .iter()
+        .map(|(name, _)| (name.to_string(), b"setup payload\n".to_vec()))
+        .collect();
+    members.insert("build.json".into(), b"{}\n".to_vec());
+    if schema == Schema::Fonts15 {
+        macro_rules! asset {
+            ($name:literal) => {
+                (
+                    concat!("fonts/", $name),
+                    include_bytes!(concat!(
+                        "../../../Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/",
+                        $name
+                    )) as &[u8],
+                )
+            };
+        }
+        let assets = [
+            asset!("Manrope-Bold.ttf"),
+            asset!("Manrope-OFL.txt"),
+            asset!("Manrope-Regular.ttf"),
+            asset!("Manrope-SemiBold.ttf"),
+            asset!("Unbounded-Medium.ttf"),
+            asset!("Unbounded-OFL.txt"),
+            asset!("font-provenance.json"),
+        ];
+        let fields: Vec<_> = assets
+            .iter()
+            .map(|(name, bytes)| format!("\"{name}\":\"{}\"", signed::hex(bytes).unwrap()))
+            .collect();
+        for (name, bytes) in assets {
+            members.insert(name.into(), bytes.to_vec());
+        }
+        members.insert(
+            "build.json".into(),
+            format!(
+                "{{\"portable_schema\":\"{}\",\"font_assets\":{{{}}}}}\n",
+                schema.name(),
+                fields.join(",")
+            )
+            .into_bytes(),
+        );
+    }
+    members
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn software_setup_inventory_preserves_legacy_and_binds_all_seven_fonts() {
+        // Independent Python hashlib frames pin the old eight-member order
+        // and the new seven-font insertion before SHA256SUMS.txt.
+        for (schema, header, expected) in [
+            (
+                Schema::Legacy8,
+                "PNFILES2\n",
+                "7ed75881a668e336186598f49ac50a233e6e944c02f83aa8bec60de04fb3981a",
+            ),
+            (
+                Schema::Fonts15,
+                "PNFILES3\n",
+                "e9ef3cb8140f0fa24666600e484636b04c6c3a25bb422134594fc5d67ef7770c",
+            ),
+        ] {
+            let members = test_members(schema);
+            let (observed, ledger) = inventory(&members).unwrap();
+            assert_eq!(observed, schema);
+            assert!(ledger.starts_with(header));
+            assert_eq!(ledger.lines().count(), members.len() + 1);
+            assert!(ledger.ends_with("  SHA256SUMS.txt\n"));
+            assert_eq!(signed::hex(ledger.as_bytes()).as_deref(), Some(expected));
+        }
+    }
+
+    #[test]
+    fn software_setup_inventory_rejects_changed_missing_extra_and_mislabeled_fonts() {
+        let original = test_members(Schema::Fonts15);
+        let mut changed = original.clone();
+        changed.get_mut("fonts/Manrope-Regular.ttf").unwrap()[100] ^= 1;
+        assert!(inventory(&changed).is_err());
+        let mut changed = original.clone();
+        changed.get_mut("fonts/Unbounded-OFL.txt").unwrap().pop();
+        assert!(inventory(&changed).is_err());
+        for name in ["fonts/Manrope-Bold.ttf", "fonts/font-provenance.json"] {
+            let mut changed = original.clone();
+            changed.remove(name);
+            assert!(inventory(&changed).is_err());
+        }
+        for name in [
+            "fonts/other.ttf",
+            "fonts/",
+            "fonts/deeper/other.ttf",
+            "Other.txt",
+        ] {
+            let mut changed = original.clone();
+            changed.insert(name.into(), b"unlisted bytes".to_vec());
+            assert!(inventory(&changed).is_err());
+        }
+        let mut changed = original.clone();
+        changed.insert("build.json".into(), b"{}\n".to_vec());
+        assert!(inventory(&changed).is_err());
+        let mut legacy = test_members(Schema::Legacy8);
+        legacy.insert("build.json".into(), original["build.json"].clone());
+        assert!(inventory(&legacy).is_err());
+        assert!(inventory(&test_members(Schema::Historical6)).is_err());
+    }
 }

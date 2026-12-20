@@ -1,9 +1,11 @@
 """Build an offline import kit without distributing the 128 original scores."""
 import base64
 from collections import Counter
+import io
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,68 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from profile_corpus import ARCHIVES, RUST, corpus
 from profile_plan import digest, require
+
+
+def stage_portable(package, destination, expected_commit=None):
+    """Validate one complete known Portable, then materialize a fresh QA tree.
+
+    The optional commit is an external CI binding. Without it, the embedded
+    commit is checked for consistency; that does not authenticate a package.
+    Legacy8 and current15 retain their separate exact inventories. Historical6
+    belongs to its explicit historical reader and is never inferred here.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Release3187Package"))
+    import rust_contract as contract
+
+    raw = contract.bounded_file(package)
+    if expected_commit is None:
+        # This is a bounded metadata read only. The canonical reader below
+        # validates every member, duplicate, path, pin and checksum before mkdir.
+        with ZipFile(io.BytesIO(raw)) as archive:
+            info = archive.getinfo("build.json")
+            limit = contract.PAYLOAD_LIMITS["build.json"]
+            require(0 < info.file_size <= limit and info.compress_type in (0, 8)
+                    and not info.flag_bits & 1, "Invalid Portable build metadata")
+            with archive.open(info) as stream:
+                metadata = stream.read(limit + 1)
+            require(len(metadata) == info.file_size, "Portable metadata length changed")
+        expected_commit = contract.read_json(metadata).get("commit")
+    portable = contract.inspect_portable(raw, digest(raw), expected_commit)
+    limits = contract.payload_limits(portable.schema)
+    destination = Path(destination)
+
+    def ordinary(folder):
+        require(".." not in folder.parts, "Parent traversal in Portable destination")
+        for ancestor in (folder.absolute(), *folder.absolute().parents):
+            metadata = ancestor.lstat()
+            require(stat.S_ISDIR(metadata.st_mode)
+                    and not getattr(metadata, "st_file_attributes", 0) & 0x400,
+                    "Portable destination ancestor is redirected")
+
+    ordinary(destination.parent)
+    destination.mkdir()  # Existing directories, including empty ones, are refused.
+    if portable.schema == contract.CURRENT_SCHEMA:
+        (destination / "fonts").mkdir()
+    for name, data in portable.files.items():
+        target = destination / name
+        ordinary(target.parent)
+        with target.open("xb") as stream:
+            stream.write(data)
+        require(contract.bounded_file(target, limits[name]) == data,
+                "Staged Portable member changed: " + name)
+    ordinary(destination)
+    expected_roots = {name.split("/", 1)[0] for name in limits}
+    require({p.name for p in destination.iterdir()} == expected_roots,
+            "Staged Portable root inventory differs")
+    if portable.schema == contract.CURRENT_SCHEMA:
+        ordinary(destination / "fonts")
+        require({"fonts/" + p.name for p in (destination / "fonts").iterdir()}
+                == set(contract.FONT_ASSETS), "Staged Portable font inventory differs")
+    for name, data in portable.files.items():
+        require(contract.bounded_file(destination / name, limits[name]) == data,
+                "Portable changed before launch: " + name)
+    return portable
+
 
 README = """Pianino Studio 3.18.7 · автономный импорт 128 комплектных партий
 
@@ -183,16 +247,10 @@ def transfer(exe, local, source, destination, tab, name, client):
 
 
 def verify(work, script, archive, portable, commit, scores, rows, output):
-    with ZipFile(portable) as z:
-        build = json.loads(z.read("build.json"))
-        worker = z.read("pianino-profile.exe")
-        require(build["recognition_worker_sha256"] == digest(worker), "Wrong packaged worker")
-        exe, bank = z.read("Pianino_Studio.exe"), z.read("bank.bin")
-        require(build["commit"] == commit and build["exe_sha256"] == digest(exe)
-                and build["bank_sha256"] == digest(bank), "Portable identity changed")
-    program = work / "Pianino_Studio.exe"
-    program.write_bytes(exe)
-    (work / "bank.bin").write_bytes(bank)
+    runtime = work / "Portable"
+    captured = stage_portable(portable, runtime, commit)
+    exe, worker = (captured.files[name] for name in ("Pianino_Studio.exe", "pianino-profile.exe"))
+    program = runtime / "Pianino_Studio.exe"
     local = work / "Local"
     local.mkdir()
     target = work / "Партии"
@@ -217,11 +275,11 @@ def verify(work, script, archive, portable, commit, scores, rows, output):
     (folder / "personal.txt").write_bytes(b"private")
     for item in scores:
         (folder / item["original"]).write_bytes((target / item["name"]).read_bytes())
-    native = work / "pianino-profile.exe"
-    native.write_bytes(worker)
+    native = runtime / "pianino-profile.exe"
 
     def native_import(out, expected):
-        run = subprocess.run([native, "--import-stock", folder, out], timeout=120, capture_output=True)
+        run = subprocess.run([native, "--import-stock", folder, out], cwd=runtime,
+                             timeout=120, capture_output=True)
         require(run.returncode == expected,
                 f"Unexpected native import exit {run.returncode}: {run.stderr[-350:]!r}")
 
@@ -229,7 +287,7 @@ def verify(work, script, archive, portable, commit, scores, rows, output):
     client_dir = work / "portable-stock-uia"
     client_dir.mkdir()
     evidence = dict(schema="pianino.stock-transfer.keyboard.v1", commit=commit, passed=False,
-        exe_sha256=digest(exe), worker_sha256=digest(worker), portable_sha256=digest(portable.read_bytes()),
+        exe_sha256=digest(exe), worker_sha256=digest(worker), portable_sha256=captured.sha256,
         commands=[], processes=[], observations=[], keyboard=[], clean_exits=0,
         physical_input=False, physical_playback_verified=False, release_accepted=False)
     client = None

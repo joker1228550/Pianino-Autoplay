@@ -292,11 +292,11 @@ class ResumeProof(local.SetupProof):
     def retained_download(self):
         root = self.roots["main"]; package = self.pins["B"]["portable_sha256"]
         release = root / "releases" / package
-        proof.exact(sorted(p.name for p in release.iterdir()), sorted(proof.common.PAYLOAD_ORDER), "exact retained E files")
+        payload = self.packages["B"]
+        actual = proof.common.retained_files(release, payload.files, payload.schema)
         rows = []
-        for name in sorted(proof.common.PAYLOAD_ORDER):
-            raw = (release / name).read_bytes()
-            proof.exact(raw, self.packages["B"].files[name], "same already-tested E payload")
+        for name in sorted(proof.common.payload_order(payload.files, payload.schema)):
+            raw = actual[name]
             rows.append(dict(path=name, **self.file("retained/" + name, raw)))
         proof.exact((root / "packages" / package / "portable.zip").read_bytes(), self.packages["B"].raw, "retained exact resumed ZIP")
         self.record["retained"] = dict(files=rows,

@@ -18,14 +18,15 @@ import zipfile
 import zlib
 
 
-CURRENT_SCHEMA = "pianino-rust-portable-8-v1"
+CURRENT_SCHEMA = "pianino-rust-portable-15-v1"
+LEGACY_SCHEMA = "pianino-rust-portable-8-v1"
 HISTORICAL_SCHEMA = "pianino-rust-portable-6-v1"
 FORMAT = "pianino-rust-software-candidate"
 BANK_SHA256 = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
 LOADER_SHA256 = "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
 MAX_ZIP = 256 << 20
 MAX_EXPANDED = 256 << 20
-PAYLOAD_LIMITS = {
+LEGACY_LIMITS = {
     "Pianino_Studio.exe": 64 << 20,
     "pianino-profile.exe": 64 << 20,
     "bank.bin": 128 << 20,
@@ -33,6 +34,22 @@ PAYLOAD_LIMITS = {
     "README_RU.txt": 64 << 10,
     "build.json": 64 << 10,
     "THIRD_PARTY_NOTICES.txt": 256 << 10,
+    "SHA256SUMS.txt": 4 << 10,
+}
+# Exact released font bytes, independently pinned by Release3180/Overlay/manifest.json.
+# The provenance document itself is pinned; it cannot authorize replacement fonts.
+FONT_ASSETS = {
+    "fonts/Manrope-Bold.ttf": {"bytes": 146104, "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"},
+    "fonts/Manrope-OFL.txt": {"bytes": 4387, "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"},
+    "fonts/Manrope-Regular.ttf": {"bytes": 143112, "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"},
+    "fonts/Manrope-SemiBold.ttf": {"bytes": 145104, "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"},
+    "fonts/Unbounded-Medium.ttf": {"bytes": 344508, "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"},
+    "fonts/Unbounded-OFL.txt": {"bytes": 4383, "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"},
+    "fonts/font-provenance.json": {"bytes": 2750, "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"},
+}
+PAYLOAD_LIMITS = {
+    **{name: limit for name, limit in LEGACY_LIMITS.items() if name != "SHA256SUMS.txt"},
+    **{name: (1 << 20 if name.endswith(".ttf") else 16 << 10) for name in sorted(FONT_ASSETS)},
     "SHA256SUMS.txt": 4 << 10,
 }
 HISTORICAL_LIMITS = {
@@ -72,6 +89,18 @@ class CandidateError(ValueError):
 def require(ok, message):
     if not ok:
         raise CandidateError(message)
+
+
+def payload_limits(schema):
+    require(schema in (CURRENT_SCHEMA, LEGACY_SCHEMA, HISTORICAL_SCHEMA), "unsupported Portable schema")
+    return {CURRENT_SCHEMA: PAYLOAD_LIMITS, LEGACY_SCHEMA: LEGACY_LIMITS,
+            HISTORICAL_SCHEMA: HISTORICAL_LIMITS}[schema]
+
+
+def inventory_header(schema):
+    payload_limits(schema)
+    return {CURRENT_SCHEMA: "PNFILES3\n", LEGACY_SCHEMA: "PNFILES2\n",
+            HISTORICAL_SCHEMA: "PNFILES1\n"}[schema]
 
 
 def digest(raw):
@@ -206,12 +235,26 @@ class Portable:
             for name, raw in self.files.items()]}
 
 
-def inspect_portable(raw, sha, commit, schema=CURRENT_SCHEMA):
+def _detect_portable_schema(raw):
+    """Only two complete known inventories; historical6 remains explicit."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            names = archive.namelist()
+            for schema, limits in ((CURRENT_SCHEMA, PAYLOAD_LIMITS), (LEGACY_SCHEMA, LEGACY_LIMITS)):
+                if len(names) == len(limits) and set(names) == set(limits):
+                    return schema
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as error:
+        raise CandidateError("invalid ZIP") from error
+    raise CandidateError("Portable is neither the exact 15-file nor the legacy 8-file inventory")
+
+
+def inspect_portable(raw, sha, commit, schema=None):
     hex_value(sha, 64, "invalid expected Portable SHA")
     hex_value(commit, 40, "invalid expected source commit")
-    require(schema in (CURRENT_SCHEMA, HISTORICAL_SCHEMA), "unsupported Portable schema")
     require(0 < len(raw) <= MAX_ZIP and digest(raw) == sha, "Portable SHA mismatch")
-    limits = PAYLOAD_LIMITS if schema == CURRENT_SCHEMA else HISTORICAL_LIMITS
+    if schema is None:
+        schema = _detect_portable_schema(raw)
+    limits = payload_limits(schema)
     files = archive_files(raw, limits)
     # Canonical order is independent of ZIP order and retained by target().
     files = {name: files[name] for name in limits}
@@ -228,31 +271,42 @@ def inspect_portable(raw, sha, commit, schema=CURRENT_SCHEMA):
     require(files["bank.bin"].startswith(b"PNPIANO1")
             and build.get("bank_sha256") == BANK_SHA256 == digest(files["bank.bin"]),
             "stock bank mismatch")
-    if schema == CURRENT_SCHEMA:
+    if schema in (CURRENT_SCHEMA, LEGACY_SCHEMA):
         _pe(files["WebView2Loader.dll"])
         require(build.get("webview2_loader_sha256") == LOADER_SHA256 == digest(files["WebView2Loader.dll"])
                 and build.get("release_accepted") is False, "loader/acceptance mismatch")
+    if schema == CURRENT_SCHEMA:
+        require(build.get("portable_schema") == CURRENT_SCHEMA
+                and build.get("font_assets") == {name: pin["sha256"] for name, pin in FONT_ASSETS.items()},
+                "Portable font schema/provenance binding mismatch")
+        for name, pin in FONT_ASSETS.items():
+            require(len(files[name]) == pin["bytes"] and digest(files[name]) == pin["sha256"],
+                    "pinned font/license/provenance bytes mismatch: " + name)
+    elif schema == LEGACY_SCHEMA:
+        require(build.get("portable_schema", LEGACY_SCHEMA) == LEGACY_SCHEMA
+                and "font_assets" not in build, "font-bearing build cannot masquerade as legacy8")
     sums = files["SHA256SUMS.txt"]
     require(sums.endswith(b"\n"), "checksum final LF missing")
     declared = {}
     try:
         for line in sums.decode("ascii").splitlines():
-            match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)", line)
+            match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?)", line)
             require(match is not None, "invalid checksum row")
             value, name = match.groups()
-            require(name not in declared and name != "SHA256SUMS.txt", "duplicate/self checksum")
+            require(name in limits and name not in declared and name != "SHA256SUMS.txt",
+                    "unknown/duplicate/self checksum")
             declared[name] = value
     except UnicodeError as error:
         raise CandidateError("invalid checksum encoding") from error
     require(declared == {name: digest(data) for name, data in files.items() if name != "SHA256SUMS.txt"},
             "Portable member checksums mismatch")
-    prefix = "PNFILES2\n" if schema == CURRENT_SCHEMA else "PNFILES1\n"
+    prefix = inventory_header(schema)
     body = prefix + "".join(f"{digest(data)}  {name}\n" for name, data in files.items())
     return Portable(raw, schema, commit, files, digest(body.encode("ascii")))
 
 
 def manifest_for(portable, kind, release_sequence, previous=None, previous_sequence=None):
-    require(portable.schema == CURRENT_SCHEMA, "historical Portable cannot be a current candidate target")
+    require(portable.schema in (CURRENT_SCHEMA, LEGACY_SCHEMA), "historical6 Portable cannot be a candidate target")
     sequence(release_sequence)
     require(kind in ("full", "update"), "invalid candidate kind")
     if kind == "full":
@@ -306,7 +360,7 @@ def read_candidate(path, expected_sha, *, expected_commit=None, previous=None,
     target = manifest.get("target")
     require(type(target) is dict, "missing target binding")
     portable = inspect_portable(files["portable.zip"], target.get("portable_sha256"),
-                                target.get("source_commit"), CURRENT_SCHEMA)
+                                target.get("source_commit"), target.get("portable_schema"))
     if expected_commit is not None:
         require(portable.source_commit == expected_commit, "unexpected candidate source")
     require(type(minimum_sequence) is int and 0 <= minimum_sequence <= (1 << 64) - 1,

@@ -24,6 +24,8 @@ SOURCE_FILES = tuple(dict.fromkeys((
     ".github/scripts/rust_deployment_signatures.ps1", ".github/workflows/pianino-rust-deployment.yml",
     "Release3187Package/rust_deployment_inputs.json", *common.SOURCE_FILES,
 )))
+RELEASE_SCHEMAS = (contract.LEGACY_SCHEMA, contract.CURRENT_SCHEMA)
+RELEASE_STAGES = ("staged", "main-final", "failed-B-cleanup", "failures-final")
 TRIALS = (
     ("chain-A", "main", "A", "first", "Accepted"),
     ("chain-B", "main", "B", "install-first", "Accepted"),
@@ -83,9 +85,40 @@ def inputs(pins_path, paths):
         raw = contract.bounded_file(paths[slot])
         row = pins[slot]
         item = contract.inspect_portable(raw, row["portable_sha256"], row["commit"])
-        exact(item.inventory_sha256, common.inventory(item.files), "independent inventory " + slot)
+        release_inventory(item)
         portable[slot] = item
     return pin_document, portable
+
+
+def release_inventory(portable, actual=None):
+    """Bind one complete release to its declared versioned inventory."""
+    require(portable.schema in RELEASE_SCHEMAS, "unsupported deployment Portable schema")
+    order = common.payload_order(portable.files, portable.schema)
+    exact(portable.inventory_sha256, common.inventory(portable.files, portable.schema),
+          "independent versioned deployment inventory")
+    if actual is None:
+        actual = portable.files
+    exact(actual, portable.files, "unchanged complete deployment release")
+    return dict(schema=portable.schema, inventory_sha256=common.inventory(actual, portable.schema),
+                files=[dict(path=name, bytes=len(actual[name]), sha256=digest(actual[name]))
+                       for name in order])
+
+
+def release_evidence(folder, checkpoints, retained, portable):
+    """Recheck bytes after both rollback routes and failed-child cleanup."""
+    exact(set(portable), set("ABC"), "three retained deployment identities")
+    expected = {slot: release_inventory(portable[slot]) for slot in "ABC"}
+    exact(checkpoints, [dict(stage=stage, slots=expected) for stage in RELEASE_STAGES],
+          "exact complete release checkpoint coverage")
+    exact(set(retained), set("ABC"), "all three retained release slots")
+    for slot, value in expected.items():
+        prefix = "retained/Studio-" + slot + "/"
+        exact(retained[slot], dict(value, files=[dict(row, file=prefix + row["path"])
+                                               for row in value["files"]]),
+              "retained release metadata " + slot)
+        common.retained_files(Path(folder) / "retained" / ("Studio-" + slot),
+                              portable[slot].files, portable[slot].schema)
+    return expected
 
 
 def signature_inputs(pin_document, portable, commit):
@@ -99,6 +132,7 @@ def signature_inputs(pin_document, portable, commit):
         ("C-regressive", "C", pins["B"]["sequence"]),
     ):
         item = portable[slot]
+        release_inventory(item)
         fields = ["PNUP4", "PianinoStudio.Rust", "windows-x86_64", "internal-test", "portable",
                   "3.18.7", "RSA3072-SHA256-PKCS1", "@ANCHOR@", str(sequence),
                   item.source_commit, str(len(item.raw)), item.sha256, item.inventory_sha256, ""]
@@ -282,6 +316,10 @@ def verify(path, commit):
     for slot, row in document["inputs"].items():
         raw = common.load_file(folder, row, contract.MAX_ZIP)
         portable[slot] = contract.inspect_portable(raw, pins[slot]["portable_sha256"], pins[slot]["commit"])
+    release_slots = release_evidence(folder, document["release_checkpoints"],
+                                     document["retained_releases"], portable)
+    exact(document["work_cleanup"], dict(scope="owned-deployment-work", removed=True),
+          "bounded synthetic deployment work cleanup")
     signatures(folder / "signatures", pin_document, portable, commit)
     sources = document["source_manifest"]
     exact([r["path"] for r in sources], list(SOURCE_FILES), "transitive proof sources")
@@ -427,11 +465,23 @@ def verify(path, commit):
                 commands=len(document["commands"]), durable_snapshots=len(states),
                 profile_snapshots=len(document["profile_inventories"]), native_pngs=2,
                 sequential_updates=2, rollback_preserves_high_water=True,
+                release_schemas={slot: value["schema"] for slot, value in release_slots.items()},
+                release_checkpoints=len(RELEASE_STAGES),
+                retained_release_files=sum(len(value["files"]) for value in release_slots.values()),
+                retained_font_assets=sum(row["path"].startswith("fonts/")
+                                         for value in release_slots.values() for row in value["files"]),
+                owned_work_removed=True,
                 production_installer=False, publisher_trust=False, release_accepted=False)
 
 
 def self_test():
     """Negative controls for false activation/floor claims, without native claims."""
+    exact(RELEASE_SCHEMAS, (common.LEGACY_SCHEMA, common.CURRENT_SCHEMA),
+          "independent deployment schema constants")
+    require(len(SOURCE_FILES) == len(set(SOURCE_FILES)), "duplicate deployment source binding")
+    for name in common.FONT_PAYLOAD_ORDER:
+        source = "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/" + name.removeprefix("fonts/")
+        require(source in SOURCE_FILES and (ROOT / source).is_file(), "missing font source closure")
     pins = {s: dict(sequence=i, commit=s.lower() * 40, portable_sha256=s.lower() * 64,
                     run_id=i, run_attempt=1) for i, s in enumerate("ABC", 1)}
     portable = {s: SimpleNamespace(raw=b"test-only", inventory_sha256="f" * 64) for s in "ABC"}
@@ -498,8 +548,105 @@ def self_test():
             pass
         else:
             raise AssertionError("wrong native helper compiler accepted")
-    return dict(passed=True, negative_controls=len(mutations) + 1 + len(wrong_compilers),
-                scope="independent-journal-parser-only-no-native-claim")
+    release_controls = release_self_test()
+    return dict(passed=True, negative_controls=len(mutations) + 1 + len(wrong_compilers) + release_controls,
+                release_negative_controls=release_controls,
+                scope="independent-journal-and-release-readers-only-no-native-claim")
+
+
+def release_self_test():
+    """Small owned 8 -> 15 -> 8 byte trees; no PE execution or signed fixture."""
+    from tempfile import TemporaryDirectory
+
+    count = 0
+
+    def reject(label, operation):
+        nonlocal count
+        try:
+            operation()
+        except (ValueError, OSError):
+            count += 1
+        else:
+            raise AssertionError("invalid deployment release accepted: " + label)
+
+    portable = {}
+    for slot, schema in zip("ABC", (contract.LEGACY_SCHEMA, contract.CURRENT_SCHEMA, contract.LEGACY_SCHEMA)):
+        files = {name: ("owned deployment fixture " + slot + ":" + name + "\n").encode("ascii")
+                 for name in contract.payload_limits(schema)}
+        portable[slot] = SimpleNamespace(schema=schema, files=files,
+                                        inventory_sha256=common.inventory(files, schema))
+    expected = {slot: release_inventory(item) for slot, item in portable.items()}
+    checkpoints = [dict(stage=stage, slots=copy.deepcopy(expected)) for stage in RELEASE_STAGES]
+    retained = {
+        slot: dict(value, files=[dict(row, file="retained/Studio-" + slot + "/" + row["path"])
+                                for row in value["files"]]) for slot, value in expected.items()
+    }
+    with TemporaryDirectory(prefix="pianino-deployment-fonts-") as temporary:
+        folder = Path(temporary)
+        for slot, item in portable.items():
+            for name, raw in item.files.items():
+                path = folder / "retained" / ("Studio-" + slot) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw)
+        release_evidence(folder, checkpoints, retained, portable)
+        for path in ("fonts/Manrope-Regular.ttf", "fonts/font-provenance.json"):
+            target = folder / "retained/Studio-B" / path
+            original = target.read_bytes()
+            target.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+            reject("changed " + path, lambda: release_evidence(folder, checkpoints, retained, portable))
+            target.unlink()
+            reject("missing " + path, lambda: release_evidence(folder, checkpoints, retained, portable))
+            target.write_bytes(original)
+        extra = folder / "retained/Studio-B/fonts/other.ttf"
+        extra.write_bytes(b"unlisted font")
+        reject("extra font", lambda: release_evidence(folder, checkpoints, retained, portable))
+        extra.unlink()
+        for path in ("Studio-B/fonts/deeper", "Studio-A/fonts"):
+            extra = folder / "retained" / path
+            extra.mkdir()
+            reject("unexpected directory " + path, lambda: release_evidence(folder, checkpoints, retained, portable))
+            extra.rmdir()
+        fonts = folder / "retained/Studio-B/fonts"
+        held = folder / "owned-fonts-held"
+        fonts.rename(held)
+        fonts.write_bytes(b"a regular file cannot replace the font directory")
+        reject("font directory replaced by file", lambda: release_evidence(folder, checkpoints, retained, portable))
+        fonts.unlink()
+        held.rename(fonts)
+        for change in ("missing-checkpoint", "duplicate-checkpoint", "partial-checkpoint", "wrong-schema"):
+            changed = copy.deepcopy(checkpoints)
+            if change == "missing-checkpoint":
+                changed.pop(2)
+            elif change == "duplicate-checkpoint":
+                changed[2] = copy.deepcopy(changed[1])
+            elif change == "partial-checkpoint":
+                changed[2]["slots"]["B"]["files"].pop()
+            else:
+                changed[1]["slots"]["B"]["schema"] = contract.LEGACY_SCHEMA
+            reject(change, lambda changed=changed: release_evidence(folder, changed, retained, portable))
+        for change in ("missing-slot", "partial-retained", "rebound-font"):
+            changed = copy.deepcopy(retained)
+            if change == "missing-slot":
+                del changed["C"]
+            elif change == "partial-retained":
+                changed["B"]["files"].pop()
+            else:
+                changed["B"]["files"][7]["file"] = "retained/Studio-A/fonts/Manrope-Bold.ttf"
+            reject(change, lambda changed=changed: release_evidence(folder, checkpoints, changed, portable))
+        for change in ("partial-inventory", "stripped-fonts", "mislabeled-inventory", "wrong-ledger"):
+            changed = copy.deepcopy(portable["B"])
+            if change == "partial-inventory":
+                changed.files.pop("fonts/Manrope-Regular.ttf")
+            elif change == "stripped-fonts":
+                changed.files = {name: raw for name, raw in changed.files.items() if not name.startswith("fonts/")}
+            elif change == "mislabeled-inventory":
+                changed.schema = contract.LEGACY_SCHEMA
+            else:
+                changed.inventory_sha256 = "0" * 64
+            reject(change, lambda changed=changed: release_inventory(changed))
+        release_evidence(folder, checkpoints, retained, portable)
+    require(not folder.exists(), "owned release fixture cleanup left fonts behind")
+    return count
 
 
 def main():

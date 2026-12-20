@@ -24,6 +24,7 @@ else:
 inspect_portable = contract.inspect_portable
 read_candidate = contract.read_candidate
 CURRENT_SCHEMA = contract.CURRENT_SCHEMA
+LEGACY_SCHEMA = contract.LEGACY_SCHEMA
 HISTORICAL_SCHEMA = contract.HISTORICAL_SCHEMA
 OUTPUTS = {
     "previous_full": "Previous_Full_CANDIDATE.zip",
@@ -53,6 +54,7 @@ def candidate_bytes(portable, kind, sequence, previous=None, previous_sequence=N
 def _publish_new(path, raw):
     """Publish one complete file with an atomic no-overwrite hard link."""
     path = Path(path)
+    _ordinary_directory(path.parent)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(prefix=".rust-package-", dir=path.parent,
@@ -62,6 +64,7 @@ def _publish_new(path, raw):
             stream.flush()
             os.fsync(stream.fileno())
         contract.require(temporary.read_bytes() == raw, "temporary file readback failed")
+        _ordinary_directory(path.parent)
         os.link(temporary, path)
         contract.require(contract.bounded_file(path, len(raw)) == raw, "published file readback failed")
     finally:
@@ -69,16 +72,26 @@ def _publish_new(path, raw):
             temporary.unlink(missing_ok=True)
 
 
+def _ordinary_directory(path):
+    """Check the whole path without normalizing a redirected parent away."""
+    path = Path(path)
+    contract.require(".." not in path.parts, "parent traversal in output path")
+    for folder in (path.absolute(), *path.absolute().parents):
+        metadata = folder.lstat()
+        contract.require(stat.S_ISDIR(metadata.st_mode)
+                         and not getattr(metadata, "st_file_attributes", 0) & 0x400,
+                         "output ancestor must be an ordinary directory")
+
+
 def _new_directory(path):
     path = Path(path)
-    parent = path.parent.lstat()
-    contract.require(stat.S_ISDIR(parent.st_mode) and not getattr(parent, "st_file_attributes", 0) & 0x400,
-                     "output parent must be an existing regular directory")
+    contract.require(".." not in path.parts, "parent traversal in output path")
+    _ordinary_directory(path.parent)
     path.mkdir()
     return path
 
 
-def _portable(path, sha, commit, schema=CURRENT_SCHEMA):
+def _portable(path, sha, commit, schema=None):
     return inspect_portable(contract.bounded_file(path), sha, commit, schema)
 
 
@@ -92,10 +105,11 @@ def candidate_info(candidate):
 
 
 def build(previous_zip, previous_sha, previous_commit, candidate_zip, candidate_sha,
-          candidate_commit, previous_sequence, candidate_sequence, output):
+          candidate_commit, previous_sequence, candidate_sequence, output, *,
+          previous_schema=None, candidate_schema=None):
     # All input, sequence and schema failures precede creation of an output directory.
-    previous = _portable(previous_zip, previous_sha, previous_commit)
-    candidate = _portable(candidate_zip, candidate_sha, candidate_commit)
+    previous = _portable(previous_zip, previous_sha, previous_commit, previous_schema)
+    candidate = _portable(candidate_zip, candidate_sha, candidate_commit, candidate_schema)
     contract.sequence(previous_sequence)
     contract.sequence(candidate_sequence)
     contract.require(candidate_sequence > previous_sequence, "candidate sequence must increase")
@@ -129,23 +143,59 @@ def build(previous_zip, previous_sha, previous_commit, candidate_zip, candidate_
     return receipt
 
 
+def _stage_inventory(output, limits):
+    """The only permitted directory is fonts; inspect both levels without links."""
+    _ordinary_directory(output)
+    expected_roots = {name.split("/", 1)[0] for name in limits} | {".staging"}
+    seen_roots, seen_files = set(), set()
+    for entry in output.iterdir():
+        contract.require(entry.name in expected_roots, "unexpected staged root entry")
+        seen_roots.add(entry.name)
+        metadata = entry.lstat()
+        contract.require(not getattr(metadata, "st_file_attributes", 0) & 0x400,
+                         "redirected staged member")
+        if entry.name == "fonts":
+            contract.require(stat.S_ISDIR(metadata.st_mode), "font directory is not ordinary")
+            for child in entry.iterdir():
+                name = "fonts/" + child.name
+                metadata = child.lstat()
+                contract.require(name in limits and stat.S_ISREG(metadata.st_mode)
+                                 and not getattr(metadata, "st_file_attributes", 0) & 0x400,
+                                 "unexpected or linked staged font")
+                seen_files.add(name)
+        else:
+            contract.require(stat.S_ISREG(metadata.st_mode), "staged member is not a file")
+            if entry.name != ".staging":
+                seen_files.add(entry.name)
+    contract.require(seen_roots == expected_roots and seen_files == set(limits),
+                     "incomplete staged inventory")
+
+
 def stage(candidate, output):
     """Materialize only into a fresh directory; interrupted staging stays inert.
 
-    A native launch verifier requires exactly eight files and rechecks their
-    bytes. The .staging marker makes an interrupted directory ineligible.
+    A native launch verifier requires the exact declared 8/15-file schema and
+    rechecks its bytes. The .staging marker keeps an interrupted directory inert.
     Existing destinations are never adopted, cleaned up or overwritten.
     """
-    contract.require(candidate.portable.schema == CURRENT_SCHEMA, "cannot stage historical payload")
+    portable = candidate.portable
+    contract.require(portable.schema in (CURRENT_SCHEMA, LEGACY_SCHEMA), "cannot stage historical6 payload")
+    limits = contract.payload_limits(portable.schema)
+    contract.require(set(portable.files) == set(limits)
+                     and all(type(raw) is bytes and 0 < len(raw) <= limits[name]
+                             for name, raw in portable.files.items()), "captured stage payload set changed")
+    contract.require(candidate.manifest["target"] == portable.target(), "captured stage binding changed")
     output = _new_directory(output)
     marker = output / ".staging"
     _publish_new(marker, b"PIANINO-RUST-CANDIDATE-STAGE-1\n")
-    for name, raw in candidate.portable.files.items():
+    if portable.schema == CURRENT_SCHEMA:
+        (output / "fonts").mkdir()
+        _ordinary_directory(output / "fonts")
+    for name, raw in portable.files.items():
         _publish_new(output / name, raw)
-    contract.require({p.name for p in output.iterdir()} == set(contract.PAYLOAD_LIMITS) | {".staging"},
-                     "staging directory contains unexpected files")
-    for name, expected in candidate.portable.files.items():
-        contract.require(contract.bounded_file(output / name, contract.PAYLOAD_LIMITS[name]) == expected,
+    _stage_inventory(output, limits)
+    for name, expected in portable.files.items():
+        contract.require(contract.bounded_file(output / name, limits[name]) == expected,
                          "staged member changed")
     marker.unlink()
     return {"schema": "pianino-rust-candidate-stage-v1", "passed": True,
@@ -164,7 +214,7 @@ def _previous_args(parser):
     parser.add_argument("--previous-sha")
     parser.add_argument("--previous-commit")
     parser.add_argument("--previous-sequence", type=int)
-    parser.add_argument("--previous-schema", choices=(CURRENT_SCHEMA, HISTORICAL_SCHEMA), default=CURRENT_SCHEMA)
+    parser.add_argument("--previous-schema", choices=(CURRENT_SCHEMA, LEGACY_SCHEMA, HISTORICAL_SCHEMA))
 
 
 def _checked(args):
@@ -188,6 +238,8 @@ def parser():
         build_args.add_argument(f"--{prefix}-commit", required=True)
         build_args.add_argument(f"--{prefix}-sequence", type=int, required=True)
     build_args.add_argument("--output", type=Path, required=True)
+    for prefix in ("previous", "candidate"):
+        build_args.add_argument(f"--{prefix}-schema", choices=(CURRENT_SCHEMA, LEGACY_SCHEMA))
     for name in ("verify", "stage"):
         check = commands.add_parser(name, help="verify exact bindings" if name == "verify" else "stage into a new directory; never install")
         check.add_argument("archive", type=Path)
@@ -197,11 +249,11 @@ def parser():
         _previous_args(check)
         if name == "stage":
             check.add_argument("--output", type=Path, required=True)
-    inspect = commands.add_parser("verify-portable", help="read exact current8 or explicitly historical6 Portable")
+    inspect = commands.add_parser("verify-portable", help="read exact current15/legacy8 or explicitly historical6 Portable")
     inspect.add_argument("archive", type=Path)
     inspect.add_argument("--sha", required=True)
     inspect.add_argument("--commit", required=True)
-    inspect.add_argument("--schema", choices=(CURRENT_SCHEMA, HISTORICAL_SCHEMA), default=CURRENT_SCHEMA)
+    inspect.add_argument("--schema", choices=(CURRENT_SCHEMA, LEGACY_SCHEMA, HISTORICAL_SCHEMA))
     return result
 
 
@@ -211,7 +263,8 @@ def main(argv=None):
         if args.command == "build":
             result = build(args.previous_zip, args.previous_sha, args.previous_commit,
                            args.candidate_zip, args.candidate_sha, args.candidate_commit,
-                           args.previous_sequence, args.candidate_sequence, args.output)
+                           args.previous_sequence, args.candidate_sequence, args.output,
+                           previous_schema=args.previous_schema, candidate_schema=args.candidate_schema)
         elif args.command == "verify-portable":
             result = _portable(args.archive, args.sha, args.commit, args.schema).target()
         else:

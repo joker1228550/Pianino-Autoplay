@@ -24,8 +24,8 @@ const DESCRIPTOR: u16 = 8;
 
 // The PNUP4 transport has its own fixed inventory. This profile only reads
 // ZIP structure; the caller must authenticate the original Portable and
-// compare its exact PNFILES2 inventory before installing or running it.
-const SOFTWARE: [(&str, usize); 8] = [
+// compare its exact PNFILES2/PNFILES3 inventory before installing or running it.
+const SOFTWARE_LEGACY: [(&str, usize); 8] = [
     ("Pianino_Studio.exe", 64 * MIB),
     ("pianino-profile.exe", 64 * MIB),
     ("bank.bin", 128 * MIB),
@@ -34,6 +34,31 @@ const SOFTWARE: [(&str, usize); 8] = [
     ("build.json", 64 * 1024),
     ("THIRD_PARTY_NOTICES.txt", 256 * 1024),
     ("SHA256SUMS.txt", 4 * 1024),
+];
+const SOFTWARE: [(&str, usize); 15] = [
+    SOFTWARE_LEGACY[0],
+    SOFTWARE_LEGACY[1],
+    SOFTWARE_LEGACY[2],
+    SOFTWARE_LEGACY[3],
+    SOFTWARE_LEGACY[4],
+    SOFTWARE_LEGACY[5],
+    SOFTWARE_LEGACY[6],
+    ("fonts/Manrope-Bold.ttf", MIB),
+    ("fonts/Manrope-OFL.txt", 16 * 1024),
+    ("fonts/Manrope-Regular.ttf", MIB),
+    ("fonts/Manrope-SemiBold.ttf", MIB),
+    ("fonts/Unbounded-Medium.ttf", MIB),
+    ("fonts/Unbounded-OFL.txt", 16 * 1024),
+    ("fonts/font-provenance.json", 16 * 1024),
+    SOFTWARE_LEGACY[7],
+];
+const SOFTWARE_HISTORICAL: [(&str, usize); 6] = [
+    SOFTWARE_LEGACY[0],
+    SOFTWARE_LEGACY[1],
+    SOFTWARE_LEGACY[2],
+    SOFTWARE_LEGACY[4],
+    ("build.json", 8 * 1024),
+    ("SHA256SUMS.txt", 2 * 1024),
 ];
 
 fn member_limit(name: &str) -> Result<usize, &'static str> {
@@ -60,6 +85,7 @@ enum Format {
     AudioEvidence,
     Preservation,
     Software,
+    SoftwareHistorical,
 }
 
 impl Format {
@@ -67,6 +93,10 @@ impl Format {
         match self {
             Self::Library => member_limit(name),
             Self::Software => SOFTWARE
+                .iter()
+                .find_map(|(allowed, limit)| (*allowed == name).then_some(*limit))
+                .ok_or(NAME),
+            Self::SoftwareHistorical => SOFTWARE_HISTORICAL
                 .iter()
                 .find_map(|(allowed, limit)| (*allowed == name).then_some(*limit))
                 .ok_or(NAME),
@@ -104,7 +134,7 @@ impl Format {
             Self::Library => MAX_TOTAL,
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB,
             Self::Preservation => 96 * MIB,
-            Self::Software => 256 * MIB,
+            Self::Software | Self::SoftwareHistorical => 256 * MIB,
         }
     }
 
@@ -113,7 +143,7 @@ impl Format {
             Self::Library => MAX_ARCHIVE,
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB + 4096,
             Self::Preservation => 98 * MIB,
-            Self::Software => 512 * MIB,
+            Self::Software | Self::SoftwareHistorical => 512 * MIB,
         }
     }
 
@@ -122,15 +152,15 @@ impl Format {
             Self::Library => "library.json",
             Self::Diagnostics | Self::AudioEvidence => "report.txt",
             Self::Preservation => "library.json",
-            Self::Software => "build.json",
+            Self::Software | Self::SoftwareHistorical => "build.json",
         }
     }
 
     fn file_limit(self) -> usize {
-        if matches!(self, Self::Software) {
-            SOFTWARE.len()
-        } else {
-            MAX_FILES
+        match self {
+            Self::Software => SOFTWARE.len(),
+            Self::SoftwareHistorical => SOFTWARE_HISTORICAL.len(),
+            _ => MAX_FILES,
         }
     }
 }
@@ -155,7 +185,7 @@ impl Budget {
     fn add_as(&mut self, name: &str, size: usize, format: Format) -> Result<(), &'static str> {
         if size > format.member_limit(name)?
             || size > format.total_limit() - self.total
-            || matches!(format, Format::Software) && size == 0
+            || matches!(format, Format::Software | Format::SoftwareHistorical) && size == 0
         {
             return Err(LIMIT);
         }
@@ -167,8 +197,16 @@ impl Budget {
     }
 
     fn finish_as(self, format: Format) -> Result<usize, &'static str> {
-        if matches!(format, Format::Software) && self.names.len() != SOFTWARE.len() {
-            return Err("В программном ZIP должен быть полный состав из восьми файлов.");
+        let matches = |payloads: &[(&str, usize)]| {
+            self.names.len() == payloads.len()
+                && payloads
+                    .iter()
+                    .all(|(name, _)| self.names.contains(&name.to_ascii_lowercase()))
+        };
+        if matches!(format, Format::Software) && !matches(&SOFTWARE) && !matches(&SOFTWARE_LEGACY)
+            || matches!(format, Format::SoftwareHistorical) && !matches(&SOFTWARE_HISTORICAL)
+        {
+            return Err("В программном ZIP должен быть полный состав выбранной схемы.");
         }
         self.names
             .contains(format.required())
@@ -239,6 +277,11 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
     if count > format.file_limit() {
         return Err(LIMIT);
     }
+    if matches!(format, Format::Software) && !matches!(count, 8 | 15)
+        || matches!(format, Format::SoftwareHistorical) && count != 6
+    {
+        return Err(LIMIT);
+    }
     let (records, mut central) = prefix
         .split_at_checked(dword(end, 16) as usize)
         .ok_or(BAD)?;
@@ -256,7 +299,10 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
         let options = if method == 8 { 6 } else { 0 };
         if word(h, 6) > 20
             || !matches!(method, 0 | 8)
-            || (!matches!(format, Format::Library | Format::Software) && method != 0)
+            || (!matches!(
+                format,
+                Format::Library | Format::Software | Format::SoftwareHistorical
+            ) && method != 0)
             || word(h, 8) & !(0x800 | DESCRIPTOR | options) != 0
             || h[30..36] != [0; 6]
         {
@@ -306,11 +352,17 @@ pub fn read(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
     read_as(data, Format::Library)
 }
 
-/// Read only the exact eight PNUP4 software files. A successful ZIP parse
+/// Read only an exact eight/fifteen-file software inventory. A successful ZIP parse
 /// does not establish publisher trust, a signature, or permission to launch.
 #[allow(dead_code)]
 pub(crate) fn read_software(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
     read_as(data, Format::Software)
+}
+
+/// The historical six-file profile is never auto-detected by a current reader.
+#[allow(dead_code)]
+pub(crate) fn read_software_historical(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_as(data, Format::SoftwareHistorical)
 }
 
 #[allow(dead_code)]

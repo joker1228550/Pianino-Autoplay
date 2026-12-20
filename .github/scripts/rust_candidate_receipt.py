@@ -8,8 +8,10 @@ from hashlib import sha256
 from collections import Counter
 import argparse
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import struct
 import sys
 import zlib
@@ -36,6 +38,22 @@ PAYLOAD_ORDER = (
     "Pianino_Studio.exe", "pianino-profile.exe", "bank.bin", "WebView2Loader.dll",
     "README_RU.txt", "build.json", "THIRD_PARTY_NOTICES.txt", "SHA256SUMS.txt",
 )
+LEGACY_SCHEMA = "pianino-rust-portable-8-v1"
+CURRENT_SCHEMA = "pianino-rust-portable-15-v1"
+FONT_PAYLOAD_ORDER = (
+    "fonts/Manrope-Bold.ttf", "fonts/Manrope-OFL.txt", "fonts/Manrope-Regular.ttf",
+    "fonts/Manrope-SemiBold.ttf", "fonts/Unbounded-Medium.ttf",
+    "fonts/Unbounded-OFL.txt", "fonts/font-provenance.json",
+)
+CURRENT_PAYLOAD_ORDER = (*PAYLOAD_ORDER[:-1], *FONT_PAYLOAD_ORDER, PAYLOAD_ORDER[-1])
+PAYLOAD_ORDERS = {LEGACY_SCHEMA: PAYLOAD_ORDER, CURRENT_SCHEMA: CURRENT_PAYLOAD_ORDER}
+PAYLOAD_LIMITS = {
+    "Pianino_Studio.exe": 64 << 20, "pianino-profile.exe": 64 << 20,
+    "bank.bin": 128 << 20, "WebView2Loader.dll": 2 << 20,
+    "README_RU.txt": 64 << 10, "build.json": 64 << 10,
+    "THIRD_PARTY_NOTICES.txt": 256 << 10, "SHA256SUMS.txt": 4 << 10,
+    **{name: (1 << 20 if name.endswith(".ttf") else 16 << 10) for name in FONT_PAYLOAD_ORDER},
+}
 FRAME_NAMES = (
     "rust-candidate-full-home.png", "rust-candidate-update-library.png",
     "rust-candidate-rollback-library.png",
@@ -50,9 +68,12 @@ SOURCE_FILES = (
     *("Release3187Upgrade/Current/" + name + ".rs" for name in
       ("manifest", "signed", "trial", "journal", "process", "supervisor", "deployment", "deployment_tests")),
     "Release3187Upgrade/Rust/selector.rs", "Release3187Upgrade/Rust/liveness.rs",
+    "rust/crates/midi/src/legacy/json/reader.rs",
     "rust/crates/neon/src/trial_receipt.rs", "rust/baseline/tools/recognition_window.py",
     "rust/baseline/tools/diagnostic_disk.py", "rust/baseline/tools/profile_plan.py",
     "rust/fixtures/t08-tail.autoplay", "rust/rust-toolchain.toml",
+    *("Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/"
+      + name.removeprefix("fonts/") for name in FONT_PAYLOAD_ORDER),
 )
 POLICY_CHANGES = (
     ("protocol", 0, "PNUP3"), ("inventory", 12, "UNBOUND"),
@@ -186,10 +207,89 @@ def verify_rsa(public, payload, signature):
             "internal PNUP4 signature does not authenticate the original bytes")
 
 
-def inventory(files):
-    require(set(files) == set(PAYLOAD_ORDER), "PNFILES2 payload set differs")
-    raw = "PNFILES2\n" + "".join(f"{digest(files[name])}  {name}\n" for name in PAYLOAD_ORDER)
+def payload_order(files, schema=None):
+    """Independent exact contracts; legacy proofs never inherit new members."""
+    require(type(files) is dict, "Portable payload map differs")
+    if schema is None:
+        schema = next((key for key, order in PAYLOAD_ORDERS.items()
+                       if len(files) == len(order) and set(files) == set(order)), None)
+    require(type(schema) is str and schema in PAYLOAD_ORDERS, "unsupported Portable proof schema")
+    order = PAYLOAD_ORDERS[schema]
+    require(len(files) == len(order) and set(files) == set(order), "exact Portable payload set differs")
+    return order
+
+
+def inventory(files, schema=None):
+    order = payload_order(files, schema)
+    prefix = "PNFILES2\n" if order == PAYLOAD_ORDER else "PNFILES3\n"
+    raw = prefix + "".join(f"{digest(files[name])}  {name}\n" for name in order)
     return digest(raw.encode("ascii"))
+
+
+def _ordinary_payload_path(path, directory):
+    meta = path.lstat()
+    require((stat.S_ISDIR(meta.st_mode) if directory else stat.S_ISREG(meta.st_mode))
+            and not stat.S_ISLNK(meta.st_mode)
+            and not getattr(meta, "st_file_attributes", 0) & 0x400,
+            "retained payload path is not ordinary: " + str(path))
+    return meta
+
+
+def _payload_directory(path, expected):
+    """List at most the exact known root/font entries, without recursion."""
+    _ordinary_payload_path(path, True)
+    seen = set()
+    with os.scandir(path) as entries:
+        for entry in entries:
+            require(entry.name in expected and entry.name not in seen, "unexpected retained directory member")
+            seen.add(entry.name)
+            _ordinary_payload_path(path / entry.name, expected[entry.name])
+    require(seen == set(expected), "incomplete retained directory")
+
+
+def retained_files(folder, expected, schema=None):
+    """Read only one complete bounded release, retaining canonical relative paths."""
+    order = payload_order(expected, schema)
+    folder = Path(folder)
+    require(".." not in folder.parts, "unsafe retained release path")
+    folder = folder.absolute()
+    for directory in (*reversed(folder.parents), folder):
+        _ordinary_payload_path(directory, True)
+    roots = {name: False for name in order if "/" not in name}
+    fonts = {name.split("/", 1)[1]: False for name in order if name.startswith("fonts/")}
+    if fonts:
+        roots["fonts"] = True
+
+    def check_tree():
+        _payload_directory(folder, roots)
+        if fonts:
+            _payload_directory(folder / "fonts", fonts)
+
+    check_tree()
+    require(all(type(expected[name]) is bytes and 0 < len(expected[name]) <= PAYLOAD_LIMITS[name]
+                for name in order) and sum(len(expected[name]) for name in order) <= 256 << 20,
+            "expected retained payload exceeds its bound")
+    values = {}
+    for name in order:
+        path = folder.joinpath(*PurePosixPath(name).parts)
+        before = _ordinary_payload_path(path, False)
+        require(before.st_size == len(expected[name]), "retained payload length differs: " + name)
+        with path.open("rb") as stream:
+            opened = os.fstat(stream.fileno())
+            require(stat.S_ISREG(opened.st_mode) and (opened.st_dev, opened.st_ino) == (before.st_dev, before.st_ino),
+                    "retained payload changed before read")
+            raw = stream.read(len(expected[name]) + 1)
+        after = _ordinary_payload_path(path, False)
+        require((after.st_dev, after.st_ino, after.st_size) == (before.st_dev, before.st_ino, before.st_size),
+                "retained payload changed during read")
+        exact(raw, expected[name], "retained exact payload " + name)
+        values[name] = raw
+    check_tree()
+    return values
+
+
+def stage_mutation_label(name):
+    return "stage-mutated-" + name.replace("/", "-").replace(".", "-")
 
 
 def package_inputs(paths):
@@ -213,8 +313,8 @@ def package_inputs(paths):
                 and candidate.manifest["release_sequence"] == pin["sequence"]
                 and candidate.portable.sha256 == pin["portable_sha256"],
                 "wrong pinned Full/Update application or sequence")
-        require(candidate.portable.inventory_sha256 == inventory(candidate.portable.files),
-                "independent PNFILES2 inventory differs")
+        require(candidate.portable.inventory_sha256 == inventory(candidate.portable.files, candidate.portable.schema),
+                "independent versioned Portable inventory differs")
         parsed[role] = candidate
     require(parsed["full"].portable.raw == parsed["update"].portable.raw,
             "Full/Update contain different target application bytes")
@@ -237,7 +337,7 @@ def signature_inputs(parsed, commit):
         fields = ["PNUP4", "PianinoStudio.Rust", "windows-x86_64", "internal-test",
                   "portable", "3.18.7", "RSA3072-SHA256-PKCS1", "@ANCHOR@",
                   str(APP_PINS[slot]["sequence"]), portable.source_commit,
-                  str(len(portable.raw)), portable.sha256, inventory(portable.files), ""]
+                  str(len(portable.raw)), portable.sha256, inventory(portable.files, portable.schema), ""]
         packets.append(dict(name=slot, slot=slot, policy="valid", fields=fields))
         for label, at, replacement in POLICY_CHANGES:
             altered = list(fields)
@@ -447,7 +547,8 @@ def journal(files):
     return dict(records=records, routes=routes, pending=pending, files=files)
 
 
-def command_labels():
+def command_labels(schema=LEGACY_SCHEMA):
+    require(type(schema) is str and schema in PAYLOAD_ORDERS, "unsupported native command schema")
     labels = []
     for slot in ("A", "B"):
         labels.extend(["verify-" + slot] + [f"verify-{slot}-{key}" for key, _, _ in POLICY_CHANGES])
@@ -455,7 +556,7 @@ def command_labels():
                       ("same-sequence", "older-sequence", "wrong-package", "swapped-signature",
                        "changed-payload", "changed-signature", "changed-public"))
     labels += ["stage-valid-before"]
-    labels += ["stage-mutated-" + name.replace(".", "-") for name in PAYLOAD_ORDER]
+    labels += [stage_mutation_label(name) for name in PAYLOAD_ORDERS[schema]]
     labels += ["stage-missing-" + name.replace(".", "-") for name in ("WebView2Loader.dll", "THIRD_PARTY_NOTICES.txt")]
     labels += ["stage-unexpected-file", "stage-valid-after", "stage-held-leases", "full-start",
                "previous-trial-duplicate", "initial-selection", "update-trial-duplicate", "candidate-selection",
@@ -484,10 +585,11 @@ def renamed(value, name):
     return value[:-len(basename(value))] + name
 
 
-def _verify_commands(document, folder):
+def _verify_commands(document, folder, parsed):
     rows = document["commands"]
-    exact([r["label"] for r in rows], command_labels(), "exact native command coverage")
-    require(len(rows) == 75, "native command count changed")
+    schema = parsed["full"].portable.schema
+    exact([r["label"] for r in rows], command_labels(schema), "exact native command coverage")
+    require(len(rows) == (75 if schema == LEGACY_SCHEMA else 82), "native command count changed")
     by_name = {r["label"]: r for r in rows}
     anchor = digest((folder / "signatures/rust-candidate-public.bin").read_bytes())
     bases = {}
@@ -645,20 +747,30 @@ def _verify_frames(document, trials, folder):
 
 def _verify_stage_controls(document, parsed):
     expected = []
-    files = parsed["full"].portable.files
-    for name in PAYLOAD_ORDER:
+    portable = parsed["full"].portable
+    files = portable.files
+    order = payload_order(files, portable.schema)
+    for name in order:
         original = files[name]
-        expected.append(dict(label="stage-mutated-" + name.replace(".", "-"), file=name,
+        expected.append(dict(label=stage_mutation_label(name), file=name,
                              operation="flip-first-byte", before_sha256=digest(original),
                              after_sha256=digest(bytes([original[0] ^ 1]) + original[1:])))
     for name in ("WebView2Loader.dll", "THIRD_PARTY_NOTICES.txt"):
         expected.append(dict(label="stage-missing-" + name.replace(".", "-"), file=name,
                              operation="remove", before_sha256=digest(files[name]), after_sha256=None))
-    exact(document["mutations"], expected, "exact eight-member stage mutation controls")
+    exact(document["mutations"], expected, "exact versioned stage mutation controls")
     exact(document["lease_denials"], [dict(file=name, proof_api="CreateFileW", desired_access=0xC0000000,
                                          share_mode=7, creation_disposition=3, winerror=32)
-                                     for name in ("portable-B.zip", *PAYLOAD_ORDER)],
-          "actual protected Portable and eight-file sharing violations")
+                                     for name in ("portable-B.zip", *order)],
+          "actual protected Portable and exact payload sharing violations")
+    directories = []
+    if portable.schema == CURRENT_SCHEMA:
+        directories = [dict(file=name, proof_api="CreateFileW", desired_access=0x10000,
+                            share_mode=7, creation_disposition=3,
+                            flags_and_attributes=0x02000000, winerror=32)
+                       for name in ("Studio-B", "Studio-B/fonts")]
+    exact(document.get("directory_lease_denials", []), directories,
+          "actual retained root and fonts directory sharing violations")
 
 
 def verify(path, packages, commit):
@@ -810,7 +922,7 @@ def verify(path, packages, commit):
         label = step.removesuffix("-home").removesuffix("-library")
         if label in trials:
             require(row["pid"] == trials[label]["pid"], "UI observation belongs to another process")
-    _verify_commands(document, folder)
+    _verify_commands(document, folder, parsed)
     _verify_crashes(document, states, folder)
     expected_exits = [("full-start", "B")] + [(name, slot) for name, slot, _, terminal in TRIALS
                                                 if terminal in ("Accepted", "PreviouslyAccepted")]
@@ -825,15 +937,20 @@ def verify(path, packages, commit):
     return dict(schema="pianino.rust-candidate.summary.v1", commit=commit, passed=True,
                 candidate_commit=APP_PINS["B"]["commit"], previous_commit=APP_PINS["A"]["commit"],
                 candidate_portable_sha256=APP_PINS["B"]["portable_sha256"],
-                native_commands=75, native_trials=13, observations=21, native_frames=3,
+                native_commands=len(command_labels(parsed["full"].portable.schema)),
+                native_trials=13, observations=21, native_frames=3,
                 raw_states=37, profile_inventories=9, profile_songs=1, clean_exits=10,
                 protected_profile_files=5, ordinary_runtime_journals=1,
-                job_crash_boundaries=3, signed_envelopes=22, staged_file_mutations=10,
-                actual_read_lease_denials=9, ordinary_helper_verified=True,
+                job_crash_boundaries=3, signed_envelopes=22,
+                staged_file_mutations=len(payload_order(parsed["full"].portable.files)) + 2,
+                actual_read_lease_denials=len(payload_order(parsed["full"].portable.files)) + 1,
+                ordinary_helper_verified=True,
                 source_files=len(SOURCE_FILES), internal_anchor_sha256=signatures["public"]["sha256"],
                 inner_signature="ephemeral-PNUP4-only", outer_packages_signed=False,
                 production_installer=False, release_accepted=False, user_playlist_used=False,
-                receipt_sha256=digest(path.read_bytes()))
+                receipt_sha256=digest(path.read_bytes()),
+                **({"actual_directory_lease_denials": 2}
+                   if parsed["full"].portable.schema == CURRENT_SCHEMA else {}))
 
 
 def self_test():
@@ -933,8 +1050,10 @@ def self_test():
     rejects(lambda: ordinary_diagnostic(diagnostic_name, wrong_header + sha256(wrong_header).digest() + closed[73:], process))
     rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:143] + diagnostic_event(2, 2), process))
     rejects(lambda: ordinary_diagnostic(diagnostic_name, closed[:143] + diagnostic_event(2, 3, 101), process))
-    require(len(command_labels()) == len(set(command_labels())) == 75 and len(STATE_STAGES) == 37,
-            "native proof coverage changed")
+    for schema, count in ((LEGACY_SCHEMA, 75), (CURRENT_SCHEMA, 82)):
+        labels = command_labels(schema)
+        require(len(labels) == len(set(labels)) == count and len(STATE_STAGES) == 37,
+                "versioned native proof coverage changed")
     return dict(passed=True, scope="bounded-parser-only-no-native-claim", negative_controls=rejected,
                 rsa_public_verification=True, journal_routes=5, synthetic_profile_files=5,
                 complete_ordinary_diagnostic=True)

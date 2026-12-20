@@ -20,6 +20,8 @@ on:
       - 'rust/baseline/tools/profile_plan.py'
       - 'rust/fixtures/t08-tail.autoplay'
       - 'rust/rust-toolchain.toml'
+      - 'Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**'
+      - 'rust/crates/midi/src/legacy/json/reader.rs'
   workflow_dispatch:
 
 permissions:

@@ -4,6 +4,7 @@ use super::{
 };
 use crate::{deployment, journal, process, signed, trial};
 use std::{
+    collections::BTreeMap,
     ffi::OsString,
     fs::{self, File},
     io::{self, Write},
@@ -316,13 +317,14 @@ impl Plan {
             format!("\r\nИсточник пакета: {}\r\nПолучение завершено. Подтверждение установки требуется отдельно.\r\n", stage.source)
         });
         format!(
-            "Шаг 2 из 3 — проверенный план\r\n\r\n{}\r\nТекущая версия: {current}\r\nВыбранная версия: {} · номер {}\r\nSHA-256 Portable: {}\r\n\r\nКаталог приложения: {}\r\nПрофиль: {}\r\n\r\nПодпись внутреннего канала, исходный архив и все восемь файлов проверены. Профиль остаётся в выбранном каталоге. Предыдущая принятая версия сохраняется для явного возврата.\r\n\r\nПри первом запуске откройте «Моя музыка» в Pianino Studio, затем штатно закройте приложение: только настоящий ответ готовности разрешит завершение. Автоматического воспроизведения нет.\r\n\r\nДля начала нажмите «Подтвердить план…». Изменение полей отменяет этот план.",
+            "Шаг 2 из 3 — проверенный план\r\n\r\n{}\r\nТекущая версия: {current}\r\nВыбранная версия: {} · номер {}\r\nSHA-256 Portable: {}\r\n\r\nКаталог приложения: {}\r\nПрофиль: {}\r\n\r\nПодпись внутреннего канала, исходный архив и полный комплект из {} файлов проверены. Профиль остаётся в выбранном каталоге. Предыдущая принятая версия сохраняется для явного возврата.\r\n\r\nПри первом запуске откройте «Моя музыка» в Pianino Studio, затем штатно закройте приложение: только настоящий ответ готовности разрешит завершение. Автоматического воспроизведения нет.\r\n\r\nДля начала нажмите «Подтвердить план…». Изменение полей отменяет этот план.",
             self.action.label(),
             version.build,
             version.sequence,
             version.package,
             self.root.display(),
-            self.profile.display()
+            self.profile.display(),
+            self.package.schema.payloads().len()
         ) + &origin
     }
 }
@@ -400,8 +402,32 @@ fn put(target: &Path, bytes: &[u8], work: &Path) -> io::Result<()> {
         return Err(bad("Не совпало проверочное чтение записанного файла."));
     }
     // A destination appearing after optional(target) is a refusal. Incomplete
-    // temporary files remain inert outside the exact eight-file release slot.
+    // temporary files remain inert outside the exact release slot.
     publish(&temporary, target)
+}
+
+fn publish_members(
+    release: &Path,
+    work: &Path,
+    schema: signed::Schema,
+    members: &BTreeMap<String, Vec<u8>>,
+) -> io::Result<Vec<File>> {
+    // A schema permits exactly one known child directory. Never derive a
+    // recursive directory tree from arbitrary archive member paths.
+    if !matches!(schema, signed::Schema::Legacy8 | signed::Schema::Fonts15)
+        || signed::Schema::detect(members.keys().map(String::as_str)) != Some(schema)
+    {
+        return Err(bad("Изменился согласованный состав программы."));
+    }
+    let mut pins =
+        signed::pin_directory(release).ok_or_else(|| bad("Каталог версии содержит ссылку."))?;
+    if schema == signed::Schema::Fonts15 {
+        pins.extend(mkdir(&release.join("fonts"))?);
+    }
+    for &(name, _) in schema.payloads() {
+        put(&release.join(name), &members[name], work)?;
+    }
+    Ok(pins)
 }
 
 fn prepare(plan: &Plan) -> io::Result<Vec<File>> {
@@ -458,9 +484,12 @@ fn prepare(plan: &Plan) -> io::Result<Vec<File>> {
     ] {
         put(&package.join(name), data, &work)?;
     }
-    for (name, data) in &plan.package.members {
-        put(&release.join(name), data, &work)?;
-    }
+    pins.extend(publish_members(
+        &release,
+        &work,
+        plan.package.schema,
+        &plan.package.members,
+    )?);
     let (verified, retained) = archive::pinned(&plan.root, &plan.package.verified.package)?;
     if verified != plan.package.verified {
         return Err(bad("Подготовленная версия отличается от плана."));
@@ -887,6 +916,109 @@ pub fn manage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn released_files(release: &Path) -> BTreeMap<String, Vec<u8>> {
+        let mut files = BTreeMap::new();
+        for entry in fs::read_dir(release).unwrap() {
+            let entry = entry.unwrap();
+            let name = entry.file_name().into_string().unwrap();
+            if entry.file_type().unwrap().is_dir() {
+                assert_eq!(name, "fonts");
+                for child in fs::read_dir(entry.path()).unwrap() {
+                    let child = child.unwrap();
+                    assert!(child.file_type().unwrap().is_file());
+                    files.insert(
+                        format!("fonts/{}", child.file_name().into_string().unwrap()),
+                        fs::read(child.path()).unwrap(),
+                    );
+                }
+            } else {
+                assert!(entry.file_type().unwrap().is_file());
+                files.insert(name, fs::read(entry.path()).unwrap());
+            }
+        }
+        files
+    }
+
+    #[test]
+    fn software_setup_publishes_and_resumes_exact_legacy_and_font_trees() {
+        let root = std::env::temp_dir().join(format!("pianino-setup-fonts-{}", nonce().unwrap()));
+        fs::create_dir(&root).unwrap();
+        let work = root.join("work");
+        fs::create_dir(&work).unwrap();
+        for (name, schema, partial) in [
+            ("legacy", signed::Schema::Legacy8, true),
+            ("with-fonts", signed::Schema::Fonts15, false),
+            ("resume-fonts", signed::Schema::Fonts15, true),
+        ] {
+            let release = root.join(name);
+            let members = archive::test_members(schema);
+            fs::create_dir(&release).unwrap();
+            // Resume a real partial publication, including an already written
+            // font. Matching bytes survive unchanged; missing members finish.
+            if partial {
+                fs::write(
+                    release.join("Pianino_Studio.exe"),
+                    &members["Pianino_Studio.exe"],
+                )
+                .unwrap();
+                if schema == signed::Schema::Fonts15 {
+                    fs::create_dir(release.join("fonts")).unwrap();
+                    fs::write(
+                        release.join("fonts/Manrope-Regular.ttf"),
+                        &members["fonts/Manrope-Regular.ttf"],
+                    )
+                    .unwrap();
+                }
+            }
+            let pins = publish_members(&release, &work, schema, &members).unwrap();
+            assert_eq!(released_files(&release), members);
+            let repeated = publish_members(&release, &work, schema, &members).unwrap();
+            assert_eq!(released_files(&release), members);
+            if schema == signed::Schema::Fonts15 {
+                assert!(fs::rename(release.join("fonts"), release.join("relocated")).is_err());
+                assert!(release.join("fonts").is_dir());
+                assert!(!release.join("relocated").exists());
+            } else {
+                assert!(!release.join("fonts").exists());
+            }
+            drop(repeated);
+            drop(pins);
+        }
+        assert_eq!(fs::read_dir(&work).unwrap().count(), 0);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn software_setup_rejects_font_directory_collision_and_unlisted_paths_before_writes() {
+        let root =
+            std::env::temp_dir().join(format!("pianino-setup-font-collision-{}", nonce().unwrap()));
+        fs::create_dir(&root).unwrap();
+        let (work, release) = (root.join("work"), root.join("release"));
+        fs::create_dir(&work).unwrap();
+        fs::create_dir(&release).unwrap();
+        let schema = signed::Schema::Fonts15;
+        let members = archive::test_members(schema);
+        fs::write(release.join("fonts"), b"other writer's file").unwrap();
+        assert!(publish_members(&release, &work, schema, &members).is_err());
+        assert_eq!(
+            fs::read(release.join("fonts")).unwrap(),
+            b"other writer's file"
+        );
+        assert_eq!(fs::read_dir(&release).unwrap().count(), 1);
+        fs::remove_file(release.join("fonts")).unwrap();
+        for name in ["fonts/../outside.ttf", "fonts/deeper/extra.ttf", "fonts/"] {
+            let mut changed = members.clone();
+            changed.insert(name.into(), b"not a package member".to_vec());
+            assert!(publish_members(&release, &work, schema, &changed).is_err());
+            assert_eq!(fs::read_dir(&release).unwrap().count(), 0);
+            assert!(!root.join("outside.ttf").exists());
+        }
+        assert!(publish_members(&release, &work, signed::Schema::Legacy8, &members).is_err());
+        assert_eq!(fs::read_dir(&release).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(&work).unwrap().count(), 0);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn setup_publish_collision_preserves_destination() {

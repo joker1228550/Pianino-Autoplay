@@ -51,6 +51,102 @@ APPEARANCE = ("ordinary-refused", "ordinary-compact", "initial-plan", "plan-comp
 UIA_READY = dict(ready=True, apartment="MTA", api="System.Windows.Automation", surface="native-setup",
                  win32_proxies="registered-system-defaults")
 UIA_PREFLIGHT = ("101", "103", "202", "203", "302")
+# Exact Windows test harness names, checked against Rust 1.88's cfg-expanded
+# TestDesc catalogue. These are required native log results, not local claims.
+SETUP_TEST_COUNT = 52
+HELPER_TESTS = {
+    "current": (
+        "deployment::tests::existing_pair_selection_requires_a_separate_explicit_transition",
+        "deployment::tests::identities_and_fallback_are_exact_and_unacknowledged_candidates_never_activate",
+        "deployment::tests::interrupted_initial_intent_resumes_only_the_same_reauthenticated_release",
+        "deployment::tests::lost_post_receipt_selection_is_recovered_without_relaunching_the_trial",
+        "deployment::tests::malformed_or_partial_state_never_reopens_the_legacy_update_path",
+        "deployment::tests::two_confirmed_failures_consume_identity_without_changing_the_working_version",
+        "deployment::tests::two_successive_upgrades_and_rollback_preserve_the_sequence_floor",
+        "journal::tests::intent_cannot_reference_an_arbitrary_job_or_noncanonical_nonce",
+        "journal::tests::lease_is_exclusive_and_a_journal_cannot_silently_switch_profiles",
+        "liveness::this_process_is_alive_and_zero_is_not_an_attempt",
+        "process::tests::native_x64_abi_and_bounded_unicode_arguments",
+        "selector::tests::child",
+        "selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger",
+        "selector::tests::second_upgrade_keeps_the_last_acknowledged_binary",
+        "signed::manifest::tests::current_build_and_browser_payloads_have_separate_bounded_contract",
+        "signed::manifest::tests::exact_sets_select_a_schema_and_historical_six_needs_explicit_reading",
+        "signed::manifest::tests::fonts_require_exact_metadata_and_cannot_masquerade_as_legacy",
+        "signed::manifest::tests::independent_font_pins_include_licenses_and_provenance",
+        "signed::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable",
+        "trial::abandoned_staging_bytes_do_not_turn_into_a_receipt_or_consume_an_attempt",
+        "trial::only_a_matched_handshake_can_commit",
+        "trial::uncertain_process_status_does_not_modify_the_journal",
+        "trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce",
+    ),
+    "model": tuple("setup::tests::" + name for name in (
+        "setup_identity_is_versioned_exact_and_binds_profile_initial_release_and_launcher",
+        "setup_plans_preserve_manual_retry_monotonic_update_and_explicit_rollback_boundary",
+        "setup_confirmation_cannot_apply_to_a_changed_identity_or_selection",
+        "setup_recovery_verifies_the_release_selected_by_actual_settle",
+    )),
+    "ui": tuple("setup::ui::tests::" + name for name in (
+        "native_buttons_keep_dialog_contract_and_render_states",
+        "native_setup_fits_actual_fonts_and_compact_bounds",
+        "high_contrast_button_branch_delegates_to_windows",
+    )),
+    "archive": (
+        "setup::archive::tests::software_setup_inventory_preserves_legacy_and_binds_all_seven_fonts",
+        "setup::archive::tests::software_setup_inventory_rejects_changed_missing_extra_and_mislabeled_fonts",
+        "setup::store::tests::software_setup_publishes_and_resumes_exact_legacy_and_font_trees",
+        "setup::store::tests::software_setup_rejects_font_directory_collision_and_unlisted_paths_before_writes",
+        "setup::zip::tests::software_reads_store_and_deflate_without_relaxing_other_profiles",
+        "setup::zip::tests::software_requires_complete_nonempty_inventory_with_own_limits",
+        "setup::zip::tests::software_rejects_untrusted_zip_structure_before_returning_files",
+        "setup::zip::tests::software_font_inventory_is_complete_bounded_and_allows_no_other_paths",
+        "setup::zip::tests::software_historical_six_is_explicit_and_retains_its_original_limits",
+    ),
+    "job": ("process::tests::setup_owned_job_closes_on_drop",),
+    "publication": ("setup::store::tests::setup_publish_collision_preserves_destination",),
+    "paths": ("setup::store::tests::setup_windows_path_case_aliases_are_separate",),
+}
+HELPER_IGNORED = {"current": ("selector::tests::child",)}
+HELPER_OUTPUT = {
+    "setup::ui::tests::native_buttons_keep_dialog_contract_and_render_states":
+        "SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true",
+    "setup::ui::tests::native_setup_fits_actual_fonts_and_compact_bounds":
+        "SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1200@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false",
+    "setup::ui::tests::high_contrast_button_branch_delegates_to_windows":
+        "SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false",
+}
+
+
+def helper_test_log(name, raw):
+    require(name in HELPER_TESTS and isinstance(raw, str) and 0 < len(raw) <= 65536,
+            "unknown or unbounded native helper test log")
+    raw = raw.replace("\r\n", "\n")
+    names = HELPER_TESTS[name]
+    ignored = HELPER_IGNORED.get(name, ())
+    summaries = list(re.finditer(r"^test result: (ok|FAILED)\. ([0-9]+) passed; ([0-9]+) failed; "
+                                 r"([0-9]+) ignored; ([0-9]+) measured; ([0-9]+) filtered out; "
+                                 r"finished in [^\n]+$", raw, re.M))
+    require(len(summaries) == 1, "missing or repeated native helper summary: " + name)
+    summary = summaries[0]
+    exact(summary[1], "ok", "native helper status " + name)
+    exact(tuple(int(summary[i]) for i in range(2, 7)),
+          (len(names) - len(ignored), 0, len(ignored), 0,
+           0 if name == "current" else SETUP_TEST_COUNT - len(names)),
+          "exact native helper counts " + name)
+    headings = list(re.finditer(r"^running ([0-9]+) tests?$", raw, re.M))
+    require(len(headings) == 1 and int(headings[0][1]) == len(names),
+            "exact native helper test selection " + name)
+    records = list(re.finditer(r"^test ([^\n]+?) \.\.\. ", raw, re.M))
+    exact(sorted(record[1] for record in records), sorted(names),
+          "exact named native helper coverage " + name)
+    require(headings[0].end() < records[0].start() < records[-1].end() < summary.start(),
+            "native helper log order " + name)
+    for index, record in enumerate(records):
+        end = records[index + 1].start() if index + 1 < len(records) else summary.start()
+        status = "ignored" if record[1] in ignored else "ok"
+        output = HELPER_OUTPUT.get(record[1])
+        expected = output + "\n" + status if output else status
+        exact(raw[record.end():end].strip(), expected, "actual named native test result " + record[1])
 
 
 def fixture_files():
@@ -110,7 +206,8 @@ def inputs(path, paths):
     for slot in "AB":
         row = pins[slot]
         packages[slot] = contract.inspect_portable(contract.bounded_file(paths[slot]), row["portable_sha256"], row["commit"])
-        exact(packages[slot].inventory_sha256, common.inventory(packages[slot].files), "Portable inventory " + slot)
+        exact(packages[slot].inventory_sha256, common.inventory(packages[slot].files, packages[slot].schema),
+              "Portable inventory " + slot)
     return value, packages
 
 
@@ -120,6 +217,8 @@ def signature_inputs(pins, packages, commit):
     packets = []
     for slot in "AB":
         item = packages[slot]
+        exact(item.inventory_sha256, common.inventory(item.files, item.schema),
+              "independent versioned signing inventory " + slot)
         fields = ["PNUP4", "PianinoStudio.Rust", "windows-x86_64", "internal-test", "portable",
                   "3.18.7", "RSA3072-SHA256-PKCS1", "@ANCHOR@", str(values[slot]["sequence"]),
                   item.source_commit, str(len(item.raw)), item.sha256, item.inventory_sha256, ""]
@@ -555,15 +654,10 @@ def verify(path, commit):
                      target="x86_64-pc-windows-msvc", ordinary_cfg=["current_setup"], ordinary_anchor=None,
                      internal_cfg=["current_setup", "current_setup_test", "current_native_proof"],
                      internal_anchor=anchor, publisher_key_used=False), "native compile contract")
-    for name, count, ignored in (("current", 19, 1), ("model", 4, 0), ("ui", 3, 0), ("archive", 3, 0), ("job", 1, 0), ("publication", 1, 0), ("paths", 1, 0)):
+    exact(set(value["test_logs"]), set(HELPER_TESTS), "exact native helper log coverage")
+    for name in HELPER_TESTS:
         raw = common.load_file(folder, value["test_logs"][name], 65536).decode("utf-8-sig")
-        require(f"test result: ok. {count} passed; 0 failed; {ignored} ignored;" in raw, "real helper test log " + name)
-        if name == "ui":
-            for marker in ("native_buttons_keep_dialog_contract_and_render_states", "native_setup_fits_actual_fonts_and_compact_bounds",
-                           "high_contrast_button_branch_delegates_to_windows", "SETUP_NEON_STATES normal/default/focused/pressed/disabled=5 native-button=true dc-restored=true",
-                           "SETUP_NEON_GEOMETRY client/font=840x600@100,1024x640@125,1280x760@150,1680x1200@200 controls=19 overlaps=0 clipped-labels=0 monitor-dpi-changed=false",
-                           "SETUP_NEON_HIGH_CONTRAST native-equality=2 os-setting-changed=false"):
-                require(marker in raw, "missing actual setup UI test: " + marker)
+        helper_test_log(name, raw)
     states, raw_states = {}, {}
     for row in value["states"]:
         require(row["stage"] not in states, "duplicate state snapshot")
@@ -601,7 +695,8 @@ def verify(path, commit):
         exact(set(data["retained_packages"]), set(wanted), "retained signed transports")
         for slot in wanted:
             rows = data["releases"][slot]
-            exact([r["path"] for r in rows], sorted(common.PAYLOAD_ORDER), "retained eight-file inventory")
+            exact([r["path"] for r in rows], sorted(common.payload_order(packages[slot].files, packages[slot].schema)),
+                  "retained exact versioned inventory")
             for row in rows:
                 exact(common.load_file(folder, row, 128 << 20), packages[slot].files[row["path"]], "retained payload " + slot + "/" + row["path"])
             retained = data["retained_packages"][slot]
@@ -743,13 +838,28 @@ def verify(path, commit):
                 native_launches=6, native_helper_commands=11, actual_ready_frames=3, durable_snapshots=len(states),
                 profile_snapshots=len(expected_profiles), profile_files=len(fixture),
                 playback_setting_preserved=True, legacy_timing_setting_preserved=True,
-                native_pngs=8, tests=32, neon=appearance,
+                native_pngs=8,
+                tests=sum(len(names) - len(HELPER_IGNORED.get(name, ()))
+                          for name, names in HELPER_TESTS.items()), neon=appearance,
                 local_wizard=True, retained_launcher=True, explicit_confirmation=True,
                 owned_wizard_crash_recovered=True, rollback_preserves_high_water=True,
                 ordinary_channel_configured=False, publisher_trust=False, release_accepted=False)
 
 
 def self_test():
+    font_sources = {
+        name: "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/"
+        + name.removeprefix("fonts/") for name in common.FONT_PAYLOAD_ORDER
+    }
+    exact(set(font_sources), set(contract.FONT_ASSETS), "all seven include_bytes source assets")
+    exact(len(SOURCE_FILES), len(set(SOURCE_FILES)), "unique transitive setup sources")
+    for name, path in font_sources.items():
+        require(path in common.SOURCE_FILES and path in SOURCE_FILES,
+                "missing compiled font source binding: " + name)
+        raw = (ROOT / path).read_bytes()
+        exact((len(raw), digest(raw)),
+              (contract.FONT_ASSETS[name]["bytes"], contract.FONT_ASSETS[name]["sha256"]),
+              "compiled font source bytes " + name)
     fixture = fixture_files()
     exact(len(fixture), 7, "seven-file synthetic profile")
     exact(fixture[common.PROFILE + "/legacy-timing-settings.v1"], b"PNTIME1\0\x01",
@@ -793,6 +903,40 @@ def self_test():
     for phase, field, invalid in (("before", "exit_code", 0), ("after", "pid", 99), ("after", "exit_code", False)):
         changed = copy.deepcopy(lifecycle); changed[phase][-1][field] = invalid
         controls.append(lambda changed=changed: terminated(interrupted, changed))
+
+    def log(name):
+        names, ignored = HELPER_TESTS[name], HELPER_IGNORED.get(name, ())
+        rows = [f"running {len(names)} tests"]
+        for case in reversed(names):
+            status = "ignored" if case in ignored else "ok"
+            output = HELPER_OUTPUT.get(case)
+            rows.append(f"test {case} ... " + (output + "\n" + status if output else status))
+        filtered = 0 if name == "current" else SETUP_TEST_COUNT - len(names)
+        rows.append(f"test result: ok. {len(names)-len(ignored)} passed; 0 failed; "
+                    f"{len(ignored)} ignored; 0 measured; {filtered} filtered out; finished in 0.01s")
+        return ("\n".join(rows) + "\n").replace("\n", "\r\n")
+
+    logs = {name: log(name) for name in HELPER_TESTS}
+    for name, raw in logs.items():
+        helper_test_log(name, raw)
+    archive, current, ui = logs["archive"], logs["current"], logs["ui"]
+    first, second = HELPER_TESTS["archive"][:2]
+    for name, changed in (
+        ("archive", archive.replace("9 passed", "3 passed")),
+        ("archive", archive.replace("0 failed", "1 failed")),
+        ("archive", archive.replace("0 ignored", "1 ignored")),
+        ("archive", archive.replace("43 filtered out", "40 filtered out")),
+        ("archive", archive.replace("running 9 tests", "running 8 tests")),
+        ("archive", archive.replace(first, "setup::zip::tests::different_test")),
+        ("archive", archive.replace(second, first)),
+        ("archive", archive.replace(f"test {first} ... ok\r\n", "")),
+        ("archive", archive.replace(f"test {first} ... ok", f"test {first} ... ignored")),
+        ("archive", archive + archive),
+        ("current", current.replace("22 passed", "19 passed")),
+        ("current", current.replace("selector::tests::child ... ignored", "selector::tests::child ... ok")),
+        ("ui", ui.replace("clipped-labels=0", "clipped-labels=1")),
+    ):
+        controls.append(lambda name=name, changed=changed: helper_test_log(name, changed))
     for index, run in enumerate(controls):
         try: run()
         except (ValueError, UnicodeError): pass

@@ -1,0 +1,55 @@
+{
+  "schema": "pianino.attempt-review.native.v1",
+  "passed": true,
+  "commit": "c5efd37e7d0b54b3d659a2ddd4d484c79fceb5d5",
+  "exe_sha256": "a148f2a5c56e7d7bed1f1ef41cbf096b55219f315ba3e74d8fe629e5953318df",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "main_window_bound": false,
+  "origin": "focused-inputs",
+  "observations": 22,
+  "commands": 51,
+  "frames": 5,
+  "clean_exits": 3,
+  "event_count": 8,
+  "detail_sha256": "060ec431df74f0cfb8eaf802e16b40f9bbe301f420e603064390c0bec6763c8f",
+  "summary_sha256": "d5b15a6250239bfbff83a76e8b19d60df0080fbbf1a29e90f58680f2b888e773",
+  "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18",
+  "receipt_sha256": "bbe0df2a6311b89c0c87001970fc8fec6726e9d1744b742fa2b38db9148e030c",
+  "github_run": 50604335766,
+  "artifact_id": 17356473967,
+  "artifact_bytes": 7069643,
+  "artifact_sha256": "0b37c174ed9d4aeac95c2d7dbcd9f55809bac9f19d6869a4479111e654d25025",
+  "source_checkpoint": "c5efd37e7d0b54b3d659a2ddd4d484c79fceb5d5",
+  "independent_readback": "Re-executed the receipt reader from the exact c5 source checkpoint against downloaded artifact bytes and the verified stock bank.",
+  "visual_review": {
+    "reviewer": "root",
+    "images": [
+      {
+        "path": "review-live.png",
+        "bytes": 43390,
+        "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677"
+      },
+      {
+        "path": "review-saved.png",
+        "bytes": 45714,
+        "sha256": "07e8beb29b40f0f9a192bb2a860f63b54ac4d8ac6ff111f62b740d341c64e132"
+      },
+      {
+        "path": "review-reopened.png",
+        "bytes": 45219,
+        "sha256": "1f92118aa495fbc0339580b32e738703dceb799e0a4c7498b470a00d46333151"
+      },
+      {
+        "path": "review-mismatch.png",
+        "bytes": 46127,
+        "sha256": "a097e963c1c597bc65410c62cc222f6dd963d8b2cf9a9513a5d391a151079381"
+      },
+      {
+        "path": "review-delete.png",
+        "bytes": 39574,
+        "sha256": "60a45d03f678b0b2b1c33857e456e250bba5b1df0285bb106bbecd7552796bb2"
+      }
+    ],
+    "observed": "All five original 880x520 frames visually inspected. Controls and text do not overlap. Same-context and changed-context read-only labels, saved events, and deletion confirmation are visible. This does not establish physical DPI or screen-reader acceptance."
+  }
+}

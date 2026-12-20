@@ -270,7 +270,7 @@ const SOFTWARE_DEFLATED: &str = concat!(
 );
 
 fn software_files() -> BTreeMap<String, Vec<u8>> {
-    SOFTWARE
+    SOFTWARE_LEGACY
         .iter()
         .map(|(name, _)| ((*name).to_owned(), format!("fixture:{name}").into_bytes()))
         .collect()
@@ -289,7 +289,7 @@ fn software_reads_store_and_deflate_without_relaxing_other_profiles() {
         assert!(read_preservation(archive).is_err());
     }
     assert!(read_software(&hex(FIXED)).is_err());
-    assert_eq!(Format::Software.file_limit(), 8);
+    assert_eq!(Format::Software.file_limit(), 15);
     assert_eq!(Format::Software.archive_limit(), 512 * MIB);
 }
 
@@ -353,4 +353,64 @@ fn software_rejects_untrusted_zip_structure_before_returning_files() {
     bad[n - 14] = 9;
     bad[n - 12] = 9;
     assert_eq!(read_software(&bad).unwrap_err(), LIMIT);
+}
+
+#[test]
+fn software_font_inventory_is_complete_bounded_and_allows_no_other_paths() {
+    let files: BTreeMap<_, _> = SOFTWARE
+        .iter()
+        .map(|(name, _)| ((*name).to_owned(), format!("fixture:{name}").into_bytes()))
+        .collect();
+    let archive = write_as(&files, Format::Software).unwrap();
+    assert_eq!(read_software(&archive).unwrap(), files);
+    assert!(read(&archive).is_err());
+    assert!(read_software_historical(&archive).is_err());
+    for (name, _) in &SOFTWARE[7..14] {
+        let mut missing = files.clone();
+        missing.remove(*name);
+        assert!(write_as(&missing, Format::Software).is_err());
+    }
+    for name in [
+        "fonts",
+        "fonts/",
+        "fonts/other.ttf",
+        "fonts/manrope-bold.ttf",
+        "fonts/../Manrope-Bold.ttf",
+        "fonts/sub/Manrope-Bold.ttf",
+        "fonts\\Manrope-Bold.ttf",
+    ] {
+        let mut bad = files.clone();
+        bad.remove("fonts/Manrope-Bold.ttf");
+        bad.insert(name.into(), vec![1]);
+        assert_eq!(write_as(&bad, Format::Software).unwrap_err(), NAME);
+    }
+    // Eight known names are insufficient if one legacy payload was replaced
+    // by a font. Only either whole inventory is eligible.
+    let mut mixed = software_files();
+    mixed.remove("THIRD_PARTY_NOTICES.txt");
+    mixed.insert("fonts/Manrope-Bold.ttf".into(), vec![1]);
+    assert!(write_as(&mixed, Format::Software).is_err());
+}
+
+#[test]
+fn software_historical_six_is_explicit_and_retains_its_original_limits() {
+    let files: BTreeMap<_, _> = SOFTWARE_HISTORICAL
+        .iter()
+        .map(|(name, _)| ((*name).to_owned(), format!("fixture:{name}").into_bytes()))
+        .collect();
+    let archive = write_as(&files, Format::SoftwareHistorical).unwrap();
+    assert_eq!(read_software_historical(&archive).unwrap(), files);
+    assert!(read_software(&archive).is_err());
+    let legacy = write_as(&software_files(), Format::Software).unwrap();
+    assert!(read_software_historical(&legacy).is_err());
+    for (name, limit) in [("build.json", 8 * 1024), ("SHA256SUMS.txt", 2 * 1024)] {
+        let mut budget = Budget::default();
+        assert_eq!(
+            budget.add_as(name, limit + 1, Format::SoftwareHistorical),
+            Err(LIMIT)
+        );
+        budget
+            .add_as(name, limit, Format::SoftwareHistorical)
+            .unwrap();
+    }
 }

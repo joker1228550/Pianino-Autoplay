@@ -1,9 +1,9 @@
-//! PNUP4 internal-test verifier for the current eight-file Portable only.
+//! PNUP4 internal-test verifier for exact eight/fifteen-file Portables.
 //! The caller supplies a trusted anchor and minimum release sequence. The
 //! unsigned Full/Update outer archive is checked separately by the packager.
 #[path = "manifest.rs"]
 mod manifest;
-pub use manifest::Verified;
+pub use manifest::{Schema, Verified};
 use std::ffi::c_void;
 use std::fs::File;
 use std::io::Read;
@@ -245,20 +245,52 @@ pub(crate) fn pinned(args: &[String], folder: &str) -> Option<(Verified, Vec<Fil
         locks.push(pin_file(path)?);
     }
     let verified = inspect(args)?;
-    let mut seen = 0;
-    for entry in std::fs::read_dir(root).ok()? {
-        let name = entry.ok()?.file_name();
-        if !manifest::PAYLOADS.iter().any(|(n, _)| name == *n) {
+    let mut names = Vec::new();
+    let mut fonts_seen = false;
+    for (index, entry) in std::fs::read_dir(root).ok()?.enumerate() {
+        if index >= manifest::LEGACY_PAYLOADS.len() + 1 {
             return None;
         }
-        seen += 1;
+        let entry = entry.ok()?;
+        let name = entry.file_name();
+        let name = name.to_str()?;
+        if name == "fonts" {
+            if fonts_seen {
+                return None;
+            }
+            fonts_seen = true;
+            // The child itself is pinned before following any of its paths.
+            // A root lease alone would not prevent renaming this directory.
+            let fonts = root.join("fonts");
+            locks.extend(pin_directory(&fonts)?);
+            for (index, child) in std::fs::read_dir(&fonts).ok()?.enumerate() {
+                if index >= manifest::FONT_ASSETS.len() {
+                    return None;
+                }
+                let child = child.ok()?;
+                let name = child.file_name();
+                let name = format!("fonts/{}", name.to_str()?);
+                if !manifest::FONT_ASSETS.iter().any(|asset| asset.name == name) {
+                    return None;
+                }
+                names.push(name);
+            }
+        } else if manifest::LEGACY_PAYLOADS
+            .iter()
+            .any(|(allowed, _)| *allowed == name)
+        {
+            names.push(name.to_owned());
+        } else {
+            return None;
+        }
     }
-    if seen != manifest::PAYLOADS.len() {
+    let schema = Schema::detect(names.iter().map(String::as_str))?;
+    if (schema == Schema::Fonts15) != fonts_seen {
         return None;
     }
     let mut total = 0_u64;
-    let mut ledger = String::from(manifest::INVENTORY_HEADER);
-    for (name, limit) in manifest::PAYLOADS {
+    let mut ledger = String::from(schema.inventory_header());
+    for &(name, limit) in schema.payloads() {
         let mut file = pin_file(&root.join(name))?;
         let len = file.metadata().ok()?.len();
         total = total.checked_add(len)?;
@@ -270,7 +302,13 @@ pub(crate) fn pinned(args: &[String], folder: &str) -> Option<(Verified, Vec<Fil
         if data.len() as u64 != len {
             return None;
         }
-        ledger.push_str(&format!("{}  {name}\n", hex(&data)?));
+        let digest = hex(&data)?;
+        if !schema.font_matches(name, len, &digest)
+            || name == "build.json" && !schema.build_matches(&data)
+        {
+            return None;
+        }
+        ledger.push_str(&format!("{digest}  {name}\n"));
         locks.push(file);
     }
     if hex(ledger.as_bytes())? != verified.inventory {
