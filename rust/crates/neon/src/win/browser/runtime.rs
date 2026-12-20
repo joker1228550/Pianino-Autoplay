@@ -269,7 +269,12 @@ pub(super) fn pin_directory(path: &Path) -> Result<File, String> {
         .share_mode(3) // FILE_SHARE_READ | FILE_SHARE_WRITE, no SHARE_DELETE
         .custom_flags(0x02000000 | 0x00200000)
         .open(path)
-        .map_err(|_| PROFILE_ERROR)?;
+        .map_err(|error| {
+            format!(
+                "{PROFILE_ERROR} Не удалось закрепить каталог (Windows {}).",
+                error.raw_os_error().unwrap_or(0)
+            )
+        })?;
     let meta = handle.metadata().map_err(|_| PROFILE_ERROR)?;
     if !meta.is_dir() || meta.file_attributes() & 0x400 != 0 {
         return Err(PROFILE_ERROR.into());

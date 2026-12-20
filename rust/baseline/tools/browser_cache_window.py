@@ -7,6 +7,7 @@ cookies, localStorage, CacheStorage and service-worker registration. No user
 profile, live provider, runtime installation, cache filename or API substitute.
 """
 import argparse
+import struct
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -184,8 +185,15 @@ class CacheProof(browser.NativeProof):
 
     def dialog(self, stage, accept, close_guards=False):
         require(self.ui.enabled(self.ui.child(self.browser, 11)), "cache control unexpectedly disabled")
+        self.current_stage = stage
         self.ui.post(self.browser, 0x111, 11, 0)
-        self.wait(lambda: len(self.ui.find(self.process, "#32770")) == 1, "native cache scope preview")
+        def preview_ready():
+            if self.ui.find(self.process, "#32770"):
+                return len(self.ui.find(self.process, "#32770")) == 1
+            if self.bmetric(4) and not self.bmetric(48):
+                raise AssertionError("native cache preview refused: " + self.visible_status())
+            return False
+        self.wait(preview_ready, "native cache scope preview")
         dialog = self.ui.find(self.process, "#32770")[0]
         title = self.ui.text(dialog)
         preview = self.ui.text(self.ui.child(dialog, 65535))
@@ -204,6 +212,13 @@ class CacheProof(browser.NativeProof):
             default_button=default, choice=1 if accept else 2, close_guard=guard))
         self.ui.post(dialog, 0x111, 1 if accept else 2, 0)
         self.wait(lambda: not self.ui.is_window(dialog) and self.bmetric(48) == 0, "native cache confirmation return")
+
+    def visible_status(self):
+        count = self.bmetric(49)
+        require(type(count) is int and 0 <= count <= 1024, "bounded native status length")
+        units = [self.bmetric(50 + index) for index in range(count)]
+        require(all(0 <= unit <= 65535 for unit in units), "bounded native status units")
+        return struct.pack("<" + "H" * count, *units).decode("utf-16-le")
 
     def close_owned(self):
         pid = self.process.pid
@@ -301,6 +316,13 @@ class CacheProof(browser.NativeProof):
                 except BaseException as error:
                     self.receipt["passed"] = False
                     self.receipt["failure"] = dict(stage=self.current_stage, error=str(error))
+                    if self.browser and self.process.poll() is None and self.ui.is_window(self.browser):
+                        try:
+                            self.receipt["failure"]["visible_status"] = self.visible_status()
+                            self.receipt["failure"]["metrics"] = [self.bmetric(i) for i in range(49)]
+                            self.image("cache-failure.png", (1080, 720))
+                        except BaseException as observation_error:
+                            self.receipt["failure"]["observation_error"] = str(observation_error)
                     self.save()
                     raise
                 finally:

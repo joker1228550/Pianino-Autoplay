@@ -27,7 +27,7 @@ fn guard_profile(user_data: &Path, profile: &Path) -> Result<Vec<File>, String> 
             .components()
             .any(|part| matches!(part, Component::ParentDir | Component::CurDir))
     {
-        return Err(BOUNDARY.into());
+        return Err(format!("{BOUNDARY} Runtime вернул неполный путь профиля."));
     }
     let root = runtime::sdk_profile_path(user_data)?;
     let target = runtime::sdk_profile_path(profile)?;
@@ -43,7 +43,11 @@ fn guard_profile(user_data: &Path, profile: &Path) -> Result<Vec<File>, String> 
                 .eq_ignore_ascii_case(b.as_os_str().as_encoded_bytes())
         })
     {
-        return Err(BOUNDARY.into());
+        return Err(format!(
+            "{BOUNDARY} Каталог сайта: {}; каталог Runtime: {}.",
+            root.display(),
+            target.display()
+        ));
     }
     let mut path = root.clone();
     let mut pinned = Vec::new();
@@ -54,7 +58,7 @@ fn guard_profile(user_data: &Path, profile: &Path) -> Result<Vec<File>, String> 
             };
             path.push(name);
         }
-        pinned.push(runtime::pin_directory(&path).map_err(|_| BOUNDARY)?);
+        pinned.push(runtime::pin_directory(&path).map_err(|error| format!("{BOUNDARY} {error}"))?);
     }
     Ok(pinned)
 }
