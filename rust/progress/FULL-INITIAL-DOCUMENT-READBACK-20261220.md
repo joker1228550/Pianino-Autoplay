@@ -47,3 +47,21 @@ product behavior change is introduced. A reader test covers creation,
 refresh, partial enablement and readiness. This failed artifact is retained:
 `17385271230`, 148226825 bytes, SHA-256
 `a511e69cc583e82838979e0008fedd201f1134f36e936c4e5c92b38b49506add`.
+
+## Platform-dependent snapshot ordering
+
+Run `50673448898` passed startup and all four actual trials, then reached the
+strict inventory reader and failed `ordered unique actual profile paths[0]`.
+The producer used Python's native Path ordering, which folds case on Windows;
+the cross-platform receipt requires exact case-sensitive POSIX relative names.
+The first run's retained existing-before/after inventories independently show
+`legacy-timing-settings.v1` before `Music/`, while the contract requires the
+uppercase directories first. The same producer also retains application
+inventories, so the fix applies once at the common snapshot path iterator.
+
+Explicit ordering by `relative_to(root).as_posix()` keeps names and bytes
+unchanged. The strict reader is unchanged. A regression uses actual
+PureWindowsPath and PurePosixPath ordering on either host, first reproduces
+the Windows mismatch, and then requires one canonical result. The native
+run's artifact is `17385675121`, 244366224 bytes, SHA-256
+`8c1575f0d56127c4de9851c0ee071825f386b4c688cc42049bb50987924d5c5a`.

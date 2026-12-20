@@ -7,6 +7,7 @@ import sys
 import unittest
 import zipfile
 from types import SimpleNamespace
+from pathlib import PureWindowsPath, PurePosixPath
 
 import rust_full_receipt as reader
 
@@ -140,6 +141,18 @@ class FullReaderTests(unittest.TestCase):
 
 
 class FirstProfileObservationTests(unittest.TestCase):
+    def test_profile_snapshot_order_is_the_same_for_windows_and_posix_paths(self):
+        from rust_full_trial import ordered_paths
+        names = ["legacy-timing-settings.v1", "Music/music.pnlib",
+                 "Practice/AttemptReviews/1.pnreview", "playback-settings.v1"]
+        expected = sorted(names)
+        windows = PureWindowsPath("C:/profile")
+        paths = [windows / name for name in names]
+        self.assertNotEqual([p.relative_to(windows).as_posix() for p in sorted(paths)], expected)
+        for root in (windows, PurePosixPath("/profile")):
+            result = ordered_paths(root, [root / name for name in names])
+            self.assertEqual([p.relative_to(root).as_posix() for p in result], expected)
+
     def test_setup_waits_through_control_creation_and_initial_async_refresh(self):
         from rust_full_trial import wizard_editable
         controls = (101, 102, 103, 202)

@@ -32,6 +32,12 @@ def wizard_editable(view):
         view.enabled(control) for control in (101, 102, 103, 202))
 
 
+def ordered_paths(root, paths):
+    # WindowsPath ordering folds case; the portable evidence contract uses
+    # exact, case-sensitive POSIX relative names on both operating systems.
+    return sorted(paths, key=lambda path: path.relative_to(root).as_posix())
+
+
 class FullProof:
     def __init__(self, args):
         proof.require(sys.platform == "win32", "actual native Full proof requires Windows")
@@ -80,7 +86,7 @@ class FullProof:
         if not root.exists():
             return []
         rows = []
-        for path in sorted(root.rglob("*")):
+        for path in ordered_paths(root, root.rglob("*")):
             meta = path.lstat()
             proof.require(not path.is_symlink() and not getattr(meta, "st_file_attributes", 0) & 0x400,
                           "actual retained directory is redirected")
