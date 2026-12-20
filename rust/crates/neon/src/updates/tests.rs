@@ -285,6 +285,11 @@ fn abandoned_writer_is_not_removed_and_directory_failures_preserve_siblings() {
             .load()
             .is_err()
     );
+    assert!(
+        Store::new(blocked_parent.join("missing").join(SETTINGS_FILE))
+            .load()
+            .is_err()
+    );
     assert_eq!(fs::read(blocked_parent).unwrap(), b"owner");
     for error in [
         StoreError::Invalid,
@@ -350,4 +355,20 @@ fn linked_settings_do_not_write_the_external_target() {
             .is_symlink()
     );
     assert!(!stage(&temp.path()).exists());
+}
+
+#[test]
+fn an_absent_profile_directory_is_read_only_until_an_explicit_save() {
+    let temp = Temp::new();
+    let parent = temp.0.join("new-profile").join("preferences");
+    let path = parent.join(SETTINGS_FILE);
+    let store = Store::new(path.clone());
+    let opened: Snapshot = store.load().unwrap();
+    assert_eq!(opened.mode(), Mode::NotifyOnly);
+    assert!(!opened.exists());
+    assert!(!parent.exists());
+    let saved = store.save(Mode::Off, &opened).unwrap();
+    assert_eq!(saved.mode(), Mode::Off);
+    assert_eq!(store.load().unwrap(), saved);
+    assert_eq!(fs::read(path).unwrap(), b"PNUPREF1\x02");
 }

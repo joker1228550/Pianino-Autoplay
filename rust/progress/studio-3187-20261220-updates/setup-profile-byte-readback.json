@@ -1,0 +1,523 @@
+{
+  "schema": "pianino.setup-profile-byte-readback.v1",
+  "passed": true,
+  "scope": "independent exact profile bytes only; native execution and full Linux reader not rerun locally",
+  "commit": "d3b3006651528f84e9c70726299ae737ebb7422f",
+  "run_id": 50610632193,
+  "artifact_id": 17359648071,
+  "archive": {
+    "file": "/workspace/scratch/7814bd836ff3/evidence/setup-d3b3006.zip",
+    "bytes": 120469352,
+    "sha256": "c5e34a4f459ea00bb6203985adf19b46f0893e64a0b3c155265a98b3766056e6",
+    "entries": 388
+  },
+  "receipt_sha256": "cd2a7efdb43ba206924c52d891872b7f5e30505137f197bb6503b19f54115f72",
+  "profile_files": 9,
+  "profile_stages": 8,
+  "comparisons": 72,
+  "unexpected_profile_entries": 0,
+  "stages": [
+    {
+      "stage": "initial",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    },
+    {
+      "stage": "first-A",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    },
+    {
+      "stage": "launcher-A",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    },
+    {
+      "stage": "update-B",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    },
+    {
+      "stage": "rollback-A",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    },
+    {
+      "stage": "interrupted-A",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    },
+    {
+      "stage": "retry-A",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    },
+    {
+      "stage": "final",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+          "exact_match": true
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530",
+          "exact_match": true
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080",
+          "exact_match": true
+        }
+      ],
+      "exact_matches": 9
+    }
+  ],
+  "saved_review": {
+    "id": "00000000000000000000000000000001",
+    "bytes": 948,
+    "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+    "header": "PNREVIEW1",
+    "internal_checksum_valid": true,
+    "exact_preservation_stages": 8
+  },
+  "updates": {
+    "mode": "Off",
+    "raw_hex": "504e55505245463102",
+    "bytes": 9,
+    "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa",
+    "exact_preservation_stages": 8
+  },
+  "ci_full_readback": {
+    "job_id": 156166520951,
+    "conclusion": "success",
+    "reported_result": "linux-reader-result.json"
+  },
+  "retained_portables_extracted": false,
+  "project_sources_changed": false
+}

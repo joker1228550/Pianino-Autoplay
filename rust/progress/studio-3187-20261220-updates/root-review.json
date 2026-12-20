@@ -1,0 +1,88 @@
+{
+  "schema": "pianino.updates.root-review.v1",
+  "commit": "d3b3006651528f84e9c70726299ae737ebb7422f",
+  "focused_run": 50610632286,
+  "focused_artifact": 17360266017,
+  "focused_artifact_bytes": 6959033,
+  "focused_artifact_sha256": "ef028322f262621e3ef900c4be7669c2f829ecc9d63b842f75a75b9bf8e6394e",
+  "root_exact_source_reader": {
+    "exit_code": 0,
+    "observations": 16,
+    "native_actions": 16,
+    "mode_restarts": 3,
+    "captures": 5,
+    "retained_preferences": 12,
+    "clean_exits": 4,
+    "negative_mutations_rejected": 17,
+    "main_window_bound": false
+  },
+  "visual_review": {
+    "reviewer": "root",
+    "captures_reviewed": 5,
+    "clipped_or_overlapping_controls": false,
+    "scope": "native captured client, 100 percent text scale / 96 DPI; physical DPI and Narrator not covered"
+  },
+  "setup_run": 50610632193,
+  "setup_windows_job": 156165982861,
+  "setup_linux_job": 156166520951,
+  "setup_profile_files": 9,
+  "setup_profile_stages": 8,
+  "independent_exact_profile_comparisons": 72,
+  "setup_actual_portable_counts": [
+    8,
+    8
+  ],
+  "setup_actual_sequences": [
+    15,
+    16,
+    15
+  ],
+  "production_acceptance": false,
+  "files": [
+    {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 30829,
+      "sha256": "c7c7cb36393101c705a2b32c0fc70455b7ec1bf8df49e4243d28453855322093"
+    },
+    {
+      "file": "check.json",
+      "bytes": 322432,
+      "sha256": "f91b7f0303fadc167c84c4e230dc762746c3a4bad61c435c457c271a5c6a7f13"
+    },
+    {
+      "file": "setup-linux-reader-result.json",
+      "bytes": 1494,
+      "sha256": "6b7efb3c9d1218dd90ffb46d9e5e235ad173b0ffaf1d0a7e9ce3f8d2a75e9547"
+    },
+    {
+      "file": "setup-profile-byte-readback.json",
+      "bytes": 19376,
+      "sha256": "4cfa19a2e47513a888e4772077f3f917a56f91cf3463da1732fa962bf8e0d20e"
+    },
+    {
+      "file": "updates-initial.png",
+      "bytes": 16444,
+      "sha256": "dd4060c0350d71708d1d261e510772be70f93a64d6f0df62f4ae4eb3bfb48b75"
+    },
+    {
+      "file": "updates-notify-saved.png",
+      "bytes": 15669,
+      "sha256": "96763ae40c246fef2abd102850ef34d5dab0e95d6e3b19ecf6a1b04a6b96f7ac"
+    },
+    {
+      "file": "updates-off-manual.png",
+      "bytes": 15225,
+      "sha256": "a1c1ee909d7bc334d84df917139fdb7313cff9306573dbc353c03866e12417f3"
+    },
+    {
+      "file": "updates-source-conflict.png",
+      "bytes": 16309,
+      "sha256": "698b98384b8a6a882f44c96580c9ae10e21cbbc3896ff9138edb1004c721a056"
+    },
+    {
+      "file": "updates-unknown.png",
+      "bytes": 17263,
+      "sha256": "4e27cad81d63d5a573604a488e18d97656233856813f2f6f7f325ca8c22741ba"
+    }
+  ]
+}

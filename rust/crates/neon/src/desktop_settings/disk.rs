@@ -13,6 +13,28 @@ pub(crate) struct Errors {
     pub busy: &'static str,
 }
 
+fn missing_below_directory(path: &Path, errors: Errors) -> Result<(), &'static str> {
+    // Windows can report ERROR_PATH_NOT_FOUND when an intermediate component
+    // is a regular file. That is not a missing preference in a usable profile.
+    // A genuinely absent directory chain remains a valid read-only first run.
+    for parent in path
+        .ancestors()
+        .skip(1)
+        .filter(|p| !p.as_os_str().is_empty())
+    {
+        match fs::symlink_metadata(parent) {
+            Ok(_) => {
+                return fs::metadata(parent)
+                    .map_err(|_| errors.io)
+                    .and_then(|metadata| metadata.is_dir().then_some(()).ok_or(errors.io));
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(errors.io),
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn read(
     path: &Path,
     limit: usize,
@@ -20,7 +42,10 @@ pub(crate) fn read(
 ) -> Result<Option<Vec<u8>>, &'static str> {
     let metadata = match fs::symlink_metadata(path) {
         Ok(value) => value,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            missing_below_directory(path, errors)?;
+            return Ok(None);
+        }
         Err(_) => return Err(errors.io),
     };
     if !metadata.is_file() || metadata.len() > limit as u64 {

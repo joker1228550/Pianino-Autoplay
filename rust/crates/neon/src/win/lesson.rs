@@ -377,7 +377,14 @@ pub(super) fn click(hwnd: Handle, app: &mut App, k: usize) {
 }
 
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
+    let previous_state = app.state;
     command(hwnd, app, k);
+    if app.state != previous_state {
+        // Preparing or returning a saved exercise moves an already idle
+        // Player and its published state together. Refresh sees no later
+        // transition, so publish the corresponding caption at this boundary.
+        caption(hwnd, app);
+    }
     if k != 9
         && let Some(t) = &mut app.practice
     {
