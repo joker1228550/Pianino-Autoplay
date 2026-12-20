@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/rust-c-*']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - ".github/scripts/portable_ranked.py"
