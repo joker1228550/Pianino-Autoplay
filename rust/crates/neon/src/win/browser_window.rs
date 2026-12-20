@@ -1523,7 +1523,15 @@ extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -
             window.layout();
             0
         }
-        3 | 0x47 => {
+        0x47 => {
+            // DefWindowProc dispatches WM_SIZE/WM_MOVE for WINDOWPOSCHANGED.
+            // Release the borrow first: both messages re-enter this procedure.
+            // Swallowing this notification leaves controls and WebView at the
+            // previous client size after a real user or SetWindowPos resize.
+            drop(window);
+            unsafe { DefWindowProcW(hwnd, message, wp, lp) }
+        }
+        3 => {
             if let Some(host) = &window.host {
                 let _ = host.parent_moved();
             }

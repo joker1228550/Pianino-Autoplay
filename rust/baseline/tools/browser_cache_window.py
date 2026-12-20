@@ -21,7 +21,7 @@ from browser_receipt import (
     COOKIE_OS, COOKIE_VP, LOADER_SHA256, OS_URL, VP_URL, html_bytes,
     json_bytes, require,
 )
-from browser_cache_receipt import STAGES, PROTECTED, RESOURCE, WORKER, verify
+from browser_cache_receipt import STAGES, PROTECTED, RESOURCE, WORKER, CONTROLS, validate_geometry, verify
 
 
 def page_bytes(path, cookie):
@@ -131,12 +131,15 @@ class CacheProof(browser.NativeProof):
         self.output.mkdir(parents=True, exist_ok=False)
         require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
         self.commit, self.ui = commit, browser.Win32()
+        self.client_to_screen = self.ui.user.ClientToScreen
+        self.client_to_screen.restype = browser.W.BOOL
+        self.client_to_screen.argtypes = [browser.W.HWND, browser.C.POINTER(browser.W.POINT)]
         self.started, self.deadline = time.monotonic(), time.monotonic() + 180
         self.process = self.main = self.browser = self.server = None
         self.current_stage = "initialization"
         loader = self.exe.with_name("WebView2Loader.dll")
         require(sha256(loader.read_bytes()).hexdigest() == LOADER_SHA256, "pinned loader differs")
-        self.receipt = dict(schema="pianino.browser-cache.native.v1", commit=commit,
+        self.receipt = dict(schema="pianino.browser-cache.native.v2", commit=commit,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(), loader_sha256=LOADER_SHA256,
@@ -166,7 +169,34 @@ class CacheProof(browser.NativeProof):
             browser.FRAME_SIZE = previous
         (self.output / name).write_bytes(data)
         self.receipt["captures"].append(dict(file=name, sha256=sha256(data).hexdigest(),
-            bytes=len(data), size=list(size), method=method, pixels=pixels))
+            bytes=len(data), size=list(size), method=method, pixels=pixels, geometry=self.geometry()))
+        # Keep the actual frame and rectangles even when geometry validation
+        # fails. Pixels alone previously accepted an obviously clipped row.
+        self.save()
+        validate_geometry(self.receipt["captures"][-1]["geometry"], size, self.process.pid, self.browser)
+
+    def geometry(self):
+        client, origin = browser.W.RECT(), browser.W.POINT()
+        require(self.ui.get_client(self.browser, browser.C.byref(client))
+                and self.client_to_screen(self.browser, browser.C.byref(origin)),
+                "cannot observe current browser client coordinates")
+        controls = []
+        for control in CONTROLS:
+            handle = self.ui.child(self.browser, control)
+            require(handle and self.ui.is_window(handle), "native browser child absent")
+            pid, rect = browser.W.DWORD(), browser.W.RECT()
+            self.ui.pid(handle, browser.C.byref(pid))
+            require(pid.value == self.process.pid and self.ui.get_rect(handle, browser.C.byref(rect)),
+                    "native browser child ownership or rectangle unavailable")
+            name = browser.C.create_unicode_buffer(128)
+            require(self.ui.class_name(handle, name, len(name)), "native child class unavailable")
+            controls.append(dict(id=control, hwnd=handle, text=self.ui.text(handle),
+                **{"class": name.value.casefold()},
+                rect=[rect.left - origin.x, rect.top - origin.y,
+                      rect.right - origin.x, rect.bottom - origin.y],
+                visible=bool(self.ui.visible(handle)), enabled=bool(self.ui.enabled(handle))))
+        return dict(pid=self.process.pid, hwnd=self.browser, dpi=self.ui.get_dpi(self.browser),
+            client=[client.left, client.top, client.right, client.bottom], controls=controls)
 
     def state_after(self, site, count):
         self.wait(lambda: len(self.server.states(site)) > count, "site storage and HTTP probe", 15)
@@ -291,6 +321,7 @@ class CacheProof(browser.NativeProof):
                     self.wait(lambda: self.bmetric(43) == 0 and self.bmetric(45) == 1, "real ClearBrowsingData completion", 30)
                     self.checkpoint("clear_done")
                     self.image("cache-completed.png", (1080, 720))
+                    self.image("cache-completed-minimum.png", (850, 520))
                     self.navigate_probe(OS_URL, "os", 1)
                     self.checkpoint("os_refetched")
                     self.browser = vp_window
