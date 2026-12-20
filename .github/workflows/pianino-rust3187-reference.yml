@@ -27,6 +27,7 @@ on:
       - "rust/baseline/tools/appearance*"
       - "rust/baseline/tools/selection_tracks*"
       - "rust/baseline/tools/text_scale*"
+      - "rust/fixtures/text-scale-studio-125.json"
       - "rust/baseline/tools/midi_output*"
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
@@ -223,6 +224,9 @@ jobs:
           Copy-Item -Recurse "$assets/GUI/Assets/Fonts3180" "$path/fonts"
           python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
           if ($LASTEXITCODE -ne 0) { throw "Piano resource unavailable" }
+          $env:PIANINO_LOOP_BANK = Join-Path $root 'piano.bin'
+          cargo test --manifest-path rust/Cargo.toml -p pianino-preview --test legacy_sound --release --frozen -- --ignored
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy PCM or actual stereo pedal-tail regression failed' }
           $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
           foreach ($stem in @('guide','part')) {
             & "$path/pianino-probe.exe" "--$stem" easy "$root/piano.bin" $midi "$root/proof/$stem.wav"
@@ -548,6 +552,8 @@ jobs:
           $editorRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
           $editorLogs = Join-Path $editorRoot 'proof/logs'
           $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/text_scale_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Text-scale reader regression controls failed' }
           python -B rust/baseline/tools/text_scale_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" "$editorRoot/proof/window" $env:GITHUB_SHA 1> "$editorLogs/text-scale.stdout.log" 2> "$editorLogs/text-scale.stderr.log"
           $editorCode = $LASTEXITCODE
           "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/text-scale.exit.txt"
@@ -565,6 +571,8 @@ jobs:
           $editorRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
           $editorLogs = Join-Path $editorRoot 'proof/logs'
           $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/midi_output_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'MIDI-output reader regression controls failed' }
           python -B rust/baseline/tools/midi_output_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" "$editorRoot/proof/window" $env:GITHUB_SHA 1> "$editorLogs/midi-output.stdout.log" 2> "$editorLogs/midi-output.stderr.log"
           $editorCode = $LASTEXITCODE
           "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/midi-output.exit.txt"

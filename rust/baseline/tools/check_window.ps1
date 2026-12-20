@@ -2468,29 +2468,47 @@ try {
         # The last CC64 lift at 10.600 seconds starts a 600 ms release.
         # Legacy rendering ends at 10.970 s. Zero-padding must not pass.
         $frames = 493920
+        # The sound panel exports the actual stereo renderer. Frame counts
+        # remain per-channel: interleaved samples must not halve the duration
+        # or make the old 10.970 s tail boundary appear to contain music.
+        $channels = 2
+        $blockAlign = $channels * 2
         $data = [IO.File]::ReadAllBytes($Path)
-        if ($data.Length -ne (44 + $frames * 2) -or
+        if ($data.Length -ne (44 + $frames * $blockAlign) -or
             [Text.Encoding]::ASCII.GetString($data,0,4) -ne 'RIFF' -or
             [BitConverter]::ToUInt32($data,4) -ne ($data.Length - 8) -or
             [Text.Encoding]::ASCII.GetString($data,8,8) -ne 'WAVEfmt ' -or
             [BitConverter]::ToUInt32($data,16) -ne 16 -or
             [BitConverter]::ToUInt16($data,20) -ne 1 -or
-            [BitConverter]::ToUInt16($data,22) -ne 1 -or
+            [BitConverter]::ToUInt16($data,22) -ne $channels -or
             [BitConverter]::ToUInt32($data,24) -ne 44100 -or
-            [BitConverter]::ToUInt32($data,28) -ne 88200 -or
-            [BitConverter]::ToUInt16($data,32) -ne 2 -or
+            [BitConverter]::ToUInt32($data,28) -ne (44100 * $blockAlign) -or
+            [BitConverter]::ToUInt16($data,32) -ne $blockAlign -or
             [BitConverter]::ToUInt16($data,34) -ne 16 -or
             [Text.Encoding]::ASCII.GetString($data,36,4) -ne 'data' -or
             [BitConverter]::ToUInt32($data,40) -ne ($data.Length - 44)) {
-            throw 'T30 expected the full 11.2 s expressive WAV in mono PCM16 at 44100 Hz.'
+            throw 'T30 expected the full 11.2 s expressive WAV in stereo PCM16 at 44100 Hz.'
         }
         $nonzero = 0
-        for ($i = 44 + 2 * 483777; $i -lt $data.Length; $i += 2) {
-            if ([BitConverter]::ToInt16($data,$i) -ne 0) { $nonzero++ }
+        $leftNonzero = 0
+        $rightNonzero = 0
+        for ($i = 44 + $blockAlign * 483777; $i -lt $data.Length; $i += $blockAlign) {
+            $left = [BitConverter]::ToInt16($data,$i) -ne 0
+            $right = [BitConverter]::ToInt16($data,$i+2) -ne 0
+            if ($left) { $leftNonzero++ }
+            if ($right) { $rightNonzero++ }
+            if ($left -or $right) { $nonzero++ }
         }
-        if ($nonzero -eq 0) { throw 'T30 pedal tail contains only silence.' }
+        # This source is centered. Both actual rendered channels must carry
+        # the release, rather than a silent or truncated second channel.
+        if ($leftNonzero -eq 0 -or $rightNonzero -eq 0) { throw 'T30 pedal tail contains a silent channel.' }
         $evidence.sound['frames'] = $frames
+        $evidence.sound['channels'] = $channels
+        $evidence.sound['sample_rate'] = 44100
+        $evidence.sound['block_align'] = $blockAlign
         $evidence.sound['tail_nonzero_frames_after_10970ms'] = $nonzero
+        $evidence.sound['tail_nonzero_left_after_10970ms'] = $leftNonzero
+        $evidence.sound['tail_nonzero_right_after_10970ms'] = $rightNonzero
         $evidence.sound['wav_sha256'] = (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()
         $pcm = [IO.MemoryStream]::new($data,44,$data.Length - 44,$false)
         try {

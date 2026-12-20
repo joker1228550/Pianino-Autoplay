@@ -144,7 +144,10 @@ def glyph_contract(raw, nodes, page, percent):
     rx, ry, _, _ = nodes["pianino.studio"]["bounds"]
     actions = {}
     for key, node in nodes.items():
-        if node["control_type"] != 50000 or node["offscreen"]:
+        # HUD is a Toggle-pattern CheckBox, not an Invoke-pattern Button. Its
+        # visible label must satisfy the same bounds/font checks as the other
+        # Studio actions; filtering only Buttons silently omitted that label.
+        if node["control_type"] not in (50000, 50002) or node["offscreen"]:
             continue
         x, y, w, h = node["bounds"]
         x, y = x-rx, y-ry
@@ -163,6 +166,13 @@ def glyph_contract(raw, nodes, page, percent):
                             available=row["position"][2], bounds=[x,y,w,h])
     require(len(actions) >= {"home": 7, "studio": 10, "source": 10}[page],
             "text-scale essential action coverage")
+    if page == "studio":
+        require(all("studio." + key in actions for key in
+                    ("play", "pause", "stop", "source", "controls", "open", "hud", "music", "versions", "new")),
+                "text-scale essential Studio action identity")
+        hud = nodes["studio.hud"]
+        require(hud["control_type"] == 50002 and 10015 in hud["patterns"] and hud["toggle"] == 0,
+                "text-scale idle HUD toggle contract")
     header = [row for row in labels if row["position"][1] <= 64]
     require(header and any(row["text"] == "Pianino Studio" and row["font"] == [18,500] for row in header),
             "text-scale header unexpectedly scaled")
@@ -350,16 +360,20 @@ def negative_controls(path,exe,bank,commit):
     files = {r["file"]:checked(path.parent,r) for r in rows}
     results = []
     with tempfile.TemporaryDirectory(prefix="pianino-text-scale-reader-") as directory:
-        for case in ("clipped_action","wrong_scale","overlapping_actions","cancel_created_settings","wrong_owner","wrong_origin"):
+        for case in ("clipped_action","missing_hud_label","clipped_hud_label","wrong_scale",
+                     "overlapping_actions","cancel_created_settings","wrong_owner","wrong_origin"):
             root = Path(directory)/case; root.mkdir()
             for name,raw in files.items(): (root/name).write_bytes(raw)
             report = copy.deepcopy(original)
-            if case in ("clipped_action","wrong_scale"):
-                row = report["observations"][4]["layout"]
+            if case in ("clipped_action","missing_hud_label","clipped_hud_label","wrong_scale"):
+                row = report["observations"][5 if case in ("missing_hud_label","clipped_hud_label") else 4]["layout"]
                 layout = parse_json(files[row["file"]])
                 if case == "wrong_scale": layout["text_scale"] = 110
+                elif case == "missing_hud_label":
+                    layout["labels"] = [r for r in layout["labels"] if r["text"] != "HUD"]
                 else:
-                    label = next(r for r in layout["labels"] if r["text"] == "Открыть композицию")
+                    target = "HUD" if case == "clipped_hud_label" else "Открыть композицию"
+                    label = next(r for r in layout["labels"] if r["text"] == target)
                     label["natural"][0] = label["position"][2]+1
                 raw = (json.dumps(layout,ensure_ascii=False)+"\n").encode()
                 (root/row["file"]).write_bytes(raw); row.update(bytes=len(raw),sha256=digest(raw))

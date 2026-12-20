@@ -32,6 +32,8 @@ METRICS = (0, 30, 37, 38, 39, 42, 43, 70, 185, 186, 187, 188, 189,
            315, 316, 690, 695, 697, 717, 718, 740, 741, 742, 743, 744)
 SOUND = (80, 81, 84, 85, 86, 89, 90, 94, 95, 96, 97, 98, 99)
 STALE = "System.Windows.Automation.ElementNotAvailableException"
+STALE_HRESULT = -2147220991  # UIA_E_ELEMENTNOTAVAILABLE
+SNAPSHOT_ATTEMPTS = 20
 NEGATIVE = {"stale_pcm_apply": STALE, "stale_port_channel": STALE,
             "disabled_channel": "System.Windows.Automation.ElementNotEnabledException",
             "stale_cancelled_apply": STALE}
@@ -115,6 +117,51 @@ def fixture_bytes():
 def sources():
     return tuple(dict.fromkeys((*appearance_sources(),
         "rust/baseline/tools/midi_output_window.py", "rust/baseline/tools/midi_output_receipt.py")))
+
+
+def snapshot_reply(reply):
+    """Only a retired UIA element permits a fresh read; actions are never retried."""
+    if reply.get("ok") is True:
+        require(isinstance(reply.get("result"),dict),"MIDI snapshot result is missing")
+        return True
+    require(reply.get("ok") is False and reply.get("error")==STALE
+            and reply.get("hresult")==STALE_HRESULT and "result" not in reply,
+            "MIDI snapshot failed for a non-transient reason")
+    return False
+
+
+def snapshot_attempts(commands, replies):
+    """Bind each bounded retry to the same read, with a final successful reply.
+
+    UIA enumeration and reading are separate calls. An asynchronous picker
+    replacement can retire an element between them. Preserve that failure in
+    the transcript; it cannot serve as an observation or cross a user action,
+    a rebind, another read group, or the end of the transcript.
+    """
+    require(len(commands)==len(replies),"MIDI snapshot reply count")
+    groups=set(); previous=None; transient=0
+    for command,reply in zip(commands,replies):
+        request=command.get("request",{})
+        if request.get("op")!="snapshot":
+            require(previous is None or previous[2],"MIDI snapshot retry abandoned before action")
+            previous=None
+            continue
+        require(request=={"op":"snapshot"},"MIDI snapshot carried extra arguments")
+        match=re.fullmatch(r"(.+)_snapshot_(0|[1-9][0-9]*)",command.get("label",""))
+        require(match is not None,"MIDI snapshot retry label")
+        group,attempt=match[1],int(match[2])
+        require(attempt<SNAPSHOT_ATTEMPTS,"MIDI snapshot retry bound")
+        if previous is not None and previous[0]==group:
+            require(attempt==previous[1]+1,"MIDI snapshot retry sequence")
+        else:
+            require(previous is None or previous[2],"MIDI snapshot retry changed read group")
+            require(attempt==0 and group not in groups,"MIDI snapshot read group reused")
+            groups.add(group)
+        complete=snapshot_reply(reply)
+        transient+=not complete
+        previous=(group,attempt,complete)
+    require(previous is None or previous[2],"MIDI snapshot retry never completed")
+    return transient
 
 
 def actions():
@@ -316,6 +363,7 @@ def verify(path,exe,bank,commit,*,require_main_window=False):
     require(1<=len(commands)<=256 and len(replies)==len(commands)+1
             and replies[0]==dict(ready=True,apartment="MTA",api="System.Windows.Automation")
             and report.get("client")==replies[0] and report.get("client_exit")==0,"MIDI real UIA transcript")
+    transient_snapshots=snapshot_attempts(commands,replies[1:])
     labels=set(); current=None; bindings=[]; command_owner={}; performed=[]; kept={}; label_index={}
     for index,row in enumerate(commands,1):
         label=row.get("label"); request=row.get("request",{}); reply=replies[index]; op=request.get("op")
@@ -327,6 +375,7 @@ def verify(path,exe,bank,commit,*,require_main_window=False):
                 "MIDI unexpected action/injection")
         if label in NEGATIVE:
             require(reply.get("ok") is False and reply.get("error")==NEGATIVE[label],"MIDI stale/disabled action accepted")
+        elif op=="snapshot": snapshot_reply(reply)
         else: require(reply.get("ok") is True,"MIDI action failed: "+label)
         if op=="bind":
             require(len(bindings)<3,"MIDI extra UIA binding")
@@ -336,7 +385,7 @@ def verify(path,exe,bank,commit,*,require_main_window=False):
         command_owner[index]=current
         if op=="snapshot":
             require(current is not None,"MIDI unbound snapshot")
-            tree(reply["result"],current["pid"])
+            if reply.get("ok") is True: tree(reply["result"],current["pid"])
         elif op not in {"bind","quit"}:
             target=request.get("key") if op.startswith("retained-") else request.get("id")
             performed.append((label,op,target))
@@ -406,6 +455,7 @@ def verify(path,exe,bank,commit,*,require_main_window=False):
         worker_sha256=report["worker_sha256"],bank_sha256=report["bank_sha256"],
         main_window_bound=bound,origin=report["origin"],observations=len(observations),
         commands=len(commands),frames=len(captures),clean_exits=3,trace_messages=traces,
+        transient_snapshot_reads=transient_snapshots,
         diagnostic_worker_only=True,physical_midi=False,physical_sound=False,
         receipt_sha256=digest(path.read_bytes()))
 
@@ -448,7 +498,35 @@ def self_test():
         try: trace_contract(bad,"stopped")
         except (ValueError,AssertionError): pass
         else: raise ValueError("MIDI trace negative accepted: "+mode)
-    return dict(schema=SCHEMA,self_test=True,rejected=4,fixture_bytes=len(fixture_bytes()))
+    def read(at,group="picker",**args):
+        return dict(label=f"{group}_snapshot_{at}",request=dict(op="snapshot",**args))
+    good=dict(ok=True,result={})
+    retired=dict(ok=False,error=STALE,hresult=STALE_HRESULT)
+    action=dict(label="choose",request=dict(op="invoke",id="sound.output.select"))
+    require(snapshot_attempts([read(0),read(1),action],[retired,good,dict(ok=True)])==1,
+            "MIDI bounded read retry positive control")
+    require(snapshot_attempts([read(0),read(1)],[good,good])==0,
+            "MIDI unsettled but successful read positive control")
+    cases={
+        "never_completed":([read(0)],[retired]),
+        "crosses_action":([read(0),action],[retired,dict(ok=True)]),
+        "crosses_read":([read(0),read(0,"other")],[retired,good]),
+        "wrong_error":([read(0),read(1)],[dict(retired,error="System.InvalidOperationException"),good]),
+        "wrong_hresult":([read(0),read(1)],[dict(retired,hresult=-1),good]),
+        "failed_result":([read(0),read(1)],[dict(retired,result={}),good]),
+        "missing_result":([read(0)],[dict(ok=True)]),
+        "skipped_attempt":([read(0),read(2)],[retired,good]),
+        "exceeds_bound":([read(at) for at in range(SNAPSHOT_ATTEMPTS+1)],
+                         [retired]*SNAPSHOT_ATTEMPTS+[good]),
+        "reused_group":([read(0),action,read(0)],[good,dict(ok=True),good]),
+        "extra_arguments":([read(0,id="sound.output.next")],[good]),
+    }
+    for mode,(commands,replies) in cases.items():
+        try: snapshot_attempts(commands,replies)
+        except (ValueError,AssertionError): pass
+        else: raise ValueError("MIDI snapshot negative accepted: "+mode)
+    return dict(schema=SCHEMA,self_test=True,rejected=4+len(cases),
+                snapshot_rejections=len(cases),fixture_bytes=len(fixture_bytes()))
 
 
 def main():

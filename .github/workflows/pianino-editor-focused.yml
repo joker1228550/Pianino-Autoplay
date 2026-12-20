@@ -8,6 +8,7 @@ on:
       - .github/workflows/pianino-rust3187-reference.yml
       - rust/baseline/tools/appearance_*.py
       - rust/baseline/tools/text_scale_*.py
+      - rust/fixtures/text-scale-studio-125.json
       - rust/baseline/tools/midi_output_*.py
       - rust/crates/output/**
       - rust/crates/preview/**
@@ -124,6 +125,8 @@ jobs:
         timeout-minutes: 5
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
+          python -B rust/baseline/tools/text_scale_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Text-scale reader regression controls failed' }
           $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
           $editorLogs = Join-Path $editorRoot 'proof/logs'
           $editorBinary = (Resolve-Path 'rust/target/release').Path
@@ -141,6 +144,8 @@ jobs:
         timeout-minutes: 5
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
+          python -B rust/baseline/tools/midi_output_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'MIDI-output reader regression controls failed' }
           $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
           $editorLogs = Join-Path $editorRoot 'proof/logs'
           $editorBinary = (Resolve-Path 'rust/target/release').Path

@@ -25,8 +25,8 @@ from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
 from draft_transfer_inputs import inventory as font_inventory
 from midi_output_receipt import (ROOT, SCHEMA, TRACE_SCHEMA, SUBDIR, CI, RATE,
-    FLAGS, METRICS, SOUND, STEPS, FRAMES, TRACE_KINDS, MESSAGES, NEGATIVE,
-    fixture_bytes, sources, view_contract, trace_contract, verify, negative_controls)
+    FLAGS, METRICS, SOUND, STEPS, FRAMES, TRACE_KINDS, MESSAGES, NEGATIVE, SNAPSHOT_ATTEMPTS,
+    fixture_bytes, sources, snapshot_reply, view_contract, trace_contract, verify, negative_controls)
 
 
 class Proof(NativeProof):
@@ -133,12 +133,20 @@ class Proof(NativeProof):
         self.call(label+"_bind","bind",pid=self.process.pid,hwnd=int(self.hwnd))
 
     def snapshot(self,step,predicate):
-        for attempt in range(20):
-            response=self.call(f"{step}_snapshot_{attempt}","snapshot")
-            nodes=tree(response["result"],self.process.pid)
-            if predicate(nodes): return nodes
+        for attempt in range(SNAPSHOT_ATTEMPTS):
+            nodes=self.read_snapshot(step,attempt)
+            if nodes is not None and predicate(nodes): return nodes
             time.sleep(.025)
         raise ValueError("MIDI visible state did not settle: "+step)
+
+    def read_snapshot(self,step,attempt):
+        self.owned()
+        response=self.call(f"{step}_snapshot_{attempt}","snapshot",allow_error=True)
+        # Opening the output picker enumerates devices asynchronously. A
+        # replaced element invalidates an in-flight read, never a user action.
+        # Both the failed read and its bounded successor remain in the log.
+        if not snapshot_reply(response): return None
+        return tree(response["result"],self.process.pid)
 
     def ready_sound(self,step):
         self.wait(lambda:self.sound(80)==1 and self.sound(81)==0 and self.sound(94)>0,
@@ -183,9 +191,10 @@ class Proof(NativeProof):
     def observe(self,step):
         require(step==STEPS[len(self.evidence["observations"])],"MIDI observation order")
         last=None
-        for attempt in range(20):
-            response=self.call(f"{step}_snapshot_{attempt}","snapshot")
-            nodes=tree(response["result"],self.process.pid)
+        for attempt in range(SNAPSHOT_ATTEMPTS):
+            nodes=self.read_snapshot(step,attempt)
+            if nodes is None:
+                last="UIA element retired during snapshot"; time.sleep(.025); continue
             row=dict(step=step,pid=self.process.pid,hwnd=int(self.hwnd),
                 command=len(self.evidence["commands"]),
                 values={str(k):self.metric(k) for k in METRICS} if self.ci else None,
