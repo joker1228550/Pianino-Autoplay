@@ -70,6 +70,14 @@ ACTIONS = {
 CAPTURES = {"policy-return": ("notify", "manual-off", "staged"), "next-launch": ("next-staged",)}
 
 
+def update_panel_png(raw):
+    # These captures belong to Pianino.Neon.Updates, not the Setup wizard.
+    # Use the same bounded palette contract as the actual settings workflow.
+    sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
+    from update_settings_receipt import native_update_png
+    return native_update_png(raw)
+
+
 def case_stages(name):
     pages = PANEL_STAGES[name]
     extra = ("ordinary-exited",) if name == "next-launch" else ()
@@ -722,7 +730,7 @@ def panel_evidence(folder, value, pins, trace):
         raw = common.load_file(folder, row, 8 << 20)
         exact((row["hwnd"], row["pid"], row["capture"], row["width"], row["height"]),
               (value["opening"]["panel_hwnd"], trace["identity"]["studio_pid"], "PrintWindow-owned-client", 720, 568), "actual owned client capture")
-        setup.native_png(raw, 720, 568)
+        update_panel_png(raw)
     return transient
 
 

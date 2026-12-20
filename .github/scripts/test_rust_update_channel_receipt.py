@@ -9,8 +9,46 @@ import struct
 import tempfile
 from types import SimpleNamespace
 import unittest
+import zlib
 
 import rust_update_channel_receipt as proof
+
+
+def dialog_palette_png(width=720, height=568, missing=None, blank=False):
+    """Synthetic parser-only raster; never native evidence or a UI screenshot."""
+    colors = [(8, 9, 20), (20, 22, 43), (43, 48, 75), (68, 255, 223)]
+    colors.extend((120 + n, 70 + n, 190 + n) for n in range(12))
+    size = width * height
+    counts = [size * 75 // 100, size * 9 // 100, size // 100, size // 100]
+    counts.extend([(size - sum(counts)) // 12] * 12)
+    counts[0] += size - sum(counts)
+    rgb = b"".join(bytes(colors[0] if blank or index == missing else color) * count
+                   for index, (color, count) in enumerate(zip(colors, counts)))
+    rows = b"".join(b"\0" + rgb[y * width * 3:(y + 1) * width * 3] for y in range(height))
+    def chunk(kind, raw):
+        return struct.pack(">I", len(raw)) + kind + raw + struct.pack(">I", zlib.crc32(kind + raw) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+class UpdatePanelPaletteTests(unittest.TestCase):
+    def test_native_controls_do_not_require_setup_wizard_surface_area(self):
+        value = proof.update_panel_png(dialog_palette_png())
+        self.assertLess(value["surface_pixels"], 720 * 568 // 8)
+        self.assertGreater(value["surface_pixels"], 1000)
+
+    def test_blank_foreign_or_incomplete_palette_is_refused(self):
+        for raw in [dialog_palette_png(blank=True),
+                    *(dialog_palette_png(missing=index) for index in (1, 2, 3))]:
+            with self.assertRaises(ValueError):
+                proof.update_panel_png(raw)
+
+    def test_dimensions_crc_and_extra_bytes_are_refused(self):
+        valid = dialog_palette_png()
+        broken = bytearray(valid); broken[-1] ^= 1
+        for raw in (dialog_palette_png(width=719), bytes(broken), valid + b"hidden"):
+            with self.assertRaises(ValueError):
+                proof.update_panel_png(raw)
 
 
 def wire(tag, request=1, epoch=1, **values):
