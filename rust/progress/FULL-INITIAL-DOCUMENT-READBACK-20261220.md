@@ -27,3 +27,23 @@ Original raw evidence: artifact `17383784903`, 244365098 bytes, SHA-256
 The corrected reader must pass a new source-bound Windows and Linux run before
 the Full software gate can be closed. This public one-song fixture does not
 accept the private 65/90 library or physical audio/input.
+
+## Startup observation race in the next attempt
+
+Run `50672908591` failed earlier, with native UIA
+`ElementNotEnabledException` while entering the new installation root.
+The Setup constructor first creates all controls and then starts an
+asynchronous state refresh. The generic window locator promises only that
+the owned HWND and its controls exist, not that initial refresh has finished.
+Ordinary unconfigured Setup does not start that refresh; the internal signed
+test helper does, which explains why the next window can still be busy.
+
+The Full producer now waits for an actual nonempty status, disabled Cancel
+and enabled source/root/profile/plan controls before its first UIA edit.
+The existing 20-second process-bound wait remains. Empty status is checked
+because the newly created controls can briefly be enabled before refresh
+starts. No error suppression, retrying a rejected mutation, extra sleep or
+product behavior change is introduced. A reader test covers creation,
+refresh, partial enablement and readiness. This failed artifact is retained:
+`17385271230`, 148226825 bytes, SHA-256
+`a511e69cc583e82838979e0008fedd201f1134f36e936c4e5c92b38b49506add`.

@@ -6,6 +6,7 @@ import struct
 import sys
 import unittest
 import zipfile
+from types import SimpleNamespace
 
 import rust_full_receipt as reader
 
@@ -139,6 +140,16 @@ class FullReaderTests(unittest.TestCase):
 
 
 class FirstProfileObservationTests(unittest.TestCase):
+    def test_setup_waits_through_control_creation_and_initial_async_refresh(self):
+        from rust_full_trial import wizard_editable
+        controls = (101, 102, 103, 202)
+        def view(body, enabled):
+            return SimpleNamespace(text=lambda _: body, enabled=lambda key: key in enabled)
+        self.assertFalse(wizard_editable(view("", controls)))
+        self.assertFalse(wizard_editable(view("Состояние", (207,))))
+        self.assertFalse(wizard_editable(view("Состояние", (101, 102, 202))))
+        self.assertTrue(wizard_editable(view("Установка ещё не создана", controls)))
+
     def observation(self, opened, count):
         return dict(pid=42, client=[960, 600], home=1, notes=0, frame=0,
                     audio=0, library_open=int(opened), binding_error=0,

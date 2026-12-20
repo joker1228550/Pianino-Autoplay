@@ -25,6 +25,13 @@ import rust_candidate as candidate
 import current_delivery as delivery
 
 
+def wizard_editable(view):
+    # HWND/control creation precedes the asynchronous initial store refresh.
+    # Empty BODY can coexist briefly with enabled controls before start().
+    return bool(view.text(302)) and not view.enabled(207) and all(
+        view.enabled(control) for control in (101, 102, 103, 202))
+
+
 class FullProof:
     def __init__(self, args):
         proof.require(sys.platform == "win32", "actual native Full proof requires Windows")
@@ -218,6 +225,7 @@ class FullProof:
             None if ordinary else self.roots[name])
         self.wizards.append(view)
         view.full_case = name
+        view.wait(lambda: wizard_editable(view), "initial setup refresh and editable fields")
         self.uia.call(name + "_edit_bind", "bind", hwnd=view.hwnd, pid=view.process.pid)
         if ordinary:
             proof.require(Path(view.text(101)).resolve() == (self.original / proof.SELECTOR).resolve(),
