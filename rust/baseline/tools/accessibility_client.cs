@@ -13,6 +13,7 @@ public static class PianinoUiaClient
     static AutomationElement root;
     static int process;
     static IntPtr ownerWindow;
+    static bool nativeSettings;
     static readonly object gate = new object();
     static readonly List<Dictionary<string, object>> events = new List<Dictionary<string, object>>();
     static readonly Dictionary<string, AutomationElement> retained = new Dictionary<string, AutomationElement>();
@@ -68,6 +69,7 @@ public static class PianinoUiaClient
     public static object Bind(long handle, int expectedProcess)
     {
         Unwatch();
+        nativeSettings = false;
         root = AutomationElement.FromHandle(new IntPtr(handle));
         process = expectedProcess;
         if (root == null || root.Current.ProcessId != process ||
@@ -82,6 +84,7 @@ public static class PianinoUiaClient
     public static object BindNativeSettings(long handle, int expectedProcess)
     {
         Unwatch();
+        nativeSettings = false;
         root = AutomationElement.FromHandle(new IntPtr(handle));
         process = expectedProcess;
         if (root == null || root.Current.ProcessId != process ||
@@ -94,7 +97,23 @@ public static class PianinoUiaClient
              root.Current.ClassName != "Pianino.Neon.Models"))
             throw new InvalidOperationException("The owned HWND is not a supported native settings panel.");
         ownerWindow = new IntPtr(handle);
+        nativeSettings = true;
         return Read(root);
+    }
+
+    static bool NativeControlId(string id)
+    {
+        // The system Win32 provider publishes child control IDs as decimal
+        // strings. They are not canvas AutomationIds with a Pianino prefix.
+        // This filter is used only inside the already bound native subtree.
+        if (String.IsNullOrEmpty(id) || id.Length > 5 || id[0] == '0') return false;
+        int value = 0;
+        foreach (char digit in id)
+        {
+            if (digit < '0' || digit > '9') return false;
+            value = value * 10 + digit - '0';
+        }
+        return value <= UInt16.MaxValue;
     }
 
     public static object Watch()
@@ -165,8 +184,11 @@ public static class PianinoUiaClient
             throw new InvalidOperationException("Unbounded or empty accessible tree.");
         List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
         foreach (AutomationElement element in all)
-            if (element.Current.ProcessId == process && Ours(element.Current.AutomationId))
+            if (element.Current.ProcessId == process &&
+                (nativeSettings ? NativeControlId(element.Current.AutomationId) : Ours(element.Current.AutomationId)))
                 nodes.Add(Read(element));
+        if (nativeSettings && nodes.Count == 0)
+            throw new InvalidOperationException("The bound native panel has no accessible child controls.");
         Dictionary<string, object> result = Map();
         result["process_id"] = process;
         result["nodes"] = nodes.ToArray();
