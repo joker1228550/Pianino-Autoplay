@@ -1,0 +1,19 @@
+{
+  "schema": "pianino.rust-full.inputs.v1",
+  "slots": {
+    "A": {
+      "commit": "61af43a32343b18578508e10c5e759f6a58f57eb",
+      "portable_sha256": "96897ae73035258469a64014efd3d8f54d6b30b171faa039ee97abbc48107263",
+      "run_id": 50665154422,
+      "run_attempt": 1,
+      "sequence": 100
+    },
+    "B": {
+      "commit": "9540bc115db9bf2e0a3b601fb202a8c7575fd6d0",
+      "portable_sha256": "7f99640cdb4c022aa8156ef90d0fd2a40d6a6d736062b8140a75dc9b7ade8e3e",
+      "run_id": 50669405234,
+      "run_attempt": 1,
+      "sequence": 101
+    }
+  }
+}
