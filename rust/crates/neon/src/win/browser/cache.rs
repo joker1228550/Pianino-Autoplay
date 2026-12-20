@@ -1,11 +1,7 @@
 //! The selected live WebView2 profile owns its disk cache. No cache filename,
 //! Chromium layout, recursive deletion or filesystem fallback is used here.
 use super::*;
-use std::{
-    fs::{File, OpenOptions},
-    os::windows::fs::{MetadataExt, OpenOptionsExt},
-    path::Component,
-};
+use std::{fs::File, path::Component};
 
 const UNAVAILABLE: &str = "Установленный WebView2 Runtime не предоставляет безопасную очистку дискового кэша. Обновите Microsoft WebView2 Runtime и откройте сайт снова.";
 const BOUNDARY: &str =
@@ -58,17 +54,7 @@ fn guard_profile(user_data: &Path, profile: &Path) -> Result<Vec<File>, String> 
             };
             path.push(name);
         }
-        let directory = OpenOptions::new()
-            .access_mode(0x80)
-            .share_mode(3)
-            .custom_flags(0x02000000 | 0x00200000)
-            .open(&path)
-            .map_err(|_| BOUNDARY)?;
-        let metadata = directory.metadata().map_err(|_| BOUNDARY)?;
-        if !metadata.is_dir() || metadata.file_attributes() & 0x400 != 0 {
-            return Err(BOUNDARY.into());
-        }
-        pinned.push(directory);
+        pinned.push(runtime::pin_directory(&path).map_err(|_| BOUNDARY)?);
     }
     Ok(pinned)
 }
@@ -215,7 +201,8 @@ impl State {
 mod tests {
     use super::*;
     use std::{
-        fs,
+        fs::{self, OpenOptions},
+        os::windows::fs::OpenOptionsExt,
         sync::atomic::{AtomicU64, Ordering},
     };
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -236,6 +223,16 @@ mod tests {
         let pinned = guard_profile(&selected, &profile).unwrap();
         assert!(guard_profile(&root.join("ONLINE-SEQUENCER"), &profile).is_ok());
         assert!(fs::rename(&profile, selected.join("swapped")).is_err());
+        assert!(fs::rename(profile.parent().unwrap(), selected.join("swapped-parent")).is_err());
+        assert!(fs::rename(&selected, root.join("swapped-site")).is_err());
+        assert!(fs::remove_dir(&profile).is_err());
+        // Pinning directory identity must not freeze the browser's child data.
+        let child = profile.join("runtime-resource");
+        fs::write(&child, b"cache resource").unwrap();
+        let moved = profile.join("runtime-resource-moved");
+        fs::rename(&child, &moved).unwrap();
+        assert_eq!(fs::read(&moved).unwrap(), b"cache resource");
+        fs::remove_file(moved).unwrap();
         assert!(guard_profile(&selected, &other).is_err());
         assert!(guard_profile(&selected, &selected).is_err());
         assert!(guard_profile(&selected, &selected.join("..\\virtual-piano\\Default")).is_err());
@@ -248,6 +245,11 @@ mod tests {
         );
         assert!(other.is_dir());
         drop(pinned);
+        // Positive release control: the same rename is allowed after the
+        // actual handles are gone; an unrelated ACL cannot satisfy refusal.
+        let swapped = selected.join("swapped");
+        fs::rename(&profile, &swapped).unwrap();
+        fs::rename(&swapped, &profile).unwrap();
         fs::remove_dir_all(root).unwrap();
     }
 

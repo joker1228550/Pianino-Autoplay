@@ -259,6 +259,24 @@ pub(super) fn sdk_profile_path(canonical: &Path) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+/// A metadata-only FILE_READ_ATTRIBUTES open does not participate in Windows
+/// share-access checks. Include FILE_LIST_DIRECTORY so omitting SHARE_DELETE
+/// really denies rename/replacement, including an already-open DELETE handle.
+/// READ/WRITE sharing still permits the Runtime to maintain files inside it.
+pub(super) fn pin_directory(path: &Path) -> Result<File, String> {
+    let handle = OpenOptions::new()
+        .access_mode(0x1 | 0x80) // FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES
+        .share_mode(3) // FILE_SHARE_READ | FILE_SHARE_WRITE, no SHARE_DELETE
+        .custom_flags(0x02000000 | 0x00200000)
+        .open(path)
+        .map_err(|_| PROFILE_ERROR)?;
+    let meta = handle.metadata().map_err(|_| PROFILE_ERROR)?;
+    if !meta.is_dir() || meta.file_attributes() & 0x400 != 0 {
+        return Err(PROFILE_ERROR.into());
+    }
+    Ok(handle)
+}
+
 fn profile(provider: SourceId, root: &Path) -> Result<(PathBuf, Vec<File>), String> {
     let name = match provider {
         SourceId::OnlineSequencer => "online-sequencer",
@@ -279,17 +297,7 @@ fn profile(provider: SourceId, root: &Path) -> Result<(PathBuf, Vec<File>), Stri
                 Err(_) => return Err(PROFILE_ERROR.into()),
             }
         }
-        let handle = OpenOptions::new()
-            .access_mode(0x80)
-            .share_mode(3)
-            .custom_flags(0x02000000 | 0x00200000)
-            .open(&path)
-            .map_err(|_| PROFILE_ERROR)?;
-        let meta = handle.metadata().map_err(|_| PROFILE_ERROR)?;
-        if !meta.is_dir() || meta.file_attributes() & 0x400 != 0 {
-            return Err(PROFILE_ERROR.into());
-        }
-        directories.push(handle);
+        directories.push(pin_directory(&path)?);
     }
     let canonical = fs::canonicalize(path).map_err(|_| PROFILE_ERROR)?;
     let sdk_path = sdk_profile_path(&canonical)?;
