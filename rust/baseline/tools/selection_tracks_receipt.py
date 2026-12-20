@@ -28,7 +28,7 @@ FRAMES = {"selection.png": (880, 520), "selection-wide.png": (960, 600),
 FRAME_STEPS = {"selection.png": "selection_marked", "selection-wide.png": "selection_wide",
                "bookmarks.png": "bookmark_loaded", "batch.png": "batch_changed",
                "tracks.png": "tracks_changed", "tracks-workspace.png": "legacy_imported"}
-READ_ONLY = ("31", "38", "39", "42", "60", "61", "64", "65", "66", "67", "68",
+READ_ONLY = ("31", "37", "38", "39", "42", "60", "61", "64", "65", "66", "67", "68",
              "69", "70", "74", "76", "77", "80", "83", "185", "186", "187", "188", "189")
 STEPS = (
     "tiny_studio", "tiny_source", "selection_initial", "selection_marked",
@@ -360,7 +360,9 @@ def verify_ui(root, report, decoded, source_rows):
             and views["selection_bottom"]["selection.notes"]["scroll"]["vertical_percent"] == 100,
             "Q independent selection scrolling")
     values("selection_range", **{"31": 2, "60": 2, "62": 1, "83": 6})
-    values("bookmarks_stored", **{"79": 1, "80": 1, "81": 2, "82": 0, "38": 1, "42": 1})
+    # 37 is the saved-snapshot flag; 42 is the number of explicit note edits.
+    # A bookmark changes project state without creating a note edit.
+    values("bookmarks_stored", **{"79": 1, "80": 1, "81": 2, "82": 0, "37": 0, "38": 1, "42": 0})
     require(views["bookmark_other_slot"]["selection.action.load"]["enabled"] is False
             and views["bookmark_other_slot"]["selection.action.erase"]["enabled"] is False,
             "Q empty bookmark slot exposed destructive action")
@@ -369,7 +371,13 @@ def verify_ui(root, report, decoded, source_rows):
     values("bookmark_loaded", **{"60": 2, "83": 6, "82": 0})
     require("source.field.velocity" in views["batch_changed"]
             and views["batch_changed"]["source.field.velocity"]["help"] == "+1", "Q reused batch editor")
-    values("batch_applied", **{"61": 0, "38": 1, "42": 1})
+    values("batch_applied", **{"61": 0, "37": 0, "38": 1, "42": 2})
+    for step, edits in (("batch_saved", 2), ("batch_undo_saved", 0),
+            ("tracks_cancel_saved", 0), ("tracks_saved", 0),
+            ("tracks_undo_saved", 0), ("legacy_cancel_saved", 0)):
+        values(step, **{"37": 1, "42": edits})
+        require("Проект .pianino сохранён" in views[step].get("screen.status", {}).get("name", ""),
+                "Q saved file lacks actual completed Save status: " + step)
     current("tracks_bottom", "tracks.voices", "tracks.voice.0")
     require(views["tracks_bottom"]["tracks.voice.0"]["offscreen"] is True
             and views["tracks_revealed"]["tracks.voice.0"]["offscreen"] is False, "Q independent rack scrolling")
@@ -399,7 +407,7 @@ def verify_ui(root, report, decoded, source_rows):
         a = by_step[start]["values"]
         for step in STEPS[STEPS.index(start):STEPS.index(end) + 1]:
             require(all(a[key] == by_step[step]["values"][key] for key in READ_ONLY),
-                    "Q Scroll/query changed cursor/marks/dirty/history/epoch: " + step)
+                    "Q Scroll/query changed cursor/marks/save state/edits/history/epoch: " + step)
     require(len(report.get("read_only", [])) == 2, "Q read-only interval coverage")
     validate_actions(actions)
     captures = report.get("captures", [])

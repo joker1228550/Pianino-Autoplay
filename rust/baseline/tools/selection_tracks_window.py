@@ -79,9 +79,9 @@ class Proof(ProfileProof):
 
     def save(self, label, target, output, ready):
         self.invoke(label, "source.action.save")
-        self.wait(lambda: target.exists() and ready(target.read_bytes()) and self.metric(42) == 0,
+        self.wait(lambda: target.exists() and ready(target.read_bytes()) and self.metric(37) == 1,
                   label + " actual file", 20)
-        self.observe(label + "d", {42: 0}, lambda n:
+        self.observe(label + "d", {37: 1}, lambda n:
             "Проект .pianino сохранён" in n.get("screen.status", {}).get("name", ""))
         self.retain(target, output)
 
@@ -134,7 +134,7 @@ class Proof(ProfileProof):
         self.invoke("open_bookmarks", "selection.action.bookmarks")
         self.observe("bookmarks_open", {78: 1, 79: 1, 80: 0}, lambda n: "selection.slot" in n)
         self.invoke("bookmark_store", "selection.action.store")
-        self.observe("bookmarks_stored", {80: 1, 81: 2, 82: 0, 38: 1, 42: 1})
+        self.observe("bookmarks_stored", {80: 1, 81: 2, 82: 0, 37: 0, 38: 1, 42: 0})
         self.call("keep_bookmark_store", "keep", id="selection.action.store", key="bookmark-store")
         self.invoke("bookmark_next_slot", "selection.action.next-slot")
         self.observe("bookmark_other_slot", {79: 2, 81: 0})
@@ -159,7 +159,7 @@ class Proof(ProfileProof):
         self.observe("batch_changed", {61: 1}, lambda n: n["source.field.velocity"]["help"] == "+1")
         self.shot("batch.png")
         self.invoke("batch_apply", "source.action.apply")
-        self.observe("batch_applied", {61: 0, 38: 1, 42: 1}, lambda n: "source.notes" in n)
+        self.observe("batch_applied", {61: 0, 37: 0, 38: 1, 42: 2}, lambda n: "source.notes" in n)
         self.save("batch_save", target, "batch-applied.pianino", lambda raw: len(project(raw)["edits"]) == 2)
         self.invoke("batch_undo", "source.action.undo")
         self.observe("batch_undone", {61: 0, 39: 1}, lambda n: "source.notes" in n)
@@ -279,6 +279,12 @@ def main():
     except BaseException as error:
         proof.evidence["failure"] = dict(type=type(error).__name__, message=str(error),
             step=proof.waiting_for, expected=proof.expected)
+        try:
+            if proof.process is not None and proof.process.poll() is None and proof.hwnd:
+                proof.owned()
+                proof.evidence["failure"]["values"] = {str(k): proof.metric(k) for k in METRICS}
+        except Exception as observed:
+            proof.evidence["failure"]["readback_error"] = f"{type(observed).__name__}: {observed}"
         raise
     finally:
         errors = proof.cleanup()
