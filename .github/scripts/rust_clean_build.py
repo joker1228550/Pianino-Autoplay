@@ -89,14 +89,23 @@ def msvc_sdk_inventory(repo):
         sdk = Path(winreg.QueryValueEx(key, "KitsRoot10")[0])
     versions = [path for path in (sdk / "Lib").iterdir() if path.is_dir() and path.name.startswith("10.")]
     reader.require(versions, "Windows SDK libraries missing")
+    components = {}
     for version in sorted(versions):
+        present = {}
         for family in ("um", "ucrt"):
-            add_tree(version / family / "x64", sdk, "windows-sdk")
+            directory = version / family / "x64"
+            present[family] = directory.is_dir()
+            reader.require(not directory.exists() or present[family], "invalid Windows SDK component directory")
+            if present[family]:
+                add_tree(directory, sdk, "windows-sdk")
         tools = sdk / "bin" / version.name / "x64"
-        if tools.is_dir():
+        present["tools"] = tools.is_dir()
+        reader.require(not tools.exists() or present["tools"], "invalid Windows SDK tools directory")
+        if present["tools"]:
             add_tree(tools, sdk, "windows-sdk")
+        components[version.name] = present
     reader.validate_descriptors(files)
-    return files
+    return files, components
 
 
 def forbidden_configuration(repo):
@@ -140,6 +149,7 @@ def environment(repo):
     compiler = capture(["rustc", "-Vv"], rust)
     cargo = capture(["cargo", "-Vv"], rust)
     sysroot = Path(capture(["rustc", "--print", "sysroot"], rust).strip())
+    native, sdk_components = msvc_sdk_inventory(repo)
     value = {
         "image_os": os.environ.get("ImageOS", ""), "image_version": os.environ.get("ImageVersion", ""),
         "os_version": platform.version(), "architecture": platform.machine(),
@@ -149,7 +159,8 @@ def environment(repo):
         "rust_cfg": capture(["rustc", "--print", "cfg"], rust),
         "windows_locale": windows_locale(),
         "variables": {name: os.environ.get(name, "") for name in reader.VARIABLES},
-        "rust_toolchain": rust_inventory(sysroot), "msvc_sdk": msvc_sdk_inventory(repo),
+        "rust_toolchain": rust_inventory(sysroot), "msvc_sdk": native,
+        "windows_sdk_components": sdk_components,
     }
     reader.validate_environment(value)
     return value

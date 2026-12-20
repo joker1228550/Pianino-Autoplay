@@ -52,13 +52,19 @@ class ReaderTests(unittest.TestCase):
             "rustc_verbose": "rustc 1.88.0 (fixture)\nbinary: rustc\nhost: x86_64-pc-windows-msvc\nrelease: 1.88.0\n",
             "cargo_verbose": "cargo 1.88.0 (fixture)\n", "rust_cfg": 'target_arch="x86_64"\n',
             "windows_locale": {"user": "en-US", "system": "en-US", "ansi_code_page": 1252, "oem_code_page": 437},
+            "windows_sdk_components": {
+                "10.0.10240.0": {"um": False, "ucrt": True, "tools": False},
+                "10.0.26100.0": {"um": True, "ucrt": True, "tools": False},
+            },
             "variables": {name: "" for name in reader.VARIABLES},
             "rust_toolchain": {name: reader.descriptor(b"tool") for name in
                                ("bin/rustc.exe", "bin/cargo.exe", "lib/rustlib/x86_64-pc-windows-msvc/lib/std.rlib")},
             "msvc_sdk": {name: reader.descriptor(b"tool") for name in
                          ("vs/17/VC/Tools/MSVC/14/bin/Hostx64/x64/link.exe",
                           "vs/17/VC/Tools/MSVC/14/lib/x64/libcmt.lib",
-                          "windows-sdk/Lib/10/um/x64/kernel32.lib", "windows-sdk/Lib/10/ucrt/x64/ucrt.lib")},
+                          "windows-sdk/Lib/10.0.10240.0/ucrt/x64/ucrt.lib",
+                          "windows-sdk/Lib/10.0.26100.0/um/x64/kernel32.lib",
+                          "windows-sdk/Lib/10.0.26100.0/ucrt/x64/ucrt.lib")},
         }
         files = {**{"bin/" + name: synthetic_pe() for name in reader.BINARIES}, **self.resources}
         commands, logs = {}, {}
@@ -186,7 +192,7 @@ class ReaderTests(unittest.TestCase):
 
     def test_actual_toolchain_byte_pin_difference_blocks(self):
         data = self.receipt()
-        data["environment"]["msvc_sdk"]["windows-sdk/Lib/10/um/x64/kernel32.lib"]["sha256"] = "a" * 64
+        data["environment"]["msvc_sdk"]["windows-sdk/Lib/10.0.26100.0/um/x64/kernel32.lib"]["sha256"] = "a" * 64
         self.save(data)
         result = self.reject()
         self.assertFalse(result["environment_equal"])
@@ -199,9 +205,21 @@ class ReaderTests(unittest.TestCase):
 
     def test_missing_native_tool_inventory_rejected(self):
         data = self.receipt()
-        data["environment"]["msvc_sdk"].pop("windows-sdk/Lib/10/ucrt/x64/ucrt.lib")
+        data["environment"]["msvc_sdk"].pop("windows-sdk/Lib/10.0.26100.0/um/x64/kernel32.lib")
         self.save(data)
         self.reject("incomplete MSVC")
+
+    def test_partial_sdk_catalog_is_explicit_and_does_not_hide_missing_components(self):
+        # The positive fixture includes the actual runner's UCRT-only older
+        # version alongside a complete SDK; both still participate in equality.
+        data = self.receipt()
+        data["environment"]["windows_sdk_components"]["10.0.10240.0"]["um"] = True
+        self.save(data)
+        self.reject("component presence differs")
+        data["environment"]["windows_sdk_components"]["10.0.10240.0"]["um"] = False
+        data["environment"]["windows_sdk_components"].pop("10.0.10240.0")
+        self.save(data)
+        self.reject("version omitted from component catalog")
 
     def test_same_machine_does_not_establish_independence(self):
         data = self.receipt()

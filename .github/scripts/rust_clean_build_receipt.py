@@ -49,7 +49,8 @@ VARIABLES = ("PATH", "LIB", "LIBPATH", "INCLUDE", "VCINSTALLDIR", "VCToolsInstal
              "LC_CTYPE", "LC_COLLATE", "LC_NUMERIC", "LC_TIME", "LC_MONETARY", "LC_MESSAGES")
 ENVIRONMENT_KEYS = {"image_os", "image_version", "os_version", "architecture", "python_version",
                     "python_executable", "workspace", "runner_temp", "rustc_verbose",
-                    "cargo_verbose", "rust_cfg", "variables", "rust_toolchain", "msvc_sdk", "windows_locale"}
+                    "cargo_verbose", "rust_cfg", "variables", "rust_toolchain", "msvc_sdk", "windows_locale",
+                    "windows_sdk_components"}
 SOURCE_PREFIXES = ("rust/crates/", "rust/vendor/", "Release3187Upgrade/Current/")
 SOURCE_EXACT = {
     "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml",
@@ -249,7 +250,7 @@ def pe_details(raw):
 
 def validate_environment(environment):
     require(isinstance(environment, dict) and set(environment) == ENVIRONMENT_KEYS, "environment schema differs")
-    for name in ENVIRONMENT_KEYS - {"variables", "rust_toolchain", "msvc_sdk", "windows_locale"}:
+    for name in ENVIRONMENT_KEYS - {"variables", "rust_toolchain", "msvc_sdk", "windows_locale", "windows_sdk_components"}:
         require(isinstance(environment[name], str) and 0 < len(environment[name]) <= 65536, "missing environment field: " + name)
     require(environment["image_os"] == "win22" and environment["architecture"].lower() in ("amd64", "x86_64"),
             "expected Windows Server 2022 x64 runner")
@@ -279,6 +280,23 @@ def validate_environment(environment):
             and any("/um/x64/" in name and name.endswith(".lib") for name in tools)
             and any("/ucrt/x64/" in name and name.endswith(".lib") for name in tools),
             "incomplete MSVC or Windows SDK inventory")
+    components = environment["windows_sdk_components"]
+    require(isinstance(components, dict) and 0 < len(components) <= 64, "invalid Windows SDK component catalog")
+    complete = False
+    for version, families in components.items():
+        require(isinstance(version, str) and re.fullmatch(r"10\.\d+\.\d+\.\d+", version)
+                and isinstance(families, dict) and set(families) == {"um", "ucrt", "tools"}
+                and all(type(value) is bool for value in families.values()), "invalid Windows SDK component entry")
+        complete |= families["um"] and families["ucrt"]
+        for family, present in families.items():
+            prefix = (f"windows-sdk/bin/{version}/x64/" if family == "tools"
+                      else f"windows-sdk/lib/{version}/{family}/x64/")
+            require(present == any(name.startswith(prefix) for name in tools),
+                    "Windows SDK component presence differs from retained inventory: " + version + "/" + family)
+    require(complete, "no complete x64 UM/UCRT Windows SDK in the environment")
+    for name in tools:
+        if name.startswith(("windows-sdk/lib/", "windows-sdk/bin/")):
+            require(name.split("/")[2] in components, "Windows SDK version omitted from component catalog")
 
 
 def expected_commands(environment):

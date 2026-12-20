@@ -1,0 +1,254 @@
+{
+  "schema": "pianino.clean-build.native-attempt.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "run_id": 50656199509,
+  "run_attempt": 1,
+  "source_commit": "89fa249e150bc1b177371ae2a50ad8de49219ef5",
+  "source_tree": "d7fe34e03c0828eb3a85c62d6fcbd2290a70c6a3",
+  "ref": "verification/clean-build-20261220-89fa249e",
+  "event": "push",
+  "outcome": "failed-before-cargo-during-sdk-discovery",
+  "comparison_passed": false,
+  "full_release_accepted": false,
+  "normalization_applied": false,
+  "jobs": [
+    {
+      "id": 156308550406,
+      "name": "Clean Windows build a",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 50656199509,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Collect a fresh build with the exact main release command",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 3
+        },
+        {
+          "name": "Retain actual unsigned EXEs, resources, tools inventory and raw logs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    },
+    {
+      "id": 156308550612,
+      "name": "Clean Windows build b",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 50656199509,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Collect a fresh build with the exact main release command",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 3
+        },
+        {
+          "name": "Retain actual unsigned EXEs, resources, tools inventory and raw logs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    },
+    {
+      "id": 156308885686,
+      "name": "Independently read and compare retained build bytes",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 50656199509,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Check reader rejection paths with small synthetic inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Compare actual bytes without normalizing timestamps or signatures",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 5
+        },
+        {
+          "name": "Retain comparison including failure and raw difference diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17378490534,
+      "name": "pianino-clean-comparison-50656199509-1",
+      "size_in_bytes": 633,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17378490534",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17378490534/zip",
+      "expired": false,
+      "created_at": "2026-12-20T17:24:00Z",
+      "expires_at": "2027-01-03T17:24:00Z",
+      "updated_at": "2026-12-20T17:24:00Z",
+      "digest": "sha256:80ee7e2d32af999fea363a24f358442756b538b2e4dcbf8f76bc07d30ff8d4e8",
+      "workflow_run": {
+        "id": 50656199509,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/clean-build-20261220-89fa249e",
+        "head_sha": "89fa249e150bc1b177371ae2a50ad8de49219ef5"
+      }
+    },
+    {
+      "id": 17378166720,
+      "name": "pianino-clean-build-b-50656199509-1",
+      "size_in_bytes": 484,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17378166720",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17378166720/zip",
+      "expired": false,
+      "created_at": "2026-12-20T17:23:41Z",
+      "expires_at": "2027-01-03T17:23:41Z",
+      "updated_at": "2026-12-20T17:23:41Z",
+      "digest": "sha256:7f2be7d8a4847a4a1e861617e6684a0dc7cd1b778f34d463b309adf819306bdc",
+      "workflow_run": {
+        "id": 50656199509,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/clean-build-20261220-89fa249e",
+        "head_sha": "89fa249e150bc1b177371ae2a50ad8de49219ef5"
+      }
+    },
+    {
+      "id": 17378157885,
+      "name": "pianino-clean-build-a-50656199509-1",
+      "size_in_bytes": 484,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17378157885",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17378157885/zip",
+      "expired": false,
+      "created_at": "2026-12-20T17:23:39Z",
+      "expires_at": "2027-01-03T17:23:38Z",
+      "updated_at": "2026-12-20T17:23:39Z",
+      "digest": "sha256:d77ecc28af484fe791c1cd8b21546b5daec5c936430ebb3adc71f52b1790ae05",
+      "workflow_run": {
+        "id": 50656199509,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/clean-build-20261220-89fa249e",
+        "head_sha": "89fa249e150bc1b177371ae2a50ad8de49219ef5"
+      }
+    }
+  ],
+  "exact_log_excerpts": [
+    {
+      "job_id": 156308550406,
+      "source": "GitHub workflow job log",
+      "lines": [
+        "2026-12-20T17:23:08.6857905Z CLEAN_BUILD_PHASE toolchain-inventory",
+        "2026-12-20T17:23:38.4497935Z {\"schema\": \"pianino.clean-build.failure.v1\", \"replica\": \"a\", \"commit\": \"89fa249e150bc1b177371ae2a50ad8de49219ef5\", \"error\": \"ValueError: native build input directory missing: C:\\\\Program Files (x86)\\\\Windows Kits\\\\10\\\\Lib\\\\10.0.10240.0\\\\um\\\\x64\", \"scope\": {\"build_only\": true, \"unsigned_application_binaries\": true, \"ui_executed\": false, \"inference_executed\": false, \"physical_devices_tested\": false, \"portable_packaged\": false, \"full_update_compared\": false, \"publisher_signature_verified\": false, \"published\": false, \"full_release_accepted\": false}}"
+      ]
+    },
+    {
+      "job_id": 156308550612,
+      "source": "GitHub workflow job log",
+      "lines": [
+        "2026-12-20T17:23:07.7285339Z CLEAN_BUILD_PHASE toolchain-inventory",
+        "2026-12-20T17:23:41.1039568Z {\"schema\": \"pianino.clean-build.failure.v1\", \"replica\": \"b\", \"commit\": \"89fa249e150bc1b177371ae2a50ad8de49219ef5\", \"error\": \"ValueError: native build input directory missing: C:\\\\Program Files (x86)\\\\Windows Kits\\\\10\\\\Lib\\\\10.0.10240.0\\\\um\\\\x64\", \"scope\": {\"build_only\": true, \"unsigned_application_binaries\": true, \"ui_executed\": false, \"inference_executed\": false, \"physical_devices_tested\": false, \"portable_packaged\": false, \"full_update_compared\": false, \"publisher_signature_verified\": false, \"published\": false, \"full_release_accepted\": false}}"
+      ]
+    },
+    {
+      "job_id": 156308885686,
+      "source": "GitHub workflow job log",
+      "lines": [
+        "2026-12-20T17:23:58.9640604Z Ran 27 tests in 0.301s",
+        "2026-12-20T17:23:58.9640885Z OK",
+        "2026-12-20T17:24:00.0331620Z {\"comparison_passed\": false, \"raw_equal\": false, \"environment_equal\": false, \"errors\": [\"a: [Errno 2] No such file or directory: '/home/runner/work/_temp/pianino-clean-artifacts/pianino-clean-build-a-50656199509-1/collection.json'\", \"b: [Errno 2] No such file or directory: '/home/runner/work/_temp/pianino-clean-artifacts/pianino-clean-build-b-50656199509-1/collection.json'\"]}"
+      ]
+    }
+  ],
+  "diagnosis": "Windows image contains UCRT-only SDK version 10.0.10240.0; collector incorrectly required um/x64 in every discovered SDK version. No application compilation took place.",
+  "repair": "Record actual UM/UCRT/tools presence per version, hash every present component, independently verify presence against inventory, require a complete x64 UM/UCRT SDK, and compare the full catalog before/after and across replicas."
+}
