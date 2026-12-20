@@ -55,7 +55,12 @@ fn queue(profile: &Path) -> String {
     } else {
         text.push_str("status=needs-review\n");
     }
-    text.push_str("playback-active=not-observed\nrecognition-queue=not-implemented\n");
+    // Recognition roots are chosen separately from this music profile.
+    // Report the implemented capability without discovering private inputs
+    // or claiming to have inspected another queue or a live worker.
+    text.push_str(
+        "playback-active=not-observed\nrecognition-queue=available-explicit-root\nrecognition-queue-state=not-inspected\nrecognition-inputs=excluded\n",
+    );
     text
 }
 
@@ -270,7 +275,9 @@ impl Plan {
                 "system" => {
                     let mut text = diagnostics::environment();
                     text.push_str("device-identifiers=excluded\ndpi=see-runtime-journal\n");
-                    text.push_str("audio-loopback=not-implemented\n");
+                    text.push_str(
+                        "audio-loopback=windows-only-manual\naudio-loopback-state=not-observed\nrecordings=excluded\n",
+                    );
                     text.push_str(&legacy_log_status(profile));
                     text
                 }

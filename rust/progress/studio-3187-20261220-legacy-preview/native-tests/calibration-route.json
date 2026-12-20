@@ -1,0 +1,413 @@
+{
+  "schema": "pianino-calibration-route-native-v1",
+  "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+  "platform": "windows-2022",
+  "capture": "synchronous-subprocess-wait",
+  "production_sha256": "686a77073c08791d776926205a174abfa5536b4b9c64d18395655c89a786c69d",
+  "test_executable_sha256": "e8fcb6dd7b7b9d516bb5318deb1ef6d467b67fe0328527feb7217ddaba068f4b",
+  "physical_audio_executed": false,
+  "physical_calibration_accepted": false,
+  "sources": [
+    {
+      "path": ".github/workflows/pianino-calibration-focused.yml",
+      "sha256": "14c49ae306d9d9cc35194d614cd59dd81864c509a41e30d4cc7efb8e3abb1283"
+    },
+    {
+      "path": ".github/scripts/calibration_route_check.py",
+      "sha256": "411735cf609e001c5f5f332eab089dd4e1be28d28ab4b28aa2d561e82ea7b37a"
+    },
+    {
+      "path": "rust/Cargo.lock",
+      "sha256": "ec7e0e0c754b45b452b6790118e96daa0f6e981aa69800536f259f2bacb2b9bd"
+    },
+    {
+      "path": "rust/Cargo.toml",
+      "sha256": "3c6da6acf2b1134b72fe6422faa5bf8e3cff1600e72e93ccecfdd21ce1b151de"
+    },
+    {
+      "path": "rust/rust-toolchain.toml",
+      "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+    },
+    {
+      "path": "rust/crates/neon/src/main.rs",
+      "sha256": "a37c953e59014de4934508e26e2d7d575e21a12b6115137bdfdac924bc7be9e4"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration.rs",
+      "sha256": "6404e7a85c74d82cdfb861d7d4672a6ce4cc138ce526651b1b414fef897a7ecb"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/tests.rs",
+      "sha256": "151dfb43f8574e9175e6f19abfd97c38f3919ce916e283d15418976258130c76"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio.rs",
+      "sha256": "07fbf5ee4181a4d5bce9b5f8cbc572dd149a95d2406e864001b6f63563b37821"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio/tests.rs",
+      "sha256": "ced2b51beee4718cab49e38db7645bb5af79c8cd5c159eb63be210d42816cd65"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "sha256": "ee49f367562cc6e7bcf8b6ad7614f0b79b9f607baca0a65b79902d5ab7e354f0"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime/output_route.rs",
+      "sha256": "ebe15368c380c3f706166c2e0608837787a101557015997c35e7f5b6bd330a50"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate.rs",
+      "sha256": "b3e11fb70786a3d1d8ac002e05aa42d17bf894e365e276dadb669674593be079"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+      "sha256": "8b7349db49260d7fd0be618bde5818d7e2b13dc8bcb1228caa9097d9daaed795"
+    },
+    {
+      "path": "rust/crates/neon/src/win/sound.rs",
+      "sha256": "46e4d5818bf060775ffec1bad576b649b6c0c74859281f2c6f3af5f72eabc9d8"
+    },
+    {
+      "path": "rust/crates/neon/src/win/sound/midi.rs",
+      "sha256": "0358bc3a1f6c039e09f1e128218f60889b6c97fdd49fe371424f2db8924dc979"
+    },
+    {
+      "path": "rust/crates/neon/src/desktop_settings.rs",
+      "sha256": "8b86e51d396a0bba3ed768c0dc7ac79ddb138f71dc2086e7a9059b83b2cfb87f"
+    },
+    {
+      "path": "rust/crates/neon/src/desktop_settings/tests.rs",
+      "sha256": "823325aa70c5e330cc3a944cf714387bc078e9af6ba3c322b0dd0a249cfef9ec"
+    },
+    {
+      "path": "rust/crates/neon/src/desktop_settings/disk.rs",
+      "sha256": "a9b92aeedb24147ecffe9392e894abd2f0de34352c75e91bbaeba6266cd1e789"
+    },
+    {
+      "path": "rust/crates/neon/src/desktop_settings/legacy.rs",
+      "sha256": "1e1a2c3bb79c7509a9b44c5d7be705a816fdfb0bcbbc3a1169451b0250e34251"
+    },
+    {
+      "path": "rust/crates/neon/src/desktop_settings/legacy/tests.rs",
+      "sha256": "9e422b6d60d2c00d606e6e934163a019c23acddb6c1a1bdb214c22209c3d1c1e"
+    },
+    {
+      "path": "rust/crates/neon/src/win/desktop_settings.rs",
+      "sha256": "54287c0dfcd7bbcabc06d96f8e642f4c8d80d966e06a6d7664ab1433ca0860ce"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "sha256": "9593877f8aa0a0374ed44755bbd12938f490f27fe1b0635efbc85fd2ee85476a"
+    },
+    {
+      "path": "rust/crates/neon/src/win/document.rs",
+      "sha256": "9abbf08307dd6d2128511d270b08bb1962571346aa0a9298400a8ac4229d5e80"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/sound.rs",
+      "sha256": "e3fc6598df59b4c8c1fd5c2144ab14ceef80e1110041fd0029cd149136fa97c8"
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/sound.rs",
+      "sha256": "63611e0974d44d72e2f296c560d0d8eb3a0f777ef386f7207b67df1a469dee55"
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "37e2301986cf95f9321cfdd1cbd5bfabc891c4921e4b7b8cf6dfd6ea361597bd"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "sha256": "5b27b239fee007cced5bd4eeecbe4ddec00f81d480b019000353c6fc83059108"
+    },
+    {
+      "path": "rust/crates/output/src/wasapi.rs",
+      "sha256": "84fa52c18dcba6c3d39d191685fb2575bf01134a9dd21e9e9f19d19f869c03e9"
+    },
+    {
+      "path": "rust/crates/output/src/latency.rs",
+      "sha256": "0740a2b6ac8cb96face219dd6ac1549a6aea45dab75bb7b729417c511e8ddf00"
+    },
+    {
+      "path": "rust/baseline/tools/audio_profiles_window.py",
+      "sha256": "d1132163ad058a87e939f7350d50baf1ea9da26cc80e57ffef5780ecee4b843d"
+    },
+    {
+      "path": "rust/baseline/tools/audio_profiles_receipt.py",
+      "sha256": "5abe4a45cae4b77e391499671d55b9813f8bd40ed3eda2ae68b50e3c778ed32e"
+    },
+    {
+      "path": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_preview_fixture.py",
+      "sha256": "a1dffc0b1a0b0dd1ac386c55ae43422aab31fcb7ce9d8e3b63d794f9ce5edeb6"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_preview_window.py",
+      "sha256": "70872cb11c07763af89a81bdb579e86626bef6c0c1240892fe0a3dd72a3e14a0"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_preview_receipt.py",
+      "sha256": "cc62fda3b9ea1f065c24b7cd0cae93bf408c915eccc4c0d9d7c0bcb6bc6182ad"
+    },
+    {
+      "path": "rust/reference/sources.sha256",
+      "sha256": "084b09df01f24dde624696b93a192ee562a21b6dfa1c4fdc5b12d99adee6cb19"
+    }
+  ],
+  "tests": [
+    {
+      "name": "win::accessibility::actions::import_tests::sound_buffer_profile_uses_toggle_and_refuses_retired_or_closed_picker",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 62,
+      "stdout_sha256": "2e6c3395b3129e97cdf6e9aa35c5f6a208e05d5b3126c0e66f4658c66f901fad",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 239,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::audio::tests::stereo_cue_retains_twenty_ms_and_each_original_mono_sample",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "3a1cb89933fb7d5b70a55d97018142ba074812e13f0d650798c0d20f874371a9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 212,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "b42d1c7470ed7ca6f5ba36975eeb95abba6b4b626d10bb03d997713838c63a37",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 206,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "3f7b657caa9b8a10dce0f61b14a9f9b07d366e7c13116476388fb949bb45aef9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 212,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::tests::mono_or_other_endpoint_profile_never_masquerades_as_current_stereo",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 31,
+      "stdout_sha256": "fc65c01f108018dcecc6b9dc23d8cb21b662fdb6d3d4afdd16de40840eb2632b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 213,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "calibration::tests::another_buffer_policy_cannot_reuse_calibration_with_the_same_endpoint_and_capacity",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 47,
+      "stdout_sha256": "117ea0597740b762519fdbe026663d24bbc9ed8a2a4e78705c8d8fa11018ebbf",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 229,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::tests::stable_bytes_remain_v1_and_low_profile_has_a_strict_distinct_encoding",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 0,
+      "stdout_sha256": "2c972f2ebd2652c01eb86619b3299a16a05ddee0c6f1207284530391100bf368",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 221,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::tests::buffer_policy_conflicts_with_an_old_audio_draft_and_survives_hud_merge",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 31,
+      "stdout_sha256": "e90025cb6381b8905b69461bd9a530fa27ce812c1e242c82e300f83fcb602e02",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 222,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::tests::independent_sections_merge_while_competing_same_section_refuses",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 31,
+      "stdout_sha256": "a5f13dd4611d0975abf3604d8dcd0600893df47c2a1be7c1fc913808dba93f8a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 215,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::legacy::tests::exact_legacy_schema_and_utf16_bounds_do_not_turn_waveout_keys_into_endpoints",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "a236e8471000033f6dc31c3876f71f42b3763ffbb008ebba8dbf0855158867c0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 236,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::legacy::tests::malformed_unknown_missing_and_extended_schemas_are_refused_without_defaults",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "3af955bf452a37aeecc464af9720bef868e8afee292d2645b66a10eb4bb14fe7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 235,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::legacy::tests::preview_cancel_missing_source_and_source_changes_never_publish_settings",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 0,
+      "stdout_sha256": "7a1db23b4c76aea22d47b1df6bac70cf16e98fd62817682df04b597736dc6fca",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 231,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::legacy::tests::explicit_current_endpoint_and_old_volume_save_preserving_hud_and_buffer_on_reopen",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 32,
+      "stdout_sha256": "4e0757475cb1328bca66ba8436a6809eebb42b00ee4af4c8d57e544e27b58c57",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 241,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "desktop_settings::legacy::tests::concurrent_audio_and_owned_writer_refusal_keep_source_and_current_profile",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "0663b86537a5090a56f2bec1124954f017aa9532ebb909bc94396ab058d7097c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 233,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "e20a4189dbda279f0c894599d9521362cbb80bade29baae3aa6c1d7c39ddf3ab",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 216,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "2b4f1f03ee137226f7530a29dcae341ab11ea4f37c142c4b8d8681edea71a01c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 210,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "6dfa4857b25ef26c915bda6bb2e3200a71f64b2b7e7588ec175c1f8f697f8207",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 209,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::calibration_route_tests::owner_selection_is_captured_before_worker_and_stale_result_is_refused",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "54c68a0c30ed58041798fc4c611d8d303901b9b10c4006c55dc9780701f4e0eb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 237,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::calibration_route_tests::route_probes_emit_no_pcm_and_cues_publish_only_after_stereo_start",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "378caf687d5b77af55061fda0a335c15790512e884b301fa67feb70b07126262",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 233,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::calibration_route_tests::failed_explicit_open_surfaces_error_without_a_profile_or_cue",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 0,
+      "stdout_sha256": "5a33dc0223d578d2f9c232b43a7b583b18923c8a94da4f4b7a08d3ea9c4c1370",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 228,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::tests::a_cue_accepts_at_most_one_response_in_its_window",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "424d53d8174f44c8b0497219bfba6d347999c364d173656d992a190483fbefab",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 198,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::calibrate::tests::screen_and_sound_taps_are_never_combined",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "cdba990df953fa76132bde9848a9cb72bf6077a4591cdc58d0e41020cf05ea0f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 190,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "win::sound::midi::tests::missing_audio_is_not_replaced_by_same_name_or_default",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 15,
+      "stdout_sha256": "0cab79aa3219d1aee99c217e3d74251a21f133745304e3779869fc840a7efd65",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 205,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "canvas::sound::tests::comparison_controls_have_disjoint_targets_at_every_scale",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 0,
+      "stdout_sha256": "0eae5e9f6230a9bc5050b95d4f4aa944ffa2e00cb9d96b6718555c9a0c51f3f6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 205,
+      "stderr_bytes": 0
+    },
+    {
+      "name": "canvas::sound::legacy_preview_geometry_tests::legacy_import_action_uses_free_heading_space_at_compact_and_large_sizes",
+      "exit_code": 0,
+      "passed": 1,
+      "elapsed_ms": 16,
+      "stdout_sha256": "c3a9a8aa5dd2cc10819cdbb0d3b1d3d02c49a55d41c226e9f67d0476ef9d65e2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 244,
+      "stderr_bytes": 0
+    }
+  ],
+  "complete": true
+}

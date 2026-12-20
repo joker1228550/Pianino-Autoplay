@@ -1,0 +1,48 @@
+{
+  "schema": "pianino.legacy-preview.clr-fixture.v1",
+  "passed": true,
+  "original_source": "Tower Unite Instrument Autoplayer/Core/PreviewAudioPreferences.cs",
+  "original_sha256": "2e76e5041006783b7eafb8b3a5cc61a410bc21b01a85886f12ae281f86a420e6",
+  "compile_exit": 0,
+  "run_exit": 0,
+  "files": {
+    "compile.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "compile.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "Fixture.cs": {
+      "bytes": 2671,
+      "sha256": "30bf7a279ff9717ddf7a7df6265aac0e31e154aad178a05409b12687e63b9134"
+    },
+    "legacy-preview-fixture.exe": {
+      "bytes": 12800,
+      "sha256": "d24fe1ba871cd5df9ac4b4c8339af7ca4224637a200be3d126b7e6bc00e08b9c"
+    },
+    "preview-audio.json": {
+      "bytes": 119,
+      "sha256": "0f69e0be091300855765dbcb93948aac4c994113d42d460e5ce8d89b0b7a6566"
+    },
+    "preview-default.json": {
+      "bytes": 73,
+      "sha256": "b7cedf77bdd3b9c37fc40465d159329b908b041b5309cd0c81295fa03c53ecab"
+    },
+    "PreviewAudioPreferences.cs": {
+      "bytes": 9226,
+      "sha256": "2e76e5041006783b7eafb8b3a5cc61a410bc21b01a85886f12ae281f86a420e6"
+    },
+    "run.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run.stdout.log": {
+      "bytes": 33,
+      "sha256": "14de5e2d13c69518eab80fffdc81a2d14813047626879b0a0ab35ccd67517250"
+    }
+  },
+  "hardware": false,
+  "source_modified": false
+}

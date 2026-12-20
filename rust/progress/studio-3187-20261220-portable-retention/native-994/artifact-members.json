@@ -1,0 +1,2470 @@
+[
+  {
+    "file": "catalog-sequence-110-comparison.json",
+    "bytes": 1203
+  },
+  {
+    "file": "catalog-sequence-110-legacy.json",
+    "bytes": 1363
+  },
+  {
+    "file": "catalog-sequence-110-native.json",
+    "bytes": 878
+  },
+  {
+    "file": "catalog-sequence-110.sequence",
+    "bytes": 46
+  },
+  {
+    "file": "catalog-sequence-120-comparison.json",
+    "bytes": 1192
+  },
+  {
+    "file": "catalog-sequence-120-legacy.json",
+    "bytes": 1260
+  },
+  {
+    "file": "catalog-sequence-120-native.json",
+    "bytes": 821
+  },
+  {
+    "file": "catalog-sequence-120.sequence",
+    "bytes": 46
+  },
+  {
+    "file": "catalog-virtual-comparison.json",
+    "bytes": 1165
+  },
+  {
+    "file": "catalog-virtual-legacy.json",
+    "bytes": 12555
+  },
+  {
+    "file": "catalog-virtual-native.json",
+    "bytes": 12555
+  },
+  {
+    "file": "catalog-virtual-oracle-cases.tsv",
+    "bytes": 1215
+  },
+  {
+    "file": "dettato-piano-control.mid",
+    "bytes": 184
+  },
+  {
+    "file": "dettato-piano-control.wav",
+    "bytes": 705644
+  },
+  {
+    "file": "dettato.wav",
+    "bytes": 705644
+  },
+  {
+    "file": "draft-bridge-v2/broken-envelope/archive/draft.manifest",
+    "bytes": 430
+  },
+  {
+    "file": "draft-bridge-v2/broken-envelope/archive/primary.json",
+    "bytes": 15
+  },
+  {
+    "file": "draft-bridge-v2/broken-envelope/source/previous-studio.json",
+    "bytes": 15
+  },
+  {
+    "file": "draft-bridge-v2/commands/001.json",
+    "bytes": 434
+  },
+  {
+    "file": "draft-bridge-v2/commands/003.json",
+    "bytes": 839
+  },
+  {
+    "file": "draft-bridge-v2/commands/002.json",
+    "bytes": 1074
+  },
+  {
+    "file": "draft-bridge-v2/commands/004.json",
+    "bytes": 432
+  },
+  {
+    "file": "draft-bridge-v2/commands/005.json",
+    "bytes": 433
+  },
+  {
+    "file": "draft-bridge-v2/commands/006.json",
+    "bytes": 1327
+  },
+  {
+    "file": "draft-bridge-v2/commands/007.json",
+    "bytes": 845
+  },
+  {
+    "file": "draft-bridge-v2/commands/008.json",
+    "bytes": 435
+  },
+  {
+    "file": "draft-bridge-v2/commands/009.json",
+    "bytes": 1322
+  },
+  {
+    "file": "draft-bridge-v2/commands/010.json",
+    "bytes": 840
+  },
+  {
+    "file": "draft-bridge-v2/commands/011.json",
+    "bytes": 430
+  },
+  {
+    "file": "draft-bridge-v2/commands/013.json",
+    "bytes": 1322
+  },
+  {
+    "file": "draft-bridge-v2/commands/012.json",
+    "bytes": 521
+  },
+  {
+    "file": "draft-bridge-v2/commands/014.json",
+    "bytes": 463
+  },
+  {
+    "file": "draft-bridge-v2/commands/015.json",
+    "bytes": 433
+  },
+  {
+    "file": "draft-bridge-v2/commands/016.json",
+    "bytes": 1146
+  },
+  {
+    "file": "draft-bridge-v2/commands/018.json",
+    "bytes": 439
+  },
+  {
+    "file": "draft-bridge-v2/commands/017.json",
+    "bytes": 849
+  },
+  {
+    "file": "draft-bridge-v2/commands/019.json",
+    "bytes": 1141
+  },
+  {
+    "file": "draft-bridge-v2/commands/020.json",
+    "bytes": 845
+  },
+  {
+    "file": "draft-bridge-v2/commands/021.json",
+    "bytes": 435
+  },
+  {
+    "file": "draft-bridge-v2/commands/022.json",
+    "bytes": 1140
+  },
+  {
+    "file": "draft-bridge-v2/commands/023.json",
+    "bytes": 844
+  },
+  {
+    "file": "draft-bridge-v2/commands/024.json",
+    "bytes": 434
+  },
+  {
+    "file": "draft-bridge-v2/commands/025.json",
+    "bytes": 1135
+  },
+  {
+    "file": "draft-bridge-v2/commands/026.json",
+    "bytes": 849
+  },
+  {
+    "file": "draft-bridge-v2/commands/027.json",
+    "bytes": 439
+  },
+  {
+    "file": "draft-bridge-v2/commands/028.json",
+    "bytes": 1135
+  },
+  {
+    "file": "draft-bridge-v2/commands/029.json",
+    "bytes": 847
+  },
+  {
+    "file": "draft-bridge-v2/commands/030.json",
+    "bytes": 437
+  },
+  {
+    "file": "draft-bridge-v2/commands/031.json",
+    "bytes": 1134
+  },
+  {
+    "file": "draft-bridge-v2/commands/032.json",
+    "bytes": 848
+  },
+  {
+    "file": "draft-bridge-v2/commands/033.json",
+    "bytes": 438
+  },
+  {
+    "file": "draft-bridge-v2/commands/034.json",
+    "bytes": 1030
+  },
+  {
+    "file": "draft-bridge-v2/commands/035.json",
+    "bytes": 837
+  },
+  {
+    "file": "draft-bridge-v2/commands/036.json",
+    "bytes": 427
+  },
+  {
+    "file": "draft-bridge-v2/commands/037.json",
+    "bytes": 1128
+  },
+  {
+    "file": "draft-bridge-v2/commands/038.json",
+    "bytes": 843
+  },
+  {
+    "file": "draft-bridge-v2/commands/039.json",
+    "bytes": 433
+  },
+  {
+    "file": "draft-bridge-v2/commands/040.json",
+    "bytes": 941
+  },
+  {
+    "file": "draft-bridge-v2/commands/041.json",
+    "bytes": 845
+  },
+  {
+    "file": "draft-bridge-v2/commands/042.json",
+    "bytes": 435
+  },
+  {
+    "file": "draft-bridge-v2/commands/043.json",
+    "bytes": 941
+  },
+  {
+    "file": "draft-bridge-v2/commands/044.json",
+    "bytes": 847
+  },
+  {
+    "file": "draft-bridge-v2/commands/045.json",
+    "bytes": 437
+  },
+  {
+    "file": "draft-bridge-v2/commands/046.json",
+    "bytes": 542
+  },
+  {
+    "file": "draft-bridge-v2/commands/047.json",
+    "bytes": 534
+  },
+  {
+    "file": "draft-bridge-v2/control-raw/archive/draft.manifest",
+    "bytes": 619
+  },
+  {
+    "file": "draft-bridge-v2/control-raw/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/control-raw/archive/primary-score.pianino",
+    "bytes": 502
+  },
+  {
+    "file": "draft-bridge-v2/control-raw/archive/primary.json",
+    "bytes": 1568
+  },
+  {
+    "file": "draft-bridge-v2/control-raw/source/previous-studio.json",
+    "bytes": 1568
+  },
+  {
+    "file": "draft-bridge-v2/invalid-utf16/archive/draft.manifest",
+    "bytes": 432
+  },
+  {
+    "file": "draft-bridge-v2/invalid-utf16/archive/primary.json",
+    "bytes": 1572
+  },
+  {
+    "file": "draft-bridge-v2/invalid-utf16/source/previous-studio.json",
+    "bytes": 1572
+  },
+  {
+    "file": "draft-bridge-v2/markers-duplicate/archive/draft.manifest",
+    "bytes": 631
+  },
+  {
+    "file": "draft-bridge-v2/markers-duplicate/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/markers-duplicate/archive/primary.json",
+    "bytes": 1567
+  },
+  {
+    "file": "draft-bridge-v2/markers-duplicate/archive/primary.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/markers-duplicate/source/previous-studio.json",
+    "bytes": 1567
+  },
+  {
+    "file": "draft-bridge-v2/markers-empty/archive/draft.manifest",
+    "bytes": 630
+  },
+  {
+    "file": "draft-bridge-v2/markers-empty/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/markers-empty/archive/primary.json",
+    "bytes": 1565
+  },
+  {
+    "file": "draft-bridge-v2/markers-empty/archive/primary.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/markers-empty/source/previous-studio.json",
+    "bytes": 1565
+  },
+  {
+    "file": "draft-bridge-v2/markers-non-bmp/archive/draft.manifest",
+    "bytes": 622
+  },
+  {
+    "file": "draft-bridge-v2/markers-non-bmp/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/markers-non-bmp/archive/primary-score.pianino",
+    "bytes": 502
+  },
+  {
+    "file": "draft-bridge-v2/markers-non-bmp/archive/primary.json",
+    "bytes": 1579
+  },
+  {
+    "file": "draft-bridge-v2/markers-non-bmp/source/previous-studio.json",
+    "bytes": 1579
+  },
+  {
+    "file": "draft-bridge-v2/markers-null/archive/draft.manifest",
+    "bytes": 630
+  },
+  {
+    "file": "draft-bridge-v2/markers-null/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/markers-null/archive/primary.json",
+    "bytes": 1565
+  },
+  {
+    "file": "draft-bridge-v2/markers-null/archive/primary.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/markers-null/source/previous-studio.json",
+    "bytes": 1565
+  },
+  {
+    "file": "draft-bridge-v2/markers-too-long/archive/draft.manifest",
+    "bytes": 620
+  },
+  {
+    "file": "draft-bridge-v2/markers-too-long/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/markers-too-long/archive/primary-score.pianino",
+    "bytes": 502
+  },
+  {
+    "file": "draft-bridge-v2/markers-too-long/archive/primary.json",
+    "bytes": 67102
+  },
+  {
+    "file": "draft-bridge-v2/markers-too-long/source/previous-studio.json",
+    "bytes": 67102
+  },
+  {
+    "file": "draft-bridge-v2/markers-unmatched/archive/draft.manifest",
+    "bytes": 620
+  },
+  {
+    "file": "draft-bridge-v2/markers-unmatched/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/markers-unmatched/archive/primary-score.pianino",
+    "bytes": 502
+  },
+  {
+    "file": "draft-bridge-v2/markers-unmatched/archive/primary.json",
+    "bytes": 1567
+  },
+  {
+    "file": "draft-bridge-v2/markers-unmatched/source/previous-studio.json",
+    "bytes": 1567
+  },
+  {
+    "file": "draft-bridge-v2/proof.json",
+    "bytes": 46572
+  },
+  {
+    "file": "draft-bridge-v2/rehashed-manual-tamper/backup.json",
+    "bytes": 750
+  },
+  {
+    "file": "draft-bridge-v2/rehashed-manual-tamper/backup.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/rehashed-manual-tamper/draft.manifest",
+    "bytes": 814
+  },
+  {
+    "file": "draft-bridge-v2/rehashed-manual-tamper/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/rehashed-manual-tamper/primary.json",
+    "bytes": 1566
+  },
+  {
+    "file": "draft-bridge-v2/rehashed-manual-tamper/primary.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/timed/archive/draft.manifest",
+    "bytes": 528
+  },
+  {
+    "file": "draft-bridge-v2/timed/archive/primary-score.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/timed/archive/primary.json",
+    "bytes": 1131
+  },
+  {
+    "file": "draft-bridge-v2/timed/source/previous-studio.json",
+    "bytes": 1131
+  },
+  {
+    "file": "draft-bridge-v2/unknown-header/backup.json",
+    "bytes": 750
+  },
+  {
+    "file": "draft-bridge-v2/unknown-header/backup.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/unknown-header/draft.manifest",
+    "bytes": 814
+  },
+  {
+    "file": "draft-bridge-v2/unknown-header/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/unknown-header/primary.json",
+    "bytes": 1566
+  },
+  {
+    "file": "draft-bridge-v2/unknown-header/primary.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/v1-published/backup.json",
+    "bytes": 750
+  },
+  {
+    "file": "draft-bridge-v2/v1-published/backup.pianino",
+    "bytes": 502
+  },
+  {
+    "file": "draft-bridge-v2/v1-published/draft.manifest",
+    "bytes": 576
+  },
+  {
+    "file": "draft-bridge-v2/v1-published/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/v1-published/primary.json",
+    "bytes": 1545
+  },
+  {
+    "file": "draft-bridge-v2/v1-published/primary.pianino",
+    "bytes": 636
+  },
+  {
+    "file": "draft-bridge-v2/v1-rebuilt/archive/backup.json",
+    "bytes": 750
+  },
+  {
+    "file": "draft-bridge-v2/v1-rebuilt/archive/backup.pianino",
+    "bytes": 502
+  },
+  {
+    "file": "draft-bridge-v2/v1-rebuilt/archive/draft.manifest",
+    "bytes": 576
+  },
+  {
+    "file": "draft-bridge-v2/v1-rebuilt/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/v1-rebuilt/archive/primary.json",
+    "bytes": 1545
+  },
+  {
+    "file": "draft-bridge-v2/v1-rebuilt/archive/primary.pianino",
+    "bytes": 636
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/archive/backup.json",
+    "bytes": 750
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/archive/backup.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/archive/draft.manifest",
+    "bytes": 814
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/archive/primary.json",
+    "bytes": 1545
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/archive/primary.pianino",
+    "bytes": 689
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/source/previous-studio.json",
+    "bytes": 1545
+  },
+  {
+    "file": "draft-bridge-v2/v2-incomplete/source/previous-studio.json.bak",
+    "bytes": 750
+  },
+  {
+    "file": "draft-bridge-v2/v2-valid/archive/backup.json",
+    "bytes": 750
+  },
+  {
+    "file": "draft-bridge-v2/v2-valid/archive/backup.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "draft-bridge-v2/v2-valid/archive/draft.manifest",
+    "bytes": 814
+  },
+  {
+    "file": "draft-bridge-v2/v2-valid/archive/primary-midi.pianino",
+    "bytes": 800
+  },
+  {
+    "file": "draft-bridge-v2/v2-valid/archive/primary.json",
+    "bytes": 1566
+  },
+  {
+    "file": "draft-bridge-v2/v2-valid/archive/primary.pianino",
+    "bytes": 666
+  },
+  {
+    "file": "dusk.mid",
+    "bytes": 559
+  },
+  {
+    "file": "exchange.json",
+    "bytes": 1289
+  },
+  {
+    "file": "guide.wav",
+    "bytes": 1687310
+  },
+  {
+    "file": "legacy-timing-clr.exe",
+    "bytes": 8704
+  },
+  {
+    "file": "legacy-timing-clr.tsv",
+    "bytes": 18565
+  },
+  {
+    "file": "legacy-timing-generated.cs",
+    "bytes": 7523
+  },
+  {
+    "file": "legacy-timing-native.exe",
+    "bytes": 177664
+  },
+  {
+    "file": "legacy-timing-native.tsv",
+    "bytes": 18565
+  },
+  {
+    "file": "legacy-timing-oracle.json",
+    "bytes": 104017
+  },
+  {
+    "file": "legacy-timing-source/Release3183/Overlay/files/Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.cs",
+    "bytes": 151898
+  },
+  {
+    "file": "legacy-timing-source/rust/baseline/tools/legacy_timing_oracle.cs",
+    "bytes": 4796
+  },
+  {
+    "file": "legacy-timing-source/rust/baseline/tools/legacy_timing_oracle.py",
+    "bytes": 22154
+  },
+  {
+    "file": "legacy-timing-source/rust/Cargo.lock",
+    "bytes": 1037
+  },
+  {
+    "file": "legacy-timing-source/rust/Cargo.toml",
+    "bytes": 275
+  },
+  {
+    "file": "legacy-timing-source/rust/crates/midi/Cargo.toml",
+    "bytes": 214
+  },
+  {
+    "file": "legacy-timing-source/rust/crates/midi/examples/legacy_timing_oracle.rs",
+    "bytes": 4146
+  },
+  {
+    "file": "legacy-timing-source/rust/crates/midi/src/legacy/text.rs",
+    "bytes": 18199
+  },
+  {
+    "file": "legacy-timing-source/rust/crates/midi/src/legacy/timing/codec.rs",
+    "bytes": 2974
+  },
+  {
+    "file": "legacy-timing-source/rust/crates/midi/src/legacy/timing.rs",
+    "bytes": 9626
+  },
+  {
+    "file": "legacy-timing-source/rust/crates/midi/src/legacy.rs",
+    "bytes": 13645
+  },
+  {
+    "file": "legacy-timing-source/rust/crates/midi/src/notation.rs",
+    "bytes": 8020
+  },
+  {
+    "file": "legacy-timing-source/src/Tower Unite Instrument Autoplayer/Core/VirtualPianoImporter.cs",
+    "bytes": 58053
+  },
+  {
+    "file": "majestic.mid",
+    "bytes": 324
+  },
+  {
+    "file": "native-recognition.json",
+    "bytes": 12342
+  },
+  {
+    "file": "neon-etude.wav",
+    "bytes": 1687310
+  },
+  {
+    "file": "part.wav",
+    "bytes": 1687310
+  },
+  {
+    "file": "profile-corpus.json",
+    "bytes": 1333
+  },
+  {
+    "file": "profile-disk.json",
+    "bytes": 4114
+  },
+  {
+    "file": "profile-metadata.json",
+    "bytes": 672
+  },
+  {
+    "file": "profile-plan.json",
+    "bytes": 5791
+  },
+  {
+    "file": "profile-versions.json",
+    "bytes": 16118
+  },
+  {
+    "file": "receipt.json",
+    "bytes": 6115
+  },
+  {
+    "file": "recognition-dettato-cache.png",
+    "bytes": 24386
+  },
+  {
+    "file": "recognition-dettato-queued.png",
+    "bytes": 25776
+  },
+  {
+    "file": "recognition-queued.png",
+    "bytes": 25623
+  },
+  {
+    "file": "recognition-ready.png",
+    "bytes": 26833
+  },
+  {
+    "file": "recognition-studio-edits-preserved.png",
+    "bytes": 23179
+  },
+  {
+    "file": "recognition-studio-library.pianino",
+    "bytes": 698
+  },
+  {
+    "file": "recognition-studio-opened.png",
+    "bytes": 61588
+  },
+  {
+    "file": "recognition-studio-project-second.pianino",
+    "bytes": 698
+  },
+  {
+    "file": "recognition-studio-project-first.pianino",
+    "bytes": 698
+  },
+  {
+    "file": "recognition-studio-ready.png",
+    "bytes": 24030
+  },
+  {
+    "file": "recognition-studio-resumed.png",
+    "bytes": 61588
+  },
+  {
+    "file": "recognition-studio-session.pns",
+    "bytes": 121
+  },
+  {
+    "file": "recognition-studio-source/job.manifest",
+    "bytes": 276
+  },
+  {
+    "file": "recognition-studio-source/recognition-result.manifest",
+    "bytes": 249
+  },
+  {
+    "file": "recognition-studio-source/transcription.mid",
+    "bytes": 559
+  },
+  {
+    "file": "return.wav",
+    "bytes": 1020224
+  },
+  {
+    "file": "sheet.majestic.mid",
+    "bytes": 372
+  },
+  {
+    "file": "sound-dusk.wav",
+    "bytes": 1975724
+  },
+  {
+    "file": "stems.json",
+    "bytes": 520
+  },
+  {
+    "file": "window/accepted.png",
+    "bytes": 71979
+  },
+  {
+    "file": "window/applied-recovery-choice.png",
+    "bytes": 54069
+  },
+  {
+    "file": "window/applied-recovery-opened.png",
+    "bytes": 52189
+  },
+  {
+    "file": "window/applied-recovery-versions.png",
+    "bytes": 56349
+  },
+  {
+    "file": "window/archive-compact.png",
+    "bytes": 58226
+  },
+  {
+    "file": "window/archive-marked.png",
+    "bytes": 79284
+  },
+  {
+    "file": "window/archive-paused.png",
+    "bytes": 86976
+  },
+  {
+    "file": "window/archive-streams.png",
+    "bytes": 83584
+  },
+  {
+    "file": "window/archive-unmarked.png",
+    "bytes": 57305
+  },
+  {
+    "file": "window/audition-pause.png",
+    "bytes": 62011
+  },
+  {
+    "file": "window/audition-slower.png",
+    "bytes": 80153
+  },
+  {
+    "file": "window/batch-compact.png",
+    "bytes": 57324
+  },
+  {
+    "file": "window/batch.png",
+    "bytes": 76911
+  },
+  {
+    "file": "window/bookmarks-compact.png",
+    "bytes": 54840
+  },
+  {
+    "file": "window/bookmarks.png",
+    "bytes": 71354
+  },
+  {
+    "file": "window/calibration-compact.png",
+    "bytes": 54371
+  },
+  {
+    "file": "window/calibration-compare.png",
+    "bytes": 60454
+  },
+  {
+    "file": "window/calibration-screen.png",
+    "bytes": 58592
+  },
+  {
+    "file": "window/calibration-sound.png",
+    "bytes": 58534
+  },
+  {
+    "file": "window/catalog-cache-restored.html",
+    "bytes": 1260
+  },
+  {
+    "file": "window/catalog-corrupt-queue.json",
+    "bytes": 20
+  },
+  {
+    "file": "window/catalog-download-after-a.json",
+    "bytes": 731
+  },
+  {
+    "file": "window/catalog-download-after-close.json",
+    "bytes": 1430
+  },
+  {
+    "file": "window/catalog-download-before-close.json",
+    "bytes": 1430
+  },
+  {
+    "file": "window/catalog-download-canceled.png",
+    "bytes": 43567
+  },
+  {
+    "file": "window/catalog-download-draft.png",
+    "bytes": 35757
+  },
+  {
+    "file": "window/catalog-download-duplicate-complete.json",
+    "bytes": 1057
+  },
+  {
+    "file": "window/catalog-download-failed.json",
+    "bytes": 1445
+  },
+  {
+    "file": "window/catalog-download-failed.png",
+    "bytes": 46641
+  },
+  {
+    "file": "window/catalog-download-fetch-canceled.json",
+    "bytes": 716
+  },
+  {
+    "file": "window/catalog-download-final.json",
+    "bytes": 1409
+  },
+  {
+    "file": "window/catalog-download-library-a.pnlib",
+    "bytes": 225
+  },
+  {
+    "file": "window/catalog-download-library-b.pnlib",
+    "bytes": 328
+  },
+  {
+    "file": "window/catalog-download-library-empty.pnlib",
+    "bytes": 104
+  },
+  {
+    "file": "window/catalog-download-library-final.pnlib",
+    "bytes": 328
+  },
+  {
+    "file": "window/catalog-download-original.sequence",
+    "bytes": 46
+  },
+  {
+    "file": "window/catalog-download-published-intent.bin",
+    "bytes": 1917
+  },
+  {
+    "file": "window/catalog-download-paused.png",
+    "bytes": 48452
+  },
+  {
+    "file": "window/catalog-download-receipt-complete.json",
+    "bytes": 716
+  },
+  {
+    "file": "window/catalog-download-receipt-pending.json",
+    "bytes": 737
+  },
+  {
+    "file": "window/catalog-download-receipt.png",
+    "bytes": 54420
+  },
+  {
+    "file": "window/catalog-download-recovered.json",
+    "bytes": 1449
+  },
+  {
+    "file": "window/catalog-download-recovered.png",
+    "bytes": 48001
+  },
+  {
+    "file": "window/catalog-download-rejected.sequence",
+    "bytes": 3
+  },
+  {
+    "file": "window/catalog-download-search.html",
+    "bytes": 1260
+  },
+  {
+    "file": "window/catalog-download-song-a.pianino",
+    "bytes": 1537
+  },
+  {
+    "file": "window/catalog-download-song-b.pianino",
+    "bytes": 1537
+  },
+  {
+    "file": "window/catalog-download-source-318701.html",
+    "bytes": 210
+  },
+  {
+    "file": "window/catalog-download-source-318702.html",
+    "bytes": 206
+  },
+  {
+    "file": "window/catalog-download-waiting-canceled.json",
+    "bytes": 716
+  },
+  {
+    "file": "window/catalog-download-waiting-retried.json",
+    "bytes": 750
+  },
+  {
+    "file": "window/catalog-download-waiting.json",
+    "bytes": 746
+  },
+  {
+    "file": "window/catalog-download-waiting.png",
+    "bytes": 44932
+  },
+  {
+    "file": "window/catalog-history-wide.png",
+    "bytes": 44366
+  },
+  {
+    "file": "window/catalog-material-dirty-refused.png",
+    "bytes": 61130
+  },
+  {
+    "file": "window/catalog-material-independent.png",
+    "bytes": 66552
+  },
+  {
+    "file": "window/catalog-material-library.pnlib",
+    "bytes": 249
+  },
+  {
+    "file": "window/catalog-material-opened.sequence",
+    "bytes": 46
+  },
+  {
+    "file": "window/catalog-material-original.sequence",
+    "bytes": 46
+  },
+  {
+    "file": "window/catalog-material-ready.png",
+    "bytes": 59525
+  },
+  {
+    "file": "window/catalog-material-rejected.png",
+    "bytes": 53105
+  },
+  {
+    "file": "window/catalog-material-rejected.sequence",
+    "bytes": 3
+  },
+  {
+    "file": "window/catalog-material-reopened.png",
+    "bytes": 61051
+  },
+  {
+    "file": "window/catalog-material-reopened.sequence",
+    "bytes": 46
+  },
+  {
+    "file": "window/catalog-material-saved.pianino",
+    "bytes": 1537
+  },
+  {
+    "file": "window/catalog-material-saved.png",
+    "bytes": 60331
+  },
+  {
+    "file": "window/catalog-material-search.html",
+    "bytes": 1260
+  },
+  {
+    "file": "window/catalog-material-source-318701.html",
+    "bytes": 210
+  },
+  {
+    "file": "window/catalog-material-source-318702.html",
+    "bytes": 206
+  },
+  {
+    "file": "window/catalog-material-studio.png",
+    "bytes": 53732
+  },
+  {
+    "file": "window/catalog-online-sequencer.html",
+    "bytes": 1260
+  },
+  {
+    "file": "window/catalog-queue-corrupt.png",
+    "bytes": 43121
+  },
+  {
+    "file": "window/catalog-queue-refused.png",
+    "bytes": 48796
+  },
+  {
+    "file": "window/catalog-queue.png",
+    "bytes": 48582
+  },
+  {
+    "file": "window/catalog-recovered-queue.json",
+    "bytes": 1775
+  },
+  {
+    "file": "window/catalog-saved-queue.json",
+    "bytes": 1156
+  },
+  {
+    "file": "window/catalog-search-refused.png",
+    "bytes": 46708
+  },
+  {
+    "file": "window/catalog-search.png",
+    "bytes": 45418
+  },
+  {
+    "file": "window/catalog-source-backup.json",
+    "bytes": 24
+  },
+  {
+    "file": "window/catalog-source-queue.json",
+    "bytes": 1738
+  },
+  {
+    "file": "window/catalog-sources.png",
+    "bytes": 48813
+  },
+  {
+    "file": "window/catalog-stale-queue.json",
+    "bytes": 1158
+  },
+  {
+    "file": "window/catalog-target-backup.json",
+    "bytes": 24
+  },
+  {
+    "file": "window/catalog-virtual-challenge.png",
+    "bytes": 56561
+  },
+  {
+    "file": "window/catalog-virtual-download-after-a.json",
+    "bytes": 794
+  },
+  {
+    "file": "window/catalog-virtual-download-after-close.json",
+    "bytes": 1529
+  },
+  {
+    "file": "window/catalog-virtual-download-before-close.json",
+    "bytes": 1529
+  },
+  {
+    "file": "window/catalog-virtual-download-canceled.png",
+    "bytes": 45606
+  },
+  {
+    "file": "window/catalog-virtual-download-draft.png",
+    "bytes": 36054
+  },
+  {
+    "file": "window/catalog-virtual-download-duplicate-complete.json",
+    "bytes": 1137
+  },
+  {
+    "file": "window/catalog-virtual-download-failed.json",
+    "bytes": 1560
+  },
+  {
+    "file": "window/catalog-virtual-download-failed.png",
+    "bytes": 46713
+  },
+  {
+    "file": "window/catalog-virtual-download-fetch-canceled.json",
+    "bytes": 779
+  },
+  {
+    "file": "window/catalog-virtual-download-final.json",
+    "bytes": 1508
+  },
+  {
+    "file": "window/catalog-virtual-download-library-a.pnlib",
+    "bytes": 224
+  },
+  {
+    "file": "window/catalog-virtual-download-library-b.pnlib",
+    "bytes": 328
+  },
+  {
+    "file": "window/catalog-virtual-download-library-empty.pnlib",
+    "bytes": 104
+  },
+  {
+    "file": "window/catalog-virtual-download-library-final.pnlib",
+    "bytes": 328
+  },
+  {
+    "file": "window/catalog-virtual-download-os-baseline.json",
+    "bytes": 377
+  },
+  {
+    "file": "window/catalog-virtual-download-os-final.json",
+    "bytes": 377
+  },
+  {
+    "file": "window/catalog-virtual-download-paused.png",
+    "bytes": 50560
+  },
+  {
+    "file": "window/catalog-virtual-download-published-intent.bin",
+    "bytes": 2302
+  },
+  {
+    "file": "window/catalog-virtual-download-receipt-complete.json",
+    "bytes": 779
+  },
+  {
+    "file": "window/catalog-virtual-download-receipt-pending.json",
+    "bytes": 800
+  },
+  {
+    "file": "window/catalog-virtual-download-receipt.png",
+    "bytes": 56477
+  },
+  {
+    "file": "window/catalog-virtual-download-recovered.json",
+    "bytes": 1548
+  },
+  {
+    "file": "window/catalog-virtual-download-recovered.png",
+    "bytes": 48382
+  },
+  {
+    "file": "window/catalog-virtual-download-rejected.html",
+    "bytes": 66
+  },
+  {
+    "file": "window/catalog-virtual-download-search.html",
+    "bytes": 1260
+  },
+  {
+    "file": "window/catalog-virtual-download-search.json",
+    "bytes": 211
+  },
+  {
+    "file": "window/catalog-virtual-download-song-a.pianino",
+    "bytes": 2465
+  },
+  {
+    "file": "window/catalog-virtual-download-song-b.pianino",
+    "bytes": 1895
+  },
+  {
+    "file": "window/catalog-virtual-download-source-one.html",
+    "bytes": 691
+  },
+  {
+    "file": "window/catalog-virtual-download-source-two.html",
+    "bytes": 278
+  },
+  {
+    "file": "window/catalog-virtual-download-waiting-canceled.json",
+    "bytes": 779
+  },
+  {
+    "file": "window/catalog-virtual-download-waiting-retried.json",
+    "bytes": 813
+  },
+  {
+    "file": "window/catalog-virtual-download-waiting.json",
+    "bytes": 809
+  },
+  {
+    "file": "window/catalog-virtual-download-waiting.png",
+    "bytes": 46865
+  },
+  {
+    "file": "window/catalog-virtual-independent.png",
+    "bytes": 72980
+  },
+  {
+    "file": "window/catalog-virtual-library.pnlib",
+    "bytes": 250
+  },
+  {
+    "file": "window/catalog-virtual-opened.html",
+    "bytes": 278
+  },
+  {
+    "file": "window/catalog-virtual-original-one.html",
+    "bytes": 691
+  },
+  {
+    "file": "window/catalog-virtual-original-two.html",
+    "bytes": 278
+  },
+  {
+    "file": "window/catalog-virtual-piano.png",
+    "bytes": 45163
+  },
+  {
+    "file": "window/catalog-virtual-ready.png",
+    "bytes": 61465
+  },
+  {
+    "file": "window/catalog-virtual-piano.json",
+    "bytes": 645
+  },
+  {
+    "file": "window/catalog-virtual-reopened.html",
+    "bytes": 278
+  },
+  {
+    "file": "window/catalog-virtual-reopened.png",
+    "bytes": 64619
+  },
+  {
+    "file": "window/catalog-virtual-saved.pianino",
+    "bytes": 1895
+  },
+  {
+    "file": "window/catalog-virtual-saved.png",
+    "bytes": 61047
+  },
+  {
+    "file": "window/catalog-virtual-search.json",
+    "bytes": 211
+  },
+  {
+    "file": "window/catalog-virtual-source-one.html",
+    "bytes": 691
+  },
+  {
+    "file": "window/catalog-virtual-source-two.html",
+    "bytes": 278
+  },
+  {
+    "file": "window/catalog-virtual-studio.png",
+    "bytes": 53889
+  },
+  {
+    "file": "window/changes-drums.png",
+    "bytes": 58181
+  },
+  {
+    "file": "window/changes-group.png",
+    "bytes": 80514
+  },
+  {
+    "file": "window/changes-peak.png",
+    "bytes": 80345
+  },
+  {
+    "file": "window/changes-repeat.png",
+    "bytes": 61954
+  },
+  {
+    "file": "window/changes-slower.png",
+    "bytes": 80103
+  },
+  {
+    "file": "window/chooser-files.png",
+    "bytes": 52286
+  },
+  {
+    "file": "window/chooser-folder.png",
+    "bytes": 54960
+  },
+  {
+    "file": "window/compact.png",
+    "bytes": 78880
+  },
+  {
+    "file": "window/copy-conflict.png",
+    "bytes": 65344
+  },
+  {
+    "file": "window/copy-saved.png",
+    "bytes": 65182
+  },
+  {
+    "file": "window/covers-archive-auto.png",
+    "bytes": 57687
+  },
+  {
+    "file": "window/covers-auto-empty.png",
+    "bytes": 52594
+  },
+  {
+    "file": "window/covers-before.png",
+    "bytes": 52642
+  },
+  {
+    "file": "window/covers-cancelled.png",
+    "bytes": 53678
+  },
+  {
+    "file": "window/covers-hidden.png",
+    "bytes": 52594
+  },
+  {
+    "file": "window/covers-import.png",
+    "bytes": 58302
+  },
+  {
+    "file": "window/covers-manual.png",
+    "bytes": 53049
+  },
+  {
+    "file": "window/covers-invalid.png",
+    "bytes": 44923
+  },
+  {
+    "file": "window/covers-preview.png",
+    "bytes": 52839
+  },
+  {
+    "file": "window/covers-reopened.png",
+    "bytes": 53678
+  },
+  {
+    "file": "window/covers-replace-preview.png",
+    "bytes": 52704
+  },
+  {
+    "file": "window/covers-repeat.png",
+    "bytes": 53049
+  },
+  {
+    "file": "window/covers-replaced.png",
+    "bytes": 52994
+  },
+  {
+    "file": "window/covers-unverified-applied.png",
+    "bytes": 57687
+  },
+  {
+    "file": "window/covers-unverified-cancel.png",
+    "bytes": 57742
+  },
+  {
+    "file": "window/covers-unverified-preview.png",
+    "bytes": 52267
+  },
+  {
+    "file": "window/covers-unverified-reopened.png",
+    "bytes": 58165
+  },
+  {
+    "file": "window/covers-unverified-reset.png",
+    "bytes": 57013
+  },
+  {
+    "file": "window/covers-unverified.png",
+    "bytes": 57742
+  },
+  {
+    "file": "window/covers-wide.png",
+    "bytes": 65206
+  },
+  {
+    "file": "window/data-confirm-compact.png",
+    "bytes": 61797
+  },
+  {
+    "file": "window/data-fixture-after.json",
+    "bytes": 2109
+  },
+  {
+    "file": "window/data-fixture-before.json",
+    "bytes": 2936
+  },
+  {
+    "file": "window/data-fixture-partial.json",
+    "bytes": 2397
+  },
+  {
+    "file": "window/data-fixture-retried.json",
+    "bytes": 2111
+  },
+  {
+    "file": "window/data-fixture-stale.json",
+    "bytes": 2935
+  },
+  {
+    "file": "window/data-initial-compact.png",
+    "bytes": 48888
+  },
+  {
+    "file": "window/data-native-compact.png",
+    "bytes": 54041
+  },
+  {
+    "file": "window/data-partial-compact.png",
+    "bytes": 53786
+  },
+  {
+    "file": "window/data-result-wide.png",
+    "bytes": 69102
+  },
+  {
+    "file": "window/data-review-compact.png",
+    "bytes": 60545
+  },
+  {
+    "file": "window/data-stale-refused.png",
+    "bytes": 51539
+  },
+  {
+    "file": "window/diagnostic-check.json",
+    "bytes": 297
+  },
+  {
+    "file": "window/diagnostics-stopped.png",
+    "bytes": 54326
+  },
+  {
+    "file": "window/draft-history-list.png",
+    "bytes": 66040
+  },
+  {
+    "file": "window/draft-history-restored.png",
+    "bytes": 54342
+  },
+  {
+    "file": "window/drill-compact.png",
+    "bytes": 55591
+  },
+  {
+    "file": "window/drill.png",
+    "bytes": 72738
+  },
+  {
+    "file": "window/editor-compact.png",
+    "bytes": 58697
+  },
+  {
+    "file": "window/editor.png",
+    "bytes": 78158
+  },
+  {
+    "file": "window/exchange-hud.png",
+    "bytes": 65397
+  },
+  {
+    "file": "window/exchange-kept.png",
+    "bytes": 79284
+  },
+  {
+    "file": "window/exchange-note.png",
+    "bytes": 86966
+  },
+  {
+    "file": "window/exchange-offer.png",
+    "bytes": 85275
+  },
+  {
+    "file": "window/exchange-reopened.png",
+    "bytes": 85618
+  },
+  {
+    "file": "window/exchange-small.png",
+    "bytes": 67967
+  },
+  {
+    "file": "window/exchange-take.png",
+    "bytes": 74823
+  },
+  {
+    "file": "window/excluded.png",
+    "bytes": 83694
+  },
+  {
+    "file": "window/faster.png",
+    "bytes": 74276
+  },
+  {
+    "file": "window/game-applied.png",
+    "bytes": 98932
+  },
+  {
+    "file": "window/game-confirm.png",
+    "bytes": 79744
+  },
+  {
+    "file": "window/game-dense.png",
+    "bytes": 73955
+  },
+  {
+    "file": "window/game-manual-six.png",
+    "bytes": 78938
+  },
+  {
+    "file": "window/game-ready.png",
+    "bytes": 99590
+  },
+  {
+    "file": "window/game-review-compact.png",
+    "bytes": 56891
+  },
+  {
+    "file": "window/game-review.png",
+    "bytes": 77015
+  },
+  {
+    "file": "window/game-tempo-62.png",
+    "bytes": 78257
+  },
+  {
+    "file": "window/game-save.png",
+    "bytes": 56529
+  },
+  {
+    "file": "window/goal.png",
+    "bytes": 104763
+  },
+  {
+    "file": "window/history-corrupt.png",
+    "bytes": 56600
+  },
+  {
+    "file": "window/history-layers.png",
+    "bytes": 59640
+  },
+  {
+    "file": "window/history-named.png",
+    "bytes": 56224
+  },
+  {
+    "file": "window/history-naming.png",
+    "bytes": 47727
+  },
+  {
+    "file": "window/history-occupied.png",
+    "bytes": 59333
+  },
+  {
+    "file": "window/history-wide.png",
+    "bytes": 69615
+  },
+  {
+    "file": "window/history-restored.png",
+    "bytes": 57798
+  },
+  {
+    "file": "window/hud-125.png",
+    "bytes": 81148
+  },
+  {
+    "file": "window/hud-70.png",
+    "bytes": 69633
+  },
+  {
+    "file": "window/hud-count.png",
+    "bytes": 69245
+  },
+  {
+    "file": "window/hud-paused.png",
+    "bytes": 81424
+  },
+  {
+    "file": "window/hud-playing.png",
+    "bytes": 81583
+  },
+  {
+    "file": "window/hud-practice.png",
+    "bytes": 58722
+  },
+  {
+    "file": "window/hud-settings.png",
+    "bytes": 83493
+  },
+  {
+    "file": "window/hud-sharp.png",
+    "bytes": 60880
+  },
+  {
+    "file": "window/hud-studio.png",
+    "bytes": 49601
+  },
+  {
+    "file": "window/hud-virtual.png",
+    "bytes": 55770
+  },
+  {
+    "file": "window/intake-cancelled.png",
+    "bytes": 53658
+  },
+  {
+    "file": "window/intake-mixed.png",
+    "bytes": 53762
+  },
+  {
+    "file": "window/intake-rejected.png",
+    "bytes": 56086
+  },
+  {
+    "file": "window/intake-scanning.png",
+    "bytes": 55193
+  },
+  {
+    "file": "window/intake-wide.png",
+    "bytes": 59102
+  },
+  {
+    "file": "window/keys-compact.png",
+    "bytes": 66141
+  },
+  {
+    "file": "window/keys-conflict.png",
+    "bytes": 85289
+  },
+  {
+    "file": "window/keys-default.png",
+    "bytes": 81237
+  },
+  {
+    "file": "window/keys-disabled.png",
+    "bytes": 95602
+  },
+  {
+    "file": "window/keys-export.png",
+    "bytes": 90389
+  },
+  {
+    "file": "window/keys-profile.png",
+    "bytes": 78757
+  },
+  {
+    "file": "window/keys-reliable.png",
+    "bytes": 78509
+  },
+  {
+    "file": "window/keys-remapped.png",
+    "bytes": 96927
+  },
+  {
+    "file": "window/keys-search.png",
+    "bytes": 71693
+  },
+  {
+    "file": "window/keys-studio.png",
+    "bytes": 96581
+  },
+  {
+    "file": "window/latency-full-a-after.png",
+    "bytes": 68461
+  },
+  {
+    "file": "window/latency-full-a-before.png",
+    "bytes": 66292
+  },
+  {
+    "file": "window/latency-full-b-after.png",
+    "bytes": 68461
+  },
+  {
+    "file": "window/latency-full-b-before.png",
+    "bytes": 66292
+  },
+  {
+    "file": "window/latency-indexed-a-after.png",
+    "bytes": 68461
+  },
+  {
+    "file": "window/latency-indexed-a-before.png",
+    "bytes": 66292
+  },
+  {
+    "file": "window/latency-indexed-b-after.png",
+    "bytes": 68461
+  },
+  {
+    "file": "window/latency-indexed-b-before.png",
+    "bytes": 66292
+  },
+  {
+    "file": "window/legacy-recovery-active-queue.png",
+    "bytes": 60692
+  },
+  {
+    "file": "window/legacy-recovery-corrupt-refused.png",
+    "bytes": 52035
+  },
+  {
+    "file": "window/legacy-recovery-files.zip",
+    "bytes": 1060611
+  },
+  {
+    "file": "window/legacy-recovery-fixture.json",
+    "bytes": 1084
+  },
+  {
+    "file": "window/legacy-recovery-queue-blocked.png",
+    "bytes": 53570
+  },
+  {
+    "file": "window/legacy-recovery-queue-confirm.png",
+    "bytes": 54974
+  },
+  {
+    "file": "window/legacy-recovery-reopened.png",
+    "bytes": 53249
+  },
+  {
+    "file": "window/legacy-recovery-restored-distinct.png",
+    "bytes": 64896
+  },
+  {
+    "file": "window/legacy-recovery-stale-refused.png",
+    "bytes": 51847
+  },
+  {
+    "file": "window/legacy-recovery-trash-initial.png",
+    "bytes": 51867
+  },
+  {
+    "file": "window/library-changed.png",
+    "bytes": 49842
+  },
+  {
+    "file": "window/library-confirm.png",
+    "bytes": 55188
+  },
+  {
+    "file": "window/library-empty.png",
+    "bytes": 50552
+  },
+  {
+    "file": "window/library-favorite.png",
+    "bytes": 49102
+  },
+  {
+    "file": "window/library-import.png",
+    "bytes": 52586
+  },
+  {
+    "file": "window/library-opened.png",
+    "bytes": 51665
+  },
+  {
+    "file": "window/library-rejected.png",
+    "bytes": 55111
+  },
+  {
+    "file": "window/library-rename.png",
+    "bytes": 41128
+  },
+  {
+    "file": "window/library-selected.png",
+    "bytes": 53649
+  },
+  {
+    "file": "window/library-undo.png",
+    "bytes": 52581
+  },
+  {
+    "file": "window/library-wide.png",
+    "bytes": 64541
+  },
+  {
+    "file": "window/live.png",
+    "bytes": 128861
+  },
+  {
+    "file": "window/loading-catalog-held.png",
+    "bytes": 59924
+  },
+  {
+    "file": "window/loading-catalog-stale.png",
+    "bytes": 60969
+  },
+  {
+    "file": "window/loading-startup-cancelled.png",
+    "bytes": 48382
+  },
+  {
+    "file": "window/loading-startup-failed.png",
+    "bytes": 48924
+  },
+  {
+    "file": "window/loading-startup-held.png",
+    "bytes": 47948
+  },
+  {
+    "file": "window/loading-startup.mid",
+    "bytes": 77
+  },
+  {
+    "file": "window/manual-entry.png",
+    "bytes": 74801
+  },
+  {
+    "file": "window/manual-finished.png",
+    "bytes": 59804
+  },
+  {
+    "file": "window/manual-hud.png",
+    "bytes": 59769
+  },
+  {
+    "file": "window/manual-partial.png",
+    "bytes": 108502
+  },
+  {
+    "file": "window/manual-paused.png",
+    "bytes": 56912
+  },
+  {
+    "file": "window/manual-small.png",
+    "bytes": 59017
+  },
+  {
+    "file": "window/manual-wide-hud.png",
+    "bytes": 71966
+  },
+  {
+    "file": "window/manual-wide.png",
+    "bytes": 68167
+  },
+  {
+    "file": "window/midi-compact.png",
+    "bytes": 57617
+  },
+  {
+    "file": "window/midi-count.png",
+    "bytes": 87605
+  },
+  {
+    "file": "window/midi-live.png",
+    "bytes": 93568
+  },
+  {
+    "file": "window/midi-review.png",
+    "bytes": 72779
+  },
+  {
+    "file": "window/midi-setup.png",
+    "bytes": 72320
+  },
+  {
+    "file": "window/migrated-draft-backup.png",
+    "bytes": 51596
+  },
+  {
+    "file": "window/migrated-draft-primary-midi.png",
+    "bytes": 52104
+  },
+  {
+    "file": "window/migrated-draft-raw.png",
+    "bytes": 54342
+  },
+  {
+    "file": "window/migrated-empty-queue.png",
+    "bytes": 47256
+  },
+  {
+    "file": "window/migrated-library.png",
+    "bytes": 54022
+  },
+  {
+    "file": "window/migrated-session-choice.png",
+    "bytes": 53951
+  },
+  {
+    "file": "window/new-applied.png",
+    "bytes": 58852
+  },
+  {
+    "file": "window/migrated-session-opened.png",
+    "bytes": 51862
+  },
+  {
+    "file": "window/new-confirm.png",
+    "bytes": 57782
+  },
+  {
+    "file": "window/new-conflict.png",
+    "bytes": 59581
+  },
+  {
+    "file": "window/new-corrected.png",
+    "bytes": 59531
+  },
+  {
+    "file": "window/new-draft.png",
+    "bytes": 60398
+  },
+  {
+    "file": "window/new-empty.png",
+    "bytes": 59591
+  },
+  {
+    "file": "window/new-majestic.png",
+    "bytes": 54509
+  },
+  {
+    "file": "window/new-playing-part.png",
+    "bytes": 52436
+  },
+  {
+    "file": "window/new-reopened.png",
+    "bytes": 59366
+  },
+  {
+    "file": "window/new-studio-wide.png",
+    "bytes": 103451
+  },
+  {
+    "file": "window/new-studio.png",
+    "bytes": 55036
+  },
+  {
+    "file": "window/notation-bindings.png",
+    "bytes": 64951
+  },
+  {
+    "file": "window/notation-custom.png",
+    "bytes": 55099
+  },
+  {
+    "file": "window/notation-editing.png",
+    "bytes": 79026
+  },
+  {
+    "file": "window/notation-unbound.png",
+    "bytes": 55303
+  },
+  {
+    "file": "window/notifications-center-bounded.png",
+    "bytes": 26486
+  },
+  {
+    "file": "window/notifications-center-compact.png",
+    "bytes": 19809
+  },
+  {
+    "file": "window/notifications-corrupt-profile.json",
+    "bytes": 23
+  },
+  {
+    "file": "window/notifications-saved-profile.json",
+    "bytes": 268
+  },
+  {
+    "file": "window/notifications-settings-compact.png",
+    "bytes": 27022
+  },
+  {
+    "file": "window/notifications-settings-refused.png",
+    "bytes": 28292
+  },
+  {
+    "file": "window/notifications-settings-wide.png",
+    "bytes": 28983
+  },
+  {
+    "file": "window/notifications-source-profile.json",
+    "bytes": 135
+  },
+  {
+    "file": "window/notifications-toast.png",
+    "bytes": 5693
+  },
+  {
+    "file": "window/offer.png",
+    "bytes": 73452
+  },
+  {
+    "file": "window/online-choices.png",
+    "bytes": 46358
+  },
+  {
+    "file": "window/online-dib.png",
+    "bytes": 52787
+  },
+  {
+    "file": "window/online-draft.png",
+    "bytes": 53218
+  },
+  {
+    "file": "window/online-exact.png",
+    "bytes": 54259
+  },
+  {
+    "file": "window/online-native.png",
+    "bytes": 52704
+  },
+  {
+    "file": "window/online-rejected.png",
+    "bytes": 48579
+  },
+  {
+    "file": "window/online-reopened.png",
+    "bytes": 52977
+  },
+  {
+    "file": "window/online-wide.png",
+    "bytes": 84341
+  },
+  {
+    "file": "window/online-page.png",
+    "bytes": 56457
+  },
+  {
+    "file": "window/p09-calibration-compact.png",
+    "bytes": 53530
+  },
+  {
+    "file": "window/p09-calibration.png",
+    "bytes": 53932
+  },
+  {
+    "file": "window/p09-live-blocked.png",
+    "bytes": 50312
+  },
+  {
+    "file": "window/p09-live-compact.png",
+    "bytes": 50307
+  },
+  {
+    "file": "window/p09-recovery-blocked.png",
+    "bytes": 49743
+  },
+  {
+    "file": "window/p09-report-exported.png",
+    "bytes": 51652
+  },
+  {
+    "file": "window/p09-report-refused.png",
+    "bytes": 49918
+  },
+  {
+    "file": "window/p09-report.txt",
+    "bytes": 737
+  },
+  {
+    "file": "window/p09-settings-compact.png",
+    "bytes": 61868
+  },
+  {
+    "file": "window/p09-settings.png",
+    "bytes": 61933
+  },
+  {
+    "file": "window/p09-shortcuts-compact.png",
+    "bytes": 59105
+  },
+  {
+    "file": "window/p09-shortcuts-route.png",
+    "bytes": 50266
+  },
+  {
+    "file": "window/p09-shortcuts-search.png",
+    "bytes": 53187
+  },
+  {
+    "file": "window/p09-shortcuts.bin",
+    "bytes": 178
+  },
+  {
+    "file": "window/p09-vocal-library-compact.png",
+    "bytes": 44855
+  },
+  {
+    "file": "window/p09-vocal-library.png",
+    "bytes": 44961
+  },
+  {
+    "file": "window/paused-direct.png",
+    "bytes": 119715
+  },
+  {
+    "file": "window/paused.png",
+    "bytes": 119715
+  },
+  {
+    "file": "window/phrase-classic.png",
+    "bytes": 54959
+  },
+  {
+    "file": "window/phrase-repeats.png",
+    "bytes": 54509
+  },
+  {
+    "file": "window/phrase-source.png",
+    "bytes": 61158
+  },
+  {
+    "file": "window/phrase-text.png",
+    "bytes": 59098
+  },
+  {
+    "file": "window/plain-import.png",
+    "bytes": 52831
+  },
+  {
+    "file": "window/plain-recovered.png",
+    "bytes": 54938
+  },
+  {
+    "file": "window/plain-score.png",
+    "bytes": 50195
+  },
+  {
+    "file": "window/plain-stale.png",
+    "bytes": 55251
+  },
+  {
+    "file": "window/playing-direct.png",
+    "bytes": 119986
+  },
+  {
+    "file": "window/playing.png",
+    "bytes": 119986
+  },
+  {
+    "file": "window/portable-default.png",
+    "bytes": 47834
+  },
+  {
+    "file": "window/portable-home-opened.png",
+    "bytes": 50524
+  },
+  {
+    "file": "window/portable-home-wide.png",
+    "bytes": 94026
+  },
+  {
+    "file": "window/portable-new.png",
+    "bytes": 55606
+  },
+  {
+    "file": "window/practice.png",
+    "bytes": 119189
+  },
+  {
+    "file": "window/progress.png",
+    "bytes": 73762
+  },
+  {
+    "file": "window/ready.png",
+    "bytes": 110760
+  },
+  {
+    "file": "window/recognized-compact.png",
+    "bytes": 53598
+  },
+  {
+    "file": "window/recognized-paused.png",
+    "bytes": 51747
+  },
+  {
+    "file": "window/recognized.png",
+    "bytes": 100316
+  },
+  {
+    "file": "window/review-compact.png",
+    "bytes": 61594
+  },
+  {
+    "file": "window/review.png",
+    "bytes": 79593
+  },
+  {
+    "file": "window/scale-filtered.png",
+    "bytes": 48767
+  },
+  {
+    "file": "window/scale-first.png",
+    "bytes": 61589
+  },
+  {
+    "file": "window/restored.png",
+    "bytes": 86413
+  },
+  {
+    "file": "window/scale-last.png",
+    "bytes": 61933
+  },
+  {
+    "file": "window/scale-stable-after.png",
+    "bytes": 61267
+  },
+  {
+    "file": "window/scale-stable-before.png",
+    "bytes": 61267
+  },
+  {
+    "file": "window/scale-wide.png",
+    "bytes": 86809
+  },
+  {
+    "file": "window/selection-compact.png",
+    "bytes": 54869
+  },
+  {
+    "file": "window/selection.png",
+    "bytes": 72712
+  },
+  {
+    "file": "window/sheet-majestic.png",
+    "bytes": 78896
+  },
+  {
+    "file": "window/sheet-compact.png",
+    "bytes": 64629
+  },
+  {
+    "file": "window/sheet-source.png",
+    "bytes": 91099
+  },
+  {
+    "file": "window/sheet-studio.png",
+    "bytes": 98830
+  },
+  {
+    "file": "window/simplified.png",
+    "bytes": 78204
+  },
+  {
+    "file": "window/sound-blind.png",
+    "bytes": 70376
+  },
+  {
+    "file": "window/sound-compact.png",
+    "bytes": 54375
+  },
+  {
+    "file": "window/sound-device-compact.png",
+    "bytes": 46395
+  },
+  {
+    "file": "window/sound-device.png",
+    "bytes": 63193
+  },
+  {
+    "file": "window/sound-export-compact.png",
+    "bytes": 48425
+  },
+  {
+    "file": "window/sound-export.png",
+    "bytes": 64440
+  },
+  {
+    "file": "window/sound-paused.png",
+    "bytes": 54628
+  },
+  {
+    "file": "window/sound-saved.png",
+    "bytes": 52653
+  },
+  {
+    "file": "window/sound-ready.png",
+    "bytes": 98798
+  },
+  {
+    "file": "window/sound.png",
+    "bytes": 70099
+  },
+  {
+    "file": "window/source-compact.png",
+    "bytes": 64259
+  },
+  {
+    "file": "window/source.png",
+    "bytes": 86271
+  },
+  {
+    "file": "window/stopped.png",
+    "bytes": 73764
+  },
+  {
+    "file": "window/studio-paused-after.png",
+    "bytes": 113038
+  },
+  {
+    "file": "window/studio-paused.png",
+    "bytes": 113038
+  },
+  {
+    "file": "window/switch-solo.png",
+    "bytes": 52650
+  },
+  {
+    "file": "window/system-cover-preview.png",
+    "bytes": 52567
+  },
+  {
+    "file": "window/tails-after.png",
+    "bytes": 54509
+  },
+  {
+    "file": "window/system-cover-saved.png",
+    "bytes": 48260
+  },
+  {
+    "file": "window/tails-before.png",
+    "bytes": 54959
+  },
+  {
+    "file": "window/tails-wide.png",
+    "bytes": 77024
+  },
+  {
+    "file": "window/text-applied.png",
+    "bytes": 61731
+  },
+  {
+    "file": "window/text-error.png",
+    "bytes": 58081
+  },
+  {
+    "file": "window/text-source.png",
+    "bytes": 61552
+  },
+  {
+    "file": "window/text-valid-compact.png",
+    "bytes": 63553
+  },
+  {
+    "file": "window/text-valid.png",
+    "bytes": 86755
+  },
+  {
+    "file": "window/tracks-archive.png",
+    "bytes": 95172
+  },
+  {
+    "file": "window/tracks-before-compact.png",
+    "bytes": 63892
+  },
+  {
+    "file": "window/tracks-before.png",
+    "bytes": 95872
+  },
+  {
+    "file": "window/tracks.png",
+    "bytes": 96811
+  },
+  {
+    "file": "window/tracks-compact.png",
+    "bytes": 65053
+  },
+  {
+    "file": "window/transfer-blocked.png",
+    "bytes": 50867
+  },
+  {
+    "file": "window/transfer-compact.png",
+    "bytes": 53298
+  },
+  {
+    "file": "window/transfer-home-compact.png",
+    "bytes": 48382
+  },
+  {
+    "file": "window/transfer-home.png",
+    "bytes": 94608
+  },
+  {
+    "file": "window/transfer-verified.png",
+    "bytes": 109458
+  },
+  {
+    "file": "window/transfer.png",
+    "bytes": 109804
+  },
+  {
+    "file": "window/window-check.json",
+    "bytes": 860293
+  },
+  {
+    "file": "window/workspace-marker.png",
+    "bytes": 65751
+  },
+  {
+    "file": "window/workspace-range-compact.png",
+    "bytes": 64310
+  },
+  {
+    "file": "window/workspace-range.png",
+    "bytes": 95307
+  }
+]

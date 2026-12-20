@@ -1,0 +1,19 @@
+{
+  "schema": "pianino.portable.retention-fix.v1",
+  "base_commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+  "yaml_parsed": true,
+  "added": [
+    "${{ runner.temp }}/reference3187/proof/recognition-selection/**",
+    "${{ runner.temp }}/reference3187/proof/recognition-compressed/**"
+  ],
+  "prior_retention_order_preserved": true,
+  "before_paths": 85,
+  "after_paths": 87,
+  "readers_unchanged": true,
+  "native_after_change": false,
+  "online_exact_role_expectation": "Изображение страницы · onlinesequencer.net",
+  "online_private_path_guards_preserved": true,
+  "online_persisted_value_after_checksum": true,
+  "existing_regression_tests_passed": 3,
+  "powershell_locally_parsed": false
+}

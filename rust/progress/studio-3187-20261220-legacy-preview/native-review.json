@@ -1,0 +1,110 @@
+{
+  "schema": "pianino.legacy-preview.native-review.v1",
+  "date": "2026-12-20",
+  "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+  "run_id": 50652513200,
+  "job_id": 156297032919,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513200",
+  "artifact_id": 17376737312,
+  "artifact_bytes": 38681860,
+  "artifact_sha256": "223cc2946e417c7250ba57b779809d45658b94d24b2af63c740efe0ad754e7d3",
+  "workflow_conclusion": "success",
+  "independent_local_readback": {
+    "schema": "pianino.legacy-preview.native.v1",
+    "passed": true,
+    "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+    "observations": 12,
+    "captures": 6,
+    "actions": 26,
+    "commands": 56,
+    "source_files": 734,
+    "clean_exits": 2,
+    "legacy_schema_fields": 4,
+    "automatic_device_matching": false,
+    "physical_sound": false,
+    "release_accepted": false,
+    "negative_controls": [
+      "claimed_physical",
+      "cancel_volume",
+      "source_refusal_changed_device",
+      "writer_refusal_changed_volume",
+      "restart_missing",
+      "foreign_capture",
+      "missing_source_pin"
+    ]
+  },
+  "exact_native_tests": {
+    "passed": 25,
+    "failed": 0,
+    "ignored": 0,
+    "source_files": 37,
+    "raw_logs_rechecked": true,
+    "production_sha256": "686a77073c08791d776926205a174abfa5536b4b9c64d18395655c89a786c69d",
+    "test_executable_sha256": "e8fcb6dd7b7b9d516bb5318deb1ef6d467b67fe0328527feb7217ddaba068f4b"
+  },
+  "original_dotnet": {
+    "source_sha256": "2e76e5041006783b7eafb8b3a5cc61a410bc21b01a85886f12ae281f86a420e6",
+    "compiled_and_executed": true,
+    "compile_exit": 0,
+    "run_exit": 0,
+    "source_modified": false,
+    "validator_rejections": 4
+  },
+  "visual_review": {
+    "frame_size": [
+      880,
+      520
+    ],
+    "dpi": 96,
+    "frames": [
+      {
+        "file": "legacy_preview.png",
+        "sha256": "3b909018b39ecce5deac14cd37a983cd15ce5ccc1f43f56b9201e2a189a998d6",
+        "reviewed": true,
+        "clipped_controls": false,
+        "overlapping_controls": false
+      },
+      {
+        "file": "stale_refused.png",
+        "sha256": "611a1c5a34c9d8f23822199888bb590ffc0098d738dc37d1020a05b0a00fff5c",
+        "reviewed": true,
+        "clipped_controls": false,
+        "overlapping_controls": false
+      },
+      {
+        "file": "writer_refused.png",
+        "sha256": "d45e7ea016a6af54d5c6a0022267e3ce6da4601c777bc6a35ad3f8a037f991a9",
+        "reviewed": true,
+        "clipped_controls": false,
+        "overlapping_controls": false
+      },
+      {
+        "file": "saved.png",
+        "sha256": "3b2ac1eaff7e2f5def8897ac8ba5f9e480f491f3469899b17032bc878de9f5c4",
+        "reviewed": true,
+        "clipped_controls": false,
+        "overlapping_controls": false
+      },
+      {
+        "file": "restart.png",
+        "sha256": "0b2e952cb08035e7e120357c611c46e50c6f5e3ff783b152091b7856a37c9472",
+        "reviewed": true,
+        "clipped_controls": false,
+        "overlapping_controls": false
+      },
+      {
+        "file": "missing_source.png",
+        "sha256": "f0d067c8be154f6a4b19e04e5b89b6dedaa6fbdb6dcba94c2454d59d5bc5e3df",
+        "reviewed": true,
+        "clipped_controls": false,
+        "overlapping_controls": false
+      }
+    ],
+    "scope": "Actual owned WM_PRINTCLIENT captures; virtual CI endpoints; no physical DPI, audio, MIDI or user profile acceptance"
+  },
+  "physical_sound": false,
+  "physical_dpi": false,
+  "user_settings_migrated": false,
+  "full_legacy_settings_accepted": false,
+  "release_accepted": false
+}

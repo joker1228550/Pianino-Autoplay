@@ -1,0 +1,17 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":3576,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196762],"framework":"Pianino.Win32","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":1459.2708}
+{"ok":true,"result":true,"elapsed_ms":43.956700000000005}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Распознавание","control_type":50032,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":3576,"bounds_empty":false,"bounds":[104,104,780,609],"runtime_id":[42,197166],"framework":"Win32","help":"","parent":"","patterns":[10009,10016]},"elapsed_ms":63.8175}
+{"ok":true,"result":true,"elapsed_ms":77.4999}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Модели распознавания","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":3576,"bounds_empty":false,"bounds":[130,130,776,609],"runtime_id":[42,66122],"framework":"Win32","help":"","parent":"","patterns":[10009,10016]},"elapsed_ms":32.533100000000005}
+{"ok":true,"result":true,"elapsed_ms":20.9208}
+{"ok":true,"result":true,"elapsed_ms":44.6306}
+{"ok":true,"result":true,"elapsed_ms":26.819200000000002}
+{"ok":true,"result":true,"elapsed_ms":35.1347}
+{"ok":true,"result":true,"elapsed_ms":31.6107}
+{"ok":true,"result":true,"elapsed_ms":32.6905}
+{"ok":true,"result":true,"elapsed_ms":24.962200000000003}
+{"ok":true,"result":true,"elapsed_ms":47.2806}
+{"ok":true,"result":true,"elapsed_ms":32.536300000000004}
+{"ok":true,"result":true,"elapsed_ms":46.0011}
+{"ok":true,"result":true,"elapsed_ms":2.3264}

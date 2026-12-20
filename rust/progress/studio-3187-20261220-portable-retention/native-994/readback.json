@@ -1,0 +1,40 @@
+{
+  "schema": "pianino.portable.failed-readback.v1",
+  "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+  "run_id": 50652513125,
+  "job_id": 156297033536,
+  "run_conclusion": "failure",
+  "failed_step": 16,
+  "failure": "Unexpected persisted origin or private source path.",
+  "window_receipt_passed": false,
+  "exe_sha256": "95ad923b6de573edd592c6821d8d719b6647c8fadf166090c655035dd7ba20f9",
+  "artifact_id": 17377103654,
+  "artifact_bytes": 26563045,
+  "artifact_sha256": "a8022c4994438e17689f45fb3322a71d038be8390e6693feb5924879570e58eb",
+  "artifact_members": 617,
+  "uncompressed_bytes": 33457813,
+  "portable_zip_present": false,
+  "recognition_selection_retained": false,
+  "recognition_compressed_retained": false,
+  "raw_pncover_retained": false,
+  "job_log": {
+    "bytes": 294047,
+    "sha256": "8c97918454312a79777298c278c0befff382a43b640cc0fe3c6fff469ba67c01",
+    "origin": "decoded GitHub job-log API text encoded as UTF-8 without newline changes"
+  },
+  "window_receipt": {
+    "file": "window-check.json.gz",
+    "raw_bytes": 860293,
+    "raw_sha256": "e39323b2b8fbc0490390def16779821792a71a9451327cccfeb11d7a48fb2c4c"
+  },
+  "visual_review": {
+    "file": "online-page.png",
+    "dimensions": [
+      880,
+      520
+    ],
+    "sha256": "38d58a320794c75d1b9896a682498d93fb1330484bb76a1b3c8cf93d104fa224",
+    "observed": "Actual page-image picker distinguishes website image from composition cover and requires explicit Choose then Apply. Text legible; no overlap/clipping observed."
+  },
+  "diagnosis": "Stale exact expected Origin3 label in library_online.ps1 compared against updated network::picture(Page) contract. The artifact does not retain raw PNCOVER2, so actual persisted label is not independently claimed as read. Source and existing runtime regression establish the intended new domain-only label; fresh native run must confirm persistence."
+}

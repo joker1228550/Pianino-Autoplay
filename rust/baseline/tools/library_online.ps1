@@ -74,7 +74,7 @@ function Test-PianinoLibraryOnline {
         $label = [Text.UTF8Encoding]::new($false,$true).GetString($raw,51,$length)
         if (($Origin -eq 1 -and $label -cne 'MusicBrainz · Piano · Вечерние этюды · 11111111-1111-1111-1111-111111111111') -or
             ($Origin -eq 2 -and $label -cne 'HTTPS · art.example.org') -or
-            ($Origin -eq 3 -and $label -cne 'Страница · onlinesequencer.net') -or
+            ($Origin -eq 3 -and $label -cne 'Изображение страницы · onlinesequencer.net') -or
             $label.Contains('://') -or $label.Contains($root)) {
             throw 'Unexpected persisted origin or private source path.'
         }
@@ -90,6 +90,8 @@ function Test-PianinoLibraryOnline {
         } finally {
             $sha.Dispose()
         }
+        # Retain the validated value actually read from the committed PNCOVER2.
+        if ($Origin -eq 3) { $proof['page_origin']=$label }
         Get-OnlineHash $paths[0]
     }
     function Open-OnlineLink([string]$Step,[string]$Address,[switch]$Page) {

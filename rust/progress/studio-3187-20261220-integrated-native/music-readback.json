@@ -1,0 +1,16 @@
+{
+  "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+  "run_id": 50652513233,
+  "job_id": 156299327367,
+  "source": "connector-decoded GitHub job log",
+  "decoded_log": {
+    "path": "music-readback.log.gz",
+    "bytes": 19595,
+    "sha256": "6447f76a1c70d2fa987f7c6b5ae419b27daa2750550ca8df921aeb73e45e3876",
+    "stored_sha256": "d7aaa1480d2b8ed5608405eb26a3a15e5f8934f4d30ee23966dbce66b0ca3364"
+  },
+  "reader_lines": [
+    "2026-12-20T16:55:22.2926879Z {\"schema\": \"pianino.current-bundle.reader-unit.v1\", \"passed\": true, \"negative_controls\": 10, \"native\": false, \"production_acceptance\": false}",
+    "2026-12-20T16:55:26.4198721Z {\"schema\": \"pianino.current-bundle.readback.v1\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"native\": true, \"tracks\": 1, \"frames\": 5, \"commands\": 31, \"source_files\": 735, \"source_preserved\": true, \"active_profile_preserved\": true, \"copy_after_preview_only\": true, \"collision_preserved\": true, \"controlled_package_fixture\": true, \"portable_accepted\": false, \"full_release_accepted\": false, \"musical_acceptance\": false, \"negative_controls\": 22}"
+  ]
+}

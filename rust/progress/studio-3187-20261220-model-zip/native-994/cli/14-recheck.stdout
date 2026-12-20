@@ -1,0 +1,8 @@
+status=model-installed-verified
+engine=basic-pitch
+sequence=1
+manifest=cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425
+files=3
+bytes=244048
+model.path=D:\a\_temp\models3187\proof\window\models\cli\installed-b\basic-pitch-icassp-2022.onnx
+activation=none

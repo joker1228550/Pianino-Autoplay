@@ -1,0 +1,205 @@
+{
+  "schema": "pianino.models.native-review.v1",
+  "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+  "run_id": 50652513068,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513068",
+  "passed": true,
+  "actual_source_files_checked_against_commit": 33,
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-models-focused.yml",
+      "bytes": 10607,
+      "sha256": "1488f7a048c43eaa44d4c8755ff62a2ac55a4a87a7c04009d2e5251164b8f330"
+    },
+    {
+      "file": "Release3187Upgrade/Current/manifest.rs",
+      "bytes": 15912,
+      "sha256": "daefd50478a313dd031b3d7fcd55fdebf1af12282a209c878a0dfa46ce47a0fb"
+    },
+    {
+      "file": "Release3187Upgrade/Current/signed.rs",
+      "bytes": 10751,
+      "sha256": "382b3c0e947be1ae1a8a0e5063958856ddf57e7c832f01467e034413c03e7c60"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 26744,
+      "sha256": "891a9feff7254cdf0954d5036fd5dc6d4dd5f5ba26b3828bb293fbb21ea4787b"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "bytes": 4466,
+      "sha256": "39ed1d0fb7ad05121baf783ea897856fd827b70c20a24e64fa97fd066d4a0de8"
+    },
+    {
+      "file": "rust/baseline/tools/model_package_receipt.py",
+      "bytes": 31888,
+      "sha256": "5388561c48ed7a9f9568316a3ca0d4c0b5003ebad2d7f876e734623b853b689b"
+    },
+    {
+      "file": "rust/baseline/tools/model_package_window.py",
+      "bytes": 21259,
+      "sha256": "cd4f0fcd70c0f715da0ab73dcee20d85568a48f328980b1eec4d9d311f7640d6"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "bytes": 21794,
+      "sha256": "e786ec170086b09e51fd3394779d2be8954d7ef794d14f9e257c2c3da8414ae8"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/destination.rs",
+      "bytes": 9327,
+      "sha256": "2f1fc48bf1b5f9addccd879a70d8ad983e06ac5d2e4272140e32b27072b07c07"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/models.rs",
+      "bytes": 21182,
+      "sha256": "b4d78cc3920b364e069ac5162849614de5f9006b0891090f43d865e21dbfee97"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/models/tests.rs",
+      "bytes": 10195,
+      "sha256": "9f0eecd5b9fc661894be266ab5b0674a6d8bdd5f5443f410af602c210111c908"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/plan.rs",
+      "bytes": 39443,
+      "sha256": "4b31e844641ca949f50bf55c5a138760cf794ff5f9a73be6b5d55452bf66166b"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/publication.rs",
+      "bytes": 6564,
+      "sha256": "a9298948eb7dcf8ecb6495d55e350d79ace62a22f6791fc58af53245d1a6d42e"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/zip.rs",
+      "bytes": 19353,
+      "sha256": "4297ae067616323bdd62c14912244e329be0e0620aa9dbc421b61afc710ae615"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/zip/tests.rs",
+      "bytes": 19686,
+      "sha256": "949cbc44adb2275438c8ba5c325d8cf71c23ded5d5d5998b9f6f158065d51f37"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 559,
+      "sha256": "4b21d3f6b17723036f9967c94178ce605e038307e2af4567a4df4da68195f719"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package.rs",
+      "bytes": 4743,
+      "sha256": "8cdfc806dae0519ebe9864b4a91a955ea95f126d086f3178c978aeff395ca3db"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/archive.rs",
+      "bytes": 4325,
+      "sha256": "7e1eca2ed01c9af1287f75e718dd357024695ddbba1bb6d2c721512d947a5c30"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/fixtures/models.manifest",
+      "bytes": 437,
+      "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/fixtures/models.sig",
+      "bytes": 384,
+      "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/fixtures/publisher.rsa",
+      "bytes": 384,
+      "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/manifest.rs",
+      "bytes": 6476,
+      "sha256": "3a45e37807b7417cc90e69c48473bb4c0d1bef8289c02ceaf5fcd8fa6e15e165"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/receipt.rs",
+      "bytes": 6637,
+      "sha256": "b0a7805538a7f5f1a547b1d4b57e224ec5aba521d1b9956dce197d2d5fe3dc78"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/tests.rs",
+      "bytes": 5106,
+      "sha256": "bd84dd60016fd33863cd65e05b7f6330ed9cd3fa188b711bd06d5ba2f73e545e"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 78412,
+      "sha256": "9593877f8aa0a0374ed44755bbd12938f490f27fe1b0635efbc85fd2ee85476a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/data/process.rs",
+      "bytes": 25998,
+      "sha256": "aa6548f845bbcf58f665694acc90c2b708289d26dbba7bed1116876e164156c0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 36328,
+      "sha256": "9abbf08307dd6d2128511d270b08bb1962571346aa0a9298400a8ac4229d5e80"
+    },
+    {
+      "file": "rust/crates/neon/src/win/model_manager.rs",
+      "bytes": 27000,
+      "sha256": "bf9aa439166501241a6d2090434111a4b387269e4c0bb166e66ebc69c96e84e2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "bytes": 68269,
+      "sha256": "51073c5960deb0865db6c933b0ab8e9edcd165363c9b4a441ea9efa4b1dec816"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition/command.rs",
+      "bytes": 7991,
+      "sha256": "060f6ea850c646baea6f4a1ae2257a33625506869cf292c198c6d24caa6e96b7"
+    },
+    {
+      "file": "rust/crates/recognition/src/dettato/assets.rs",
+      "bytes": 9034,
+      "sha256": "5cea66d471fe7c7d3c52a1e223b69e5c3479d0f0c5c59885b84a57b9e2540a56"
+    },
+    {
+      "file": "rust/crates/recognition/src/graph.rs",
+      "bytes": 10242,
+      "sha256": "878e6b9248b1d88965e6d438a70b2d321ac89288887e24555bcc61de557c1abc"
+    },
+    {
+      "file": "rust/crates/recognition/src/lib.rs",
+      "bytes": 6042,
+      "sha256": "6512a0ea20162383a938a67e8e9d35e57a675f6f4ef1386f82cb73681e775583"
+    }
+  ],
+  "local_reader_passed": true,
+  "visual_review": [
+    {
+      "file": "window/planned.png",
+      "dimensions": [
+        760,
+        570
+      ],
+      "observed": "Actual ZIP preview. Source path, folder and ZIP pickers, install destination and six action controls are visible; Russian model, platform, license and verified-signature status text is legible without overlap or clipping.",
+      "passed": true
+    },
+    {
+      "file": "window/reselected.png",
+      "dimensions": [
+        760,
+        570
+      ],
+      "observed": "Actual repaired generation selected with Use. Installed path and status are legible; status explicitly says the checked model is selected and analysis has not started. No overlap or clipping.",
+      "passed": true
+    }
+  ],
+  "scope": {
+    "fixture_trust_only": true,
+    "production_acceptance": false,
+    "inference": false,
+    "physical_input": false,
+    "physical_sound": false,
+    "network_acquisition": false
+  },
+  "retention": "Raw stdout, stderr, exit receipts, UIA transcript, check.json, PNG pair and both readbacks copied byte-for-byte. Full binaries, signed model bytes and ZIP cases remain in the identified original GitHub artifact; this compact subset alone is not a complete independent-reader input."
+}

@@ -1,0 +1,1257 @@
+{
+  "schema": "pianino.integrated-focused.remote-readback.v1",
+  "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+  "source": "GitHub Actions job status, decoded job logs and artifact metadata retrieved through the read-only GitHub connector",
+  "all_assigned_jobs_success": true,
+  "run_count": 8,
+  "jobs_count": 11,
+  "local_windows_execution": false,
+  "local_visual_review": false,
+  "artifact_archives_downloaded_locally": false,
+  "full_acceptance": false,
+  "interpretation": "These are actual remote results for the stated exact source commit. Retained reader flags define their scope; diagnostic success is not full product acceptance. Artifact digests are reported by GitHub metadata and were not independently recomputed locally.",
+  "runs": {
+    "settings": {
+      "run_id": 50652513185,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513185",
+      "scope": "Actual bounded Windows SAFEARRAY ownership, settings-search and UI Automation TextPattern diagnostics. Diagnostic-only results retain native_acceptance=false; no full accessibility or manual Narrator acceptance.",
+      "jobs": [
+        {
+          "job_id": 156297032990,
+          "job_name": "diagnose",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297032990/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:12.5282107Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:15.6292039Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:19.8504732Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:22.5554764Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.studio-accessibility-focused.inputs.v1",
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "adddc78e1d6bca542e09f1907bc09db72cdefd9b9ba9d2cd729bdf6f6e43f690",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+              "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+              "fonts": {
+                "font-provenance.json": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+                "Manrope-Bold.ttf": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+                "Manrope-OFL.txt": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+                "Manrope-Regular.ttf": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+                "Manrope-SemiBold.ttf": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+                "Unbounded-Medium.ttf": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+                "Unbounded-OFL.txt": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+              },
+              "source_asset_tree_sha256": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909",
+              "diagnostic_only": true,
+              "main_window_bound": false,
+              "native_acceptance": false,
+              "portable_built": false
+            },
+            {
+              "binding_commands": 73,
+              "clean_exits": 1,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "data_routes": 2,
+              "destinations": 4,
+              "diagnostic_only": true,
+              "dirty_draft_refused": true,
+              "legacy_data_search_preserved": true,
+              "main_window_bound": false,
+              "native_acceptance": false,
+              "native_dialogs": 3,
+              "native_keys": 9,
+              "native_pngs": 6,
+              "observations": 31,
+              "passed": true,
+              "physical_game": false,
+              "physical_input": false,
+              "physical_sound": false,
+              "prepared_midi_equal": true,
+              "production_acceptance": false,
+              "protected_files": 7,
+              "scenario_completed": true,
+              "schema": "pianino.settings-search.diagnostic.v1",
+              "source_files": 64,
+              "uia_commands": 54
+            },
+            {
+              "clean_exits": 1,
+              "commands": 52,
+              "diagnostic_only": true,
+              "event_observer": "System.Windows.Automation",
+              "main_window_bound": false,
+              "narrator_manual": false,
+              "native_acceptance": false,
+              "native_passed": false,
+              "observations": 11,
+              "physical_game": false,
+              "physical_input": false,
+              "physical_sound": false,
+              "raw_utf16_units": 2528,
+              "raw_utf8_bytes": 3632,
+              "scenario_completed": true,
+              "schema": "pianino.accessibility-text.diagnostic.v1",
+              "screenshots": 4,
+              "source_files": 48,
+              "stale_refusals": 54,
+              "text_api": "IUIAutomationTextPattern/IUIAutomationTextRange"
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:51:00.0156655Z {\"schema\": \"pianino.studio-accessibility-focused.inputs.v1\", \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"adddc78e1d6bca542e09f1907bc09db72cdefd9b9ba9d2cd729bdf6f6e43f690\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"midi_sha256\": \"f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403\", \"loader_sha256\": \"aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3\", \"fonts\": {\"font-provenance.json\": \"6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a\", \"Manrope-Bold.ttf\": \"484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c\", \"Manrope-OFL.txt\": \"58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b\", \"Manrope-Regular.ttf\": \"d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1\", \"Manrope-SemiBold.ttf\": \"f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7\", \"Unbounded-Medium.ttf\": \"8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831\", \"Unbounded-OFL.txt\": \"37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23\"}, \"source_asset_tree_sha256\": \"0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909\", \"diagnostic_only\": true, \"main_window_bound\": false, \"native_acceptance\": false, \"portable_built\": false}",
+              "truncated": false
+            },
+            {
+              "text": "2026-12-20T16:53:01.5303125Z M1_SETTINGS_SEARCH_DIAGNOSTIC {\"binding_commands\": 73, \"clean_exits\": 1, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"data_routes\": 2, \"destinations\": 4, \"diagnostic_only\": true, \"dirty_draft_refused\": true, \"legacy_data_search_preserved\": true, \"main_window_bound\": false, \"native_acceptance\": false, \"native_dialogs\": 3, \"native_keys\": 9, \"native_pngs\": 6, \"observations\": 31, \"passed\": true, \"physical_game\": false, \"physical_input\": false, \"physical_sound\": false, \"prepared_midi_equal\": true, \"production_acceptance\": false, \"protected_files\": 7, \"scenario_completed\": true, \"schema\": \"pianino.settings-search.diagnostic.v1\", \"source_files\": 64, \"uia_commands\": 54}",
+              "truncated": false
+            },
+            {
+              "text": "2026-12-20T16:53:05.8666805Z M1_ACCESSIBILITY_TEXT_DIAGNOSTIC {\"clean_exits\": 1, \"commands\": 52, \"diagnostic_only\": true, \"event_observer\": \"System.Windows.Automation\", \"main_window_bound\": false, \"narrator_manual\": false, \"native_acceptance\": false, \"native_passed\": false, \"observations\": 11, \"physical_game\": false, \"physical_input\": false, \"physical_sound\": false, \"raw_utf16_units\": 2528, \"raw_utf8_bytes\": 3632, \"scenario_completed\": true, \"schema\": \"pianino.accessibility-text.diagnostic.v1\", \"screenshots\": 4, \"source_files\": 48, \"stale_refusals\": 54, \"text_api\": \"IUIAutomationTextPattern/IUIAutomationTextRange\"}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [
+            "2026-12-20T16:52:44.8418475Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 942 filtered out; finished in 0.00s"
+          ],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17376298115,
+          "name": "pianino-studio-accessibility-diagnosis-50652513185-1",
+          "size_in_bytes": 411588,
+          "github_digest": "sha256:7c4f98e333e7fff4265fbf96134ede3593b73b2dfc5cf2b2416657ce864d40f6",
+          "downloaded_locally": false
+        }
+      ]
+    },
+    "editor": {
+      "run_id": 50652513137,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513137",
+      "scope": "Actual bounded Windows appearance, selection/tracks, text-scale and diagnostic MIDI output scenarios with same-job strict readers. No separate Linux reader, local visual inspection or physical MIDI/audio.",
+      "jobs": [
+        {
+          "job_id": 156297033030,
+          "job_name": "focused",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297033030/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:11.7746884Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:13.9251720Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:17.7047858Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:19.4964246Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.appearance.native.v1",
+              "passed": true,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "observations": 12,
+              "commands": 18,
+              "frames": 12,
+              "clean_exits": 3,
+              "text_scale_percent": 100,
+              "origin": "focused-inputs",
+              "main_window_bound": false,
+              "system_high_contrast": false,
+              "receipt_sha256": "d33d9a752fb06c71ff2ff5626fb5307a611699da45fadf2053f16984d9d11240",
+              "negative_controls": [
+                {
+                  "case": "wrong_palette_pixels",
+                  "refused": true,
+                  "reason": "appearance system palette absent from pixels"
+                },
+                {
+                  "case": "changed_synthetic_source",
+                  "refused": true,
+                  "reason": "appearance synthetic source changed"
+                },
+                {
+                  "case": "wrong_snapshot_owner",
+                  "refused": true,
+                  "reason": "appearance observation/reply binding"
+                },
+                {
+                  "case": "changed_restored_frame",
+                  "refused": true,
+                  "reason": "appearance restored actual frame differs"
+                },
+                {
+                  "case": "ordinary_fixture_accepted",
+                  "refused": true,
+                  "reason": "appearance fixture escaped the owned CI window"
+                },
+                {
+                  "case": "missing_source_binding",
+                  "refused": true,
+                  "reason": "appearance source closure"
+                },
+                {
+                  "case": "wrong_origin",
+                  "refused": true,
+                  "reason": "appearance mixed proof origins"
+                }
+              ]
+            },
+            {
+              "schema": "pianino.selection-tracks.native.v1",
+              "self_test": true,
+              "rejected": 3
+            },
+            {
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "clean_exits": 2,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640",
+              "frames": 6,
+              "full_user_corpus": false,
+              "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+              "narrator_manual": false,
+              "observations": 53,
+              "passed": true,
+              "physical_input": false,
+              "physical_sound": false,
+              "production_acceptance": false,
+              "read_only_intervals": 2,
+              "schema": "pianino.selection-tracks.native.v1",
+              "source_files": 737,
+              "uia_commands": 134,
+              "worker_sha256": "623da4129ec3f53092da691a702635494766bd4e3d6fccf9359044f6f37cd6e3"
+            },
+            {
+              "schema": "pianino.text-scale.native.v1",
+              "passed": true,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "main_window_bound": false,
+              "origin": "focused-inputs",
+              "observations": 14,
+              "commands": 97,
+              "frames": 12,
+              "clean_exits": 3,
+              "scales": [
+                100,
+                110,
+                125
+              ],
+              "surfaces": [
+                "home",
+                "studio",
+                "source"
+              ],
+              "receipt_sha256": "ad2dfa67d336f1b93d04ad1b81aa20498644282f9fa83395d8244c2801f4042c",
+              "negative_controls": [
+                {
+                  "case": "clipped_action",
+                  "rejected": true,
+                  "reason": "text-scale main action would be ellipsized: home.open"
+                },
+                {
+                  "case": "missing_hud_label",
+                  "rejected": true,
+                  "reason": "text-scale action has no unique drawn label in its UIA rectangle: studio.hud"
+                },
+                {
+                  "case": "clipped_hud_label",
+                  "rejected": true,
+                  "reason": "text-scale main action would be ellipsized: studio.hud"
+                },
+                {
+                  "case": "wrong_scale",
+                  "rejected": true,
+                  "reason": "text-scale submitted layout identity"
+                },
+                {
+                  "case": "overlapping_actions",
+                  "rejected": true,
+                  "reason": "text-scale sibling controls overlap: home.new/home.open"
+                },
+                {
+                  "case": "cancel_created_settings",
+                  "rejected": true,
+                  "reason": "text-scale cancellation created settings"
+                },
+                {
+                  "case": "wrong_owner",
+                  "rejected": true,
+                  "reason": "text-scale observation owner/response"
+                },
+                {
+                  "case": "wrong_origin",
+                  "rejected": true,
+                  "reason": "appearance mixed proof origins"
+                }
+              ]
+            },
+            {
+              "schema": "pianino.midi-output.native.v1",
+              "self_test": true,
+              "rejected": 15,
+              "snapshot_rejections": 11,
+              "fixture_bytes": 172
+            },
+            {
+              "schema": "pianino.midi-output.native.v1",
+              "passed": true,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640",
+              "worker_sha256": "623da4129ec3f53092da691a702635494766bd4e3d6fccf9359044f6f37cd6e3",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "main_window_bound": false,
+              "origin": "focused-inputs",
+              "observations": 30,
+              "commands": 128,
+              "frames": 9,
+              "clean_exits": 3,
+              "trace_messages": {
+                "playing": 31,
+                "paused": 38,
+                "resumed": 69,
+                "stopped": 76,
+                "cue_ready": 76,
+                "cue_playing": 33,
+                "cue_stopped": 41,
+                "second_ready": 41,
+                "second_playing": 22,
+                "second_stopped": 29
+              },
+              "transient_snapshot_reads": 4,
+              "diagnostic_worker_only": true,
+              "physical_midi": false,
+              "physical_sound": false,
+              "receipt_sha256": "6c53e4e6b70c87f1651977801b3a9607d078c24bf46816820ee14b11c88ed953",
+              "negative_controls": [
+                "physical_claim",
+                "wrong_owner",
+                "wrong_capture",
+                "wrong_worker"
+              ]
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:50:25.3290130Z {\"schema\": \"pianino.appearance.native.v1\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"observations\": 12, \"commands\": 18, \"frames\": 12, \"clean_exits\": 3, \"text_scale_percent\": 100, \"origin\": \"focused-inputs\", \"main_window_bound\": false, \"system_high_contrast\": false, \"pixel_coverage\": {\"home_actual\": {\"colors\": 454}, \"home_dark\": {\"colors\": 18, \"background\": 431473, \"text\": 16028, \"highlight\": 766}, \"home_light\": {\"colors\": 18, \"background\": 431473, \"text\": 16028, \"highlight\": 766}, \"home_restored\": {\"colors\": 454}, \"studio_actual\": {\"colors\": 1239}, \"studio_dark\": {\"colors\": 41, \"background\": 392892, \"text\": 46062, \"highlight\": 8772, \"disabled\": 223}, \"studio_light\": {\"colors\": 46, \"background\": 412127, \"text\": 26827, \"highlight\": 8772, \"disabled\": 223}, \"studio_restored\": {\"colors\": 1239}, \"source_actual\": {\"colors\": 1254}, \"source_dark\": {\"colors\": 41, \"background\": 411357, \"text\": 15490, \"highlight\": 14963, \"disabled\": 99}, \"source_light\": {\"colors\": 46, \"background\": 411357, \"text\": 15490, \"highlight\": 14963, \"disabled\": 99}, \"source_restored\": {\"colors\": 1254}}, \"receipt_sha256\": \"d33d9a752fb06c71ff2ff5626fb5307a611699da45fadf2053f16984d9d11240\", \"negative_controls\": [{\"case\": \"wrong_palette_pixels\", \"refused\": true, \"reason\": \"appearance system palette",
+              "truncated": true
+            },
+            {
+              "text": "2026-12-20T16:50:31.8851071Z {\"schema\": \"pianino.selection-tracks.native.v1\", \"self_test\": true, \"rejected\": 3}",
+              "truncated": false
+            },
+            {
+              "text": "2026-12-20T16:50:41.2824982Z {\"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"clean_exits\": 2, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640\", \"frames\": 6, \"full_user_corpus\": false, \"midi_sha256\": \"f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403\", \"narrator_manual\": false, \"observations\": 53, \"passed\": true, \"physical_input\": false, \"physical_sound\": false, \"production_acceptance\": false, \"projects\": {\"batch-applied.pianino\": {\"bookmarks\": {\"0\": [1, 2]}, \"edits\": [{\"flags\": 0, \"grid\": 0, \"id\": [0, 2], \"length\": 0, \"offset\": 0, \"strength\": 0, \"transpose\": 0, \"velocity\": 72}, {\"flags\": 0, \"grid\": 0, \"id\": [1, 0], \"length\": 0, \"offset\": 0, \"strength\": 0, \"transpose\": 0, \"velocity\": 73}], \"mixer\": {\"current\": {\"light\": false, \"muted\": [], \"octaves\": []}, \"mask\": 0, \"slots\": {}}, \"schema\": \"PNPROJ04\", \"sha256\": \"bfab257528cb1e7ebd8ec949cfc0208b524d989e330940e2c39b21ee42755e5f\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}, \"batch-undone.pianino\": {\"bookmarks\": {\"0\": [1, 2]}, \"edits\": [], \"mixer\": {\"current\": {\"light\": false, \"muted\": [], \"octaves\": []}, \"mask\": 0, \"slots\": {}}, \"schema\": \"PNPROJ04\", \"sha256\": \"424158ff241b30b127f4610ebc330b067f54657ed3ea3cb5b71bad3937f00084\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}, \"tiny-base.pianino\": {\"bookmarks\": {}, \"ed",
+              "truncated": true
+            },
+            {
+              "text": "2026-12-20T16:50:51.8886276Z {\"schema\": \"pianino.text-scale.native.v1\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"main_window_bound\": false, \"origin\": \"focused-inputs\", \"observations\": 14, \"commands\": 97, \"frames\": 12, \"clean_exits\": 3, \"scales\": [100, 110, 125], \"surfaces\": [\"home\", \"studio\", \"source\"], \"glyph_measurements\": {\"home_100\": {\"actions\": {\"home.open\": {\"text\": \"Открыть композицию\", \"font\": [16, 700], \"natural\": [173, 22], \"available\": 338, \"bounds\": [80, 256, 354, 56]}, \"home.new\": {\"text\": \"Новая партия\", \"font\": [16, 700], \"natural\": [109, 22], \"available\": 338, \"bounds\": [446, 256, 354, 56]}, \"home.music\": {\"text\": \"Моя музыка\", \"font\": [16, 700], \"natural\": [95, 22], \"available\": 216, \"bounds\": [80, 328, 232, 44]}, \"home.versions\": {\"text\": \"Версии\", \"font\": [16, 700], \"natural\": [59, 22], \"available\": 216, \"bounds\": [324, 328, 232, 44]}, \"home.controls\": {\"text\": \"Управление\", \"font\": [16, 700], \"natural\": [97, 22], \"available\": 216, \"bounds\": [568, 328, 232, 44]}, \"home.recognition\": {\"text\": \"Распознавание локального WAV\", \"font\": [16, 700], \"natural\": [258, 22], \"available\": 338, \"bounds\": [80, 382, 354, 36]}, \"home.import\": {\"text\": \"Перенос данных\", \"font\": [16, 700], \"natural\": [134, 22], \"available\": 338, \"bounds\": [446, 382, 354, 36]}}, \"header\": [{\"text\": \"Pi",
+              "truncated": true
+            },
+            {
+              "text": "2026-12-20T16:50:52.1360557Z {\"schema\": \"pianino.midi-output.native.v1\", \"self_test\": true, \"rejected\": 15, \"snapshot_rejections\": 11, \"fixture_bytes\": 172}",
+              "truncated": false
+            },
+            {
+              "text": "2026-12-20T16:51:03.8015990Z {\"schema\": \"pianino.midi-output.native.v1\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"9170a18d5141564eb8597be7c4f8fc0e142b0bcfcc902a2dd87d5166f932b640\", \"worker_sha256\": \"623da4129ec3f53092da691a702635494766bd4e3d6fccf9359044f6f37cd6e3\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"main_window_bound\": false, \"origin\": \"focused-inputs\", \"observations\": 30, \"commands\": 128, \"frames\": 9, \"clean_exits\": 3, \"trace_messages\": {\"playing\": 31, \"paused\": 38, \"resumed\": 69, \"stopped\": 76, \"cue_ready\": 76, \"cue_playing\": 33, \"cue_stopped\": 41, \"second_ready\": 41, \"second_playing\": 22, \"second_stopped\": 29}, \"transient_snapshot_reads\": 4, \"diagnostic_worker_only\": true, \"physical_midi\": false, \"physical_sound\": false, \"receipt_sha256\": \"6c53e4e6b70c87f1651977801b3a9607d078c24bf46816820ee14b11c88ed953\", \"negative_controls\": [\"physical_claim\", \"wrong_owner\", \"wrong_capture\", \"wrong_worker\"]}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17376128323,
+          "name": "pianino-editor-focused-50652513137-1",
+          "size_in_bytes": 9082725,
+          "github_digest": "sha256:a312e48a3942fd4b4201347751e7792e7ebe742d7bd483368818ea2d65634f1a",
+          "downloaded_locally": false
+        }
+      ]
+    },
+    "dualoutput": {
+      "run_id": 50652513172,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513172",
+      "scope": "Actual cfg(test) Rust queue writer, Windows export/open-selected-piano UI and separate Linux byte readback. No models, inference, physical input/audio or user corpus.",
+      "jobs": [
+        {
+          "job_id": 156297033137,
+          "job_name": "focused",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297033137/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:13.7262653Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:16.5479450Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:20.3851303Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:23.6188948Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "captures": 5,
+              "ci": true,
+              "clean_exits": 1,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "corrupt_projection_refused": true,
+              "drums_export_only": true,
+              "drums_notes": 2,
+              "exe_sha256": "3ad0628dcb9d42665327a84dee5b2ebfa605b6f2a5d34f214246b647dabfd953",
+              "fixture_producer": "cfg-test-writer-queue",
+              "full_corpus": false,
+              "full_notes": 21,
+              "full_ports": 2,
+              "full_tracks": 18,
+              "independent_copies": 2,
+              "inference": false,
+              "melodic_notes": 19,
+              "merged_unisons": 2,
+              "models_loaded": false,
+              "native_actions": 20,
+              "negative_controls": 36,
+              "ordinary_unsaved_guard": false,
+              "original_unchanged": true,
+              "passed": true,
+              "physical_game": false,
+              "physical_input": false,
+              "physical_sound": false,
+              "portable_built": false,
+              "production_acceptance": false,
+              "schema": "pianino.recognition-output.native.v1",
+              "selected_channels": 1,
+              "selected_notes": 17,
+              "selected_ports": 1,
+              "stages": 14,
+              "stale_valid_replacement_refused": true,
+              "worker_sha256": "7e810821ccba1fb90955a56bac329bf2fb02aa10f1ede2efce3d62cf7720b20d"
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:52:57.2476823Z {\"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"captures\": 5, \"ci\": true, \"clean_exits\": 1, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"corrupt_projection_refused\": true, \"drums_export_only\": true, \"drums_notes\": 2, \"exe_sha256\": \"3ad0628dcb9d42665327a84dee5b2ebfa605b6f2a5d34f214246b647dabfd953\", \"fixture_producer\": \"cfg-test-writer-queue\", \"full_corpus\": false, \"full_notes\": 21, \"full_ports\": 2, \"full_tracks\": 18, \"independent_copies\": 2, \"inference\": false, \"melodic_notes\": 19, \"merged_unisons\": 2, \"models_loaded\": false, \"native_actions\": 20, \"negative_controls\": 36, \"ordinary_unsaved_guard\": false, \"original_unchanged\": true, \"passed\": true, \"physical_game\": false, \"physical_input\": false, \"physical_sound\": false, \"portable_built\": false, \"production_acceptance\": false, \"schema\": \"pianino.recognition-output.native.v1\", \"selected_channels\": 1, \"selected_notes\": 17, \"selected_ports\": 1, \"stages\": 14, \"stale_valid_replacement_refused\": true, \"worker_sha256\": \"7e810821ccba1fb90955a56bac329bf2fb02aa10f1ede2efce3d62cf7720b20d\"}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [
+            "2026-12-20T16:52:35.0767362Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 574 filtered out; finished in 0.42s"
+          ],
+          "all_job_steps_success": true
+        },
+        {
+          "job_id": 156298664391,
+          "job_name": "readback",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156298664391/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:53:08.3383366Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:53:08.7970671Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:53:10.3502695Z [command]/usr/bin/git checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:53:11.4693182Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "captures": 5,
+              "ci": true,
+              "clean_exits": 1,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "corrupt_projection_refused": true,
+              "drums_export_only": true,
+              "drums_notes": 2,
+              "exe_sha256": "3ad0628dcb9d42665327a84dee5b2ebfa605b6f2a5d34f214246b647dabfd953",
+              "fixture_producer": "cfg-test-writer-queue",
+              "full_corpus": false,
+              "full_notes": 21,
+              "full_ports": 2,
+              "full_tracks": 18,
+              "independent_copies": 2,
+              "inference": false,
+              "melodic_notes": 19,
+              "merged_unisons": 2,
+              "models_loaded": false,
+              "native_actions": 20,
+              "negative_controls": 36,
+              "ordinary_unsaved_guard": false,
+              "original_unchanged": true,
+              "passed": true,
+              "physical_game": false,
+              "physical_input": false,
+              "physical_sound": false,
+              "portable_built": false,
+              "production_acceptance": false,
+              "schema": "pianino.recognition-output.native.v1",
+              "selected_channels": 1,
+              "selected_notes": 17,
+              "selected_ports": 1,
+              "stages": 14,
+              "stale_valid_replacement_refused": true,
+              "worker_sha256": "7e810821ccba1fb90955a56bac329bf2fb02aa10f1ede2efce3d62cf7720b20d"
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:53:18.1394179Z {\"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"captures\": 5, \"ci\": true, \"clean_exits\": 1, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"corrupt_projection_refused\": true, \"drums_export_only\": true, \"drums_notes\": 2, \"exe_sha256\": \"3ad0628dcb9d42665327a84dee5b2ebfa605b6f2a5d34f214246b647dabfd953\", \"fixture_producer\": \"cfg-test-writer-queue\", \"full_corpus\": false, \"full_notes\": 21, \"full_ports\": 2, \"full_tracks\": 18, \"independent_copies\": 2, \"inference\": false, \"melodic_notes\": 19, \"merged_unisons\": 2, \"models_loaded\": false, \"native_actions\": 20, \"negative_controls\": 36, \"ordinary_unsaved_guard\": false, \"original_unchanged\": true, \"passed\": true, \"physical_game\": false, \"physical_input\": false, \"physical_sound\": false, \"portable_built\": false, \"production_acceptance\": false, \"schema\": \"pianino.recognition-output.native.v1\", \"selected_channels\": 1, \"selected_notes\": 17, \"selected_ports\": 1, \"stages\": 14, \"stale_valid_replacement_refused\": true, \"worker_sha256\": \"7e810821ccba1fb90955a56bac329bf2fb02aa10f1ede2efce3d62cf7720b20d\"}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17376459232,
+          "name": "pianino-recognition-output-readback-50652513172-1",
+          "size_in_bytes": 760,
+          "github_digest": "sha256:8357a05f9f0fde0e2323eabc906252feda5329e4287ddb9ddd601f36d1baf63e",
+          "downloaded_locally": false
+        },
+        {
+          "artifact_id": 17376204760,
+          "name": "pianino-recognition-output-50652513172-1",
+          "size_in_bytes": 35266481,
+          "github_digest": "sha256:b1b51da80748ce2f3fab8a6dd16a62d5db5e1fcb5ee4e13f34e8dcbca0f1a01f",
+          "downloaded_locally": false
+        }
+      ]
+    },
+    "pianoroll": {
+      "run_id": 50652513182,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513182",
+      "scope": "Actual bounded Windows pointer/keyboard/undo/pending-recovery UI and separate Linux byte readback. Focused fixtures, not full user corpus or main-window acceptance.",
+      "jobs": [
+        {
+          "job_id": 156297033280,
+          "job_name": "focused",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297033280/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:14.1501254Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:17.0082420Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:21.2587252Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:24.5882502Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.piano-roll.native.v1",
+              "passed": true,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "831007f04a92acfcc4588a0385caba21a9ed8105ed824650ab97bc5b9f1a654d",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "main_window_bound": false,
+              "origin": "focused-inputs",
+              "observations": 33,
+              "commands": 109,
+              "frames": 8,
+              "clean_exits": 2,
+              "pointer_messages": 36,
+              "applied_baselines": 8,
+              "client_startup_ms": 5358,
+              "client_startup_budget_ms": 45000,
+              "original_ids": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "snap_strengths": [
+                0,
+                50,
+                100
+              ],
+              "one_undo": true,
+              "pending_recovery": true,
+              "receipt_sha256": "8c99d7fb096da5c9ede83351e59e3a84105189bcad5c700ae78e5f28392b3b9a",
+              "negative_controls": [
+                "wrong_bootstrap_budget",
+                "bootstrap_deadline_exceeded",
+                "bootstrap_not_ready",
+                "bootstrap_process_exited",
+                "bootstrap_owner_absent",
+                "wrong_pointer_owner",
+                "missing_pointer_move",
+                "missing_pointer_up",
+                "wrong_pointer_target",
+                "wrong_pointer_motion",
+                "wrong_pointer_release",
+                "wrong_pointer_buttons",
+                "wrong_pointer_order",
+                "applied_during_motion",
+                "group_premature_apply",
+                "end_pending_revision",
+                "source_mutated_while_pending",
+                "undo_history_not_restored",
+                "snap_drift",
+                "wrong_frame_owner",
+                "capture_not_released",
+                "physical_claim"
+              ]
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:52:02.1727986Z {\"schema\": \"pianino.piano-roll.native.v1\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"831007f04a92acfcc4588a0385caba21a9ed8105ed824650ab97bc5b9f1a654d\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"main_window_bound\": false, \"origin\": \"focused-inputs\", \"observations\": 33, \"commands\": 109, \"frames\": 8, \"clean_exits\": 2, \"pointer_messages\": 36, \"applied_baselines\": 8, \"client_startup_ms\": 5358, \"client_startup_budget_ms\": 45000, \"original_ids\": [[0, 0], [0, 1]], \"snap_strengths\": [0, 50, 100], \"one_undo\": true, \"pending_recovery\": true, \"receipt_sha256\": \"8c99d7fb096da5c9ede83351e59e3a84105189bcad5c700ae78e5f28392b3b9a\", \"negative_controls\": [\"wrong_bootstrap_budget\", \"bootstrap_deadline_exceeded\", \"bootstrap_not_ready\", \"bootstrap_process_exited\", \"bootstrap_owner_absent\", \"wrong_pointer_owner\", \"missing_pointer_move\", \"missing_pointer_up\", \"wrong_pointer_target\", \"wrong_pointer_motion\", \"wrong_pointer_release\", \"wrong_pointer_buttons\", \"wrong_pointer_order\", \"applied_during_motion\", \"group_premature_apply\", \"end_pending_revision\", \"source_mutated_while_pending\", \"undo_history_not_restored\", \"snap_drift\", \"wrong_frame_owner\", \"capture_not_released\", \"physical_claim\"]}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        },
+        {
+          "job_id": 156298368463,
+          "job_name": "readback",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156298368463/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:52:15.6301889Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:52:17.6298586Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:52:19.2418739Z [command]/usr/bin/git checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:52:20.0156256Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.piano-roll.native.v1",
+              "passed": true,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "831007f04a92acfcc4588a0385caba21a9ed8105ed824650ab97bc5b9f1a654d",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "main_window_bound": false,
+              "origin": "focused-inputs",
+              "observations": 33,
+              "commands": 109,
+              "frames": 8,
+              "clean_exits": 2,
+              "pointer_messages": 36,
+              "applied_baselines": 8,
+              "client_startup_ms": 5358,
+              "client_startup_budget_ms": 45000,
+              "original_ids": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "snap_strengths": [
+                0,
+                50,
+                100
+              ],
+              "one_undo": true,
+              "pending_recovery": true,
+              "receipt_sha256": "8c99d7fb096da5c9ede83351e59e3a84105189bcad5c700ae78e5f28392b3b9a",
+              "negative_controls": [
+                "wrong_bootstrap_budget",
+                "bootstrap_deadline_exceeded",
+                "bootstrap_not_ready",
+                "bootstrap_process_exited",
+                "bootstrap_owner_absent",
+                "wrong_pointer_owner",
+                "missing_pointer_move",
+                "missing_pointer_up",
+                "wrong_pointer_target",
+                "wrong_pointer_motion",
+                "wrong_pointer_release",
+                "wrong_pointer_buttons",
+                "wrong_pointer_order",
+                "applied_during_motion",
+                "group_premature_apply",
+                "end_pending_revision",
+                "source_mutated_while_pending",
+                "undo_history_not_restored",
+                "snap_drift",
+                "wrong_frame_owner",
+                "capture_not_released",
+                "physical_claim"
+              ]
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:52:29.3301711Z {\"schema\": \"pianino.piano-roll.native.v1\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"831007f04a92acfcc4588a0385caba21a9ed8105ed824650ab97bc5b9f1a654d\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"main_window_bound\": false, \"origin\": \"focused-inputs\", \"observations\": 33, \"commands\": 109, \"frames\": 8, \"clean_exits\": 2, \"pointer_messages\": 36, \"applied_baselines\": 8, \"client_startup_ms\": 5358, \"client_startup_budget_ms\": 45000, \"original_ids\": [[0, 0], [0, 1]], \"snap_strengths\": [0, 50, 100], \"one_undo\": true, \"pending_recovery\": true, \"receipt_sha256\": \"8c99d7fb096da5c9ede83351e59e3a84105189bcad5c700ae78e5f28392b3b9a\", \"negative_controls\": [\"wrong_bootstrap_budget\", \"bootstrap_deadline_exceeded\", \"bootstrap_not_ready\", \"bootstrap_process_exited\", \"bootstrap_owner_absent\", \"wrong_pointer_owner\", \"missing_pointer_move\", \"missing_pointer_up\", \"wrong_pointer_target\", \"wrong_pointer_motion\", \"wrong_pointer_release\", \"wrong_pointer_buttons\", \"wrong_pointer_order\", \"applied_during_motion\", \"group_premature_apply\", \"end_pending_revision\", \"source_mutated_while_pending\", \"undo_history_not_restored\", \"snap_drift\", \"wrong_frame_owner\", \"capture_not_released\", \"physical_claim\"]}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17376773832,
+          "name": "pianino-piano-roll-readback-50652513182-1",
+          "size_in_bytes": 824,
+          "github_digest": "sha256:c80a94577fe706df16cc5a3486917c150a7ae8f02dfb2193c47df8cc829993d7",
+          "downloaded_locally": false
+        },
+        {
+          "artifact_id": 17375804557,
+          "name": "pianino-piano-roll-50652513182-1",
+          "size_in_bytes": 30196765,
+          "github_digest": "sha256:2f8f6926fd3bc4b8af1221be129c5269a07426202f17b7471636b0aa6d2d2055",
+          "downloaded_locally": false
+        }
+      ]
+    },
+    "migration": {
+      "run_id": 50652513089,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513089",
+      "scope": "Actual Windows blocked migration-plan navigation and separate Linux retained-byte readback. Preserves source and refuses staging with dependency failures; not a user migration or musical acceptance.",
+      "jobs": [
+        {
+          "job_id": 156297033314,
+          "job_name": "focused",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297033314/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:12.6256890Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:14.9061690Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:18.8764206Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:20.6917898Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.migration-diagnostics.readback.v1",
+              "passed": true,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "objects": 3,
+              "valid": 1,
+              "independent_dependency_failures": 3,
+              "pages": 2,
+              "frames": 4,
+              "commands": 20,
+              "plan_sha256": "2e0b4ac218bdad118f5cdc2c6ea63b4a849ba335a5594b775fe64aad79626949",
+              "source_files": 730,
+              "native": true,
+              "source_preserved": true,
+              "staging_blocked": true,
+              "musical_acceptance": false,
+              "negative_controls": 23
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:51:37.0398016Z {\"schema\": \"pianino.migration-diagnostics.readback.v1\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"objects\": 3, \"valid\": 1, \"independent_dependency_failures\": 3, \"pages\": 2, \"frames\": 4, \"commands\": 20, \"plan_sha256\": \"2e0b4ac218bdad118f5cdc2c6ea63b4a849ba335a5594b775fe64aad79626949\", \"source_files\": 730, \"native\": true, \"source_preserved\": true, \"staging_blocked\": true, \"musical_acceptance\": false, \"negative_controls\": 23}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [
+            "2026-12-20T16:51:26.3359339Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 942 filtered out; finished in 0.00s"
+          ],
+          "all_job_steps_success": true
+        },
+        {
+          "job_id": 156298216463,
+          "job_name": "readback",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156298216463/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:51:46.6092868Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:51:46.9056233Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:51:48.8316167Z [command]/usr/bin/git checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:51:49.7213263Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "commands": 20,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "frames": 4,
+              "independent_dependency_failures": 3,
+              "musical_acceptance": false,
+              "native": true,
+              "negative_controls": 23,
+              "objects": 3,
+              "pages": 2,
+              "passed": true,
+              "plan_sha256": "2e0b4ac218bdad118f5cdc2c6ea63b4a849ba335a5594b775fe64aad79626949",
+              "schema": "pianino.migration-diagnostics.readback.v1",
+              "source_files": 730,
+              "source_preserved": true,
+              "staging_blocked": true,
+              "valid": 1
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:51:53.6755349Z {\"commands\": 20, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"frames\": 4, \"independent_dependency_failures\": 3, \"musical_acceptance\": false, \"native\": true, \"negative_controls\": 23, \"objects\": 3, \"pages\": 2, \"passed\": true, \"plan_sha256\": \"2e0b4ac218bdad118f5cdc2c6ea63b4a849ba335a5594b775fe64aad79626949\", \"schema\": \"pianino.migration-diagnostics.readback.v1\", \"source_files\": 730, \"source_preserved\": true, \"staging_blocked\": true, \"valid\": 1}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17377131084,
+          "name": "pianino-migration-diagnostics-readback-50652513089-1",
+          "size_in_bytes": 460,
+          "github_digest": "sha256:dedaf91b872614e37c608ed3cea805f8193372d26a9c6d76dc50ec756ec619d3",
+          "downloaded_locally": false
+        },
+        {
+          "artifact_id": 17375739821,
+          "name": "pianino-migration-diagnostics-50652513089-1",
+          "size_in_bytes": 30047776,
+          "github_digest": "sha256:51ee9a767025d9d637f9cabb2152eaad7396c9e044fff690105cb3462e973c95",
+          "downloaded_locally": false
+        }
+      ]
+    },
+    "savedreview": {
+      "run_id": 50652513155,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513155",
+      "scope": "Actual bounded Windows save/restart/history/exercise/deletion UI with strict reader. Focused fixture; no ranking substitution, physical playing or full user corpus.",
+      "jobs": [
+        {
+          "job_id": 156297033375,
+          "job_name": "focused",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297033375/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:14.0018490Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:16.6478969Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:21.9683690Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:25.1741298Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.attempt-review.native.v2",
+              "passed": true,
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "b7e115025e6641880a570c4c7065c482c55e0d6cc4e549293436d8f412bc9e1f",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "main_window_bound": false,
+              "origin": "focused-inputs",
+              "observations": 31,
+              "commands": 68,
+              "frames": 9,
+              "clean_exits": 3,
+              "event_count": 8,
+              "detail_sha256": "057360fa0453eed51556207cc0f2cfa00626b77655efa365477aed12b447925f",
+              "summary_sha256": "a5f4f487e636ba70227409549c3427e115853a2550328bfc083f08d5ceac361a",
+              "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18",
+              "exercise_summary_sha256": "1869ff758f2f44ee1662615c5a86ed1de3b87ad5076f980f419cc6d71aa6376f",
+              "local_exercise_records": 1,
+              "exercise_prepared_without_autoplay": true,
+              "original_event_cursor_restored": true,
+              "saved_action_ready_observed": true,
+              "receipt_sha256": "5476a6e0a3c8a38cd0ba4b330da99289d49a2a9f42896ea7d779a07324a78cf0",
+              "negative_controls": [
+                {
+                  "case": "physical_claim",
+                  "refused": true,
+                  "reason": "attempt-review unsupported success claim"
+                },
+                {
+                  "case": "foreign_owner",
+                  "refused": true,
+                  "reason": "attempt-review observation owner/reply"
+                },
+                {
+                  "case": "loaded_digest",
+                  "refused": true,
+                  "reason": "attempt-review displayed detail/context differs"
+                },
+                {
+                  "case": "changed_context_as_exact",
+                  "refused": true,
+                  "reason": "attempt-review displayed detail/context differs"
+                },
+                {
+                  "case": "replayed_live_session",
+                  "refused": true,
+                  "reason": "attempt-review replayed or resumed old session"
+                },
+                {
+                  "case": "changed_saved_context",
+                  "refused": true,
+                  "reason": "attempt detail fixture source/context/plan differs"
+                },
+                {
+                  "case": "changed_summary",
+                  "refused": true,
+                  "reason": "saved exercise replaced or duplicated the original summary"
+                },
+                {
+                  "case": "changed_ranking",
+                  "refused": true,
+                  "reason": "attempt-review pre-existing fixed record changed"
+                },
+                {
+                  "case": "wrong_visible_event",
+                  "refused": true,
+                  "reason": "attempt-review displayed exact event differs"
+                },
+                {
+                  "case": "skipped_delete_confirmation",
+                  "refused": true,
+                  "reason": "attempt-review visible action route differs"
+                },
+                {
+                  "case": "wrong_capture",
+                  "refused": true,
+                  "reason": "attempt-review frame owner/state"
+                },
+                {
+                  "case": "missing_source",
+                  "refused": true,
+                  "reason": "attempt-review source closure"
+                },
+                {
+                  "case": "wrong_origin",
+                  "refused": true,
+                  "reason": "appearance mixed proof origins"
+                },
+                {
+                  "case": "exercise_autoplay",
+                  "refused": true,
+                  "reason": "attempt-review selected exercise score/range/transport differs"
+                },
+                {
+                  "case": "exercise_wrong_range",
+                  "refused": true,
+                  "reason": "attempt-review selected exercise score/range/transport differs"
+                },
+                {
+                  "case": "exercise_return_score",
+                  "refused": true,
+                  "reason": "attempt-review changed completed session"
+                },
+                {
+                  "case": "exercise_return_cursor",
+                  "refused": true,
+                  "reason": "attempt-review visible historical cursor/current action"
+                },
+                {
+                  "case": "exercise_wrong_owner",
+                  "refused": true,
+                  "reason": "attempt-review exercise owner changed while playing or reused a closed visit"
+                },
+                {
+                  "case": "exercise_source_dirty",
+                  "refused": true,
+                  "reason": "attempt-review changed the source or left a completed exercise active"
+                },
+                {
+                  "case": "exercise_source_revision",
+                  "refused": true,
+                  "reason": "attempt-review changed the opened project revision"
+                },
+                {
+                  "case": "exercise_changed_history",
+                  "refused": true,
+                  "reason": "saved exercise summary does not describe the selected two-note local clip"
+                },
+                {
+                  "case": "overlapping_return_hud",
+                  "refused": true,
+                  "reason": "attempt-review visible controls overlap: review.return / studio.hud"
+                },
+                {
+                  "case": "missing_save_readiness",
+                  "refused": true,
+                  "reason": "attempt-review observed state coverage"
+                },
+                {
+                  "case": "disabled_saved_action",
+                  "refused": true,
+                  "reason": "attempt-review saved action lacks a visible completed-save generation"
+                },
+                {
+                  "case": "offscreen_saved_action",
+                  "refused": true,
+                  "reason": "attempt-review saved action lacks a visible completed-save generation"
+                },
+                {
+                  "case": "stale_save_readiness",
+                  "refused": true,
+                  "reason": "attempt-review saved action lacks a visible completed-save generation"
+                },
+                {
+                  "case": "unfinished_save_status",
+                  "refused": true,
+                  "reason": "attempt-review saved action lacks a visible completed-save generation"
+                },
+                {
+                  "case": "saved_action_without_invoke",
+                  "refused": true,
+                  "reason": "attempt-review saved action lacks a visible completed-save generation"
+                }
+              ]
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:51:47.5621808Z {\"schema\": \"pianino.attempt-review.native.v2\", \"passed\": true, \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"b7e115025e6641880a570c4c7065c482c55e0d6cc4e549293436d8f412bc9e1f\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"main_window_bound\": false, \"origin\": \"focused-inputs\", \"observations\": 31, \"commands\": 68, \"frames\": 9, \"clean_exits\": 3, \"event_count\": 8, \"detail_sha256\": \"057360fa0453eed51556207cc0f2cfa00626b77655efa365477aed12b447925f\", \"summary_sha256\": \"a5f4f487e636ba70227409549c3427e115853a2550328bfc083f08d5ceac361a\", \"ranking_sha256\": \"77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18\", \"exercise_summary_sha256\": \"1869ff758f2f44ee1662615c5a86ed1de3b87ad5076f980f419cc6d71aa6376f\", \"local_exercise_records\": 1, \"exercise_prepared_without_autoplay\": true, \"original_event_cursor_restored\": true, \"saved_action_ready_observed\": true, \"receipt_sha256\": \"5476a6e0a3c8a38cd0ba4b330da99289d49a2a9f42896ea7d779a07324a78cf0\", \"negative_controls\": [{\"case\": \"physical_claim\", \"refused\": true, \"reason\": \"attempt-review unsupported success claim\"}, {\"case\": \"foreign_owner\", \"refused\": true, \"reason\": \"attempt-review observation owner/reply\"}, {\"case\": \"loaded_digest\", \"refused\": true, \"reason\": \"attempt-review displayed detail/context differs\"}, {\"case\": \"changed_context_as_exact\", \"refused\": true, \"reason\": \"attempt-review displayed detail/context differs\"}, {\"case\": \"replayed_liv",
+              "truncated": true
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17375884251,
+          "name": "pianino-attempt-review-50652513155-1",
+          "size_in_bytes": 7909916,
+          "github_digest": "sha256:86f4fb7a15e3cfcbe5b7d69eded7dc8f6735092255f105f42f6528fbcd890752",
+          "downloaded_locally": false
+        }
+      ]
+    },
+    "versions": {
+      "run_id": 50652513300,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513300",
+      "scope": "Actual Windows UI Automation Versions provider callback diagnosis. scenario_completed=true with native_acceptance=false and main_window_bound=false.",
+      "jobs": [
+        {
+          "job_id": 156297033431,
+          "job_name": "diagnose",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297033431/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:22.3038053Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.accessibility-versions.diagnostic.v1",
+              "scenario_completed": true,
+              "native_acceptance": false,
+              "main_window_bound": false,
+              "provider_callbacks": [
+                {
+                  "label": "selected_add_is_idempotent",
+                  "command": 20,
+                  "before": {
+                    "730": 1,
+                    "731": 3,
+                    "732": 0,
+                    "733": 0,
+                    "734": 0,
+                    "735": 1,
+                    "736": 58,
+                    "737": 0
+                  },
+                  "after": {
+                    "730": 1,
+                    "731": 4,
+                    "732": 0,
+                    "733": 1,
+                    "734": 0,
+                    "735": 3,
+                    "736": 57,
+                    "737": 0
+                  }
+                },
+                {
+                  "label": "required_selection",
+                  "command": 21,
+                  "before": {
+                    "730": 1,
+                    "731": 4,
+                    "732": 0,
+                    "733": 1,
+                    "734": 0,
+                    "735": 3,
+                    "736": 57,
+                    "737": 0
+                  },
+                  "after": {
+                    "730": 1,
+                    "731": 5,
+                    "732": 0,
+                    "733": 1,
+                    "734": 1,
+                    "735": 4,
+                    "736": 57,
+                    "737": 0
+                  }
+                },
+                {
+                  "label": "second_selection",
+                  "command": 22,
+                  "before": {
+                    "730": 1,
+                    "731": 5,
+                    "732": 0,
+                    "733": 1,
+                    "734": 1,
+                    "735": 4,
+                    "736": 57,
+                    "737": 0
+                  },
+                  "after": {
+                    "730": 1,
+                    "731": 6,
+                    "732": 0,
+                    "733": 2,
+                    "734": 1,
+                    "735": 3,
+                    "736": 58,
+                    "737": 0
+                  }
+                }
+              ]
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:50:42.1331626Z M1_VERSIONS_DIAGNOSTIC {\"schema\": \"pianino.accessibility-versions.diagnostic.v1\", \"scenario_completed\": true, \"native_acceptance\": false, \"main_window_bound\": false, \"provider_callbacks\": [{\"label\": \"selected_add_is_idempotent\", \"command\": 20, \"before\": {\"730\": 1, \"731\": 3, \"732\": 0, \"733\": 0, \"734\": 0, \"735\": 1, \"736\": 58, \"737\": 0}, \"after\": {\"730\": 1, \"731\": 4, \"732\": 0, \"733\": 1, \"734\": 0, \"735\": 3, \"736\": 57, \"737\": 0}}, {\"label\": \"required_selection\", \"command\": 21, \"before\": {\"730\": 1, \"731\": 4, \"732\": 0, \"733\": 1, \"734\": 0, \"735\": 3, \"736\": 57, \"737\": 0}, \"after\": {\"730\": 1, \"731\": 5, \"732\": 0, \"733\": 1, \"734\": 1, \"735\": 4, \"736\": 57, \"737\": 0}}, {\"label\": \"second_selection\", \"command\": 22, \"before\": {\"730\": 1, \"731\": 5, \"732\": 0, \"733\": 1, \"734\": 1, \"735\": 4, \"736\": 57, \"737\": 0}, \"after\": {\"730\": 1, \"731\": 6, \"732\": 0, \"733\": 2, \"734\": 1, \"735\": 3, \"736\": 58, \"737\": 0}}]}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17376967400,
+          "name": "pianino-versions-diagnosis-50652513300-1",
+          "size_in_bytes": 745600,
+          "github_digest": "sha256:3427b6da42cc990b23aa539a50541b720e0967cb13df503883ff70bfce5713f6",
+          "downloaded_locally": false
+        }
+      ]
+    },
+    "updateprefs": {
+      "run_id": 50652513086,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50652513086",
+      "scope": "Actual bounded Windows update-settings persistence/restarts/manual refusal/conflict UI with strict reader. No network acquisition or production update acceptance.",
+      "jobs": [
+        {
+          "job_id": 156297033160,
+          "job_name": "focused",
+          "conclusion": "success",
+          "source_api": "GET /repos/joker1228550/Pianino-Autoplay/actions/jobs/156297033160/logs",
+          "checkout_head_log": [
+            "2026-12-20T16:48:13.5082475Z   ref: 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:16.3498787Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:19.7530931Z [command]\"C:\\Program Files\\Git\\bin\\git.exe\" checkout --progress --force 9941657731933ffd7782219d5d6187dab2d44bd5",
+            "2026-12-20T16:48:22.4382504Z 9941657731933ffd7782219d5d6187dab2d44bd5"
+          ],
+          "reader_results": [
+            {
+              "schema": "pianino.update-settings.native.v1",
+              "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+              "exe_sha256": "a6141914ad8c39b13a5187b354df31dad1f7fde19c93fe3a88dc3f2e0633c65a",
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "observations": 16,
+              "native_actions": 16,
+              "mode_restarts": 3,
+              "captures": 5,
+              "retained_preferences": 12,
+              "clean_exits": 4,
+              "transient_snapshot_reads": 0,
+              "main_window_bound": false,
+              "passed": true,
+              "receipt_sha256": "302fa5b8fe39f0ab1b7b509cdcd0191398567179f4a8449f5ecd72c9b24198f0",
+              "negative_controls": [
+                {
+                  "case": "wrong_destination",
+                  "rejected": true
+                },
+                {
+                  "case": "wrong_child_owner",
+                  "rejected": true
+                },
+                {
+                  "case": "wrong_panel_owner",
+                  "rejected": true
+                },
+                {
+                  "case": "automatic_not_restarted",
+                  "rejected": true
+                },
+                {
+                  "case": "off_draft_scheduled_too_early",
+                  "rejected": true
+                },
+                {
+                  "case": "manual_off_skipped",
+                  "rejected": true
+                },
+                {
+                  "case": "manual_false_success",
+                  "rejected": true
+                },
+                {
+                  "case": "cancel_overwrote_auto",
+                  "rejected": true
+                },
+                {
+                  "case": "stale_apply_overwrote_foreign",
+                  "rejected": true
+                },
+                {
+                  "case": "unknown_became_editable",
+                  "rejected": true
+                },
+                {
+                  "case": "unknown_replaced",
+                  "rejected": true
+                },
+                {
+                  "case": "manager_enabled",
+                  "rejected": true
+                },
+                {
+                  "case": "synthetic_selection",
+                  "rejected": true
+                },
+                {
+                  "case": "wrong_source",
+                  "rejected": true
+                },
+                {
+                  "case": "capture_wrong_window",
+                  "rejected": true
+                },
+                {
+                  "case": "missing_restart",
+                  "rejected": true
+                },
+                {
+                  "case": "network_claim",
+                  "rejected": true
+                }
+              ]
+            }
+          ],
+          "exact_log_prefix_excerpts": [
+            {
+              "text": "2026-12-20T16:51:28.6733521Z {\"schema\": \"pianino.update-settings.native.v1\", \"commit\": \"9941657731933ffd7782219d5d6187dab2d44bd5\", \"exe_sha256\": \"a6141914ad8c39b13a5187b354df31dad1f7fde19c93fe3a88dc3f2e0633c65a\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"observations\": 16, \"native_actions\": 16, \"mode_restarts\": 3, \"captures\": 5, \"retained_preferences\": 12, \"clean_exits\": 4, \"transient_snapshot_reads\": 0, \"main_window_bound\": false, \"passed\": true, \"receipt_sha256\": \"302fa5b8fe39f0ab1b7b509cdcd0191398567179f4a8449f5ecd72c9b24198f0\", \"negative_controls\": [{\"case\": \"wrong_destination\", \"rejected\": true}, {\"case\": \"wrong_child_owner\", \"rejected\": true}, {\"case\": \"wrong_panel_owner\", \"rejected\": true}, {\"case\": \"automatic_not_restarted\", \"rejected\": true}, {\"case\": \"off_draft_scheduled_too_early\", \"rejected\": true}, {\"case\": \"manual_off_skipped\", \"rejected\": true}, {\"case\": \"manual_false_success\", \"rejected\": true}, {\"case\": \"cancel_overwrote_auto\", \"rejected\": true}, {\"case\": \"stale_apply_overwrote_foreign\", \"rejected\": true}, {\"case\": \"unknown_became_editable\", \"rejected\": true}, {\"case\": \"unknown_replaced\", \"rejected\": true}, {\"case\": \"manager_enabled\", \"rejected\": true}, {\"case\": \"synthetic_selection\", \"rejected\": true}, {\"case\": \"wrong_source\", \"rejected\": true}, {\"case\": \"capture_wrong_window\", \"rejected\": true}, {\"case\": \"missing_restart\", \"rejected\": true}, {\"case\": \"network_claim\", \"rejected\": true}]}",
+              "truncated": false
+            }
+          ],
+          "native_test_summary_lines": [],
+          "all_job_steps_success": true
+        }
+      ],
+      "artifacts": [
+        {
+          "artifact_id": 17376204518,
+          "name": "pianino-update-settings-50652513086-1",
+          "size_in_bytes": 7574645,
+          "github_digest": "sha256:96dd15b4b7708ce14938ad0bbbfaf4183389c63ba2283b011fc668ee429c467d",
+          "downloaded_locally": false
+        }
+      ]
+    }
+  }
+}

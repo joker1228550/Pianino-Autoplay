@@ -1,0 +1,986 @@
+{
+  "schema": "pianino.models.retained-artifact-inventory.v1",
+  "containers": [
+    {
+      "artifact_id": 17377276252,
+      "name": "pianino-models-50652513068-1",
+      "bytes": 34433464,
+      "sha256": "361f619e596fc038fa9633d754602f4303a1dc082624a7db7f4a1fe44c0f552f",
+      "members": [
+        {
+          "file": "bin/fonts/Manrope-OFL.txt",
+          "bytes": 4387,
+          "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+        },
+        {
+          "file": "bin/fonts/font-provenance.json",
+          "bytes": 2750,
+          "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+        },
+        {
+          "file": "bin/fonts/Manrope-Regular.ttf",
+          "bytes": 143112,
+          "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+        },
+        {
+          "file": "bin/fonts/Manrope-Bold.ttf",
+          "bytes": 146104,
+          "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+        },
+        {
+          "file": "bin/fonts/Manrope-SemiBold.ttf",
+          "bytes": 145104,
+          "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+        },
+        {
+          "file": "bin/fonts/Unbounded-Medium.ttf",
+          "bytes": 344508,
+          "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+        },
+        {
+          "file": "bin/fonts/Unbounded-OFL.txt",
+          "bytes": 4383,
+          "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+        },
+        {
+          "file": "bin/pianino-neon.exe",
+          "bytes": 11032064,
+          "sha256": "34e63e21e29a87ae9a12871edf79b13e5a3e4092005f0580c483d0c480ce337f"
+        },
+        {
+          "file": "bin/pianino-profile.exe",
+          "bytes": 6028288,
+          "sha256": "9a1de6b3cb64ddf1112eb8a56e9384c8f6096ce3cbea7c7863139c79a5ffee50"
+        },
+        {
+          "file": "bin/piano.bin",
+          "bytes": 28681288,
+          "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+        },
+        {
+          "file": "bin/WebView2Loader.dll",
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        },
+        {
+          "file": "inputs.json",
+          "bytes": 1508,
+          "sha256": "385b700af402a32cd18aea4811163d30eaa94a9d8938d5cd65f0f6da82837ad0"
+        },
+        {
+          "file": "logs/core.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/core.stderr.log",
+          "bytes": 14788,
+          "sha256": "2c1ad2956fb3b3ce0e3145f330043ebb6b0fa5c175ee1d66aebad6d87961091b"
+        },
+        {
+          "file": "logs/core.stdout.log",
+          "bytes": 1569,
+          "sha256": "14546ebd864e9789a8b789e2d8da2860a79e87d8a58f111a96c6564d1a323eca"
+        },
+        {
+          "file": "logs/native.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/native.stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "logs/native.stdout.log",
+          "bytes": 132,
+          "sha256": "9f4cffe08fe8eb23f5695de3d522b8855b0df60d7a8cd4aadbb9b060b33925c5"
+        },
+        {
+          "file": "logs/owned-1.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/owned-1.stderr.log",
+          "bytes": 13386,
+          "sha256": "93a73969496e0a44c129b3fff9aa2a1179fb789147bc2291252f02da7dcf68a0"
+        },
+        {
+          "file": "logs/owned-2.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/owned-1.stdout.log",
+          "bytes": 209,
+          "sha256": "2ccb00a832511b1e1fd71b72b31e525aaa9fe3244c31c64c758245ff311dd75a"
+        },
+        {
+          "file": "logs/owned-2.stderr.log",
+          "bytes": 13386,
+          "sha256": "93a73969496e0a44c129b3fff9aa2a1179fb789147bc2291252f02da7dcf68a0"
+        },
+        {
+          "file": "logs/owned-2.stdout.log",
+          "bytes": 196,
+          "sha256": "0a1300c3120e6ca3ad179649a6efc79bcf67074ca0b135427135695f83f0e9a8"
+        },
+        {
+          "file": "logs/owned-3.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/owned-3.stderr.log",
+          "bytes": 13386,
+          "sha256": "93a73969496e0a44c129b3fff9aa2a1179fb789147bc2291252f02da7dcf68a0"
+        },
+        {
+          "file": "logs/owned-3.stdout.log",
+          "bytes": 241,
+          "sha256": "775fc46f46c1bde6209bc4bb59a50459bcbfdbe1c86a84172501adf4ff66c33d"
+        },
+        {
+          "file": "logs/storage.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/storage.stderr.log",
+          "bytes": 13498,
+          "sha256": "1e82d7f79b8c9cdbbed621e36aa3347603d84421b32227a02f202395f5b57e1d"
+        },
+        {
+          "file": "logs/storage.stdout.log",
+          "bytes": 823,
+          "sha256": "49331ab85b73c7394751bbb3c31e17510cf187f381c74f9c212f17f6e987b084"
+        },
+        {
+          "file": "logs/supervisor.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/supervisor.stderr.log",
+          "bytes": 13480,
+          "sha256": "572f0eba54c8101d0310888b01b7f4d0a497cdb1d4d888845364e8d95a40b92b"
+        },
+        {
+          "file": "logs/supervisor.stdout.log",
+          "bytes": 556,
+          "sha256": "c53fbd572c8d9fcb2256bab1c54db45b49a7d7d274ac140dfc1a8b877f67eeae"
+        },
+        {
+          "file": "logs/tests.json",
+          "bytes": 1442,
+          "sha256": "f14a20a61ae73eabb22e242bd7799fab29353e56ef5f5ce0c589f6abb1805d04"
+        },
+        {
+          "file": "logs/zip.exit.txt",
+          "bytes": 13,
+          "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+        },
+        {
+          "file": "logs/zip.stderr.log",
+          "bytes": 13385,
+          "sha256": "355f286a7e78cceb36b408faa23c5c16f701a94f8af0643db80b7ca929b8f796"
+        },
+        {
+          "file": "logs/zip.stdout.log",
+          "bytes": 312,
+          "sha256": "24b95efc1467c7bcb3f00d269f7220b95d0c37f392a786306d6343b7baa7d5f9"
+        },
+        {
+          "file": "ordinary/pianino-profile.exe",
+          "bytes": 5980160,
+          "sha256": "c9a41043fc3413c195d77fc764ddae0bee5159e50abc6d5b86ac3aa6a8f70311"
+        },
+        {
+          "file": "window/models/accessibility-client-stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/accessibility-client-transcript.jsonl",
+          "bytes": 1974,
+          "sha256": "9e377b739f5cd0fe07575046a0138e5b14c60c1939cb3f40fca7c441232300c2"
+        },
+        {
+          "file": "window/models/check.json",
+          "bytes": 84104,
+          "sha256": "c9bd6d79f37c9aa6a7c8c8859f9c02d5d52f6035f81c9e225cb4d1faede50e29"
+        },
+        {
+          "file": "window/models/cli/01-ordinary_plan.stderr",
+          "bytes": 322,
+          "sha256": "2e2f59f740da42c75de79c2bb8ebb0ad2656bb1857456151ad0af8ea5f6ea3a4"
+        },
+        {
+          "file": "window/models/cli/01-ordinary_plan.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/02-ordinary_runtime_anchor.stderr",
+          "bytes": 322,
+          "sha256": "2e2f59f740da42c75de79c2bb8ebb0ad2656bb1857456151ad0af8ea5f6ea3a4"
+        },
+        {
+          "file": "window/models/cli/02-ordinary_runtime_anchor.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/03-plan.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/03-plan.stdout",
+          "bytes": 261,
+          "sha256": "0df22f03e8baec4848ccfe4c8d501d05c6917345c154ae92d40dcace3f23e0ce"
+        },
+        {
+          "file": "window/models/cli/04-install.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/04-install.stdout",
+          "bytes": 744,
+          "sha256": "5345bc6dbdc6e3f393b1d4f600049b46c08bc9da761aded9230b39b2c682c9cb"
+        },
+        {
+          "file": "window/models/cli/05-check.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/05-check.stdout",
+          "bytes": 271,
+          "sha256": "4c5aa9cee39b4a9b56734a3f53c29401a598efbe493f779a35c2f4820bdc4711"
+        },
+        {
+          "file": "window/models/cli/06-duplicate.stderr",
+          "bytes": 213,
+          "sha256": "280aa50bc32dab28b9ae52a6b2ada82c309dfb8a228a21c14315ed3929c9b1bd"
+        },
+        {
+          "file": "window/models/cli/06-duplicate.stdout",
+          "bytes": 143,
+          "sha256": "f9e059702767cf31faf105aef77c9ebc9d370f9dd7c4f849085486dc39cc588b"
+        },
+        {
+          "file": "window/models/cli/07-stale.stderr",
+          "bytes": 145,
+          "sha256": "e4627058b999940e71f24d6628079d1560da6aa40e6ca5496a3689f7535a14c7"
+        },
+        {
+          "file": "window/models/cli/07-stale.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/08-signature.stderr",
+          "bytes": 159,
+          "sha256": "9e2810f530af2b06b7e5a51abd761a63cfa965f648d528d7bc42a94f993a1c0a"
+        },
+        {
+          "file": "window/models/cli/08-signature.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/09-payload.stderr",
+          "bytes": 211,
+          "sha256": "d85be7854a42046f01b73c7777a8064c4e447ad2242174b77b849bed4b70712a"
+        },
+        {
+          "file": "window/models/cli/09-payload.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/10-extra.stderr",
+          "bytes": 172,
+          "sha256": "622d8bb58293aa261b0816cbcb0ddf3165e08f6e436d11f3e0c273b1ff239ced"
+        },
+        {
+          "file": "window/models/cli/10-extra.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/11-cancel.stderr",
+          "bytes": 207,
+          "sha256": "3a137be18432fd85767d9d6933471984be203150923dee265af42e88edda0a04"
+        },
+        {
+          "file": "window/models/cli/11-cancel.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/12-corrupt.stderr",
+          "bytes": 211,
+          "sha256": "d85be7854a42046f01b73c7777a8064c4e447ad2242174b77b849bed4b70712a"
+        },
+        {
+          "file": "window/models/cli/12-corrupt.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/13-repair.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/13-repair.stdout",
+          "bytes": 744,
+          "sha256": "a35a121ce95c6503f1d2de8b850499167414831bb89670c08c2177940a664b86"
+        },
+        {
+          "file": "window/models/cli/14-recheck.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/14-recheck.stdout",
+          "bytes": 271,
+          "sha256": "240aa84857bccb79786e9d5be3f9a7760e9c5cb42a551043c0616a264fde2d25"
+        },
+        {
+          "file": "window/models/cli/15-zip_ordinary.stderr",
+          "bytes": 322,
+          "sha256": "2e2f59f740da42c75de79c2bb8ebb0ad2656bb1857456151ad0af8ea5f6ea3a4"
+        },
+        {
+          "file": "window/models/cli/15-zip_ordinary.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/16-zip_plan_store.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/16-zip_plan_store.stdout",
+          "bytes": 316,
+          "sha256": "232cd0c66670b7e56aa40a44aa8285612849906b18929e3ff6e3a4d10e2874d5"
+        },
+        {
+          "file": "window/models/cli/17-zip_plan_deflate.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/17-zip_plan_deflate.stdout",
+          "bytes": 318,
+          "sha256": "00e259d4aac9cbe8b070acb300f9a7040002b70a5515bf588245acc724686d23"
+        },
+        {
+          "file": "window/models/cli/18-zip_stale.stderr",
+          "bytes": 156,
+          "sha256": "eac4adf0d84dd83882007a5a7f12597faa7339bc405bb7bb1dc84a6cc7aeeeff"
+        },
+        {
+          "file": "window/models/cli/18-zip_stale.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/19-zip_repacked.stderr",
+          "bytes": 156,
+          "sha256": "eac4adf0d84dd83882007a5a7f12597faa7339bc405bb7bb1dc84a6cc7aeeeff"
+        },
+        {
+          "file": "window/models/cli/19-zip_repacked.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/20-zip_signature.stderr",
+          "bytes": 159,
+          "sha256": "9e2810f530af2b06b7e5a51abd761a63cfa965f648d528d7bc42a94f993a1c0a"
+        },
+        {
+          "file": "window/models/cli/20-zip_signature.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/21-zip_payload.stderr",
+          "bytes": 159,
+          "sha256": "9e2810f530af2b06b7e5a51abd761a63cfa965f648d528d7bc42a94f993a1c0a"
+        },
+        {
+          "file": "window/models/cli/21-zip_payload.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/22-zip_extra.stderr",
+          "bytes": 124,
+          "sha256": "d294ab1affa69a26960b71d5ac2edffbd8f3d2dff416e04738e967d6734d2126"
+        },
+        {
+          "file": "window/models/cli/22-zip_extra.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/23-zip_traversal.stderr",
+          "bytes": 124,
+          "sha256": "d294ab1affa69a26960b71d5ac2edffbd8f3d2dff416e04738e967d6734d2126"
+        },
+        {
+          "file": "window/models/cli/23-zip_traversal.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/24-zip_cancel.stderr",
+          "bytes": 207,
+          "sha256": "3a137be18432fd85767d9d6933471984be203150923dee265af42e88edda0a04"
+        },
+        {
+          "file": "window/models/cli/24-zip_cancel.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/25-zip_install_store.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/25-zip_install_store.stdout",
+          "bytes": 608,
+          "sha256": "63ba5df48a2069c98bb123e8b5d82e155dbfb04a5728ce1d2ca57ce6455a22b0"
+        },
+        {
+          "file": "window/models/cli/26-zip_check_store.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/26-zip_check_store.stdout",
+          "bytes": 265,
+          "sha256": "6ef535763b87f849e89f4dcdfe14e6cc49ed08d8ba9056afc258497a8c8ca30c"
+        },
+        {
+          "file": "window/models/cli/27-zip_install_deflate.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/27-zip_install_deflate.stdout",
+          "bytes": 608,
+          "sha256": "a7e00faa893b4fbf81c0b95bf9706c76d9e805534eed07b29d5656b352dc1d24"
+        },
+        {
+          "file": "window/models/cli/28-zip_duplicate.stderr",
+          "bytes": 213,
+          "sha256": "280aa50bc32dab28b9ae52a6b2ada82c309dfb8a228a21c14315ed3929c9b1bd"
+        },
+        {
+          "file": "window/models/cli/28-zip_duplicate.stdout",
+          "bytes": 69,
+          "sha256": "a58cb89fd85603e18738b6f9b398dd73ab57800a90d5dc0705883ac9be25556f"
+        },
+        {
+          "file": "window/models/cli/29-zip_corrupt.stderr",
+          "bytes": 211,
+          "sha256": "d85be7854a42046f01b73c7777a8064c4e447ad2242174b77b849bed4b70712a"
+        },
+        {
+          "file": "window/models/cli/29-zip_corrupt.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/30-zip_repair.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/30-zip_repair.stdout",
+          "bytes": 608,
+          "sha256": "2381ed3948fff59be90df701141217a96f660f86adf42f25d16ef5ddd29c14e9"
+        },
+        {
+          "file": "window/models/cli/31-zip_recheck.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "window/models/cli/31-zip_recheck.stdout",
+          "bytes": 265,
+          "sha256": "166c9cfb357b3ece9e258f448eb21ce40cedad4ab725f7a8bfd78a4728e3befc"
+        },
+        {
+          "file": "window/models/cli/installed-a/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "932a240f328238398789cdd5155ae956bd2dc282cd628b615f5b534fc90271ec"
+        },
+        {
+          "file": "window/models/cli/installed-a/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/installed-a/models.installation",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/installed-a/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/installed-a/models.ready",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/installed-a/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/installed-b/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        },
+        {
+          "file": "window/models/cli/installed-a/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/cli/installed-a/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/cli/installed-b/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/installed-b/models.installation",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/installed-b/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/installed-b/models.ready",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/installed-b/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/installed-b/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/cli/installed-b/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/cli/source-extra/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        },
+        {
+          "file": "window/models/cli/source-extra/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/source-extra/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/source-extra/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/cli/source-extra/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/source-extra/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/cli/source-extra/unlisted.txt",
+          "bytes": 9,
+          "sha256": "789cd3a1361b736114515f1ceac9bf85a7428e04b840a736dfdd8890978c3322"
+        },
+        {
+          "file": "window/models/cli/source-payload/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/source-payload/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "932a240f328238398789cdd5155ae956bd2dc282cd628b615f5b534fc90271ec"
+        },
+        {
+          "file": "window/models/cli/source-payload/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/source-payload/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/cli/source-payload/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/cli/source-payload/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/source-signature/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        },
+        {
+          "file": "window/models/cli/source-signature/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/source-signature/models.sig",
+          "bytes": 384,
+          "sha256": "5a3ba442261979bb7b08b4428b2e7517f96bb7ceb4f2b571c3485e4ec6dc03b2"
+        },
+        {
+          "file": "window/models/cli/source-signature/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/source-signature/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/source-signature/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/cli/zip-a/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "932a240f328238398789cdd5155ae956bd2dc282cd628b615f5b534fc90271ec"
+        },
+        {
+          "file": "window/models/cli/zip-a/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/zip-a/models.installation",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/zip-a/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/zip-a/models.ready",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/zip-a/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/cli/zip-a/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/zip-a/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/cli/zip-b/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        },
+        {
+          "file": "window/models/cli/zip-b/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/zip-b/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/zip-b/models.installation",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/zip-b/models.ready",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/zip-b/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/cli/zip-b/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/zip-b/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/cli/zip-c/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        },
+        {
+          "file": "window/models/cli/zip-c/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/cli/zip-c/models.installation",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/zip-c/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/cli/zip-c/models.ready",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/cli/zip-c/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/cli/zip-c/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/cli/zip-c/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/deflate.zip",
+          "bytes": 118982,
+          "sha256": "791467787e32264fce40d6419d5679557a6ee33788977cac822efb97f2847107"
+        },
+        {
+          "file": "window/models/extra.zip",
+          "bytes": 119092,
+          "sha256": "2999247b57f4a03a0c919b70a817e79c88a80aa69673378a83da8a44cb02d35d"
+        },
+        {
+          "file": "window/models/package/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        },
+        {
+          "file": "window/models/package/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/package/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/package/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/package/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/package/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/payload.zip",
+          "bytes": 118982,
+          "sha256": "482e5bafc26fd8bda7528333322a1344800b29f900e4d8d8e711d1929c21efa5"
+        },
+        {
+          "file": "window/models/planned.png",
+          "bytes": 15843,
+          "sha256": "b8519b345861dfc6731ae23ce35839e845d63310dc73c4b5082fa654ba2689ea"
+        },
+        {
+          "file": "window/models/reselected.png",
+          "bytes": 16017,
+          "sha256": "4937fdeef52dbdec2823b0550983d92f3d2af1ca478ab3408eca8b73a4475125"
+        },
+        {
+          "file": "window/models/signature.zip",
+          "bytes": 118982,
+          "sha256": "a0529032bd30f9bcf4916f4aa8ae2ccf6be97cc2871baba6fbfc8947221bc8c5"
+        },
+        {
+          "file": "window/models/store.zip",
+          "bytes": 245905,
+          "sha256": "593b014e8acaf49d3d7f41358c0032fad7e2a30cad78dde0795a993d9cf4f98c"
+        },
+        {
+          "file": "window/models/traversal.zip",
+          "bytes": 119102,
+          "sha256": "1c2d87dc17b431d8a1eb43c7b58b62a72a7b78e0ed0ae57a3280ee91650fef4f"
+        },
+        {
+          "file": "window/models/ui/installed-a/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "932a240f328238398789cdd5155ae956bd2dc282cd628b615f5b534fc90271ec"
+        },
+        {
+          "file": "window/models/ui/installed-a/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/ui/installed-a/models.installation",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/ui/installed-a/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/ui/installed-a/models.ready",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/ui/installed-a/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/ui/installed-a/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/ui/installed-a/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        },
+        {
+          "file": "window/models/ui/installed-b/basic-pitch-icassp-2022.onnx",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        },
+        {
+          "file": "window/models/ui/installed-b/LICENSE.txt",
+          "bytes": 11384,
+          "sha256": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37"
+        },
+        {
+          "file": "window/models/ui/installed-b/models.installation",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/ui/installed-b/models.manifest",
+          "bytes": 437,
+          "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+        },
+        {
+          "file": "window/models/ui/installed-b/models.ready",
+          "bytes": 137,
+          "sha256": "5e67b3b439de22d5ecca8094e700c1bcb7b943bdcc6d357c3c892dc2265a8145"
+        },
+        {
+          "file": "window/models/ui/installed-b/models.sig",
+          "bytes": 384,
+          "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+        },
+        {
+          "file": "window/models/ui/installed-b/NOTICE.txt",
+          "bytes": 2220,
+          "sha256": "10d15f4f91ef60f0b30ab955f3b6cab3774612e10563dce7e1a4759a373091fb"
+        },
+        {
+          "file": "window/models/ui/installed-b/publisher.rsa",
+          "bytes": 384,
+          "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+        }
+      ]
+    },
+    {
+      "artifact_id": 17377102264,
+      "name": "pianino-models-readback-50652513068-1",
+      "bytes": 390,
+      "sha256": "3d04c501ec811aaecb8f29305a5526dc8f57c5382e04dc774ee471c9f44cece0",
+      "members": [
+        {
+          "file": "model-readback.json",
+          "bytes": 364,
+          "sha256": "d3fea8d94b2f39028c4632aafd4c8d8e42f88a8ad544f5364cc22204dc982525"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+
+running 1 test
+test win::calibrate::calibration_route_tests::failed_explicit_open_surfaces_error_without_a_profile_or_cue ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 942 filtered out; finished in 0.00s
+

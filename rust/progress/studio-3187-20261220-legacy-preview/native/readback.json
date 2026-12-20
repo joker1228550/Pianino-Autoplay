@@ -1,0 +1,26 @@
+{
+  "checked": {
+    "schema": "pianino.legacy-preview.native.v1",
+    "passed": true,
+    "commit": "9941657731933ffd7782219d5d6187dab2d44bd5",
+    "observations": 12,
+    "captures": 6,
+    "actions": 26,
+    "commands": 56,
+    "source_files": 734,
+    "clean_exits": 2,
+    "legacy_schema_fields": 4,
+    "automatic_device_matching": false,
+    "physical_sound": false,
+    "release_accepted": false
+  },
+  "negative_controls": [
+    "claimed_physical",
+    "cancel_volume",
+    "source_refusal_changed_device",
+    "writer_refusal_changed_volume",
+    "restart_missing",
+    "foreign_capture",
+    "missing_source_pin"
+  ]
+}

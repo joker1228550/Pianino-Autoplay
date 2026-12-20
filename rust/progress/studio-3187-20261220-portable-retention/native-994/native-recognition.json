@@ -1,0 +1,404 @@
+{
+  "passed": true,
+  "notes": 53,
+  "source_sha256": "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f",
+  "result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+  "attempts": 3,
+  "explicit_only": true,
+  "detached_input": true,
+  "stale_and_tamper_refused": true,
+  "native_ui": {
+    "passed": true,
+    "closed_cleanly": true,
+    "geometry": {
+      "dpi": 96,
+      "layout_dpi": 96,
+      "client": [
+        764,
+        570
+      ],
+      "controls": 35,
+      "overlaps": 0,
+      "labels_fitted": 25,
+      "fonts_checked": 35,
+      "preview_only": false
+    },
+    "clicks": 15,
+    "neon_sha256": "95ad923b6de573edd592c6821d8d719b6647c8fadf166090c655035dd7ba20f9",
+    "worker_sha256": "c4dde6b5d095d1f4572d8abeb6ce474610ba33296ce4a4311b78f382b63f5c68",
+    "exact_result": true,
+    "auto_activation": false,
+    "tamper_refused": true,
+    "external_recovery": true,
+    "inference_windows": 7,
+    "captures": [
+      {
+        "file": "recognition-queued.png",
+        "sha256": "b82409a6db197ce75ed76c4c129a97546c83f4d5bd71b9690026c0bc7bc1dbb3",
+        "width": 764,
+        "height": 570,
+        "colors": 380,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-ready.png",
+        "sha256": "d93bf6bad5a022edd2e1da1b45ff4599d1c58513afe39c613a611f402c2d93f0",
+        "width": 764,
+        "height": 570,
+        "colors": 384,
+        "theme": "neon",
+        "capture_flags": 3
+      }
+    ],
+    "checkpoint_music": {
+      "passed": true,
+      "restored": 1,
+      "computed": 6,
+      "total": 7,
+      "preserved_prefix": true
+    },
+    "layout_previews": [
+      {
+        "dpi": 96,
+        "layout_dpi": 96,
+        "client": [
+          764,
+          570
+        ],
+        "controls": 35,
+        "overlaps": 0,
+        "labels_fitted": 25,
+        "fonts_checked": 35,
+        "preview_only": true
+      },
+      {
+        "dpi": 96,
+        "layout_dpi": 120,
+        "client": [
+          955,
+          712
+        ],
+        "controls": 35,
+        "overlaps": 0,
+        "labels_fitted": 25,
+        "fonts_checked": 35,
+        "preview_only": true
+      },
+      {
+        "dpi": 96,
+        "layout_dpi": 144,
+        "client": [
+          1146,
+          855
+        ],
+        "controls": 35,
+        "overlaps": 0,
+        "labels_fitted": 25,
+        "fonts_checked": 35,
+        "preview_only": true
+      }
+    ]
+  },
+  "studio_result": {
+    "schema": "pianino.recognition-studio.v1",
+    "passed": true,
+    "additional_inference": 0,
+    "same_process": true,
+    "isolated_profile": true,
+    "neon_sha256": "95ad923b6de573edd592c6821d8d719b6647c8fadf166090c655035dd7ba20f9",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "worker_sha256": "c4dde6b5d095d1f4572d8abeb6ce474610ba33296ce4a4311b78f382b63f5c68",
+    "project_files": {
+      "recognition-studio-project-first.pianino": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+      "recognition-studio-project-second.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88"
+    },
+    "saved_project_preserved": true,
+    "repeated_save": true,
+    "working_copies": 4,
+    "working_midi_sha256": [
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+    ],
+    "foreground_result": true,
+    "source_files": {
+      "job.manifest": "cd20d01f1d3e37744ae2f5b1b9cff4ffbc48bc9f08d9c70e92d25e71739790cc",
+      "recognition-result.manifest": "5a9169c67cf61696a8198300c9750b347c28c402b18cf9ed29728c5fa26948b3",
+      "transcription.mid": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+    },
+    "result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+    "attempts_preserved": true,
+    "staging_preserved": true,
+    "repeat_reused": true,
+    "dirty_score_preserved": true,
+    "auto_playback": false,
+    "queue_close_kept_studio": true,
+    "clean_exit": true,
+    "geometry": {
+      "dpi": 96,
+      "layout_dpi": 96,
+      "client": [
+        764,
+        570
+      ],
+      "controls": 35,
+      "overlaps": 0,
+      "labels_fitted": 25,
+      "fonts_checked": 35,
+      "preview_only": false
+    },
+    "snapshots": [
+      {
+        "installed": 1,
+        "active": 0,
+        "worker": 0,
+        "kind": 1,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0
+      },
+      {
+        "installed": 2,
+        "active": 0,
+        "worker": 0,
+        "kind": 1,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0
+      },
+      {
+        "installed": 3,
+        "active": 0,
+        "worker": 0,
+        "kind": 1,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0
+      }
+    ],
+    "captures": [
+      {
+        "file": "recognition-studio-ready.png",
+        "sha256": "644511c10792c92429f3ec902285b5747152f495dc1be71fbdbb3403e60ee59e",
+        "width": 764,
+        "height": 570,
+        "colors": 372,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-studio-opened.png",
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d",
+        "width": 1144,
+        "height": 691,
+        "colors": 3785,
+        "theme": "neon",
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "matched_pixels": 790504,
+        "same_owner_capture": true,
+        "foreground": true,
+        "visible": true
+      },
+      {
+        "file": "recognition-studio-edits-preserved.png",
+        "sha256": "352cfda01152a77d939c8256f36ffe093fbe80f5155548e2ab1723bcd782da09",
+        "width": 764,
+        "height": 570,
+        "colors": 371,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-studio-resumed.png",
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d",
+        "width": 1144,
+        "height": 691,
+        "colors": 3785,
+        "theme": "neon",
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "matched_pixels": 790504,
+        "same_owner_capture": true,
+        "foreground": true,
+        "visible": true
+      }
+    ],
+    "session": {
+      "explicit_library_save": true,
+      "confirmation_required": true,
+      "restarted": true,
+      "same_profile": true,
+      "saved_edits_restored": true,
+      "prior_pin_preserved": true,
+      "retained_projects": true,
+      "auto_playback": false,
+      "clean_exit": true,
+      "choice": {
+        "id": 1,
+        "sha256": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+        "frame": 0
+      },
+      "prior_pin": {
+        "sha256": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+        "link": null
+      },
+      "readback": {
+        "opened": {
+          "id": 1,
+          "sha256": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+          "frame": 0
+        },
+        "draft": {
+          "sha256": "da77dda31e6ffbe68090aeecd03c1a562f33aad21e7037915519d9f978691fae",
+          "link": null
+        }
+      },
+      "snapshot": {
+        "installed": 1,
+        "active": 0,
+        "worker": 0,
+        "kind": 5,
+        "terminal": 1,
+        "home": 0,
+        "notes": 53,
+        "frame": 0,
+        "audition": 0,
+        "edits": 1,
+        "velocity": 82,
+        "saved": 1,
+        "linked": 1,
+        "transport": "Ready"
+      },
+      "files": {
+        "recognition-studio-library.pianino": "48810bb10b5da2d20d28afb491af7387bf418c05412c745e8f60a4d7aea1ea88",
+        "recognition-studio-session.pns": "984e50b0d7488715f2434363a94a3beb6f00b99abdc352a7c12c0141cf8de60a"
+      }
+    }
+  },
+  "checkpoint_probe": {
+    "passed": true,
+    "computed_windows": 1,
+    "restored_windows": 1,
+    "recomputed_windows": 0,
+    "tamper_refused": true,
+    "cache_sha256": "8abb2d875b7724ff60377867331a1d923855236a115c538c1d909393ae79e83c",
+    "source_unchanged": true,
+    "ui_new_and_resume": true,
+    "ui_tamper_refused": true
+  },
+  "dettato_ui_probe": {
+    "passed": true,
+    "geometry": {
+      "dpi": 96,
+      "layout_dpi": 96,
+      "client": [
+        764,
+        570
+      ],
+      "controls": 35,
+      "overlaps": 0,
+      "labels_fitted": 25,
+      "fonts_checked": 35,
+      "preview_only": false
+    },
+    "native_rate": 48000,
+    "synthetic_receipt": true,
+    "real_model_inference": false,
+    "restart_and_retry": true,
+    "missing_weights_refused": true,
+    "tamper_refused": true,
+    "no_midi": true,
+    "closed_cleanly": true,
+    "neon_sha256": "95ad923b6de573edd592c6821d8d719b6647c8fadf166090c655035dd7ba20f9",
+    "worker_sha256": "c4dde6b5d095d1f4572d8abeb6ce474610ba33296ce4a4311b78f382b63f5c68",
+    "source_sha256": "0a8f76d89c709043814cb74f331a4578d17ff61256303bd0019a263d053f86e8",
+    "checkpoint_sha256": "d66ed152d1d2cc0050e1ec38870db8986bb39e51a22d1c932847926d6a17ba34",
+    "captures": [
+      {
+        "file": "recognition-dettato-queued.png",
+        "sha256": "bde8d626262aa303a0b0e6c8cc249302b2571ae822905e02639c57c844f785cd",
+        "width": 764,
+        "height": 570,
+        "colors": 392,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "recognition-dettato-cache.png",
+        "sha256": "ae05ce99be0039443f1c241d095fafa70584c3fdba2a3f69364ab94c1809cc37",
+        "width": 764,
+        "height": 570,
+        "colors": 387,
+        "theme": "neon",
+        "capture_flags": 3
+      }
+    ]
+  },
+  "selected_input_probe": {
+    "passed": true,
+    "source_sha256": "a38290b86dd6cbec5af8deb702c6341b74d54c95f9da7338d46ad7c7c023b40b",
+    "selected_sha256": "6652d69f27749d97ba6280d5b139a5f0d34f69990d8ac8a5e7e4b3a44e4bcaef",
+    "native": true,
+    "frames": 36000,
+    "retained_source_frames": 96000,
+    "first_frame": 24000,
+    "end_frame": 60000,
+    "exact_encoded_pcm": true,
+    "stale_range_disabled": true,
+    "reopened_queued": true,
+    "additional_inference": 0,
+    "physical_input": false,
+    "musical_acceptance": false
+  },
+  "compressed_input_probe": {
+    "passed": true,
+    "cases": [
+      {
+        "codec": "mp3",
+        "source_sha256": "60f905b2ce34f381e0262a6caec599e068b7e65f57b52180608b9c7a167bd639",
+        "prepared_sha256": "42b339b838abc27ea8b9a2d14ecbd8d24ef689f84f49ee44e551ba249c71a5c0",
+        "source_rate": 44100,
+        "source_channels": 2,
+        "source_frames": 7536,
+        "first_frame": 442,
+        "end_frame": 1324,
+        "selected_frames": 882
+      },
+      {
+        "codec": "flac",
+        "source_sha256": "649dfe6705541e1846163f1bfaf8af6a936935a9905d48e4e043ac0cf4531061",
+        "prepared_sha256": "a3e0447cbbd975b74205b77254a80e1fa8de3bb80f70ab9e4b4f54e85e199771",
+        "source_rate": 44100,
+        "source_channels": 1,
+        "source_frames": 1764,
+        "first_frame": 442,
+        "end_frame": 1324,
+        "selected_frames": 882
+      },
+      {
+        "codec": "ogg-vorbis",
+        "source_sha256": "495f8bdc26386cf9fac58266274735f96699db04bc5202c3cca4bafeced84a33",
+        "prepared_sha256": "8cef4a9fa9dd6fcccb6a63c606d5ec17527f038170ec7569c9229814ae2b01a5",
+        "source_rate": 22050,
+        "source_channels": 2,
+        "source_frames": 24255,
+        "first_frame": 221,
+        "end_frame": 662,
+        "selected_frames": 441
+      }
+    ],
+    "additional_inference": 0,
+    "native": true,
+    "external_source_removed": true,
+    "source_tamper_refused": true,
+    "physical_audio": false,
+    "musical_acceptance": false
+  }
+}
