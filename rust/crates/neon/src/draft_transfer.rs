@@ -1,4 +1,4 @@
-//! Bounded view of the existing profile helper's current-draft V2 proposal.
+//! Bounded view of the existing profile helper's current/history V2 proposal.
 //! This module only reads its sealed inventory; conversion, staging and archive
 //! verification remain owned by `profile::draft_archive`.
 use pianino_midi::project_file::{sha256, writing};
@@ -102,6 +102,25 @@ pub struct Plan {
 
 impl Plan {
     pub fn parse(report: &str) -> Result<Self, String> {
+        Self::parse_bound(report, None)
+    }
+
+    /// A history proposal is valid only for the exact index and row that the
+    /// operator selected. It cannot be accepted through the current-draft API.
+    pub fn parse_history(
+        report: &str,
+        selection: &crate::history_transfer::Selection,
+    ) -> Result<Self, String> {
+        if !selection.valid() {
+            return Err(BAD.into());
+        }
+        Self::parse_bound(report, Some(selection))
+    }
+
+    fn parse_bound(
+        report: &str,
+        history: Option<&crate::history_transfer::Selection>,
+    ) -> Result<Self, String> {
         // Bound before splitting or allocating from subprocess output.
         if report.len() > MANIFEST_LIMIT + HASH_LINE.len() + 64 + PROPOSAL.len() {
             return Err(BAD.into());
@@ -119,9 +138,11 @@ impl Plan {
         // Split on LF only: .lines() would silently accept a different CRLF
         // manifest while the helper's canonical manifest is always LF.
         let mut lines = manifest.split_terminator('\n');
+        let origin = history.map_or_else(|| "previous".into(), |selection| selection.origin());
+        let origin = format!("origin={origin}");
         for expected in [
             "PIANINO-LEGACY-DRAFT-2",
-            "origin=previous",
+            &origin,
             "policy=notation-only-legacy-text-v1",
         ] {
             if lines.next() != Some(expected) {
@@ -133,6 +154,7 @@ impl Plan {
             read_slot(&mut lines, "backup", "Резервный")?,
         ];
         let mut inventory = [[None; 4]; 2];
+        let mut index_seen = false;
         let mut previous = "";
         loop {
             let line = lines.next().ok_or(BAD)?;
@@ -141,30 +163,53 @@ impl Plan {
             }
             let mut fields = line.strip_prefix("file=").ok_or(BAD)?.split(';');
             let name = fields.next().ok_or(BAD)?;
-            let (slot, kind) = file_position(name).ok_or(BAD)?;
+            let position = if name == "history-index.json" && history.is_some() {
+                None
+            } else {
+                Some(file_position(name).ok_or(BAD)?)
+            };
             // The producer uses BTreeMap. Enforcing that order also rejects
             // duplicate names without a second unbounded collection.
             if name <= previous {
                 return Err(BAD.into());
             }
             previous = name;
-            let limit = if kind == 0 {
-                SOURCE_LIMIT
-            } else {
-                writing::MAX_BYTES as u64
+            let limit = match position {
+                None => crate::history_transfer::INDEX_LIMIT as u64,
+                Some((_, 0)) => SOURCE_LIMIT,
+                _ => writing::MAX_BYTES as u64,
             };
             let bytes = number(fields.next().ok_or(BAD)?, limit)?;
             let digest = hash(fields.next().ok_or(BAD)?)?;
-            if fields.next().is_some() || (kind != 0 && bytes == 0) {
+            if fields.next().is_some() || (position.is_none_or(|(_, kind)| kind != 0) && bytes == 0)
+            {
                 return Err(BAD.into());
             }
-            inventory[slot][kind] = Some(Entry { bytes, digest });
+            if let Some((slot, kind)) = position {
+                inventory[slot][kind] = Some(Entry { bytes, digest });
+            } else {
+                let selection = history.ok_or(BAD)?;
+                if bytes != selection.index_bytes || digest != selection.index_digest {
+                    return Err("Индекс истории изменился. Повторите просмотр списка.".into());
+                }
+                index_seen = true;
+            }
         }
         if lines.next() != Some("scope=detached-recovery") || lines.next().is_some() {
             return Err(BAD.into());
         }
         if inventory.iter().all(|files| files[0].is_none()) {
             return Err(BAD.into());
+        }
+        if index_seen != history.is_some() {
+            return Err(BAD.into());
+        }
+        if let Some(selection) = history {
+            let primary = inventory[0][0].ok_or(BAD)?;
+            if primary.bytes != selection.entry.bytes || primary.digest != selection.entry.signature
+            {
+                return Err("Версия не совпадает с выбранной записью истории.".into());
+            }
         }
         let mut projects = Vec::new();
         for (index, slot) in slots.iter_mut().enumerate() {
@@ -356,3 +401,7 @@ fn validate_slot(slot: &mut Slot, files: &[Option<Entry>; 4]) -> Result<(), Stri
 #[cfg(test)]
 #[path = "draft_transfer_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "history_plan_tests.rs"]
+mod history_tests;

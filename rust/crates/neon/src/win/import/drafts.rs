@@ -2,15 +2,18 @@
 //! The profile companion remains the only legacy converter.
 use super::*;
 use pianino_neon::draft_transfer::{Plan, Project};
+use pianino_neon::history_transfer::Index;
 use std::{fs, io::Read, thread::JoinHandle};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
+    List,
     Plan,
     Stage,
     Open,
 }
 enum Outcome {
+    Listed(Index),
     Planned(Plan),
     Staged(PathBuf),
     Open {
@@ -58,6 +61,7 @@ impl Panel {
         });
         self.failed = false;
         self.note = match phase {
+            Phase::List => "Читаем выбранный индекс истории…",
             Phase::Plan => "Проверяем основную и резервную копии…",
             Phase::Stage => "Создаём и проверяем отдельный архив…",
             Phase::Open => "Проверяем выбранную копию перед открытием…",
@@ -69,6 +73,9 @@ impl Panel {
         Ok(())
     }
     pub(super) fn start_draft(&mut self, hwnd: Handle) -> Result<(), String> {
+        if self.history_mode() {
+            return self.start_history(hwnd);
+        }
         if self.done {
             self.reset();
             return Ok(());
@@ -104,6 +111,71 @@ impl Panel {
                     &["--plan-legacy-draft-v2".into(), from.into_os_string()],
                 )?;
                 Ok(Outcome::Planned(Plan::parse(&report)?))
+            })
+        }
+    }
+    pub(super) fn read_history(&mut self, hwnd: Handle) -> Result<(), String> {
+        let from = self.from.clone().ok_or("Выберите папку истории.")?;
+        let kind = self.history_state.kind;
+        let exe = recognition::companion()?;
+        self.reset();
+        self.history_state.clear();
+        self.spawn_draft(hwnd, Phase::List, move || {
+            let report = recognition::invoke(
+                &exe,
+                &[
+                    "--list-legacy-versions-v1".into(),
+                    from.into_os_string(),
+                    kind.as_str().into(),
+                ],
+            )?;
+            Ok(Outcome::Listed(Index::parse_report(&report, kind)?))
+        })
+    }
+    fn start_history(&mut self, hwnd: Handle) -> Result<(), String> {
+        if self.done {
+            self.back_history();
+            return Ok(());
+        }
+        if self.history_state.index.is_none() {
+            return self.read_history(hwnd);
+        }
+        let from = self.from.clone().ok_or("Выберите папку истории.")?;
+        let parent = self
+            .to
+            .clone()
+            .ok_or("Выберите папку для отдельного архива.")?;
+        let selected = self.history_state.capture()?;
+        let exe = recognition::companion()?;
+        if let Some(plan) = self.drafts.plan.clone() {
+            let output = parent.join(format!("PianinoDraft-{}", plan.digest));
+            self.spawn_draft(hwnd, Phase::Stage, move || {
+                recognition::invoke(
+                    &exe,
+                    &[
+                        "--stage-legacy-version-v2".into(),
+                        from.into_os_string(),
+                        selected.entry.id.into(),
+                        selected.kind.as_str().into(),
+                        plan.digest.clone().into(),
+                        output.clone().into_os_string(),
+                    ],
+                )?;
+                verify_archive(&exe, &output, &plan)?;
+                Ok(Outcome::Staged(output))
+            })
+        } else {
+            self.spawn_draft(hwnd, Phase::Plan, move || {
+                let report = recognition::invoke(
+                    &exe,
+                    &[
+                        "--plan-legacy-version-v2".into(),
+                        from.into_os_string(),
+                        selected.entry.id.clone().into(),
+                        selected.kind.as_str().into(),
+                    ],
+                )?;
+                Ok(Outcome::Planned(Plan::parse_history(&report, &selected)?))
             })
         }
     }
@@ -219,8 +291,18 @@ pub(super) fn poll(hwnd: Handle, app: &mut App) {
     }
     p.epoch = p.epoch.wrapping_add(1);
     let open = match result {
+        Ok(Outcome::Listed(index)) => {
+            if let Err(reason) = p.accept_history_index(index) {
+                p.error(reason);
+            }
+            None
+        }
         Ok(Outcome::Planned(plan)) => {
-            p.detail = "Исходные JSON сохранятся в архиве вместе с проверенными проектами.".into();
+            p.detail = if p.history_mode() {
+                p.history_selected_summary()
+            } else {
+                "Исходные JSON сохранятся в архиве вместе с проверенными проектами.".into()
+            };
             p.note = "План готов. Сверьте обе копии и подтвердите создание архива.".into();
             p.drafts.plan = Some(plan);
             p.focus = 10;
@@ -298,6 +380,9 @@ impl Panel {
         if self.busy() {
             return self.draft && key == 9 && self.drafts.cancellable();
         }
+        if self.history_mode() && (key == 10 || key >= 16) {
+            return self.history_enabled(key);
+        }
         if self.draft {
             match key {
                 6..=8 | 13..=15 => {
@@ -320,6 +405,7 @@ impl Panel {
     }
     pub fn chosen(&self, key: usize) -> bool {
         match key {
+            16..=24 => self.history_chosen(key),
             0..=2 => self.tab == key,
             12 => self.draft,
             6..=8 | 13..=15 if self.draft => self.drafts.selected == Some(key),
@@ -348,10 +434,22 @@ impl Panel {
             10 => "import.proceed",
             11 => "import.open",
             12 => "import.draft_mode",
+            16 => "import.history_mode",
+            17 => "import.history.index.primary",
+            18 => "import.history.index.backup",
+            19 => "import.history.row.0",
+            20 => "import.history.row.1",
+            21 => "import.history.row.2",
+            22 => "import.history.previous_page",
+            23 => "import.history.next_page",
+            24 => "import.history.refresh",
             _ => "import.unknown",
         }
     }
     pub fn title(&self, key: usize) -> String {
+        if let Some(title) = self.history_title(key) {
+            return title;
+        }
         let title = match key {
             0 => "Профиль 3.x",
             1 => "Комплектные ноты",
@@ -395,6 +493,9 @@ impl Panel {
             .map_or_else(Vec::new, |p| p.slots.iter().map(|s| s.summary()).collect())
     }
     pub(super) fn draft_visible(&self, key: usize) -> bool {
+        if key == 11 && self.history_browsing() {
+            return false;
+        }
         match key {
             0..=3 | 5 | 9..=12 => true,
             6..=8 | 13..=15 => self.drafts.plan.is_some(),
@@ -413,15 +514,23 @@ impl Panel {
             document::pick_folder(hwnd, false)?.pop()
         };
         if let Some(path) = path {
-            self.reset();
-            if key == 3 {
-                self.from = Some(path);
-            } else {
-                self.to = Some(path);
-            }
-            self.note = "Проверим обе копии черновика перед созданием архива.".into();
+            self.set_draft_path(path, key);
         }
         Ok(())
+    }
+    pub(super) fn set_draft_path(&mut self, path: PathBuf, key: usize) {
+        self.reset();
+        if key == 3 {
+            self.from = Some(path);
+            self.history_state.clear();
+        } else {
+            self.to = Some(path);
+        }
+        self.note = if self.history_mode() {
+            "Прочитайте выбранный индекс и выберите одну историческую версию.".into()
+        } else {
+            "Проверим обе копии черновика перед созданием архива.".into()
+        };
     }
     pub(super) fn choose_draft(&mut self, key: usize) {
         if self.drafts.project(key).is_some() && self.drafts.archive.is_some() {

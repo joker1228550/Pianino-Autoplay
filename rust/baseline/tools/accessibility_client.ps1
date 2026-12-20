@@ -37,6 +37,7 @@ try {
                 'node' { $result = [PianinoUiaClient]::Node([string]$request.id) }
                 'keep' { $result = [PianinoUiaClient]::Keep([string]$request.id, [string]$request.key) }
                 'retained' { $result = [PianinoUiaClient]::Retained([string]$request.key) }
+                'retained-select' { $result = [PianinoUiaClient]::RetainedSelect([string]$request.key) }
                 'scroll' { $result = [PianinoUiaClient]::Scroll([string]$request.id, [int]$request.horizontal, [int]$request.vertical) }
                 'scroll-percent' { $result = [PianinoUiaClient]::ScrollPercent([string]$request.id, [double]$request.horizontal, [double]$request.vertical) }
                 'scroll-item' { $result = [PianinoUiaClient]::ScrollItem([string]$request.id) }

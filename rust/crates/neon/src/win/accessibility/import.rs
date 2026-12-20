@@ -4,6 +4,8 @@ use super::*;
 use crate::win::import::Panel;
 
 const PROJECTS: &str = "import.draft.projects";
+const HISTORY_INDICES: &str = "import.history.indices";
+const HISTORY_VERSIONS: &str = "import.history.versions";
 
 fn member(key: usize) -> bool {
     matches!(key, 6..=8 | 13..=15)
@@ -46,17 +48,63 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
                 .into();
         nodes.push((node, None));
     }
+    if panel.history_mode() {
+        for (id, name, keys, help) in [
+            (
+                HISTORY_INDICES,
+                "Индекс старой истории",
+                17..=18,
+                "Выберите основной или резервный индекс. Копия самого черновика выбирается отдельно.",
+            ),
+            (
+                HISTORY_VERSIONS,
+                "Версии старой истории",
+                19..=21,
+                "Выберите версию по её идентификатору. Проверка содержимого выполняется отдельной командой.",
+            ),
+        ] {
+            if let Some(bounds) = controls
+                .iter()
+                .filter(|(key, _, _)| keys.contains(key))
+                .map(|(_, bounds, _)| *bounds)
+                .reduce(union)
+            {
+                let mut node = Node::new(id, name, Role::List, bounds);
+                node.identity = revision.to_string();
+                node.selection_required = controls
+                    .iter()
+                    .any(|(key, _, _)| keys.contains(key) && panel.chosen(*key));
+                node.help = help.into();
+                nodes.push((node, None));
+            }
+        }
+    }
     for (key, bounds, name) in controls {
         let mut node = Node::button(panel.id(key), name, bounds);
         node.identity = format!("{revision}:{key}");
         node.enabled = panel.enabled(key);
         node.focused = panel.focus == key;
-        if panel.draft && member(key) {
+        if panel.history_mode() && (17..=21).contains(&key) {
+            node.role = Role::ListItem;
+            node.parent = if key <= 18 {
+                HISTORY_INDICES
+            } else {
+                HISTORY_VERSIONS
+            }
+            .into();
+            node.selected = Some(panel.chosen(key));
+            node.help = if key <= 18 {
+                "Индекс истории и основная/резервная копия черновика выбираются независимо."
+            } else {
+                "Строка индекса ещё не подтверждает содержимое документа. Проверьте выбранную версию."
+            }.into();
+        } else if panel.draft && member(key) {
             node.role = Role::ListItem;
             node.parent = PROJECTS.into();
             node.selected = Some(panel.chosen(key));
             node.help = "Выбор проекта для отдельной рабочей копии. Музыка не запускается.".into();
-        } else if key == 12 || panel.tab == 0 && !panel.draft && (6..=8).contains(&key) {
+        } else if matches!(key, 12 | 16) || panel.tab == 0 && !panel.draft && (6..=8).contains(&key)
+        {
             node.role = Role::CheckBox;
             node.invoke = false;
             node.toggle = Some(panel.chosen(key));
@@ -72,6 +120,10 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
         }
         if key == 9 {
             node.shortcut = "Esc".into();
+        } else if key == 22 {
+            node.shortcut = "PageUp".into();
+        } else if key == 23 {
+            node.shortcut = "PageDown".into();
         }
         nodes.push((node, Some(Command::Import { key, revision })));
     }
@@ -89,6 +141,7 @@ impl Builder<'_> {
             .filter(|text| !text.is_empty())
             .map(str::to_owned)
             .chain(panel.draft_summaries())
+            .chain(panel.history_summaries())
             .collect::<Vec<_>>()
             .join("\n");
         if !status.is_empty() {
@@ -97,7 +150,7 @@ impl Builder<'_> {
                     "import.status",
                     status,
                     Role::Text,
-                    self.layout.accessible_import_status(),
+                    self.layout.accessible_import_status(panel),
                 ),
                 None,
             );
@@ -138,5 +191,50 @@ mod tests {
         assert_eq!(recover.0.role, Role::CheckBox);
         assert_eq!(recover.0.toggle, Some(false));
         assert!(!recover.0.invoke);
+    }
+
+    #[test]
+    fn history_index_selection_and_mode_have_distinct_accessible_patterns() {
+        let mut panel = Panel::default();
+        panel.draft = true;
+        panel.history = true;
+        let layout = canvas::Layout::new(880, 520, 96);
+        let nodes = controls(&panel, &layout);
+        let mode = nodes
+            .iter()
+            .find(|(node, _)| node.id == panel.id(16))
+            .unwrap();
+        assert_eq!(mode.0.role, Role::CheckBox);
+        assert_eq!(mode.0.toggle, Some(true));
+        assert!(!mode.0.invoke);
+        let indices = nodes
+            .iter()
+            .find(|(node, _)| node.id == HISTORY_INDICES)
+            .unwrap();
+        assert_eq!(indices.0.role, Role::List);
+        for key in [17, 18] {
+            let (node, command) = nodes
+                .iter()
+                .find(|(node, _)| node.id == panel.id(key))
+                .unwrap();
+            assert_eq!(node.role, Role::ListItem);
+            assert_eq!(node.parent, HISTORY_INDICES);
+            assert_eq!(node.selected, Some(panel.chosen(key)));
+            assert!(node.toggle.is_none());
+            assert_eq!(
+                command,
+                &Some(Command::Import {
+                    key,
+                    revision: panel.accessibility_revision()
+                })
+            );
+        }
+        let refresh = nodes
+            .iter()
+            .find(|(node, _)| node.id == panel.id(24))
+            .unwrap();
+        assert_eq!(refresh.0.role, Role::Button);
+        assert!(refresh.0.selected.is_none() && refresh.0.toggle.is_none());
+        assert!(!refresh.0.enabled);
     }
 }

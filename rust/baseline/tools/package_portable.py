@@ -34,6 +34,7 @@ from accessibility_text_receipt import verify as verify_accessibility_text_recei
 from settings_search_receipt import verify as verify_settings_search_receipt
 from draft_recovery_receipt import verify as verify_draft_recovery_receipt
 from draft_transfer_receipt import verify as verify_draft_transfer_receipt
+from history_transfer_receipt import verify as verify_history_transfer_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -278,6 +279,11 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     if any(draft_transfer[key] != digest(raw) for key, raw in (
             ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact draft-transfer proof")
+    history_transfer = verify_history_transfer_receipt(
+        receipt.parent / "history-transfer/check.json", exe_path, worker_path, commit)
+    if any(history_transfer[key] != digest(raw) for key, raw in (
+            ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact history-transfer proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -309,6 +315,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "settings_search": settings_search,
             "draft_recovery": draft_recovery,
             "draft_transfer": draft_transfer,
+            "history_transfer": history_transfer,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,
@@ -417,9 +424,16 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "Для повреждённых индексов разрешите нужные .bak вручную. Активации нет. "
             "На вкладке комплектных нот укажите папку playlist с исходными 128 партиями. "
             "На вкладке результатов выберите каталог с neon-performance-results3187.json. "
-            "При ошибке основной истории будет использована проверенная .bak. "
+            "При ошибке основной истории результатов будет использована проверенная .bak. "
             "Копии Pianino128 и PianinoResults создаются в выбранной папке без перезаписи. "
             "Tab перемещает фокус, Enter выбирает, Esc отменяет подтверждение или возвращает назад.\n\n"
+            "Для прежних черновиков: «Перенос данных» → «Профиль 3.x» → «Черновики прежней версии». "
+            "Режим «История версий» читает history.json либо отдельно выбранный history.json.bak. "
+            "Выберите одну версию по её ID, папку архива и проверьте предложение. "
+            "Основной и резервный индексы не подменяют друг друга автоматически. "
+            "После создания архива отдельно выберите основной или резервный проект и новое имя рабочей копии. "
+            "Исходные файлы и архив сохраняются; незавершённый текст не применяется к партии автоматически. "
+            "PageUp/PageDown меняют страницу списка, Enter выбирает строку, Esc возвращает из плана к списку.\n\n"
             "Для ручной диагностики WASAPI есть консольная команда pianino-profile.exe --capture-loopback "
             "<новый каталог с именем GUID без дефисов> <1–30 секунд>. Будет записан звук всех программ "
             "выбранного выхода. Закройте другие приложения. Выберите устройство и введите RECORD только "

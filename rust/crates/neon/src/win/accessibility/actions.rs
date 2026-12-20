@@ -49,8 +49,9 @@ fn import_permission(
     if !panel.enabled(key) {
         return ffi::NOT_ENABLED;
     }
-    let selection = panel.draft && matches!(key, 6..=8 | 13..=15);
-    let toggle = key == 12 || panel.tab == 0 && !panel.draft && (6..=8).contains(&key);
+    let selection = panel.draft && matches!(key, 6..=8 | 13..=15)
+        || panel.history_mode() && (17..=21).contains(&key);
+    let toggle = matches!(key, 12 | 16) || panel.tab == 0 && !panel.draft && (6..=8).contains(&key);
     match operation {
         Operation::Focus => ffi::OK,
         Operation::Invoke if !toggle => ffi::OK,
@@ -552,5 +553,43 @@ mod import_tests {
         );
         assert_eq!(panel.focus, 0);
         assert!(panel.from.is_none() && panel.to.is_none());
+    }
+
+    #[test]
+    fn history_index_selection_cannot_toggle_or_remove_the_selected_kind() {
+        let mut panel = import::Panel::default();
+        panel.draft = true;
+        panel.history = true;
+        let revision = panel.accessibility_revision();
+        for key in [17, 18] {
+            assert_eq!(
+                import_permission(Some(&panel), key, revision, &Operation::Select(0)),
+                ffi::OK
+            );
+            assert_eq!(
+                import_permission(Some(&panel), key, revision, &Operation::Toggle),
+                ffi::NOT_SUPPORTED
+            );
+            assert_eq!(
+                import_permission(Some(&panel), key, revision, &Operation::Select(2)),
+                ffi::INVALID_OPERATION
+            );
+        }
+        assert_eq!(
+            import_permission(Some(&panel), 16, revision, &Operation::Toggle),
+            ffi::OK
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 16, revision, &Operation::Invoke),
+            ffi::NOT_SUPPORTED
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 19, revision, &Operation::Select(0)),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(
+            import_permission(Some(&panel), 24, revision, &Operation::Invoke),
+            ffi::NOT_ENABLED
+        );
     }
 }

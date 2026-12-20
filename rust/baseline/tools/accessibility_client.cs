@@ -17,6 +17,7 @@ public static class PianinoUiaClient
     static readonly List<Dictionary<string, object>> events = new List<Dictionary<string, object>>();
     static readonly Dictionary<string, AutomationElement> retained = new Dictionary<string, AutomationElement>();
     static readonly Dictionary<string, ScrollItemPattern> retainedScrollItems = new Dictionary<string, ScrollItemPattern>();
+    static readonly Dictionary<string, SelectionItemPattern> retainedSelections = new Dictionary<string, SelectionItemPattern>();
     static bool overflow;
     static bool watching;
     static AutomationFocusChangedEventHandler focusHandler;
@@ -271,8 +272,12 @@ public static class PianinoUiaClient
         bool scrollItem = element.TryGetCurrentPattern(ScrollItemPattern.Pattern, out pattern);
         if (scrollItem)
             retainedScrollItems.Add(key, (ScrollItemPattern)pattern);
+        bool selectionItem = element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out pattern);
+        if (selectionItem)
+            retainedSelections.Add(key, (SelectionItemPattern)pattern);
         retained.Add(key, element);
         row["retained_scroll_item"] = scrollItem;
+        row["retained_selection_item"] = selectionItem;
         return row;
     }
 
@@ -281,6 +286,17 @@ public static class PianinoUiaClient
         // A fresh property query, not a Cached value.
         retained[key].GetCurrentPropertyValue(AutomationElement.IsEnabledProperty, true);
         return Read(retained[key]);
+    }
+
+    public static object RetainedSelect(string key)
+    {
+        // Capture the real pattern while live. Reacquiring it after retirement
+        // could fail before Select and would not exercise the stale action.
+        SelectionItemPattern pattern;
+        if (!retainedSelections.TryGetValue(key, out pattern))
+            throw new InvalidOperationException("No SelectionItem pattern was retained while the element was live.");
+        pattern.Select();
+        return true;
     }
 
     public static object Point(double x, double y)

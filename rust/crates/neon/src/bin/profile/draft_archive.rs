@@ -3,6 +3,9 @@
 //! Original primary/backup envelopes are always retained, including damage.
 //! Released v1 archives retain their original converter. V2 is an explicitly
 //! selected bridge for document-owned legacy text rules and manual pauses.
+#[cfg(test)]
+#[path = "draft_index_tests.rs"]
+mod index_tests;
 #[path = "draft_archive_v2.rs"]
 mod v2;
 #[cfg(test)]
@@ -19,12 +22,8 @@ use pianino_midi::{
     legacy::JsonReader as Reader,
     project_file::{sha256, writing},
 };
-use std::{
-    collections::{BTreeMap, HashSet},
-    fmt::Write,
-    fs,
-    path::Path,
-};
+use pianino_neon::history_transfer::{Index, IndexKind, valid_id};
+use std::{collections::BTreeMap, fmt::Write, fs, path::Path};
 
 const HEADER: &str = "PIANINO-LEGACY-DRAFT-1";
 const HEADER_V2: &str = "PIANINO-LEGACY-DRAFT-2";
@@ -100,13 +99,6 @@ impl Origin {
             _ => Err(BAD.into()),
         }
     }
-}
-
-fn valid_id(id: &str) -> bool {
-    id.len() == 32
-        && id
-            .bytes()
-            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
 fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
@@ -330,38 +322,38 @@ fn convert(data: &[u8], slot: &str, files: &mut Files) -> &'static str {
 }
 
 fn index_row(bytes: &[u8], id: &str) -> Parsed<(u64, [u8; 32])> {
-    let mut r = Reader::new(text(bytes)?);
-    let mut found = None;
-    let mut ids = HashSet::new();
-    r.array(|r| {
-        if ids.len() >= 1000 {
-            return Err(BAD);
-        }
-        let mut row_id = String::new();
-        let mut size = 0;
-        let mut hash = [0; 32];
-        r.object(&["Id", "DocumentKey", "Signature", "Bytes"], |r, key| {
-            match key {
-                "Id" => row_id = r.string()?.into_owned(),
-                "DocumentKey" => {
-                    revision_check::hash(&r.string()?.to_ascii_lowercase())?;
-                }
-                "Signature" => hash = revision_check::hash(&r.string()?.to_ascii_lowercase())?,
-                "Bytes" => size = r.number()?.parse::<u64>().map_err(|_| BAD)?,
-                _ => r.skip(1)?,
-            }
-            Ok(())
-        })?;
-        if !valid_id(&row_id) || size == 0 || size > LIMIT || !ids.insert(row_id.clone()) {
-            return Err(BAD);
-        }
-        if row_id == id {
-            found = Some((size, hash));
-        }
-        Ok(())
-    })?;
-    r.finish()?;
-    found.ok_or(BAD)
+    Index::from_bytes(IndexKind::Primary, bytes)
+        .map_err(|_| BAD)?
+        .entries
+        .into_iter()
+        .find(|entry| entry.id == id)
+        .map(|entry| (entry.bytes, entry.signature))
+        .ok_or(BAD)
+}
+
+fn history_report(root: &Path, kind: IndexKind) -> Result<String> {
+    checked_path(root)?;
+    let guard = destination::Directory::acquire(root)?;
+    let path = root.join(kind.filename());
+    match state(&path) {
+        State::Missing => return Err(format!("{} истории отсутствует.", kind.label())),
+        State::File(size) if size <= INDEX_LIMIT => (),
+        State::File(_) => return Err("Индекс истории превышает допустимый размер (1 МиБ).".into()),
+        _ => return Err("Индекс истории недоступен. Проверьте доступ к выбранной папке.".into()),
+    }
+    let bytes = read(&path, INDEX_LIMIT).map_err(
+        |_| "Не удалось прочитать индекс истории. Проверьте доступ и повторите просмотр.",
+    )?;
+    guard.check()?;
+    // This reads only one named index. Envelopes and their sibling folders are
+    // deliberately not opened until the operator selects a particular ID.
+    Index::report(kind, &bytes)
+}
+
+pub(super) fn list_versions(root: &Path, kind: &str) -> Result<()> {
+    let report = history_report(root, IndexKind::parse(kind)?)?;
+    print!("{report}");
+    Ok(())
 }
 
 struct Archive {

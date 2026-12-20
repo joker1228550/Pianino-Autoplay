@@ -18,6 +18,9 @@ impl Layout {
     }
 
     fn import_rect(&self, panel: &Panel, index: usize) -> (i32, i32, i32, i32) {
+        if panel.history_mode() {
+            return self.history_import_rect(panel.history_browsing(), index);
+        }
         let (l, t, w) = self.import_area();
         let third = (w - 20) / 3;
         let bottom = t + if panel.draft { 369 } else { 364 };
@@ -30,21 +33,51 @@ impl Layout {
             9 => (l, bottom, 155, 45),
             11 => (l + 173, bottom, w - 445, 45),
             12 => (l + w - 268, t + 45, 268, 30),
+            16 => (l, t + 45, w - 280, 30),
             13..=15 => (l + (third + 10) * (index as i32 - 13), t + 273, third, 34),
             _ => (l + w - 254, bottom, 254, 45),
         }
     }
 
+    fn history_import_rect(&self, browsing: bool, index: usize) -> (i32, i32, i32, i32) {
+        let (l, t, w) = self.import_area();
+        let third = (w - 20) / 3;
+        let half = (w - 10) / 2;
+        let index_width = if browsing { third } else { half };
+        match index {
+            0..=2 => (l + (third + 10) * index as i32, t, third, 40),
+            3 | 5 => (l + if index == 5 { half + 10 } else { 0 }, t + 87, half, 45),
+            6..=8 => (l + (third + 10) * (index as i32 - 6), t + 215, third, 32),
+            9 => (l, t + 369, 155, 45),
+            10 => (l + w - 254, t + 369, 254, 45),
+            11 => (l + 173, t + 369, w - 445, 45),
+            12 => (l + w - 268, t + 45, 268, 30),
+            13..=15 => (l + (third + 10) * (index as i32 - 13), t + 280, third, 32),
+            16 => (l, t + 45, w - 280, 30),
+            17..=18 => (
+                l + (index_width + 10) * (index as i32 - 17),
+                t + 139,
+                index_width,
+                30,
+            ),
+            19..=21 => (l, t + 177 + (index as i32 - 19) * 38, w, 34),
+            22 => (l, t + 295, 150, 28),
+            23 => (l + w - 150, t + 295, 150, 28),
+            24 => (l + (third + 10) * 2, t + 139, third, 30),
+            _ => (l, t, 0, 0),
+        }
+    }
+
     pub fn import_hit(&self, panel: &Panel, x: i32, y: i32) -> Option<usize> {
         let (x, y) = self.logical_point(x, y);
-        (0..16).find(|&i| {
+        (0..25).find(|&i| {
             let (l, t, w, h) = self.import_rect(panel, i);
             panel.visible(i) && (l..l + w).contains(&x) && (t..t + h).contains(&y)
         })
     }
 
     pub fn accessible_import(&self, panel: &Panel) -> Vec<(usize, Bounds, String)> {
-        (0..16)
+        (0..25)
             .filter(|&key| panel.visible(key))
             .map(|key| {
                 let (x, y, w, h) = self.import_rect(panel, key);
@@ -68,11 +101,15 @@ impl Layout {
             .collect()
     }
 
-    pub fn accessible_import_status(&self) -> Bounds {
+    pub fn accessible_import_status(&self, panel: &Panel) -> Bounds {
         let (l, t, w) = self.import_area();
         // The full accessible status also names the two summaries. Keep its
         // hit rectangle in the visible status strip, clear of selectable rows.
-        self.accessible_rect(l, t + 309, w, 52)
+        if panel.history_mode() {
+            self.accessible_rect(l, t + 326, w, 38)
+        } else {
+            self.accessible_rect(l, t + 309, w, 52)
+        }
     }
 }
 
@@ -100,24 +137,43 @@ impl Canvas<'_> {
                 "Выберите папку с neon-performance-results3187.json. Текущий рейтинг останется без изменений."
             },
         ];
-        self.label(
-            (l, t + 60, if p.tab == 0 { w - 280 } else { w }),
-            tips[p.tab],
-            14,
-            500,
-            MUTED,
-            0,
-        );
-        if p.draft {
-            for (index, summary) in p.draft_summaries().iter().enumerate() {
+        if !p.visible(16) {
+            self.label(
+                (l, t + 60, if p.tab == 0 { w - 280 } else { w }),
+                tips[p.tab],
+                14,
+                500,
+                MUTED,
+                0,
+            );
+        }
+        if p.history_browsing() {
+            self.label(
+                (l + 160, t + 309, w - 320),
+                &p.history_page_summary(),
+                13,
+                500,
+                MUTED,
+                1,
+            );
+        } else if p.draft {
+            if p.history_mode() {
                 self.label(
-                    (l, t + 192 + index as i32 * 66, w),
-                    summary,
+                    (l, t + 183, w),
+                    &p.history_selected_summary(),
                     13,
                     500,
-                    MUTED,
+                    WHITE,
                     0,
                 );
+            }
+            for (index, summary) in p.draft_summaries().iter().enumerate() {
+                let y = if p.history_mode() {
+                    t + 200 + index as i32 * 65
+                } else {
+                    t + 192 + index as i32 * 66
+                };
+                self.label((l, y, w), summary, 13, 500, MUTED, 0);
             }
         } else if p.tab == 0 {
             self.label(
@@ -138,7 +194,7 @@ impl Canvas<'_> {
             };
             self.label((l, t + 155, w), desc, 15, 600, MUTED, 0);
         }
-        for i in 0..16 {
+        for i in 0..25 {
             if !p.visible(i) {
                 continue;
             }
@@ -171,12 +227,16 @@ impl Canvas<'_> {
             };
             let title = p.title(i);
             let cy = y + bh / 2;
-            if (3..=5).contains(&i) {
+            if p.history_mode() && matches!(i, 3 | 5) {
+                let text = folder_label(p, i);
+                self.label((x + 12, y + 13, bw - 24), &title, 13, 600, color, 0);
+                self.label((x + 12, y + 32, bw - 24), &text, 13, 500, MUTED, 0);
+            } else if (3..=5).contains(&i) {
                 let text = folder_label(p, i);
                 self.label((x + 16, cy, 151), &title, 15, 600, color, 0);
                 self.label((x + 174, cy, bw - 190), &text, 15, 500, MUTED, 0);
             } else {
-                let label = if i >= 6 && i != 12 && chosen {
+                let label = if i >= 6 && !matches!(i, 12 | 16) && chosen {
                     format!("✓  {title}")
                 } else {
                     title
@@ -184,17 +244,28 @@ impl Canvas<'_> {
                 self.label(
                     (x + 5, cy, bw - 10),
                     &label,
-                    if i == 12 { 14 } else { 15 },
+                    if i >= 16 || i == 12 { 14 } else { 15 },
                     600,
                     color,
-                    1,
+                    if p.history_mode() && (19..=21).contains(&i) {
+                        0
+                    } else {
+                        1
+                    },
                 );
             }
         }
         let ink = if p.failed { 0xff929d } else { CYAN };
-        let note = t + if p.draft { 328 } else { 318 };
+        let note = t + if p.history_mode() {
+            337
+        } else if p.draft {
+            328
+        } else {
+            318
+        };
         self.label((l, note, w), &p.note, 15, 600, ink, 0);
-        self.label((l, note + 23, w), &p.detail, 14, 500, MUTED, 0);
+        let detail = note + if p.history_mode() { 20 } else { 23 };
+        self.label((l, detail, w), &p.detail, 14, 500, MUTED, 0);
         if p.visible(11) {
             return;
         }
@@ -221,7 +292,7 @@ mod tests {
                 for draft in [false, true] {
                     let mut panel = Panel::default();
                     panel.draft = draft;
-                    let keys: Vec<_> = (0..16)
+                    let keys: Vec<_> = (0..17)
                         .filter(|&key| if draft { key != 4 } else { key < 13 })
                         .collect();
                     let areas: Vec<_> = keys
@@ -267,5 +338,55 @@ mod tests {
         let labels = Layout::new(880, 520, 96).accessible_import(&panel);
         let (_, _, label) = labels.iter().find(|(key, _, _)| *key == 3).unwrap();
         assert!(label.ends_with(path.to_str().unwrap()));
+    }
+
+    #[test]
+    fn history_list_and_plan_fit_without_covering_rows_paging_status_or_actions() {
+        for (width, height) in [(880, 520), (1024, 640), (1280, 720)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::new(width, height, dpi);
+                let (l, t, w) = layout.import_area();
+                for browsing in [true, false] {
+                    let keys: &[usize] = if browsing {
+                        &[0, 1, 2, 3, 5, 9, 10, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+                    } else {
+                        &[
+                            0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+                        ]
+                    };
+                    let mut areas: Vec<_> = keys
+                        .iter()
+                        .map(|&key| {
+                            let (x, y, w, h) = layout.history_import_rect(browsing, key);
+                            (key, layout.accessible_rect(x, y, w, h))
+                        })
+                        .collect();
+                    areas.push((100, layout.accessible_rect(l, t + 326, w, 38)));
+                    if browsing {
+                        areas.push((101, layout.accessible_rect(l + 160, t + 295, w - 320, 28)));
+                    } else {
+                        for (key, y) in [(101, 176), (102, 193), (103, 258)] {
+                            areas.push((key, layout.accessible_rect(l, t + y, w, 14)));
+                        }
+                    }
+                    for (index, (key, area)) in areas.iter().enumerate() {
+                        assert!(
+                            area.x >= 0. && area.y >= 0. && area.width > 0. && area.height > 0.
+                        );
+                        assert!(area.x + area.width <= width as f64);
+                        assert!(area.y + area.height <= height as f64);
+                        for (other, rhs) in &areas[index + 1..] {
+                            assert!(
+                                area.x + area.width <= rhs.x
+                                    || rhs.x + rhs.width <= area.x
+                                    || area.y + area.height <= rhs.y
+                                    || rhs.y + rhs.height <= area.y,
+                                "history overlap {key}/{other} at {width}x{height} dpi={dpi} browsing={browsing}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }

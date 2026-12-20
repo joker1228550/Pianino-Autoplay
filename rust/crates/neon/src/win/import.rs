@@ -3,6 +3,7 @@
 use super::*;
 use std::ffi::OsString;
 mod drafts;
+mod history;
 
 const TIMER: usize = 56;
 const BAD: &str = "Не удалось подтвердить результат. Проверьте выбранные папки.";
@@ -14,6 +15,7 @@ const BLOCKED: &str = "Проверка не пройдена. Проверьт�
 pub(crate) struct Panel {
     pub tab: usize,
     pub draft: bool,
+    pub history: bool,
     pub skill: bool,
     pub focus: usize,
     pub from: Option<PathBuf>,
@@ -32,6 +34,7 @@ pub(crate) struct Panel {
     resume: bool,
     epoch: u64,
     drafts: drafts::State,
+    history_state: history::State,
 }
 
 fn digest(text: &str, prefix: &str) -> Result<String, String> {
@@ -58,8 +61,11 @@ impl Panel {
     }
 
     pub fn visible(&self, key: usize) -> bool {
-        if key >= 16 {
+        if key >= 25 {
             return false;
+        }
+        if key >= 16 {
+            return self.history_visible(key);
         }
         if key == 12 {
             return self.tab == 0;
@@ -435,6 +441,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         invalidate(hwnd);
         return;
     }
+    if p.history_mode() && key == 9 && p.drafts.plan.is_some() {
+        p.back_history();
+        invalidate(hwnd);
+        return;
+    }
     if p.draft && matches!(key, 6..=8 | 13..=15) {
         p.choose_draft(key);
         invalidate(hwnd);
@@ -452,6 +463,8 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             p.reset();
             p.tab = key;
             p.draft = false;
+            p.history = false;
+            p.history_state = history::State::default();
             p.skill = false;
             p.from = None;
             p.profile = None;
@@ -490,6 +503,8 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         12 => {
             p.reset();
             p.draft = !p.draft;
+            p.history = false;
+            p.history_state = history::State::default();
             p.from = None;
             p.profile = None;
             p.recover = [false; 3];
@@ -499,6 +514,15 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             } else {
                 CHECK.into()
             };
+        }
+        16 => p.toggle_history(),
+        17 | 18 => p.choose_history_index(key),
+        19..=21 => p.choose_history_entry(key),
+        22 | 23 => p.page_history(key),
+        24 => {
+            if let Err(reason) = p.read_history(hwnd) {
+                p.error(reason);
+            }
         }
         _ => {}
     }
@@ -515,6 +539,9 @@ pub(super) fn route(
 ) -> Option<isize> {
     if app.ci && msg == 0x8152 && (850..=858).contains(&wp) {
         return Some(drafts::metric(app, wp));
+    }
+    if app.ci && msg == 0x8152 && (860..=866).contains(&wp) {
+        return Some(history::metric(app, wp));
     }
     if msg == 0x113 && wp == TIMER && app.import.as_ref().is_some_and(|p| p.drafts.job.is_some()) {
         drafts::poll(hwnd, app);
@@ -551,17 +578,7 @@ pub(super) fn route(
         0x100 if lp & (1 << 30) == 0 => match wp {
             9 => {
                 // SAFETY: only the Shift state on this UI thread is queried.
-                let step = if unsafe { GetKeyState(16) } < 0 {
-                    15
-                } else {
-                    1
-                };
-                for _ in 0..16 {
-                    p.focus = (p.focus + step) % 16;
-                    if p.enabled(p.focus) {
-                        break;
-                    }
-                }
+                p.advance_focus(unsafe { GetKeyState(16) } < 0);
                 invalidate(hwnd);
             }
             13 | 32 => {
@@ -569,6 +586,9 @@ pub(super) fn route(
                 activate(hwnd, app, key);
             }
             27 => activate(hwnd, app, 9),
+            33 | 34 if p.history_browsing() => {
+                activate(hwnd, app, if wp == 33 { 22 } else { 23 });
+            }
             _ => {}
         },
         0x201 => {

@@ -1,4 +1,4 @@
-name: Pianino legacy draft transfer focused Windows proof
+name: Pianino legacy draft and history transfer focused Windows proof
 
 on:
   push:
@@ -6,10 +6,16 @@ on:
     paths:
       - .github/workflows/pianino-draft-transfer-focused.yml
       - rust/baseline/tools/draft_transfer_*.py
+      - rust/baseline/tools/history_transfer_*.py
       - rust/baseline/tools/accessibility_client.cs
+      - rust/baseline/tools/accessibility_client.ps1
       - rust/baseline/tools/portable_stock.py
       - rust/crates/neon/src/draft_transfer*
       - rust/crates/neon/src/draft_transfer/**
+      - rust/crates/neon/src/history_transfer*.rs
+      - rust/crates/neon/src/history_plan_tests.rs
+      - rust/crates/neon/src/bin/profile/draft_archive*.rs
+      - rust/crates/neon/src/bin/profile/plan.rs
       - rust/crates/neon/src/win/import.rs
       - rust/crates/neon/src/win/import/**
       - rust/crates/neon/src/canvas/import.rs
@@ -58,6 +64,8 @@ jobs:
         run: |
           python -B rust/baseline/tools/draft_transfer_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Independent draft-transfer reader controls failed' }
+          python -B rust/baseline/tools/history_transfer_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Independent history-transfer reader controls failed' }
       - name: Build the exact UI and companion for the bounded route
         id: build
         working-directory: rust
@@ -91,6 +99,24 @@ jobs:
           "exit_code=$draftReadCode" | Set-Content -Encoding utf8 "$draftLogs/readback.exit.txt"
           Get-Content -LiteralPath "$draftLogs/readback.stdout.log", "$draftLogs/readback.stderr.log"
           if ($draftReadCode -ne 0) { throw 'Independent draft-transfer readback failed' }
+      - name: Exercise one historical row and explicit index selection through the production native route
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $historyRoot = Join-Path $env:RUNNER_TEMP 'draft-transfer3187'
+          $historyLogs = Join-Path $historyRoot 'proof/logs'
+          python -B rust/baseline/tools/history_transfer_window.py rust/target/release/pianino-neon.exe "$historyRoot/piano.bin" rust/fixtures/neon-etude.mid "$historyRoot/proof/window" $env:GITHUB_SHA 1> "$historyLogs/history-transfer.stdout.log" 2> "$historyLogs/history-transfer.stderr.log"
+          $historyCode = $LASTEXITCODE
+          "exit_code=$historyCode" | Set-Content -Encoding utf8 "$historyLogs/history-transfer.exit.txt"
+          Get-Content -LiteralPath "$historyLogs/history-transfer.stdout.log", "$historyLogs/history-transfer.stderr.log"
+          if ($historyCode -ne 0) { throw 'Native history-transfer route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/history_transfer_receipt.py "$historyRoot/proof/window/history-transfer/check.json" "$historyRoot/proof/bin/pianino-neon.exe" "$historyRoot/proof/bin/pianino-profile.exe" $env:GITHUB_SHA 1> "$historyLogs/history-transfer-readback.stdout.log" 2> "$historyLogs/history-transfer-readback.stderr.log"
+          $historyReadCode = $LASTEXITCODE
+          "exit_code=$historyReadCode" | Set-Content -Encoding utf8 "$historyLogs/history-transfer-readback.exit.txt"
+          Get-Content -LiteralPath "$historyLogs/history-transfer-readback.stdout.log", "$historyLogs/history-transfer-readback.stderr.log"
+          if ($historyReadCode -ne 0) { throw 'Independent history-transfer readback failed' }
       - name: Retain bounded evidence and exact tested binaries
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

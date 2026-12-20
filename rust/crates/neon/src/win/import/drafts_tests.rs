@@ -36,6 +36,9 @@ fn panel(manifest: &str, staged: bool) -> Panel {
 fn hold(panel: &mut Panel, phase: Phase) -> mpsc::Sender<()> {
     let (release, wait) = mpsc::channel();
     let outcome = match phase {
+        Phase::List => Outcome::Listed(
+            Index::from_bytes(pianino_neon::history_transfer::IndexKind::Primary, b"[]").unwrap(),
+        ),
         Phase::Plan => Outcome::Planned(plan(MANIFEST)),
         Phase::Stage => Outcome::Staged(PathBuf::from("checked-archive")),
         Phase::Open => Outcome::Open {
@@ -58,8 +61,9 @@ fn hold(panel: &mut Panel, phase: Phase) -> mpsc::Sender<()> {
 
 #[test]
 fn cancelled_read_keeps_its_worker_until_drain_and_invalidates_the_captured_epoch() {
-    for phase in [Phase::Plan, Phase::Open] {
+    for phase in [Phase::List, Phase::Plan, Phase::Open] {
         let mut p = panel(MANIFEST, phase == Phase::Open);
+        p.history = phase == Phase::List;
         if phase == Phase::Open {
             p.choose_draft(13);
         }
@@ -67,7 +71,7 @@ fn cancelled_read_keeps_its_worker_until_drain_and_invalidates_the_captured_epoc
         let epoch = p.epoch;
         let worker = p.drafts.job.as_ref().unwrap().task.thread().id();
         assert!(p.busy() && p.drafts.cancellable() && p.enabled(9));
-        assert!((0..16).filter(|&key| key != 9).all(|key| !p.enabled(key)));
+        assert!((0..25).filter(|&key| key != 9).all(|key| !p.enabled(key)));
         p.cancel_draft();
         assert_ne!(p.epoch, epoch);
         assert!(p.drafts.cancelled && p.busy());
@@ -96,7 +100,7 @@ fn pending_writer_cannot_be_cancelled_or_superseded_by_an_enabled_control() {
     let release = hold(&mut p, Phase::Stage);
     let worker = p.drafts.job.as_ref().unwrap().task.thread().id();
     assert!(!p.drafts.cancellable());
-    assert!((0..16).all(|key| !p.enabled(key)));
+    assert!((0..25).all(|key| !p.enabled(key)));
     p.cancel_draft();
     assert_eq!(p.epoch, epoch);
     assert_eq!(p.drafts.plan, before);
