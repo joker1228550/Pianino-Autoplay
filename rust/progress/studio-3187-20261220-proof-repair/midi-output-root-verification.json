@@ -1,0 +1,31 @@
+{
+  "schema": "pianino.midi-output.native.v1",
+  "passed": true,
+  "commit": "e8ade466d978470f3f7f1ee6e97d153ee022e274",
+  "exe_sha256": "c1deac5a246c862f0cadd5979858bd29147aca427732f3ce86b54790cb75fb8c",
+  "worker_sha256": "4062942397608a9ad3bb73a800ed5da61d79f90ccc4b719d6b36e0332bc347cf",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "main_window_bound": false,
+  "origin": "focused-inputs",
+  "observations": 30,
+  "commands": 126,
+  "frames": 9,
+  "clean_exits": 3,
+  "trace_messages": {
+    "playing": 31,
+    "paused": 38,
+    "resumed": 69,
+    "stopped": 76,
+    "cue_ready": 76,
+    "cue_playing": 33,
+    "cue_stopped": 41,
+    "second_ready": 41,
+    "second_playing": 22,
+    "second_stopped": 29
+  },
+  "transient_snapshot_reads": 4,
+  "diagnostic_worker_only": true,
+  "physical_midi": false,
+  "physical_sound": false,
+  "receipt_sha256": "48ca4939850930eb3aa483a872c9ca82367f62eaf5867599e6b4b72b8b74e8fb"
+}

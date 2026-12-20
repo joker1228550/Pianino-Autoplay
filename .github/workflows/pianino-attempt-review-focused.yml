@@ -1,0 +1,103 @@
+name: Pianino saved performance review focused Windows proof
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - .github/workflows/pianino-attempt-review-focused.yml
+      - rust/baseline/tools/attempt_review_*.py
+      - rust/baseline/tools/draft_transfer_inputs.py
+      - rust/fixtures/attempt-review-short.pnreview
+      - rust/baseline/tools/accessibility_client.*
+      - rust/crates/assist/src/fixed/skill.rs
+      - rust/crates/preview/src/practice.rs
+      - rust/crates/preview/src/practice/**
+      - rust/crates/neon/src/session.rs
+      - rust/crates/neon/src/session/attempt_review*
+      - rust/crates/neon/src/session/attempt_review/**
+      - rust/crates/neon/src/training.rs
+      - rust/crates/neon/src/training/**
+      - rust/crates/neon/src/desk.rs
+      - rust/crates/neon/src/canvas/lesson.rs
+      - rust/crates/neon/src/win/lesson.rs
+      - rust/crates/neon/src/win/accessibility/**
+      - rust/crates/neon/src/win/source.rs
+      - rust/crates/neon/src/win.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-attempt-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover verified piano and fonts for the short owned fixture
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $reviewRoot = Join-Path $env:RUNNER_TEMP 'review3187'
+          python -B Release3187/native.py prepare --root $reviewRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned review assets unavailable' }
+      - name: Build the exact UI and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind actual executables and verified assets
+        id: assets
+        shell: pwsh
+        run: |
+          $reviewRoot = Join-Path $env:RUNNER_TEMP 'review3187'
+          $reviewBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $reviewBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned review loader readback failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $reviewRoot $reviewBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Review exact input binding failed' }
+      - name: Check save restart historical view and deletion without ranking changes
+        id: attempt_review
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $reviewRoot = Join-Path $env:RUNNER_TEMP 'review3187'
+          $reviewLogs = Join-Path $reviewRoot 'proof/logs'
+          $reviewBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/attempt_review_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Saved review reader controls failed' }
+          python -B rust/baseline/tools/attempt_review_window.py "$reviewBinary/pianino-neon.exe" "$reviewRoot/piano.bin" "$reviewRoot/proof/window" $env:GITHUB_SHA --standalone 1> "$reviewLogs/attempt-review.stdout.log" 2> "$reviewLogs/attempt-review.stderr.log"
+          $reviewCode = $LASTEXITCODE
+          "exit_code=$reviewCode" | Set-Content -Encoding utf8 "$reviewLogs/attempt-review.exit.txt"
+          Get-Content -LiteralPath "$reviewLogs/attempt-review.stdout.log", "$reviewLogs/attempt-review.stderr.log"
+          if ($reviewCode -ne 0) { throw 'Saved review native route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/attempt_review_receipt.py "$reviewRoot/proof/window/attempt-review" "$reviewBinary/pianino-neon.exe" "$reviewRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Saved review independent readback failed' }
+      - name: Retain exact review evidence and tested binaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-attempt-review-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: ${{ runner.temp }}/review3187/proof/**

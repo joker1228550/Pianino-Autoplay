@@ -128,7 +128,12 @@ impl Session {
     }
 }
 
-fn ranked(events: &[ReviewEvent], speed: u8, boundaries: &[u64], metered: bool) -> Vec<Problem> {
+pub(super) fn ranked(
+    events: &[ReviewEvent],
+    speed: u8,
+    boundaries: &[u64],
+    metered: bool,
+) -> Vec<Problem> {
     if boundaries.len() < 2 {
         return Vec::new();
     }

@@ -2740,7 +2740,27 @@ try {
     # representation before each decision, then inspect the actual saved file.
     $evidence['majestic'] = [ordered]@{
         checks=[Collections.Generic.List[object]]::new()
+        midi_inventories=[Collections.Generic.List[object]]::new()
         physical_game=$false
+    }
+    $gameMidiReader=Join-Path $PSScriptRoot 't08_source_contract.py'
+    $gameMidiSelfTest=& python -B $gameMidiReader --self-test
+    if ($LASTEXITCODE -ne 0) { throw 'T08 independent MIDI inventory controls failed.' }
+    $evidence.majestic['midi_reader']=[ordered]@{
+        file='rust/baseline/tools/t08_source_contract.py'
+        sha256=(Get-FileHash -LiteralPath $gameMidiReader).Hash.ToLowerInvariant()
+        self_test=($gameMidiSelfTest | ConvertFrom-Json -AsHashtable)
+    }
+    function Read-PianinoGameMidi([string]$Step,[string]$Path,[int]$Notes,[int]$Drums) {
+        $raw=& python -B $gameMidiReader $Path --notes $Notes --drums $Drums
+        if ($LASTEXITCODE -ne 0) { throw "T08 independent MIDI inventory failed: $Step" }
+        $parsed=$raw | ConvertFrom-Json -AsHashtable
+        if ($parsed.sha256 -ne (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()) {
+            throw "T08 MIDI changed during independent readback: $Step"
+        }
+        $parsed['step']=$Step
+        $evidence.majestic.midi_inventories.Add($parsed)
+        return $parsed
     }
     function Wait-PianinoGame([string]$Step, [int]$Metric, [int]$Expected) {
         $deadline = $clock.ElapsedMilliseconds + 6000
@@ -2763,6 +2783,12 @@ try {
     $fixtureDir=Split-Path -Parent $Midi
     [IO.File]::Copy((Join-Path $fixtureDir 't08-majestic.mid'),$gameInput)
     $initialHash=(Get-FileHash -LiteralPath $gameInput).Hash
+    # The ordinary document keeps all MIDI channels. Piano-only preparation
+    # is a separate explicit projection; its saved bytes are checked below.
+    $gameSourceInventory=Read-PianinoGameMidi 'original source including percussion' $gameInput 25 2
+    if ($gameSourceInventory.sha256 -ne $evidence.majestic.midi_reader.self_test.source.sha256) {
+        throw 'T08 source differs from the independently checked fixture.'
+    }
     $inputs=@($gameInput,$gameCopy,(Join-Path $fixtureDir 't08-dense.mid'))
     if ($RecognizedMidi) { $inputs+=$RecognizedMidi }
     foreach ($inputPath in $inputs) {
@@ -2778,7 +2804,7 @@ try {
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
         if ($inputPath -eq $gameInput) {
-            Wait-PianinoGame 'piano without percussion' 111 23
+            Wait-PianinoGame 'original chart includes percussion' 111 $gameSourceInventory.notes
             Save-PianinoFrame game-ready Ready 1280 720
             $window.Click(590,196)
         } else { Send-PianinoKey 0x78 }
@@ -2787,9 +2813,9 @@ try {
         Wait-PianinoGame 'no pending application' 106 0
         Wait-PianinoGame 'tempo kept by default' 102 100
         if ($inputPath -eq $gameInput) {
-            Wait-PianinoGame 'source drums' 112 2
+            Wait-PianinoGame 'source drums match MIDI bytes' 112 $gameSourceInventory.drums
             Wait-PianinoGame 'added attacks' 103 6
-            Wait-PianinoGame 'source still active' 111 23
+            Wait-PianinoGame 'unapplied chart retains all source notes' 111 $gameSourceInventory.notes
             Save-PianinoFrame game-review Ready 1280 720
             Send-PianinoKey 0x41
             Wait-PianinoGame 'before A' 107 1
@@ -2819,10 +2845,19 @@ try {
             Send-PianinoKey 13
             Wait-PianinoGame 'save separate MIDI' 110 1
             if (!(Test-Path -LiteralPath $gameCopy)) { throw 'T08 no file' }
+            $gameCopyInventory=Read-PianinoGameMidi 'saved arrangement has no percussion' $gameCopy 28 0
+            if ($gameCopyInventory.note_channels[0] -ne $gameCopyInventory.notes) {
+                throw 'T08 saved arrangement is not the single piano channel.'
+            }
             [IO.File]::Copy($gameCopy,(Join-Path $waveDir 'majestic.mid'))
             Send-PianinoKey 13
             Wait-PianinoGame 'apply' 106 1
-            Wait-PianinoGame 'keyboard projection' 111 28
+            Wait-PianinoGame 'keyboard projection matches saved MIDI' 111 $gameCopyInventory.notes
+            $sourceAfterApply=$window.Practice(70,0)
+            if ($sourceAfterApply -ne $gameSourceInventory.notes) {
+                throw 'T08 applying the arrangement replaced the source document.'
+            }
+            $evidence.majestic['source_document_notes_after_apply']=$sourceAfterApply
             Set-PianinoClientSize 1280 720
             Save-PianinoFrame game-applied Ready 1280 720
             Send-PianinoKey 0x71
@@ -2834,8 +2869,9 @@ try {
             Wait-PianinoGame 'no cumulative taps' 103 6
             Send-PianinoKey 0x52
             Wait-PianinoGame 'restore' 106 0
-            Wait-PianinoGame 'source piano notes' 111 23
+            Wait-PianinoGame 'restore all source channels including percussion' 111 $gameSourceInventory.notes
         } elseif ($inputPath -eq $gameCopy) {
+            Wait-PianinoGame 'reopened keyboard projection matches saved MIDI' 111 $gameCopyInventory.notes
             Wait-PianinoGame 'verified marker' 113 6
             Wait-PianinoGame 'recalculated taps' 103 6
             Send-PianinoKey 0x53
@@ -2843,6 +2879,7 @@ try {
             Send-PianinoKey 13
             Wait-PianinoGame 'second save' 110 1
             if ((Get-FileHash -LiteralPath $secondCopy).Hash -ne $inputHash) { throw 'T08 accumulated repeats' }
+            [void](Read-PianinoGameMidi 'resaved arrangement still has no percussion' $secondCopy 28 0)
             Send-PianinoKey 27
             Wait-PianinoGame 'exit' 100 0
         } elseif ($inputPath -eq $RecognizedMidi) {
@@ -3708,12 +3745,14 @@ public static class PianinoDropProbe {
         }
         if ($window.Practice(694,0) -gt $failures) { $actual = 0 }
         $count = $window.Rehearsal(111)
+        $sourceCount = $window.Practice(70,0)
         $messages = $window.Practice(46,0)
         $evidence.drops.cases.Add([ordered]@{
-            step=$Step; fixture=$Id; result=$actual; piano_notes=$count; sheet_messages=$messages
+            step=$Step; fixture=$Id; result=$actual; chart_notes=$count; source_notes=$sourceCount; sheet_messages=$messages
         })
-        if ($actual -ne $Accepted -or $count -ne $Notes -or $messages -ne $Events -or $window.State() -ne 'Ready') {
-            throw "Drop $Step received $actual, $count notes, $messages messages"
+        if ($actual -ne $Accepted -or $count -ne $Notes -or $sourceCount -ne $Notes -or
+            $messages -ne $Events -or $window.State() -ne 'Ready') {
+            throw "Drop $Step received $actual, $count chart notes, $sourceCount source notes, $messages messages"
         }
     }
     Wait-PianinoGame 'Drop baseline' 111 21
@@ -3752,18 +3791,18 @@ public static class PianinoDropProbe {
         bounded_real_read=$true; held_after_decode=$true; responsive_roundtrips_ms=$roundtrips.ToArray()
         cancelled_without_install=$true; current_notes_after_cancel=21
     }
-    Test-PianinoDrop 'MIDI with spaces and Unicode' 1 1 23 -1
+    Test-PianinoDrop 'MIDI with spaces and Unicode' 1 1 $gameSourceInventory.notes -1
     if ($window.Practice(692,0) -ne ($installedBefore+1)) { throw 'Open after cancellation did not install once' }
     $evidence.drops.loading['opened_after_cancel']=$true
     Write-Host 'M1_LOCAL_LOAD_PASS responsive held reader; Esc cancelled; following open completed'
     $window.Tap(0x78)
     Wait-PianinoGame 'Drop preparation ready' 101 1
-    Test-PianinoDrop 'Busy preparation panel' 2 0 23 -1
+    Test-PianinoDrop 'Busy preparation panel' 2 0 $gameSourceInventory.notes -1
     Wait-PianinoGame 'Drop kept preparation panel' 100 1
-    Wait-PianinoGame 'Drop kept draft and drums' 112 2
+    Wait-PianinoGame 'Drop kept draft and source drums' 112 $gameSourceInventory.drums
     $window.Tap(27)
     Wait-PianinoGame 'Drop leave draft' 100 0
-    Test-PianinoDrop 'Truncated MIDI' 3 0 23 -1
+    Test-PianinoDrop 'Truncated MIDI' 3 0 $gameSourceInventory.notes -1
     Test-PianinoDrop 'Legacy sheet' 2 1 24 48
     Test-PianinoDrop 'Two files together' 4 0 24 48
     $window.Tap(0x45)
@@ -3785,7 +3824,7 @@ public static class PianinoDropProbe {
     $window.Tap(0x5A)
     Wait-PianinoEdit 'Drop undo restores original' 42 0
     $window.Tap(27)
-    Test-PianinoDrop 'Reopen MIDI after undo' 1 1 23 -1
+    Test-PianinoDrop 'Reopen MIDI after undo' 1 1 $gameSourceInventory.notes -1
     $window.Tap(0x71)
     Wait-PianinoState Playing 'T05 play replacement'
     $window.Tap(0x73)

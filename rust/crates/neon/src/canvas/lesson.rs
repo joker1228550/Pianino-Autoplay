@@ -1,6 +1,7 @@
 //! Contextual review replaces the roll only while the transport is idle.
 //! Logical coordinates are shared by painting and pointer hit testing.
 use super::*;
+use crate::training::reviews::{self, View};
 use crate::{
     desk::{Desk, Page, Part, pitch, time},
     training::Training,
@@ -50,6 +51,9 @@ fn control_half(id: usize) -> i32 {
 impl Layout {
     fn controls(&self, d: &Desk, t: &Training) -> Vec<Control> {
         let (w, h) = (self.w, self.h);
+        if t.reviews.opened() {
+            return self.saved_controls(t);
+        }
         if t.clear_token.is_some() {
             return vec![
                 Control(27, 36, h - 49, 148, "Отмена   Esc".into()),
@@ -91,15 +95,30 @@ impl Layout {
         }
         v.push(Control(
             0x703,
-            w - 314,
+            w - 186,
             (64 + box_y(h)) / 2 - 11,
-            278,
+            150,
             if t.session.fixed_song() {
-                "Вся пьеса · К адаптации"
+                "К адаптации"
             } else {
-                "Вся пьеса · На рекорд"
+                "На рекорд"
             }
             .into(),
+        ));
+        let header = (64 + box_y(h)) / 2 - 11;
+        v.push(Control(
+            reviews::SAVE,
+            w - 542,
+            header,
+            160,
+            "Сохранить разбор".into(),
+        ));
+        v.push(Control(
+            reviews::SAVED,
+            w - 374,
+            header,
+            180,
+            "Сохранённые разборы".into(),
         ));
         let y = box_y(h);
         if review {
@@ -141,6 +160,219 @@ impl Layout {
         }
         v
     }
+
+    fn saved_controls(&self, t: &Training) -> Vec<Control> {
+        let (w, h, top) = (self.w, self.h, box_y(self.h));
+        let mut controls = vec![Control(27, 36, h - 49, 148, "Назад   Esc".into())];
+        match t.reviews.view {
+            View::List => {
+                controls.extend([
+                    Control(reviews::PREVIOUS, w - 140, top + 18, 42, "↑".into()),
+                    Control(reviews::NEXT, w - 91, top + 18, 42, "↓".into()),
+                    Control(reviews::OPEN, w - 216, h - 49, 180, "Открыть разбор".into()),
+                ]);
+                for (index, y) in self.saved_rows(t.reviews.rows.len(), t.reviews.selected) {
+                    let row = &t.reviews.rows[index];
+                    controls.push(Control(
+                        reviews::ITEM + index,
+                        36,
+                        y + 21,
+                        w - 72,
+                        format!(
+                            "{} · {}",
+                            super::versions::local_date(row.created_ms),
+                            row.title
+                        ),
+                    ));
+                }
+            }
+            View::Detail => controls.extend([
+                Control(reviews::EVENT_PREVIOUS, w - 140, top + 18, 42, "←".into()),
+                Control(reviews::EVENT_NEXT, w - 91, top + 18, 42, "→".into()),
+                Control(
+                    reviews::DELETE,
+                    196,
+                    h - 49,
+                    182,
+                    "Удалить подробности…".into(),
+                ),
+                Control(
+                    reviews::CURRENT,
+                    w - 264,
+                    h - 49,
+                    228,
+                    "К текущему упражнению".into(),
+                ),
+            ]),
+            View::ConfirmDelete => controls.extend([
+                Control(
+                    reviews::CANCEL_DELETE,
+                    196,
+                    h - 49,
+                    148,
+                    "Оставить разбор".into(),
+                ),
+                Control(
+                    reviews::CONFIRM_DELETE,
+                    w - 244,
+                    h - 49,
+                    208,
+                    "Удалить подробности".into(),
+                ),
+            ]),
+            View::Closed => {}
+        }
+        controls
+    }
+
+    pub fn saved_rows(&self, count: usize, selected: usize) -> Vec<(usize, i32)> {
+        self.review_rows(count, selected, 46)
+    }
+
+    pub fn saved_event_rows(&self, count: usize, selected: usize) -> Vec<(usize, i32)> {
+        self.review_rows(count, selected, 104)
+    }
+
+    fn review_rows(&self, count: usize, selected: usize, offset: i32) -> Vec<(usize, i32)> {
+        let top = box_y(self.h) + offset;
+        let visible = ((self.h - 126 - top) / 48).clamp(1, 7) as usize;
+        let start = selected
+            .saturating_sub(visible / 2)
+            .min(count.saturating_sub(visible));
+        (start..count.min(start + visible))
+            .enumerate()
+            .map(|(at, index)| (index, top + at as i32 * 48))
+            .collect()
+    }
+
+    pub fn accessible_lesson(&self, app: &App) -> Vec<super::accessibility::Area<usize>> {
+        let Some(t) = &app.practice else {
+            return Vec::new();
+        };
+        if let Some(d) = t.panel() {
+            self.controls(d, t)
+                .into_iter()
+                .map(|Control(key, x, cy, width, name)| {
+                    let half = control_half(key);
+                    (
+                        key,
+                        self.accessible_rect(x, cy - half, width, half * 2),
+                        name,
+                    )
+                })
+                .collect()
+        } else {
+            let cy = if self.h < 680 { 106 } else { 117 };
+            vec![(
+                0x42,
+                self.accessible_rect(self.w - 230, cy - 17, 194, 35),
+                cue(app.state, &t.desk).into(),
+            )]
+        }
+    }
+
+    pub fn accessible_review_text(&self, t: &Training) -> Vec<super::accessibility::Area<String>> {
+        let (w, h, top) = (self.w, self.h, box_y(self.h));
+        let mut rows = Vec::new();
+        let mut text = |id: String, x, y, width, height, label| {
+            rows.push((id, self.accessible_rect(x, y, width, height), label));
+        };
+        if t.reviews.view == View::List {
+            text(
+                "review.list-summary".into(),
+                36,
+                top + 2,
+                w - 197,
+                30,
+                format!("Сохранённых попыток: {}", t.reviews.rows.len()),
+            );
+            if t.reviews.rows.is_empty() {
+                text(
+                    "review.empty".into(),
+                    36,
+                    top + 80,
+                    w - 72,
+                    36,
+                    "Сохранённых разборов нет. В старой истории сохранена только сводка".into(),
+                );
+            }
+        } else if matches!(t.reviews.view, View::Detail | View::ConfirmDelete) {
+            text(
+                "review.context".into(),
+                36,
+                (64 + top) / 2 + 5,
+                w - 72,
+                30,
+                t.reviews.context_label(&t.review_context()).into(),
+            );
+            text(
+                "review.summary".into(),
+                36,
+                top + 1,
+                w - 197,
+                34,
+                t.reviews.summary(),
+            );
+            if let Some((_, detail)) = &t.reviews.detail {
+                for (index, problem) in t.reviews.problems.iter().enumerate() {
+                    if t.reviews.view != View::Detail {
+                        break;
+                    }
+                    let width = (w - 88) / 3;
+                    let name = problem.bar.map_or_else(
+                        || format!("{}–{}", time(problem.start), time(problem.end)),
+                        |bar| format!("Такт {bar}"),
+                    );
+                    text(
+                        format!("review.problem.{index}"),
+                        36 + index as i32 * (width + 8),
+                        top + 42,
+                        width,
+                        42,
+                        format!(
+                            "{name} · пропуски {} · лишние {}",
+                            problem.results.miss, problem.results.wrong
+                        ),
+                    );
+                }
+                for (index, y) in
+                    self.saved_event_rows(detail.snapshot.events.len(), t.reviews.event)
+                {
+                    if t.reviews.view != View::Detail {
+                        break;
+                    }
+                    text(
+                        format!("review.event.{index}"),
+                        36,
+                        y,
+                        w - 72,
+                        42,
+                        reviews::event_label(&detail.snapshot.events[index]),
+                    );
+                }
+            }
+            if t.reviews.view == View::ConfirmDelete {
+                text(
+                    "review.delete-confirmation".into(),
+                    36,
+                    top + 72,
+                    w - 72,
+                    38,
+                    "Удалить события только этой попытки? Сводка и фиксированные рекорды останутся"
+                        .into(),
+                );
+            }
+        }
+        text(
+            "review.status".into(),
+            36,
+            h - 113,
+            w - 72,
+            24,
+            t.reviews.status.clone(),
+        );
+        rows
+    }
     pub fn lesson_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
         let t = app.practice.as_ref()?;
         if app.state.busy() || app.placement.editing() || app.state == Phase::Error {
@@ -157,10 +389,10 @@ impl Layout {
         };
         for Control(id, l, cy, ww, _) in self.controls(d, t) {
             if (l..l + ww).contains(&x) && (cy - y).abs() <= control_half(id) {
-                return Some(id);
+                return t.review_enabled(id).then_some(id);
             }
         }
-        if t.clear_token.is_some() {
+        if t.clear_token.is_some() || t.reviews.opened() {
             return None;
         }
         if d.page == Page::Review {
@@ -224,6 +456,10 @@ impl Canvas<'_> {
         true
     }
     pub(super) fn lesson(&mut self, app: &App, t: &Training, d: &Desk) {
+        if t.reviews.opened() {
+            self.saved_review(app, t);
+            return;
+        }
         let (w, h) = (self.layout.w, self.layout.h);
         let top = box_y(h);
         let review = d.page == Page::Review;
@@ -238,7 +474,7 @@ impl Canvas<'_> {
             d.caption()
         };
         self.label(
-            (36, (64 + top) / 2 - 11, w - 370),
+            (36, (64 + top) / 2 - 11, w - 590),
             &title,
             23,
             500,
@@ -319,6 +555,8 @@ impl Canvas<'_> {
         self.bar(36, h - 89, w - 72, 1, BORDER);
         let text = if let Some(err) = d.error {
             err
+        } else if !t.reviews.status.is_empty() {
+            &t.reviews.status
         } else if let Some(status) = t.history_status {
             status
         } else if review {
@@ -347,6 +585,7 @@ impl Canvas<'_> {
             1,
         );
         for Control(k, x, cy, width, line) in self.layout.controls(d, t) {
+            let enabled = t.review_enabled(k);
             let hovered = app.hover == Some(k + 4) || t.history_focus == Some(k);
             let active = (k == 0x30 && d.selected == d.problems.len())
                 || (k == 0x54 && d.target.is_some())
@@ -372,7 +611,9 @@ impl Canvas<'_> {
                 (x, cy, width),
                 &app.keys
                     .caption(if review { sc::REVIEW } else { sc::LESSON }, k, &line),
-                if k == 13 {
+                if !enabled {
+                    MUTED
+                } else if k == 13 {
                     BG
                 } else if active || hovered {
                     CYAN
@@ -381,6 +622,104 @@ impl Canvas<'_> {
                 },
             );
         }
+    }
+
+    fn saved_review(&mut self, app: &App, t: &Training) {
+        let (w, h, top) = (self.layout.w, self.layout.h, box_y(self.layout.h));
+        self.label(
+            (36, (64 + top) / 2 - 11, w - 72),
+            &if t.reviews.view == View::List {
+                "Сохранённые разборы".into()
+            } else if let Some((_, detail)) = &t.reviews.detail {
+                format!(
+                    "{} · {}",
+                    detail.title,
+                    super::versions::local_date(detail.created_ms)
+                )
+            } else {
+                "Сохранённая попытка".into()
+            },
+            23,
+            500,
+            WHITE,
+            0,
+        );
+        if t.reviews.view == View::List {
+            self.label(
+                (36, (64 + top) / 2 + 18, w - 72),
+                "Музыкальные события выбранных попыток. Рекорды и сводки хранятся отдельно",
+                14,
+                600,
+                MUTED,
+                0,
+            );
+        }
+        for (id, bounds, text) in self.layout.accessible_review_text(t) {
+            // These rectangles are produced once from the same logical rows
+            // used by UI Automation. Remove only the physical DPI multiplier.
+            let x = (bounds.x / f64::from(self.layout.scale)).round() as i32;
+            let y = (bounds.y / f64::from(self.layout.scale)).round() as i32;
+            let width = (bounds.width / f64::from(self.layout.scale)).round() as i32;
+            let height = (bounds.height / f64::from(self.layout.scale)).round() as i32;
+            if id.starts_with("review.event.") {
+                let selected = id == format!("review.event.{}", t.reviews.event);
+                self.panel(x, y, width, height, if selected { CYAN } else { BORDER });
+                self.label(
+                    (x + 12, y + height / 2, width - 24),
+                    &text,
+                    14,
+                    600,
+                    if selected { WHITE } else { MUTED },
+                    0,
+                );
+            } else {
+                self.label(
+                    (x, y + height / 2, width),
+                    &text,
+                    13,
+                    600,
+                    if id == "review.delete-confirmation" {
+                        ROSE
+                    } else {
+                        MUTED
+                    },
+                    0,
+                );
+            }
+        }
+        for Control(key, x, cy, width, name) in self.layout.saved_controls(t) {
+            let enabled = t.review_enabled(key);
+            let selected = key >= reviews::ITEM && key - reviews::ITEM == t.reviews.selected;
+            let hovered = app.hover == Some(key + 4) || t.history_focus == Some(key);
+            let half = control_half(key);
+            if selected || hovered {
+                self.round(x - 1, cy - half - 1, width + 2, 2 * half + 2, 10, CYAN);
+            }
+            self.cta(x, cy - half, width, 2 * half, false);
+            let label = if key >= reviews::ITEM {
+                let row = &t.reviews.rows[key - reviews::ITEM];
+                format!(
+                    "{} · {} · {} событий",
+                    name,
+                    reviews::outcome(row.outcome),
+                    row.event_count
+                )
+            } else {
+                name
+            };
+            self.action_label(
+                (x + 8, cy, width - 16),
+                &label,
+                if !enabled {
+                    MUTED
+                } else if selected {
+                    CYAN
+                } else {
+                    WHITE
+                },
+            );
+        }
+        self.bar(36, h - 89, w - 72, 1, BORDER);
     }
     fn review(&mut self, t: &Training, d: &Desk, top: i32) {
         let (w, h) = (self.layout.w, self.layout.h);

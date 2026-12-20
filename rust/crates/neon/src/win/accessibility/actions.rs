@@ -91,6 +91,44 @@ fn sound_permission(panel: &sound::Panel, key: usize, revision: u64, operation: 
         _ => ffi::NOT_SUPPORTED,
     }
 }
+fn lesson_owner_permission(
+    panel: Option<&crate::training::reviews::Panel>,
+    owner: u64,
+    revision: u64,
+    operation: &Operation,
+) -> i32 {
+    let Some(panel) = panel else {
+        return ffi::UNAVAILABLE;
+    };
+    if panel.owner != owner || panel.revision != revision {
+        return ffi::UNAVAILABLE;
+    }
+    match operation {
+        Operation::Focus | Operation::Invoke => ffi::OK,
+        _ => ffi::NOT_SUPPORTED,
+    }
+}
+fn lesson_permission(
+    app: &App,
+    key: usize,
+    owner: u64,
+    revision: u64,
+    operation: &Operation,
+) -> i32 {
+    let permitted = lesson_owner_permission(
+        app.practice.as_ref().map(|t| &t.reviews),
+        owner,
+        revision,
+        operation,
+    );
+    if permitted != ffi::OK {
+        return permitted;
+    }
+    if !lesson::enabled(app, key) {
+        return ffi::NOT_ENABLED;
+    }
+    ffi::OK
+}
 pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 {
     if !node.enabled {
         return ffi::NOT_ENABLED;
@@ -177,6 +215,20 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             appearance::select(hwnd, app, *action);
         }
         (Command::SoundOpen, Operation::Invoke) => sound::open(hwnd, app),
+        (
+            Command::Lesson {
+                key,
+                owner,
+                revision,
+            },
+            operation,
+        ) => {
+            let guard = lesson_permission(app, *key, *owner, *revision, operation);
+            if guard != ffi::OK {
+                return guard;
+            }
+            lesson::click(hwnd, app, *key);
+        }
         (Command::Sound { key, revision }, operation) => {
             let guard = sound_permission(&app.sound, *key, *revision, operation);
             if guard != ffi::OK {
@@ -462,6 +514,17 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             }
         }
         Command::Editor(command) => return scene::selection_tracks::focus(&mut app.book, command),
+        Command::Lesson {
+            key,
+            owner,
+            revision,
+        } => {
+            let guard = lesson_permission(app, *key, *owner, *revision, &Operation::Focus);
+            if guard != ffi::OK {
+                return guard;
+            }
+            app.practice.as_mut().unwrap().history_focus = Some(*key);
+        }
         Command::Import { key, revision } => {
             let guard = import_permission(app.import.as_ref(), *key, *revision, &Operation::Focus);
             if guard != ffi::OK {
@@ -600,6 +663,57 @@ fn focus(app: &mut App, command: &Command) -> i32 {
 #[cfg(test)]
 mod import_tests {
     use super::*;
+
+    #[test]
+    fn saved_review_commands_refuse_replaced_training_and_retired_confirmation() {
+        use crate::training::reviews::{Panel, View};
+        let mut panel = Panel::default();
+        panel.view = View::ConfirmDelete;
+        let (owner, revision) = (panel.owner, panel.revision);
+        for operation in [Operation::Focus, Operation::Invoke] {
+            assert_eq!(
+                lesson_owner_permission(Some(&panel), owner, revision, &operation),
+                ffi::OK
+            );
+        }
+        assert_eq!(
+            lesson_owner_permission(None, owner, revision, &Operation::Invoke),
+            ffi::UNAVAILABLE
+        );
+        assert_eq!(
+            lesson_owner_permission(Some(&Panel::default()), owner, revision, &Operation::Invoke),
+            ffi::UNAVAILABLE
+        );
+        // Returning and opening another review cannot retarget a held Delete
+        // or Save provider to the new attempt, even in the same Training.
+        panel.close();
+        panel.view = View::ConfirmDelete;
+        for operation in [Operation::Focus, Operation::Invoke] {
+            assert_eq!(
+                lesson_owner_permission(Some(&panel), owner, revision, &operation),
+                ffi::UNAVAILABLE
+            );
+        }
+        assert_eq!(panel.view, View::ConfirmDelete);
+        assert!(!panel.busy());
+    }
+
+    #[test]
+    fn saved_review_permissions_never_turn_selection_value_or_toggle_into_mutations() {
+        let panel = crate::training::reviews::Panel::default();
+        for operation in [
+            Operation::Toggle,
+            Operation::Value("delete".into()),
+            Operation::Select(0),
+        ] {
+            assert_eq!(
+                lesson_owner_permission(Some(&panel), panel.owner, panel.revision, &operation),
+                ffi::NOT_SUPPORTED
+            );
+        }
+        assert!(!panel.opened() && !panel.busy());
+        assert!(panel.saved.is_none() && panel.detail.is_none());
+    }
 
     #[test]
     fn import_commands_refuse_missing_stale_hidden_and_disabled_owners() {

@@ -72,6 +72,9 @@ def prepare(root, binary, midi, commit):
                 for name in ("pianino-neon.exe", "pianino-profile.exe")}
     for name, raw in binaries.items():
         retain(root / "proof/bin" / name, raw)
+    for name in fonts:
+        retain(root / "proof/bin/fonts" / name, (binary / "fonts" / name).read_bytes())
+    retain(root / "proof/bin/WebView2Loader.dll", loader)
     evidence = dict(schema="pianino.draft-transfer.focused-inputs.v1", commit=commit,
         exe_sha256=digest(binaries["pianino-neon.exe"]),
         worker_sha256=digest(binaries["pianino-profile.exe"]), bank_sha256=digest(piano),

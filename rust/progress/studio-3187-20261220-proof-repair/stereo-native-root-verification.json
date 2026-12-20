@@ -1,0 +1,15 @@
+{
+  "channels": 2,
+  "sample_rate": 44100,
+  "sample_width": 2,
+  "frames": 493920,
+  "sha256": "4c7864f91cc2b51f6ec2d05bf1f3605cb9b973b87342f7c81c44b5d3a0f4d5f7",
+  "left_tail_nonzero": 5497,
+  "right_tail_nonzero": 5497,
+  "duration_seconds": 11.2,
+  "commit": "e8ade466d978470f3f7f1ee6e97d153ee022e274",
+  "exe_sha256": "b5791ac12d1e2986728a52a7a4bda43cf96f7253a881e1af277f72b8cbd2aaab",
+  "subroute": "T30",
+  "overall_native_passed": false,
+  "overall_failure": "T08 piano without percussion. Metric 111 expected 23, observed 25."
+}

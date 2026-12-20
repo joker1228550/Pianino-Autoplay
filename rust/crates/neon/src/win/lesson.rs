@@ -2,6 +2,38 @@
 //! until the selected clip, tempo and assigned keys have passed preflight.
 use super::*;
 use crate::desk::{Desk, Page};
+use crate::training::reviews::{self, View};
+
+pub(super) fn enabled(app: &App, key: usize) -> bool {
+    let Some(t) = &app.practice else { return false };
+    if app.state.busy()
+        || app.state == Phase::Error
+        || app.placement.editing()
+        || app.loading.active()
+        || app.pending.is_some()
+        || app.book.open
+        || app.data.is_some()
+        || app.catalog.is_some()
+        || app.music.is_some()
+        || app.preferences.is_some()
+        || app.appearance.panel.is_some()
+        || app.history.panel.is_some()
+        || app.manual.is_some()
+        || app.game.open
+        || app.sound.open
+        || app.midi.step != 0
+        || app.calibration.active()
+    {
+        return false;
+    }
+    if t.reviews.opened() {
+        return t.reviews.enabled(key);
+    }
+    if t.desk.is_none() {
+        return key == 0x42;
+    }
+    t.review_enabled(key)
+}
 
 pub(super) fn running(app: &App) -> bool {
     app.practice
@@ -32,6 +64,19 @@ pub(super) fn start(app: &mut App) -> bool {
     }
 }
 fn command(hwnd: Handle, app: &mut App, k: usize) {
+    if matches!(k, 0x42 | reviews::SAVED) {
+        super::calibrate::snapshot(app);
+    }
+    let tab_order = if k == 9 {
+        app_layout(hwnd, app)
+            .accessible_lesson(app)
+            .into_iter()
+            .map(|(key, _, _)| key)
+            .filter(|&key| enabled(app, key))
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
     let Some(t) = app.practice.as_mut() else {
         return;
     };
@@ -48,25 +93,46 @@ fn command(hwnd: Handle, app: &mut App, k: usize) {
         return;
     }
     if k == 9 && !app.state.busy() {
-        let default = if t.clear_token.is_some() { 27 } else { 13 };
-        let current = t.history_focus.unwrap_or(default);
         // SAFETY: read Shift only on the window's owning thread.
         let back = unsafe { GetKeyState(16) } < 0;
-        let next = match (current, back) {
-            (0x703, true) if t.session.fixed_song() => 0x700,
-            (0x700, false) if t.session.fixed_song() => 0x703,
-            (27, _) => 0x702,
-            (0x702, _) => 27,
-            (13, true) | (0x701, false) => 0x703,
-            (0x703, true) | (0x700, false) => 0x701,
-            (13, false) | (0x701, true) => 0x700,
-            _ => 13,
-        };
-        t.history_focus = Some(next);
+        let at = t
+            .history_focus
+            .and_then(|key| tab_order.iter().position(|&k| k == key));
+        if !tab_order.is_empty() {
+            let next = at.map_or(if back { tab_order.len() - 1 } else { 0 }, |at| {
+                if back {
+                    (at + tab_order.len() - 1) % tab_order.len()
+                } else {
+                    (at + 1) % tab_order.len()
+                }
+            });
+            t.history_focus = Some(tab_order[next]);
+        }
         return;
     }
     let focus = t.history_focus.take();
     let k = if k == 13 { focus.unwrap_or(k) } else { k };
+    if t.reviews.opened() {
+        let key = match (t.reviews.view, k) {
+            (View::List, 13) => reviews::OPEN,
+            (View::List, 0x26) => reviews::PREVIOUS,
+            (View::List, 0x28) => reviews::NEXT,
+            (View::Detail, 0x25) => reviews::EVENT_PREVIOUS,
+            (View::Detail, 0x27) => reviews::EVENT_NEXT,
+            _ => k,
+        };
+        t.reviews.action(key);
+        return;
+    }
+    if matches!(k, reviews::SAVE | reviews::SAVED) && !app.state.busy() {
+        if k == reviews::SAVE && t.review_enabled(k) {
+            t.save_review();
+        } else if k == reviews::SAVED && t.reviews.enabled(k) {
+            t.cancel_clear();
+            t.reviews.list();
+        }
+        return;
+    }
     if t.clear_token.is_some() {
         if k == 0x702 && !app.state.busy() {
             t.clear_history();
@@ -164,6 +230,11 @@ pub(super) fn click(hwnd: Handle, app: &mut App, k: usize) {
 
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     command(hwnd, app, k);
+    if k != 9
+        && let Some(t) = &mut app.practice
+    {
+        t.reviews.advance();
+    }
     app.hover = None;
     app.focus = None;
     refresh(hwnd, app);

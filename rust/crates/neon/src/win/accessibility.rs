@@ -129,6 +129,10 @@ fn poll_stamp(hwnd: Handle, app: &App) -> PollStamp {
         source_error: app.book.error,
         source_export_note: app.book.export_note.clone(),
         ready_has_position: app.state == Phase::Ready && app.frame > 0,
+        review_revision: app
+            .practice
+            .as_ref()
+            .map(|t| (t.reviews.owner, t.reviews.revision)),
     }
 }
 

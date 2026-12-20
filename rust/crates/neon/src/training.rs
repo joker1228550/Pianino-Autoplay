@@ -14,6 +14,10 @@ use pianino_preview::{
 };
 use std::time::Instant;
 
+pub(crate) mod reviews;
+use crate::session::attempt_review::{Context as ReviewContext, Detail as ReviewDetail};
+use pianino_preview::practice::ReviewOutcome;
+
 pub struct Training {
     pub session: Session,
     pub layout: keys::Mapping,
@@ -45,6 +49,9 @@ pub struct Training {
     clear_requested: Option<Instant>,
     pub clear_times: [u64; 3],
     clear_paint: Option<Instant>,
+    pub reviews: reviews::Panel,
+    pub review_candidate: Option<ReviewDetail>,
+    review_project: Option<[u8; 32]>,
 }
 
 impl Training {
@@ -88,6 +95,9 @@ impl Training {
             clear_requested: None,
             clear_times: [0; 3],
             clear_paint: None,
+            reviews: reviews::Panel::default(),
+            review_candidate: None,
+            review_project: None,
         })
     }
     pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
@@ -124,6 +134,7 @@ impl Training {
             }
             player.configure_range(d.speed, clip.assigned().to_vec(), Some(range.clone()))?;
             d.backup = Some(std::mem::replace(&mut self.session, clip));
+            d.review_candidate = self.review_candidate.take().map(Box::new);
             d.ladder = Default::default();
         } else {
             self.session.restart(d.speed)?;
@@ -152,6 +163,7 @@ impl Training {
         player.configure(prior.speed(), prior.assigned().to_vec())?;
         player.rehearse = d.old_count;
         self.session = d.backup.take().unwrap();
+        self.review_candidate = d.review_candidate.take().map(|detail| *detail);
         self.restored = d.finished;
         d.page = if d.finished {
             Page::Review
@@ -166,6 +178,8 @@ impl Training {
         player.configure(self.session.speed(), self.session.assigned().to_vec())?;
         self.restored = false;
         self.desk = None;
+        self.review_candidate = None;
+        self.reviews.close();
         Ok(self.reset_chart(chart, 0..self.length))
     }
     fn reset_chart(&mut self, chart: &mut Chart, range: std::ops::Range<u64>) -> u64 {
@@ -389,6 +403,10 @@ impl Training {
 }
 
 impl Training {
+    pub(crate) fn set_title(&mut self, title: &str) {
+        self.title = title.to_owned();
+    }
+
     pub fn attach_history(&mut self, title: &str, ci: bool, bytes: &[u8]) {
         self.attach_history_digest(title, ci, pianino_midi::project_file::sha256(bytes));
     }
@@ -399,11 +417,103 @@ impl Training {
         } else {
             crate::shortcuts::location().map(|p| p.with_file_name("Practice"))
         };
+        self.reviews.attach(dir.clone(), ci);
+        self.set_title(title);
+        self.source = digest;
         let notify = crate::win::history_waker(ci);
         self.journal = dir.and_then(|path| crate::session::attempts::Journal::open(path, notify));
-        if self.journal.is_some() {
-            self.title = title.to_owned();
-            self.source = digest;
+    }
+
+    pub(crate) fn bind_review_project(
+        &mut self,
+        project: &pianino_midi::Project,
+    ) -> Result<(), &'static str> {
+        let bytes = pianino_midi::project_file::encode_layers(project, [None, None], 0, "review")?;
+        self.review_project = Some(pianino_midi::project_file::sha256(&bytes));
+        Ok(())
+    }
+
+    pub fn review_context(&self) -> ReviewContext {
+        let mut input = b"Pianino.AttemptInput.v1\0".to_vec();
+        input.push(match self.layout {
+            keys::Mapping::Studio => 0,
+            keys::Mapping::Virtual => 1,
+        });
+        for key in self.layout.record_keys() {
+            input.push(u8::from(key.is_some()));
+            if let Some((code, modifier, position)) = key {
+                input.extend(code.to_le_bytes());
+                input.extend(modifier.to_le_bytes());
+                input.extend(position.to_le_bytes());
+            }
+        }
+        input.extend(self.timing.0.to_le_bytes());
+        input.extend(self.timing.1.to_le_bytes());
+        input.push(u8::from(self.skill.is_some()));
+        if let Some(skill) = &self.skill {
+            let skill = skill.identity_bytes();
+            input.extend((skill.len() as u32).to_le_bytes());
+            input.extend(skill);
+        }
+        ReviewContext {
+            source_digest: self.source,
+            project_digest: self.review_project.unwrap_or([0; 32]),
+            input_digest: pianino_midi::project_file::sha256(&input),
+        }
+    }
+
+    fn capture_review(&mut self, complete: bool) {
+        self.review_candidate = None;
+        if self.review_project.is_none() {
+            self.reviews.status = "Для разбора недоступна точная версия партии".into();
+            return;
+        }
+        let outcome = if complete {
+            ReviewOutcome::Completed
+        } else {
+            ReviewOutcome::Interrupted
+        };
+        match self.session.review_snapshot(&self.song, outcome) {
+            Ok(snapshot) if !snapshot.events.is_empty() => {
+                let now = crate::session::attempts::clock();
+                self.review_candidate = Some(ReviewDetail {
+                    id: now,
+                    created_ms: (now / 1_000_000).min(u128::from(u64::MAX)) as u64,
+                    title: self.title.clone(),
+                    context: self.review_context(),
+                    snapshot,
+                });
+                self.reviews.saved = None;
+                self.reviews.status.clear();
+            }
+            Ok(_) => self.reviews.status = "В этой попытке ещё нет музыкальных событий".into(),
+            Err(error) => self.reviews.status = error.into(),
+        }
+        self.reviews.advance();
+    }
+
+    pub fn save_review(&mut self) {
+        if let Some(detail) = self.review_candidate.clone() {
+            self.reviews.save(detail);
+        }
+    }
+
+    pub fn review_enabled(&self, key: usize) -> bool {
+        if self.reviews.opened() {
+            return self.reviews.enabled(key);
+        }
+        match key {
+            reviews::SAVE => {
+                self.reviews.enabled(key)
+                    && self.review_candidate.as_ref().is_some_and(|detail| {
+                        self.reviews
+                            .saved
+                            .as_ref()
+                            .is_none_or(|receipt| receipt.id != detail.id)
+                    })
+            }
+            reviews::SAVED => self.reviews.enabled(key),
+            _ => true,
         }
     }
 
@@ -478,6 +588,9 @@ impl Training {
     }
 
     fn record_attempt(&mut self, complete: bool) {
+        // cancel() clears the live journal. Capture selected detail data first;
+        // only the later explicit Save command writes those events to disk.
+        self.capture_review(complete);
         if self.session.fixed_song() {
             if complete {
                 let result = self
@@ -652,5 +765,118 @@ impl Training {
         if let Some(log) = self.journal.take() {
             log.close();
         }
+        self.reviews.finish();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pianino_preview::RATE;
+
+    pub(super) fn fixture() -> Training {
+        let mut track = vec![0, 255, 88, 4, 4, 2, 24, 8];
+        for _ in 0..4 {
+            track.extend([
+                100, 144, 48, 70, 0, 144, 60, 85, 20, 128, 48, 0, 0, 128, 60, 0,
+            ]);
+        }
+        track.extend([0, 255, 47, 0]);
+        let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk".to_vec();
+        bytes.extend((track.len() as u32).to_be_bytes());
+        bytes.extend(track);
+        let project = pianino_midi::Project::new(&bytes).unwrap();
+        let song = project.song();
+        let chart = Chart::new(song);
+        let length = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, RATE)
+            .unwrap();
+        let mut training = Training::new(song, &chart, length, "easy", 100, true).unwrap();
+        training.title = "Подробный разбор".into();
+        training.source = pianino_midi::project_file::sha256(&bytes);
+        training.bind_review_project(&project).unwrap();
+        training
+    }
+
+    pub(super) fn partial() -> ReviewDetail {
+        let mut training = fixture();
+        let index = training
+            .session
+            .assigned()
+            .iter()
+            .position(|&human| human)
+            .unwrap();
+        let start = training.original[index].0;
+        let pitch = training.song.notes[index].pitch;
+        training.session.advance(start, start + 2048).unwrap();
+        training.session.press(pitch, start).unwrap();
+        training.capture_review(false);
+        training.review_candidate.unwrap()
+    }
+
+    #[test]
+    fn interrupted_review_is_captured_before_cancel_and_waits_for_explicit_save() {
+        let mut training = fixture();
+        let root = std::env::temp_dir().join(format!(
+            "pianino-review-unsaved-{}",
+            crate::session::attempts::clock()
+        ));
+        training.reviews.attach(Some(root.clone()), true);
+        let index = training
+            .session
+            .assigned()
+            .iter()
+            .position(|&human| human)
+            .unwrap();
+        let start = training.original[index].0;
+        training.session.advance(start, start + 2048).unwrap();
+        training
+            .session
+            .press(training.song.notes[index].pitch, start)
+            .unwrap();
+        let expected = training.session.events().to_vec();
+        training.record_attempt(false);
+        training.session.cancel();
+        let captured = training.review_candidate.as_ref().unwrap();
+        assert_eq!(captured.snapshot.events, expected);
+        assert_eq!(captured.snapshot.outcome, ReviewOutcome::Interrupted);
+        assert!(training.session.events().is_empty());
+        assert!(training.review_enabled(reviews::SAVE));
+        assert!(!training.reviews.opened());
+        assert!(!training.reviews.busy());
+        assert!(!root.exists(), "ending a take must not publish detail data");
+    }
+
+    #[test]
+    fn saved_context_binds_project_mapping_timing_and_skill_but_not_title() {
+        let mut training = fixture();
+        let original = training.review_context();
+        training.title = "Перенесённая композиция".into();
+        assert!(original.matches(&training.review_context()));
+        training.layout = keys::Mapping::Virtual;
+        assert_ne!(
+            original.input_digest,
+            training.review_context().input_digest
+        );
+        training.layout = keys::Mapping::Studio;
+        training.calibrate(-125, 7);
+        assert_ne!(
+            original.input_digest,
+            training.review_context().input_digest
+        );
+        training.calibrate(0, 0);
+        training.skill = Some(pianino_assist::fixed::Skill::default());
+        assert_ne!(
+            original.input_digest,
+            training.review_context().input_digest
+        );
+        training.skill = None;
+        assert_eq!(original, training.review_context());
+        training.review_project.as_mut().unwrap()[0] ^= 1;
+        let changed = training.review_context();
+        assert_eq!(changed.source_digest, original.source_digest);
+        assert_eq!(changed.input_digest, original.input_digest);
+        assert!(!original.matches(&changed));
     }
 }

@@ -1,0 +1,190 @@
+{
+  "schema": "pianino.selection-tracks.native.v1",
+  "passed": true,
+  "commit": "e8ade466d978470f3f7f1ee6e97d153ee022e274",
+  "exe_sha256": "c1deac5a246c862f0cadd5979858bd29147aca427732f3ce86b54790cb75fb8c",
+  "worker_sha256": "4062942397608a9ad3bb73a800ed5da61d79f90ccc4b719d6b36e0332bc347cf",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "source_files": 666,
+  "observations": 53,
+  "uia_commands": 134,
+  "frames": 6,
+  "clean_exits": 2,
+  "projects": {
+    "tiny-base.pianino": {
+      "sha256": "affcf9ec1dfe043ac059404e327553420a649fc01da5b0d5f1828d9e8a5d3bb4",
+      "schema": "PNPROJ01",
+      "source_sha256": "098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd",
+      "edits": [],
+      "bookmarks": {},
+      "mixer": {
+        "mask": 0,
+        "current": {
+          "light": false,
+          "muted": [],
+          "octaves": []
+        },
+        "slots": {}
+      }
+    },
+    "batch-applied.pianino": {
+      "sha256": "bfab257528cb1e7ebd8ec949cfc0208b524d989e330940e2c39b21ee42755e5f",
+      "schema": "PNPROJ04",
+      "source_sha256": "098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd",
+      "edits": [
+        {
+          "id": [
+            0,
+            2
+          ],
+          "grid": 0,
+          "strength": 0,
+          "velocity": 72,
+          "length": 0,
+          "offset": 0,
+          "transpose": 0,
+          "flags": 0
+        },
+        {
+          "id": [
+            1,
+            0
+          ],
+          "grid": 0,
+          "strength": 0,
+          "velocity": 73,
+          "length": 0,
+          "offset": 0,
+          "transpose": 0,
+          "flags": 0
+        }
+      ],
+      "bookmarks": {
+        "0": [
+          1,
+          2
+        ]
+      },
+      "mixer": {
+        "mask": 0,
+        "current": {
+          "light": false,
+          "muted": [],
+          "octaves": []
+        },
+        "slots": {}
+      }
+    },
+    "tracks-cancelled.pianino": {
+      "sha256": "424158ff241b30b127f4610ebc330b067f54657ed3ea3cb5b71bad3937f00084",
+      "schema": "PNPROJ04",
+      "source_sha256": "098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd",
+      "edits": [],
+      "bookmarks": {
+        "0": [
+          1,
+          2
+        ]
+      },
+      "mixer": {
+        "mask": 0,
+        "current": {
+          "light": false,
+          "muted": [],
+          "octaves": []
+        },
+        "slots": {}
+      }
+    },
+    "tracks-applied.pianino": {
+      "sha256": "74f50378fe063592aed98e56f4b34ca364faa0d8394aa2f6cb47be36b9d0b150",
+      "schema": "PNPROJ04",
+      "source_sha256": "098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd",
+      "edits": [],
+      "bookmarks": {
+        "0": [
+          1,
+          2
+        ]
+      },
+      "mixer": {
+        "mask": 1,
+        "current": {
+          "light": true,
+          "muted": [
+            1
+          ],
+          "octaves": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "slots": {
+          "0": {
+            "light": true,
+            "muted": [
+              1
+            ],
+            "octaves": [
+              [
+                0,
+                1
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "tracks-undone.pianino": {
+      "sha256": "424158ff241b30b127f4610ebc330b067f54657ed3ea3cb5b71bad3937f00084",
+      "schema": "PNPROJ04",
+      "source_sha256": "098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd",
+      "edits": [],
+      "bookmarks": {
+        "0": [
+          1,
+          2
+        ]
+      },
+      "mixer": {
+        "mask": 0,
+        "current": {
+          "light": false,
+          "muted": [],
+          "octaves": []
+        },
+        "slots": {}
+      }
+    },
+    "batch-undone.pianino": {
+      "sha256": "424158ff241b30b127f4610ebc330b067f54657ed3ea3cb5b71bad3937f00084",
+      "schema": "PNPROJ04",
+      "source_sha256": "098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd",
+      "edits": [],
+      "bookmarks": {
+        "0": [
+          1,
+          2
+        ]
+      },
+      "mixer": {
+        "mask": 0,
+        "current": {
+          "light": false,
+          "muted": [],
+          "octaves": []
+        },
+        "slots": {}
+      }
+    }
+  },
+  "read_only_intervals": 2,
+  "physical_input": false,
+  "physical_sound": false,
+  "full_user_corpus": false,
+  "narrator_manual": false,
+  "production_acceptance": false
+}

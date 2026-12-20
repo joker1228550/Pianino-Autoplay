@@ -1,0 +1,61 @@
+{
+  "commit": "e8ade466d978470f3f7f1ee6e97d153ee022e274",
+  "full_acceptance": false,
+  "portable_built": false,
+  "artifacts": [
+    {
+      "run": 50601892861,
+      "artifact": 17356327314,
+      "bytes": 7861108,
+      "sha256": "739ef39dfef4bb8fe9a8ba0b59199a336168a8d11af237cd1afc179e7e0a01cb",
+      "status": "success"
+    },
+    {
+      "run": 50601892613,
+      "artifact": 17355329434,
+      "bytes": 8539023,
+      "sha256": "869bc11403882ffb7b5c0fb2cbe88edc8593df9e5fe377986d521efda71aa85c",
+      "status": "success"
+    },
+    {
+      "run": 50601892626,
+      "artifact": 17356741793,
+      "bytes": 17010438,
+      "sha256": "01ce38c641792000d178403c63299add55aeb9b221a4e132c6b1db5f8fce5967",
+      "status": "failure",
+      "subroute_T30": "passed",
+      "failure": "T08 piano without percussion. Metric 111 expected 23, observed 25."
+    }
+  ],
+  "readback": "Verified artifact ZIP digests before extraction. Independent readers used exact e8ade46 source. Focused proof fonts/loader were reconstructed from that same Git commit and checked against retained inputs.json before readback; new draft_transfer_inputs retains those files directly.",
+  "visual_review": [
+    {
+      "file": "studio_125.png",
+      "sha256": "6c3cfe2b9d84a684b84e51afc0163ae3827d0b6ac3791bffdc40918c16e5715d",
+      "reviewer": "root",
+      "overlapping_controls_observed": false,
+      "scope": "880x520 owned Windows CI client; no physical DPI/Narrator claim"
+    },
+    {
+      "file": "source_125.png",
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "reviewer": "root",
+      "overlapping_controls_observed": false,
+      "scope": "880x520 owned Windows CI client; no physical DPI/Narrator claim"
+    },
+    {
+      "file": "midi-output.png",
+      "sha256": "16469045efd3328c9d72466e22ada3d81f58fa7db1ecf26b9349761b526a1e0e",
+      "reviewer": "root",
+      "overlapping_controls_observed": false,
+      "scope": "880x520 owned Windows CI client; no physical DPI/Narrator claim"
+    },
+    {
+      "file": "stereo-export.png",
+      "sha256": "18bccedc50bdfb16c91f8a90ed2bd16a84569357b64974f9d6e6957e95d77dcb",
+      "reviewer": "root",
+      "overlapping_controls_observed": false,
+      "scope": "880x520 owned Windows CI client; no physical DPI/Narrator claim"
+    }
+  ]
+}

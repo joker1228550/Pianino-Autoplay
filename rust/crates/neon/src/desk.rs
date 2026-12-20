@@ -157,6 +157,7 @@ pub struct Desk {
     pub count: bool,
     pub old_count: bool,
     pub backup: Option<Session>,
+    pub review_candidate: Option<Box<crate::session::attempt_review::Detail>>,
     pub ladder: Ladder,
     pub error: Option<&'static str>,
 }
@@ -196,6 +197,7 @@ impl Desk {
             count,
             old_count: count,
             backup: None,
+            review_candidate: None,
             ladder: Ladder::default(),
             error: None,
         };

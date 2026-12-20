@@ -72,6 +72,30 @@ fn count(r: &mut JsonReader<'_>) -> Result<u32, &'static str> {
 impl Skill {
     pub const LIMIT: usize = 128 * 1024;
 
+    /// Versioned semantic identity for a saved musical review. This is data
+    /// encoding, independent from Debug formatting and the profile JSON order.
+    pub fn identity_bytes(&self) -> Vec<u8> {
+        let mut bytes = b"Pianino.SkillIdentity.v1\0".to_vec();
+        for value in [self.rate, self.gap, self.offset] {
+            bytes.extend(
+                (if value == 0. { 0f64 } else { value })
+                    .to_bits()
+                    .to_le_bytes(),
+            );
+        }
+        bytes.extend(self.travel.to_le_bytes());
+        bytes.extend(self.chord.to_le_bytes());
+        let mut verified = self.verified.clone();
+        verified.sort_unstable();
+        verified.dedup();
+        bytes.extend((verified.len() as u32).to_le_bytes());
+        for (mode, keys) in verified {
+            bytes.extend(mode.to_le_bytes());
+            bytes.extend(keys.to_le_bytes());
+        }
+        bytes
+    }
+
     pub fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
         if bytes.len() > Self::LIMIT {
             return Err(BAD);
@@ -168,6 +192,42 @@ mod tests {
         "TimingOffsetMs":-12.3456789,"TimingSpreadMs":14,"Correct":37,
         "Total":45,"Wrong":2,"VerifiedChords":["0:56,84,89","0:57,84"]
     }"#;
+
+    #[test]
+    fn review_identity_has_a_pinned_encoding_and_normalizes_equivalent_profiles() {
+        assert_eq!(
+            pianino_midi::project_file::sha256(&Skill::default().identity_bytes()),
+            [
+                235, 217, 190, 142, 136, 191, 166, 45, 121, 247, 42, 56, 168, 195, 73, 208, 24,
+                204, 222, 216, 178, 117, 27, 221, 110, 171, 185, 44, 17, 24, 91, 86
+            ]
+        );
+        let mut skill = Skill::decode(EXAMPLE.as_bytes()).unwrap();
+        skill.offset = 0.;
+        let identity = skill.identity_bytes();
+        skill.offset = -0.;
+        skill.verified.reverse();
+        skill.verified.push(skill.verified[0]);
+        assert_eq!(skill.identity_bytes(), identity);
+    }
+
+    #[test]
+    fn every_scoring_limit_and_verified_combination_changes_review_identity() {
+        let before = Skill::decode(EXAMPLE.as_bytes()).unwrap().identity_bytes();
+        for change in [
+            |s: &mut Skill| s.rate += 0.25,
+            |s: &mut Skill| s.gap += 1.,
+            |s: &mut Skill| s.travel += 1,
+            |s: &mut Skill| s.chord += 1,
+            |s: &mut Skill| s.offset += 0.0000001,
+            |s: &mut Skill| s.verified[0].0 ^= 1,
+            |s: &mut Skill| s.verified[0].1 ^= 1u128 << 57,
+        ] {
+            let mut skill = Skill::decode(EXAMPLE.as_bytes()).unwrap();
+            change(&mut skill);
+            assert_ne!(skill.identity_bytes(), before);
+        }
+    }
 
     #[test]
     fn reject_bad_identity_limits_and_ambiguous_documents() {

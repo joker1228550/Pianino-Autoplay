@@ -42,6 +42,7 @@ from appearance_receipt import verify as verify_appearance_receipt
 from selection_tracks_receipt import verify as verify_selection_tracks_receipt
 from text_scale_receipt import verify as verify_text_scale_receipt
 from midi_output_receipt import verify as verify_midi_output_receipt
+from attempt_review_receipt import verify as verify_attempt_review_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -120,6 +121,15 @@ Enter открывает найденную настройку. Для кома�
 повторяется до «Стоп». Перезапуск программы сам не включает воспроизведение.
 Очередь и тренировки используют собственные настройки повтора; этот флажок
 не включает повтор внешнего игрового ввода или акапеллы P09.
+После завершённой или остановленной тренировки откройте разбор и нажмите
+«Сохранить разбор». В «Сохранённых разборах» можно открыть музыкальные
+события попытки после перезапуска, увидеть пропуски, лишние атаки и места
+для повтора. Старые сводки не содержат этих подробностей задним числом.
+Если партия или профиль ввода изменились, сохранённая попытка остаётся
+историческим просмотром. Её открытие не запускает музыку и не меняет партию.
+«Удалить подробности…» требует отдельного подтверждения и сохраняет общую
+историю и фиксированные рекорды. Разборы хранятся в Practice/AttemptReviews
+внутри выбранного профиля; перенос всей папки профиля сохраняет доступ к ним.
 Основные экраны предоставляют Windows UI Automation имена, состояния,
 фокус и действия: главная, транспорт, список музыки, поиск, разбор нот и HUD.
 Scroll и ScrollItem позволяют прокручивать музыку и исходные ноты без смены
@@ -326,6 +336,12 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             midi_output[key] != digest(raw) for key, raw in (
                 ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact MIDI output proof")
+    attempt_review = verify_attempt_review_receipt(
+        receipt.parent / "attempt-review", exe_path, bank_path, commit, require_main_window=True)
+    if attempt_review.get("main_window_bound") is not True or any(
+            attempt_review[key] != digest(raw) for key, raw in (
+                ("exe_sha256", exe), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact saved attempt review proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -365,6 +381,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "selection_tracks": selection_tracks,
             "text_scale": text_scale,
             "midi_output": midi_output,
+            "attempt_review": attempt_review,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,

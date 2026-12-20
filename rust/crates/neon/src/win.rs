@@ -440,12 +440,14 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
         .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
         .transpose()?;
     if let Some(t) = &mut practice {
+        t.layout = keyboard;
         t.sheet_clock = crate::virtual_score::sheet_clock(&book.project);
         t.skill = skill;
         if fixed {
             t.fixed(keyboard, speed)?;
         }
         t.attach_history(&title, ci, book.project.bytes());
+        t.bind_review_project(&book.project)?;
     }
     let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
     let desktop = desktop_settings::State::new(ci);
@@ -746,10 +748,14 @@ fn poll_history(hwnd: Handle, app: &mut App) -> bool {
     app.practice.as_mut().is_some_and(|t| {
         let before = t.history_status;
         let pending = t.poll_history();
-        if t.history_status != before {
+        let reviews_changed = t.reviews.poll();
+        if reviews_changed {
+            t.history_focus = None;
+        }
+        if t.history_status != before || reviews_changed {
             invalidate(hwnd);
         }
-        pending
+        pending || t.reviews.busy()
     })
 }
 
@@ -1021,6 +1027,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if msg == 0x8169 {
         return Some(if app.ci && lp >= 0 {
             app.player.midi_probe(wp, lp as usize)
+        } else {
+            -1
+        });
+    }
+    if msg == 0x816a {
+        return Some(if app.ci {
+            app.practice.as_ref().map_or(-1, |training| {
+                training.reviews.metric(wp, &training.review_context())
+            })
         } else {
             -1
         });

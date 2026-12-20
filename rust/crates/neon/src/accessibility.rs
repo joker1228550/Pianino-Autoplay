@@ -19,6 +19,7 @@ pub struct PollStamp {
     pub source_error: bool,
     pub source_export_note: Option<String>,
     pub ready_has_position: bool,
+    pub review_revision: Option<(u64, u64)>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -575,6 +576,43 @@ mod tests {
         p.publish(scene("two"));
         assert!(p.resolve(&t).is_none());
         assert!(p.resolve(&root).is_some());
+    }
+
+    #[test]
+    fn finished_review_worker_refreshes_idle_semantics_and_retires_old_actions() {
+        let mut policy = CapturePolicy::default();
+        let mut state = PollStamp {
+            review_revision: Some((9, 1)),
+            ..PollStamp::default()
+        };
+        let mut tree = Published::default();
+        let mut pending = scene("review:9:1");
+        pending.nodes[1].id = "review.open".into();
+        pending.nodes[1].enabled = false;
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(policy.after_dispatch(|| state.clone()));
+        tree.publish(pending.clone());
+        let held = tree.ticket("review.open").unwrap();
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(!policy.after_dispatch(|| state.clone()));
+
+        // The worker completed after HISTORY_READY or during the last idle
+        // timer. No playhead or phase change exists to trigger a capture.
+        state.review_revision = Some((9, 2));
+        pending.context = "review:9:2".into();
+        pending.nodes[1].enabled = true;
+        policy.begin(CaptureKind::TransportPoll);
+        if policy.after_dispatch(|| state.clone()) {
+            tree.publish(pending);
+        }
+        assert!(tree.resolve(&held).is_none());
+        assert!(
+            tree.resolve(&tree.ticket("review.open").unwrap())
+                .unwrap()
+                .enabled
+        );
+        policy.begin(CaptureKind::TransportPoll);
+        assert!(!policy.after_dispatch(|| state.clone()));
     }
     #[test]
     fn removed_and_recreated_control_cannot_accept_an_old_command() {

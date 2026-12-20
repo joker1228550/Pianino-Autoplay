@@ -1,0 +1,120 @@
+{
+  "schema": "pianino.pending-recovery.native.v1",
+  "passed": true,
+  "commit": "e8ade466d978470f3f7f1ee6e97d153ee022e274",
+  "exe_sha256": "2ce1bdfeefd2fa0993729c417f0da5161f547f2baa1d55f97c52de33e27bd422",
+  "worker_sha256": "2be9ce2fba04462f25884653c6cacd13a612b96e7dcda3e861f25627e246b263",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "cases": [
+    {
+      "kind": "note",
+      "operation": {
+        "kind": "note",
+        "cursor": [
+          0,
+          0
+        ],
+        "active_layer": 0,
+        "base_sha256": "df91bb35b8bb94e0b3a4cdf8d52fac3f56542a99694585343b1150fbfea8819b",
+        "original_sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+        "field": 2,
+        "linked": false,
+        "grid": 0,
+        "strength": 0,
+        "velocity": 91,
+        "length": 0,
+        "offset": 0,
+        "transpose": 0,
+        "flags": 0
+      },
+      "checkpoint_sha256": "ab43532a528004b7a8aba2e19558c7a5e0002977f61b9120a866171f5855240d",
+      "restored_sha256": "e373298506078bc7b3aaa43aae8cf5326f7d47d4ad4d484943cd24b086418f54",
+      "base_sha256": "df91bb35b8bb94e0b3a4cdf8d52fac3f56542a99694585343b1150fbfea8819b"
+    },
+    {
+      "kind": "batch",
+      "operation": {
+        "kind": "batch",
+        "cursor": [
+          0,
+          1
+        ],
+        "active_layer": 0,
+        "base_sha256": "df91bb35b8bb94e0b3a4cdf8d52fac3f56542a99694585343b1150fbfea8819b",
+        "original_sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+        "field": 2,
+        "marks": false,
+        "slot": 0,
+        "anchor": [
+          0,
+          0
+        ],
+        "selected": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "strength": 0,
+        "grid": 0,
+        "velocity": 7,
+        "length": 0,
+        "offset": 0,
+        "transpose": 0,
+        "included": 0,
+        "free": 0
+      },
+      "checkpoint_sha256": "d1fcae592ad6ee477d33d179081ef91f53ab54f9c428e054b40353ec3bbda7bc",
+      "restored_sha256": "addf4b4f7f7d7cbdd4e6dc2f27d4e7cf0866a50d38bf95be9c9c40adf2bc7bec",
+      "base_sha256": "df91bb35b8bb94e0b3a4cdf8d52fac3f56542a99694585343b1150fbfea8819b"
+    },
+    {
+      "kind": "tracks",
+      "operation": {
+        "kind": "tracks",
+        "cursor": [
+          0,
+          0
+        ],
+        "active_layer": 0,
+        "base_sha256": "df91bb35b8bb94e0b3a4cdf8d52fac3f56542a99694585343b1150fbfea8819b",
+        "original_sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+        "target_layer": 1,
+        "slot": 0,
+        "voice": 0,
+        "mask": 0,
+        "mixes": [
+          {
+            "light": false,
+            "muted": [],
+            "octaves": [
+              [
+                0,
+                1
+              ]
+            ]
+          }
+        ]
+      },
+      "checkpoint_sha256": "398f2e50f94d88d76955a3a81f375e85e7d1a1c1b48f8a90c41827b5f4fe8963",
+      "restored_sha256": "0ba94991d41d7fbe86bca6377187f8937c0c432c34a368d0956d4eb41855ce34",
+      "base_sha256": "df91bb35b8bb94e0b3a4cdf8d52fac3f56542a99694585343b1150fbfea8819b"
+    }
+  ],
+  "ui_observations": 60,
+  "uia_commands": 166,
+  "captures": 7,
+  "clean_exits": 9,
+  "forced_exits": 3,
+  "source_files": 664,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "full_user_corpus": false,
+  "production_acceptance": false
+}

@@ -77,6 +77,8 @@ impl PreparedDocument {
                     options.hints,
                 )?;
                 practice.sheet_clock = crate::virtual_score::sheet_clock(project);
+                practice.bind_review_project(project)?;
+                practice.layout = options.keyboard;
                 practice.skill = options.skill;
                 if options.fixed {
                     practice.fixed(options.keyboard, options.speed)?;
@@ -195,13 +197,13 @@ impl Take {
                 duration,
             });
         }
-        Self::from_song(app, song)
+        Self::from_song(app, song, project)
     }
     /// A newly installed sound panel starts on the edited version.
     /// Never carry the previous document's A/B selection across the switch.
     pub(super) fn for_document(app: &App, project: &Project) -> Result<Self, &'static str> {
         if app.practice.is_some() {
-            Self::from_song(app, project.song())
+            Self::from_song(app, project.song(), project)
         } else {
             PreparedDocument::new(project, Arc::clone(&app.bank), app.sound.applied)?.finish(app)
         }
@@ -220,7 +222,11 @@ impl Take {
             duration: 0,
         })
     }
-    fn from_song(app: &App, song: &pianino_midi::Song) -> Result<Self, &'static str> {
+    fn from_song(
+        app: &App,
+        song: &pianino_midi::Song,
+        project: &Project,
+    ) -> Result<Self, &'static str> {
         let playable = if app.practice.is_some() {
             game::piano(song)
         } else {
@@ -252,6 +258,9 @@ impl Take {
             .map_err(|_| "Не удалось открыть проигрыватель")?;
         player.set_sound(app.sound.applied, 1., 0, duration);
         let duration = if let Some(t) = &mut practice {
+            t.layout = app.keyboard;
+            t.bind_review_project(project)?;
+            t.attach_history(&app.title, app.ci, project.bytes());
             t.apply(&mut chart, &mut player)?
         } else {
             duration
@@ -266,6 +275,9 @@ impl Take {
 
     pub(super) fn activate(mut self, app: &mut App) {
         if let Some(t) = &mut self.practice {
+            // Document installation sets its final title before publishing
+            // the take, including a loaded copy with a different name.
+            t.set_title(&app.title);
             t.focused = app.practice.as_ref().map_or(app.focused, |old| old.focused);
         }
         self.player.rehearse = app.player.rehearse;
@@ -287,7 +299,10 @@ pub(super) fn available(app: &App) -> bool {
         && app.manual.is_none()
         && !app.state.busy()
         && !app.placement.editing()
-        && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
+        && app
+            .practice
+            .as_ref()
+            .is_none_or(|t| t.desk.is_none() && !t.reviews.busy())
 }
 pub(super) fn stop(app: &mut App) {
     if let Some((_, mut player)) = app.audition.take() {

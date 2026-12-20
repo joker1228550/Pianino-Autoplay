@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 mod catalog_scene;
 #[path = "import.rs"]
 mod import_scene;
+#[path = "lesson.rs"]
+mod lesson_scene;
 #[path = "selection_tracks.rs"]
 pub(super) mod selection_tracks;
 #[path = "sound.rs"]
@@ -51,6 +53,11 @@ pub(super) enum Command {
     SoundOpen,
     Sound {
         key: usize,
+        revision: u64,
+    },
+    Lesson {
+        key: usize,
+        owner: u64,
         revision: u64,
     },
 }
@@ -192,6 +199,9 @@ impl Builder<'_> {
                 n.focused = self.app.focus == Some([9, 11, 8, 7][key]);
                 self.add(n, Some(Command::Entry(key)));
             }
+        }
+        if self.app.practice.is_some() {
+            self.lesson_controls();
         }
         self.tools();
         self.status(
@@ -871,6 +881,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         }
     } else if app.book.open {
         "source"
+    } else if app.practice.as_ref().and_then(|t| t.panel()).is_some() {
+        "lesson"
     } else if app.placement.editing() {
         "hud"
     } else {
@@ -912,6 +924,14 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     if context == "sound" {
         identity.push_str(&format!(":{}", app.sound.accessibility_revision()));
     }
+    if matches!(context, "studio" | "lesson")
+        && let Some(training) = &app.practice
+    {
+        identity.push_str(&format!(
+            ":{}:{}",
+            training.reviews.owner, training.reviews.revision
+        ));
+    }
     let frame = Frame {
         scene: Scene {
             context: identity,
@@ -940,6 +960,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "catalog" => b.catalog(),
         "source" => b.source(),
         "sound" => b.sound(),
+        "lesson" => b.lesson(),
         "controls" => b.controls(),
         "appearance" => b.appearance(),
         "versions" | "versions-name" => b.versions(),

@@ -14,6 +14,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[path = "session/attempt_review.rs"]
+pub(crate) mod attempt_review;
 #[path = "session/attempts.rs"]
 pub(crate) mod attempts;
 

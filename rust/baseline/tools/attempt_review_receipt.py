@@ -1,0 +1,818 @@
+"""Independent bounded reader for saved practice detail, never executes PE.
+
+The short route uses nine synthetic MIDI notes, owned-window input and the
+real clocked test sink. Reopening a detail must not replay or rank an attempt.
+"""
+import argparse
+import copy
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+import re
+import struct
+import sys
+import tempfile
+import unicodedata
+
+from accessibility_receipt import parse_json, require, tree
+from appearance_receipt import ROOT, checked, digest, origin, sources as appearance_sources
+from browser_receipt import png_pixels
+from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_attempts, snapshot_reply
+
+sys.path.insert(0, str(ROOT / "rust/scripts"))
+from check_performance_import import encoded, entry  # noqa: E402
+
+SCHEMA = "pianino.attempt-review.native.v1"
+SUBDIR = "attempt-review"
+SIZE = (880, 520)
+FLAGS = ("physical_input", "physical_sound", "physical_game", "narrator_manual",
+         "production_acceptance", "forced_completion", "all_attempts_accepted")
+METRICS = (0, 1, 2, 3, 5, 7, 8, 12, 20, 29, 43, 70, 690, 695, 697)
+HIT_TIMES = (496, 1096, 1696, 2296, 2896, 3496)
+RATE = 44100
+GRADES = ("Perfect", "Great", "Good", "Miss", "Wrong")
+MAX_NOTES = 250_000
+MAX_FRAMES = RATE * 60 * 60 * 4
+SELF_FIXTURE = "rust/fixtures/attempt-review-short.pnreview"
+FRAMES = ("review-live.png", "review-saved.png", "review-reopened.png",
+          "review-mismatch.png", "review-delete.png")
+STAGES = (
+    ("record_ready", "record", 0, "Ready"),
+    ("record_finished", "record", 0, "Finished"),
+    ("live_review", "record", 0, "Finished"),
+    ("record_list", "record", 1, "Finished"),
+    ("saved_detail", "record", 2, "Finished"),
+    ("reopen_ready", "reopen", 0, "Ready"),
+    ("reopen_list", "reopen", 1, "Ready"),
+    ("reopen_detail", "reopen", 2, "Ready"),
+    *((f"reopen_event_{index}", "reopen", 2, "Ready") for index in range(1, 8)),
+    ("changed_ready", "changed", 0, "Ready"),
+    ("changed_list", "changed", 1, "Ready"),
+    ("changed_detail", "changed", 2, "Ready"),
+    ("delete_confirm", "changed", 3, "Ready"),
+    ("delete_cancelled", "changed", 2, "Ready"),
+    ("delete_confirm_again", "changed", 3, "Ready"),
+    ("deleted_list", "changed", 1, "Ready"),
+)
+
+
+def vlq(value):
+    result = [value & 127]
+    while value > 127:
+        value >>= 7
+        result.insert(0, (value & 127) | 128)
+    return bytes(result)
+
+
+def fixture_bytes(changed=False):
+    title = b"Attempt review"
+    events = [(0, b"\xff\x03" + bytes((len(title),)) + title),
+              (0, b"\xff\x51\x03\x07\xa1\x20"), (0, b"\xc0\0"),
+              (0, bytes((0x90, 36, 60))), (960, bytes((0x80, 36, 0)))]
+    for index in range(8):
+        pitch = 62 if changed and index == 0 else 60
+        start = 100 + 120 * index
+        events.extend(((start, bytes((0x90, pitch, 85))),
+                       (start + 20, bytes((0x80, pitch, 0)))))
+    previous, track = 0, bytearray()
+    for tick, payload in sorted(events, key=lambda row: row[0]):
+        track += vlq(tick - previous) + payload
+        previous = tick
+    track += b"\0\xff\x2f\0"
+    return b"MThd" + struct.pack(">IHHH", 6, 0, 1, 100) + b"MTrk" + struct.pack(">I", len(track)) + track
+
+
+def ranking_bytes():
+    row = dict(entry(73), Song="Сохранённый рекорд · контроль подробностей")
+    return encoded([row], [row])
+
+
+def sources():
+    return tuple(dict.fromkeys((*appearance_sources(),
+        "rust/baseline/tools/attempt_review_window.py",
+        "rust/baseline/tools/attempt_review_receipt.py",
+        "rust/baseline/tools/midi_output_receipt.py",
+        "rust/scripts/check_performance_import.py",
+        SELF_FIXTURE,
+        ".github/workflows/pianino-attempt-review-focused.yml")))
+
+
+class Reader:
+    def __init__(self, raw):
+        self.raw, self.at = raw, 0
+
+    def take(self, count):
+        require(type(count) is int and count >= 0 and self.at + count <= len(self.raw),
+                "attempt detail is truncated")
+        result = self.raw[self.at:self.at + count]
+        self.at += count
+        return result
+
+    def integer(self, size):
+        return int.from_bytes(self.take(size), "little")
+
+    def count(self, maximum, minimum):
+        count = self.integer(4)
+        require(count <= maximum and count * minimum <= len(self.raw) - self.at,
+                "attempt detail count exceeds remaining payload")
+        return count
+
+    def boolean(self):
+        value = self.integer(1)
+        require(value in (0, 1), "attempt detail invalid Boolean")
+        return bool(value)
+
+    def floating(self):
+        value, = struct.unpack("<d", self.take(8))
+        require(math.isfinite(value), "attempt detail non-finite timing")
+        return value
+
+    def finish(self):
+        require(self.at == len(self.raw), "attempt detail has trailing bytes")
+
+
+def millis(frame):
+    # The musical journal uses binary fractions; retain its exact sub-ms value.
+    scale = 1 << 20
+    return math.floor(frame * (1000.0 * scale) / RATE + .5) / scale
+
+
+def decode_plan(raw):
+    r = Reader(raw)
+    require(r.take(8) == b"PNRPLAN1" and r.integer(4) == RATE, "attempt plan format/rate")
+    result = dict(source_duration=r.integer(8), start=r.integer(8), end=r.integer(8),
+                  speed=r.integer(1), ceiling=r.integer(1), level=r.integer(1), mode=r.integer(1))
+    flags = r.integer(1)
+    require(flags <= 3, "attempt plan unknown flags")
+    result.update(virtual_keys=bool(flags & 1), hints=bool(flags & 2),
+                  offset_ms=r.floating(), timing_identity=r.integer(8))
+    result["targets"] = [dict(id=r.integer(8), pitch=r.integer(1), start=r.integer(8),
+                              end=r.integer(8), human=r.boolean())
+                         for _ in range(r.count(MAX_NOTES, 26))]
+    result["mapping"] = [r.integer(4) for _ in range(r.count(MAX_NOTES, 4))]
+    result["windows"] = [dict(start=r.integer(8), end=r.integer(8), bar=r.integer(4) or None)
+                         for _ in range(r.count(65_536, 20))]
+    result["phrases"] = [dict(start=r.integer(4), end=r.integer(4), level=r.integer(1))
+                         for _ in range(r.count(MAX_NOTES, 9))]
+    r.finish()
+    return result
+
+
+def validate_detail(detail):
+    require(detail["id"] > 0 and 0 < detail["created_ms"] <= 253_402_300_799_999
+            and detail["title"].strip() and not any(unicodedata.category(c) == "Cc" for c in detail["title"])
+            and all(value != bytes(32) for value in detail["context"].values()),
+            "attempt detail identity/title/context")
+    s = detail["snapshot"]
+    p = s["plan"]
+    targets, mapping = p["targets"], p["mapping"]
+    require(0 < len(targets) <= len(mapping) <= MAX_NOTES and p["windows"] and p["phrases"]
+            and 0 <= p["start"] < p["end"] <= p["source_duration"] <= MAX_FRAMES
+            and p["speed"] in (50, 70, 85, 100) and 0 <= p["level"] <= p["ceiling"] <= 4
+            and p["mode"] in (1, 2, 3) and abs(p["offset_ms"]) <= 250
+            and (p["mode"] == 3 or (p["start"], p["end"]) == (0, p["source_duration"]))
+            and (not p["virtual_keys"] or p["mode"] == 2), "attempt detail musical plan")
+    scaled = lambda frame: (frame * 100 + p["speed"] // 2) // p["speed"]
+    duration = scaled(p["end"] - p["start"])
+    require(duration <= MAX_FRAMES and 0 <= s["reached_frame"] <= duration + 26460,
+            "attempt detail reached clock")
+    require(set(mapping) == set(range(len(targets))), "attempt detail mapping coverage")
+    ids, last = set(), 0
+    for index, target in enumerate(targets):
+        identity = target["id"]
+        require(identity not in ids and identity < len(mapping) and mapping[identity] == index
+                and target["pitch"] <= 127 and last <= target["start"] <= target["end"] <= p["source_duration"]
+                and (not target["human"] or p["start"] <= target["start"] < p["end"]),
+                "attempt detail target identity/assignment")
+        ids.add(identity); last = target["start"]
+    humans = {target["id"] for target in targets if target["human"]}
+    require(humans and (p["mode"] == 3 or len(humans) < len(targets)),
+            "attempt detail human/accompaniment assignment")
+    windows, edge, bar = p["windows"], p["start"], None
+    metered = windows[0]["bar"] is not None
+    for window in windows:
+        require(window["start"] == edge < window["end"] <= p["end"]
+                and (window["bar"] is not None) == metered
+                and (bar is None or window["bar"] == bar + 1), "attempt detail review windows")
+        edge, bar = window["end"], window["bar"]
+    require(edge == p["end"], "attempt detail review window coverage")
+    end, hit_windows = 0, [130.0] * len(targets)
+    for phrase in p["phrases"]:
+        require(phrase["start"] == end < phrase["end"] <= len(targets)
+                and phrase["level"] <= p["ceiling"], "attempt detail phrase coverage")
+        end, previous = phrase["end"], {}
+        for index in range(phrase["start"], end):
+            target = targets[index]
+            if not target["human"]: continue
+            before = previous.get(target["pitch"])
+            if before is not None:
+                gap = millis(scaled(target["start"] - p["start"])) - millis(scaled(targets[before]["start"] - p["start"]))
+                require(gap > 0, "attempt detail duplicate unison")
+                hit_windows[index] = min(hit_windows[index], gap * .49)
+                hit_windows[before] = min(hit_windows[before], gap * .49)
+            previous[target["pitch"]] = index
+    require(end == len(targets) and (p["mode"] == 1 or
+            len(p["phrases"]) == 1 and p["phrases"][0]["level"] == p["level"]),
+            "attempt detail phrase level")
+    resolved, last_actual = set(), 0
+    score = dict(points=0, combo=0, best_combo=0, results=[0] * 5)
+    require(0 < len(s["events"]) <= MAX_NOTES * 2 and s["outcome"] in (1, 2),
+            "attempt detail event/outcome bound")
+    for index, event in enumerate(s["events"]):
+        grade = event["grade"]
+        require(event["id"] == index + 1 and grade in range(5), "attempt detail event identity/grade")
+        actual = event["actual_frame"]
+        if actual is not None:
+            require(last_actual <= actual <= s["reached_frame"], "attempt detail non-monotonic input clock")
+            last_actual = actual
+        if grade == 4:
+            require(all(event[key] is None for key in ("attack_id", "expected_frame", "expected_pitch", "error_ms"))
+                    and actual is not None and event["actual_pitch"] is not None and event["actual_pitch"] <= 127,
+                    "attempt detail wrong-event fields")
+        else:
+            attack = event["attack_id"]
+            require(attack in humans and attack not in resolved, "attempt detail duplicate/foreign attack")
+            resolved.add(attack)
+            slot = mapping[attack]; target = targets[slot]
+            expected = scaled(target["start"] - p["start"])
+            require(event["expected_frame"] == expected and event["expected_pitch"] == target["pitch"],
+                    "attempt detail expected event differs from target")
+            if grade == 3:
+                require(actual is None and event["actual_pitch"] is None and event["error_ms"] is None
+                        and (s["outcome"] == 1 or millis(s["reached_frame"]) - p["offset_ms"] > millis(expected) + hit_windows[slot]),
+                        "attempt detail premature or synthetic miss")
+            else:
+                require(actual is not None and event["actual_pitch"] == target["pitch"] and event["error_ms"] is not None,
+                        "attempt detail played event fields")
+                delta = millis(actual) - p["offset_ms"] - millis(expected)
+                require(event["error_ms"] == delta and abs(delta) <= hit_windows[slot]
+                        and grade == (0 if abs(delta) <= 40 else 1 if abs(delta) <= 85 else 2),
+                        "attempt detail error/grade outside musical window")
+        score["results"][grade] += 1
+        score["combo"] = score["combo"] + 1 if grade < 3 else 0
+        score["best_combo"] = max(score["best_combo"], score["combo"])
+        multiplier = 1 + (score["combo"] >= 10) + (score["combo"] >= 25) + (score["combo"] >= 50)
+        score["points"] += (100, 75, 50, 0, 0)[grade] * multiplier
+    require(s["score"] == score, "attempt detail recomputed score differs")
+    require(s["outcome"] != 1 or resolved == humans and s["reached_frame"] >= max(
+            scaled(target["start"] - p["start"]) for target in targets if target["human"]),
+            "attempt detail incomplete natural finish")
+
+
+def decode_detail(raw):
+    require(isinstance(raw, bytes) and 41 <= len(raw) <= 64 * 1024 * 1024
+            and sha256(raw[:-32]).digest() == raw[-32:], "attempt detail checksum/size")
+    r = Reader(raw[:-32])
+    require(r.take(9) == b"PNREVIEW1", "attempt detail format")
+    detail = dict(id=r.integer(16), created_ms=r.integer(8))
+    length = r.integer(2)
+    require(0 < length <= 4096, "attempt detail title bound")
+    detail["title"] = r.take(length).decode("utf-8")
+    detail["context"] = {key: r.take(32) for key in ("source", "project", "input")}
+    plan_raw = r.take(r.integer(4))
+    snapshot = dict(plan=decode_plan(plan_raw), outcome=r.integer(1), reached_frame=r.integer(8))
+    snapshot["score"] = dict(points=int.from_bytes(r.take(8), "little", signed=True),
+        combo=r.integer(8), best_combo=r.integer(8), results=[r.integer(4) for _ in range(5)])
+    events = []
+    for _ in range(r.count(MAX_NOTES * 2, 10)):
+        event = dict(id=r.integer(8), grade=r.integer(1))
+        flags = r.integer(1)
+        require(flags <= 63, "attempt detail unknown event flags")
+        for bit, key, size in ((0, "attack_id", 8), (1, "expected_frame", 8), (2, "actual_frame", 8),
+                               (3, "expected_pitch", 1), (4, "actual_pitch", 1)):
+            event[key] = r.integer(size) if flags & (1 << bit) else None
+        event["error_ms"] = r.floating() if flags & 32 else None
+        events.append(event)
+    snapshot["events"] = events
+    detail["snapshot"] = snapshot
+    detail["plan_sha256"] = digest(plan_raw)
+    r.finish()
+    validate_detail(detail)
+    return detail
+
+
+def expected_context(source):
+    name = b"review"
+    project = (b"PNPROJ01MIDI" + struct.pack("<4I", 1, len(name), len(source), 0)
+               + sha256(source).digest() + name + source)
+    project += sha256(project).digest()
+    scan = (30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 51, 52, 16, 17, 18, 19, 20, 21, 22,
+            23, 24, 26, 27, 43, 41, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
+    input_bytes = bytearray(b"Pianino.AttemptInput.v1\0\0")
+    for pitch in range(128):
+        present = 48 <= pitch <= 84
+        input_bytes.append(int(present))
+        if present: input_bytes += struct.pack("<iii", scan[pitch - 48], 0, pitch - 48)
+    input_bytes += struct.pack("<qQB", 0, 0, 0)
+    return dict(source=sha256(source).digest(), project=sha256(project).digest(), input=sha256(input_bytes).digest())
+
+
+def fixture_plan():
+    targets = [dict(id=0, pitch=36, start=0, end=211680, human=False)]
+    targets += [dict(id=index + 1, pitch=60, start=22050 + index * 26460,
+                     end=26460 + index * 26460, human=True) for index in range(8)]
+    return dict(source_duration=211680, start=0, end=211680, speed=100, ceiling=1, level=1,
+                mode=1, virtual_keys=False, hints=True, offset_ms=0.0, timing_identity=0,
+                targets=targets, mapping=list(range(9)), phrases=[dict(start=0, end=9, level=1)],
+                windows=[dict(start=0, end=176400, bar=None), dict(start=176400, end=211680, bar=None)])
+
+
+def fixture_contract(detail, strikes=None):
+    snapshot = detail["snapshot"]
+    events = snapshot["events"]
+    require(detail["context"] == expected_context(fixture_bytes()) and snapshot["plan"] == fixture_plan()
+            and snapshot["outcome"] == 1 and len(events) == 8,
+            "attempt detail fixture source/context/plan differs")
+    require([event["attack_id"] for event in events] == list(range(1, 9))
+            and all(event["grade"] < 3 for event in events[:6])
+            and all(event["grade"] == 3 for event in events[6:]),
+            "attempt detail six owned hits/two misses differ")
+    if strikes is not None:
+        require(len(strikes) == 6, "attempt detail owned input coverage")
+        for event, strike in zip(events, strikes):
+            require(strike["before_frame"] <= event["actual_frame"] <= strike["after_frame"],
+                    "attempt detail played frame differs from actual owned input")
+
+
+def event_name(event):
+    grade = event["grade"]
+    kind = ("Пропуск" if grade == 3 else "Лишняя атака" if grade == 4 else "Точно" if grade == 0
+            else "Раньше" if event["error_ms"] < 0 else "Позже")
+    pitch = lambda value: "—" if value is None else ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")[value % 12] + str(value // 12 - 1)
+    frame = event["expected_frame"] if event["expected_frame"] is not None else event["actual_frame"] or 0
+    ms = frame * 1000 // RATE
+    clock = f"{ms // 60000:02}:{ms // 1000 % 60:02}.{ms // 100 % 10}"
+    delta = "" if event["error_ms"] is None else f" · {event['error_ms']:+.2f} мс"
+    return f"{clock} · {kind}{delta} · ожидалось {pitch(event['expected_pitch'])} · сыграно {pitch(event['actual_pitch'])}"
+
+
+def event_help(event):
+    show = lambda value: "none" if value is None else str(value)
+    error = "none" if event["error_ms"] is None else f"{struct.unpack('<Q', struct.pack('<d', event['error_ms']))[0]:016x}"
+    return (f"event={event['id']};attack={show(event['attack_id'])};expected_frame={show(event['expected_frame'])};"
+            f"actual_frame={show(event['actual_frame'])};expected_pitch={show(event['expected_pitch'])};"
+            f"actual_pitch={show(event['actual_pitch'])};error_bits={error};grade={GRADES[event['grade']]}")
+
+
+def summary(raw):
+    require(40 <= len(raw) <= 8 * 1024 * 1024 and raw[:8] == b"PNLEARN1"
+            and sha256(raw[:-32]).digest() == raw[-32:], "attempt summary checksum/header")
+    reader = Reader(raw[8:-32])
+    rows = []
+    while reader.at < len(reader.raw):
+        require(len(rows) < 500, "attempt summary row bound")
+        identity = reader.integer(16)
+        fields = [reader.take(reader.integer(2)).decode("utf-8") for _ in range(23)]
+        rows.append(dict(id=identity, fields=fields))
+    return rows
+
+
+def geometry(nodes):
+    rx, ry, width, height = nodes["pianino.studio"]["bounds"]
+    require((width, height) == SIZE, "attempt-review client size")
+    for key, row in nodes.items():
+        if key == "pianino.studio" or row["offscreen"]:
+            continue
+        x, y, w, h = row["bounds"]
+        require(w > 0 and h > 0 and rx <= x and ry <= y
+                and x+w <= rx+width+1 and y+h <= ry+height+1,
+                "attempt-review control outside client: " + key)
+
+
+def verify_transcript(root, report):
+    commands = report.get("commands", [])
+    replies_raw = checked(root, report.get("transcript", {})).splitlines(keepends=True)
+    replies = [parse_json(raw) for raw in replies_raw]
+    require(1 <= len(commands) <= len(STAGES) * SNAPSHOT_ATTEMPTS + len(expected_actions()) + 4
+            and len(replies) == len(commands)+1
+            and replies[0] == dict(ready=True, apartment="MTA", api="System.Windows.Automation")
+            and report.get("client") == replies[0] and report.get("client_exit") == 0,
+            "attempt-review actual UIA transcript")
+    processes = report.get("processes", [])
+    require([row.get("label") for row in processes] == ["record", "reopen", "changed"],
+            "attempt-review process route")
+    require(all(row.get("ci") is True and type(row.get("pid")) is int and row["pid"] > 0
+                and type(row.get("hwnd")) is int and row["hwnd"] > 0 for row in processes)
+            and len({row["pid"] for row in processes}) == 3, "attempt-review isolated process identities")
+    bound, index, owners, snapshots, actions, labels = None, 0, {}, {}, [], set()
+    for ordinal, row in enumerate(commands, 1):
+        response = replies[ordinal]
+        require(row.get("ordinal") == ordinal and row.get("label") not in labels
+                and row.get("response_bytes") == len(replies_raw[ordinal])
+                and row.get("response_sha256") == digest(replies_raw[ordinal]),
+                "attempt-review command/reply binding")
+        labels.add(row["label"])
+        request, op = row.get("request", {}), row.get("request", {}).get("op")
+        require(op in ("bind", "snapshot", "invoke", "select", "quit"), "attempt-review unexpected UIA operation")
+        require(op == "snapshot" or response.get("ok") is True, "attempt-review action failed")
+        if op == "bind":
+            require(index < len(processes), "attempt-review extra process bind")
+            bound = processes[index]; index += 1
+            require(request.get("pid") == bound["pid"] and request.get("hwnd") == bound["hwnd"],
+                    "attempt-review process ownership")
+        elif op == "snapshot":
+            require(bound is not None, "attempt-review unbound snapshot")
+            if snapshot_reply(response):
+                snapshots[ordinal] = tree(response["result"], bound["pid"])
+        elif op != "quit":
+            actions.append((row["label"], op, request.get("id")))
+        owners[ordinal] = bound
+    require(index == len(processes) and commands[-1]["request"]["op"] == "quit",
+            "attempt-review completed client route")
+    require(report.get("clean_exits") == 3 and report.get("process_exits") == [
+        dict(label=p["label"], pid=p["pid"], code=0) for p in processes],
+        "attempt-review clean process exits")
+    snapshot_attempts(commands, replies[1:])
+    return commands, owners, snapshots, actions
+
+
+def expected_actions():
+    return [(label, "invoke", identity) for label, identity in (
+        ("record_play", "studio.play"), ("record_lesson", "studio.lesson"),
+        ("save_details", "review.save"), ("record_saved", "review.saved"),
+        ("record_open", "review.open"), ("reopen_lesson", "studio.lesson"),
+        ("reopen_saved", "review.saved"), ("reopen_open", "review.open"),
+        *((f"reopen_next_{index}", "review.event-next") for index in range(1, 8)),
+        ("changed_lesson", "studio.lesson"), ("changed_saved", "review.saved"),
+        ("changed_open", "review.open"), ("delete_proposal", "review.delete"),
+        ("delete_cancel", "review.cancel-delete"), ("delete_again", "review.delete"),
+        ("delete_confirm_action", "review.confirm-delete"))]
+
+
+def verify(path, exe, bank, commit, *, require_main_window=False):
+    path = Path(path)
+    if path.name != "check.json": path /= "check.json"
+    root, report = path.parent, parse_json(path.read_bytes())
+    require(report.get("schema") == SCHEMA and re.fullmatch(r"[0-9a-f]{40}", commit),
+            "attempt-review schema/source")
+    require(report.get("passed") is True and report.get("cleanup_errors") == []
+            and report.get("fixture_clocked_output") is True
+            and all(report.get(key) is False for key in FLAGS), "attempt-review unsupported success claim")
+    main_bound = origin(root, report, exe, bank, commit)
+    require(not require_main_window or main_bound, "attempt-review Portable requires main-window binding")
+    require([row.get("file") for row in report.get("source_files", [])] == list(sources()),
+            "attempt-review source closure")
+    for row in report["source_files"]:
+        raw = (ROOT / row["file"]).read_bytes()
+        require(row.get("bytes") == len(raw) and row.get("sha256") == digest(raw),
+                "attempt-review source bytes: " + row["file"])
+    files = report.get("files", [])
+    require(len(files) == 21 and len({row.get("file") for row in files}) == len(files),
+            "attempt-review retained file coverage")
+    retained = {row["file"]: checked(root, row) for row in files}
+    require(retained.get("original.mid") == fixture_bytes() and retained.get("changed.mid") == fixture_bytes(True),
+            "attempt-review original/changed source fixture")
+    raw = retained.get("saved-detail.pnreview")
+    require(isinstance(raw, bytes) and all(retained.get(name) == raw for name in
+        ("reopened-detail.pnreview", "mismatch-detail.pnreview", "cancelled-detail.pnreview")),
+        "attempt-review saved detail changed on reopen/cancel")
+    detail = decode_detail(raw)
+    fixture_contract(detail)
+    require(report.get("detail_name") == f"{detail['id']:032x}.pnreview", "attempt-review file identity")
+    preserved = report.get("preservation", [])
+    require([row.get("step") for row in preserved] == ["finished", "saved", "reopened", "mismatch", "deleted"],
+            "attempt-review preservation coverage")
+    before = {}
+    for row in preserved:
+        require(set(row.get("files", {})) == {"summary", "record", "record_backup"},
+                "attempt-review missing preserved store")
+        current = {}
+        for key, item in row["files"].items():
+            require(item.get("file") == row["step"] + "-" + key + ".bin"
+                    and item in files, "attempt-review preservation file binding")
+            current[key] = retained[item["file"]]
+        if not before: before = current
+        require(current == before, "attempt-review changed summary or fixed ranking")
+        require(current["record"] == current["record_backup"] == ranking_bytes(),
+                "attempt-review pre-existing fixed record changed")
+    rows = summary(before["summary"])
+    require(len(rows) == 1, "attempt-review expected one real local summary")
+    fields = rows[0]["fields"]
+    require(fields[2:5] == ["Пьеса", "Завершено", "100"] and fields[12] == "8"
+            and sum(map(int, fields[13:16])) == 6 and fields[16:18] == ["2", "0"],
+            "attempt-review completed summary differs")
+    score = detail["snapshot"]["score"]
+    require(fields[1] == detail["title"] and list(map(int, fields[13:18])) == score["results"]
+            and int(fields[18]) == score["points"] and int(fields[19]) == score["best_combo"],
+            "attempt-review detail differs from independently retained summary")
+    commands, owners, snapshots, actions = verify_transcript(root, report)
+    require(actions == expected_actions(), "attempt-review visible action route differs")
+    observations = report.get("observations", [])
+    require([row.get("step") for row in observations] == [row[0] for row in STAGES],
+            "attempt-review observed state coverage")
+    require([row.get("command") for row in observations] == sorted({row.get("command") for row in observations}),
+            "attempt-review observation order")
+    by_step, displayed = {}, set()
+    full_digest = digest(raw)
+    for row, (step, label, page, phase) in zip(observations, STAGES):
+        ordinal = row.get("command")
+        require(type(ordinal) is int and ordinal in snapshots and owners[ordinal]["label"] == label
+                and row.get("process") == label and row.get("pid") == owners[ordinal]["pid"]
+                and row.get("hwnd") == owners[ordinal]["hwnd"]
+                and commands[ordinal-1]["label"].startswith(step + "_snapshot_"),
+                "attempt-review observation owner/reply")
+        nodes = snapshots[ordinal]
+        geometry(nodes)
+        values, review = row.get("values", {}), row.get("review", {})
+        require(set(values) == {str(key) for key in METRICS}
+                and all(type(value) is int for value in values.values())
+                and values["43"] == 0 and values["70"] == 9 and values["29"] == 0
+                and values["690"] == 0 and values["695"] == 3 and values["697"] == 1,
+                "attempt-review document/transport values")
+        require(row.get("phase") == phase and set(review) == {str(key) for key in range(12)}
+                and all(type(value) is int for value in review.values())
+                and review["0"] == page and review["1"] == 0,
+                "attempt-review loaded view state")
+        if label == "record" and step != "record_ready":
+            require(values["1"] == 6 and values["2"] == 0 and values["7"] == 2
+                    and values["8"] == values["20"] == 8 and values["3"] == int(fields[18]),
+                    "attempt-review changed completed session")
+        else:
+            require(all(values[key] == 0 for key in ("0", "1", "2", "3", "7", "20")),
+                    "attempt-review replayed or resumed old session")
+        if page in (2, 3):
+            observed_digest = b"".join((review[str(key)] & ((1 << 64) - 1)).to_bytes(8, "little")
+                                       for key in range(6, 10)).hex()
+            identity = (review["10"] & ((1 << 64) - 1)) | ((review["11"] & ((1 << 64) - 1)) << 64)
+            require(observed_digest == full_digest and identity == detail["id"]
+                    and review["2"] == len(detail["snapshot"]["events"])
+                    and review["3"] == int(label != "changed"),
+                    "attempt-review displayed detail/context differs")
+            require("review.exercise" not in nodes or not nodes["review.exercise"]["enabled"],
+                    "attempt-review historical snapshot became executable")
+            require(nodes["review.context"]["name"] == (
+                    "Другая версия партии или профиль ввода · только просмотр, без применения к текущей партии"
+                    if label == "changed" else
+                    "Версия партии и профиль ввода совпадают · сохранённая попытка только для просмотра")
+                    and nodes["review.summary"]["name"] ==
+                    "Завершено · 100% · попадания 6 из 8 · пропуски 2 · лишние 0 · событий 8",
+                    "attempt-review visible historical context/summary differs")
+            if page == 2:
+                cursor = int(step.removeprefix("reopen_event_")) if step.startswith("reopen_event_") else 0
+                require(review["5"] == cursor and nodes.get("review.current", {}).get("enabled") is True,
+                        "attempt-review visible historical cursor/current action")
+                start = min(max(cursor - 1, 0), 5)
+                indexes = list(range(start, start + 3))
+                require({key for key in nodes if key.startswith("review.event.")} ==
+                        {f"review.event.{index}" for index in indexes}, "attempt-review visible event coverage")
+                for index in indexes:
+                    event = detail["snapshot"]["events"][index]
+                    node = nodes[f"review.event.{index}"]
+                    require(node["name"] == event_name(event) and node.get("help") == event_help(event)
+                            and node["control_type"] == 50020 and not node["offscreen"]
+                            and node["patterns"] == [], "attempt-review displayed exact event differs")
+                    if label == "reopen": displayed.add(index)
+                require(nodes["review.event-previous"]["enabled"] == (cursor > 0)
+                        and nodes["review.event-next"]["enabled"] == (cursor < 7),
+                        "attempt-review visible event navigation boundary")
+            else:
+                require(nodes.get("review.confirm-delete", {}).get("enabled") is True
+                        and nodes.get("review.cancel-delete", {}).get("enabled") is True
+                        and nodes["review.delete-confirmation"]["name"] ==
+                        "Удалить события только этой попытки? Сводка и фиксированные рекорды останутся",
+                        "attempt-review explicit selected deletion confirmation")
+        if page == 1:
+            require(review["4"] == int(step != "deleted_list")
+                    and nodes["review.open"]["enabled"] == (step != "deleted_list"),
+                    "attempt-review saved list ownership/count")
+            if step != "deleted_list":
+                item = nodes["review.item.0"]
+                require(re.fullmatch(r"[0-9]{2}\.[0-9]{2}\.[0-9]{4}   [0-9]{2}:[0-9]{2}:[0-9]{2} · "
+                                     + re.escape(detail["title"]), item["name"])
+                        and item["help"] == "Завершено · 8 музыкальных событий · 6 попаданий",
+                        "attempt-review selected saved title/date/result")
+        if step == "deleted_list":
+            require(review["4"] == 0 and "review.item.0" not in nodes
+                    and report.get("remaining_details") == [], "attempt-review selected detail remains after deletion")
+        by_step[step] = (row, nodes)
+    require(displayed == set(range(8)), "attempt-review reopened UI did not expose every saved event")
+    record_owner = report["processes"][0]
+    strikes = report.get("strikes", [])
+    require(len(strikes) == len(HIT_TIMES), "attempt-review short owned input count")
+    for item, milliseconds in zip(strikes, HIT_TIMES):
+        require(item.get("pid") == record_owner["pid"] and item.get("hwnd") == record_owner["hwnd"]
+                and item.get("key") == 0x51 and item.get("planned_ms") == milliseconds
+                and item.get("scan") == 16 and item.get("keydown_lparam") == 1 | (16 << 16)
+                and item.get("keyup_lparam") == 1 | (16 << 16) | (1 << 30) | (1 << 31)
+                and item.get("physical") is False and item.get("message") == "WM_KEYDOWN/WM_KEYUP"
+                and type(item.get("before_frame")) is int and type(item.get("after_frame")) is int
+                and milliseconds*441//10 <= item["before_frame"] <= item["after_frame"]
+                and item["after_frame"] <= (milliseconds+100)*441//10,
+                "attempt-review real-clock input binding")
+    fixture_contract(detail, strikes)
+    captures = report.get("captures", [])
+    require([row.get("file") for row in captures] == list(FRAMES), "attempt-review native frames")
+    frame_steps = ("live_review", "saved_detail", "reopen_event_7", "changed_detail", "delete_confirm")
+    for item, step in zip(captures, frame_steps):
+        observed, _ = by_step[step]
+        require(item.get("step") == step and item.get("command") == observed["command"]
+                and item.get("pid") == observed["pid"] and item.get("hwnd") == observed["hwnd"]
+                and (item.get("width"), item.get("height")) == SIZE and item.get("dpi") == 96
+                and item.get("capture") == "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+                "attempt-review frame owner/state")
+        _, _, rgb = png_pixels(checked(root, item), SIZE)
+        colors = len(set(zip(rgb[0::3], rgb[1::3], rgb[2::3])))
+        require(colors >= 8 and colors == item.get("colors"), "attempt-review blank/stale frame")
+    return dict(schema=SCHEMA, passed=True, commit=commit, exe_sha256=report["exe_sha256"],
+                bank_sha256=report["bank_sha256"], main_window_bound=main_bound, origin=report["origin"],
+                observations=len(observations), commands=len(commands), frames=len(captures), clean_exits=3,
+                event_count=len(detail["snapshot"]["events"]), detail_sha256=full_digest,
+                summary_sha256=digest(before["summary"]), ranking_sha256=digest(before["record"]),
+                receipt_sha256=digest(path.read_bytes()))
+
+
+def encode_test_detail(detail):
+    """Mutation helper for reader tests only; never used to save product data."""
+    p, s = detail["snapshot"]["plan"], detail["snapshot"]
+    plan = bytearray(b"PNRPLAN1" + struct.pack("<IQQQ5BdQ", RATE, p["source_duration"], p["start"], p["end"],
+        p["speed"], p["ceiling"], p["level"], p["mode"], int(p["virtual_keys"]) | int(p["hints"]) << 1,
+        p["offset_ms"], p["timing_identity"]))
+    plan += struct.pack("<I", len(p["targets"]))
+    for target in p["targets"]:
+        plan += struct.pack("<QBQQB", target["id"], target["pitch"], target["start"], target["end"], target["human"])
+    plan += struct.pack("<I", len(p["mapping"]))
+    for index in p["mapping"]: plan += struct.pack("<I", index)
+    plan += struct.pack("<I", len(p["windows"]))
+    for window in p["windows"]: plan += struct.pack("<QQI", window["start"], window["end"], window["bar"] or 0)
+    plan += struct.pack("<I", len(p["phrases"]))
+    for phrase in p["phrases"]: plan += struct.pack("<IIB", phrase["start"], phrase["end"], phrase["level"])
+    title = detail["title"].encode("utf-8")
+    data = bytearray(b"PNREVIEW1" + detail["id"].to_bytes(16, "little")
+        + struct.pack("<QH", detail["created_ms"], len(title)) + title)
+    data += b"".join(detail["context"][key] for key in ("source", "project", "input"))
+    data += struct.pack("<I", len(plan)) + plan
+    score = s["score"]
+    data += struct.pack("<BQqQQ5II", s["outcome"], s["reached_frame"], score["points"], score["combo"],
+                        score["best_combo"], *score["results"], len(s["events"]))
+    fields = ("attack_id", "expected_frame", "actual_frame", "expected_pitch", "actual_pitch", "error_ms")
+    for event in s["events"]:
+        flags = sum(1 << bit for bit, key in enumerate(fields) if event[key] is not None)
+        data += struct.pack("<QBB", event["id"], event["grade"], flags)
+        for key, fmt in zip(fields, ("Q", "Q", "Q", "B", "B", "d")):
+            if event[key] is not None: data += struct.pack("<" + fmt, event[key])
+    return bytes(data) + sha256(data).digest()
+
+
+def negative_controls(path, exe, bank, commit):
+    """Try rehashed mutations of a verified receipt in separate temporary copies."""
+    path = Path(path)
+    if path.name != "check.json": path /= "check.json"
+    verify(path, exe, bank, commit)
+    original = parse_json(path.read_bytes())
+    origin_row = original["parent_proof"] if original["main_window_bound"] else original["focused_inputs"]
+    rows = [origin_row, original["transcript"], *original["files"], *original["captures"]]
+    files = {row["file"]: checked(path.parent, row) for row in rows}
+    cases = ("physical_claim", "foreign_owner", "loaded_digest", "changed_context_as_exact",
+             "replayed_live_session", "changed_saved_context", "changed_summary", "changed_ranking",
+             "wrong_visible_event", "skipped_delete_confirmation", "wrong_capture", "missing_source", "wrong_origin")
+    result = []
+    with tempfile.TemporaryDirectory(prefix="pianino-attempt-review-negative-") as directory:
+        for case in cases:
+            root = Path(directory) / case; root.mkdir()
+            for name, raw in files.items(): (root / name).write_bytes(raw)
+            report = copy.deepcopy(original)
+            observations = {row["step"]: row for row in report["observations"]}
+
+            def replace(row, raw):
+                (root / row["file"]).write_bytes(raw)
+                row.update(bytes=len(raw), sha256=digest(raw))
+
+            def replace_retained(name, raw):
+                for row in report["files"]:
+                    if row["file"] == name: replace(row, raw)
+                for saved in report["preservation"]:
+                    for row in saved["files"].values():
+                        if row["file"] == name: row.update(bytes=len(raw), sha256=digest(raw))
+
+            if case == "physical_claim": report["physical_input"] = True
+            elif case == "foreign_owner": observations["reopen_detail"]["hwnd"] += 1
+            elif case == "loaded_digest": observations["reopen_detail"]["review"]["6"] ^= 1
+            elif case == "changed_context_as_exact": observations["changed_detail"]["review"]["3"] = 1
+            elif case == "replayed_live_session": observations["reopen_detail"]["values"]["1"] = 6
+            elif case == "changed_saved_context":
+                detail = decode_detail(files["saved-detail.pnreview"])
+                detail["context"]["source"] = sha256(fixture_bytes(True)).digest()
+                replacement = encode_test_detail(detail)
+                for name in ("saved-detail.pnreview", "reopened-detail.pnreview", "mismatch-detail.pnreview", "cancelled-detail.pnreview"):
+                    replace_retained(name, replacement)
+            elif case == "changed_summary":
+                raw = bytearray(files["deleted-summary.bin"][:-32]); raw[26] ^= 1
+                replace_retained("deleted-summary.bin", bytes(raw) + sha256(raw).digest())
+            elif case == "changed_ranking":
+                altered = dict(entry(73), Song="Другой сохранённый рекорд")
+                replacement = encoded([altered], [altered])
+                replace_retained("deleted-record.bin", replacement)
+                replace_retained("deleted-record_backup.bin", replacement)
+            elif case == "wrong_visible_event":
+                ordinal = observations["reopen_event_7"]["command"]
+                lines = files[report["transcript"]["file"]].splitlines(keepends=True)
+                response = parse_json(lines[ordinal])
+                node = next(row for row in response["result"]["nodes"] if row["automation_id"] == "review.event.7")
+                node["help"] += ";changed=true"
+                lines[ordinal] = (json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8")
+                report["commands"][ordinal - 1].update(response_bytes=len(lines[ordinal]), response_sha256=digest(lines[ordinal]))
+                replace(report["transcript"], b"".join(lines))
+            elif case == "skipped_delete_confirmation":
+                next(row for row in report["commands"] if row["label"] == "delete_confirm_action")["request"]["id"] = "review.delete"
+            elif case == "wrong_capture": report["captures"][2]["command"] += 1
+            elif case == "missing_source": report["source_files"].pop()
+            elif case == "wrong_origin": report["main_window_bound"] = not report["main_window_bound"]
+            (root / "check.json").write_text(json.dumps(report, ensure_ascii=False) + "\n", encoding="utf-8")
+            try: verify(root, exe, bank, commit)
+            except ValueError as error: result.append(dict(case=case, refused=True, reason=str(error)))
+            else: raise ValueError("attempt-review reader accepted negative control: " + case)
+    return result
+
+
+def self_test():
+    # The golden payload was emitted by the Rust Session and Detail::encode,
+    # not by this Python helper. Its identities/time are explicitly synthetic.
+    raw = (ROOT / SELF_FIXTURE).read_bytes()
+    require(digest(raw) == "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+            "attempt-review synthetic Rust golden fixture changed")
+    detail = decode_detail(raw)
+    fixture_contract(detail)
+    require(detail["id"] == 1 and detail["created_ms"] == 1709164800000
+            and detail["title"] == "Attempt review" and encode_test_detail(detail) == raw,
+            "attempt-review Rust/Python fixture interoperability")
+    require([event["actual_frame"] for event in detail["snapshot"]["events"][:6]] ==
+            [ms * RATE // 1000 for ms in HIT_TIMES], "attempt-review golden musical clock")
+    rejected = []
+
+    def refuse(name, payload, fixture=False):
+        try:
+            value = decode_detail(payload)
+            if fixture: fixture_contract(value)
+        except ValueError: rejected.append(name)
+        else: raise ValueError("attempt-review self-test accepted: " + name)
+
+    for count in (0, 1, 8, 9, 32, 41, 128, len(raw) - 33, len(raw) - 1):
+        refuse("truncated_" + str(count), raw[:count])
+    damaged = bytearray(raw); damaged[-1] ^= 1
+    refuse("checksum", bytes(damaged))
+    extra = raw[:-32] + b"\0"
+    refuse("trailing_payload", extra + sha256(extra).digest())
+    cases = ("zero_id", "control_title", "empty_context", "unknown_outcome", "unknown_mode", "unknown_grade",
+             "out_of_range", "unknown_speed", "invalid_mapping", "duplicate_target", "window_gap", "phrase_gap",
+             "unassigned_hit", "duplicate_event", "duplicate_attack", "wrong_expected_pitch", "wrong_expected_frame",
+             "future_actual_frame", "nonfinite_error", "wrong_error", "wrong_grade", "miss_with_input", "wrong_score",
+             "incomplete_finish", "changed_fixture_source", "changed_fixture_input")
+    for case in cases:
+        value = copy.deepcopy(detail)
+        p, s = value["snapshot"]["plan"], value["snapshot"]
+        e = s["events"]
+        if case == "zero_id": value["id"] = 0
+        elif case == "control_title": value["title"] += "\0"
+        elif case == "empty_context": value["context"]["project"] = bytes(32)
+        elif case == "unknown_outcome": s["outcome"] = 0
+        elif case == "unknown_mode": p["mode"] = 0
+        elif case == "unknown_grade": e[0]["grade"] = 5
+        elif case == "out_of_range": p["end"] += 1
+        elif case == "unknown_speed": p["speed"] = 99
+        elif case == "invalid_mapping": p["mapping"][1] = 250_000
+        elif case == "duplicate_target": p["targets"][2]["id"] = 1
+        elif case == "window_gap": p["windows"][1]["start"] += 1
+        elif case == "phrase_gap": p["phrases"][0]["start"] = 1
+        elif case == "unassigned_hit": p["targets"][1]["human"] = False
+        elif case == "duplicate_event": e[1]["id"] = 1
+        elif case == "duplicate_attack": e[1]["attack_id"] = 1
+        elif case == "wrong_expected_pitch": e[0]["expected_pitch"] += 1
+        elif case == "wrong_expected_frame": e[0]["expected_frame"] += 1
+        elif case == "future_actual_frame": e[0]["actual_frame"] = s["reached_frame"] + 1
+        elif case == "nonfinite_error": e[0]["error_ms"] = float("nan")
+        elif case == "wrong_error": e[0]["error_ms"] += 1
+        elif case == "wrong_grade": e[0]["grade"] = 1
+        elif case == "miss_with_input": e[7]["actual_frame"] = e[7]["expected_frame"]
+        elif case == "wrong_score": s["score"]["points"] += 1
+        elif case == "incomplete_finish": s["events"].pop(); s["score"]["results"][3] -= 1
+        elif case == "changed_fixture_source": value["context"]["source"] = sha256(fixture_bytes(True)).digest()
+        elif case == "changed_fixture_input": value["context"]["input"] = sha256(b"other input").digest()
+        refuse(case, encode_test_detail(value), fixture=case.startswith("changed_fixture_"))
+    require(event_name(detail["snapshot"]["events"][-1]) == "00:04.7 · Пропуск · ожидалось C4 · сыграно —"
+            and "actual_frame=none" in event_help(detail["snapshot"]["events"][-1]),
+            "attempt-review accessible miss fields")
+    return dict(schema=SCHEMA, self_test=True, passed=True, native_window=False,
+                fixture_bytes=len(raw), fixture_sha256=digest(raw), event_count=8,
+                rejected=len(rejected), negative_controls=rejected)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("paths", nargs="*")
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--negative-controls", action="store_true")
+    parser.add_argument("--require-main-window", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        require(not args.paths, "attempt-review self-test does not execute a PE")
+        result = self_test()
+    else:
+        require(len(args.paths) == 4, "usage: attempt_review_receipt.py ROOTDIR EXE BANK COMMIT")
+        result = verify(*args.paths, require_main_window=args.require_main_window)
+        if args.negative_controls: result["negative_controls"] = negative_controls(*args.paths)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

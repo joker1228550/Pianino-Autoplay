@@ -4,7 +4,11 @@ mod session;
 use pianino_assist::{Fingering, LocalPlan, Owner, PartNote, PartProfile};
 pub use pianino_assist::{Grade, Level, Match, Results, Score};
 use pianino_midi::Song;
-pub use session::{Problem, ReviewEvent, Session};
+pub use session::{
+    MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES, MAX_REVIEW_NOTES, MAX_REVIEW_WINDOWS, Problem,
+    ReviewEvent, ReviewMode, ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget,
+    ReviewWindow, Session,
+};
 
 pub struct Practice {
     pub guide: Song,
