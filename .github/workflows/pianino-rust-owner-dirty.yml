@@ -5,10 +5,11 @@ name: Pianino Rust ordinary dirty close and update return
 # This gate uses the ordinary application and its real unsaved-document dialog.
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/owner-dirty-*']
     paths:
       - '.github/workflows/pianino-rust-owner-dirty.yml'
       - '.github/scripts/rust_owner_dirty_*.py'
+      - '.github/scripts/test_rust_owner_dirty_trial.py'
       - '.github/scripts/rust_owner_return_*.py'
       - '.github/scripts/rust_owner_handoff_*.py'
       - 'Release3187Package/rust_owner_return_inputs.json'
@@ -65,6 +66,8 @@ jobs:
           persist-credentials: false
       - name: Check the ordinary dirty-close reader controls
         run: |
+          python -B .github/scripts/test_rust_owner_dirty_trial.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Live owner trace snapshot controls failed' }
           python -B .github/scripts/rust_owner_dirty_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Ordinary dirty-close reader controls failed' }
       - name: Fetch the exact successful native artifact with read-only GitHub APIs
