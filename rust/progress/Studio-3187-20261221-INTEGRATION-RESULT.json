@@ -1,0 +1,288 @@
+{
+  "schema": "pianino.studio.integration.20261221.v1",
+  "date": "2026-12-21",
+  "timezone": "Europe/Moscow",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "branch": "implementation/neon-studio-20261207",
+  "verified_code_commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+  "verified_code_tree": "23a8a8bf8fa6c85ed20d89b5cd651ea64d91ddea",
+  "implementation_commits": [
+    "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+    "837adf7f49f2a9ea8142649dc9f2ba537f033285",
+    "b45877bc698e0f39061944a00f3ed63ff872cb31"
+  ],
+  "workflows": {
+    "success": 17,
+    "failure": 0,
+    "cancelled": 0,
+    "runs": [
+      {
+        "id": 50684020400,
+        "name": "Pianino Versions focused Windows diagnosis",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020400"
+      },
+      {
+        "id": 50684020570,
+        "name": "Pianino update policy settings focused Windows proof",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020570"
+      },
+      {
+        "id": 50684020498,
+        "name": "Pianino piano roll focused Windows proof",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020498"
+      },
+      {
+        "id": 50684020491,
+        "name": "Pianino saved performance review focused Windows proof",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020491"
+      },
+      {
+        "id": 50684020555,
+        "name": "Pianino Dettato dual output focused Windows proof",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020555"
+      },
+      {
+        "id": 50684020518,
+        "name": "Pianino audio profiles and calibration Windows checks",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020518"
+      },
+      {
+        "id": 50684020398,
+        "name": "Pianino native browser disk cache cleanup",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020398"
+      },
+      {
+        "id": 50684020561,
+        "name": "Pianino native built-in Help",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020561"
+      },
+      {
+        "id": 50684020343,
+        "name": "Pianino editor appearance and MIDI output Windows proof",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020343"
+      },
+      {
+        "id": 50684020417,
+        "name": "Pianino Studio settings and text focused Windows diagnosis",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020417"
+      },
+      {
+        "id": 50684020399,
+        "name": "Pianino Rust single-package owner transport",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020399"
+      },
+      {
+        "id": 50684020581,
+        "name": "Pianino Rust ordinary pending Grant page abandonment",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020581"
+      },
+      {
+        "id": 50684020364,
+        "name": "Pianino Rust prepared owner return and rollback",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020364"
+      },
+      {
+        "id": 50684020332,
+        "name": "Pianino Rust ordinary dirty close and update return",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020332"
+      },
+      {
+        "id": 50684020407,
+        "name": "Pianino 3.18.7 Rust development checks",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020407"
+      },
+      {
+        "id": 50684020427,
+        "name": "Pianino signed models focused",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020427"
+      },
+      {
+        "id": 50684020397,
+        "name": "Pianino Rust M0 source recovery and Windows render",
+        "head_sha": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020397"
+      }
+    ]
+  },
+  "workspace_tests": [
+    {
+      "os": "Linux",
+      "profile": "debug",
+      "targets": 50,
+      "passed": 2321,
+      "failed": 0,
+      "ignored": 33
+    },
+    {
+      "os": "Linux",
+      "profile": "release",
+      "targets": 50,
+      "passed": 2321,
+      "failed": 0,
+      "ignored": 33
+    },
+    {
+      "os": "Windows",
+      "profile": "debug",
+      "targets": 50,
+      "passed": 2612,
+      "failed": 0,
+      "ignored": 38
+    },
+    {
+      "os": "Windows",
+      "profile": "release",
+      "targets": 50,
+      "passed": 2612,
+      "failed": 0,
+      "ignored": 38
+    }
+  ],
+  "format": {
+    "passed": true,
+    "patch_bytes": 0
+  },
+  "clippy": {
+    "linux": true,
+    "windows": true,
+    "deny_warnings": true
+  },
+  "practice": {
+    "different_tests": 10,
+    "test_executions": 48,
+    "passed_executions": 48,
+    "focused_run": 50684020491,
+    "observations": 31,
+    "uia_commands": 67,
+    "viewed_png": 9,
+    "clean_exits": 3,
+    "source_pins": 773,
+    "independent_rejections": 56,
+    "binding_rejections": 28,
+    "legacy_row_preserved": true,
+    "ranking_preserved": true,
+    "report": "Studio-3187-20261221-PRACTICE-RESULT.json"
+  },
+  "bank": {
+    "focused_run": 50684020343,
+    "main_m0_gate_passed": true,
+    "sound_observations": 16,
+    "studio_observations": 2,
+    "uia_actions": 26,
+    "uia_commands": 48,
+    "clean_exits": 3,
+    "source_pins": 776,
+    "independent_rejections": 21,
+    "viewed_png": 3,
+    "exact_wav_equal": true,
+    "wav": {
+      "rate": 44100,
+      "channels": 2,
+      "bits": 16,
+      "frames": 114660,
+      "bytes": 458684,
+      "sha256": "f5c3dc000a5002995f6f549b560f4754503ebab137ba9129bc85681d16af3209"
+    },
+    "report": "Studio-3187-20261221-BANK-RESULT.json"
+  },
+  "recognition": {
+    "main_m0_passed": true,
+    "options_ready_observations": 12,
+    "native_controls": 23,
+    "independent_rejections": 35,
+    "model_quality_accepted": false,
+    "report": "Studio-3187-20261221-RECOGNITION-RESULT.json"
+  },
+  "portable": {
+    "run": 50684020397,
+    "artifact_id": 17389659803,
+    "artifact_bytes": 80101524,
+    "artifact_sha256": "ac1cfd6a088053c6631742a978d1cdb63bd731cd967da3c7ee8ea36b55ff746c",
+    "zip_bytes": 29501915,
+    "zip_sha256": "50a4824cfd28c2026eaa3e96ff8d73e25d52d7abd6b8ea7076e284d93b201c84",
+    "inventory_sha256": "1b6f0149079b0ddf2913ffc885dc0042abdc21d7b7b7e4228079b79a36a3910f",
+    "files": 15,
+    "checksum_rows": 14,
+    "independent_readback": true,
+    "extracted_native_processes": 2,
+    "clean_exits": 2,
+    "uia_commands": 22,
+    "viewed_png": 3,
+    "ci_negative_controls": 9,
+    "raw_zip_container_reproduced": true,
+    "full_packaging_cli_executed_locally": false,
+    "personal_full_package": false,
+    "report": "Studio-3187-20261221-PORTABLE-RESULT.json"
+  },
+  "scope": {
+    "physical_windows_10_11": false,
+    "physical_sound": false,
+    "physical_midi": false,
+    "physical_game": false,
+    "narrator_ime_manual": false,
+    "physical_monitor_dpi": false,
+    "long_hardware_load": false,
+    "complete_selected_legacy_profile": false,
+    "arbitrary_youtube_url": false,
+    "dettato_instrument_quality": false,
+    "production_publisher_feed_configured": false,
+    "full_acceptance": false,
+    "public_release": false
+  },
+  "notes": [
+    "All workflow results belong to the exact code commit. Updater lifecycle workflows retain their declared pinned A/B applications; they are not new Full/Update packages.",
+    "Cargo ignored cases are not counted as passed. Later diagnostic tests are not added to workspace counts.",
+    "Independent Portable reproduction covers the exact ZIP container and unchanged verified payload. Full packaging CLI requiring a Windows companion ran in Windows CI.",
+    "Historical failed/cancelled runs remain unchanged in component reports. All additional publication in this completion is documentation-only."
+  ]
+}

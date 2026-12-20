@@ -2,8 +2,8 @@
   "schema": "pianino.builtin-bank.acceptance-report.v1",
   "date": "2026-12-21",
   "timezone": "Europe/Moscow",
-  "status": "awaiting_fresh_native_run",
-  "native_bank_accepted": false,
+  "status": "passed_fixture_native_and_independent_readback",
+  "native_bank_accepted": true,
   "physical_sound": false,
   "physical_input": false,
   "physical_game": false,
@@ -70,11 +70,165 @@
         "text_scale": "success",
         "midi_output": "success"
       }
+    },
+    {
+      "commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+      "tree": "23a8a8bf8fa6c85ed20d89b5cd651ea64d91ddea",
+      "run_id": 50684020343,
+      "job_id": 156395858924,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020343",
+      "artifact_id": 17389438082,
+      "artifact_name": "pianino-editor-focused-50684020343-1",
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020343/artifacts/17389438082",
+      "artifact_bytes": 10039409,
+      "artifact_sha256": "a13069b3e0d2a0c3edf0673bdb3de14737832e66a0f08b7d4d52784d80471be6",
+      "exe_sha256": "9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44",
+      "worker_sha256": "e9e744211cc20807331559c5408190ea729bcd76ff8c316dcf2e964519e2e20b",
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "receipt_sha256": "b3d651d6a34f570625d5d9ce50e650241ae4a3fc78e90faca26a4ff440e88d3b",
+      "transcript_sha256": "9fddde68e133236ba5bb3bbca69f0af18d6d38036fb6b5cbf8978c0d599d62e7",
+      "ci_readback_sha256": "39ad21aa42d90921e20b8d04a0f6503af0f026debf033fae66d9591b612caa36",
+      "native_step": "success",
+      "native_passed": true,
+      "independent_reader": {
+        "passed": true,
+        "reader_source_commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+        "all_pinned_source_files_verified": 776,
+        "exact_source_snapshot": true,
+        "negative_controls_rejected": 21,
+        "native_fixture_bank_matches_pinned_hash": true,
+        "bank_artifact_note": "The focused ZIP omits piano.bin; independent readback used a retained bank whose bytes match the receipt-pinned SHA-256."
+      },
+      "source_files_bound": 776,
+      "observations": 16,
+      "observation_steps": [
+        "missing",
+        "draft_cancel",
+        "cancel_restored",
+        "draft_apply",
+        "applied_reopened",
+        "playing",
+        "stopped",
+        "export_review",
+        "exported",
+        "revoked_draft",
+        "cancel_preserves_applied",
+        "source_reset",
+        "source_cancel_preserves",
+        "restart_requested",
+        "standard_bank",
+        "standard_exported"
+      ],
+      "studio_observations": [
+        {
+          "step": "studio_playing",
+          "process": "missing",
+          "command": 13,
+          "phase": 2,
+          "frame": 7123,
+          "sound_open": 0,
+          "profile_created": false
+        },
+        {
+          "step": "studio_stopped",
+          "process": "missing",
+          "command": 15,
+          "phase": 4,
+          "frame": 0,
+          "sound_open": 0,
+          "profile_created": false
+        }
+      ],
+      "clean_exits": 3,
+      "uia_actions": 26,
+      "uia_commands": 48,
+      "transient_reads": 0,
+      "automatic_playback": false,
+      "desktop_settings_written": false,
+      "wav_comparison": {
+        "byte_identical": true,
+        "files": [
+          "substitute.wav",
+          "standard.wav"
+        ],
+        "sha256": "f5c3dc000a5002995f6f549b560f4754503ebab137ba9129bc85681d16af3209",
+        "format": "PCM signed 16-bit",
+        "frames": 114660,
+        "sample_rate": 44100,
+        "channels": 2,
+        "bytes": 458684
+      },
+      "captures": [
+        {
+          "file": "missing.png",
+          "width": 880,
+          "height": 520,
+          "dpi": 96,
+          "sha256": "36f62c10a97f00d03a31bc08d69314a0ae9b3ba4bdd59d7ed55a8324cd7b2659",
+          "colors": 1032,
+          "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+          "step": "missing",
+          "process": "missing",
+          "pid": 4224,
+          "hwnd": 196756,
+          "command": 3
+        },
+        {
+          "file": "draft_apply.png",
+          "width": 880,
+          "height": 520,
+          "dpi": 96,
+          "sha256": "512692368718a8f393cf9079078ff789220821c91ccdf3c483f2f913f3f46084",
+          "colors": 1332,
+          "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+          "step": "draft_apply",
+          "process": "missing",
+          "pid": 4224,
+          "hwnd": 196756,
+          "command": 10
+        },
+        {
+          "file": "export_review.png",
+          "width": 880,
+          "height": 520,
+          "dpi": 96,
+          "sha256": "3f96c0cd648361496a25634eb77242e1bb8c06e447a06e586e72ae0522241484",
+          "colors": 1008,
+          "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+          "step": "export_review",
+          "process": "missing",
+          "pid": 4224,
+          "hwnd": 196756,
+          "command": 23
+        }
+      ],
+      "visual_review": {
+        "personally_viewed_actual_pngs": 3,
+        "missing.png": "Visible MIDI bank 12:34 message; explicit built-in bank choice; Apply and WAV export unavailable; no clipping or overlapping actions.",
+        "draft_apply.png": "Built-in bank shown selected and prepared; timeline remains at zero; explicit A/B audition and Apply offered; source MIDI preservation message fully visible.",
+        "export_review.png": "Full composition with release tail, 2.6 seconds, WAV 44.1 kHz 16-bit stereo; filename and Save/Back controls fully visible.",
+        "critical_clipping_or_overlap_observed": false,
+        "manual_narrator_or_multi_dpi_acceptance": false
+      },
+      "other_editor_steps": {
+        "release_build": "success",
+        "exact_assets": "success",
+        "appearance": "success",
+        "selection_tracks": "success",
+        "text_scale": "success",
+        "midi_output": "success"
+      },
+      "fixture_device_only": true,
+      "physical_sound": false,
+      "physical_input": false,
+      "physical_game": false,
+      "acoustic_latency_measured": false,
+      "release_accepted": false
     }
   ],
   "correction": {
-    "commit": null,
-    "native_verified": false,
+    "commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+    "native_verified": true,
     "change": "Route bank selection/availability through unused Studio 0x8152 keys 982/983. Keep all existing 0x8153 Game and Sound slots unchanged.",
     "files": [
       "rust/crates/neon/src/win.rs",
@@ -84,20 +238,25 @@
     ],
     "full_bank_metrics_on_failure": true,
     "timeout_seconds_unchanged": 20,
-    "budgets_or_acceptance_weakened": false
+    "budgets_or_acceptance_weakened": false,
+    "verified_run_id": 50684020343
   },
-  "pending_native_contract": {
+  "limitations": [
+    "The first 837adf7f attempt remains a failed historical run; it contains no bank PNG or completed bank scenario.",
+    "The successful native observations and PNGs cover an owned CI window at 880x520, 96 DPI, with a simulated audio endpoint.",
+    "The independent reader reuses the exact published implementation and pinned assets; waveform equality covers the retained fixture, not all MIDI material or physical output.",
+    "Physical sound, MIDI equipment, manual Narrator/DPI acceptance, acoustic latency, extended load and a stable release remain separate open conditions."
+  ],
+  "acceptance_scope": "Windows CI native application, UI Automation and exported WAV using a simulated endpoint",
+  "acoustic_latency_measured": false,
+  "accepted_native_contract": {
     "sound_observations": 16,
     "studio_observations": 2,
     "uia_actions": 26,
     "clean_exits": 3,
     "captures": 3,
     "negative_controls": 21,
-    "wav_comparison": "byte_identical_actual_exports"
-  },
-  "limitations": [
-    "No complete bank scenario has passed yet.",
-    "No bank PNG exists in the first failed attempt; failure precedes the first capture.",
-    "Simulated endpoint and UI Automation are not physical sound, MIDI equipment, manual Narrator/DPI acceptance or a stable release."
-  ]
+    "wav_comparison": "byte_identical_actual_exports",
+    "verified": true
+  }
 }

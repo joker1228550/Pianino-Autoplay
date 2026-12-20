@@ -2,19 +2,32 @@
 
 ## Текущая разработка · 21 декабря 2026
 
-Рабочая ветка — `implementation/neon-studio-20261207`. [Объединение Windows-исправлений](rust/progress/Studio-3187-20261221-STABILITY.md)
-опубликовано в `9c31cc1e`; [новый функциональный блок](rust/progress/Studio-3187-20261221-BANK-PRACTICE.md)
-добавляет явный штатный банк для текущего проигрывателя и точную привязку
-новой учебной попытки к её параметрам старта с сохранением PNLEARN1.
-Python self-tests, AST и YAML проходят. Rust и native acceptance новых
-изменений проверяются в GitHub Actions, поскольку текущая среда не имеет
-Rust toolchain и Windows.
+Рабочая ветка — `implementation/neon-studio-20261207`, контрольный исходник
+[`b45877bc`](https://github.com/joker1228550/Pianino-Autoplay/commit/b45877bc698e0f39061944a00f3ed63ff872cb31).
+[Штатный банк](rust/progress/Studio-3187-20261221-BANK-RESULT.md) и
+[неизменная привязка учебной попытки](rust/progress/Studio-3187-20261221-PRACTICE-RESULT.md)
+прошли реальные focused Windows-сценарии и независимое чтение артефактов
+на этой ревизии. Для банка совпали два WAV и прошли 21/21 отрицательных
+контролей; для PNLEARN — 56 отказов и сохранность прежней строки/рейтинга.
+Все 12 кадров этих двух маршрутов просмотрены, блокирующих пересечений нет.
+
+[Объединение исправлений](rust/progress/Studio-3187-20261221-STABILITY.md)
+охватывает передачу готового результата, настоящий owner окна, строгие UIA/ZIP reader,
+шрифт, cache-геометрию и холодный UIA bootstrap. Formatter на b45877bc
+прошёл с пустым diff. [Вся Rust matrix](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020407)
+успешна: Linux debug/release по 2321 тесту, Windows debug/release по 2612,
+без ошибок, Clippy обеих ОС PASS. 33/38 ignored не засчитаны в PASS.
+Основной [Portable](rust/progress/Studio-3187-20261221-PORTABLE-RESULT.md)
+прошёл [50684020397](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020397)
+с запуском извлечённого ZIP и обоими режимами. Все 17 workflows b45877bc
+SUCCESS. [Общий итог](rust/progress/Studio-3187-20261221-INTEGRATION-RESULT.md)
+сохраняет границы доказательств; прежние FAIL не переименовываются.
 
 Прежние утверждения ниже «Full/cache/diagnostic ещё не реализованы»
 описывают исторический срез: Full и диагностический экспорт уже имеют
 свои Windows/Linux доказательства, а исправления cache объединены в
 текущую ветку. Подробности и точные границы — в [матрице](rust/progress/ACCEPTANCE_RU.md).
-Получение произвольного YouTube URL, численная приёмка Dettato и
+Получение произвольного YouTube URL, [численная приёмка Dettato](rust/progress/Studio-3187-20261221-DETTATO-SCOPE.md) и
 физическая/производственная приёмка остаются открытыми. Ошибочные
 AUTO-обложки MIDI-страниц повторно не требуются.
 

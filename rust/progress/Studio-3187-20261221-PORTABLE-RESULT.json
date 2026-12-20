@@ -1,0 +1,318 @@
+{
+  "schema": "pianino.portable.acceptance-report.v1",
+  "date": "2026-12-21",
+  "timezone": "Europe/Moscow",
+  "status": "passed_artifact_readback_and_raw_container_reproduction",
+  "source_commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+  "source_tree": "23a8a8bf8fa6c85ed20d89b5cd651ea64d91ddea",
+  "ci": {
+    "run_id": 50684020397,
+    "job_id": 156395904450,
+    "conclusion": "success",
+    "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020397",
+    "artifact_id": 17389659803,
+    "artifact_name": "windows-piano-proof-50684020397-1",
+    "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020397/artifacts/17389659803",
+    "artifact_bytes": 80101524,
+    "artifact_sha256": "ac1cfd6a088053c6631742a978d1cdb63bd731cd967da3c7ee8ea36b55ff746c",
+    "one_shared_download": true,
+    "completed_steps": {
+      "33_builtin_bank": "success",
+      "44_package": "success",
+      "45_extracted_portable": "success",
+      "46_fixed_and_adaptive_modes": "success"
+    }
+  },
+  "portable": {
+    "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "source_commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+    "portable_sha256": "50a4824cfd28c2026eaa3e96ff8d73e25d52d7abd6b8ea7076e284d93b201c84",
+    "portable_bytes": 29501915,
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "1b6f0149079b0ddf2913ffc885dc0042abdc21d7b7b7e4228079b79a36a3910f",
+    "files": 15,
+    "checksum_rows": 14,
+    "inventory_header": "PNFILES3",
+    "member_checksums_verified": true,
+    "members": [
+      {
+        "path": "Pianino_Studio.exe",
+        "bytes": 11575808,
+        "sha256": "9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44"
+      },
+      {
+        "path": "pianino-profile.exe",
+        "bytes": 6200320,
+        "sha256": "e9e744211cc20807331559c5408190ea729bcd76ff8c316dcf2e964519e2e20b"
+      },
+      {
+        "path": "bank.bin",
+        "bytes": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "path": "WebView2Loader.dll",
+        "bytes": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "path": "README_RU.txt",
+        "bytes": 28199,
+        "sha256": "df4d6089c8a44a650fd96380f322099446646503c312096312583feafc6d193c"
+      },
+      {
+        "path": "build.json",
+        "bytes": 49947,
+        "sha256": "5083d737756b4d9c749d94f5d3b259116380e064ee8b09f74e924a4ef2916857"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "bytes": 49292,
+        "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+      },
+      {
+        "path": "fonts/Manrope-Bold.ttf",
+        "bytes": 146104,
+        "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+      },
+      {
+        "path": "fonts/Manrope-OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      {
+        "path": "fonts/Manrope-Regular.ttf",
+        "bytes": 143112,
+        "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+      },
+      {
+        "path": "fonts/Manrope-SemiBold.ttf",
+        "bytes": 145104,
+        "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+      },
+      {
+        "path": "fonts/Unbounded-Medium.ttf",
+        "bytes": 344508,
+        "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+      },
+      {
+        "path": "fonts/Unbounded-OFL.txt",
+        "bytes": 4383,
+        "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+      },
+      {
+        "path": "fonts/font-provenance.json",
+        "bytes": 2750,
+        "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+      },
+      {
+        "path": "SHA256SUMS.txt",
+        "bytes": 1216,
+        "sha256": "cb5ee7fd3688148a7d69026fa9f94a3b9b77577b4dc879c6a31e02e9fbb1dc44"
+      }
+    ]
+  },
+  "provenance": {
+    "packaged_exe_worker_loader_and_fonts_equal_retained_native_bin": true,
+    "exe_sha256": "9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44",
+    "worker_sha256": "e9e744211cc20807331559c5408190ea729bcd76ff8c316dcf2e964519e2e20b",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+    "build_json_sha256": "5083d737756b4d9c749d94f5d3b259116380e064ee8b09f74e924a4ef2916857",
+    "main_window_receipt_sha256": "b1b491986224fe61209cb3adb34c60a6ff793ee054a4146cf1a794d946109d54",
+    "native_recognition_receipt_sha256": "09a9a9e747d7eed25cf93ff13d888eb877a320e8639bd14de78574b2f3e56c8c",
+    "receipts_rehashed_and_bound": true,
+    "ordinary_startup_contract_verified": true,
+    "builtin_bank_exact_independent_readback_matches_build_json": true,
+    "builtin_bank_receipt_sha256": "6fe8a4b6e978413bc0aaeb470f098287050809367a0bec89c8ce3d82def3086e",
+    "builtin_bank": {
+      "passed": true,
+      "observations": 16,
+      "studio_observations": 2,
+      "clean_exits": 3,
+      "exe_sha256": "9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44",
+      "worker_sha256": "e9e744211cc20807331559c5408190ea729bcd76ff8c316dcf2e964519e2e20b",
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+      "source_files": 776,
+      "exact_wav": {
+        "frames": 114660,
+        "sample_rate": 44100,
+        "channels": 2,
+        "bytes": 458684
+      },
+      "captures": 3,
+      "uia_actions": 26,
+      "uia_commands": 48,
+      "transient_reads": 0,
+      "physical_sound": false,
+      "release_accepted": false
+    }
+  },
+  "extracted_native_launch": {
+    "independent_exact_source_readback_passed": true,
+    "same_result_as_saved_ci_readback": true,
+    "source_files_verified": 773,
+    "receipt_sha256": "f33fdb10d65abc0336b2e0e31bd7ac1ea828018b7eaf4e8a9ca343c4e763aae9",
+    "ci_readback_sha256": "f95614300eefff0c91b85c533516f84646a98d9327653ba3001d2f31ce8a8b51",
+    "raw_transcript_sha256": "7aa50cdaa17e0343a1adb6906b7fba5f38064c29e650d14b57c81dc12a46b5f4",
+    "processes": 2,
+    "clean_exits": 2,
+    "uia_commands": 22,
+    "transient_snapshot_reads": 0,
+    "actual_executable_path_and_hwnd_owner_verified": true,
+    "inventory_before_equals_after_equals_zip": true,
+    "profile_outside_bundle": true,
+    "dependencies_copied": false,
+    "explicit_text_scale_save_and_restart": true,
+    "text_scale_percent": 125,
+    "dpi": 96,
+    "client": [
+      880,
+      520
+    ],
+    "same_paint_gdi_actions": {
+      "home_125": 7,
+      "studio_125": 10,
+      "source_125": 14
+    },
+    "captures": [
+      {
+        "file": "home_125.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "16c0b7017100bb7350994f438f51977c3a8758e69a680707486eeb4b583de0c3",
+        "colors": 454,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "step": "home_125",
+        "command": 17,
+        "pid": 6776,
+        "hwnd": 9503120,
+        "bytes": 31618
+      },
+      {
+        "file": "studio_125.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+        "colors": 1231,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "step": "studio_125",
+        "command": 19,
+        "pid": 2752,
+        "hwnd": 7209652,
+        "bytes": 38557
+      },
+      {
+        "file": "source_125.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+        "colors": 1331,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "step": "source_125",
+        "command": 21,
+        "pid": 2752,
+        "hwnd": 7209652,
+        "bytes": 49027
+      }
+    ],
+    "visual_review": {
+      "actual_pngs_personally_viewed": 3,
+      "home_125": "Russian home actions and explanatory text fit without overlap.",
+      "studio_125": "Transport, HUD and navigation actions are visible; secondary MIDI metadata uses an ellipsis.",
+      "source_125": "Russian source details and edit/navigation actions fit; no critical clipping or overlap observed."
+    },
+    "ci_negative_controls": [
+      {
+        "case": "missing_font",
+        "rejected": true
+      },
+      {
+        "case": "replaced_font",
+        "rejected": true
+      },
+      {
+        "case": "extra_font",
+        "rejected": true
+      },
+      {
+        "case": "wrong_zip",
+        "rejected": true
+      },
+      {
+        "case": "wrong_owner",
+        "rejected": true
+      },
+      {
+        "case": "wrong_image_path",
+        "rejected": true
+      },
+      {
+        "case": "changed_after_inventory",
+        "rejected": true
+      },
+      {
+        "case": "profile_in_bundle",
+        "rejected": true
+      },
+      {
+        "case": "unbound_glyphs",
+        "rejected": true
+      }
+    ],
+    "negative_controls_reexecuted_locally": false
+  },
+  "reproduction": {
+    "mode": "exact-source-container-writer-on-verified-unchanged-payload",
+    "source_commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+    "writer": "rust/baseline/tools/package_portable.py::write_portable_zip",
+    "writer_source_sha256": "82a3eb7eab73d57214d6bf08b8717055427814ecf973c5ee0032dd65b02daec8",
+    "raw_zip_equal": true,
+    "raw_zip_sha256": "50a4824cfd28c2026eaa3e96ff8d73e25d52d7abd6b8ea7076e284d93b201c84",
+    "raw_zip_bytes": 29501915,
+    "all_15_members_byte_equal": true,
+    "member_order_equal": true,
+    "normalization_applied": false,
+    "full_package_cli_rerun": false,
+    "full_package_cli_limitation": "Current-bundle pinning executes the actual Windows companion; no local Windows execution and no semantic-check stub were used.",
+    "python": "3.12.16",
+    "zlib_runtime": "1.4"
+  },
+  "current_bundle": {
+    "scope": "public-one-song-native-proof-fixture",
+    "pin": {
+      "manifest_bytes": 451,
+      "manifest_sha256": "c9f43f74284c2daf5ebeddd771d48169bf770eea2a675601ddd456322acabeb4",
+      "schema": "pianino-current-bundle-v1"
+    },
+    "structural_readback_verified": true,
+    "summary": {
+      "manifest_sha256": "c9f43f74284c2daf5ebeddd771d48169bf770eea2a675601ddd456322acabeb4",
+      "archive_sha256": "32b8d1ad177bfa66edce1a0d53278f0aa32880c2aa603c98c69bd1ef892e2178",
+      "tracks": 1,
+      "originals": 0,
+      "covers": 0,
+      "bytes": 1619
+    },
+    "native_fixture_exit_code": 0,
+    "personal_full_accepted": false
+  },
+  "unsigned": true,
+  "physical_sound": false,
+  "physical_input": false,
+  "physical_game": false,
+  "physical_monitor_dpi": false,
+  "clean_windows_install": false,
+  "acoustic_latency_measured": false,
+  "release_accepted": false,
+  "limitations": [
+    "Native processes ran on the GitHub Windows runner in CI mode; local work read retained evidence without executing Windows PE files.",
+    "Raw ZIP reproduction used the exact source container writer and all 15 unchanged verified payload files. The full package CLI was not rerun locally because current-bundle pinning requires actual Windows companion execution.",
+    "The one-song current bundle is an explicit public test fixture and does not represent the user playlist or personal Full acceptance.",
+    "Physical audio/MIDI, manual Narrator and monitor DPI, clean Windows dependencies, acoustic latency and a stable release remain outside this result."
+  ]
+}

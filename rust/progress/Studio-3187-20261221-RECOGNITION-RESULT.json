@@ -1,7 +1,7 @@
 {
   "schema": "pianino.recognition.result-review.v1",
   "source_commit": "837adf7f49f2a9ea8142649dc9f2ba537f033285",
-  "observed_at_moscow": "2026-12-21T00:38:30+03:00",
+  "observed_at_moscow": "2026-12-21T01:15:21+03:00",
   "dual_output": {
     "status": "SUCCESS",
     "run_id": 50682204777,
@@ -151,23 +151,536 @@
     "cleanup_errors": []
   },
   "options_ready_m0": {
-    "status": "IN_PROGRESS",
+    "status": "CANCELLED",
+    "native_options_ready_status": "SUCCESS",
     "run_id": 50682204799,
     "job_id": 156390129982,
+    "source_commit": "837adf7f49f2a9ea8142649dc9f2ba537f033285",
     "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204799",
+    "workflow_cancelled_at": "2026-12-21T00:44:49+03:00",
+    "cancellation_reason": "A newer branch push superseded the run after native recognition and actual Neon client steps had succeeded.",
     "prebuild_reader_controls": "SUCCESS",
-    "native_options_ready_proof": "PENDING_ARTIFACT_UPLOAD",
-    "current_step": {
-      "number": 16,
-      "name": "Check the actual Neon client with a clocked test output"
-    },
-    "full_workflow_acceptance": false,
     "native_options_ready_step": {
       "number": 15,
       "conclusion": "success",
       "started_at": "2026-12-21T00:36:13+03:00",
       "completed_at": "2026-12-21T00:37:19+03:00"
-    }
+    },
+    "actual_neon_client_step": {
+      "number": 16,
+      "conclusion": "success",
+      "started_at": "2026-12-21T00:37:20+03:00",
+      "completed_at": "2026-12-21T00:43:45+03:00"
+    },
+    "interrupted_step": {
+      "number": 22,
+      "name": "Check accessible version selection, named copies and explicit restoration",
+      "conclusion": "cancelled",
+      "started_at": "2026-12-21T00:44:39+03:00",
+      "completed_at": "2026-12-21T00:44:41+03:00"
+    },
+    "artifact_upload_step": {
+      "number": 47,
+      "conclusion": "success",
+      "started_at": "2026-12-21T00:44:41+03:00",
+      "completed_at": "2026-12-21T00:44:46+03:00"
+    },
+    "artifact": {
+      "id": 17389078502,
+      "name": "windows-piano-proof-50682204799-1",
+      "bytes": 34488736,
+      "sha256": "ae843ee9a9bb32495a91204a37492979dd73d5837a9599e3b7e67109533c6b08",
+      "sha256_verified": true
+    },
+    "native_proof": {
+      "member": "recognition-options/check.json",
+      "bytes": 88345,
+      "sha256": "0a89cce48ab90166f00343d8291f4803399318b3eba84b854ccb2edd3d1c7cc0"
+    },
+    "native_readback": {
+      "member": "recognition-options/readback.json",
+      "bytes": 948,
+      "sha256": "d32076fb2204df28acbd09617f74a0615386ff5c60ca7c71e40d6a96c7499a3e"
+    },
+    "negative_controls_file": {
+      "member": "recognition-options/negative-controls.json",
+      "bytes": 1197,
+      "sha256": "766cb1fd14b4ab97878dfb1d41c710a47ce445843f651a54cd8081987554ae93"
+    },
+    "uia_transcript": {
+      "member": "recognition-options/accessibility-client-transcript.jsonl",
+      "bytes": 11232,
+      "sha256": "f61c511e9eccfafdf081430a95b75862122aa9a3c5f8c14c4e5f68a32e176d1c"
+    },
+    "native_recognition": {
+      "member": "native-recognition.json",
+      "bytes": 13498,
+      "sha256": "e674749c8851a3cec839fcc377888aefad1fce03f8332fbd3782317d58a4a5b3"
+    },
+    "reader_result": {
+      "schema": "pianino.recognition-options.native.v1",
+      "passed": true,
+      "evidence_sha256": "0a89cce48ab90166f00343d8291f4803399318b3eba84b854ccb2edd3d1c7cc0",
+      "immutable_options": true,
+      "ready_result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "custom_options": "PNRO1:basic-pitch:3fe4cccccccccccd:3fd0000000000000:405f600000000000:48:84:0:0:0:3",
+      "default_options": "PNRO1:basic-pitch:3fe0000000000000:3fd3333333333333:4054000000000000:21:108:1:1:1:2",
+      "ready_actions_during_other_worker": true,
+      "preview_pause_resume_stop": true,
+      "ordinary_home_stop_verified": true,
+      "preview_preserves_document": true,
+      "preview_blocks_new_inference": true,
+      "exact_detached_export": true,
+      "independent_studio_copy": true,
+      "extra_inference": "one-cancelled-synthetic-basic-pitch-job",
+      "physical_audio": false,
+      "model_quality_accepted": false,
+      "dettato_oracle_accepted": false
+    },
+    "negative_controls": {
+      "count": 35,
+      "refused": [
+        "scope",
+        "no-started-inference",
+        "unrelated-executable",
+        "wrong-source-revision",
+        "missing-source-binding",
+        "foreign-child",
+        "unreaped-child",
+        "no-running-child",
+        "no-owned-worker",
+        "blocked-ready-export",
+        "blocked-ready-open",
+        "preview-never-started",
+        "preview-reset-on-resume",
+        "preview-started-document",
+        "heavy-start-over-preview",
+        "no-defaults-revocation",
+        "wrong-visible-custom-option",
+        "no-native-options-raster",
+        "rehashed-plan-with-wrong-options",
+        "uia-foreign-root-pid",
+        "uia-foreign-root-hwnd",
+        "uia-foreign-root-class",
+        "uia-wrong-root-role",
+        "uia-wrong-root-id",
+        "uia-foreign-child-hwnd",
+        "uia-foreign-child-pid",
+        "uia-missing-child",
+        "uia-duplicate-id",
+        "uia-duplicate-runtime",
+        "uia-missing-value-pattern",
+        "uia-wrong-value",
+        "uia-wrong-toggle",
+        "uia-missing-invoke-pattern",
+        "uia-changed-geometry",
+        "uia-stale-parent"
+      ],
+      "evidence_sha256": "0a89cce48ab90166f00343d8291f4803399318b3eba84b854ccb2edd3d1c7cc0",
+      "executes_pe": false,
+      "starts_inference": false
+    },
+    "local_linux_readback": {
+      "member": "options-independent-linux-readback.json",
+      "bytes": 2190,
+      "sha256": "d59a62ac771af75bd1a5b5121a37f0d37bc329b33f4c3bb9a00c48be18b74b32",
+      "origin": "independent local readback of the unchanged retained Windows artifact; no executable or inference started",
+      "passed": true,
+      "reader_result_equal_to_native": true,
+      "negative_controls_equal_to_native": true,
+      "command": "python -B rust/baseline/tools/recognition_options_native_receipt.py ARTIFACT/recognition-options b0b3228f962ad4315b6b1fed5dbc958e929f054c60b1146f237cb0545f5ac2e5 771f58bc27887141f1b90956cc0f0742f6cb7826356fc00f0504a19a3856d1f4 32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6 837adf7f49f2a9ea8142649dc9f2ba537f033285 --native ARTIFACT/native-recognition.json --negative-controls"
+    },
+    "binaries": {
+      "exe_sha256": "b0b3228f962ad4315b6b1fed5dbc958e929f054c60b1146f237cb0545f5ac2e5",
+      "worker_sha256": "771f58bc27887141f1b90956cc0f0742f6cb7826356fc00f0504a19a3856d1f4",
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+    },
+    "process": {
+      "pid": 2804,
+      "hwnd": 786950,
+      "handle_pid": 2804,
+      "class": "Pianino.Neon.Preview.M1",
+      "image_sha256": "b0b3228f962ad4315b6b1fed5dbc958e929f054c60b1146f237cb0545f5ac2e5"
+    },
+    "panel_hwnd": 590076,
+    "worker": {
+      "pid": 7668,
+      "parent_pid": 2804,
+      "handle_pid": 7668,
+      "image_sha256": "771f58bc27887141f1b90956cc0f0742f6cb7826356fc00f0504a19a3856d1f4",
+      "exit_code": 0
+    },
+    "native_options_window": {
+      "pid": 2804,
+      "hwnd": 66120,
+      "owner_hwnd": 590076,
+      "class": "Pianino.Neon.Recognition.Options",
+      "client_origin": [
+        162,
+        129
+      ]
+    },
+    "uia_root": {
+      "automation_id": "",
+      "name": "Pianino Studio · Параметры распознавания",
+      "control_type": 50032,
+      "process_id": 2804,
+      "native_window_handle": 66120,
+      "class_name": "Pianino.Neon.Recognition.Options",
+      "framework": "Win32",
+      "bounds": [
+        154,
+        98,
+        716,
+        531
+      ]
+    },
+    "uia_child_controls": 23,
+    "uia_commands": 3,
+    "observations": [
+      {
+        "step": "idle_playing",
+        "elapsed_ms": 7500,
+        "owned_worker": 0,
+        "audition_phase": 2,
+        "audition_frame": 1363,
+        "child_pid": null,
+        "child_alive": false,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "queued_blocked",
+        "elapsed_ms": 7500,
+        "owned_worker": 0,
+        "audition_phase": 2,
+        "audition_frame": 1363,
+        "child_pid": null,
+        "child_alive": false,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "idle_stopped",
+        "elapsed_ms": 7718,
+        "owned_worker": 0,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": null,
+        "child_alive": false,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "worker_running",
+        "elapsed_ms": 8093,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_verified",
+        "elapsed_ms": 8234,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_exported",
+        "elapsed_ms": 9000,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_playing",
+        "elapsed_ms": 9218,
+        "owned_worker": 1,
+        "audition_phase": 2,
+        "audition_frame": 193,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_paused",
+        "elapsed_ms": 9359,
+        "owned_worker": 1,
+        "audition_phase": 3,
+        "audition_frame": 6335,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_resumed",
+        "elapsed_ms": 9765,
+        "owned_worker": 1,
+        "audition_phase": 2,
+        "audition_frame": 7015,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_stopped",
+        "elapsed_ms": 9765,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_opened",
+        "elapsed_ms": 10171,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 7668,
+        "child_alive": true,
+        "main": {
+          "installed": 1,
+          "home": 0,
+          "notes": 53,
+          "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "worker_cancelled",
+        "elapsed_ms": 11280,
+        "owned_worker": 0,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 7668,
+        "child_alive": false,
+        "main": {
+          "installed": 1,
+          "home": 0,
+          "notes": 53,
+          "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      }
+    ],
+    "captures": [
+      {
+        "member": "recognition-options/options-default.png",
+        "bytes": 21172,
+        "sha256": "71cd6c7b0e4bb4a4e0ba61975de53f0fbefbebe1bc5e7023b4f9a935585feb10"
+      },
+      {
+        "member": "recognition-options/options-custom.png",
+        "bytes": 21218,
+        "sha256": "2e421bcd3504ff45f101617f98f3ef651e1a73b8e03134242b5a878b257309b9"
+      },
+      {
+        "member": "recognition-options/ready-worker.png",
+        "bytes": 29621,
+        "sha256": "fd1de5742d92539520151b24536f5c4fd403fcd3e3a09359cfc2a42b7468a6ef"
+      },
+      {
+        "member": "recognition-options/ready-listening.png",
+        "bytes": 30494,
+        "sha256": "765d44d695801d2171cd87190b2a9842e1572584c81ce67b01f273499a066493"
+      },
+      {
+        "member": "recognition-options/ready-opened.png",
+        "bytes": 61588,
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d"
+      }
+    ],
+    "source_files": [
+      {
+        "file": "rust/baseline/tools/accessibility_receipt.py",
+        "bytes": 36454,
+        "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_options_receipt.py",
+        "bytes": 2849,
+        "sha256": "c5b45de6a7a27836425793cbcfab86f024b8ca7e2c0dac2c309b85d527a5b92f"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_options_native_receipt.py",
+        "bytes": 42201,
+        "sha256": "050b01eed577a50504b2a0eabe31591bd911faefa7b24b6f8e20e1ea107dfbb6"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_options_window.py",
+        "bytes": 27822,
+        "sha256": "31e0cd91984f773a98856354e521730cdc20a037e9806b70111db9271f959101"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_window.py",
+        "bytes": 21887,
+        "sha256": "7b183eb527d0990bed1f0b1c8f8b16878661210b1798e2770be7cec3e39f98a3"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_queue_disk.py",
+        "bytes": 48068,
+        "sha256": "e59cc7b3848e57f76defa727039d52ede1c849c8d417a22786c6808c9f90fdf5"
+      },
+      {
+        "file": "rust/baseline/tools/accessibility_client.cs",
+        "bytes": 29337,
+        "sha256": "35771a08dac1b283ad1c13ce27d706847adec073ed7d5138de40f9d193dbcd4b"
+      },
+      {
+        "file": "rust/crates/recognition/src/options.rs",
+        "bytes": 11529,
+        "sha256": "8ce2991a04831628d9604609333c515782fd289454a3a9cd309d3a08228fd137"
+      },
+      {
+        "file": "rust/crates/recognition/src/decode.rs",
+        "bytes": 13952,
+        "sha256": "ea756132fa0e47731cf0233dbb81c0de15b8222d394868f33dfb65d64d8bac70"
+      },
+      {
+        "file": "rust/crates/recognition/src/quiet_tail.rs",
+        "bytes": 4782,
+        "sha256": "dd3d603d1a1e5874fb84a3425ea5bdf6839cee91dcb4b9d7209dd693eda6daad"
+      },
+      {
+        "file": "rust/crates/neon/src/recognition_ui.rs",
+        "bytes": 60876,
+        "sha256": "91ad3eb10287b6ac1f66a4d57311ec5ef297fd4e2b6ec547443be20fe871b083"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+        "bytes": 61833,
+        "sha256": "387559a660aa06c553dd7bfcce13dd543ddeeb8403b4b7758fb4a58952a823eb"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/recognition_result.rs",
+        "bytes": 13472,
+        "sha256": "bfc2b80b951cb45d9d5223ac7515c3306b6df54de37ce2ac780b8c7561fd63cf"
+      },
+      {
+        "file": "rust/crates/neon/src/win/recognition.rs",
+        "bytes": 94533,
+        "sha256": "9f336d4175d2fb8bc40720f66d763e00e58e46b5ed861dbafe580e1ec5425560"
+      },
+      {
+        "file": "rust/crates/neon/src/win/recognition/options.rs",
+        "bytes": 14559,
+        "sha256": "da5d83f2f512a9f6b895d79efcdf0f093e57f0c2948eba0778f47353c2b981c4"
+      }
+    ],
+    "clean_exits": 1,
+    "client_exit": 0,
+    "additional_inference": 1,
+    "additional_inference_scope": "one-cancelled-synthetic-basic-pitch-job",
+    "synthetic_ready_result": false,
+    "automatic_playback": false,
+    "injected_application_state": false,
+    "model_quality_accepted": false,
+    "full_workflow_acceptance": false
   },
   "prior_failures": [
     {
@@ -220,5 +733,592 @@
     "ordinary_unsaved_guard": "NOT_COVERED_BY_DUAL_OUTPUT",
     "production_acceptance": false,
     "stable_release_published": false
+  },
+  "followup_m0": {
+    "source_commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+    "run_id": 50684020397,
+    "job_id": 156395904450,
+    "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020397",
+    "status": "SUCCESS",
+    "terminal_at": "2026-12-20T22:12:58Z",
+    "all_job_steps_success": true,
+    "native_options_ready_step": {
+      "number": 15,
+      "name": "Check native recognition, exact MIDI and practice audio on the tested build",
+      "conclusion": "success",
+      "started_at": "2026-12-20T21:53:49Z",
+      "completed_at": "2026-12-20T21:54:56Z"
+    },
+    "actual_neon_client_step": {
+      "number": 16,
+      "name": "Check the actual Neon client with a clocked test output",
+      "conclusion": "success",
+      "started_at": "2026-12-20T21:54:56Z",
+      "completed_at": "2026-12-20T22:01:17Z"
+    },
+    "built_in_bank_step": {
+      "number": 33,
+      "name": "Check explicit built-in bank selection on the exact Portable executables",
+      "conclusion": "success",
+      "started_at": "2026-12-20T22:06:55Z",
+      "completed_at": "2026-12-20T22:07:09Z"
+    },
+    "portable_package_step": {
+      "number": 44,
+      "name": "Package the exact tested portable binary",
+      "conclusion": "success",
+      "started_at": "2026-12-20T22:11:18Z",
+      "completed_at": "2026-12-20T22:11:51Z"
+    },
+    "actual_extracted_portable_step": {
+      "number": 45,
+      "name": "Verify the actual extracted Portable and its private fonts",
+      "conclusion": "success",
+      "started_at": "2026-12-20T22:11:51Z",
+      "completed_at": "2026-12-20T22:12:07Z"
+    },
+    "portable_fixed_adaptive_modes_step": {
+      "number": 46,
+      "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+      "conclusion": "success",
+      "started_at": "2026-12-20T22:12:07Z",
+      "completed_at": "2026-12-20T22:12:44Z"
+    },
+    "artifact_upload_step": {
+      "number": 47,
+      "name": "Save the receipts, etude stems and owned window frames",
+      "conclusion": "success",
+      "started_at": "2026-12-20T22:12:44Z",
+      "completed_at": "2026-12-20T22:12:53Z"
+    },
+    "artifact": {
+      "id": 17389659803,
+      "name": "windows-piano-proof-50684020397-1",
+      "bytes": 80101524,
+      "sha256": "ac1cfd6a088053c6631742a978d1cdb63bd731cd967da3c7ee8ea36b55ff746c",
+      "sha256_verified": true,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020397/artifacts/17389659803"
+    },
+    "native_proof": {
+      "member": "recognition-options/check.json",
+      "bytes": 88208,
+      "sha256": "d70784fb58d1beb03d0d2f506f21930da9f78b1f3debd5c53302b8af49dbafaf"
+    },
+    "native_readback": {
+      "member": "recognition-options/readback.json",
+      "bytes": 948,
+      "sha256": "d430f7785b5c547418622f622dbcaf5b631a7e76502295ceaa2274cc5ba8ace8"
+    },
+    "negative_controls_file": {
+      "member": "recognition-options/negative-controls.json",
+      "bytes": 1197,
+      "sha256": "d9ef2650f4a719705748430a971757a18b4a4bbbd0a2c897de9733040025789b"
+    },
+    "uia_transcript": {
+      "member": "recognition-options/accessibility-client-transcript.jsonl",
+      "bytes": 11206,
+      "sha256": "8e4cfef3155d05fa3bbf9a139126fab15aae226326d2bcaaa63702054e5bad2f"
+    },
+    "native_recognition": {
+      "member": "native-recognition.json",
+      "bytes": 13498,
+      "sha256": "09a9a9e747d7eed25cf93ff13d888eb877a320e8639bd14de78574b2f3e56c8c"
+    },
+    "reader_result": {
+      "schema": "pianino.recognition-options.native.v1",
+      "passed": true,
+      "evidence_sha256": "d70784fb58d1beb03d0d2f506f21930da9f78b1f3debd5c53302b8af49dbafaf",
+      "immutable_options": true,
+      "ready_result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "custom_options": "PNRO1:basic-pitch:3fe4cccccccccccd:3fd0000000000000:405f600000000000:48:84:0:0:0:3",
+      "default_options": "PNRO1:basic-pitch:3fe0000000000000:3fd3333333333333:4054000000000000:21:108:1:1:1:2",
+      "ready_actions_during_other_worker": true,
+      "preview_pause_resume_stop": true,
+      "ordinary_home_stop_verified": true,
+      "preview_preserves_document": true,
+      "preview_blocks_new_inference": true,
+      "exact_detached_export": true,
+      "independent_studio_copy": true,
+      "extra_inference": "one-cancelled-synthetic-basic-pitch-job",
+      "physical_audio": false,
+      "model_quality_accepted": false,
+      "dettato_oracle_accepted": false
+    },
+    "negative_controls": {
+      "count": 35,
+      "refused": [
+        "scope",
+        "no-started-inference",
+        "unrelated-executable",
+        "wrong-source-revision",
+        "missing-source-binding",
+        "foreign-child",
+        "unreaped-child",
+        "no-running-child",
+        "no-owned-worker",
+        "blocked-ready-export",
+        "blocked-ready-open",
+        "preview-never-started",
+        "preview-reset-on-resume",
+        "preview-started-document",
+        "heavy-start-over-preview",
+        "no-defaults-revocation",
+        "wrong-visible-custom-option",
+        "no-native-options-raster",
+        "rehashed-plan-with-wrong-options",
+        "uia-foreign-root-pid",
+        "uia-foreign-root-hwnd",
+        "uia-foreign-root-class",
+        "uia-wrong-root-role",
+        "uia-wrong-root-id",
+        "uia-foreign-child-hwnd",
+        "uia-foreign-child-pid",
+        "uia-missing-child",
+        "uia-duplicate-id",
+        "uia-duplicate-runtime",
+        "uia-missing-value-pattern",
+        "uia-wrong-value",
+        "uia-wrong-toggle",
+        "uia-missing-invoke-pattern",
+        "uia-changed-geometry",
+        "uia-stale-parent"
+      ],
+      "evidence_sha256": "d70784fb58d1beb03d0d2f506f21930da9f78b1f3debd5c53302b8af49dbafaf",
+      "executes_pe": false,
+      "starts_inference": false
+    },
+    "local_linux_readback": {
+      "member": "options-independent-linux-readback.json",
+      "bytes": 2190,
+      "sha256": "ccfb0b072a0d5cb357e544ad973cbc03291cd8ac2bd8074889721a61954abece",
+      "origin": "independent local readback of the unchanged retained Windows artifact; no executable or inference started",
+      "passed": true,
+      "reader_result_equal_to_native": true,
+      "negative_controls_equal_to_native": true,
+      "command": "python -B rust/baseline/tools/recognition_options_native_receipt.py ARTIFACT/recognition-options 9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44 e9e744211cc20807331559c5408190ea729bcd76ff8c316dcf2e964519e2e20b 32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6 b45877bc698e0f39061944a00f3ed63ff872cb31 --native ARTIFACT/native-recognition.json --negative-controls"
+    },
+    "binaries": {
+      "exe_sha256": "9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44",
+      "worker_sha256": "e9e744211cc20807331559c5408190ea729bcd76ff8c316dcf2e964519e2e20b",
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+    },
+    "process": {
+      "pid": 852,
+      "hwnd": 983542,
+      "class": "Pianino.Neon.Preview.M1",
+      "handle_pid": 852,
+      "image_sha256": "9470ec1dab2f5ec746fe6db0c9bc2bfdb71cb2249238a448099e3faed489bd44"
+    },
+    "panel_hwnd": 655558,
+    "worker": {
+      "pid": 4912,
+      "parent_pid": 852,
+      "handle_pid": 4912,
+      "image_sha256": "e9e744211cc20807331559c5408190ea729bcd76ff8c316dcf2e964519e2e20b",
+      "exit_code": 0
+    },
+    "native_options_window": {
+      "pid": 852,
+      "hwnd": 66126,
+      "owner_hwnd": 655558,
+      "class": "Pianino.Neon.Recognition.Options",
+      "client_origin": [
+        162,
+        129
+      ]
+    },
+    "uia_root": {
+      "automation_id": "",
+      "name": "Pianino Studio · Параметры распознавания",
+      "control_type": 50032,
+      "process_id": 852,
+      "native_window_handle": 66126,
+      "class_name": "Pianino.Neon.Recognition.Options",
+      "framework": "Win32",
+      "bounds": [
+        154,
+        98,
+        716,
+        531
+      ]
+    },
+    "uia_child_controls": 23,
+    "uia_commands": 3,
+    "observations": [
+      {
+        "step": "idle_playing",
+        "elapsed_ms": 7436,
+        "owned_worker": 0,
+        "audition_phase": 2,
+        "audition_frame": 657,
+        "child_pid": null,
+        "child_alive": false,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "queued_blocked",
+        "elapsed_ms": 7436,
+        "owned_worker": 0,
+        "audition_phase": 2,
+        "audition_frame": 1365,
+        "child_pid": null,
+        "child_alive": false,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "idle_stopped",
+        "elapsed_ms": 7686,
+        "owned_worker": 0,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": null,
+        "child_alive": false,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "worker_running",
+        "elapsed_ms": 8061,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_verified",
+        "elapsed_ms": 8202,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_exported",
+        "elapsed_ms": 8686,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_playing",
+        "elapsed_ms": 8936,
+        "owned_worker": 1,
+        "audition_phase": 2,
+        "audition_frame": 613,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_paused",
+        "elapsed_ms": 9077,
+        "owned_worker": 1,
+        "audition_phase": 3,
+        "audition_frame": 6777,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_resumed",
+        "elapsed_ms": 9686,
+        "owned_worker": 1,
+        "audition_phase": 2,
+        "audition_frame": 6777,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_stopped",
+        "elapsed_ms": 9686,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 0,
+          "home": 1,
+          "notes": 0,
+          "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "ready_opened",
+        "elapsed_ms": 10125,
+        "owned_worker": 1,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 4912,
+        "child_alive": true,
+        "main": {
+          "installed": 1,
+          "home": 0,
+          "notes": 53,
+          "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      },
+      {
+        "step": "worker_cancelled",
+        "elapsed_ms": 11218,
+        "owned_worker": 0,
+        "audition_phase": 4,
+        "audition_frame": 0,
+        "child_pid": 4912,
+        "child_alive": false,
+        "main": {
+          "installed": 1,
+          "home": 0,
+          "notes": 53,
+          "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+          "playback_frame": 0,
+          "audition": 0,
+          "loader_active": 0,
+          "loader_worker": 0
+        }
+      }
+    ],
+    "captures": [
+      {
+        "file": "options-default.png",
+        "sha256": "71cd6c7b0e4bb4a4e0ba61975de53f0fbefbebe1bc5e7023b4f9a935585feb10",
+        "width": 700,
+        "height": 492,
+        "colors": 160,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "options-custom.png",
+        "sha256": "2e421bcd3504ff45f101617f98f3ef651e1a73b8e03134242b5a878b257309b9",
+        "width": 700,
+        "height": 492,
+        "colors": 160,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "ready-worker.png",
+        "sha256": "fd1de5742d92539520151b24536f5c4fd403fcd3e3a09359cfc2a42b7468a6ef",
+        "width": 764,
+        "height": 570,
+        "colors": 380,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "ready-listening.png",
+        "sha256": "c255d8d24bf6c50895ba928193fc4e8321699ff242087ab4c1def3b0d9fb6f47",
+        "width": 764,
+        "height": 570,
+        "colors": 383,
+        "theme": "neon",
+        "capture_flags": 3
+      },
+      {
+        "file": "ready-opened.png",
+        "sha256": "d329427fae6ff76f70021889ea5d02bb650d94ab226b1ab9a51332ee5d7b2f1d",
+        "width": 1144,
+        "height": 691,
+        "colors": 3785,
+        "theme": "neon",
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "matched_pixels": 790504,
+        "same_owner_capture": true,
+        "foreground": true,
+        "visible": true
+      }
+    ],
+    "source_files": [
+      {
+        "file": "rust/baseline/tools/accessibility_receipt.py",
+        "bytes": 36454,
+        "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_options_receipt.py",
+        "bytes": 2849,
+        "sha256": "c5b45de6a7a27836425793cbcfab86f024b8ca7e2c0dac2c309b85d527a5b92f"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_options_native_receipt.py",
+        "bytes": 42201,
+        "sha256": "050b01eed577a50504b2a0eabe31591bd911faefa7b24b6f8e20e1ea107dfbb6"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_options_window.py",
+        "bytes": 27822,
+        "sha256": "31e0cd91984f773a98856354e521730cdc20a037e9806b70111db9271f959101"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_window.py",
+        "bytes": 21887,
+        "sha256": "7b183eb527d0990bed1f0b1c8f8b16878661210b1798e2770be7cec3e39f98a3"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_queue_disk.py",
+        "bytes": 48068,
+        "sha256": "e59cc7b3848e57f76defa727039d52ede1c849c8d417a22786c6808c9f90fdf5"
+      },
+      {
+        "file": "rust/baseline/tools/accessibility_client.cs",
+        "bytes": 29337,
+        "sha256": "35771a08dac1b283ad1c13ce27d706847adec073ed7d5138de40f9d193dbcd4b"
+      },
+      {
+        "file": "rust/crates/recognition/src/options.rs",
+        "bytes": 11529,
+        "sha256": "8ce2991a04831628d9604609333c515782fd289454a3a9cd309d3a08228fd137"
+      },
+      {
+        "file": "rust/crates/recognition/src/decode.rs",
+        "bytes": 13952,
+        "sha256": "ea756132fa0e47731cf0233dbb81c0de15b8222d394868f33dfb65d64d8bac70"
+      },
+      {
+        "file": "rust/crates/recognition/src/quiet_tail.rs",
+        "bytes": 4782,
+        "sha256": "dd3d603d1a1e5874fb84a3425ea5bdf6839cee91dcb4b9d7209dd693eda6daad"
+      },
+      {
+        "file": "rust/crates/neon/src/recognition_ui.rs",
+        "bytes": 60876,
+        "sha256": "91ad3eb10287b6ac1f66a4d57311ec5ef297fd4e2b6ec547443be20fe871b083"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+        "bytes": 61833,
+        "sha256": "387559a660aa06c553dd7bfcce13dd543ddeeb8403b4b7758fb4a58952a823eb"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/recognition_result.rs",
+        "bytes": 13472,
+        "sha256": "bfc2b80b951cb45d9d5223ac7515c3306b6df54de37ce2ac780b8c7561fd63cf"
+      },
+      {
+        "file": "rust/crates/neon/src/win/recognition.rs",
+        "bytes": 94533,
+        "sha256": "9f336d4175d2fb8bc40720f66d763e00e58e46b5ed861dbafe580e1ec5425560"
+      },
+      {
+        "file": "rust/crates/neon/src/win/recognition/options.rs",
+        "bytes": 14559,
+        "sha256": "da5d83f2f512a9f6b895d79efcdf0f093e57f0c2948eba0778f47353c2b981c4"
+      }
+    ],
+    "clean_exits": 1,
+    "client_exit": 0,
+    "additional_inference": 1,
+    "additional_inference_scope": "one-cancelled-synthetic-basic-pitch-job",
+    "synthetic_ready_result": false,
+    "automatic_playback": false,
+    "injected_application_state": false,
+    "model_quality_accepted": false,
+    "full_workflow_acceptance": true,
+    "production_acceptance": false,
+    "visual_inspection": {
+      "files": [
+        "recognition-options/options-custom.png",
+        "recognition-options/ready-listening.png"
+      ],
+      "observed": "custom parameter form is legible with Apply/Cancel; ready-listening frame shows Pause/Stop, enabled export/open and status that the checked result is playing while the open project is preserved"
+    }
   }
 }

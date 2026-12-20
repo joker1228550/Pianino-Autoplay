@@ -2,18 +2,30 @@
 
 ## Текущая точка · 21 декабря 2026
 
-[STABILITY](Studio-3187-20261221-STABILITY.md) объединяет исправления
-Windows в `9c31cc1e`. [BANK-PRACTICE](Studio-3187-20261221-BANK-PRACTICE.md)
-реализует явное разрешение штатного банка (§8.3), неизменную привязку
-новой PNLEARN-попытки к рабочей партии и вводу и исправление Windows
-ZIP-контроля. Новые локальные контроли проходят; Rust и native-прогон
-этого общего функционального блока ещё обязательны. Старые прогоны
-сохраняют результат для своих точных ревизий.
+Контрольный исходник — `b45877bc698e0f39061944a00f3ed63ff872cb31`.
+[Штатный банк §8.3](Studio-3187-20261221-BANK-RESULT.md): focused Windows
+и независимое чтение PASS; 16 Sound + 2 Studio наблюдения, 26 действий,
+21 отрицательный контроль, два побайтно одинаковых WAV и три просмотренных PNG.
+[PNLEARN](Studio-3187-20261221-PRACTICE-RESULT.md): focused Windows и
+независимое чтение PASS; неизменная привязка старта, совместимый PNLEARN1,
+56 отрицательных контролей, сохранность старой строки и девять просмотренных PNG.
+
+[STABILITY](Studio-3187-20261221-STABILITY.md) и
+[распознавание](Studio-3187-20261221-RECOGNITION-RESULT.md) сохраняют
+точные исходные отказы и последующие доказательства. Вся
+[Rust matrix](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020407)
+b45877bc прошла: Linux debug/release по 2321 тесту, Windows debug/release
+по 2612, без ошибок; formatter и Clippy PASS. Стандартные 33/38 ignored
+не объявляются выполненными. Основной [Portable](Studio-3187-20261221-PORTABLE-RESULT.md)
+прошёл [50684020397](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50684020397),
+включая запуск извлечённого ZIP и оба режима. Все 17 workflows ревизии
+SUCCESS; [общий итог](Studio-3187-20261221-INTEGRATION-RESULT.md) содержит их точные ссылки.
+Успех focused-маршрута не повышает автоматически полную приёмку.
 
 Полная приёмка остаётся **OPEN**: нет подтверждения физического
 Windows 10/11, звука/MIDI/игры, Narrator/IME, мониторного DPI,
 длительной нагрузки, полного выбранного legacy-профиля,
-численного качества Dettato и production publisher/feed.
+численного качества [Dettato](Studio-3187-20261221-DETTATO-SCOPE.md) и production publisher/feed.
 Произвольный YouTube URL также не объявлен готовым.
 
 ### Предыдущий срез · 20 декабря 2026

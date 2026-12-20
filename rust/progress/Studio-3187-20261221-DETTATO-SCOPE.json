@@ -1,0 +1,269 @@
+{
+  "schema": "pianino.dettato.scope-review.v1",
+  "run_id": 50675560049,
+  "job_id": 156369184043,
+  "conclusion": "failure",
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50675560049",
+  "source_commit": "e8ff2553f0e67f61fad9674262c27dc403b0f54f",
+  "compared_commit": "b45877bc698e0f39061944a00f3ed63ff872cb31",
+  "upstream_commit": "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a",
+  "reported_native_sha256": "66f142b383a0ebc522e4aa8827f2afc8f7a033e2389520c733c0554abcf9804f",
+  "model_lock_sha256": "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605",
+  "artifact": {
+    "id": 17388161145,
+    "name": "dettato-cpu-evidence-global-probe-50675560049-1",
+    "bytes": 167353,
+    "sha256": "35693f6d7725316f9ba7886f93af0991250fabd068e13f83467671cb9de6602a",
+    "sha256_verified": true
+  },
+  "members": [
+    {
+      "file": "long-evaluation.json",
+      "bytes": 186291,
+      "sha256": "b4fce1c774f14f94dea08da9332c92f158dbf9c661175f2bb8f6973d6898bed1"
+    },
+    {
+      "file": "three-segments-22k.long-comparison.json",
+      "bytes": 56289,
+      "sha256": "b190f6bb0f4a8e952458c1c41454b17640c3260a9061b0fb26100b319af4efb1"
+    },
+    {
+      "file": "three-segments-22k.program-scope.json",
+      "bytes": 2234,
+      "sha256": "1f475419fb5d87945d6bf8ddd914c8638f9f9e625c0470fab9bddbce144d8d7c"
+    },
+    {
+      "file": "three-segments-22k.partition-probe.json",
+      "bytes": 8594,
+      "sha256": "f4943abe9a2328c6d134de372055d2726a81fb055e6fb9b966708976bd98ab6b"
+    },
+    {
+      "file": "three-segments-22k.global-probe.json",
+      "bytes": 10085,
+      "sha256": "8155218a6c7afe5e10780e224cffe68788c68cb42e6060875cdd674e489b8e33"
+    },
+    {
+      "file": "three-segments-22k.instrument-candidate.json",
+      "bytes": 7026,
+      "sha256": "90ac2c3bdecaa6bb9954c50d3322ba01d920eb7f9f10a8442b455e7e84bb4ad3"
+    }
+  ],
+  "sources": [
+    {
+      "file": "rust/baseline/tools/dettato_eval.py",
+      "bytes": 238192,
+      "sha256": "870353e4edd25226df8888949ac9293e63b7a6be51eb9d5163450f40dc52e0d3",
+      "unchanged_between_commits": true
+    },
+    {
+      "file": "rust/crates/recognition/src/dettato/grouper_decode.rs",
+      "bytes": 29394,
+      "sha256": "60d2a7be37cb5cb213088a9c46a0cca0b428b7476993fa866ad21cc4dd5c9646",
+      "unchanged_between_commits": true
+    },
+    {
+      "file": "rust/crates/recognition/src/dettato/engine.rs",
+      "bytes": 29805,
+      "sha256": "35427bc561d4e99805657b4b3dba498c6085ba5b6f2b3b04a65822f6d1438952",
+      "unchanged_between_commits": true
+    },
+    {
+      "file": "rust/crates/recognition/src/dettato/instrument_study.rs",
+      "bytes": 27756,
+      "sha256": "903fac060cd756286759da74f2221cd351043f3dd66809f90864119d27817579",
+      "unchanged_between_commits": true
+    }
+  ],
+  "cases": [
+    {
+      "case": "three-segments-22k",
+      "pitch_matches": 7,
+      "program_matches": 3,
+      "reference_notes": 7,
+      "diagnostic_parity_pass": false
+    },
+    {
+      "case": "disjoint-timbres-22k",
+      "pitch_matches": 6,
+      "program_matches": 6,
+      "reference_notes": 6,
+      "diagnostic_parity_pass": true
+    },
+    {
+      "case": "dual-timbres-22k",
+      "pitch_matches": 12,
+      "program_matches": 12,
+      "reference_notes": 12,
+      "diagnostic_parity_pass": true
+    }
+  ],
+  "three_segment_details": {
+    "input_sha256": "c8c5bb677b9518a5e64d667e99e24532dc565227e92e33ebb58fbf1ed5f20733",
+    "sample_rate": 22050,
+    "source_seconds": 33.5,
+    "context_seconds": [
+      [
+        0,
+        20
+      ],
+      [
+        12,
+        33.5
+      ],
+      [
+        28,
+        33.5
+      ]
+    ],
+    "grouper_rows": [
+      4,
+      5,
+      2
+    ],
+    "pre_merge_programs": [
+      71,
+      68,
+      80
+    ],
+    "owned_note_counts": [
+      3,
+      3,
+      1
+    ],
+    "full_upstream_program": 68,
+    "program_scope": {
+      "context_reference_available": false,
+      "states": {
+        "full_program_equal": 3,
+        "full_program_differs": 4
+      },
+      "notes": [
+        {
+          "on": 16.365,
+          "pitch": 72,
+          "segment": 2,
+          "native_program": 68,
+          "full_program": 68,
+          "context_program": null,
+          "state": "full_program_equal"
+        },
+        {
+          "on": 23.407291666666666,
+          "pitch": 60,
+          "segment": 2,
+          "native_program": 68,
+          "full_program": 68,
+          "context_program": null,
+          "state": "full_program_equal"
+        },
+        {
+          "on": 31.2575,
+          "pitch": 65,
+          "segment": 2,
+          "native_program": 68,
+          "full_program": 68,
+          "context_program": null,
+          "state": "full_program_equal"
+        },
+        {
+          "on": 0.25895833333333335,
+          "pitch": 60,
+          "segment": 1,
+          "native_program": 71,
+          "full_program": 68,
+          "context_program": null,
+          "state": "full_program_differs"
+        },
+        {
+          "on": 7.505416666666667,
+          "pitch": 64,
+          "segment": 1,
+          "native_program": 71,
+          "full_program": 68,
+          "context_program": null,
+          "state": "full_program_differs"
+        },
+        {
+          "on": 15.2525,
+          "pitch": 67,
+          "segment": 1,
+          "native_program": 71,
+          "full_program": 68,
+          "context_program": null,
+          "state": "full_program_differs"
+        },
+        {
+          "on": 32.4003125,
+          "pitch": 69,
+          "segment": 3,
+          "native_program": 80,
+          "full_program": 68,
+          "context_program": null,
+          "state": "full_program_differs"
+        }
+      ],
+      "native_program_counts": {
+        "68": 3,
+        "71": 3,
+        "80": 1
+      },
+      "full_program_counts": {
+        "68": 7
+      },
+      "context_program_counts": null,
+      "full_program_parity": {
+        "reference": 7,
+        "predicted": 7,
+        "matched": 3,
+        "false_positive": 4,
+        "missed": 4,
+        "precision": 0.42857142857142855,
+        "recall": 0.42857142857142855,
+        "onset_f1": 0.42857142857142855,
+        "offset_f1": 0.42857142857142855,
+        "onset_mae_ms": 3.3304935031459593,
+        "offset_mae_ms": 20.222023857963716,
+        "velocity_mae": 0.0
+      },
+      "context_program_parity": null,
+      "context_scope": "owned-attacks-only",
+      "context_release_stitch_verified": false,
+      "automatic_program_relabeling": false
+    },
+    "synthetic_annotation_program": 0,
+    "annotation_program_matches": {
+      "native": 0,
+      "upstream": 0,
+      "total": 7
+    },
+    "context_reference_available": false,
+    "per_segment_router_parity_verified": false
+  },
+  "alternatives": {
+    "partition_min_notes_1": {
+      "changed_notes": 0,
+      "upstream_matches": 3,
+      "total": 7,
+      "accepted": false
+    },
+    "global_merge_skipped": {
+      "upstream_matches": 1,
+      "total": 7,
+      "split_pairs_before": 15,
+      "split_pairs_after": 17,
+      "accepted": false
+    },
+    "instrument_candidate": {
+      "case_upstream_matches": 7,
+      "total": 7,
+      "changed_notes": 4,
+      "corpus_program_partition_controls_verified": false,
+      "corpus_candidate_for_further_validation": false,
+      "promoted": false
+    }
+  },
+  "inference_restarted_for_review": false,
+  "model_or_threshold_changes": false,
+  "release_accepted": false,
+  "real_recordings_accepted": false
+}
