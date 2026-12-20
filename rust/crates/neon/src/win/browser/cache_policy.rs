@@ -5,6 +5,23 @@
 
 pub const DISK_CACHE: i32 = 1 << 8;
 
+/// ProfileName is a display label, not an identity boundary. WebView2 permits
+/// the empty name for its default profile. The caller separately pins the live
+/// ProfilePath inside the selected provider's UDF before offering any action.
+pub fn profile_label(name: &str, in_private: i32) -> Result<&str, &'static str> {
+    if in_private != 0 {
+        return Err("Runtime не подтвердил обычный режим профиля.");
+    }
+    if name.chars().any(char::is_control) {
+        return Err("Runtime вернул имя профиля с управляющими символами.");
+    }
+    Ok(if name.is_empty() {
+        "профиль по умолчанию"
+    } else {
+        name
+    })
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Request {
     pub id: u64,
@@ -81,6 +98,20 @@ impl Tracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_profile_can_be_labelled_without_discarding_metadata_guards() {
+        assert_eq!(profile_label("", 0), Ok("профиль по умолчанию"));
+        assert_eq!(profile_label("Default", 0), Ok("Default"));
+        assert_eq!(profile_label("My Profile (2)", 0), Ok("My Profile (2)"));
+        for flag in [-1, 1, 2, i32::MAX] {
+            assert!(profile_label("", flag).is_err());
+            assert!(profile_label("Default", flag).is_err());
+        }
+        for name in ["Default\nInjected", "Default\r", "\0", "\u{7f}"] {
+            assert!(profile_label(name, 0).is_err());
+        }
+    }
 
     #[test]
     fn acceptance_is_not_completion_and_busy_cannot_replace_request() {

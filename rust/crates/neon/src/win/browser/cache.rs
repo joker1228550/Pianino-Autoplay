@@ -94,12 +94,12 @@ impl Host {
             unsafe { (profile.table().private)(profile.raw(), &mut private) },
             BOUNDARY,
         )?;
-        if private != 0
-            || name.is_empty()
-            || name.chars().any(char::is_control)
-            || path.chars().any(char::is_control)
-        {
-            return Err(BOUNDARY.into());
+        let name = cache_policy::profile_label(&name, private)
+            .map_err(|reason| format!("{BOUNDARY} {reason}"))?;
+        if path.chars().any(char::is_control) {
+            return Err(format!(
+                "{BOUNDARY} Runtime вернул путь профиля с управляющими символами."
+            ));
         }
         let directories = guard_profile(&user_data, Path::new(&path))?;
         let profile = profile
