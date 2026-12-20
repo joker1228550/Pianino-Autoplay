@@ -13,7 +13,7 @@ import struct
 
 
 CLIENT = (960, 600)
-SCENES = ("home", "library-selected-one")
+SCENES = ("home", "library-selected-one", "source-note-editor")
 PALETTE = (("background", (8, 9, 20), 1000),
            ("surface", (20, 22, 43), 1000),
            ("border", (43, 48, 75), 30),
@@ -97,12 +97,22 @@ def _scene_region(rgb, width, height, scene):
         raise AssertionError("unknown candidate capture scene")
     if scene == "home":
         return None
-    # canvas/music.rs::music_rows: TOP=150, row height37, x36, width=w-72;
-    # selected fill=0x28274b. Check its location, not an unrelated matching
-    # pixel elsewhere in the window. The receipt also requires one marked row.
-    if width <= 72 or height < 187 or len(rgb) != width * height * 3:
-        raise AssertionError("candidate Library raster cannot contain its selected row")
-    rect, color = [36, 150, width - 36, 187], [40, 39, 75]
+    if scene == "source-note-editor":
+        # canvas/source.rs::source_form at the fixed 960x600 proof size:
+        # begin() focuses strength (field0); its rounded selection is
+        # x41,y213,w428,h54 and mix(SURFACE,CYAN,1,9) = 0x192f3f.
+        # The independent receipt also binds this frame to the post-Cancel
+        # UIA read of velocity64 and the actual focused strength control.
+        if (width, height) != CLIENT or len(rgb) != width * height * 3:
+            raise AssertionError("candidate Source editor raster has unexpected geometry")
+        rect, color = [41, 213, 469, 267], [25, 47, 63]
+    else:
+        # canvas/music.rs::music_rows: TOP=150, row height37, x36, width=w-72;
+        # selected fill=0x28274b. Check its location, not matching pixels
+        # elsewhere in the window. The receipt requires one marked row.
+        if width <= 72 or height < 187 or len(rgb) != width * height * 3:
+            raise AssertionError("candidate Library raster cannot contain its selected row")
+        rect, color = [36, 150, width - 36, 187], [40, 39, 75]
     pixels = sum(rgb[offset] == color[0] and rgb[offset + 1] == color[1]
                  and rgb[offset + 2] == color[2]
                  for y in range(rect[1], rect[3])
@@ -124,8 +134,9 @@ def _valid(colors, high, scene, region):
             return False
     if high:
         return len(colors) >= 8
-    # Home retains the recognition palette gate. Library explicitly requires
-    # its selected-row fill instead of an unselected surface that is absent.
+    # Home retains the recognition palette gate. Library and Source editor
+    # require their exact selected region; the unselected flat surface is
+    # absent from these scenes (Source uses gradient panels).
     palette = PALETTE if scene == "home" else [row for row in PALETTE if row[0] != "surface"]
     return len(colors) >= 16 and all(colors[rgb] > floor for _, rgb, floor in palette)
 

@@ -443,7 +443,7 @@ UI_SEQUENCE = (
     ("cancelled-controls", "invoke", "controls.cancel"), ("cancelled-studio", "snapshot", "studio"),
     ("retained-source", "invoke", "studio.source"), ("retained-source-ready", "snapshot", "source"),
     ("retained-choose-note", "select", "source.note.0.0"), ("retained-edit", "invoke", "source.action.edit"),
-    ("retained-velocity", "snapshot", "velocity64"), ("retained-cancel-draft", "invoke", "source.action.back"),
+    ("retained-velocity", "snapshot", "retained-velocity64"), ("retained-cancel-draft", "invoke", "source.action.back"),
     ("retained-notes", "snapshot", "source"), ("retained-leave-source", "invoke", "source.action.back"),
     ("retained-studio", "snapshot", "studio"), ("second-controls", "invoke", "studio.controls"),
     ("second-controls-ready", "snapshot", "controls"), ("second-find", "invoke", "controls.find"),
@@ -473,6 +473,8 @@ def view_matches(nodes, kind):
         return sorted(n for n in nodes if n.startswith("source.note.")) == ["source.note.0.0", "source.note.0.1"] \
             and nodes.get("source.notes", {}).get("selection") == ["source.note.0.0"] \
             and active("source.action.edit") and "source.field.velocity" not in nodes
+    if kind == "retained-velocity64":
+        return view_matches(nodes, "velocity64") and nodes.get("source.field.strength", {}).get("focused") is True
     if kind in ("velocity81", "velocity64"):
         row = nodes.get("source.field.velocity", {})
         return active("source.field.velocity", 10003) and row.get("range", [])[:3] == [int(kind[8:]), 1, 127] \
@@ -557,6 +559,28 @@ def live_processes(value, processes):
             exit_code=None if role in alive else 0) for role in ROLES[:count]]), "retained actual lifecycle " + stage)
 
 
+def source_pixels(rgb, width, height):
+    """Independently check the fixed Source editor scene, never Home's fill."""
+    require((width, height) == (960, 600) and len(rgb) == width * height * 3,
+            "ordinary Source editor raster geometry")
+    colors = Counter(zip(rgb[::3], rgb[1::3], rgb[2::3]))
+    palette = {name: colors[color] for name, color in (
+        ("background", (8, 9, 20)), ("surface", (20, 22, 43)),
+        ("border", (43, 48, 75)), ("cyan", (68, 255, 223)))}
+    require(len(colors) >= 16 and palette["background"] > 1000
+            and palette["border"] > 30 and palette["cyan"] > 20,
+            "ordinary Source editor lost its shared Neon palette")
+    # The actual post-Cancel UIA snapshot must focus field0. Its selected
+    # rounded rectangle has a flat cyan-tinted fill over gradient panels.
+    selected = 0
+    for y in range(213, 267):
+        scan = rgb[(y * width + 41) * 3:(y * width + 469) * 3]
+        selected += sum(color == (25, 47, 63) for color in zip(scan[::3], scan[1::3], scan[2::3]))
+    require(selected > (428 * 54) // 2, "ordinary Source editor selected field is missing or displaced")
+    return dict(colors=len(colors), palette=palette,
+                scene_region=dict(rect=[41, 213, 469, 267], rgb=[25, 47, 63], pixels=selected))
+
+
 def captures(folder, value, processes):
     sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
     from browser_receipt import png_pixels
@@ -591,6 +615,11 @@ def captures(folder, value, processes):
             exact(row["scene"], "library-selected-one", "B actual Library scene")
             pixels = common.png(raw, 960, 600, "library-selected-one")
             exact({k: row[k] for k in pixels}, pixels, "independent B Library raster")
+        elif row["surface"] == "source":
+            exact(row["scene"], "source-note-editor", "actual retained Source editor scene")
+            exact(row["uia_command"], value["retained_note_command"], "Source frame bound to post-Cancel velocity64 read")
+            pixels = source_pixels(rgb, row["width"], row["height"])
+            exact({k: row[k] for k in pixels}, pixels, "independent retained Source editor raster")
         elif row["surface"] != "dirty-dialog":
             require(colors[(8, 9, 20)] > 1000 and colors[(20, 22, 43)] > 1000 and colors[(68, 255, 223)] > 20,
                     "actual ordinary Neon application raster missing")
@@ -672,6 +701,37 @@ def self_test():
     rejected = []
     def reject(label, call):
         rejected.append(returned.rejects(call, label))
+    # Small raster parser controls, never submitted as a native frame. The
+    # selected field must be in the expected place even when its total color
+    # count is unchanged; a legitimate editor need not contain Home's fill.
+    import rust_candidate_capture as capture_tools
+    width, height = 960, 600
+    raster = bytearray(bytes((8, 9, 20)) * (width * height))
+    raster[:120] = bytes((43, 48, 75)) * 40
+    raster[120:210] = bytes((68, 255, 223)) * 30
+    raster[210:270] = b"".join(bytes((i, i + 1, i + 2)) for i in range(20))
+    for y in range(213, 267):
+        raster[(y * width + 41) * 3:(y * width + 469) * 3] = bytes((25, 47, 63)) * 428
+    raster = bytes(raster)
+    pixels = source_pixels(raster, width, height)
+    exact(pixels["palette"]["surface"], 0, "Source editor accepts its own panel palette")
+    region = capture_tools._scene_region(raster, width, height, "source-note-editor")
+    exact(region, pixels["scene_region"], "independent Source region counts")
+    require(capture_tools._valid(Counter(zip(raster[::3], raster[1::3], raster[2::3])), False,
+                                "source-note-editor", region), "actual capture predicate accepts the Source scene")
+    shifted = raster[63 * width * 3:] + raster[:63 * width * 3]
+    require(Counter(zip(shifted[::3], shifted[1::3], shifted[2::3])) ==
+            Counter(zip(raster[::3], raster[1::3], raster[2::3])), "displaced raster preserves every global color count")
+    for label, frame, w, h in (("Source-selected-field-displaced", shifted, width, height),
+        ("Source-selected-field-wrong-fill", raster.replace(bytes((25, 47, 63)), bytes((20, 22, 43))), width, height),
+        ("Source-missing-cyan", raster.replace(bytes((68, 255, 223)), bytes((8, 9, 20))), width, height),
+        ("Source-missing-border", raster.replace(bytes((43, 48, 75)), bytes((8, 9, 20))), width, height),
+        ("Source-truncated-raster", raster[:-3], width, height),
+        ("Source-wrong-client-size", raster, width + 1, height)):
+        reject(label, lambda f=frame, w=w, h=h: source_pixels(f, w, h))
+    for scene in ("home", "library-selected-one"):
+        require(not capture_tools._valid(Counter(zip(raster[::3], raster[1::3], raster[2::3])), False,
+            scene, capture_tools._scene_region(raster, width, height, scene)), "Source must not pass as " + scene)
     def envelope(body): return bytes(body) + bytes.fromhex(digest(bytes(body)))
     def changed(raw, at, data):
         body = bytearray(raw[:-32]); body[at:at+len(data)] = data
@@ -876,6 +936,9 @@ def negative_controls(path, commit):
         ("cancel-killed-Studio", lambda v: v["cancel_result"].update(studio_exit=0)),
         ("missing-new-explicit-Restart", lambda v: v["native_actions"].pop(2)),
         ("missing-post-Cancel-note-read", lambda v: v.update(retained_note_command=1)),
+        ("retained-note-wrong-capture-scene", lambda v: next(r for r in v["captures"] if r["surface"] == "source").update(scene="home")),
+        ("retained-note-unbound-to-UIA", lambda v: next(r for r in v["captures"] if r["surface"] == "source").update(uia_command=1)),
+        ("retained-note-forged-region-count", lambda v: next(r for r in v["captures"] if r["surface"] == "source")["scene_region"].update(pixels=1)),
         ("ordinary-Updates-profile-bypass", lambda v: v["panels"][0]["panel"].update(combo_selection=-1)),
         ("missing-protected-PNREVIEW", lambda v: v["profile_inventories"][4]["files"].remove(
             next(r for r in v["profile_inventories"][4]["files"] if r["path"] == setup.REVIEW_FILE))),

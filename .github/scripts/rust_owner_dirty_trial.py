@@ -345,11 +345,12 @@ class DirtyProof(returned_native.ReturnProof):
         self.snapshot("retained-source-ready", "source")
         self.call("retained-choose-note", "select", id="source.note.0.0")
         self.call("retained-edit", "invoke", id="source.action.edit")
-        self.snapshot("retained-velocity", "velocity64")
+        self.snapshot("retained-velocity", "retained-velocity64")
         self.record["retained_note_command"] = self.latest_snapshots["retained-velocity"]
-        row = self.win.Window.capture(self.app, self.output / "owner-dirty-retained-note.png")
+        row = self.app.capture(self.output / "owner-dirty-retained-note.png", "source-note-editor")
         row.update(bytes=(self.output / row["file"]).stat().st_size, stage="retained-note", surface="source",
-            pid=self.process.pid, hwnd=int(self.hwnd), capture="PrintWindow-owned-client")
+            pid=self.process.pid, hwnd=int(self.hwnd), capture="PrintWindow-owned-client",
+            uia_command=self.record["retained_note_command"])
         self.record["captures"].append(row)
         self.call("retained-cancel-draft", "invoke", id="source.action.back")
         self.snapshot("retained-notes", "source")

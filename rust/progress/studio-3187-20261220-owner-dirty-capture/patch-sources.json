@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.rust-owner.dirty.capture-fix-sources.v1",
+  "files": [
+    {
+      "path": ".github/scripts/rust_candidate_capture.py",
+      "bytes": 10445,
+      "sha256": "33f88675a65d5cc4d7f2ba8a9b1ccc24e040ed84a3ed8c42c269432c01e8e243"
+    },
+    {
+      "path": ".github/scripts/rust_owner_dirty_trial.py",
+      "bytes": 29900,
+      "sha256": "d872603ea482cabfc05c1646198db139606c6833e538520f45b62cfc0e4d60d2"
+    },
+    {
+      "path": ".github/scripts/rust_owner_dirty_receipt.py",
+      "bytes": 70976,
+      "sha256": "420ae28a98eeea2489c791373a38f8b1192ee2ddf8a1f1de325a96506e736f53"
+    }
+  ]
+}

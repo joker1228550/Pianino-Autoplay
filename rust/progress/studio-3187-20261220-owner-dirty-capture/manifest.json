@@ -1,0 +1,109 @@
+{
+  "schema": "pianino.rust-owner.dirty.capture-evidence.v1",
+  "failed_native_runs": [
+    50631283611,
+    50631633242
+  ],
+  "native_dirty_acceptance": false,
+  "full_original_5046_zip_retained_privately": true,
+  "repeat70_zip_downloaded": false,
+  "missing_rejected_5046_source_frame": true,
+  "comparison_frame_is_not_failed_dirty_frame": true,
+  "files": [
+    {
+      "path": "capture-regression.json",
+      "bytes": 1077,
+      "sha256": "162b94373b61fdbf7cd7b52315555c6fe78633e359fc52ff75214ed9c1724c5d"
+    },
+    {
+      "path": "comparison-D/accessibility-source-draft.png",
+      "bytes": 44313,
+      "sha256": "7e7b3dd9a37eff3712058625e167b661f0e97e70e831857a5dfb86c33c76f201"
+    },
+    {
+      "path": "failed-5046/accessibility-client-transcript.jsonl",
+      "bytes": 127573,
+      "sha256": "e6ec3d4a550f1161c4e875774c7be157170d6d5cb14e76aaafeaa53cbd70d015"
+    },
+    {
+      "path": "failed-5046/api-artifacts.json",
+      "bytes": 790,
+      "sha256": "4c12d84f4af9524390043e7cc14117cf9a5966a109fd6bac2eef46b65a3ff8dd"
+    },
+    {
+      "path": "failed-5046/api-jobs.json",
+      "bytes": 4335,
+      "sha256": "0df5d15cce5f88afd85c4a0963de3d87d4c58095660e30ff50dd489f0ba10489"
+    },
+    {
+      "path": "failed-5046/api-run.json",
+      "bytes": 13205,
+      "sha256": "a07541ec85dc2799e2721e5e82ea13609659a35b69013efb4d832e576a4386a9"
+    },
+    {
+      "path": "failed-5046/cancelled-owner.pnowner",
+      "bytes": 3375,
+      "sha256": "7a123866ff715b9789f9670feda712f19bd2af3beef0766ec15bc983315ec10f"
+    },
+    {
+      "path": "failed-5046/owner-dirty-cancel-dialog.png",
+      "bytes": 5481,
+      "sha256": "a480d353bf0492bc6bc6f5b7cc44e070f9aaeb8502d9881f01e1f600b9ce4548"
+    },
+    {
+      "path": "failed-5046/owner-dirty-prepared.png",
+      "bytes": 16115,
+      "sha256": "87699e8d1f971d5c6e9013c2b3460cb697904a0d434192594383db4583dfe460"
+    },
+    {
+      "path": "failed-5046/rust-owner-dirty-native.json",
+      "bytes": 246260,
+      "sha256": "9a5d0b0dc9f2fc56a522e15b36816146fb766837bd02cf427378db2779df5dc5"
+    },
+    {
+      "path": "failed-5046/windows-job-log-origin.json",
+      "bytes": 229,
+      "sha256": "5a0bd7a662073e2223dc11e82867570fdde2cf475d80dfb9c97c05f298c412c9"
+    },
+    {
+      "path": "failed-5046/windows-job.log.gz",
+      "bytes": 13128,
+      "sha256": "3edcb04c13cfc05e0f3c86ce729fd9a884bdd0db440106ac9c2be04ee8deed8e"
+    },
+    {
+      "path": "patch-sources.json",
+      "bytes": 616,
+      "sha256": "937d8e8a277b5a01f55e50e3fdafce953ef0386155e3ef403854523afbe69580"
+    },
+    {
+      "path": "repeat-70c6/api-artifacts.json",
+      "bytes": 790,
+      "sha256": "498d361b270e2ffabdfd87d446ae0b5e8b54b6f8ec73301079f849b01c556a77"
+    },
+    {
+      "path": "repeat-70c6/api-jobs.json",
+      "bytes": 4335,
+      "sha256": "4892a47a209ae4dc7ee6510fcfc770875e41642d247e525a3ed65331b81929fa"
+    },
+    {
+      "path": "repeat-70c6/api-run.json",
+      "bytes": 13219,
+      "sha256": "111c5ceffaf62583fbfb32a725ec2983b74cd17b7a5e99594d6b13342c3a8c9f"
+    },
+    {
+      "path": "repeat-70c6/windows-job-log-origin.json",
+      "bytes": 206,
+      "sha256": "f95dfb7662ec06e78e27d062b3138873706c46752387bdb5a75cd32bf05d37b5"
+    },
+    {
+      "path": "repeat-70c6/windows-job.log.gz",
+      "bytes": 13063,
+      "sha256": "18768e83bb503862df3839c46ea565fcd0c0afb8112a1d82b3510704347c65e3"
+    },
+    {
+      "path": "self-test.json",
+      "bytes": 2684,
+      "sha256": "6bb4dceb6fcdd088ef0ba2473833d188138663e3b1d4da89292f2db2e1ee1494"
+    }
+  ]
+}

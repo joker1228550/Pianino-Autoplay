@@ -1,0 +1,36 @@
+{
+  "schema": "pianino.rust-owner.dirty.capture-regression.v1",
+  "passed": true,
+  "ast_files": [
+    ".github/scripts/rust_candidate_capture.py",
+    ".github/scripts/rust_owner_dirty_trial.py",
+    ".github/scripts/rust_owner_dirty_receipt.py"
+  ],
+  "old_failed_proof_source_binding": {
+    "commit": "5046b185add68ed076bc4ae7f9b63cd88f904960",
+    "files": 731,
+    "bytes": 11418375,
+    "exact": true
+  },
+  "actual_failed_snapshot": {
+    "command": 37,
+    "pid": 6852,
+    "velocity": 64,
+    "focused": "source.field.strength"
+  },
+  "comparison_frame": {
+    "origin": "verified Portable D artifact17367453378; different scene selection, not the missing dirty failure raster",
+    "file": "prior-D-accessibility-source-draft.png",
+    "bytes": 44313,
+    "sha256": "7e7b3dd9a37eff3712058625e167b661f0e97e70e831857a5dfb86c33c76f201",
+    "size": [
+      960,
+      600
+    ],
+    "colors": 1368,
+    "old_generic_surface_pixels": 0,
+    "old_generic_predicate_accepted": false
+  },
+  "rejected_dirty_raster_retained": false,
+  "local_tests_native_executed": false
+}

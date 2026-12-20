@@ -5,6 +5,7 @@ on:
     branches: [implementation/neon-studio-20261207]
     paths:
       - .github/workflows/pianino-calibration-focused.yml
+      - .github/scripts/calibration_route_check.py
       - rust/crates/neon/src/calibration.rs
       - rust/crates/neon/src/calibration/**
       - rust/crates/neon/src/runtime.rs
@@ -66,69 +67,9 @@ jobs:
         shell: pwsh
         timeout-minutes: 2
         run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $proof = Join-Path $env:RUNNER_TEMP 'calibration-route'
-          $tests = @(
-            'calibration::audio::tests::stereo_cue_retains_twenty_ms_and_each_original_mono_sample',
-            'calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue',
-            'calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue',
-            'calibration::tests::mono_or_other_endpoint_profile_never_masquerades_as_current_stereo',
-            'runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity',
-            'runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back',
-            'runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private',
-            'win::calibrate::calibration_route_tests::owner_selection_is_captured_before_worker_and_stale_result_is_refused',
-            'win::calibrate::calibration_route_tests::route_probes_emit_no_pcm_and_cues_publish_only_after_stereo_start',
-            'win::calibrate::calibration_route_tests::failed_explicit_open_surfaces_error_without_a_profile_or_cue',
-            'win::calibrate::tests::a_cue_accepts_at_most_one_response_in_its_window',
-            'win::calibrate::tests::screen_and_sound_taps_are_never_combined'
-          )
-          $observations = @()
-          for ($index = 0; $index -lt $tests.Count; $index++) {
-            $test = $tests[$index]
-            $stdout = "$proof/logs/test-$index.stdout.log"
-            $stderr = "$proof/logs/test-$index.stderr.log"
-            & "$proof/bin/pianino-calibration-tests.exe" $test --exact --nocapture --test-threads=1 1> $stdout 2> $stderr
-            $exitCode = $LASTEXITCODE
-            $output = Get-Content -Raw -LiteralPath $stdout
-            Get-Content -LiteralPath $stdout, $stderr
-            $summary = [regex]::Match($output, 'test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out;')
-            if ($exitCode -ne 0 -or !$summary.Success -or [int]$summary.Groups[1].Value -ne 1 -or $output -notmatch ('test ' + [regex]::Escape($test) + ' \.\.\. ok')) {
-              throw "Exact native test failed or selected zero tests: $test"
-            }
-            $observations += [ordered]@{
-              name = $test
-              exit_code = $exitCode
-              passed = [int]$summary.Groups[1].Value
-              stdout_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $stdout).Hash.ToLowerInvariant()
-              stderr_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $stderr).Hash.ToLowerInvariant()
-            }
-          }
-          $head = (git rev-parse HEAD).Trim()
-          if ($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) { throw 'Checkout does not match workflow commit' }
-          $sources = @(
-            '.github/workflows/pianino-calibration-focused.yml',
-            'rust/Cargo.lock', 'rust/Cargo.toml', 'rust/rust-toolchain.toml',
-            'rust/crates/neon/src/calibration.rs', 'rust/crates/neon/src/calibration/tests.rs',
-            'rust/crates/neon/src/calibration/audio.rs', 'rust/crates/neon/src/calibration/audio/tests.rs',
-            'rust/crates/neon/src/runtime.rs', 'rust/crates/neon/src/runtime/output_route.rs',
-            'rust/crates/neon/src/win/calibrate.rs',
-            'rust/crates/neon/src/win/calibrate/calibration_route_tests.rs',
-            'rust/crates/neon/src/win/sound.rs',
-            'rust/crates/output/src/lib.rs', 'rust/crates/output/src/wasapi.rs'
-          ) | ForEach-Object {
-            [ordered]@{ path = $_; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $_).Hash.ToLowerInvariant() }
-          }
-          [ordered]@{
-            schema = 'pianino-calibration-route-native-v1'
-            commit = $head
-            platform = 'windows-2022'
-            production_sha256 = (Get-FileHash -Algorithm SHA256 "$proof/bin/pianino-neon.exe").Hash.ToLowerInvariant()
-            test_executable_sha256 = (Get-FileHash -Algorithm SHA256 "$proof/bin/pianino-calibration-tests.exe").Hash.ToLowerInvariant()
-            physical_audio_executed = $false
-            physical_calibration_accepted = $false
-            sources = @($sources)
-            tests = @($observations)
-          } | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 "$proof/calibration-route.json"
+          python -B .github/scripts/calibration_route_check.py `
+            --proof "$env:RUNNER_TEMP/calibration-route" --commit "$env:GITHUB_SHA"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native calibration checks failed' }
       - name: Retain exact binaries and native mock results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

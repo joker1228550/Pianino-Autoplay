@@ -1,0 +1,112 @@
+"""Wait for each exact native test PE, including its Windows GUI subsystem.
+
+No audio device or physical latency is exercised by these bounded mock tests.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+TESTS = (
+    "calibration::audio::tests::stereo_cue_retains_twenty_ms_and_each_original_mono_sample",
+    "calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue",
+    "calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue",
+    "calibration::tests::mono_or_other_endpoint_profile_never_masquerades_as_current_stereo",
+    "runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity",
+    "runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back",
+    "runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private",
+    "win::calibrate::calibration_route_tests::owner_selection_is_captured_before_worker_and_stale_result_is_refused",
+    "win::calibrate::calibration_route_tests::route_probes_emit_no_pcm_and_cues_publish_only_after_stereo_start",
+    "win::calibrate::calibration_route_tests::failed_explicit_open_surfaces_error_without_a_profile_or_cue",
+    "win::calibrate::tests::a_cue_accepts_at_most_one_response_in_its_window",
+    "win::calibrate::tests::screen_and_sound_taps_are_never_combined",
+)
+
+SOURCES = (
+    ".github/workflows/pianino-calibration-focused.yml",
+    ".github/scripts/calibration_route_check.py",
+    "rust/Cargo.lock", "rust/Cargo.toml", "rust/rust-toolchain.toml",
+    "rust/crates/neon/src/main.rs",
+    "rust/crates/neon/src/calibration.rs", "rust/crates/neon/src/calibration/tests.rs",
+    "rust/crates/neon/src/calibration/audio.rs", "rust/crates/neon/src/calibration/audio/tests.rs",
+    "rust/crates/neon/src/runtime.rs", "rust/crates/neon/src/runtime/output_route.rs",
+    "rust/crates/neon/src/win/calibrate.rs",
+    "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+    "rust/crates/neon/src/win/sound.rs",
+    "rust/crates/output/src/lib.rs", "rust/crates/output/src/wasapi.rs",
+)
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--proof", type=Path, required=True)
+    parser.add_argument("--commit", required=True)
+    args = parser.parse_args()
+    if sys.platform != "win32":
+        raise ValueError("This gate must execute the real Windows test PE")
+    root = Path(__file__).resolve().parents[2]
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip()
+    if head != args.commit or not re.fullmatch("[0-9a-f]{40}", head):
+        raise ValueError("Checkout does not match the workflow commit")
+    folder = args.proof.resolve()
+    executable = folder / "bin/pianino-calibration-tests.exe"
+    result = {
+        "schema": "pianino-calibration-route-native-v1",
+        "commit": head,
+        "platform": "windows-2022",
+        "capture": "synchronous-subprocess-wait",
+        "production_sha256": digest(folder / "bin/pianino-neon.exe"),
+        "test_executable_sha256": digest(executable),
+        "physical_audio_executed": False,
+        "physical_calibration_accepted": False,
+        "sources": [{"path": path, "sha256": digest(root / path)} for path in SOURCES],
+        "tests": [],
+        "complete": False,
+    }
+    try:
+        for index, name in enumerate(TESTS):
+            stdout = folder / f"logs/test-{index}.stdout.log"
+            stderr = folder / f"logs/test-{index}.stderr.log"
+            argv = [str(executable), name, "--exact", "--nocapture", "--test-threads=1"]
+            started = time.monotonic()
+            with stdout.open("xb") as out, stderr.open("xb") as err:
+                # PowerShell may return from a GUI-subsystem PE before it exits.
+                # Popen/communicate waits on this exact process and keeps its logs.
+                run = subprocess.run(argv, stdout=out, stderr=err, timeout=20, check=False)
+            raw = stdout.read_bytes()
+            text = raw.decode("utf-8", errors="strict")
+            summaries = re.findall(
+                r"(?m)^test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out;", text
+            )
+            exact_test = re.findall(r"(?m)^test " + re.escape(name) + r" \.\.\. ok\r?$", text)
+            passed = run.returncode == 0 and summaries == ["1"] and len(exact_test) == 1
+            result["tests"].append({
+                "name": name, "exit_code": run.returncode,
+                "passed": 1 if passed else 0,
+                "elapsed_ms": round((time.monotonic() - started) * 1000),
+                "stdout_sha256": digest(stdout), "stderr_sha256": digest(stderr),
+                "stdout_bytes": len(raw), "stderr_bytes": stderr.stat().st_size,
+            })
+            print(text, end="")
+            if not passed:
+                raise ValueError(f"Exact native test failed, returned no summary, or selected zero tests: {name}")
+        result["complete"] = True
+    finally:
+        (folder / "calibration-route.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+
+
+if __name__ == "__main__":
+    main()

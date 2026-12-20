@@ -1,0 +1,21 @@
+{
+  "source_commit": "70c6c6bf1eef08539319d75561015c8ed47d7d6f",
+  "run_id": 50631633289,
+  "job_id": 156231514585,
+  "conclusion": "failure",
+  "artifact": {
+    "id": 17369030554,
+    "bytes": 12387241,
+    "sha256": "c5c60ac9f53575bc8120522c5e8fd83eb25bb2e8789bc74a6ec07cf36bbe91ac"
+  },
+  "production_build_passed": true,
+  "native_test_pe_build_passed": true,
+  "pe_subsystem": 2,
+  "test_0_stdout_bytes": 0,
+  "test_0_stderr_bytes": 0,
+  "first_failure": "regex Match received null because stdout was empty",
+  "native_test_result_available": false,
+  "new_capture": "Python subprocess.run with exact child wait, 20s per test, separate raw stdout/stderr, no retries",
+  "new_native_result": "pending",
+  "physical_audio_executed": false
+}

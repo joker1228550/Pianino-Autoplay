@@ -1,0 +1,50 @@
+{
+  "schema": "pianino.calibration-native-wait.v1",
+  "files": [
+    {
+      "file": "calibration-job.log.gz",
+      "bytes": 12519,
+      "sha256": "fd91fe6e54b82b248d228178c9ab0f481af8a1f7811c38f7206e675b35df48ae"
+    },
+    {
+      "file": "failure.json",
+      "bytes": 745,
+      "sha256": "38015facfd2cb660ecd6b6d2240042f6ca1ef88a0f11da8a650af1f8f97068ca"
+    },
+    {
+      "file": "format-job.log.gz",
+      "bytes": 7017,
+      "sha256": "f09aaf9e45a6d518bd8771ed7b6a9e1361df96a0f0cb6bcc5df7fa38aeb6978f"
+    },
+    {
+      "file": "production.stderr.log.gz",
+      "bytes": 2003,
+      "sha256": "1b9441856607adb8857623c006248024eaf986dfe097e98a8ec17b5bf3c62b4f"
+    },
+    {
+      "file": "production.stdout.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "file": "test-0.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "test-0.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "test-build.jsonl.gz",
+      "bytes": 4698,
+      "sha256": "6e3bf01cffbc4025179aefeb65229c23bb3dd59619dd51c8fc3235bc03f27c65"
+    },
+    {
+      "file": "test-build.stderr.log.gz",
+      "bytes": 279,
+      "sha256": "467a61f32ca42fa1e869dd9725509b4070cf1ebff9838ddb967d280f39af65cc"
+    }
+  ]
+}
