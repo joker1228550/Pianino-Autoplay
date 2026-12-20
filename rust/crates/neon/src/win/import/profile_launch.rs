@@ -85,8 +85,17 @@ pub(super) fn lease() -> Result<File, String> {
         if !name.starts_with("PIANINO_") || name == ENV {
             continue;
         }
-        if name == "PIANINO_LIBRARY_DIR" && ci {
-            let expected = working.join("PianinoStudio/NeonPreview/Music");
+        if ci
+            && matches!(
+                name.as_str(),
+                "PIANINO_LIBRARY_DIR" | "PIANINO_RECOVERY_DIR"
+            )
+        {
+            let expected = working.join(if name == "PIANINO_LIBRARY_DIR" {
+                "PianinoStudio/NeonPreview/Music"
+            } else {
+                "PianinoStudio/NeonPreview/Versions"
+            });
             if guarded_directory(Path::new(&value))? == guarded_directory(&expected)? {
                 continue;
             }
@@ -179,6 +188,10 @@ pub(super) fn launch(
             .env(
                 "PIANINO_LIBRARY_DIR",
                 working.join("PianinoStudio/NeonPreview/Music"),
+            )
+            .env(
+                "PIANINO_RECOVERY_DIR",
+                working.join("PianinoStudio/NeonPreview/Versions"),
             )
             .env(
                 "PIANINO_RESTORE_PROJECT",
