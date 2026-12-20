@@ -239,6 +239,11 @@ public static class PianinoUiaClient
         row["bounds"] = Bounds(rect, offscreen);
         row["runtime_id"] = element.GetRuntimeId();
         row["framework"] = info.FrameworkId;
+        // NativeWindowHandle is an Int32 UIA property even in the x64 client.
+        // Preserve its unsigned HWND bits in a JSON integer instead of
+        // inferring a handle from the provider's opaque runtime identifier.
+        row["native_window_handle"] = (long)unchecked((uint)info.NativeWindowHandle);
+        row["class_name"] = info.ClassName;
         row["help"] = info.HelpText;
         AutomationElement parent = TreeWalker.RawViewWalker.GetParent(element);
         row["parent"] = parent != null && parent.Current.ProcessId == process

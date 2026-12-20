@@ -135,7 +135,7 @@ class OptionsWindow(native.Window):
         native.class_name(self.hwnd, klass, len(klass))
         return dict(hwnd=int(self.hwnd), pid=self.process.pid, owner_hwnd=int(get_window(self.hwnd, 4) or 0),
                     **{"class": klass.value}, visible=bool(native.is_visible(self.hwnd)),
-                    child_ids=children(self.hwnd), geometry=geo, controls=values)
+                    child_ids=children(self.hwnd), geometry=geo, client_origin=[point.x, point.y], controls=values)
 
     def custom(self):
         for ident, value in ((1001, "0.65"), (1002, "0.25"), (1003, "125.5"),

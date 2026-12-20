@@ -1,9 +1,9 @@
 //! A read-only, repeatable migration proposal. Never create the target,
 //! apply settings, copy files, follow old references or start old software.
-#[path = "audio_evidence.rs"]
-mod audio_evidence;
 #[path = "audio_capture.rs"]
 mod audio_capture;
+#[path = "audio_evidence.rs"]
+mod audio_evidence;
 #[path = "cache_cleanup.rs"]
 mod cache_cleanup;
 #[path = "conflicts.rs"]

@@ -188,6 +188,35 @@ def _transcript(root, report):
     return commands, replies
 
 
+def client_bootstrap(value):
+    require(isinstance(value, dict)
+            and set(value) == {"phase", "timeout_ms", "startup_ms", "pid", "exit_code", "ready"}
+            and value["phase"] == "client-bootstrap"
+            and type(value["timeout_ms"]) is int and value["timeout_ms"] == 45000
+            and type(value["startup_ms"]) is int and 0 <= value["startup_ms"] <= 45000
+            and type(value["pid"]) is int and value["pid"] > 0
+            and value["exit_code"] is None and value["ready"] is True,
+            "draft transfer bounded UIA bootstrap was not observed")
+
+
+def bootstrap_self_test():
+    observed = dict(phase="client-bootstrap", timeout_ms=45000, startup_ms=14000,
+                    pid=17, exit_code=None, ready=True)
+    client_bootstrap(observed)
+    variants = [None, {}, {**observed, "extra": True}]
+    for key, value in (("phase", "client"), ("timeout_ms", 12000), ("timeout_ms", 45000.0),
+                       ("startup_ms", -1), ("startup_ms", 45001), ("startup_ms", True),
+                       ("pid", 0), ("pid", True), ("exit_code", 0), ("ready", False), ("ready", 1)):
+        variants.append({**observed, key: value})
+    for value in variants:
+        try:
+            client_bootstrap(value)
+        except ValueError:
+            continue
+        raise ValueError("draft transfer accepted an invalid UIA bootstrap")
+    return len(variants)
+
+
 def verify(path, exe, worker, commit):
     path = Path(path)
     receipt = path if path.name == "check.json" else path / "check.json"
@@ -197,6 +226,7 @@ def verify(path, exe, worker, commit):
             and re.fullmatch(r"[0-9a-f]{40}", commit), "draft transfer source/schema")
     require(report.get("passed") is True and report.get("clean_exits") == len(PROCESS_LABELS),
             "draft transfer proof incomplete")
+    client_bootstrap(report.get("client_startup"))
     require(report.get("exe_sha256") == digest(Path(exe).read_bytes())
             and report.get("worker_sha256") == digest(Path(worker).read_bytes()), "draft transfer tested binaries differ")
     require(all(report.get(key) is False for key in FLAGS), "draft transfer unsupported acceptance claim")
@@ -359,6 +389,7 @@ def verify(path, exe, worker, commit):
 def self_test():
     # Reuse already committed J bytes. This is a reader control only; no PE,
     # application state, Windows or production acceptance is inferred here.
+    bootstrap_controls = bootstrap_self_test()
     source = ROOT / "rust/progress/studio-3187-20261219-j/local/cli-proof/v2-incomplete/archive"
     primary = (source / "primary.json").read_bytes()
     backup = (source / "backup.json").read_bytes()
@@ -384,7 +415,8 @@ def self_test():
     except (ValueError, UnicodeError, struct.error):
         refused += 1
     require(refused == 8, "independent draft reader controls accepted a changed project")
-    return dict(reader_only=True, positive_projects=2, negative_controls=refused, native_acceptance=False)
+    return dict(reader_only=True, positive_projects=2, negative_controls=refused,
+                bootstrap_negative_controls=bootstrap_controls, native_acceptance=False)
 
 
 if __name__ == "__main__":

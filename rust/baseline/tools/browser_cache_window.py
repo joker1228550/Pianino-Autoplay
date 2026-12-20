@@ -21,7 +21,55 @@ from browser_receipt import (
     COOKIE_OS, COOKIE_VP, LOADER_SHA256, OS_URL, VP_URL, html_bytes,
     json_bytes, require,
 )
-from browser_cache_receipt import STAGES, PROTECTED, RESOURCE, WORKER, CONTROLS, validate_geometry, verify
+from browser_cache_receipt import CAPTURES, STAGES, PROTECTED, RESOURCE, WORKER, CONTROLS, validate_geometry, verify
+
+
+class MonitorInfo(browser.C.Structure):
+    _fields_ = [("size", browser.W.DWORD), ("monitor", browser.W.RECT),
+                ("work", browser.W.RECT), ("flags", browser.W.DWORD)]
+
+
+class CacheWin32(browser.Win32):
+    """Capture the actual client only, with fixed presets that fit the monitor."""
+    def __init__(self):
+        super().__init__()
+        self.monitor_from_window = self.user.MonitorFromWindow
+        self.monitor_from_window.restype = browser.W.HANDLE
+        self.monitor_from_window.argtypes = [browser.W.HWND, browser.W.DWORD]
+        self.monitor_info = self.user.GetMonitorInfoW
+        self.monitor_info.restype = browser.W.BOOL
+        self.monitor_info.argtypes = [browser.W.HANDLE, browser.C.POINTER(MonitorInfo)]
+        self.system_metric = self.user.GetSystemMetrics
+        self.system_metric.restype = browser.C.c_int
+        self.system_metric.argtypes = [browser.C.c_int]
+
+    def desktop(self, hwnd):
+        info = MonitorInfo()
+        info.size = browser.C.sizeof(info)
+        monitor = self.monitor_from_window(hwnd, 2)  # nearest monitor to this owned window
+        require(monitor and self.monitor_info(monitor, browser.C.byref(info)), "native monitor work area unavailable")
+        return ([info.work.left, info.work.top, info.work.right, info.work.bottom],
+                [self.system_metric(59), self.system_metric(60)])  # SM_CXMAXTRACK / SM_CYMAXTRACK
+
+    def size(self, hwnd):
+        require(self.get_dpi(hwnd) == 96, "browser proof requires the CI 96-DPI desktop")
+        client, outer = browser.W.RECT(), browser.W.RECT()
+        require(self.get_client(hwnd, browser.C.byref(client)) and self.get_rect(hwnd, browser.C.byref(outer)),
+                "browser client and outer dimensions unavailable")
+        work, maximum = self.desktop(hwnd)
+        width, height = browser.FRAME_SIZE
+        outer_width = width + outer.right - outer.left - client.right
+        outer_height = height + outer.bottom - outer.top - client.bottom
+        require(outer_width <= min(work[2] - work[0], maximum[0])
+                and outer_height <= min(work[3] - work[1], maximum[1]),
+                f"fixed browser viewport {width}x{height} cannot fit work_area={work}, max_track={maximum}")
+        left = work[0] + (work[2] - work[0] - outer_width) // 2
+        top = work[1] + (work[3] - work[1] - outer_height) // 2
+        require(self.set_pos(hwnd, 0, left, top, outer_width, outer_height, 0x0040), "browser resize failed")
+        require(self.get_client(hwnd, browser.C.byref(client))
+                and [client.left, client.top, client.right, client.bottom] == [0, 0, width, height],
+                f"native browser refused exact client {width}x{height}: {[client.left, client.top, client.right, client.bottom]}")
+        self.foreground(hwnd)
 
 
 def page_bytes(path, cookie):
@@ -130,7 +178,7 @@ class CacheProof(browser.NativeProof):
         self.output = Path(output).resolve()
         self.output.mkdir(parents=True, exist_ok=False)
         require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
-        self.commit, self.ui = commit, browser.Win32()
+        self.commit, self.ui = commit, CacheWin32()
         self.client_to_screen = self.ui.user.ClientToScreen
         self.client_to_screen.restype = browser.W.BOOL
         self.client_to_screen.argtypes = [browser.W.HWND, browser.C.POINTER(browser.W.POINT)]
@@ -160,6 +208,14 @@ class CacheProof(browser.NativeProof):
         self.receipt["snapshots"].append(row)
         self.save()
 
+    def open_browser(self, provider, failed=False):
+        previous = browser.FRAME_SIZE
+        try:
+            browser.FRAME_SIZE = CAPTURES["cache-before-minimum.png"]
+            return super().open_browser(provider, failed)
+        finally:
+            browser.FRAME_SIZE = previous
+
     def image(self, name, size):
         previous = browser.FRAME_SIZE
         try:
@@ -176,8 +232,9 @@ class CacheProof(browser.NativeProof):
         validate_geometry(self.receipt["captures"][-1]["geometry"], size, self.process.pid, self.browser)
 
     def geometry(self):
-        client, origin = browser.W.RECT(), browser.W.POINT()
+        client, outer, origin = browser.W.RECT(), browser.W.RECT(), browser.W.POINT()
         require(self.ui.get_client(self.browser, browser.C.byref(client))
+                and self.ui.get_rect(self.browser, browser.C.byref(outer))
                 and self.client_to_screen(self.browser, browser.C.byref(origin)),
                 "cannot observe current browser client coordinates")
         controls = []
@@ -195,8 +252,11 @@ class CacheProof(browser.NativeProof):
                 rect=[rect.left - origin.x, rect.top - origin.y,
                       rect.right - origin.x, rect.bottom - origin.y],
                 visible=bool(self.ui.visible(handle)), enabled=bool(self.ui.enabled(handle))))
+        work, maximum = self.ui.desktop(self.browser)
         return dict(pid=self.process.pid, hwnd=self.browser, dpi=self.ui.get_dpi(self.browser),
-            client=[client.left, client.top, client.right, client.bottom], controls=controls)
+            client=[client.left, client.top, client.right, client.bottom],
+            window=[outer.left, outer.top, outer.right, outer.bottom], work_area=work,
+            max_track=maximum, controls=controls)
 
     def state_after(self, site, count):
         self.wait(lambda: len(self.server.states(site)) > count, "site storage and HTTP probe", 15)
@@ -297,7 +357,7 @@ class CacheProof(browser.NativeProof):
                     self.checkpoint("os_seed")
                     self.navigate_probe("https://onlinesequencer.net/318702", "os", 1)
                     self.checkpoint("os_warm")
-                    self.image("cache-before-minimum.png", (850, 520))
+                    self.image("cache-before-minimum.png", CAPTURES["cache-before-minimum.png"])
                     vp_window = self.open_browser(2)
                     self.state_after("vp", 0)
                     self.checkpoint("vp_seed")
@@ -320,8 +380,8 @@ class CacheProof(browser.NativeProof):
                     self.dialog("clear_preview", True)
                     self.wait(lambda: self.bmetric(43) == 0 and self.bmetric(45) == 1, "real ClearBrowsingData completion", 30)
                     self.checkpoint("clear_done")
-                    self.image("cache-completed.png", (1080, 720))
-                    self.image("cache-completed-minimum.png", (850, 520))
+                    self.image("cache-completed.png", CAPTURES["cache-completed.png"])
+                    self.image("cache-completed-minimum.png", CAPTURES["cache-completed-minimum.png"])
                     self.navigate_probe(OS_URL, "os", 1)
                     self.checkpoint("os_refetched")
                     self.browser = vp_window
@@ -351,7 +411,7 @@ class CacheProof(browser.NativeProof):
                         try:
                             self.receipt["failure"]["visible_status"] = self.visible_status()
                             self.receipt["failure"]["metrics"] = [self.bmetric(i) for i in range(49)]
-                            self.image("cache-failure.png", (1080, 720))
+                            self.image("cache-failure.png", CAPTURES["cache-completed.png"])
                         except BaseException as observation_error:
                             self.receipt["failure"]["observation_error"] = str(observation_error)
                     self.save()

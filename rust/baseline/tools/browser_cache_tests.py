@@ -11,7 +11,8 @@ from browser_receipt import COOKIE_OS, COOKIE_VP, LOADER_SHA256, SEQUENCE
 
 def geometry_fixture(size):
     """Reader input only: this is never written as native or screenshot evidence."""
-    result = dict(pid=11, hwnd=100, dpi=96, client=[0, 0, *size], controls=[])
+    result = dict(pid=11, hwnd=100, dpi=96, client=[0, 0, *size], controls=[],
+        window=[4, 20, size[0] + 20, size[1] + 59], work_area=[0, 0, 1024, 728], max_track=[1044, 788])
     widths = {1: 64, 2: 72, 3: 90, 4: 64, 5: 110, 6: 116, 9: 150}
     left = 12
     for control, label in CONTROLS.items():
@@ -151,9 +152,17 @@ class ReaderTests(unittest.TestCase):
     def test_resize_requires_expansion_and_return_to_minimum(self):
         self.rejects(lambda d: d["captures"].pop())
         self.rejects(lambda d: d["captures"][2].update(geometry=copy.deepcopy(d["captures"][1]["geometry"])))
-        self.rejects(lambda d: d["captures"][1].update(geometry=geometry_fixture((850, 520)) | {"client": [0, 0, 1080, 720]}))
+        self.rejects(lambda d: d["captures"][1]["geometry"].update(
+            controls=copy.deepcopy(d["captures"][0]["geometry"]["controls"])))
         self.rejects(lambda d: d["captures"][2]["geometry"]["controls"][0].update(rect=[13, 10, 77, 38]))
         self.rejects(lambda d: d.update(schema="pianino.browser-cache.native.v1"))
+
+    def test_capture_must_fit_native_outer_workarea_and_maximum_tracking_size(self):
+        for field, value in (("window", [0, 0, 1000, 640]), ("work_area", [0, 0, 800, 600]),
+                             ("max_track", [999, 788]), ("work_area", [0, 0, 1024]),
+                             ("max_track", [True, 788])):
+            self.rejects(lambda d, field=field, value=value: d["captures"][1]["geometry"].update({field: value}))
+        self.rejects(lambda d: d["captures"][1]["geometry"].pop("window"))
 
 
 if __name__ == "__main__":

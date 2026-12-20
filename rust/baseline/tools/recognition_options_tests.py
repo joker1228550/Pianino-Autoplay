@@ -11,8 +11,8 @@ import zipfile
 from recognition_options_receipt import (BASIC_CUSTOM, BASIC_DEFAULT, DETTATO_DEFAULT,
     P06_INPUT_BYTES, P06_MODEL_SAMPLES, P06_SOURCE_FRAMES, P06_SOURCE_RATE, parse_options)
 from recognition_options_native_receipt import (
-    BUTTONS, CLASS, OPTION_IDS, OPTIONS_CLASS, PANEL_IDS, RESULT, STEPS,
-    digest, marker, options_contract, outcome, read_zip, snapshots_contract, whole,
+    BUTTONS, CLASS, OPTION_IDS, OPTIONS_CAPTION, OPTIONS_CLASS, PANEL_IDS, RESULT, STEPS,
+    digest, marker, options_accessibility, options_contract, outcome, read_zip, snapshots_contract, whole,
 )
 
 
@@ -28,9 +28,44 @@ def options_fixture():
     for ident in (1010, 1011, 1012):
         controls[str(ident)]["checked"] = 1
     return dict(pid=42, hwnd=44, owner_hwnd=43, **{"class": OPTIONS_CLASS}, visible=True,
-                child_ids=list(OPTION_IDS), controls=controls,
+                child_ids=list(OPTION_IDS), controls=controls, client_origin=[100, 100],
                 geometry=dict(client=[700, 492], layout_dpi=96, controls=23, fonts_checked=23,
                               labels_fitted=17, overlaps=0))
+
+
+def accessibility_fixture():
+    """Win32 UIA layout from the retained native run, with test-only handles."""
+    native = options_fixture()
+    def value(ident, hwnd, name, kind, klass, interactive, bounds, patterns):
+        return dict(automation_id=ident, native_window_handle=hwnd, name=name, control_type=kind,
+                    class_name=klass, framework="Win32", process_id=native["pid"], parent="",
+                    enabled=True, focused=False, focusable=interactive, control=True, content=interactive,
+                    offscreen=False, bounds_empty=False, bounds=bounds, runtime_id=[42, hwnd], patterns=patterns)
+    bound = value("", native["hwnd"], OPTIONS_CAPTION, 50032, OPTIONS_CLASS, True,
+                  [92, 69, 716, 531], [10009, 10016])
+    edits = {1001: 210, 1002: 211, 1003: 212, 1004: 214, 1005: 215, 1006: 213}
+    rows = []
+    for ident in OPTION_IDS:
+        control = native["controls"][str(ident)]
+        left, top, right, bottom = control["rect"]
+        row = value(str(ident), control["hwnd"], control["text"], 50020, "Static", False,
+                    [100 + left, 100 + top, right - left, bottom - top], [])
+        if ident in edits:
+            row.update(name=native["controls"][str(edits[ident])]["text"], control_type=50004,
+                       class_name="Edit", focusable=True, content=True, patterns=[10002, 10014],
+                       value=control["text"], value_readonly=False,
+                       document_text=control["text"], document_readonly=False, document_complete=True)
+        elif ident in (1010, 1011, 1012):
+            row.update(control_type=50002, class_name="Button", focusable=True, content=True,
+                       patterns=[10015], toggle=control["checked"])
+        elif ident in (1020, 1021, 1022):
+            row.update(control_type=50000, class_name="Button", focusable=True, content=True, patterns=[10000])
+        rows.append(row)
+    return bound, dict(process_id=native["pid"], nodes=rows, focused=""), native
+
+
+def accessible_node(snapshot, ident):
+    return next(value for value in snapshot["nodes"] if value["automation_id"] == str(ident))
 
 
 def rows_fixture():
@@ -56,6 +91,74 @@ def rows_fixture():
 
 
 class OptionsReaderTests(unittest.TestCase):
+    def test_native_settings_accessibility_uses_its_bound_window_not_the_canvas_root(self):
+        bound, snapshot, native = accessibility_fixture()
+        self.assertEqual(set(options_accessibility(bound, snapshot, native)), set(map(str, OPTION_IDS)))
+        self.assertEqual(bound["automation_id"], "")
+        self.assertNotIn("pianino.studio", [row["automation_id"] for row in snapshot["nodes"]])
+        # Runtime IDs are opaque. HWND ownership is read from its own property;
+        # a large unsigned native handle is preserved without a signed cast.
+        bound["runtime_id"] = [7, 123, 456]
+        bound["native_window_handle"] = native["hwnd"] = 0xF0000001
+        options_accessibility(bound, snapshot, native)
+
+    def test_native_accessibility_refuses_foreign_stale_missing_or_retyped_window(self):
+        mutations = (
+            ("foreign-pid", lambda b, s, n: b.update(process_id=999)),
+            ("foreign-hwnd", lambda b, s, n: b.update(native_window_handle=999)),
+            ("missing-hwnd", lambda b, s, n: b.pop("native_window_handle")),
+            ("different-class", lambda b, s, n: b.update(class_name=CLASS)),
+            ("invalid-class", lambda b, s, n: b.update(class_name=None)),
+            ("stale-name", lambda b, s, n: b.update(name="Closed settings")),
+            ("canvas-root", lambda b, s, n: b.update(automation_id="pianino.studio")),
+            ("canvas-role", lambda b, s, n: b.update(control_type=50033)),
+            ("wrong-framework", lambda b, s, n: b.update(framework="WPF")),
+            ("hidden-root", lambda b, s, n: b.update(offscreen=True)),
+            ("disabled-root", lambda b, s, n: b.update(enabled=False)),
+            ("duplicate-runtime", lambda b, s, n: b.update(runtime_id=s["nodes"][0]["runtime_id"])),
+            ("absent-window-pattern", lambda b, s, n: b.update(patterns=[10016])),
+            ("missing-origin", lambda b, s, n: n.pop("client_origin")),
+            ("client-outside-window", lambda b, s, n: b.update(bounds=[92, 69, 400, 531])),
+            ("nonfinite-window", lambda b, s, n: b.update(bounds=[math.nan, 69, 716, 531])),
+        )
+        for label, mutate in mutations:
+            bound, snapshot, native = accessibility_fixture()
+            mutate(bound, snapshot, native)
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                options_accessibility(bound, snapshot, native)
+
+    def test_native_accessibility_refuses_foreign_controls_patterns_values_and_geometry(self):
+        mutations = (
+            ("foreign-tree-pid", lambda s: s.update(process_id=999)),
+            ("missing-child", lambda s: s["nodes"].pop()),
+            ("extra-child", lambda s: s["nodes"].append(copy.deepcopy(s["nodes"][0]))),
+            ("duplicate-control-id", lambda s: s["nodes"][1].update(automation_id=s["nodes"][0]["automation_id"])),
+            ("foreign-child-pid", lambda s: accessible_node(s, 1001).update(process_id=999)),
+            ("foreign-child-hwnd", lambda s: accessible_node(s, 1001).update(native_window_handle=999)),
+            ("duplicate-child-hwnd", lambda s: accessible_node(s, 1001).update(native_window_handle=accessible_node(s, 1002)["native_window_handle"])),
+            ("duplicate-runtime", lambda s: accessible_node(s, 1001).update(runtime_id=accessible_node(s, 1002)["runtime_id"])),
+            ("orphan-parent", lambda s: accessible_node(s, 1001).update(parent="foreign")),
+            ("wrong-edit-class", lambda s: accessible_node(s, 1001).update(class_name="Static")),
+            ("wrong-edit-role", lambda s: accessible_node(s, 1001).update(control_type=50020)),
+            ("missing-value-pattern", lambda s: accessible_node(s, 1001).update(patterns=[10014])),
+            ("readonly-value", lambda s: accessible_node(s, 1001).update(value_readonly=True)),
+            ("different-value", lambda s: accessible_node(s, 1001).update(value="0.65")),
+            ("different-document", lambda s: accessible_node(s, 1001).update(document_text="0.65")),
+            ("missing-toggle-pattern", lambda s: accessible_node(s, 1010).update(patterns=[])),
+            ("changed-toggle", lambda s: accessible_node(s, 1010).update(toggle=0)),
+            ("boolean-toggle", lambda s: accessible_node(s, 1010).update(toggle=True)),
+            ("missing-invoke-pattern", lambda s: accessible_node(s, 1020).update(patterns=[])),
+            ("changed-label", lambda s: accessible_node(s, 1020).update(name="Other")),
+            ("changed-geometry", lambda s: accessible_node(s, 1001).update(bounds=[100, 100, 10, 10])),
+            ("wrong-content-state", lambda s: accessible_node(s, 1001).update(content=False)),
+            ("focus-escaped", lambda s: s.update(focused="foreign-window")),
+        )
+        for label, mutate in mutations:
+            bound, snapshot, native = accessibility_fixture()
+            mutate(snapshot)
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                options_accessibility(bound, snapshot, native)
+
     def test_defaults_and_custom_binary64_are_independently_decoded(self):
         self.assertEqual(parse_options(BASIC_DEFAULT), dict(engine="basic-pitch", onset=.5, frame=.3,
             minimum_ms=80., midi_min=21, midi_max=108, infer=True, melodia=True, quiet_tail=True, threads=2))

@@ -1,7 +1,7 @@
 //! Testable domain components shared by the Neon application.
 pub mod acapella;
-pub mod audio_diagnostics;
 pub mod appearance;
+pub mod audio_diagnostics;
 pub mod catalog;
 pub mod catalog_queue;
 pub mod catalog_sequence;

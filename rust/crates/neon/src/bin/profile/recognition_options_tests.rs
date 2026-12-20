@@ -257,7 +257,19 @@ fn ready_actions_are_independent_of_another_real_owned_queue_worker() {
     );
     assert_eq!(binding.receipt, receipt);
     assert_eq!(sha256(&binding.midi), binding.midi_sha256);
-    fs::rename(&f.queue, f.root.join("OfflineQueue")).unwrap();
+    let offline = f.root.join("OfflineQueue");
+    // The diagnostic binding owns bytes only. The fixture's Job and Attempt
+    // still own Directory guards, which deliberately deny Windows rename.
+    // Retire those live queue views before testing a detached offline export.
+    #[cfg(windows)]
+    assert_eq!(
+        fs::rename(&f.queue, &offline).unwrap_err().kind(),
+        std::io::ErrorKind::PermissionDenied
+    );
+    drop(attempt);
+    drop(job);
+    fs::rename(&f.queue, &offline).unwrap();
+    assert!(!f.queue.exists());
     diagnostic_result_binding(&destination, &receipt_hash).unwrap();
     fs::write(destination.join("extra.txt"), b"foreign").unwrap();
     assert!(diagnostic_result_binding(&destination, &receipt_hash).is_err());

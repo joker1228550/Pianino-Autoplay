@@ -19,7 +19,7 @@ import tempfile
 import wave
 import zipfile
 
-from accessibility_receipt import parse_json, require, tree
+from accessibility_receipt import node_bounds, parse_json, require
 from browser_receipt import png_pixels
 from catalog_receipt import _equal
 from recognition_options_receipt import (BASIC_CUSTOM, BASIC_DEFAULT, P06_INPUT_BYTES, P06_INPUT_SHA,
@@ -30,6 +30,7 @@ SCHEMA = "pianino.recognition-options.native.v1"
 SUBDIR = "recognition-options"
 CLASS = "Pianino.Neon.Recognition.M1"
 OPTIONS_CLASS = "Pianino.Neon.Recognition.Options"
+OPTIONS_CAPTION = "Pianino Studio · Параметры распознавания"
 MAIN_CLASS = "Pianino.Neon.Preview.M1"
 RESULT = "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
 MODEL = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
@@ -59,6 +60,7 @@ def row(name, raw):
 
 def sources():
     return (
+        "rust/baseline/tools/accessibility_receipt.py",
         "rust/baseline/tools/recognition_options_receipt.py",
         "rust/baseline/tools/recognition_options_native_receipt.py",
         "rust/baseline/tools/recognition_options_window.py",
@@ -181,6 +183,92 @@ def options_contract(value, expected, *, invalid=False):
             require(type(controls[str(ident)].get("checked")) is int
                     and controls[str(ident)]["checked"] == int(expected[name]),
                     "recognition visible checkbox differs")
+
+
+def options_accessibility(bound, snapshot, native):
+    """Compare the real Win32 provider with independently captured HWNDs.
+
+    BindNativeSettings returns the native Window separately; Snapshot includes
+    its decimal child IDs only. Neither is the custom canvas provider rooted
+    at ``pianino.studio``. Runtime IDs stay opaque and are checked for uniqueness;
+    the explicit UIA NativeWindowHandle and ClassName bind the actual HWNDs.
+    """
+    pid = native.get("pid")
+    require(type(pid) is int and pid > 0 and native.get("class") == OPTIONS_CLASS
+            and isinstance(bound, dict) and isinstance(snapshot, dict)
+            and snapshot.get("process_id") == pid, "recognition native UIA root process differs")
+    identities, handles = set(), set()
+
+    def node(value, control, kind, klass, name, interactive):
+        require(isinstance(value, dict) and value.get("process_id") == pid
+                and value.get("framework") == "Win32" and isinstance(value.get("class_name"), str)
+                and value["class_name"].casefold() == klass.casefold()
+                and value.get("control_type") == kind and value.get("name") == name
+                and value.get("parent") == "", "recognition native UIA role, label or parent differs")
+        hwnd, identity = value.get("native_window_handle"), value.get("runtime_id")
+        require(type(hwnd) is int and hwnd > 0 and hwnd == control.get("hwnd") and hwnd not in handles,
+                "recognition native UIA HWND differs or is duplicated")
+        require(isinstance(identity, list) and 2 <= len(identity) <= 16
+                and all(type(part) is int for part in identity) and tuple(identity) not in identities,
+                "recognition native UIA runtime identity differs or is duplicated")
+        handles.add(hwnd); identities.add(tuple(identity))
+        require(value.get("enabled") is control.get("enabled", True) and value.get("enabled") is True
+                and value.get("focusable") is interactive and type(value.get("focused")) is bool
+                and value.get("control") is True and value.get("content") is interactive
+                and value.get("offscreen") is False and value.get("bounds_empty") is False,
+                "recognition native UIA state differs")
+        patterns = value.get("patterns")
+        require(isinstance(patterns, list) and len(patterns) <= 32
+                and all(type(pattern) is int and 10000 <= pattern <= 10100 for pattern in patterns)
+                and len(set(patterns)) == len(patterns), "recognition native UIA pattern inventory differs")
+        return node_bounds(value), set(patterns)
+
+    require(bound.get("automation_id") == "", "recognition native UIA root was replaced by another provider")
+    outer, patterns = node(bound, native, 50032, OPTIONS_CLASS, OPTIONS_CAPTION, True)
+    require({10009, 10016} <= patterns, "recognition native UIA window patterns are absent")
+    origin = native.get("client_origin")
+    require(isinstance(origin, list) and len(origin) == 2 and all(type(n) is int for n in origin),
+            "recognition native client origin is missing")
+    width, height = native["geometry"]["client"]
+    require(outer[0] <= origin[0] and outer[1] <= origin[1]
+            and origin[0] + width <= outer[0] + outer[2]
+            and origin[1] + height <= outer[1] + outer[3],
+            "recognition native UIA root does not contain the captured client")
+    rows = snapshot.get("nodes")
+    require(isinstance(rows, list) and len(rows) == len(OPTION_IDS)
+            and all(isinstance(value, dict) and isinstance(value.get("automation_id"), str) for value in rows)
+            and sorted(value.get("automation_id", "") for value in rows) == sorted(map(str, OPTION_IDS)),
+            "recognition native UIA child closure differs")
+    result = {value["automation_id"]: value for value in rows}
+    edits = {1001: 210, 1002: 211, 1003: 212, 1004: 214, 1005: 215, 1006: 213}
+    for ident in OPTION_IDS:
+        key = str(ident)
+        value, control = result[key], native["controls"][key]
+        editable, checkbox, button = ident in edits, ident in (1010, 1011, 1012), ident in (1020, 1021, 1022)
+        kind, klass = (50004, "Edit") if editable else (50002, "Button") if checkbox else (
+            (50000, "Button") if button else (50020, "Static"))
+        label = native["controls"][str(edits[ident])]["text"] if editable else control["text"]
+        bounds, patterns = node(value, control, kind, klass, label, editable or checkbox or button)
+        left, top, right, bottom = control["rect"]
+        require(bounds == [origin[0] + left, origin[1] + top, right - left, bottom - top],
+                "recognition native UIA control geometry differs from Win32")
+        if editable:
+            require(10002 in patterns and value.get("value") == control["text"]
+                    and value.get("value_readonly") is False,
+                    "recognition option lacks its independent native ValuePattern")
+            if 10014 in patterns:
+                require(value.get("document_text") == control["text"] and value.get("document_complete") is True
+                        and value.get("document_readonly") is False,
+                        "recognition native option TextPattern disagrees with its value")
+        if checkbox:
+            require(10015 in patterns and type(value.get("toggle")) is int
+                    and value["toggle"] == control["checked"],
+                    "recognition option lacks its independent native TogglePattern")
+        if button:
+            require(10000 in patterns, "recognition native option button lacks InvokePattern")
+    require(isinstance(snapshot.get("focused"), str) and snapshot["focused"] in {"", *result},
+            "recognition native UIA focus escaped its bound panel")
+    return result
 
 
 def snapshots_contract(rows, process, worker, ready_id, work_id, panel_hwnd):
@@ -430,12 +518,7 @@ def verify(folder, exe_sha, worker_sha, bank_sha, commit, native=None):
     require(commands[0].get("request") == dict(op="bind-native-settings", pid=process["pid"], hwnd=options["default"]["hwnd"])
             and commands[1].get("request") == dict(op="snapshot")
             and commands[2].get("request") == dict(op="quit"), "recognition options UIA command changed")
-    nodes = tree(replies[1]["result"], process["pid"])
-    for ident in (1001, 1002, 1003, 1004, 1005, 1006):
-        require(nodes.get(str(ident), {}).get("value") == options["default"]["controls"][str(ident)]["text"],
-                "recognition option lacks its independent native ValuePattern")
-    for ident in (1010, 1011, 1012):
-        require(_equal(nodes.get(str(ident), {}).get("toggle"), 1), "recognition option lacks native TogglePattern")
+    options_accessibility(replies[0]["result"], replies[1]["result"], options["default"])
     return dict(schema=SCHEMA, passed=True, evidence_sha256=digest(raw_report), immutable_options=True,
                 ready_result_sha256=RESULT, custom_options=BASIC_CUSTOM, default_options=BASIC_DEFAULT,
                 ready_actions_during_other_worker=True, preview_pause_resume_stop=True,
@@ -501,6 +584,41 @@ def negative_controls(folder, exe_sha, worker_sha, bank_sha, commit, native=None
             refused.append("rehashed-plan-with-wrong-options")
         else:
             raise ValueError("recognition options rehashed wrong plan accepted")
+    # Exercise the native-window contract on copies of the actual successful
+    # UIA replies. This tests semantics directly, independently of file hashes;
+    # the original full report and transcript were verified above.
+    transcript = [parse_json(raw) for raw in
+                  (root / "accessibility-client-transcript.jsonl").read_bytes().splitlines()]
+    bound, snapshot = transcript[1]["result"], transcript[2]["result"]
+    def option(snapshot, ident):
+        return next(value for value in snapshot["nodes"] if value["automation_id"] == str(ident))
+    uia_mutations = (
+        ("uia-foreign-root-pid", lambda b, s: b.update(process_id=b["process_id"] + 1)),
+        ("uia-foreign-root-hwnd", lambda b, s: b.update(native_window_handle=b["native_window_handle"] + 1)),
+        ("uia-foreign-root-class", lambda b, s: b.update(class_name=CLASS)),
+        ("uia-wrong-root-role", lambda b, s: b.update(control_type=50033)),
+        ("uia-wrong-root-id", lambda b, s: b.update(automation_id="pianino.studio")),
+        ("uia-foreign-child-hwnd", lambda b, s: option(s, 1001).update(native_window_handle=1)),
+        ("uia-foreign-child-pid", lambda b, s: option(s, 1001).update(process_id=b["process_id"] + 1)),
+        ("uia-missing-child", lambda b, s: s["nodes"].pop()),
+        ("uia-duplicate-id", lambda b, s: option(s, 1001).update(automation_id="1002")),
+        ("uia-duplicate-runtime", lambda b, s: option(s, 1001).update(runtime_id=option(s, 1002)["runtime_id"])),
+        ("uia-missing-value-pattern", lambda b, s: option(s, 1001).update(patterns=[10014])),
+        ("uia-wrong-value", lambda b, s: option(s, 1001).update(value="0.65")),
+        ("uia-wrong-toggle", lambda b, s: option(s, 1010).update(toggle=0)),
+        ("uia-missing-invoke-pattern", lambda b, s: option(s, 1020).update(patterns=[])),
+        ("uia-changed-geometry", lambda b, s: option(s, 1001).update(bounds=[0, 0, 1, 1])),
+        ("uia-stale-parent", lambda b, s: option(s, 1001).update(parent="closed-window")),
+    )
+    for label, mutate in uia_mutations:
+        changed_bound, changed_snapshot = copy.deepcopy(bound), copy.deepcopy(snapshot)
+        mutate(changed_bound, changed_snapshot)
+        try:
+            options_accessibility(changed_bound, changed_snapshot, original["options"]["default"])
+        except ValueError:
+            refused.append(label)
+        else:
+            raise ValueError("recognition options native UIA negative control accepted: " + label)
     return dict(count=len(refused), refused=refused, evidence_sha256=digest((root / "check.json").read_bytes()),
                 executes_pe=False, starts_inference=False)
 

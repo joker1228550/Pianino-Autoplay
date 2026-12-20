@@ -27,7 +27,7 @@ PROTECTED = {
     "Profile/Exports/result.mid": b"Synthetic exported material; preserve exactly.\n",
     "OtherProfile/Browser/online-sequencer/Cache/keep": b"Other installation; preserve exactly.\n",
 }
-CAPTURES = {"cache-before-minimum.png": (850, 520), "cache-completed.png": (1080, 720),
+CAPTURES = {"cache-before-minimum.png": (850, 520), "cache-completed.png": (1000, 640),
             "cache-completed-minimum.png": (850, 520)}
 CONTROLS = {1: "Назад", 2: "Вперёд", 3: "Обновить", 4: "Стоп", 5: "Прочитать",
             6: "В каталог", 9: "Внешний браузер", 200: None, 11: "Кэш…", 8: "Перейти"}
@@ -43,7 +43,7 @@ def read(path, limit=1024 * 1024):
 
 def validate_geometry(data, size, pid, hwnd):
     """Actual child HWND rectangles in their current parent's client coordinates."""
-    require(type(data) is dict and set(data) == {"pid", "hwnd", "dpi", "client", "controls"},
+    require(type(data) is dict and set(data) == {"pid", "hwnd", "dpi", "client", "window", "work_area", "max_track", "controls"},
             "unknown browser geometry fields")
     require(type(data["pid"]) is int and type(data["hwnd"]) is int
             and data["pid"] == pid and data["hwnd"] == hwnd
@@ -51,6 +51,18 @@ def validate_geometry(data, size, pid, hwnd):
             "browser geometry is not bound to the observed window")
     require(type(data["client"]) is list and all(type(n) is int for n in data["client"])
             and data["client"] == [0, 0, *size], "actual client size differs from captured frame")
+    outer, work, limit = (data[key] for key in ("window", "work_area", "max_track"))
+    for rect in (outer, work):
+        require(type(rect) is list and len(rect) == 4 and all(type(n) is int and abs(n) <= 65536 for n in rect)
+                and rect[0] < rect[2] and rect[1] < rect[3], "native window/work area unavailable")
+    require(type(limit) is list and len(limit) == 2 and all(type(n) is int and 1 <= n <= 65536 for n in limit),
+            "native maximum tracking size unavailable")
+    width, height = outer[2] - outer[0], outer[3] - outer[1]
+    require(1 <= width - size[0] <= 128 and 1 <= height - size[1] <= 128
+            and work[0] <= outer[0] < outer[2] <= work[2]
+            and work[1] <= outer[1] < outer[3] <= work[3]
+            and width <= limit[0] and height <= limit[1],
+            "requested capture window exceeds actual work area or maximum tracking bounds")
     controls = data["controls"]
     require(type(controls) is list and len(controls) == len(CONTROLS)
             and [item.get("id") for item in controls] == list(CONTROLS),
@@ -281,7 +293,10 @@ def negative_controls(folder, exe, bank, midi, commit):
                lambda d: d["captures"][2].update(geometry=copy.deepcopy(d["captures"][1]["geometry"])),
                lambda d: d["captures"][1]["geometry"]["controls"][7].update(
                    rect=d["captures"][0]["geometry"]["controls"][7]["rect"][:]),
-               lambda d: d["captures"].pop()]
+               lambda d: d["captures"].pop(),
+               lambda d: d["captures"][1]["geometry"].update(max_track=[999, 788]),
+               lambda d: d["captures"][1]["geometry"].update(work_area=[0, 0, 800, 600]),
+               lambda d: d["captures"][1]["geometry"].pop("window")]
     for change in changes:
         modified = copy.deepcopy(data)
         change(modified)

@@ -59,6 +59,8 @@ unsafe extern "system" {
     fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn GetWindowLongW(hwnd: Handle, index: i32) -> i32;
+    #[cfg(test)]
+    fn GetWindow(hwnd: Handle, command: u32) -> Handle;
     fn MonitorFromWindow(hwnd: Handle, flags: u32) -> Handle;
     fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
     fn GetWindowRect(hwnd: Handle, rect: *mut Rect) -> i32;
@@ -512,6 +514,29 @@ fn apply_options(window: Handle, root: Option<&Path>, options: Options) -> Resul
 }
 
 impl Panel {
+    fn handoff_pending(&self) -> bool {
+        HANDOFF.with(|slot| {
+            slot.try_borrow().map_or(true, |slot| {
+                slot.as_ref().is_some_and(|transfer| {
+                    transfer.owner == self.owner && transfer.window == self.hwnd
+                })
+            })
+        })
+    }
+
+    fn accepts_transfer(&self, owner: Handle, transfer: &Transfer) -> bool {
+        transfer.owner == owner
+            && self.owner == owner
+            && self.hwnd == transfer.window
+            && self.root.as_ref() == Some(&transfer.root)
+            && path(self.hwnd, ROOT).ok().as_ref() == Some(&transfer.root)
+            && self.row(self.hwnd) == Some(&transfer.job)
+            && self.verified.as_ref() == Some(&(transfer.job.clone(), transfer.verified.clone()))
+            && self.pending.is_none()
+            && self.fresh
+            && (!transfer.audition || transfer.epoch == self.audition_epoch)
+    }
+
     fn listening(&self) -> bool {
         self.listening
             .as_ref()
@@ -548,7 +573,8 @@ impl Panel {
     }
 
     fn update(&self, hwnd: Handle) {
-        let idle = self.pending.is_none();
+        let handoff = self.handoff_pending();
+        let idle = self.pending.is_none() && !handoff;
         let stopped = self.worker.is_none();
         let bound = self.root.is_some() && path(hwnd, ROOT).ok().as_deref() == self.root.as_deref();
         let usable = self.fresh && self.engine.is_some() && idle && bound;
@@ -573,6 +599,7 @@ impl Panel {
             engine.map_or("Путь к модели или папке моделей:", Engine::model_label),
         );
         enabled(hwnd, REFRESH, idle && bound);
+        enabled(hwnd, LIST, !handoff);
         readonly(hwnd, MODEL, !(idle && stopped));
         readonly(hwnd, WAV, !(idle && stopped));
         readonly(hwnd, RANGE_START, !(idle && stopped));
@@ -710,7 +737,7 @@ impl Panel {
     }
 
     fn submit(&mut self, task: Task, a: Vec<OsString>) -> Result<()> {
-        if self.pending.is_some() {
+        if self.pending.is_some() || self.handoff_pending() {
             return Err("Дождитесь ответа предыдущей команды.".into());
         }
         let (work, cancel) = if matches!(task, Task::Plan(..) | Task::SourceAdd) {
@@ -790,7 +817,7 @@ impl Panel {
             );
             return Ok(());
         }
-        if self.pending.is_some() {
+        if self.pending.is_some() || self.handoff_pending() {
             if id == CANCEL
                 && let Some(cancel) = self.pending.as_ref().and_then(|p| p.cancel.as_ref())
             {
@@ -1273,6 +1300,15 @@ impl Panel {
                 }
             }
         }
+        // Publishing a verified transfer and its owner's acceptance are one
+        // UI transaction. A due listing (or another worker's terminal reply)
+        // must not make pending/fresh change between PostMessage and receive.
+        // Stop still invalidates the audition epoch; all receiver checks stay
+        // intact. The next timer resumes background work after consumption.
+        if self.handoff_pending() {
+            self.update(hwnd);
+            return;
+        }
         if self.worker.as_ref().is_some_and(|w| w.work.is_finished()) {
             let w = self.worker.take().expect("finished");
             let result = w
@@ -1471,6 +1507,28 @@ fn scale(v: i32, dpi: u32) -> i32 {
 
 const WINDOW_STYLE: u32 = 0x00ca0000;
 const WINDOW_EX: u32 = 0x10000;
+
+fn native_window(owner: Handle, module: Handle, class: &[u16], title: &[u16]) -> Handle {
+    // Both callers supply live NUL-terminated wide strings. Hosted panels
+    // have the same real Win32 owner as their transfer route; standalone
+    // launch deliberately retains owner 0.
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX,
+            class.as_ptr(),
+            title.as_ptr(),
+            WINDOW_STYLE,
+            i32::MIN,
+            i32::MIN,
+            780,
+            580,
+            owner,
+            0,
+            module,
+            0,
+        )
+    }
+}
 
 #[repr(C)]
 struct MonitorInfo {
@@ -1855,24 +1913,15 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
             }
             REGISTERED.set(true);
         }
-        let hwnd = CreateWindowExW(
-            WINDOW_EX,
-            class.as_ptr(),
-            wide(if PREVIEW_DPI.get().is_some() {
+        let hwnd = native_window(
+            owner,
+            module,
+            &class,
+            &wide(if PREVIEW_DPI.get().is_some() {
                 "Pianino Studio · Стенд масштаба"
             } else {
                 "Pianino Studio · Распознавание"
-            })
-            .as_ptr(),
-            WINDOW_STYLE,
-            i32::MIN,
-            i32::MIN,
-            780,
-            580,
-            0,
-            0,
-            module,
-            0,
+            }),
         );
         if hwnd == 0 {
             PANEL.with(|slot| slot.take());
@@ -2072,19 +2121,9 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
         return;
     };
     let current = PANEL.with(|slot| {
-        slot.borrow().as_ref().is_some_and(|panel| {
-            transfer.owner == owner
-                && panel.owner == owner
-                && panel.hwnd == transfer.window
-                && panel.root.as_ref() == Some(&transfer.root)
-                && path(panel.hwnd, ROOT).ok().as_ref() == Some(&transfer.root)
-                && panel.row(panel.hwnd) == Some(&transfer.job)
-                && panel.verified.as_ref()
-                    == Some(&(transfer.job.clone(), transfer.verified.clone()))
-                && panel.pending.is_none()
-                && panel.fresh
-                && (!transfer.audition || transfer.epoch == panel.audition_epoch)
-        })
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|panel| panel.accepts_transfer(owner, &transfer))
     });
     if !current {
         return;
@@ -2160,6 +2199,224 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct HandoffWindow {
+        owner: Handle,
+        panel: Handle,
+        root: PathBuf,
+    }
+
+    impl HandoffWindow {
+        fn new() -> Self {
+            // Real hidden native controls exercise the same selection/path
+            // reads as receive(). The unit starts no model or audio device.
+            let root = std::env::temp_dir().join(format!(
+                "pianino-handoff-unit-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            std::fs::create_dir(&root).unwrap();
+            unsafe {
+                let module = GetModuleHandleW(null());
+                let owner = native_window(0, module, &wide("STATIC"), &wide("handoff owner"));
+                let window = Self {
+                    owner,
+                    panel: native_window(owner, module, &wide("STATIC"), &wide("handoff panel")),
+                    root,
+                };
+                assert!(window.owner != 0 && window.panel != 0);
+                assert_eq!(GetWindow(window.owner, 4), 0); // GW_OWNER: standalone
+                assert_eq!(GetWindow(window.panel, 4), window.owner);
+                for control in controls() {
+                    assert_ne!(
+                        CreateWindowExW(
+                            0,
+                            wide(control.class).as_ptr(),
+                            wide(control.label).as_ptr(),
+                            BASE | control.style,
+                            0,
+                            0,
+                            10,
+                            10,
+                            window.panel,
+                            control.id,
+                            module,
+                            0
+                        ),
+                        0
+                    );
+                }
+                window
+            }
+        }
+    }
+
+    impl Drop for HandoffWindow {
+        fn drop(&mut self) {
+            HANDOFF.with(|slot| slot.take());
+            unsafe {
+                DestroyWindow(self.panel);
+                DestroyWindow(self.owner);
+            }
+            // Only the empty directory created by this unit is retired.
+            // A foreign/nonempty path is not recursively removed.
+            let _ = std::fs::remove_dir(&self.root);
+        }
+    }
+
+    fn await_work(work: &Work) {
+        let until = Instant::now() + Duration::from_secs(3);
+        while !work.is_finished() {
+            assert!(Instant::now() < until, "bounded unit worker completion");
+            thread::yield_now();
+        }
+    }
+
+    #[test]
+    fn ready_handoff_survives_due_refresh_and_other_worker_completion_until_owner_accepts() {
+        let window = HandoffWindow::new();
+        let root = window.root.clone();
+        assert_eq!(
+            std::fs::metadata(root.join("absent-profile.exe"))
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::NotFound
+        );
+        put(window.panel, ROOT, root.to_str().unwrap());
+        let ready = Job {
+            id: "a".repeat(32),
+            attempt: Some(3),
+            phase: protocol::Phase::Ready,
+        };
+        let running = Job {
+            id: "b".repeat(32),
+            attempt: Some(1),
+            phase: protocol::Phase::Running,
+        };
+        let verified = VerifiedResult {
+            digest: "1".repeat(64),
+            outcome: Some("2".repeat(64)),
+            studio: protocol::StudioResult::Original,
+            settings: None,
+        };
+        let (release, wait) = std::sync::mpsc::channel();
+        let worker = Worker {
+            job: running.clone(),
+            work: thread::spawn(move || {
+                wait.recv_timeout(Duration::from_secs(5))
+                    .map(|()| String::new())
+                    .map_err(|error| error.to_string())
+            }),
+            progress: Arc::new(Mutex::new(Progress::for_worker(
+                Engine::BasicPitch,
+                Action::Run,
+            ))),
+        };
+        let mut panel = Panel {
+            hwnd: window.panel,
+            owner: window.owner,
+            ci: true,
+            exe: root.join("absent-profile.exe"),
+            root: Some(root.clone()),
+            engine: Some(Engine::BasicPitch),
+            rows: Vec::new(),
+            fresh: true,
+            pending: None,
+            worker: Some(worker),
+            progress: None,
+            font: 0,
+            needs_refresh: false,
+            proposal: None,
+            verified: Some((ready.clone(), verified.clone())),
+            checked_cache: None,
+            last_poll: Instant::now() - Duration::from_secs(2),
+            options: Options::for_engine("basic-pitch").unwrap(),
+            listening: None,
+            audition_epoch: 0,
+        };
+        panel.replace_rows(window.panel, vec![ready.clone(), running]);
+        assert_eq!(panel.row(window.panel), Some(&ready));
+
+        // Two explicit Listen completions with Stop between them. The actual
+        // audio pause/resume is exercised by recognition_options_window.py;
+        // this native unit fixes the precise timer/owner-message interleaving.
+        for turn in 0..2 {
+            assert!(!panel.worker.as_ref().unwrap().work.is_finished());
+            let text = format!(
+                "status=audition-result-ready\njob={}\nattempt=3\nresult.sha256={}\nreceipt.sha256={}\naudition.file=transcription.mid\naudition.sha256={}\ninput-audio=excluded\nactivation=none\n",
+                ready.id,
+                verified.digest,
+                verified.outcome.as_ref().unwrap(),
+                verified.digest
+            );
+            let work = thread::spawn(move || Ok(text));
+            await_work(&work);
+            panel.pending = Some(Pending {
+                task: Task::Open {
+                    root: root.clone(),
+                    job: ready.clone(),
+                    verified: verified.clone(),
+                    audition: true,
+                    epoch: panel.audition_epoch,
+                },
+                work,
+                cancel: None,
+            });
+            panel.last_poll = Instant::now() - Duration::from_secs(2);
+            panel.tick(window.panel);
+            assert!(panel.handoff_pending());
+            assert!(
+                panel.pending.is_none(),
+                "a due listing must not overtake its own verified handoff"
+            );
+            assert!(panel.fresh);
+            assert!(panel.submit(Task::List, Vec::new()).is_err());
+            assert!(panel.dispatch(window.panel, REFRESH).is_err());
+            assert_eq!(unsafe { IsWindowEnabled(item(window.panel, LIST)) }, 0);
+            HANDOFF.with(|slot| {
+                assert!(panel.accepts_transfer(window.owner, slot.borrow().as_ref().unwrap()))
+            });
+
+            if turn == 0 {
+                let transfer = HANDOFF.with(|slot| slot.take().unwrap());
+                panel.dispatch(window.panel, STOP_LISTEN).unwrap();
+                assert!(
+                    !panel.accepts_transfer(window.owner, &transfer),
+                    "Stop still revokes the old epoch"
+                );
+            }
+        }
+        // Finishing the other worker in this same gap must also leave the
+        // selected immutable result fresh until its owner consumes it.
+        release.send(()).unwrap();
+        await_work(&panel.worker.as_ref().unwrap().work);
+        panel.tick(window.panel);
+        assert!(panel.worker.is_some());
+        assert!(panel.pending.is_none() && panel.fresh);
+        let transfer = HANDOFF.with(|slot| slot.take().unwrap());
+        assert!(panel.accepts_transfer(window.owner, &transfer));
+        assert!(!panel.accepts_transfer(window.panel, &transfer));
+        panel.fresh = false;
+        assert!(!panel.accepts_transfer(window.owner, &transfer));
+        panel.fresh = true;
+        panel.verified.as_mut().unwrap().1.outcome = Some("3".repeat(64));
+        assert!(!panel.accepts_transfer(window.owner, &transfer));
+        panel.verified = Some((ready, verified));
+        assert!(panel.accepts_transfer(window.owner, &transfer));
+        panel.tick(window.panel);
+        assert!(
+            panel.worker.is_none(),
+            "terminal worker is consumed after handoff"
+        );
+        let pending = panel.pending.take().expect("background refresh resumes");
+        assert!(matches!(pending.task, Task::List));
+        // The unit uses no filesystem queue or companion; the resumed command
+        // therefore refuses its absent executable instead of doing inference.
+        assert!(pending.work.join().unwrap().is_err());
+    }
 
     #[test]
     fn owned_worker_progress_preserves_complete_records_and_refuses_truncated_or_oversized_lines() {
