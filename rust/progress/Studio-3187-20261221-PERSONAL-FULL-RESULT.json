@@ -1,0 +1,272 @@
+{
+  "schema": "pianino-private-music-full-v2-result-v1",
+  "status": "PASS_LINUX_MUSIC_ONLY",
+  "scope": "private Linux companion functional readback of actual music-only corpus",
+  "final_candidate": {
+    "source_sha": "d170aa182f0221fb625c3890f0a61fe97b38227f",
+    "matrix_run_id": 50691903710,
+    "reference_run_id": 50691906373,
+    "companion_sha256": "aabfb043f6e7c72dd738edb2b87bc81574ad6b02adce652af5686f67a8671e96",
+    "pass": true,
+    "linux_job_id": 156421267954,
+    "linux_job_result": "SUCCESS",
+    "debug": {
+      "passed": 2331,
+      "failed": 0,
+      "ignored": 33,
+      "targets": 50
+    },
+    "release": {
+      "passed": 2331,
+      "failed": 0,
+      "ignored": 33,
+      "targets": 50
+    },
+    "clippy": "PASS",
+    "artifact_id": 17392866946,
+    "artifact_attempt": 1,
+    "artifact_archive_bytes": 6177230,
+    "artifact_archive_sha256": "7ef7fce7f2dccd8e522343bd326cabee88514f1d9fa146d61dd5e4af2619814d",
+    "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50691903710/artifacts/17392866946",
+    "companion_bytes": 6773120,
+    "saved_commit_and_companion_verified": true
+  },
+  "private_data_policy": {
+    "raw_content_committed": false,
+    "titles_or_legacy_ids_committed": false,
+    "private_logs_committed": false,
+    "aggregate_only": true
+  },
+  "corpus": {
+    "source_zip_sha256": "11d39889c2fad4718389edbeb28604925e0051ae97c72cfc295504155930d5af",
+    "package_manifest_sha256": "848b8c744bee80de17b3f8dc78dd6a905c8838908879a3da9bd861722a126cf7",
+    "active": 65,
+    "retained_trash": 90,
+    "optional_active_auto_missing": 6,
+    "pinned_payload_members": 1244,
+    "package_members_including_manifest": 1245,
+    "raw_metadata_files": 1214,
+    "raw_original_midi": 24,
+    "available_cached_images": 1,
+    "pending_links_retained_inactive": 1,
+    "package_payload_bytes": 56922222,
+    "package_total_bytes": 57139480,
+    "active_library_attached_originals": 7,
+    "active_library_covers": 1
+  },
+  "final_cycle": {
+    "pass": true,
+    "aggregate_sha256": "fd0bbbaec237544857f7bdeaaeaeb5a1cad6fb184d13a1feebeeaf44425e566a",
+    "reader_sha256": "b457db0629b422a99d588a6f819f46d8dc5fa55222ac2f28995d5f608e154b8c",
+    "reader_negative_controls_refused": 7,
+    "commands": 9,
+    "successful_commands": 8,
+    "expected_refusals": 1,
+    "steps": {
+      "prepare_personal": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 5.558
+      },
+      "verify_personal": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 1.75
+      },
+      "install_initial": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 19.24
+      },
+      "refuse_existing_music": {
+        "exit": 3,
+        "expected_exit": 3,
+        "seconds": 1.817
+      },
+      "list_initial": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 4.49
+      },
+      "restore_all": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 6.525
+      },
+      "list_reopened": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 4.647
+      },
+      "repeat_all": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 6.543
+      },
+      "export_original": {
+        "exit": 0,
+        "expected_exit": 0,
+        "seconds": 2.864
+      }
+    },
+    "current_manifest_sha256": "40c570722ba7de17c8cdb74ca9788697231064137ef70ea3786297cad679eede",
+    "current_manifest_bytes": 232519,
+    "current_archive_sha256": "022ccf7ddf88ba644ef904c12a91e4cb3ed2f5ff72084deff91d2f0c7eb59843",
+    "current_archive_bytes": 57449378,
+    "prepared_state": {
+      "active": 65,
+      "inactive": 90,
+      "inactive_promoted": 0,
+      "full_package_exact": true,
+      "unchanged_after_all_commands": true
+    },
+    "initial_test_profile": {
+      "active": 65,
+      "inactive": 90,
+      "embedded_origin_verified": true,
+      "initial_index_sha256": "24a7cd126644daa6f033f9268dd67622d72ee0bac6a52a48c9fa1f9511f9283a",
+      "expected_existing_refusal_left_profile_unchanged": true
+    },
+    "test_profile_after_explicit_restore": {
+      "active": 155,
+      "restored_distinct_ids": 90,
+      "original_active_unchanged": true,
+      "restored_index_sha256": "3674d86c2706a40ac5cbd85cb9e60b10873e156e322dfc3fb8700cff0eee4242",
+      "reopened_in_new_process": true,
+      "repeat_added": 0,
+      "repeat_profile_unchanged": true
+    },
+    "reverse_export": {
+      "exact_scores": 155,
+      "exact_indices": 2,
+      "exact_raw_metadata": 1214,
+      "exact_raw_midi": 24,
+      "exact_cached_images": 1,
+      "exact_preservation_proofs": 2,
+      "scope_receipt": 1,
+      "closed_total_files": 1399
+    },
+    "source_zip_unchanged": true,
+    "extracted_source_unchanged": true,
+    "retained_source_unchanged": true,
+    "prepared_unchanged": true,
+    "pending_link_retained_inactive": 1,
+    "autoplay": false,
+    "local_unsigned_functional_build_pin": true,
+    "memory_observations": {
+      "max_runner_rss_at_command_boundaries_kib": 152716,
+      "max_runner_rusage_peak_kib": 152348,
+      "max_child_rusage_peak_kib": 311840,
+      "not_a_performance_acceptance": true
+    }
+  },
+  "history": [
+    {
+      "source_sha": "1f1b8c838c1f07a4384c023c1cbf9201af1e694b",
+      "run_id": 50690684872,
+      "artifact_id": 17392760353,
+      "artifact_archive_sha256": "1734cdff3bf259f950072b2fb49329ec7db938d8fe103fe6bec14635ff361222",
+      "companion_sha256": "a6f2ef0d54ba84db488607c196d2722bd293acfc4688056dbc2f3be1c840e352",
+      "workflow_terminal": "cancelled; this is not a workflow PASS",
+      "initial_reader_result": "FAIL",
+      "initial_reader_reason": "reverse export inventory omitted two existing preservation proof files",
+      "reader_correction": "explicit byte comparison of preservation-report.txt and preservation-files.sha256 against the retained preservation ZIP; unknown members still refused",
+      "product_changed_for_reader_failure": false,
+      "all_companion_results_expected": true,
+      "commands": 9,
+      "successful_commands": 8,
+      "expected_refusals": 1,
+      "saved_output_postcheck": "PASS",
+      "current_reader_sha256": "a32d0cadf96066c1ff306b799f596f418d0f9e8081935bc0c83759c2bc214e19",
+      "observed": {
+        "current_manifest_sha256": "40c570722ba7de17c8cdb74ca9788697231064137ef70ea3786297cad679eede",
+        "current_archive_sha256": "022ccf7ddf88ba644ef904c12a91e4cb3ed2f5ff72084deff91d2f0c7eb59843",
+        "current_archive_bytes": 57449378,
+        "current_manifest_bytes": 232519,
+        "initial_active": 65,
+        "retained_trash": 90,
+        "restored_distinct_ids": 90,
+        "final_active": 155,
+        "repeat_added": 0,
+        "reverse_exact_scores": 155,
+        "reverse_exact_indices": 2,
+        "reverse_exact_metadata": 1214,
+        "reverse_exact_raw_midi": 24,
+        "reverse_exact_proofs": 2,
+        "reverse_files": 1399,
+        "source_unchanged": true,
+        "retained_source_unchanged": true,
+        "resources_unchanged": true
+      }
+    },
+    {
+      "source_sha": "40ec1e686775138d5db1407c45f7392864b328c0",
+      "run_id": 50691071569,
+      "linux_job_id": 156418610331,
+      "debug": {
+        "passed": 2331,
+        "failed": 0,
+        "ignored": 33,
+        "targets": 50
+      },
+      "release": {
+        "passed": 2331,
+        "failed": 0,
+        "ignored": 33,
+        "targets": 50
+      },
+      "workflow_result": "FAIL",
+      "reason": "mandatory Clippy duplicate_mod: music_transfer/paths.rs included twice",
+      "correction_sha": "d170aa182f0221fb625c3890f0a61fe97b38227f",
+      "correction": "one module in bundle::zip; music_transfer reexports its unchanged shared path contract; no lint suppression"
+    },
+    {
+      "source_sha": "d170aa182f0221fb625c3890f0a61fe97b38227f",
+      "result": "INTERRUPTED",
+      "tool_exit_code": 137,
+      "phase": "install_initial",
+      "completed_commands": [
+        "prepare_personal",
+        "verify_personal"
+      ],
+      "initial_profile_published": false,
+      "staging_files_observed": 2,
+      "reason": "external termination consistent with SIGKILL; memory pressure suspected, kernel/cgroup cause unavailable",
+      "cgroup_memory_events_available": false,
+      "kernel_log_permission": false,
+      "memory_before_cleanup_kib": {
+        "MemTotal": 10206448,
+        "MemAvailable": 1726956,
+        "Shmem": 7383600
+      },
+      "memory_after_cleanup_kib": {
+        "MemTotal": 10206448,
+        "MemAvailable": 2001116,
+        "Shmem": 7091988
+      },
+      "reproducible_early_data_bytes_removed": 284036793,
+      "earlier_failure_logs_and_postcheck_preserved": true,
+      "temporary_reader_change": "streamed file hashes and exact ZIP member comparisons, retained bounds and closed inventory checks; added process-memory observations",
+      "reader_negative_controls_refused": 7,
+      "product_source_changed_for_interruption": false,
+      "fresh_full_retry_on_same_companion": "PASS"
+    }
+  ],
+  "acceptance": {
+    "source_music_preservation_on_final_candidate": true,
+    "embedded_atomic_initial_on_final_candidate": true,
+    "restore_and_reverse_export_on_final_candidate": true,
+    "signed_personal_full_accepted": false,
+    "windows_personal_corpus_full_accepted": false,
+    "all_legacy_settings_migrated": false,
+    "physical_audio_accepted": false,
+    "physical_keyboard_or_server_accepted": false,
+    "full_release_accepted": false,
+    "public_release_created": false
+  },
+  "remaining": [
+    "native Windows synthetic Full evidence is reported separately; it is not a personal-corpus Windows result",
+    "actual selected legacy settings remain unavailable",
+    "signed personal Full, physical acceptance and final Full release remain open"
+  ]
+}
