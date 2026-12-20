@@ -499,6 +499,7 @@ jobs:
           path: |
             ${{ runner.temp }}/reference3187/proof/*.json
             ${{ runner.temp }}/reference3187/proof/draft-bridge-v2/**
+            ${{ runner.temp }}/reference3187/proof/draft-profile-cli/**
             ${{ runner.temp }}/reference3187/proof/legacy-timing-*
             ${{ runner.temp }}/reference3187/proof/legacy-timing-source/**
             ${{ runner.temp }}/reference3187/proof/*.wav
@@ -527,10 +528,12 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/draft-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/history-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/saved-draft/**
+            ${{ runner.temp }}/reference3187/proof/window/draft-profile/**
             ${{ runner.temp }}/reference3187/proof/bin/**
             ${{ runner.temp }}/reference3187/proof/logs/draft-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/history-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/saved-draft*
+            ${{ runner.temp }}/reference3187/proof/logs/draft-profile*
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
             ${{ runner.temp }}/reference3187/proof/window/playback-repeat/**
