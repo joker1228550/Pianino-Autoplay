@@ -138,5 +138,34 @@ class FullReaderTests(unittest.TestCase):
             reader.pins_value(bad)
 
 
+class FirstProfileObservationTests(unittest.TestCase):
+    def observation(self, opened, count):
+        return dict(pid=42, client=[960, 600], home=1, notes=0, frame=0,
+                    audio=0, library_open=int(opened), binding_error=0,
+                    library_count=count if opened else -1,
+                    library_rows=count if opened else -1,
+                    library_marked=min(count, 1) if opened else -1,
+                    library_current=0 if opened else -1)
+
+    def test_library_opens_without_loading_a_document_for_empty_and_seeded_profiles(self):
+        for count in (0, 1):
+            for opened in (False, True):
+                with self.subTest(count=count, opened=opened):
+                    reader.trial_observation(self.observation(opened, count), 42, opened, count)
+
+    def test_open_library_cannot_substitute_document_playback_or_foreign_window(self):
+        changes = dict(home=0, notes=1, frame=1, audio=1, library_open=0,
+                       binding_error=1, pid=43, client=[880, 520],
+                       library_count=65, library_rows=0, library_marked=0,
+                       library_current=1)
+        for key, value in changes.items():
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                reader.trial_observation(dict(self.observation(True, 1), **{key: value}), 42, True, 1)
+
+    def test_initial_home_does_not_accept_a_library_that_is_already_open(self):
+        with self.assertRaises(ValueError):
+            reader.trial_observation(self.observation(True, 0), 42, False, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

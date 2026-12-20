@@ -258,6 +258,19 @@ def initial_log(raw, summary):
     semantic(raw[header.end():-len(b"PNINITIAL-EXIT1 0\n")], summary, True)
 
 
+def trial_observation(observed, pid, opened, count):
+    exact(observed["pid"], pid, "observed same Studio PID")
+    exact(observed["client"], [960, 600], "bounded actual Studio client")
+    # Metric 315 describes Book::is_home(), not the currently drawn panel.
+    # Opening My Music changes app.music; it must not load a composition,
+    # leave the empty document state, advance playback or produce sound.
+    exact([observed[key] for key in ("home", "notes", "frame", "audio", "library_open", "binding_error")],
+          [1, 0, 0, 0, int(opened), 0], "silent actual first profile UI")
+    if opened:
+        exact([observed[key] for key in ("library_count", "library_rows", "library_marked", "library_current")],
+              [count, count, min(count, 1), 0], "actual visible library count, selection and idle state")
+
+
 def trial(folder, row, package, mode, count):
     require(row["mode"] == mode and row["helper_exit_code"] == row["child_exit_code"] == 0,
             "real helper and Studio exited normally")
@@ -276,14 +289,7 @@ def trial(folder, row, package, mode, count):
     nonce = frames[0].decode().split()[3]
     common.ready_frame(frames[0], package.sha256, pid, nonce)
     for name, opened in (("home", False), ("library", True)):
-        observed = row[name]
-        exact(observed["pid"], pid, "observed same Studio PID")
-        exact(observed["client"], [960, 600], "bounded actual Studio client")
-        exact([observed[key] for key in ("home", "notes", "frame", "audio", "library_open", "binding_error")],
-              [int(not opened), 0, 0, 0, int(opened), 0], "silent actual first profile UI")
-        if opened:
-            exact([observed[key] for key in ("library_count", "library_rows", "library_marked", "library_current")],
-                  [count, count, min(count, 1), 0], "actual visible library count, selection and idle state")
+        trial_observation(row[name], pid, opened, count)
     return nonce
 
 
@@ -500,6 +506,9 @@ def negative_controls(folder, original, commit):
         "personal-acceptance": lambda v: v.update(private_full_accepted=True),
         "ordinary-trust": lambda v: v.update(ordinary_channel_configured=True),
         "wrong-actual-row-count": lambda v: v["trials"][0]["library"].update(library_count=65),
+        "library-loaded-document": lambda v: v["trials"][0]["library"].update(home=0),
+        "library-autoplay": lambda v: v["trials"][0]["library"].update(audio=1),
+        "library-not-open": lambda v: v["trials"][0]["library"].update(library_open=0),
         "update-seeded": lambda v: v["trials"][-1]["library"].update(library_count=1),
         "studio-wrong-image": lambda v: v["trials"][0].update(image_sha256="0" * 64),
         "companion-did-not-exit": lambda v: v["trials"][0].update(helper_exit_code=1),
