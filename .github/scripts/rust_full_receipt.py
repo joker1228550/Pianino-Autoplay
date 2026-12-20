@@ -63,7 +63,7 @@ def sources():
                  if not name.startswith(".github/workflows/") and name != "Release3187Package/rust_setup_inputs.json"]
     return tuple(dict.fromkeys((*inherited, __file_relative(),
         ".github/scripts/rust_full_trial.py", ".github/scripts/test_rust_full_receipt.py",
-        ".github/scripts/rust_full_music.py",
+        ".github/scripts/rust_full_music.py", ".github/scripts/rust_full_capture.py",
         WORKFLOW, PIN_SOURCE, "Release3187Package/full_distribution.py",
         "Release3187Package/test_full_distribution.py", "Release3187Package/full_fixture.py",
         "Release3187Package/current_delivery.py", "Release3187Package/test_current_delivery.py",
@@ -582,7 +582,10 @@ def verify_document(folder, value, commit):
               (observed["pid"], observed["hwnd"], 960, 600, "saved-trash", music.FRAMES[image["label"]], "neon"),
               "saved-trash screenshot belongs to the actual observed state")
         checked = music.png(common.load_file(folder, image, 4 << 20), image["marked"])
-        for key in ("colors", "row_rgb", "row_pixels"):
+        music.capture_geometry(image["geometry"])
+        require(type(image["capture_flags"]) is int and image["capture_flags"] in (1, 3),
+                "actual owned Full PrintWindow capture flags")
+        for key in ("colors", "palette", "regions", "row_rgb", "row_pixels"):
             exact(image[key], checked[key], "independent actual saved-trash PNG " + key)
     return dict(schema="pianino.rust-full.readback.v2", passed=True, proof_commit=commit,
         application=packages["B"].binding(), full_sha256=digest(raw), initial_music=summary,

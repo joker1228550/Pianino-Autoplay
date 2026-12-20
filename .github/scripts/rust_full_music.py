@@ -312,16 +312,49 @@ def native(folder, evidence, trials, profile_path, worker_sha, origin, package_s
 
 
 def png(raw, marked):
+    require(type(marked) is bool, "explicit saved-trash image stage")
     width, height, rgb = png_pixels(raw, (960, 600))
     colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
     require(len(colors) >= 16 and colors[(8, 9, 20)] > 1000
-            and colors[(43, 48, 75)] > 30 and colors[(68, 255, 223)] > 20,
+            and colors[(20, 22, 43)] > 1000 and colors[(68, 255, 223)] > 20,
             "saved-trash screenshot must be a real nonblank Neon client")
+    # This pane's checked boxes use CYAN in place of BORDER. Validate their
+    # exact locations and the enabled confirmation action independently of
+    # the producer, rather than requiring a color used by another window.
+    palette = {"background": colors[(8, 9, 20)], "surface": colors[(20, 22, 43)],
+        "border": colors[(43, 48, 75)], "cyan": colors[(68, 255, 223)], "marked": colors[(40, 39, 75)]}
     color = (40, 39, 75) if marked else (20, 22, 43)
-    counts = []
-    for top in (154, 202):
-        count = sum(tuple(rgb[(y * width + x) * 3:(y * width + x) * 3 + 3]) == color
-                    for y in range(top + 2, top + 44) for x in range(82, 920))
-        require(count > 838 * 42 // 2, "both saved-trash row rectangles must actually render")
-        counts.append(count)
-    return dict(colors=len(colors), row_rgb=list(color), row_pixels=counts)
+    regions = []
+    def region(name, rect, ink, minimum):
+        left, top, right, bottom = rect
+        count = sum(tuple(rgb[(y * width + x) * 3:(y * width + x) * 3 + 3]) == ink
+                    for y in range(top, bottom) for x in range(left, right))
+        require(count > minimum, "saved-trash actual region differs: " + name)
+        regions.append(dict(name=name, rect=list(rect), rgb=list(ink), pixels=count))
+        return count
+    counts = [region("row-" + str(i), (82, y, 920, y + 42), color, 17598)
+              for i, y in enumerate((156, 204), 1)]
+    for i, y in enumerate((170, 218), 1):
+        region("checkbox-" + str(i), (51, y, 65, y + 14),
+               (68, 255, 223) if marked else (20, 22, 43), 98)
+    for i, y in enumerate((168, 216), 1):
+        region("outline-" + str(i), (49, y, 67, y + 18),
+               (68, 255, 223) if marked else (43, 48, 75), 162 if marked else 20)
+    region("apply", (668, 538, 916, 566), (68, 255, 223) if marked else (20, 22, 43), 3472)
+    region("back", (44, 538, 154, 566), (20, 22, 43), 1540)
+    return dict(colors=len(colors), palette=palette, regions=regions, row_rgb=list(color), row_pixels=counts)
+
+
+def capture_geometry(value):
+    exact(set(value), {"client", "dpi", "origin", "virtual"}, "saved-trash capture geometry fields")
+    require(type(value["client"]) is list and all(type(n) is int for n in value["client"])
+            and type(value["dpi"]) is int, "integer saved-trash client and DPI")
+    exact((value["client"], value["dpi"]), ([960, 600], 96), "saved-trash native client and DPI")
+    require(type(value["origin"]) is list and len(value["origin"]) == 2
+            and type(value["virtual"]) is list and len(value["virtual"]) == 4
+            and all(type(n) is int for n in value["origin"] + value["virtual"]),
+            "measured saved-trash screen coordinates")
+    x, y = value["origin"]
+    left, top, width, height = value["virtual"]
+    require(left <= x and top <= y and x + 960 <= left + width and y + 600 <= top + height,
+            "saved-trash client must fit the measured virtual desktop")

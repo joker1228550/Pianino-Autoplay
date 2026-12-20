@@ -399,5 +399,152 @@ class PublicMusicReaderControls(unittest.TestCase):
             reader.public_resources(case.delivery.manifest, case.delivery.archive)
 
 
+class FullCaptureControls(unittest.TestCase):
+    """Synthetic parser/capture refusal vectors, never native UI evidence."""
+
+    def setUp(self):
+        import rust_full_capture
+        from browser_receipt import png_bytes
+        self.capture = rust_full_capture
+        self.encode = png_bytes
+
+    @staticmethod
+    def paint(rgb, rect, color):
+        left, top, right, bottom = rect
+        for y in range(top, bottom):
+            rgb[(y * 960 + left) * 3:(y * 960 + right) * 3] = bytes(color) * (right - left)
+
+    def scene(self, marked):
+        # Minimal independently specified legacy-pane shapes at the public
+        # 960x600 geometry. No producer measurement builds this test vector.
+        rgb = bytearray(bytes((8, 9, 20)) * 960 * 600)
+        row = (40, 39, 75) if marked else (20, 22, 43)
+        for top in (154, 202):
+            self.paint(rgb, (36, top, 924, top + 46), row)
+            self.paint(rgb, (49, top + 14, 67, top + 32),
+                       (68, 255, 223) if marked else (43, 48, 75))
+            if not marked:
+                self.paint(rgb, (50, top + 15, 66, top + 31), (20, 22, 43))
+        self.paint(rgb, (660, 534, 924, 570), (68, 255, 223) if marked else (20, 22, 43))
+        self.paint(rgb, (36, 534, 162, 570), (20, 22, 43))
+        self.paint(rgb, (36, 24, 43, 44), (68, 255, 223))
+        for i in range(20):
+            self.paint(rgb, (10 + i, 400, 11 + i, 401), (100 + i, 80 + i, 60 + i))
+        return rgb
+
+    def accepted(self, rgb, marked):
+        measured, passed = self.capture.raster(rgb, 960, 600, marked)
+        self.assertTrue(passed)
+        checked = reader.music.png(self.encode(960, 600, rgb), marked)
+        for key in ("colors", "palette", "regions"):
+            self.assertEqual(measured[key], checked[key])
+        return checked
+
+    def rejected(self, rgb, marked):
+        self.assertFalse(self.capture.raster(rgb, 960, 600, marked)[1])
+        with self.assertRaises(ValueError):
+            reader.music.png(self.encode(960, 600, rgb), marked)
+
+    def test_checked_review_without_border_requires_positioned_rows_boxes_and_buttons(self):
+        checked = self.accepted(self.scene(True), True)
+        self.assertEqual(checked["palette"]["border"], 0)
+        self.assertEqual(checked["row_rgb"], [40, 39, 75])
+        self.assertEqual([row["name"] for row in checked["regions"]],
+                         ["row-1", "row-2", "checkbox-1", "checkbox-2", "outline-1", "outline-2", "apply", "back"])
+
+    def test_ready_frame_requires_unchecked_outlines_and_cannot_replace_confirmation(self):
+        ready = self.scene(False)
+        self.assertGreater(self.accepted(ready, False)["palette"]["border"], 40)
+        self.rejected(ready, True)
+        self.rejected(self.scene(True), False)
+        for rect in ((49, 168, 67, 186), (49, 216, 67, 234)):
+            changed = bytearray(ready)
+            self.paint(changed, rect, (20, 22, 43))
+            self.rejected(changed, False)
+
+    def test_global_matching_colors_cannot_hide_missing_or_wrong_rows(self):
+        for rect in ((36, 154, 924, 200), (36, 202, 924, 248)):
+            changed = self.scene(True)
+            self.paint(changed, rect, (20, 22, 43))
+            self.rejected(changed, True)
+        self.rejected(bytearray(960 * 600 * 3), True)
+
+    def test_missing_checkboxes_and_disabled_or_wrong_actions_are_rejected(self):
+        for rect, ink in (((49, 168, 67, 186), (40, 39, 75)),
+                          ((49, 216, 67, 234), (40, 39, 75)),
+                          ((660, 534, 924, 570), (20, 22, 43)),
+                          ((36, 534, 162, 570), (68, 255, 223))):
+            changed = self.scene(True)
+            self.paint(changed, rect, ink)
+            self.rejected(changed, True)
+
+    def test_capture_geometry_requires_exact_client_dpi_and_all_virtual_edges(self):
+        rgb = self.scene(True)
+        for width, height, data, marked in ((959, 600, rgb, True), (960, 599, rgb, True),
+                                            (960, 600, rgb[:-3], True), (960, 600, rgb, 1)):
+            with self.assertRaises(AssertionError):
+                self.capture.raster(data, width, height, marked)
+        with self.assertRaises(ValueError):
+            reader.music.png(self.encode(959, 600, bytearray(959 * 600 * 3)), True)
+        good = dict(client=[960, 600], dpi=96, origin=[-960, 0], virtual=[-960, 0, 1920, 1080])
+        reader.music.capture_geometry(good)
+        for changed in (dict(good, client=[961, 600]), dict(good, dpi=120),
+                        dict(good, client=[960.0, 600]), dict(good, dpi=96.0),
+                        dict(good, origin=[-961, 0]), dict(good, origin=[1, 0]),
+                        dict(good, origin=[-960, -1]), dict(good, origin=[-960, 481]),
+                        dict(good, virtual=[-960, 0, 959, 1080]), dict(good, origin=[False, 0])):
+            with self.assertRaises(ValueError):
+                reader.music.capture_geometry(changed)
+
+    def test_failed_printwindow_retains_both_exact_rejected_rasters_and_palette_counts(self):
+        # Exercise failure handling with a real memory buffer, while the
+        # injected PrintWindow refusal cannot be promoted by valid pixels.
+        import ctypes as C
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        rgb = self.scene(True)
+        bgra = bytearray(960 * 600 * 4)
+        bgra[0::4], bgra[1::4], bgra[2::4] = rgb[2::3], rgb[1::3], rgb[0::3]
+        memory = C.create_string_buffer(len(bgra))
+        flags_seen, released = [], []
+        def check(ok, message):
+            if not ok:
+                raise AssertionError(message)
+        def dib(_dc, _header, _mode, pointer, _section, _offset):
+            pointer._obj.value = C.addressof(memory)
+            return 2
+        def refused(_hwnd, _dc, flags):
+            flags_seen.append(flags)
+            C.memmove(memory, bytes(bgra), len(bgra))
+            return False
+        win = SimpleNamespace(check=check, create_dc=lambda _: 1, create_dib=dib,
+            select_object=lambda *_: 3, high_contrast=lambda: False, print_window=refused,
+            png_bytes=self.encode, delete_object=lambda handle: released.append(("bitmap", handle)),
+            delete_dc=lambda handle: released.append(("dc", handle)))
+        view = SimpleNamespace(hwnd=11, process=SimpleNamespace(pid=12))
+        geometry = dict(client=[960, 600], dpi=96, origin=[0, 0], virtual=[0, 0, 1920, 1080])
+        with TemporaryDirectory() as temporary, patch.object(self.capture.owned, "_owner"), \
+                patch.object(self.capture.owned, "_geometry", return_value=geometry), \
+                patch.object(C, "set_last_error", create=True), patch.object(C, "get_last_error", return_value=5, create=True):
+            path = Path(temporary) / "review.png"
+            with self.assertRaisesRegex(AssertionError, "rejected rasters saved"):
+                self.capture.capture(view, win, path, True)
+            self.assertFalse(path.exists())
+            diagnostic = json.loads(path.with_name("review.capture-failure.json").read_text())
+            self.assertFalse(diagnostic["accepted"])
+            self.assertEqual(len(diagnostic["attempts"]), 2)
+            for row in diagnostic["attempts"]:
+                self.assertFalse(row["accepted"])
+                self.assertFalse(row["print_succeeded"])
+                self.assertEqual(row["palette"]["border"], 0)
+                self.assertEqual(row["winerror"], 5)
+                data = path.with_name(row["file"]).read_bytes()
+                self.assertEqual(data, self.encode(960, 600, rgb))
+                self.assertEqual(reader.digest(data), row["sha256"])
+        self.assertEqual(flags_seen, [3, 1])
+        self.assertEqual(released, [("bitmap", 2), ("dc", 1)])
+
+
 if __name__ == "__main__":
     unittest.main()

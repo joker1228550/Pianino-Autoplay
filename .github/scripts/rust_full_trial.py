@@ -18,6 +18,7 @@ import rust_candidate_trial as native
 import rust_setup_trial as wizard_tools
 import rust_setup_uia
 import rust_full_receipt as proof
+import rust_full_capture
 
 sys.path.insert(0, str(proof.ROOT / "Release3187Package"))
 import full_distribution as full
@@ -337,11 +338,12 @@ class FullProof:
             native.capture_tools._owner(app, win)
             before = native.capture_tools._geometry(app, win)
             path = self.output / (step + ".png")
-            image = win.Window.capture(app, path)
+            image = rust_full_capture.capture(app, win, path, marked)
             proof.exact(native.capture_tools._geometry(app, win), before, "saved-trash capture geometry changed")
             native.capture_tools._owner(app, win)
             checked = proof.music.png(path.read_bytes(), marked)
-            proof.exact(image["colors"], checked["colors"], "independent saved-trash raster colors")
+            for key in ("colors", "palette", "regions"):
+                proof.exact(image[key], checked[key], "independent saved-trash raster " + key)
             self.record["captures"].append(dict(label=step, pid=app.process.pid, hwnd=int(app.hwnd),
                 bytes=path.stat().st_size, scene="saved-trash", marked=marked, **{**image, **checked}))
 
