@@ -191,5 +191,213 @@ class FirstProfileObservationTests(unittest.TestCase):
             reader.trial_observation(self.observation(True, 0), 42, False, 0)
 
 
+class PublicMusicReaderControls(unittest.TestCase):
+    """Small parser vectors only; these are never published as native evidence."""
+    def setUp(self):
+        self.music = reader.music
+        m = self.music
+        originals = m.source_files()
+        self.sources = originals
+        entry = json.loads(originals["App/UserData/playlist/library.json"])["Entries"][0]
+        self.active = {"library.json": json.dumps(dict(Version=1, Songs=[dict(Entry=entry)],
+            Collections=[]), ensure_ascii=False, separators=(",", ":")).encode() + b"\n",
+            f"songs/{m.A}.autoplay": originals[f"App/UserData/playlist/{m.A}.autoplay"]}
+        preserved = {name: originals["App/UserData/playlist/" + name] for name in ("library.json", "workspace.json")}
+        hashes = "PIANINO-LEGACY-FILES-1\n"
+        for kind, identity in (("active", m.A), ("trash", m.B), ("trash", m.C)):
+            raw = originals[f"App/UserData/playlist/{identity}.autoplay"]
+            hashes += f"{kind}={identity};sha256={reader.digest(raw)}\n"
+            if kind == "trash":
+                preserved[f"trash/{identity}.autoplay"] = raw
+        preserved["files.sha256"] = hashes.encode()
+        preserved["report.txt"] = ("PIANINO-LEGACY-PRESERVATION-1\nactive=1\ntrash=2\nqueue=1\n"
+            "queue_at_end=0\nskip_unavailable=false\naction=preserved-inactive\nautoplay=disabled\n"
+            f"queue[0]={m.B};state=trash-unavailable\n\nParser vector, not native output.\n").encode()
+        self.package = {"library.pianino.zip": fixture.zip_bytes(self.active),
+            "legacy-preservation.v1.zip": fixture.zip_bytes(preserved),
+            "music-transfer.txt": b"PIANINO-MUSIC-TRANSFER-RECEIPT-1\nscope=music-only\nactive=1\ntrash=2\n"
+                b"settings=not-included\nactivation=none\nqueue=preserved-inactive\nnative-migration=not-claimed\n"}
+        for name, raw in originals.items():
+            if "/playlist/" in name:
+                if name.endswith(".json"):
+                    self.package["source/" + name.split("/playlist/")[1]] = raw
+            else:
+                self.package["source/" + name.split("/workspace/")[1]] = raw
+        self.manifest, self.archive, self.summary = self.seal(self.package)
+
+    def seal(self, files):
+        files.pop("music-transfer.manifest", None)
+        manifest = ("PIANINO-MUSIC-TRANSFER-1\nscope=music-only\ntracks=1\ntrash=2\noptional_auto_missing=1\n"
+            + f"files={len(files)}\n" + "".join(f"file={name};bytes={len(raw)};sha256={reader.digest(raw)}\n"
+                for name, raw in sorted(files.items())) + "END-PIANINO-MUSIC-TRANSFER-1\n").encode()
+        files["music-transfer.manifest"] = manifest
+        archive = fixture.zip_bytes(files)
+        value = dict(schema="pianino-current-bundle-v2", archive="current.pianino.zip",
+            archive_bytes=len(archive), archive_sha256=reader.digest(archive), tracks=1, trash=2,
+            optional_auto_missing=1, package_manifest_sha256=reader.digest(manifest),
+            files=[dict(path=name, bytes=len(raw), sha256=reader.digest(raw)) for name, raw in sorted(files.items())])
+        outer = reader.resources._json(value)
+        summary = dict(manifest_sha256=reader.digest(outer), archive_sha256=reader.digest(archive),
+            tracks=1, originals=0, covers=0, trash=2, optional_auto_missing=1, metadata_files=2,
+            package_manifest_sha256=reader.digest(manifest), bytes=sum(map(len, files.values())))
+        return outer, archive, summary
+
+    def profile(self, restored=False):
+        m, s = self.music, self.summary
+        raw = self.active[f"songs/{m.A}.autoplay"]
+        paths = ["pn-import-vector/" + reader.digest(raw) + ".autoplay"]
+        rows = [(raw, paths[0])]
+        if restored:
+            rows += [(m.wrapper(identity), f"pn-song-{native}-0-0.pianino")
+                     for native, identity in ((2, m.B), (3, m.C))]
+        def index(entries):
+            data = b"PNMUSIC5PNMUSIC1" + struct.pack("<QII", len(entries)+1, len(entries), 0)
+            for native, (score, path) in enumerate(entries, 1):
+                title, path = "Партия Ω".encode(), path.encode()
+                data += (struct.pack("<QB", native, 0) + bytes.fromhex(reader.digest(score))
+                    + struct.pack("<I", len(title)) + title + struct.pack("<I", len(path)) + path)
+            return data + bytes.fromhex(reader.digest(data))
+        initial = index(rows[:1])
+        mapping = ("PIANINO-MIGRATION-MAP-1\nsource=" + s["package_manifest_sha256"]
+            + "\narchive=" + reader.digest(self.package["library.pianino.zip"])
+            + "\nscope=indexed-library-and-verified-shortcuts\ntracks=1\ncollections=0\ndeferred=0\n"
+            + f"song={m.A};native=1;sha256={reader.digest(raw)}\n").encode()
+        receipt = ("PIANINO-MUSIC-WORKING-1\nscope=music-only\nprofile=" + reader.common.PROFILE
+            + "\npackage.sha256=" + s["package_manifest_sha256"] + "\nmapping.sha256=" + reader.digest(mapping)
+            + "\ninitial.sha256=" + reader.digest(initial) + "\ntracks=1\ntrash=2\nEND-PIANINO-MUSIC-WORKING-1\n").encode()
+        marker = ("PNINITIAL2\n" + s["manifest_sha256"] + "\n" + s["archive_sha256"] + "\n"
+            + s["package_manifest_sha256"] + "\n1\n2\n" + reader.digest(initial) + "\nEND PNINITIAL2\n").encode()
+        files = {**reader.SENTINELS, m.MUSIC + "music.pnlib": index(rows),
+            m.MUSIC + "initial-full.v2": marker, m.ORIGIN + "music-transfer.mapping": mapping,
+            m.ORIGIN + "music-transfer.receipt": receipt, m.ORIGIN + "music-transfer.initial.pnlib": initial,
+            m.MUSIC + paths[0].removesuffix(".autoplay") + ".info": self.active["library.json"],
+            **{m.MUSIC + path: score for score, path in rows},
+            **{m.ORIGIN + "MusicTransferSource/" + name: data for name, data in self.package.items()}}
+        if restored:
+            body = ("PIANINO-LEGACY-RESTORED-1\narchive.sha256=" + reader.digest(self.package["legacy-preservation.v1.zip"])
+                + "\nentries=2\n")
+            for native, identity in ((2, m.B), (3, m.C)):
+                body += (f"song={identity};native={native};source.sha256="
+                    + reader.digest(self.sources[f"App/UserData/playlist/{identity}.autoplay"])
+                    + ";project.sha256=" + reader.digest(m.wrapper(identity)) + "\n")
+            files[m.MUSIC + "legacy-restored.v1"] = (body + "sha256=" + reader.digest(body.encode()) + "\n").encode()
+            files[m.MUSIC + "legacy-restored.v1.lock"] = b""
+        return files
+
+    def test_rich_fixture_keeps_duplicate_payloads_as_two_identities_and_raw_metadata(self):
+        parsed = reader.public_resources(self.manifest, self.archive)
+        self.assertEqual(parsed, self.package)
+        for restored in (False, True):
+            checked = self.music.profile(self.profile(restored), self.summary, parsed, reader.SENTINELS, restored)
+            self.assertEqual([row["id"] for row in checked["rows"]], [1, 2, 3] if restored else [1])
+
+    def test_resealed_fixture_cannot_drop_or_replace_raw_metadata_queue_or_trash_identity(self):
+        backup = next(name for name in self.package if name.endswith(".json.bak"))
+        for name in (backup, "source/workspace.json", "source/library.json", "legacy-preservation.v1.zip"):
+            for replace in (False, True):
+                changed = dict(self.package)
+                if replace:
+                    changed[name] += b"changed"
+                else:
+                    changed.pop(name)
+                manifest, archive, _ = self.seal(changed)
+                with self.subTest(name=name, replace=replace), self.assertRaises((ValueError, KeyError, zipfile.BadZipFile)):
+                    reader.public_resources(manifest, archive)
+        changed = dict(self.package)
+        changed[backup] = changed[backup.removesuffix(".bak")]
+        manifest, archive, _ = self.seal(changed)
+        with self.assertRaises(ValueError):
+            reader.public_resources(manifest, archive)
+
+    def test_installed_origin_refuses_implicit_activation_native_claims_missing_backup_and_changed_marker(self):
+        m = self.music
+        original = self.profile()
+        backup = next(name for name in original if name.endswith(".json.bak"))
+        mutations = [lambda f: f.pop(backup), lambda f: f.update({m.MUSIC + "queue.pnq": b"automatic queue"}),
+            lambda f: f.update({reader.common.PROFILE + "/native.manifest": b"migration"}),
+            lambda f: f.update({m.ORIGIN + "music-transfer.mapping": b"foreign origin"}),
+            lambda f: f.update({m.MUSIC + "initial-full.v2": b"PNINITIAL1\n"}),
+            lambda f: f.update({m.MUSIC + "music.pnlib": self.profile(True)[m.MUSIC + "music.pnlib"]})]
+        for mutate in mutations:
+            changed = dict(original)
+            mutate(changed)
+            with self.assertRaises((ValueError, KeyError)):
+                m.profile(changed, self.summary, self.package, reader.SENTINELS)
+
+    def test_restored_ids_cannot_merge_change_original_score_or_rebind_initial_marker(self):
+        m = self.music
+        original = self.profile(True)
+        mutations = [lambda f: f.pop(m.MUSIC + "legacy-restored.v1"),
+            lambda f: f.update({m.MUSIC + "legacy-restored.v1.lock": b"foreign owner content"}),
+            lambda f: f.update({m.MUSIC + "pn-song-3-0-0.pianino": m.wrapper(m.B)}),
+            lambda f: f.update({m.ORIGIN + "music-transfer.initial.pnlib": f[m.MUSIC + "music.pnlib"]}),
+            lambda f: f.update({"User-preserved/original.txt": b"rewritten"})]
+        for mutate in mutations:
+            changed = dict(original)
+            mutate(changed)
+            with self.assertRaises((ValueError, KeyError)):
+                m.profile(changed, self.summary, self.package, reader.SENTINELS, True)
+
+    def test_versioned_selector_and_receipt_bind_every_music_scope_field(self):
+        s = self.summary
+        portable = SimpleNamespace(sha256="b" * 64)
+        selector = ("PNFULL2\n" + portable.sha256 + "\n" + str(len(self.manifest)) + "\n"
+            + reader.digest(self.manifest) + "\n" + str(len(self.archive)) + "\n" + reader.digest(self.archive)
+            + "\n" + "".join(str(s[key]) + "\n" for key in ("tracks", "originals", "covers", "bytes",
+                "trash", "optional_auto_missing", "metadata_files", "package_manifest_sha256")) + "END PNFULL2\n").encode()
+        report = ("PNCURRENT2\n" + "".join(f"{key}={value}\n" for key, value in s.items())
+                  + "published=true\nEND PNCURRENT2\n").encode()
+        reader.selector(selector, portable, self.manifest, self.archive, s)
+        reader.semantic(report, s, True)
+        for key in ("trash", "optional_auto_missing", "metadata_files", "package_manifest_sha256"):
+            changed = dict(s)
+            changed[key] = "0" * 64 if isinstance(s[key], str) else s[key] + 1
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                reader.selector(selector, portable, self.manifest, self.archive, changed)
+            with self.assertRaises(ValueError):
+                reader.semantic(report, changed, True)
+        with self.assertRaises(ValueError):
+            reader.semantic(report.replace(b"PNCURRENT2", b"PNCURRENT1"), s, True)
+
+    def test_actual_companion_trash_listing_requires_distinct_restored_ids_and_inactive_queue(self):
+        origin = "a" * 64
+        raw = (f"music_origin_sha256={origin}\ntrash=2\npending_queue=1\nautoplay=false\n"
+               f"entry={self.music.B};status=Restored(2)\nentry={self.music.C};status=Restored(3)\n").encode()
+        self.music.trash_list(raw, origin, True)
+        for changed in (raw.replace(b"Restored(3)", b"Restored(2)"), raw.replace(b"pending_queue=1", b"pending_queue=0"),
+                        raw.replace(b"autoplay=false", b"autoplay=true"), raw.replace(b"\n", b"\r\n")):
+            with self.assertRaises(ValueError):
+                self.music.trash_list(changed, origin, True)
+
+    def test_observed_duplicate_restore_cannot_claim_added_rows_audio_or_active_queue(self):
+        # A manually specified post-reopen outcome, not an output fabricated
+        # by the native probe or returned by its own expected-state helper.
+        values = {0: 0, 43: 0, 70: 0, 190: 1, 191: 3, 315: 1, 600: 1, 601: 0, 602: 2,
+            603: 0, 604: 2, 605: 1, 606: 0, 607: 0, 608: 0, 609: 0, 610: 0, 611: 0,
+            612: 0, 613: 3, 614: 2, 615: 3, 616: 0, 617: 0, 618: 1, 619: 0, 620: 0, 621: 1, 622: 0}
+        row = dict(step="r2-retry-completed", client=[960, 600], values={str(k): v for k, v in values.items()})
+        self.music.observation(row)
+        for metric, value in ((0, 1), (43, 1), (70, 1), (191, 4), (609, 2), (613, 2),
+                              (614, 1), (615, 2), (617, 1), (619, 1), (621, 0), (622, 1)):
+            changed = copy.deepcopy(row)
+            changed["values"][str(metric)] = value
+            with self.subTest(metric=metric), self.assertRaises(ValueError):
+                self.music.observation(changed)
+
+    def test_v2_full_envelope_is_read_without_promoting_synthetic_transport_to_personal_acceptance(self):
+        from Release3187Package.test_personal_full_distribution import PersonalFullTests
+        case = PersonalFullTests(methodName="runTest")
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        path, expected = case.base.create()
+        files, actual = reader.full_archive(path.read_bytes(), case.delivery.portable_current,
+            case.base.kit_files[writer.SETUP], fixture.B)
+        self.assertEqual(actual, expected["initial_music"])
+        self.assertFalse(json.loads(files["full.json"])["full_release_accepted"])
+        with self.assertRaises(ValueError):
+            # Its deliberately fake trash is useful for transport tests only.
+            reader.public_resources(case.delivery.manifest, case.delivery.archive)
+
+
 if __name__ == "__main__":
     unittest.main()

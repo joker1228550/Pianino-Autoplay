@@ -7,6 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[path = "zip/tests.rs"]
 mod tests;
 
+#[path = "../music_transfer/paths.rs"]
+mod music_paths;
+
 const MIB: usize = 1024 * 1024;
 const MAX_TOTAL: usize = 1024 * MIB;
 const MAX_FILES: usize = 30_001;
@@ -84,6 +87,7 @@ enum Format {
     Diagnostics,
     AudioEvidence,
     Preservation,
+    MusicTransfer,
     Software,
     SoftwareHistorical,
     Models,
@@ -93,6 +97,13 @@ impl Format {
     fn member_limit(self, name: &str) -> Result<usize, &'static str> {
         match self {
             Self::Library => member_limit(name),
+            Self::MusicTransfer => {
+                if name == music_paths::MANIFEST {
+                    Ok(music_paths::MAX_MANIFEST as usize)
+                } else {
+                    music_paths::limit(name).map(|limit| limit as usize).map_err(|_| NAME)
+                }
+            }
             Self::Models => match name {
                 "models.manifest" => Ok(16 * 1024),
                 "models.sig" | "publisher.rsa" => Ok(384),
@@ -154,6 +165,7 @@ impl Format {
     fn total_limit(self) -> usize {
         match self {
             Self::Library => MAX_TOTAL,
+            Self::MusicTransfer => music_paths::MAX_TOTAL as usize,
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB,
             Self::Preservation => 96 * MIB,
             Self::Software | Self::SoftwareHistorical => 256 * MIB,
@@ -164,6 +176,7 @@ impl Format {
     fn archive_limit(self) -> usize {
         match self {
             Self::Library => MAX_ARCHIVE,
+            Self::MusicTransfer => music_paths::MAX_TOTAL as usize,
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB + 4096,
             Self::Preservation => 98 * MIB,
             Self::Software | Self::SoftwareHistorical => 512 * MIB,
@@ -174,6 +187,7 @@ impl Format {
     fn required(self) -> &'static str {
         match self {
             Self::Library => "library.json",
+            Self::MusicTransfer => music_paths::MANIFEST,
             Self::Diagnostics | Self::AudioEvidence => "report.txt",
             Self::Preservation => "library.json",
             Self::Software | Self::SoftwareHistorical => "build.json",
@@ -184,6 +198,7 @@ impl Format {
     fn file_limit(self) -> usize {
         match self {
             Self::Software => SOFTWARE.len(),
+            Self::MusicTransfer => music_paths::MAX_FILES + 1,
             Self::SoftwareHistorical => SOFTWARE_HISTORICAL.len(),
             Self::Models => 14,
             _ => MAX_FILES,
@@ -213,7 +228,7 @@ impl Budget {
             || size > format.total_limit() - self.total
             || matches!(
                 format,
-                Format::Software | Format::SoftwareHistorical | Format::Models
+                Format::Software | Format::SoftwareHistorical | Format::Models | Format::MusicTransfer
             ) && size == 0
         {
             return Err(LIMIT);
@@ -330,7 +345,7 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
             || !matches!(method, 0 | 8)
             || (!matches!(
                 format,
-                Format::Library | Format::Software | Format::SoftwareHistorical | Format::Models
+                Format::Library | Format::Software | Format::SoftwareHistorical | Format::Models | Format::MusicTransfer
             ) && method != 0)
             || word(h, 8) & !(0x800 | DESCRIPTOR | options) != 0
             || h[30..36] != [0; 6]
@@ -407,6 +422,17 @@ pub(crate) fn read_audio_evidence(data: &[u8]) -> Result<BTreeMap<String, Vec<u8
 #[allow(dead_code)]
 pub(crate) fn read_preservation(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
     read_as(data, Format::Preservation)
+}
+
+/// Full v2 transports the existing music-only package without adding paths.
+#[allow(dead_code)]
+pub(crate) fn read_music_transfer(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_as(data, Format::MusicTransfer)
+}
+
+#[allow(dead_code)]
+pub(crate) fn write_music_transfer(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
+    write_as(files, Format::MusicTransfer)
 }
 
 /// Parse every record, but inflate only the bounded authentication envelope.

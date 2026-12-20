@@ -2,8 +2,8 @@
 
 Reads actual archives, signatures, process logs, UIA replies and profile bytes.
 Never runs a PE, installs, seeds data, signs, downloads or grants release trust.
-The public native gate contains one synthetic song; personal 65/90 data is
-deliberately outside this evidence and cannot be accepted by its flags.
+The public native gate contains one active song, two saved trash identities and
+raw metadata. Personal data remains outside this evidence and its acceptance.
 """
 import argparse
 import copy
@@ -18,6 +18,7 @@ import zipfile
 
 import rust_candidate_receipt as common
 import rust_setup_receipt as setup
+import rust_full_music as music
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "Release3187Package"))
@@ -28,20 +29,22 @@ require, exact, digest = common.require, common.exact, common.digest
 PIN_SCHEMA = "pianino.rust-full.inputs.v1"
 PIN_SOURCE = "Release3187Package/rust_full_inputs.json"
 WORKFLOW = ".github/workflows/pianino-rust-full.yml"
-SCHEMA = "pianino.rust-full.native.v1"
+SCHEMA = "pianino.rust-full.native.v2"
 MUSIC = common.PROFILE + "/Music/"
 SELECTOR = "Pianino_Full.pnfull"
 FULL_FILES = {
     "Pianino_Studio_Setup.exe": 16 << 20, "SETUP_RU.md": 128 << 10,
-    "setup-build.json": 8192, SELECTOR: 512, "portable.zip": 256 << 20,
+    "setup-build.json": 8192, SELECTOR: 1024, "portable.zip": 256 << 20,
     "README_RU.txt": 64 << 10, "full.json": 64 << 10, "SHA256SUMS.txt": 4096,
     "resources/current-bundle/current-bundle.json": 512 << 10,
     "resources/current-bundle/current.pianino.zip": 256 << 20,
 }
 FLAGS = dict(synthetic_initial_music=True, personal_music_used=False, private_full_accepted=False,
+             personal_full_accepted=False, accessibility_accepted=False,
              physical_audio=False, physical_input=False, inference=False, release_accepted=False,
              ordinary_channel_configured=False, application_recompiled=False, application_ci_mode=True)
-TRIALS = (("new", "B", "first", 1), ("existing", "B", "first", 1),
+TRIALS = (("new", "B", "first", 1), ("reopen-restore", "B", "launch-installed", 1),
+          ("reopen-restored", "B", "launch-installed", 3), ("existing", "B", "first", 1),
           ("update-A", "A", "first", 0), ("update-B", "B", "install-first", 0))
 SENTINELS = {"User-preserved/settings.json": b'{"opaqueFuture":1.2300e+02,"synthetic":true}\r\n',
              "User-preserved/original.txt": "Сохранить исходные пользовательские байты.\r\n".encode()}
@@ -50,6 +53,8 @@ RACE_BYTES = b"Created after review; must never be replaced.\r\n"
 INITIAL_TESTS = (
     "setup::initial_contract::tests::full_selector_is_exact_bounded_and_cannot_supply_runtime_trust",
     "setup::initial_contract::tests::initial_manifest_must_be_pinned_by_the_already_signed_portable_build",
+    "setup::initial_contract::tests::personal_selector_preserves_scope_counts_and_refuses_version_downgrade",
+    "setup::initial_contract::tests::personal_manifest_binds_retained_package_and_metadata_count",
 )
 
 
@@ -58,14 +63,33 @@ def sources():
                  if not name.startswith(".github/workflows/") and name != "Release3187Package/rust_setup_inputs.json"]
     return tuple(dict.fromkeys((*inherited, __file_relative(),
         ".github/scripts/rust_full_trial.py", ".github/scripts/test_rust_full_receipt.py",
+        ".github/scripts/rust_full_music.py",
         WORKFLOW, PIN_SOURCE, "Release3187Package/full_distribution.py",
         "Release3187Package/test_full_distribution.py", "Release3187Package/full_fixture.py",
         "Release3187Package/current_delivery.py", "Release3187Package/test_current_delivery.py",
+        "Release3187Package/test_personal_full_distribution.py",
         "rust/baseline/tools/package_portable.py", "rust/baseline/tools/legacy_recovery_fixture.py",
+        "rust/baseline/tools/music_profile_fixture.py", "rust/baseline/tools/browser_receipt.py",
+        "rust/baseline/tools/accessibility_receipt.py", "rust/fixtures/t08-tail.autoplay",
+        "rust/fixtures/t05-streams.autoplay", "rust/fixtures/p06-dusk.mid",
         ".github/workflows/pianino-rust3187-reference.yml", "rust/fixtures/neon-etude.mid",
         "rust/crates/neon/src/bin/profile/current_bundle.rs",
         "rust/crates/neon/src/bin/profile/current_bundle/initial.rs",
         "rust/crates/neon/src/bin/profile/current_bundle/native_full.rs",
+        "rust/crates/neon/src/bin/profile/current_bundle/personal_tests.rs",
+        "rust/crates/neon/src/bin/profile/legacy_library.rs",
+        "rust/crates/neon/src/bin/profile/music_transfer.rs",
+        "rust/crates/neon/src/bin/profile/music_transfer_tests.rs",
+        "rust/crates/neon/src/current_bundle.rs", "rust/crates/neon/src/current_bundle/codec.rs",
+        "rust/crates/neon/src/current_bundle/personal.rs", "rust/crates/neon/src/current_bundle/tests.rs",
+        "rust/crates/neon/src/music_transfer.rs", "rust/crates/neon/src/music_transfer/paths.rs",
+        "rust/crates/neon/src/music_transfer/working.rs", "rust/crates/neon/src/win/import/current.rs",
+        "rust/crates/neon/src/win/music/legacy.rs", "rust/crates/neon/src/canvas/legacy.rs",
+        "rust/crates/neon/src/canvas/music.rs", "rust/crates/neon/src/win/music.rs",
+        "rust/crates/neon/src/legacy_restore.rs", "rust/crates/neon/src/legacy_restore/archive.rs",
+        "rust/crates/neon/src/legacy_restore/receipt.rs", "rust/crates/neon/src/legacy_restore/owner.rs",
+        "rust/crates/neon/src/library/restore.rs",
+        "rust/crates/neon/src/catalog_destination/mapping.rs",
         "rust/crates/neon/src/bundle.rs", "rust/crates/neon/src/library.rs")))
 
 
@@ -88,7 +112,7 @@ def inputs(path, paths):
         exact(package.schema, contract.CURRENT_SCHEMA, "unchanged complete Portable " + slot)
         exact(package.inventory_sha256, common.inventory(package.files, package.schema), "independent inventory " + slot)
     exact(contract.read_json(packages["B"].files["build.json"]).get("current_bundle_scope"),
-          "public-one-song-native-proof-fixture", "public fixture scope must be explicit")
+          music.SCOPE, "public fixture scope must be explicit")
     return document, packages
 
 
@@ -140,10 +164,14 @@ def artifact_origin(value, pin, commit):
 
 
 def selector(raw, portable, manifest, archive, summary):
-    require(type(raw) is bytes and len(raw) <= 512, "bounded PNFULL1")
-    wanted = ("PNFULL1\n" + portable.sha256 + "\n" + str(len(manifest)) + "\n" + digest(manifest) + "\n"
+    header = "PNFULL2" if "package_manifest_sha256" in summary else "PNFULL1"
+    require(type(raw) is bytes and len(raw) <= (1024 if header == "PNFULL2" else 512), "bounded Full selector")
+    keys = ("tracks", "originals", "covers", "bytes")
+    if header == "PNFULL2":
+        keys += ("trash", "optional_auto_missing", "metadata_files", "package_manifest_sha256")
+    wanted = (header + "\n" + portable.sha256 + "\n" + str(len(manifest)) + "\n" + digest(manifest) + "\n"
         + str(len(archive)) + "\n" + digest(archive) + "\n"
-        + "".join(str(summary[k]) + "\n" for k in ("tracks", "originals", "covers", "bytes")) + "END PNFULL1\n").encode()
+        + "".join(str(summary[k]) + "\n" for k in keys) + "END " + header + "\n").encode()
     exact(raw, wanted, "independently derived Full selector; no paths or runtime authority")
 
 
@@ -186,7 +214,8 @@ def full_archive(raw, portable, ordinary, commit):
     archive = files["resources/current-bundle/current.pianino.zip"]
     summary = resources.inspect_resources(portable.files["build.json"], manifest, archive)
     selector(files[SELECTOR], portable, manifest, archive, summary)
-    exact(common.parse_json(files["full.json"]), dict(schema="pianino-native-full-v1", kind="full",
+    schema = "pianino-native-full-v2" if "package_manifest_sha256" in summary else "pianino-native-full-v1"
+    exact(common.parse_json(files["full.json"]), dict(schema=schema, kind="full",
         application=portable.binding(), setup=dict(source_commit=commit, sha256=digest(ordinary), bytes=len(ordinary)),
         current_bundle=resources.package_pin(portable.files["build.json"]), initial_music=summary,
         initial_policy="only-new-music-directory", channel_configured=False, publisher_signature_verified=False,
@@ -195,12 +224,16 @@ def full_archive(raw, portable, ordinary, commit):
                if name not in ("full.json", "SHA256SUMS.txt")]), "independent Full metadata and inventory")
     exact(files["SHA256SUMS.txt"], "".join(f"{digest(data)}  {name}\n" for name, data in sorted(files.items())
         if name != "SHA256SUMS.txt").encode(), "independent Full member hashes")
-    require(b"UNCONFIGURED" in files["README_RU.txt"] and "существующая" in files["README_RU.txt"].decode().lower(),
+    require(b"UNCONFIGURED" in files["README_RU.txt"]
+            and ("music уже существует" if "package_manifest_sha256" in summary else "существующая")
+                in files["README_RU.txt"].decode().lower(),
             "Full help must describe actual unconfigured and preservation limits")
     return files, summary
 
 
 def public_resources(manifest, archive):
+    if common.parse_json(manifest).get("schema") == "pianino-current-bundle-v2":
+        return music.public_resources(manifest, archive)
     from test_current_delivery import prepared_bytes
     expected_manifest, expected_archive, _ = prepared_bytes()
     exact((manifest, archive), (expected_manifest, expected_archive), "only public one-song fixture; no private active/trash")
@@ -218,6 +251,8 @@ def snapshot(folder, rows):
 
 
 def initial_library(files, summary, bundle):
+    if "package_manifest_sha256" in summary:
+        return music.profile(files, summary, bundle, SENTINELS)["rows"]
     sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
     import legacy_recovery_fixture as independent
     index = files[MUSIC + "music.pnlib"]
@@ -246,8 +281,12 @@ def initial_library(files, summary, bundle):
 
 def semantic(raw, summary, published):
     keys = ("manifest_sha256", "archive_sha256", "tracks", "originals", "covers", "bytes")
-    exact(raw, ("PNCURRENT1\n" + "".join(f"{key}={summary[key]}\n" for key in keys)
-                + f"published={'true' if published else 'false'}\nEND PNCURRENT1\n").encode(), "actual exact companion result")
+    header = "PNCURRENT1"
+    if "package_manifest_sha256" in summary:
+        header = "PNCURRENT2"
+        keys = keys[:-1] + ("trash", "optional_auto_missing", "metadata_files", "package_manifest_sha256", "bytes")
+    exact(raw, (header + "\n" + "".join(f"{key}={summary[key]}\n" for key in keys)
+                + f"published={'true' if published else 'false'}\nEND {header}\n").encode(), "actual exact companion result")
 
 
 def initial_log(raw, summary):
@@ -271,23 +310,34 @@ def trial_observation(observed, pid, opened, count):
               [count, count, min(count, 1), 0], "actual visible library count, selection and idle state")
 
 
-def trial(folder, row, package, mode, count):
+def trial(folder, row, package, mode, count, sequence):
     require(row["mode"] == mode and row["helper_exit_code"] == row["child_exit_code"] == 0,
             "real helper and Studio exited normally")
     pid, helper = common.pid(row["pid"]), common.pid(row["helper_pid"])
     require(pid != helper and row["manager_pid"] not in (pid, helper), "distinct owned native processes")
     exact(row["image_sha256"], digest(package.files["Pianino_Studio.exe"]), "actual retained Studio image")
     raw = common.load_file(folder, row["log"], 16384)
-    require(raw.startswith(f"PNSETUP-COMMAND1 {mode} {helper}\n".encode())
-            and raw.count(f"STARTED {pid}\n".encode()) == 1 and raw.count(b"ACCEPTED\n") == 1,
-            "actual helper log owner/start/acceptance differs")
+    lines = raw.decode("ascii").splitlines()
+    expected = [f"PNSETUP-COMMAND1 {mode} {helper}",
+                f"VERIFIED {sequence} {package.source_commit} {package.sha256}"]
+    if mode == "launch-installed":
+        expected += [f"INSTALLED {package.sha256} {sequence} {sequence} - -"]
+    expected += [f"STARTED {pid}"]
+    exact(lines[:len(expected)], expected, "actual helper owner and installed source selection")
     before = common.load_file(folder, row["before_library"], 16384)
     require(raw.startswith(before) and b"PNREADY1 " not in before and b"ACCEPTED\n" not in before,
             "startup cannot be acknowledged before the actual library opens")
     frames = [line for line in raw.splitlines(keepends=True) if line.startswith(b"PNREADY1 ")]
-    require(len(frames) == 1, "one actual Ready frame")
-    nonce = frames[0].decode().split()[3]
-    common.ready_frame(frames[0], package.sha256, pid, nonce)
+    nonce = None
+    if mode == "launch-installed":
+        exact(frames, [], "ordinary reopen cannot synthesize first-install Ready")
+        exact(lines[len(expected):], ["EXIT 0"], "previously accepted installed launcher exited normally")
+    else:
+        require(len(frames) == 1, "one actual Ready frame")
+        nonce = frames[0].decode().split()[3]
+        common.ready_frame(frames[0], package.sha256, pid, nonce)
+        exact(lines[len(expected):], [frames[0].decode().rstrip("\n"), "ACCEPTED", "EXIT 0"],
+              "actual initial startup acknowledgement and exit")
     for name, opened in (("home", False), ("library", True)):
         trial_observation(row[name], pid, opened, count)
     return nonce
@@ -334,7 +384,7 @@ def verify_document(folder, value, commit):
     packages = {slot: contract.inspect_portable(common.load_file(folder, value["inputs"][slot], contract.MAX_ZIP),
                 pins[slot]["portable_sha256"], pins[slot]["commit"]) for slot in "AB"}
     exact(contract.read_json(packages["B"].files["build.json"]).get("current_bundle_scope"),
-          "public-one-song-native-proof-fixture", "public Full is explicitly a fixture")
+          music.SCOPE, "public Full is explicitly a fixture")
     for slot in "AB":
         artifact_origin(common.parse_json(common.load_file(folder, value["artifacts"][slot], 16384)), pins[slot], commit)
     signed, anchor = signatures(folder / "signatures", document, packages, commit)
@@ -367,6 +417,26 @@ def verify_document(folder, value, commit):
     files, summary = full_archive(raw, packages["B"], ordinary, commit)
     exact(value["deterministic_repeat"], dict(bytes=len(raw), sha256=digest(raw)), "second actual Full has identical bytes")
     bundle = public_resources(files["resources/current-bundle/current-bundle.json"], files["resources/current-bundle/current.pianino.zip"])
+    fixture = common.parse_json(common.load_file(folder, value["fixture"], 16384))
+    for key, expected in dict(schema="pianino.full.public-fixture.v2", scope=music.SCOPE,
+        synthetic_fixture=True, user_playlist=False, personal_music_used=False, active=1, trash=2,
+        pending_queue=1, metadata_files=2, public_fixture_only=True, personal_full_accepted=False,
+        companion_sha256=digest(packages["B"].files["pianino-profile.exe"]),
+        current_bundle=resources.package_pin(packages["B"].files["build.json"]), initial_music=summary).items():
+        exact(fixture.get(key), expected, "actual original Portable fixture receipt " + key)
+    exact(fixture["source_manifest"], [dict(path=name, bytes=len(data), sha256=digest(data))
+        for name, data in sorted(music.source_files().items())], "actual fixture source provenance")
+    commands = fixture["actual_commands"]
+    exact([row["command"] for row in commands], ["--preview-legacy-music", "--export-legacy-music",
+        "--prepare-personal-current-bundle"], "real fixture producer route")
+    for row in commands:
+        exact(row["exit_code"], 0, "actual fixture companion exit")
+    for row, published in zip(commands[:2], (False, True)):
+        wanted = ("PIANINO-MUSIC-TRANSFER-1\nmanifest_sha256=" + summary["package_manifest_sha256"]
+            + f"\nscope=music-only\nactive=1\ntrash=2\noptional_auto_missing=1\nfiles={len(bundle)-1}\n"
+            + f"published={'true' if published else 'false'}\nsettings_migrated=false\nautoplay=false\n")
+        exact(row["stdout"], wanted, "actual public music export receipt")
+    semantic(commands[2]["stdout"].encode(), summary, True)
     full_candidate = contract.read_candidate(folder / value["software_full"]["file"], value["software_full"]["sha256"], expected_commit=pins["B"]["commit"])
     update_candidate = contract.read_candidate(folder / value["software_update"]["file"], value["software_update"]["sha256"], expected_commit=pins["B"]["commit"],
         previous=packages["A"], previous_sequence=pins["A"]["sequence"])
@@ -379,13 +449,21 @@ def verify_document(folder, value, commit):
     for row, (label, slot, mode, count) in zip(value["trials"], TRIALS):
         exact(row["slot"], slot, "native source selection")
         exact(row["helper_image_sha256"], digest(internal), "actual retained helper is the source-built internal Setup")
-        trial(folder, row, packages[slot], mode, count)
+        exact(row["root"], "new" if label.startswith("reopen-") else "update" if label.startswith("update-") else label,
+              "actual installed root for each launch")
+        trial(folder, row, packages[slot], mode, count, pins[slot]["sequence"])
     profiles = {row["stage"]: snapshot(folder, row["files"]) for row in value["profiles"]}
     exact(set(profiles), {"new-before", "new-after", "existing-before", "existing-after",
-        "update-before", "update-after-A", "update-after-B", "race-before", "race-after", "ordinary-before", "ordinary-after"}, "exact profile readback stages")
+        "update-before", "update-after-A", "update-after-B", "race-before", "race-after", "ordinary-before", "ordinary-after",
+        "new-before-cancel", "new-cancelled", "new-restored", "new-reopened", "new-retried"}, "exact profile readback stages")
     for stage in ("new-before", "update-before", "update-after-A", "update-after-B", "race-before", "ordinary-before", "ordinary-after"):
         exact(profiles[stage], SENTINELS, "no seed or profile change " + stage)
-    initial_library(profiles["new-after"], summary, bundle)
+    initial = music.profile(profiles["new-after"], summary, bundle, SENTINELS)
+    for stage in ("new-before-cancel", "new-cancelled"):
+        exact(profiles[stage], profiles["new-after"], "native preview/cancellation changed no profile bytes")
+    music.profile(profiles["new-restored"], summary, bundle, SENTINELS, restored=True)
+    for stage in ("new-reopened", "new-retried"):
+        exact(profiles[stage], profiles["new-restored"], "reopen/duplicate restoration cannot change stored music")
     exact(profiles["existing-before"], setup.fixture_files(), "actual saved existing Music fixture")
     exact(profiles["existing-after"], profiles["existing-before"], "existing Music/profile preserved byte for byte")
     exact(profiles["race-after"], {**SENTINELS, RACE_FILE: RACE_BYTES}, "racing destination remains intact")
@@ -441,6 +519,9 @@ def verify_document(folder, value, commit):
         nodes = {node["id"]: node for node in responses[label + "_snapshot"]}
         exact(nodes["103"]["value"], row["profile_path"], "actual UIA selected profile binding")
     require("Начальная музыка Full · партий: 1." in labels["new-plan"]["status"] and labels["new-plan"]["apply_enabled"], "new Full plan visibly names its actual seed")
+    require("Сохранённая корзина: 2 записей; метаданные: 2 файлов." in labels["new-plan"]["status"]
+            and "Восстановление корзины выполняется отдельно по вашей команде." in labels["new-plan"]["status"],
+            "native review must disclose saved trash/metadata and separate restoration consent")
     require("уже есть Music" in labels["existing-plan"]["status"] and labels["existing-plan"]["apply_enabled"], "existing library preservation is explicit")
     require("Начальная музыка Full" not in labels["update-B-plan"]["status"], "Update cannot offer seed")
     require("Доверенный издатель не задан" in labels["ordinary-refused"]["status"]
@@ -464,14 +545,16 @@ def verify_document(folder, value, commit):
         semantic(common.load_file(folder, row["stdout"], 4096), summary, published)
     exact(snapshot(folder, copied["files"]), {"current-bundle.json": files["resources/current-bundle/current-bundle.json"],
         "current.pianino.zip": files["resources/current-bundle/current.pianino.zip"]}, "existing copy entry retains the complete exact active archive")
-    exact([row["root"] for row in value["wizard_exits"]], ["ordinary", "new", "existing", "update", "race"], "every actual wizard process closed")
+    exact([row["root"] for row in value["wizard_exits"]],
+          ["ordinary", "new", "reopen-restore", "reopen-restored", "existing", "update", "race"], "every actual wizard process closed")
     exits = {row["root"]: row for row in value["wizard_exits"]}
     for row in exits.values():
         common.pid(row["pid"])
         exact(row["exit_code"], 0, "native wizard normal exit")
     for row in value["trials"]:
-        root = "update" if row["label"].startswith("update-") else row["label"]
-        exact(row["manager_pid"], exits[root]["pid"], "same actual manager completed")
+        manager = "update" if row["label"].startswith("update-") else row["label"]
+        exact(row["manager"], manager, "actual retained launcher/wizard role")
+        exact(row["manager_pid"], exits[manager]["pid"], "same actual manager completed")
     exact([row["path"] for row in value["source_manifest"]], list(sources()), "complete exact Full/helper reader source closure")
     for row in value["source_manifest"]:
         exact(common.load_file(folder, row), (ROOT / row["path"]).read_bytes(), "exact source-bound proof " + row["path"])
@@ -482,16 +565,32 @@ def verify_document(folder, value, commit):
         _checked, rgb = setup.native_png(raw_image, *geometry["client"], dialog=row["dialog"], pixels=True)
         setup.neon_controls(rgb, *geometry["client"], geometry)
     require({row["label"] for row in value["wizard_captures"]} >= {"ordinary-refused", "new-plan", "existing-plan", "race-failed"}, "actual reviewed wizard images missing")
-    exact(len(value["captures"]), 1, "one actual initial-library image")
+    installed = next(row for row in value["retained"] if row["root"] == "new")
+    observations = music.native(folder, value["music"], {row["label"]: row for row in value["trials"]},
+        installed["profile_path"], digest(packages["B"].files["pianino-profile.exe"]),
+        initial["origin_sha256"], packages["B"].sha256)
+    exact([row["label"] for row in value["captures"]], ["new", *music.FRAMES], "actual first library and restore/reopen frames")
     image = value["captures"][0]
     exact((image["label"], image["pid"], image["width"], image["height"], image["scene"]),
           ("new", value["trials"][0]["pid"], 960, 600, "library-selected-one"), "initial image belongs to real first profile")
     checked_image = common.png(common.load_file(folder, image, 4 << 20), 960, 600, "library-selected-one")
     for key in ("colors", "palette", "scene_region"):
         exact(image[key], checked_image[key], "independent initial library PNG " + key)
-    return dict(schema="pianino.rust-full.readback.v1", passed=True, proof_commit=commit,
+    for image in value["captures"][1:]:
+        observed = observations[image["label"]]
+        exact((image["pid"], image["hwnd"], image["width"], image["height"], image["scene"], image["marked"], image["theme"]),
+              (observed["pid"], observed["hwnd"], 960, 600, "saved-trash", music.FRAMES[image["label"]], "neon"),
+              "saved-trash screenshot belongs to the actual observed state")
+        checked = music.png(common.load_file(folder, image, 4 << 20), image["marked"])
+        for key in ("colors", "row_rgb", "row_pixels"):
+            exact(image[key], checked[key], "independent actual saved-trash PNG " + key)
+    return dict(schema="pianino.rust-full.readback.v2", passed=True, proof_commit=commit,
         application=packages["B"].binding(), full_sha256=digest(raw), initial_music=summary,
         initial_profile_index_verified=True, existing_profile_unchanged=True, update_seed_absent=True,
+        raw_music_origin_verified=True, two_distinct_trash_ids_restored=True,
+        restore_cancel_unchanged=True, installed_reopen_verified=True, duplicate_restore_unchanged=True,
+        pending_queue_preserved_inactive=True, native_music_actions=len(value["music"]["commands"]),
+        native_music_observations=len(observations),
         seed_failure_halts_before_studio=True, unchanged_portable=True, **FLAGS)
 
 
@@ -502,8 +601,14 @@ def snapshot_large(folder, rows):
 
 
 def negative_controls(folder, original, commit):
+    def profile_row(value, stage):
+        return next(row for row in value["profiles"] if row["stage"] == stage)
+    def observation(value, step):
+        return next(row for row in value["music"]["observations"] if row["step"] == step)
     changes = {
         "personal-acceptance": lambda v: v.update(private_full_accepted=True),
+        "personal-full-acceptance": lambda v: v.update(personal_full_accepted=True),
+        "accessibility-overclaim": lambda v: v.update(accessibility_accepted=True),
         "ordinary-trust": lambda v: v.update(ordinary_channel_configured=True),
         "wrong-actual-row-count": lambda v: v["trials"][0]["library"].update(library_count=65),
         "library-loaded-document": lambda v: v["trials"][0]["library"].update(home=0),
@@ -516,6 +621,21 @@ def negative_controls(folder, original, commit):
         "race-accepted": lambda v: v.update(race_studio_logs=["00000000-first.log"]),
         "ordinary-created-install": lambda v: v.update(ordinary_installation_exists=True),
         "missing-user-consent": lambda v: v["confirmations"].pop(),
+        "lost-original-metadata-backup": lambda v: profile_row(v, "new-after").update(files=[row
+            for row in profile_row(v, "new-after")["files"] if not row["path"].endswith(".json.bak")]),
+        "cancel-wrote-library": lambda v: profile_row(v, "new-cancelled").update(
+            files=copy.deepcopy(profile_row(v, "new-restored")["files"])),
+        "implicit-trash-activation": lambda v: observation(v, "r1-trash-initial")["values"].update({"191": 3}),
+        "same-native-id-for-two-trash-records": lambda v: observation(v, "r1-restored-c")["values"].update({"615": 2}),
+        "pending-queue-activated": lambda v: observation(v, "r2-queue-inactive")["values"].update({"617": 1}),
+        "reopen-lost-restored-state": lambda v: observation(v, "r2-reopened-c")["values"].update({"614": 1}),
+        "duplicate-restore-added-records": lambda v: observation(v, "r2-retry-completed")["values"].update({"609": 2}),
+        "missing-native-restore-confirmation": lambda v: v["music"]["commands"].pop(11),
+        "foreign-restore-window": lambda v: observation(v, "r1-confirm-restore").update(hwnd=0),
+        "companion-reports-old-trash": lambda v: v["music"]["listings"][1].update(
+            stdout=copy.deepcopy(v["music"]["listings"][0]["stdout"])),
+        "reopen-profile-changed": lambda v: profile_row(v, "new-reopened").update(
+            files=copy.deepcopy(profile_row(v, "new-after")["files"])),
     }
     rejected = []
     for label, change in changes.items():

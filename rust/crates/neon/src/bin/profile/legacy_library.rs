@@ -17,6 +17,13 @@ use std::{
 type Read<T> = Result<T, &'static str>;
 type Files = BTreeMap<String, Vec<u8>>;
 
+pub(super) fn stage_initial_music(root: &Path, archive: &[u8]) -> Result<std::path::PathBuf, String> {
+    music_export::stage_embedded(root, archive)
+}
+
+#[cfg(test)]
+pub(super) use music_export::tests::Fixture as MusicFixture;
+
 pub(super) fn music_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
     music_export::command(args)
 }

@@ -18,6 +18,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+from zipfile import BadZipFile, ZipFile
+import io
 
 if __package__:
     from . import rust_candidate as candidate
@@ -27,6 +29,7 @@ else:
     import rust_contract as contract
 
 SCHEMA = "pianino-current-bundle-v1"
+PERSONAL_SCHEMA = "pianino-current-bundle-v2"
 DELIVERY_SCHEMA = "pianino-rust-delivery-v1"
 MANIFEST = "current-bundle.json"
 ARCHIVE = "current.pianino.zip"
@@ -37,6 +40,8 @@ MAX_ARCHIVE = 256 << 20
 MAX_SOFTWARE = MAX_ARCHIVE + (256 << 10)
 MAX_TRACKS = 1024
 MAX_FILES = 3073
+MAX_PERSONAL_FILES = 20001
+MUSIC_MANIFEST = "music-transfer.manifest"
 
 
 def _json(value):
@@ -55,8 +60,8 @@ def _number(value, maximum, label):
 
 def _pin(value):
     _fields(value, ("schema", "manifest_bytes", "manifest_sha256"), "invalid current bundle pin")
-    contract.require(value["schema"] == SCHEMA, "unsupported current bundle schema")
-    return {"schema": SCHEMA,
+    contract.require(value["schema"] in (SCHEMA, PERSONAL_SCHEMA), "unsupported current bundle schema")
+    return {"schema": value["schema"],
             "manifest_bytes": _number(value["manifest_bytes"], MAX_MANIFEST, "manifest byte limit"),
             "manifest_sha256": contract.hex_value(value["manifest_sha256"], 64, "invalid manifest SHA")}
 
@@ -83,35 +88,106 @@ def _path_limit(path):
     raise contract.CandidateError("resource path outside the closed current bundle inventory")
 
 
+def _music_path_limit(path, *, manifest=True):
+    """The closed music-transfer inventory; no executable or settings paths."""
+    contract.require(type(path) is str, "invalid music resource path")
+    fixed = {"library.pianino.zip": 128 << 20, "legacy-preservation.v1.zip": 98 << 20,
+             "music-transfer.txt": 8 << 20, "source/library.json": 8 << 20,
+             "source/workspace.json": 4 << 20}
+    if manifest:
+        fixed[MUSIC_MANIFEST] = 4 << 20
+    if path in fixed:
+        return fixed[path]
+    if re.fullmatch(r"source/original-midi/[0-9a-f]{64}\.mid", path):
+        return 128 << 20
+    if re.fullmatch(r"source/metadata/[0-9a-f]{64}\.json(?:\.bak)?", path):
+        return 32768
+    if re.fullmatch(r"source/metadata/covers/user-[0-9a-f]{64}-[0-9a-f]{16}\.image", path):
+        return 2 << 20
+    if re.fullmatch(r"source/cache/covers/auto-[0-9a-f]{64}-[0-9a-f]{16}\.image", path):
+        return 2 << 20
+    raise contract.CandidateError("resource path outside the closed music-transfer inventory")
+
+
+def _zero_number(value, maximum, label):
+    contract.require(type(value) is int and 0 <= value <= maximum, label)
+    return value
+
+
 def resource_manifest(raw):
     contract.require(0 < len(raw) <= MAX_MANIFEST, "resource manifest byte limit")
     value = contract.read_json(raw)
-    _fields(value, ("schema", "archive", "archive_bytes", "archive_sha256", "tracks", "files"),
+    personal = value.get("schema") == PERSONAL_SCHEMA
+    extra = ("trash", "optional_auto_missing", "package_manifest_sha256") if personal else ()
+    _fields(value, ("schema", "archive", "archive_bytes", "archive_sha256", "tracks", *extra, "files"),
             "invalid resource manifest fields")
-    contract.require(value["schema"] == SCHEMA and value["archive"] == ARCHIVE, "resource manifest identity")
-    result = {"schema": SCHEMA, "archive": ARCHIVE,
+    contract.require(value["schema"] in (SCHEMA, PERSONAL_SCHEMA) and value["archive"] == ARCHIVE,
+                     "resource manifest identity")
+    result = {"schema": value["schema"], "archive": ARCHIVE,
               "archive_bytes": _number(value["archive_bytes"], MAX_ARCHIVE, "resource archive byte limit"),
               "archive_sha256": contract.hex_value(value["archive_sha256"], 64, "invalid archive SHA"),
-              "tracks": _number(value["tracks"], MAX_TRACKS, "resource track limit"), "files": []}
-    contract.require(type(value["files"]) is list and 2 <= len(value["files"]) <= MAX_FILES,
+              "tracks": _number(value["tracks"], MAX_TRACKS, "resource track limit")}
+    if personal:
+        result.update(trash=_zero_number(value["trash"], 10000, "resource trash limit"),
+            optional_auto_missing=_zero_number(value["optional_auto_missing"], result["tracks"],
+                                              "optional automatic cover count"),
+            package_manifest_sha256=contract.hex_value(value["package_manifest_sha256"], 64,
+                                                       "invalid music package SHA"))
+    result["files"] = []
+    contract.require(type(value["files"]) is list
+                     and (4 if personal else 2) <= len(value["files"]) <= (MAX_PERSONAL_FILES if personal else MAX_FILES),
                      "resource file count")
     previous, total = "", 0
     for item in value["files"]:
         _fields(item, ("path", "bytes", "sha256"), "invalid resource member fields")
         path = item["path"]
-        size = _number(item["bytes"], _path_limit(path), "resource member byte limit")
+        size = _number(item["bytes"], _music_path_limit(path) if personal else _path_limit(path),
+                       "resource member byte limit")
         sha = contract.hex_value(item["sha256"], 64, "invalid resource member SHA")
         contract.require(previous < path, "resource paths must be unique and sorted")
-        if path.startswith("originals/"):
-            contract.require(path[10:-4] == sha, "original MIDI filename and content pin differ")
+        original_prefix = "source/original-midi/" if personal else "originals/"
+        if path.startswith(original_prefix):
+            contract.require(path[len(original_prefix):-4] == sha, "original MIDI filename and content pin differ")
         total += size
         contract.require(total <= MAX_ARCHIVE, "expanded resource byte limit")
         result["files"].append({"path": path, "bytes": size, "sha256": sha})
         previous = path
-    contract.require(any(item["path"] == "library.json" for item in result["files"]),
-                     "current bundle library index is missing")
+    paths = {item["path"] for item in result["files"]}
+    required = {MUSIC_MANIFEST, "library.pianino.zip", "music-transfer.txt", "source/library.json"} if personal else {"library.json"}
+    contract.require(required <= paths, "current bundle library or music origin is missing")
+    if personal:
+        contract.require(("legacy-preservation.v1.zip" in paths) == (result["trash"] > 0),
+                         "saved trash archive does not match declared scope")
+        package = next(item for item in result["files"] if item["path"] == MUSIC_MANIFEST)
+        contract.require(package["sha256"] == result["package_manifest_sha256"], "music package manifest pin differs")
     contract.require(raw == _json(result), "noncanonical resource manifest")
     return result
+
+
+def _music_structure(manifest, files):
+    """Check retained source bindings; the native companion validates music semantics."""
+    raw = files[MUSIC_MANIFEST]
+    contract.require(contract.digest(raw) == manifest["package_manifest_sha256"], "music origin identity differs")
+    retained = {name: data for name, data in files.items() if name != MUSIC_MANIFEST}
+    expected = ("PIANINO-MUSIC-TRANSFER-1\nscope=music-only\n"
+                f"tracks={manifest['tracks']}\ntrash={manifest['trash']}\n"
+                f"optional_auto_missing={manifest['optional_auto_missing']}\nfiles={len(retained)}\n")
+    for name, data in sorted(retained.items()):
+        contract.require(0 < len(data) <= _music_path_limit(name, manifest=False), "music source length differs")
+        expected += f"file={name};bytes={len(data)};sha256={contract.digest(data)}\n"
+    expected += "END-PIANINO-MUSIC-TRANSFER-1\n"
+    contract.require(raw == expected.encode("ascii"), "retained music manifest or source inventory differs")
+    library = files["library.pianino.zip"]
+    try:
+        with ZipFile(io.BytesIO(library)) as archive:
+            names = archive.namelist()
+            contract.require(2 <= len(names) <= MAX_FILES, "active music member count")
+            limits = {name: _path_limit(name) for name in names}
+        active = contract.archive_files(library, limits, expanded_limit=128 << 20)
+    except (BadZipFile, RuntimeError, NotImplementedError, EOFError) as error:
+        raise contract.CandidateError("invalid retained active library") from error
+    contract.require("library.json" in active, "retained active index missing")
+    return active
 
 
 def inspect_resources(build, manifest_raw, archive_raw):
@@ -120,6 +196,7 @@ def inspect_resources(build, manifest_raw, archive_raw):
     contract.require(pin["manifest_bytes"] == len(manifest_raw)
                      and pin["manifest_sha256"] == contract.digest(manifest_raw), "Portable resource pin mismatch")
     manifest = resource_manifest(manifest_raw)
+    contract.require(pin["schema"] == manifest["schema"], "resource schema differs from Portable pin")
     contract.require(len(archive_raw) == manifest["archive_bytes"]
                      and contract.digest(archive_raw) == manifest["archive_sha256"], "resource archive pin mismatch")
     files = contract.archive_files(archive_raw, {item["path"]: item["bytes"] for item in manifest["files"]})
@@ -127,14 +204,23 @@ def inspect_resources(build, manifest_raw, archive_raw):
         raw = files[item["path"]]
         contract.require(len(raw) == item["bytes"] and contract.digest(raw) == item["sha256"],
                          "resource archive member pin mismatch")
-    return {"manifest_sha256": pin["manifest_sha256"], "archive_sha256": manifest["archive_sha256"],
-            "tracks": manifest["tracks"], "originals": sum(p.startswith("originals/") for p in files),
-            "covers": sum(p.startswith("covers/") for p in files), "bytes": sum(map(len, files.values()))}
+    personal = manifest["schema"] == PERSONAL_SCHEMA
+    active = _music_structure(manifest, files) if personal else files
+    result = {"manifest_sha256": pin["manifest_sha256"], "archive_sha256": manifest["archive_sha256"],
+              "tracks": manifest["tracks"], "originals": sum(p.startswith("originals/") for p in active),
+              "covers": sum(p.startswith("covers/") for p in active)}
+    if personal:
+        result.update(trash=manifest["trash"], optional_auto_missing=manifest["optional_auto_missing"],
+            metadata_files=sum(bool(re.fullmatch(r"source/metadata/[0-9a-f]{64}\.json(?:\.bak)?", p)) for p in files),
+            package_manifest_sha256=manifest["package_manifest_sha256"])
+    result["bytes"] = sum(map(len, files.values()))
+    return result
 
 
 def _semantic_report(raw, summary):
-    expected = "PNCURRENT1\n" + "".join(f"{key}={value}\n" for key, value in summary.items())
-    expected += "published=false\nEND PNCURRENT1\n"
+    header = "PNCURRENT2" if "package_manifest_sha256" in summary else "PNCURRENT1"
+    expected = header + "\n" + "".join(f"{key}={value}\n" for key, value in summary.items())
+    expected += f"published=false\nEND {header}\n"
     contract.require(raw == expected.encode("ascii"), "current bundle semantic receipt mismatch")
 
 
@@ -200,8 +286,8 @@ def prepared_resources(directory):
 def pin_prepared(build, directory, worker):
     """Portable-build glue: derive a pin only after actual semantic validation."""
     manifest, archive = prepared_resources(directory)
-    resource_manifest(manifest)
-    pin = {"schema": SCHEMA, "manifest_bytes": len(manifest), "manifest_sha256": contract.digest(manifest)}
+    resource = resource_manifest(manifest)
+    pin = {"schema": resource["schema"], "manifest_bytes": len(manifest), "manifest_sha256": contract.digest(manifest)}
     value = contract.read_json(build)
     existing = package_pin(build, required=False)
     contract.require(existing is None or existing == pin, "cannot replace an already pinned current bundle")

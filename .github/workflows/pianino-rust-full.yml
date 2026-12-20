@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
       - name: Verify deterministic package and independent refusal controls
         run: |
-          python -B -m unittest Release3187Package.test_full_distribution -v
+          python -B -m unittest Release3187Package.test_current_delivery Release3187Package.test_full_distribution Release3187Package.test_personal_full_distribution -v
           if ($LASTEXITCODE -ne 0) { throw 'Full packaging contract tests failed' }
           python -B .github/scripts/rust_full_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Independent Full reader controls failed' }

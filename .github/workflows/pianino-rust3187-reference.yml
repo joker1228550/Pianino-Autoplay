@@ -669,8 +669,10 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           $null = New-Item -ItemType Directory -Path "$root/proof/resources"
+          python -B -m unittest Release3187Package.test_current_delivery Release3187Package.test_full_distribution Release3187Package.test_personal_full_distribution -v
+          if ($LASTEXITCODE -ne 0) { throw 'Full transport and preserved music regression checks failed' }
           python -B Release3187Package/full_fixture.py rust/target/release/pianino-profile.exe "$root/proof/resources/current-bundle" "$root/proof/full-fixture.json"
-          if ($LASTEXITCODE -ne 0) { throw 'Actual public one-song Full fixture preparation failed' }
+          if ($LASTEXITCODE -ne 0) { throw 'Actual public music-only Full fixture preparation failed' }
           python -B rust/baseline/tools/package_portable.py rust/target/release/pianino-neon.exe "$root/piano.bin" "$root/proof/window/window-check.json" $env:GITHUB_SHA "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" --recognition-worker rust/target/release/pianino-profile.exe --recognition-proof "$root/proof/native-recognition.json" --current-bundle "$root/proof/resources/current-bundle" --current-bundle-fixture
           if ($LASTEXITCODE -ne 0) { throw "Portable package verification failed" }
           python -B rust/baseline/tools/portable_stock.py "$root/playlist.zip" "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/profile-corpus.json" $env:GITHUB_SHA "$root/proof"

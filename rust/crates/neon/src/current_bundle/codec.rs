@@ -16,18 +16,38 @@ impl FilePin {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Version {
+    Library,
+    Music,
+}
+impl Version {
+    pub fn schema(self) -> &'static str {
+        match self {
+            Self::Library => SCHEMA,
+            Self::Music => PERSONAL_SCHEMA,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Pin {
+    pub version: Version,
     pub manifest: FilePin,
 }
 impl Pin {
     pub(super) fn read(reader: &mut Reader<'_>) -> Result<Self, &'static str> {
+        let mut version = Version::Library;
         let mut bytes = 0;
         let mut hash = [0; 32];
         reader.object(
             &["schema", "manifest_bytes", "manifest_sha256"],
             |r, key| {
                 match key {
-                    "schema" if r.string()?.as_ref() == SCHEMA => (),
+                    "schema" => version = match r.string()?.as_ref() {
+                        SCHEMA => Version::Library,
+                        PERSONAL_SCHEMA => Version::Music,
+                        _ => return Err(BAD),
+                    },
                     "manifest_bytes" => bytes = number(r, MAX_MANIFEST)?,
                     "manifest_sha256" => hash = digest(&r.string()?)?,
                     _ => return Err(BAD),
@@ -36,6 +56,7 @@ impl Pin {
             },
         )?;
         Ok(Self {
+            version,
             manifest: FilePin {
                 bytes,
                 sha256: hash,
@@ -44,7 +65,8 @@ impl Pin {
     }
     pub fn encode(self) -> String {
         format!(
-            r#"{{"schema":"{SCHEMA}","manifest_bytes":{},"manifest_sha256":"{}"}}"#,
+            r#"{{"schema":"{}","manifest_bytes":{},"manifest_sha256":"{}"}}"#,
+            self.version.schema(),
             self.manifest.bytes,
             hex(&self.manifest.sha256)
         )

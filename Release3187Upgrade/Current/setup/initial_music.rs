@@ -73,7 +73,7 @@ pub(super) fn inspect(
         return Err(bad("В Full нет точного комплекта начальной музыки."));
     }
     for (path, limit) in [
-        (&selector, 512),
+        (&selector, contract::MAX_SELECTOR),
         (
             &resources.join(contract::MANIFEST),
             contract::MAX_MANIFEST as u64,
@@ -85,7 +85,7 @@ pub(super) fn inspect(
     ] {
         pins.push(archive::open(path, limit)?);
     }
-    let spec = contract::Spec::parse(&archive::read(&selector, 512)?).map_err(bad)?;
+    let spec = contract::Spec::parse(&archive::read(&selector, contract::MAX_SELECTOR)?).map_err(bad)?;
     if spec.portable != package.verified.package {
         return Err(bad("Full относится к другому Portable."));
     }
@@ -135,9 +135,13 @@ pub(super) fn inspect(
 impl Initial {
     pub(super) fn describe(&self) -> String {
         if self.create {
+            let retained = self.spec.personal.as_ref().map_or_else(String::new, |personal| {
+                format!(" Сохранённая корзина: {} записей; метаданные: {} файлов. Восстановление корзины выполняется отдельно по вашей команде.",
+                    personal.trash, personal.metadata_files)
+            });
             format!(
-                "\r\nНачальная музыка Full · партий: {}. После вашего подтверждения будет создана новая библиотека Music; существующие настройки сохранятся. Музыка не запускается автоматически.\r\n",
-                self.spec.tracks
+                "\r\nНачальная музыка Full · партий: {}. После вашего подтверждения будет создана новая библиотека Music; существующие настройки сохранятся.{} Музыка не запускается автоматически.\r\n",
+                self.spec.tracks, retained
             )
         } else {
             "\r\nВ выбранном профиле уже есть Music. Она сохранится без добавления начального комплекта и без замены файлов.\r\n".into()

@@ -6,16 +6,19 @@ use std::{collections::BTreeSet, path::Path};
 
 #[path = "current_bundle/codec.rs"]
 mod codec;
-pub(crate) use codec::{FilePin, Manifest, Pin};
+pub(crate) use codec::{FilePin, Manifest, Pin, Version};
 #[path = "current_bundle/delivery.rs"]
 pub(crate) mod delivery;
 #[path = "current_bundle/normalize.rs"]
 pub(crate) mod normalize;
+#[path = "current_bundle/personal.rs"]
+pub(crate) mod personal;
 #[cfg(test)]
 #[path = "current_bundle/tests.rs"]
 mod tests;
 
 pub(crate) const SCHEMA: &str = "pianino-current-bundle-v1";
+pub(crate) const PERSONAL_SCHEMA: &str = "pianino-current-bundle-v2";
 pub(crate) const MANIFEST_NAME: &str = "current-bundle.json";
 pub(crate) const ARCHIVE_NAME: &str = "current.pianino.zip";
 pub(crate) const MAX_MANIFEST: usize = 512 * 1024;
@@ -66,7 +69,16 @@ pub(crate) fn package_pin(build: &[u8]) -> Result<Option<Pin>, &'static str> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Personal {
+    pub trash: usize,
+    pub missing_automatic: usize,
+    pub metadata_files: usize,
+    pub manifest_sha256: [u8; 32],
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Summary {
+    pub personal: Option<Personal>,
     pub tracks: usize,
     pub originals: usize,
     pub covers: usize,
@@ -86,6 +98,9 @@ pub(crate) fn verify(
     {
         return Err(CHANGED.into());
     }
+    if expected.version == Version::Music {
+        return personal::verify(manifest_bytes, archive);
+    }
     let contract = Manifest::parse(manifest_bytes)?;
     if archive.len() != contract.archive.bytes || sha256(archive) != contract.archive.sha256 {
         return Err(CHANGED.into());
@@ -100,12 +115,31 @@ pub(crate) fn verify(
             return Err(CHANGED.into());
         }
     }
+    let (originals, covers) = library_summary(&files, contract.tracks, true)?;
+    Ok(Summary {
+        personal: None,
+        tracks: contract.tracks,
+        originals,
+        covers,
+        bytes: contract.files.iter().map(|member| member.file.bytes).sum(),
+        archive_sha256: contract.archive.sha256,
+    })
+}
+
+// The v2 retained package keeps historical metadata verbatim. Musical bytes,
+// dependencies and complete inner inventory use the same current-library rules;
+// its ordinary importer leaves portable vocal references unlinked and inactive.
+fn library_summary(
+    files: &std::collections::BTreeMap<String, Vec<u8>>,
+    tracks: usize,
+    strict: bool,
+) -> Result<(usize, usize), String> {
     let index = files.get("library.json").ok_or(BAD)?;
     let document = bundle::manifest::parse(index)?;
     // The package builder must use the portable encoder. Unknown metadata,
     // private Source paths, workspace/trash and inert external fields cannot
     // be smuggled through a permissive historical reader.
-    if bundle::manifest::encode(&document)? != *index || document.tracks.len() != contract.tracks {
+    if strict && bundle::manifest::encode(&document)? != *index || document.tracks.len() != tracks {
         return Err(BAD.into());
     }
     let mut used = BTreeSet::from(["library.json".to_owned()]);
@@ -114,7 +148,7 @@ pub(crate) fn verify(
     for track in &document.tracks {
         // Portable vocal metadata deliberately omits the audio itself. A
         // current release collection must not advertise that as complete.
-        if track.vocal.is_some() {
+        if strict && track.vocal.is_some() {
             return Err(ASSET.into());
         }
         let name = format!("songs/{}.{}", track.id, track.ext);
@@ -175,11 +209,5 @@ pub(crate) fn verify(
     if used.len() != files.len() || files.keys().any(|key| !used.contains(key)) {
         return Err(BAD.into());
     }
-    Ok(Summary {
-        tracks: document.tracks.len(),
-        originals: originals.len(),
-        covers,
-        bytes: contract.files.iter().map(|member| member.file.bytes).sum(),
-        archive_sha256: contract.archive.sha256,
-    })
+    Ok((originals.len(), covers))
 }

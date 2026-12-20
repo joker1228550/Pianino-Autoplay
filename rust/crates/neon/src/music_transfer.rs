@@ -22,25 +22,15 @@ pub(crate) mod working;
 
 pub(crate) type Files = BTreeMap<String, Vec<u8>>;
 pub(crate) type Digest = [u8; 32];
-pub(crate) const MANIFEST: &str = "music-transfer.manifest";
-pub(crate) const LIBRARY: &str = "library.pianino.zip";
-pub(crate) const RECEIPT: &str = "music-transfer.txt";
-pub(crate) const MAX_MANIFEST: u64 = 4 * 1024 * 1024;
-pub(crate) const MAX_TOTAL: u64 = 256 * 1024 * 1024;
-pub(crate) const MAX_FILES: usize = 20_000;
+#[path = "music_transfer/paths.rs"]
+mod paths;
+pub(crate) use paths::{LIBRARY, MANIFEST, MAX_FILES, MAX_MANIFEST, MAX_TOTAL, RECEIPT, image_name, limit};
 pub(crate) const BAD: &str = "Музыкальный комплект неполон, изменён или имеет неизвестный формат.";
 const HEADER: &str = "PIANINO-MUSIC-TRANSFER-1";
 const END: &str = "END-PIANINO-MUSIC-TRANSFER-1";
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn hexadecimal(value: &str, length: usize) -> bool {
-    value.len() == length
-        && value
-            .bytes()
-            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
 pub(crate) fn metadata_identity(data: &[u8]) -> Result<String, String> {
@@ -59,59 +49,6 @@ pub(crate) fn metadata_identity(data: &[u8]) -> Result<String, String> {
     })?;
     reader.finish()?;
     Ok(identity)
-}
-
-pub(crate) fn image_name(name: &str, key: &str, user: bool) -> bool {
-    let prefix = if user { "user" } else { "auto" };
-    name.strip_prefix(&format!("{prefix}-{key}-"))
-        .and_then(|tail| tail.strip_suffix(".image"))
-        .is_some_and(|hash| hexadecimal(hash, 16))
-}
-
-pub(crate) fn limit(name: &str) -> Result<u64, String> {
-    let max = match name {
-        LIBRARY => 128 * 1024 * 1024,
-        archive::NAME => archive::LIMIT,
-        RECEIPT => 8 * 1024 * 1024,
-        "source/library.json" => 8 * 1024 * 1024,
-        "source/workspace.json" => 4 * 1024 * 1024,
-        _ => {
-            if let Some(hash) = name
-                .strip_prefix("source/original-midi/")
-                .and_then(|name| name.strip_suffix(".mid"))
-                .filter(|hash| hexadecimal(hash, 64))
-            {
-                let _ = hash;
-                return Ok(128 * 1024 * 1024);
-            }
-            if name
-                .strip_prefix("source/metadata/")
-                .and_then(|name| {
-                    name.strip_suffix(".json")
-                        .or_else(|| name.strip_suffix(".json.bak"))
-                })
-                .is_some_and(|key| hexadecimal(key, 64))
-            {
-                return Ok(32_768);
-            }
-            for (folder, user) in [
-                ("source/metadata/covers/", true),
-                ("source/cache/covers/", false),
-            ] {
-                if let Some(name) = name.strip_prefix(folder) {
-                    let pieces: Vec<_> = name.split('-').collect();
-                    if pieces.len() == 3
-                        && hexadecimal(pieces[1], 64)
-                        && image_name(name, pieces[1], user)
-                    {
-                        return Ok(2 * 1024 * 1024);
-                    }
-                }
-            }
-            return Err(BAD.into());
-        }
-    };
-    Ok(max)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

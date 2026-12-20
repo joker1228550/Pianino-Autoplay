@@ -31,6 +31,7 @@ jobs:
           sparse-checkout: |
             rust
             Release3187Upgrade/Current
+            Release3187Upgrade/Rust
       - name: Check offline Dettato evaluation and annotated corpus staging
         working-directory: rust
         run: |
@@ -57,6 +58,7 @@ jobs:
         shell: bash
         run: |
           cargo fmt --all
+          rustfmt --edition 2024 ../Release3187Upgrade/Current/supervisor.rs
           git diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
           echo 'PN_RUSTFMT_PATCH_BEGIN'
           cat "$RUNNER_TEMP/rustfmt.patch"
@@ -173,7 +175,9 @@ jobs:
           mkdir -p evidence
           rustc -Vv > evidence/rustc.txt
           git rev-parse HEAD > evidence/commit.txt
-          for f in target/release/pianino-probe target/release/pianino-probe.exe target/release/pianino-neon.exe; do
+          # The Linux companion permits independent private-data checks on
+          # the development host without uploading personal music to CI.
+          for f in target/release/pianino-probe target/release/pianino-probe.exe target/release/pianino-neon.exe target/release/pianino-profile; do
             if [[ -f "$f" ]]; then cp "$f" evidence/; fi
           done
       - name: Keep evidence and internal test executable

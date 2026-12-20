@@ -23,6 +23,9 @@ mod initial;
 #[path = "current_bundle/native_full.rs"]
 mod native_full;
 #[cfg(test)]
+#[path = "current_bundle/personal_tests.rs"]
+mod personal_tests;
+#[cfg(test)]
 #[path = "current_bundle/tests.rs"]
 mod tests;
 
@@ -302,6 +305,7 @@ fn prepare(source: &Path, target: &Path) -> Result<(Pin, Summary), String> {
     let document = bundle::manifest::parse(files.get("library.json").ok_or(BAD)?)?;
     let manifest = Manifest::from_files(&archive, &files, document.tracks.len())?.encode()?;
     let expected = Pin {
+        version: contract::Version::Library,
         manifest: FilePin::of(&manifest),
     };
     let summary = contract::verify(&manifest, &archive, expected)?;
@@ -309,6 +313,30 @@ fn prepare(source: &Path, target: &Path) -> Result<(Pin, Summary), String> {
     if let Some(notice) = notice {
         notice.report(&original);
     }
+    Ok((expected, summary))
+}
+
+fn prepare_personal(source: &Path, target: &Path) -> Result<(Pin, Summary), String> {
+    let source = checked_path(source)?;
+    let guard = Directory::acquire(&source)?;
+    let mut proof = crate::catalog_destination::files::ReadSet::default();
+    let (package, mut files) = crate::music_transfer::read(&source, None, &mut proof)?;
+    files.insert(crate::music_transfer::MANIFEST.into(), package.encode()?);
+    let archive = bundle::zip::write_music_transfer(&files)?;
+    let manifest = contract::personal::Manifest::from_files(&archive, &files)?.encode()?;
+    let expected = Pin {
+        version: contract::Version::Music,
+        manifest: FilePin::of(&manifest),
+    };
+    let summary = contract::verify(&manifest, &archive, expected)?;
+    let target = checked_path(target)?;
+    let parent = fs::canonicalize(target.parent().ok_or(DESTINATION)?).map_err(|_| DESTINATION)?;
+    if parent.starts_with(fs::canonicalize(&source).map_err(|_| BAD)?) {
+        return Err(DESTINATION.into());
+    }
+    proof.verify().map_err(|_| BAD)?;
+    guard.check()?;
+    publish(&target, &manifest, &archive)?;
     Ok((expected, summary))
 }
 
@@ -341,7 +369,8 @@ fn import(
 }
 
 fn report(expected: Pin, summary: &Summary, published: bool) {
-    println!("PNCURRENT1");
+    let version = if summary.personal.is_some() { "PNCURRENT2" } else { "PNCURRENT1" };
+    println!("{version}");
     println!(
         "manifest_sha256={}",
         contract::hex(&expected.manifest.sha256)
@@ -350,9 +379,15 @@ fn report(expected: Pin, summary: &Summary, published: bool) {
     println!("tracks={}", summary.tracks);
     println!("originals={}", summary.originals);
     println!("covers={}", summary.covers);
+    if let Some(personal) = &summary.personal {
+        println!("trash={}", personal.trash);
+        println!("optional_auto_missing={}", personal.missing_automatic);
+        println!("metadata_files={}", personal.metadata_files);
+        println!("package_manifest_sha256={}", contract::hex(&personal.manifest_sha256));
+    }
     println!("bytes={}", summary.bytes);
     println!("published={published}");
-    println!("END PNCURRENT1");
+    println!("END {version}");
 }
 
 pub(super) fn command(args: &[OsString]) -> Option<Result<(), String>> {
@@ -360,6 +395,7 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<(), String>> {
     if !matches!(
         command,
         "--prepare-current-bundle"
+            | "--prepare-personal-current-bundle"
             | "--verify-current-bundle"
             | "--preview-current-bundle"
             | "--import-current-bundle"
@@ -368,6 +404,14 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<(), String>> {
         return None;
     }
     Some((|| {
+        if command == "--prepare-personal-current-bundle" {
+            let [_, source, target] = args else {
+                return Err("--prepare-personal-current-bundle <готовый музыкальный комплект> <новая папка>".into());
+            };
+            let (expected, summary) = prepare_personal(Path::new(source), Path::new(target))?;
+            report(expected, &summary, true);
+            return Ok(());
+        }
         if command == "--prepare-current-bundle" {
             let [_, source, target] = args else {
                 return Err("--prepare-current-bundle <полный library ZIP> <новая папка>".into());

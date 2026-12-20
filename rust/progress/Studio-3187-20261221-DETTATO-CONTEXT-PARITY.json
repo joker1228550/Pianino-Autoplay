@@ -1,0 +1,185 @@
+{
+  "schema": "pianino.dettato.context-parity-implementation.v1",
+  "observed_at_moscow": "2026-12-21T01:43:31+03:00",
+  "base_commit": "eaa11a1089e84b6729d09ff7a166356cbe5eecca",
+  "implementation_commit": "PENDING_ROOT_COMMIT",
+  "original_source_commit": "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a",
+  "model_lock_sha256": "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605",
+  "prior_failure": {
+    "run_id": 50675560049,
+    "artifact_id": 17388161145,
+    "artifact_sha256": "35693f6d7725316f9ba7886f93af0991250fabd068e13f83467671cb9de6602a",
+    "source_commit": "e8ff2553f0e67f61fad9674262c27dc403b0f54f",
+    "three_segments_pitch": "7/7",
+    "three_segments_program": "3/7",
+    "scope": "full-upstream program parity; instrument truth program0 remains0/7"
+  },
+  "files": [
+    {
+      "path": "rust/baseline/tools/dettato_context_parity.py",
+      "bytes": 26780,
+      "sha256": "c706cffc7020cb541b90672785261ea9e6acd9f94bb7c6b9b6cc14a77e1460df"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_context_parity.py",
+      "bytes": 15589,
+      "sha256": "ef52e7a499b48b1726f1f72af5dc9528cc40d22aad8f21f6c6ac90baa7d50c02"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_eval.py",
+      "bytes": 240477,
+      "sha256": "f88bfd41fec11b50ef7b47c59c33141d1e27ecece6acc6f50ca5d0286ec8d86e"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/engine.rs",
+      "bytes": 29959,
+      "sha256": "588b19630483c73b398aca269a6fd7a2e0459cdc9b8823cc953465d6208ae256"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/grouper_decode.rs",
+      "bytes": 29722,
+      "sha256": "35669c1b519cf94329d2ca977a1b4e9f82df19a1b3aa993199adc3d5beeb8087"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/instrument_study.rs",
+      "bytes": 31226,
+      "sha256": "ed471f3c7646c1a515b7222ad6f7e9e17c097ddf4df7fbe062cadf210572fa7f"
+    }
+  ],
+  "native_observation": {
+    "explicit_instrument_study_only": true,
+    "environment": "PIANINO_DETTATO_CONTEXT_TRACE=1",
+    "source_pcm": "actual source-rate mono f32 little-endian hash before pitched inference",
+    "grouper": "first-four-field row hash + all-meta/prediction/embedding/hidden hashes, inverse tuning ratio and pre-merge row memberships",
+    "before_track_writer": true,
+    "ordinary_runtime_hashing": false,
+    "additional_model_inference": false
+  },
+  "upstream_observation": {
+    "source_tree_modified": false,
+    "original_transcribe_calls_per_context": 1,
+    "original_prediction_calls_per_nonempty_context": 1,
+    "original_decode_result_returned": true,
+    "actual_output_membership_checked": true,
+    "additional_model_inference": false,
+    "pure_logit_summaries_per_named_group": 2,
+    "parameters_verified_against_pinned_config": true,
+    "source_module_sha256": "c706cffc7020cb541b90672785261ea9e6acd9f94bb7c6b9b6cc14a77e1460df"
+  },
+  "comparisons": {
+    "source_pcm_exact_required": true,
+    "context_integer_bounds_exact_required": true,
+    "source_and_observer_identities_required": true,
+    "note_match": "mutually unique same-pitch onset within unchanged50ms; no ambiguous label attribution",
+    "pre_merge_partition": "compared by mapped row membership, independent of group order",
+    "fields": [
+      "tuning_ratio",
+      "input_note_bits",
+      "input_meta_bits",
+      "probs_bits",
+      "embedding_bits",
+      "hidden_bits",
+      "pre_merge_membership",
+      "chosen/raw/expected-credit label",
+      "note/head/blended top2"
+    ],
+    "numeric_cause_proved": false,
+    "full_song_gate_unchanged": true,
+    "automatic_program_relabeling": false
+  },
+  "local_validation": {
+    "python": "3.12.16",
+    "new_unittests": 10,
+    "negative_controls": 29,
+    "numpy_observer_controls_executed": true,
+    "existing_partition_unittests": 9,
+    "evaluator_self_test": "PASS",
+    "syntax": "PASS",
+    "git_diff_check": "PASS",
+    "commands": [
+      "python -B -m unittest discover -s rust/baseline/tools -p test_dettato_context_parity.py -v",
+      "python -B -m unittest discover -s rust/baseline/tools -p test_dettato_partition_report.py -v",
+      "python -B rust/baseline/tools/dettato_eval.py self-test",
+      "git diff --check"
+    ],
+    "pinned_decoder_component": {
+      "scope": "exact pinned upstream decoder on synthetic prediction arrays; no model inference",
+      "upstream_commit": "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a",
+      "source_sha256": {
+        "decode.py": "9846255aa4a4a30a843cf371bcdb64ae11c688acde07843dea6fa4ab2c791870",
+        "instruments.py": "7b62014803be8f32ac2e883ca354ac09be4bbc8e99866984365fbb8a08221c0f"
+      },
+      "observer_sha256": "c706cffc7020cb541b90672785261ea9e6acd9f94bb7c6b9b6cc14a77e1460df",
+      "cases": [
+        {
+          "rows": 4,
+          "pre_merge_groups": 1,
+          "returned_groups": 1,
+          "chosen": [
+            0
+          ],
+          "calls": {
+            "group": 1,
+            "predict": 1,
+            "decode": 1
+          },
+          "additional_model_inference": false,
+          "output_groups_verified": true,
+          "prediction_arrays_unchanged": true
+        },
+        {
+          "rows": 64,
+          "pre_merge_groups": 2,
+          "returned_groups": 1,
+          "chosen": [
+            0,
+            0
+          ],
+          "calls": {
+            "group": 1,
+            "predict": 1,
+            "decode": 1
+          },
+          "additional_model_inference": false,
+          "output_groups_verified": true,
+          "prediction_arrays_unchanged": true
+        }
+      ],
+      "passed": true
+    },
+    "rust_compile": "NOT_RUN_LOCAL_TOOLCHAIN_UNAVAILABLE",
+    "rust_format": "STATIC_REVIEW_ONLY_CI_PENDING"
+  },
+  "planned_ci": {
+    "workflow": ".github/workflows/pianino-dettato-evaluation.yml",
+    "workflow_owner": "root",
+    "unchanged_matrix": [
+      "repair-parallel",
+      "global-probe"
+    ],
+    "global_probe_addition": "--compare-contexts",
+    "new_deep_observer_condition": "evaluate-long with both --compare-contexts and --compare-instruments",
+    "reference_child_flag": "--observe-context-grouper (internal child invocation only)",
+    "expected_reference_contexts": 7,
+    "job_timeout_minutes": 90,
+    "evidence": [
+      "*.reference-contexts.json",
+      "*.context-parity.json",
+      "*.program-scope.json",
+      "*.long.stderr.txt",
+      "*.long-comparison.json",
+      "long-evaluation.json"
+    ],
+    "native_original_weight_result": "PENDING_NEW_COMMIT_RUN",
+    "full_song_gate_may_remain_failure": true
+  },
+  "boundaries": {
+    "model_weights_changed": false,
+    "model_thresholds_changed": false,
+    "inference_rules_changed": false,
+    "inference_restarted_locally": false,
+    "dettato_programme_3_7": "OPEN",
+    "model_quality_accepted": false,
+    "release_accepted": false
+  }
+}

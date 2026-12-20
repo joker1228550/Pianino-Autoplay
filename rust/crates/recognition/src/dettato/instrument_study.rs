@@ -3,7 +3,8 @@
 //! real overlap; pool learned local label evidence, not program votes.
 use super::{
     Chunk, INVALID, Stitched, Track, check,
-    grouper_predictions::select,
+    grouper::Row,
+    grouper_predictions::{SongPredictions, select},
     instruments::{self, COUNT},
 };
 use std::{
@@ -16,6 +17,115 @@ pub(super) const MAX_NOTES: usize = 4096;
 const ANCHOR_TOLERANCE: f64 = 0.040;
 const EDGE_MARGIN: f64 = 0.12;
 const LABEL_MARGIN: f64 = 0.025;
+
+// Read-only receipts for an explicitly requested same-context reference.
+// Ordinary inference never calls these helpers or hashes model inputs.
+pub(super) fn context_trace_enabled() -> bool {
+    std::env::var("PIANINO_DETTATO_CONTEXT_TRACE").as_deref() == Ok("1")
+}
+
+fn trace_sha(bytes: Vec<u8>) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(64);
+    for byte in pianino_midi::project_file::sha256(&bytes) {
+        write!(out, "{byte:02x}").unwrap();
+    }
+    out
+}
+
+pub(super) fn trace_source_context(
+    chunk: &Chunk,
+    pcm: &[f32],
+    rate: u32,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    if !context_trace_enabled() {
+        return Ok(());
+    }
+    check(stop)?;
+    if pcm.len() != chunk.context.len() || pcm.iter().any(|x| !x.is_finite()) {
+        return Err(INVALID.into());
+    }
+    let sha = trace_sha(pcm.iter().flat_map(|x| x.to_le_bytes()).collect());
+    check(stop)?;
+    eprintln!(
+        r#"{{"instrument_context_input":"source-pcm-f32le-v1","rate":{rate},"core":[{},{}],"context":[{},{}],"frames":{},"pcm_sha256":"{sha}"}}"#,
+        chunk.core.start,
+        chunk.core.end,
+        chunk.context.start,
+        chunk.context.end,
+        pcm.len()
+    );
+    Ok(())
+}
+
+pub(super) fn trace_decoder_context(
+    rows: &[Row],
+    pred: &SongPredictions,
+    ratio: f64,
+    members: &[Vec<usize>],
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    check(stop)?;
+    if rows.is_empty()
+        || rows.len() > MAX_NOTES
+        || pred.probabilities.len() != rows.len()
+        || !ratio.is_finite()
+        || ratio <= 0.
+        || rows.iter().any(|r| r.meta.iter().any(|x| !x.is_finite()))
+    {
+        return Err(INVALID.into());
+    }
+    let (hidden_width, embedding_width) = pred.dimensions();
+    let notes_sha = trace_sha(
+        rows.iter()
+            .flat_map(|r| r.meta[..4].iter().flat_map(|x| x.to_le_bytes()))
+            .collect(),
+    );
+    let meta_sha = trace_sha(
+        rows.iter()
+            .flat_map(|r| r.meta.iter().flat_map(|x| x.to_le_bytes()))
+            .collect(),
+    );
+    let probs_sha = trace_sha(
+        pred.probabilities
+            .iter()
+            .flatten()
+            .flat_map(|x| x.to_le_bytes())
+            .collect(),
+    );
+    let embeddings_sha = trace_sha(
+        pred.embeddings
+            .iter()
+            .flat_map(|x| x.to_le_bytes())
+            .collect(),
+    );
+    let hidden_sha = trace_sha(pred.hidden.iter().flat_map(|x| x.to_le_bytes()).collect());
+    let notes = rows
+        .iter()
+        .map(|r| format!("[{},{},{},{}]", r.meta[0], r.meta[1], r.meta[2], r.meta[3]))
+        .collect::<Vec<_>>()
+        .join(",");
+    let groups = members
+        .iter()
+        .map(|ids| {
+            format!(
+                "[{}]",
+                ids.iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    check(stop)?;
+    eprintln!(
+        r#"{{"instrument_context_decode":"grouper-pre-writer-v1","rows":{},"ratio":{ratio},"notes":[{notes}],"notes_sha256":"{notes_sha}","meta_sha256":"{meta_sha}","probs_sha256":"{probs_sha}","embeddings_sha256":"{embeddings_sha}","hidden_sha256":"{hidden_sha}","dimensions":[{COUNT},{hidden_width},{embedding_width}],"pre_merge_members":[{groups}]}}"#,
+        rows.len()
+    );
+    Ok(())
+}
 
 pub(super) struct TrackObservation {
     pub program: u8,

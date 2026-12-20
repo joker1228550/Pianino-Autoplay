@@ -659,7 +659,11 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             files["build.json"], current_bundle_path, files["pianino-profile.exe"])
         if current_bundle_fixture:
             build = json.loads(files["build.json"])
-            build["current_bundle_scope"] = "public-one-song-native-proof-fixture"
+            build["current_bundle_scope"] = (
+                "public-music-only-full-native-fixture-v2"
+                if build["current_bundle"]["schema"] == "pianino-current-bundle-v2"
+                else "public-one-song-native-proof-fixture"
+            )
             files["build.json"] = build_metadata(build)
             files["README_RU.txt"] += (
                 "\nНачальный комплект этой CI-сборки — одна искусственная учебная партия для "
@@ -729,7 +733,7 @@ if __name__ == "__main__":
     p.add_argument("--recognition-worker", type=Path)
     p.add_argument("--recognition-proof", type=Path)
     p.add_argument("--current-bundle", type=Path, help="semantically verified prepared current bundle directory")
-    p.add_argument("--current-bundle-fixture", action="store_true", help="label the public one-song native proof; not a personal Full")
+    p.add_argument("--current-bundle-fixture", action="store_true", help="label public synthetic music resources; not a personal Full acceptance")
     a = p.parse_args()
     package(a.exe, a.bank, a.receipt, a.commit, a.output,
             a.recognition_worker, a.recognition_proof, a.current_bundle, a.current_bundle_fixture)

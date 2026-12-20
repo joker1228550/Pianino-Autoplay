@@ -22,6 +22,7 @@ else:
     import rust_contract as contract
 
 SCHEMA = "pianino-native-full-v1"
+PERSONAL_SCHEMA = "pianino-native-full-v2"
 SELECTOR = "Pianino_Full.pnfull"
 SETUP = "Pianino_Studio_Setup.exe"
 PORTABLE = "portable.zip"
@@ -29,7 +30,7 @@ MAX_FULL = 544 << 20
 SETUP_LIMITS = {SETUP: 16 << 20, "README_RU.md": 128 << 10,
                 "build.json": 8 << 10, "SHA256SUMS.txt": 4096}
 LIMITS = {SETUP: SETUP_LIMITS[SETUP], "SETUP_RU.md": SETUP_LIMITS["README_RU.md"],
-          "setup-build.json": SETUP_LIMITS["build.json"], SELECTOR: 512,
+          "setup-build.json": SETUP_LIMITS["build.json"], SELECTOR: 1024,
           PORTABLE: contract.MAX_ZIP, "README_RU.txt": 64 << 10,
           "full.json": 64 << 10, "SHA256SUMS.txt": 4096,
           f"{current.RESOURCE_DIRECTORY}/{current.MANIFEST}": current.MAX_MANIFEST,
@@ -74,6 +75,53 @@ Music целиком; существующие профили сохраняют
 комплект» также читает этот Full и создаёт отдельную копию архива.
 """
 
+PERSONAL_README = """Pianino Studio 3.18.7 Rust · Full с музыкальными данными
+
+Распакуйте весь ZIP и откройте Pianino_Studio_Setup.exe. Выберите
+Pianino_Full.pnfull, отдельный каталог приложения и нужный профиль.
+Проверьте план: он показывает активные партии и сохранённые записи корзины.
+Создание библиотеки выполняется только после вашего подтверждения.
+
+Если Music уже существует, она сохраняется целиком без слияния или замены.
+Для нового профиля активная музыка и её источник публикуются вместе.
+Корзина и прежняя очередь сохраняются неактивными; записи восстанавливаются
+по отдельной команде в окне сохранённой корзины. Повторная установка и Update
+не восстанавливают удалённые записи и не перезаписывают существующую Music.
+После установки Studio открывается без воспроизведения и отправки в игру.
+
+В Music/MusicTransferOrigin остаётся проверенный музыкальный источник:
+активные партии, оригинальные MIDI, метаданные с резервными версиями,
+сохранённая корзина и данные очереди. Его нужно переносить вместе с Music.
+Метаданные могут содержать личные названия и пути; этот комплект предназначен
+для владельца выбранной библиотеки. Настройки приложения, устройства,
+голосовая клавиша, модели распознавания и старые исполняемые среды не входят
+в музыкальный перенос. Наличие метаданных вокала не заменяет выбор его аудио.
+
+При ошибке установка прекращается до запуска Studio. Частичная подготовка
+остаётся отдельно; готовая Music не заменяется. После устранения причины
+откройте и проверьте план заново. Подробные инструкции мастера — в SETUP_RU.md.
+
+Этот обычный комплект UNCONFIGURED: производственный издатель и канал
+не заданы. Мастер использует существующую проверку подписанного Portable.
+PNFULL2 и SHA256SUMS описывают состав и не заменяют подпись издателя.
+Публичный выпуск и полная приёмка выбранного пользовательского профиля
+подтверждаются отдельно; full.json не объявляет их завершёнными.
+
+portable.zip содержит точные проверенные исполняемые файлы, банк, шрифты,
+лицензии и справку. Для отдельного запуска распакуйте его целиком в другую
+папку. В нём нет автоматического импорта музыкального источника Full.
+Команда «Актуальный комплект» в приложении создаёт отдельную копию
+закреплённого ресурса; музыка не запускается без вашего действия.
+"""
+
+
+def _personal(summary):
+    return "package_manifest_sha256" in summary
+
+
+def _readme(summary):
+    return PERSONAL_README if _personal(summary) else README
+
 
 def _canonical(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
@@ -83,7 +131,11 @@ def selector(portable, manifest, summary):
     value = current.resource_manifest(manifest)
     fields = (portable.sha256, len(manifest), contract.digest(manifest), value["archive_bytes"],
               value["archive_sha256"], summary["tracks"], summary["originals"], summary["covers"], summary["bytes"])
-    return ("PNFULL1\n" + "".join(f"{item}\n" for item in fields) + "END PNFULL1\n").encode("ascii")
+    header = "PNFULL2" if _personal(summary) else "PNFULL1"
+    if _personal(summary):
+        fields += (summary["trash"], summary["optional_auto_missing"], summary["metadata_files"],
+                   summary["package_manifest_sha256"])
+    return (header + "\n" + "".join(f"{item}\n" for item in fields) + f"END {header}\n").encode("ascii")
 
 
 def _kit_metadata(raw, commit):
@@ -116,7 +168,8 @@ def read_kit(directory, expected_sha, commit):
 
 
 def _metadata(files, portable, setup_commit, summary):
-    return _canonical({"schema": SCHEMA, "kind": "full", "application": portable.binding(),
+    return _canonical({"schema": PERSONAL_SCHEMA if _personal(summary) else SCHEMA,
+        "kind": "full", "application": portable.binding(),
         "setup": {"source_commit": setup_commit, "sha256": contract.digest(files[SETUP]), "bytes": len(files[SETUP])},
         "current_bundle": current.package_pin(portable.files["build.json"]), "initial_music": summary,
         "initial_policy": "only-new-music-directory", "channel_configured": False,
@@ -139,11 +192,12 @@ def inspect(raw, expected_sha, app_commit, setup_sha, setup_commit):
     archive = files[f"{current.RESOURCE_DIRECTORY}/{current.ARCHIVE}"]
     summary = current.inspect_resources(portable.files["build.json"], manifest, archive)
     contract.require(files[SELECTOR] == selector(portable, manifest, summary), "Full selector differs from pinned inputs")
-    contract.require(files["README_RU.txt"] == README.encode("utf-8"), "Full help/consent differs")
+    contract.require(files["README_RU.txt"] == _readme(summary).encode("utf-8"), "Full help/consent differs")
     contract.require(files["full.json"] == _metadata(files, portable, setup_commit, summary), "Full inventory or role differs")
     contract.require(files["SHA256SUMS.txt"] == _sum_bytes({n: b for n, b in files.items() if n != "SHA256SUMS.txt"}),
                      "Full checksum inventory differs")
-    return {"schema": SCHEMA, "passed": True, "sha256": expected_sha, "bytes": len(raw),
+    return {"schema": PERSONAL_SCHEMA if _personal(summary) else SCHEMA,
+        "passed": True, "sha256": expected_sha, "bytes": len(raw),
         "application": portable.binding(), "setup_sha256": setup_sha, "setup_commit": setup_commit,
         "initial_music": summary, "files": sorted(files), "channel_configured": False,
         "installed": False, "full_release_accepted": False}, files
@@ -205,7 +259,8 @@ def create(software, software_sha, app_commit, setup_kit, setup_sha, setup_commi
     files = {SETUP: kit[SETUP], "SETUP_RU.md": kit["README_RU.md"], "setup-build.json": kit["build.json"],
         SELECTOR: selector(portable, manifest, summary), PORTABLE: portable.raw,
         f"{current.RESOURCE_DIRECTORY}/{current.MANIFEST}": manifest,
-        f"{current.RESOURCE_DIRECTORY}/{current.ARCHIVE}": archive, "README_RU.txt": README.encode("utf-8")}
+        f"{current.RESOURCE_DIRECTORY}/{current.ARCHIVE}": archive,
+        "README_RU.txt": _readme(summary).encode("utf-8")}
     files["full.json"] = _metadata(files, portable, setup_commit, summary)
     files["SHA256SUMS.txt"] = _sum_bytes(files)
     raw = archive_bytes(files)

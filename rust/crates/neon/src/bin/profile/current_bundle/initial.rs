@@ -8,6 +8,7 @@ use std::sync::atomic::AtomicBool;
 const NEW: &str =
     "Начальная музыка требует отсутствующей папки Music. Существующая библиотека не заменяется.";
 const MARKER: &str = "initial-full.v1";
+const PERSONAL_MARKER: &str = "initial-full.v2";
 
 fn target_path(path: &Path) -> Result<PathBuf, String> {
     let path = checked_path(path)?;
@@ -38,7 +39,7 @@ pub(super) fn install(
     install_observed(build, resources, target, preview, |_| Ok(()))
 }
 
-fn install_observed(
+pub(super) fn install_observed(
     build: &Path,
     resources: &Path,
     target: &Path,
@@ -67,6 +68,16 @@ fn install_observed(
     if canonical_parent.starts_with(&canonical_source) {
         return Err(NEW.into());
     }
+    let mut destination = crate::catalog_destination::files::ReadSet::default();
+    if summary.personal.is_some() {
+        crate::music_transfer::working::new_embedded_parent(&target, &mut destination)?;
+    }
+    let active_archive = if summary.personal.is_some() {
+        bundle::zip::read_music_transfer(&archive)?
+            .remove(crate::music_transfer::LIBRARY).ok_or(BAD)?
+    } else {
+        archive.clone()
+    };
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| BAD)?
@@ -78,40 +89,54 @@ fn install_observed(
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     fs::create_dir(&pending).map_err(|_| BAD)?;
+    let prepared = if summary.personal.is_some() {
+        super::super::legacy_library::stage_initial_music(&pending, &archive)?
+    } else {
+        pending.clone()
+    };
     // Incomplete private preparations are retained for inspection. A retry
     // allocates a fresh directory and never adopts an old partial import.
     // No recursive cleanup can remove foreign files after a concurrent change.
+    let prepared_marker;
     {
-        let guard = Directory::acquire(&pending)?;
+        let guard = Directory::acquire(&prepared)?;
         let stop = AtomicBool::new(false);
-        let mut library = Library::open(pending.clone())?;
-        let plan = bundle::import_verified(
-            &library,
-            archive_path.clone(),
-            &stop,
-            Some(summary.archive_sha256),
-        )?;
-        if plan.summary.added != summary.tracks
-            || plan.summary.existing != 0
-            || plan.summary.conflicts != 0
-        {
-            return Err(BAD.into());
+        let mut library = Library::open(prepared.clone())?;
+        if summary.personal.is_none() {
+            let plan = bundle::import_verified(
+                &library, archive_path.clone(), &stop, Some(summary.archive_sha256),
+            )?;
+            if plan.summary.added != summary.tracks || plan.summary.existing != 0
+                || plan.summary.conflicts != 0
+            {
+                return Err(BAD.into());
+            }
+            let result = plan.apply(&mut library)?;
+            if result.added != summary.tracks || result.existing != 0 || result.conflicts != 0 {
+                return Err(BAD.into());
+            }
         }
-        let result = plan.apply(&mut library)?;
-        if result.added != summary.tracks || result.existing != 0 || result.conflicts != 0 {
-            return Err(BAD.into());
-        }
-        bundle::verify_initial(&library, &archive, &stop)?;
-        let index = read(&pending.join("music.pnlib"), 32 * 1024 * 1024)?;
-        let marker = format!(
-            "PNINITIAL1\n{}\n{}\n{}\n{}\nEND PNINITIAL1\n",
-            contract::hex(&expected.manifest.sha256),
-            contract::hex(&summary.archive_sha256),
-            summary.tracks,
-            contract::hex(&FilePin::of(&index).sha256),
-        );
-        bundle::create(&pending.join(MARKER), marker.as_bytes())?;
-        if read(&pending.join(MARKER), 1024)? != marker.as_bytes() {
+        bundle::verify_initial(&library, &active_archive, &stop)?;
+        let index = read(&prepared.join("music.pnlib"), 32 * 1024 * 1024)?;
+        prepared_marker = if let Some(personal) = &summary.personal {
+            (PERSONAL_MARKER, format!(
+                "PNINITIAL2\n{}\n{}\n{}\n{}\n{}\n{}\nEND PNINITIAL2\n",
+                contract::hex(&expected.manifest.sha256),
+                contract::hex(&summary.archive_sha256),
+                contract::hex(&personal.manifest_sha256), summary.tracks, personal.trash,
+                contract::hex(&FilePin::of(&index).sha256),
+            ))
+        } else {
+            (MARKER, format!(
+                "PNINITIAL1\n{}\n{}\n{}\n{}\nEND PNINITIAL1\n",
+                contract::hex(&expected.manifest.sha256),
+                contract::hex(&summary.archive_sha256), summary.tracks,
+                contract::hex(&FilePin::of(&index).sha256),
+            ))
+        };
+        let (marker_name, marker) = &prepared_marker;
+        bundle::create(&prepared.join(marker_name), marker.as_bytes())?;
+        if read(&prepared.join(marker_name), 1024)? != marker.as_bytes() {
             return Err(BAD.into());
         }
         if pin(build)? != expected
@@ -123,20 +148,65 @@ fn install_observed(
         source_guard.check()?;
         parent.check()?;
         guard.check()?;
-        publication::sync_dir(&pending)?;
+        publication::sync_dir(&prepared)?;
     }
-    before_publish(&pending)?;
+    before_publish(&prepared)?;
+    destination.verify().map_err(|_| BAD)?;
+    if pin(build)? != expected
+        || read(&resources.join(MANIFEST_NAME), MAX_MANIFEST)? != manifest
+        || read(&archive_path, MAX_ARCHIVE)? != archive
+    {
+        return Err(BAD.into());
+    }
+    {
+        let guard = Directory::acquire(&prepared)?;
+        let complete = Library::open(prepared.clone())?;
+        bundle::verify_initial(&complete, &active_archive, &AtomicBool::new(false))?;
+        if read(&prepared.join(prepared_marker.0), 1024)? != prepared_marker.1.as_bytes() {
+            return Err(BAD.into());
+        }
+        if let Some(personal) = &summary.personal {
+            let mut proof = crate::catalog_destination::files::ReadSet::default();
+            let origin = crate::music_transfer::working::inspect(&prepared, &mut proof)?;
+            if origin.package != personal.manifest_sha256 {
+                return Err(BAD.into());
+            }
+            proof.verify().map_err(|_| BAD)?;
+        }
+        guard.check()?;
+    }
     parent.check()?;
     source_guard.check()?;
     if state(&target) != State::Missing {
         return Err(NEW.into());
     }
-    publication::move_new(&pending, &target)?;
+    publication::move_new(&prepared, &target)?;
     publication::sync_dir(parent_path)?;
     parent.check()?;
     let published = Directory::acquire(&target)?;
     let reopened = Library::open(target.clone())?;
-    bundle::verify_initial(&reopened, &archive, &AtomicBool::new(false))?;
+    bundle::verify_initial(&reopened, &active_archive, &AtomicBool::new(false))?;
+    if let Some(personal) = &summary.personal {
+        let mut proof = crate::catalog_destination::files::ReadSet::default();
+        let origin = crate::music_transfer::working::inspect(&target, &mut proof)?;
+        if origin.package != personal.manifest_sha256 || origin.tracks != summary.tracks
+            || origin.trash != personal.trash
+        {
+            return Err(BAD.into());
+        }
+        proof.verify().map_err(|_| BAD)?;
+        // Remove empty private scaffolding only. A concurrent foreign entry
+        // leaves a visible private stage for inspection, never recursive cleanup.
+        let local = pending.join("Working");
+        for path in [
+            local.join("PianinoStudio/NeonPreview"), local.join("PianinoStudio"),
+            local, pending,
+        ] {
+            if fs::remove_dir(path).is_err() {
+                break;
+            }
+        }
+    }
     published.check()?;
     Ok((expected, summary))
 }

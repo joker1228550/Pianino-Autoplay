@@ -59,6 +59,7 @@ fn seal(files: &BTreeMap<String, Vec<u8>>, tracks: usize) -> (Vec<u8>, Vec<u8>, 
         .encode()
         .unwrap();
     let pin = Pin {
+        version: Version::Library,
         manifest: FilePin::of(&contract),
     };
     (contract, archive, pin)
@@ -84,6 +85,7 @@ fn pinned_current_bundle_accepts_two_real_decodable_scores_and_complete_dependen
     let files = fixture();
     let (contract, archive, pin) = seal(&files, 2);
     let expected = Summary {
+        personal: None,
         tracks: 2,
         originals: 1,
         covers: 1,
@@ -235,6 +237,7 @@ fn private_fields_unknown_assets_and_malformed_manifests_are_not_a_complete_bund
         text.replace("current.pianino.zip", "https://elsewhere.invalid/score.zip"),
     ] {
         let pin = Pin {
+            version: Version::Library,
             manifest: FilePin::of(changed.as_bytes()),
         };
         assert!(verify(changed.as_bytes(), &archive, pin).is_err());

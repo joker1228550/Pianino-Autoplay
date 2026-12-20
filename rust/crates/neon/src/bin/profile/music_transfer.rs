@@ -26,12 +26,14 @@ use std::{
 mod session;
 #[cfg(test)]
 #[path = "music_transfer_tests.rs"]
-mod tests;
+pub(super) mod tests;
 
 static STOP: AtomicBool = AtomicBool::new(false);
 const PROFILE: &str = "PianinoStudio/NeonPreview";
 const BAD: &str = contract::BAD;
 const NEW: &str = "Нужна новая отдельная папка с существующим родителем; исходные данные и существующие профили не заменяются.";
+
+const MUSIC_README: &str = "Музыкальная библиотека подготовлена в PianinoStudio/NeonPreview/Music. Это отдельная папка LocalAppData для запуска Pianino Studio; старый профиль не меняется. Укажите её как LOCALAPPDATA только для этого запуска. Настройки и горячие клавиши старой версии не перенесены. Прежняя корзина открывается существующей панелью сохранённых записей; восстановление требует явного выбора. Очередь не запущена.\n";
 
 struct Capture {
     manifest: Manifest,
@@ -377,16 +379,30 @@ fn preview(source: &Path) -> Result<Manifest, String> {
     Ok(manifest)
 }
 
-fn import(source: &Path, expected: &str, target: &Path) -> Result<Manifest, String> {
+pub(super) fn import(source: &Path, expected: &str, target: &Path) -> Result<Manifest, String> {
     let source = checked_path(source)?;
     let target = checked_path(target)?;
     let expected = mapping::digest(expected)?;
     let mut proof = ReadSet::default();
     let (manifest, files) = contract::read(&source, Some(expected), &mut proof)?;
+    import_verified_package(&source, &target, expected, manifest, files, &proof)
+}
+
+// Both the existing directory command and Full's private preparation use one
+// materializer, mapping, initial snapshot and origin verifier.
+fn import_verified_package(
+    source: &Path,
+    target: &Path,
+    expected: contract::Digest,
+    manifest: Manifest,
+    files: Files,
+    proof: &ReadSet,
+) -> Result<Manifest, String> {
+    manifest.verify(&files)?;
     let profile = target.join(PROFILE);
     let music = profile.join("Music");
     let mut library = Library::open(music.clone())?;
-    if state(&target) != State::Missing || !library.songs().is_empty() {
+    if state(target) != State::Missing || !library.songs().is_empty() {
         return Err(NEW.into());
     }
     let plan = bundle::import_verified(
@@ -401,7 +417,7 @@ fn import(source: &Path, expected: &str, target: &Path) -> Result<Manifest, Stri
     {
         return Err(BAD.into());
     }
-    let mut writer = Writer::new(&target, &[&source])?;
+    let mut writer = Writer::new(target, &[source])?;
     writer.directory(Path::new(PROFILE))?;
     for (name, bytes) in &files {
         writer.write(&format!("{PROFILE}/{}/{name}", working::SOURCE), bytes)?;
@@ -439,8 +455,8 @@ fn import(source: &Path, expected: &str, target: &Path) -> Result<Manifest, Stri
         tracks: manifest.tracks,
         trash: manifest.trash,
     };
-    let start = "Музыкальная библиотека подготовлена в PianinoStudio/NeonPreview/Music. Это отдельная папка LocalAppData для запуска Pianino Studio; старый профиль не меняется. Укажите её как LOCALAPPDATA только для этого запуска. Настройки и горячие клавиши старой версии не перенесены. Прежняя корзина открывается существующей панелью сохранённых записей; восстановление требует явного выбора. Очередь не запущена.\n";
-    writer.write("README_MUSIC.txt", start.as_bytes())?;
+
+    writer.write("README_MUSIC.txt", MUSIC_README.as_bytes())?;
     let mut retained = ReadSet::default();
     contract::read(
         &profile.join(working::SOURCE),
@@ -460,16 +476,69 @@ fn import(source: &Path, expected: &str, target: &Path) -> Result<Manifest, Stri
     Ok(manifest)
 }
 
+/// Prepare one movable Music directory; no path below this private stage is
+/// active. Retained source and the ordinary receipt move together with Music.
+pub(super) fn stage_embedded(root: &Path, archive: &[u8]) -> Result<PathBuf, String> {
+    let root = checked_path(root)?;
+    let guard = Directory::acquire(&root)?;
+    if fs::read_dir(&root).map_err(|_| BAD)?.next().is_some() {
+        return Err(NEW.into());
+    }
+    let mut files = bundle::zip::read_music_transfer(archive)?;
+    let manifest_bytes = files.remove(contract::MANIFEST).ok_or(BAD)?;
+    let manifest = Manifest::parse(&manifest_bytes)?;
+    manifest.verify(&files)?;
+    let expected = sha256(&manifest_bytes);
+    let source = root.join("Input");
+    fs::create_dir(&source).map_err(|_| BAD)?;
+    let input = source.join(contract::LIBRARY);
+    bundle::create(&input, &files[contract::LIBRARY])?;
+    let mut proof = ReadSet::default();
+    proof.directory(&source).map_err(|_| BAD)?;
+    if proof.read(&input, contract::MAX_TOTAL).map_err(|_| BAD)? != files[contract::LIBRARY] {
+        return Err(BAD.into());
+    }
+    let local = root.join("Working");
+    import_verified_package(&source, &local, expected, manifest, files, &proof)?;
+    proof.verify().map_err(|_| BAD)?;
+    drop(proof);
+    guard.check()?;
+    // Only the exact, privately-created temporary library is discarded. The
+    // immutable retained copy is already verified by the ordinary importer.
+    fs::remove_file(&input).map_err(|_| BAD)?;
+    fs::remove_dir(&source).map_err(|_| BAD)?;
+    let readme = local.join("README_MUSIC.txt");
+    if verify::read_stable_limited(&probe(readme.clone(), "initial-music-readme"), 16 * 1024)?
+        != MUSIC_README.as_bytes()
+    {
+        return Err(BAD.into());
+    }
+    fs::remove_file(readme).map_err(|_| BAD)?;
+    let profile = local.join(PROFILE);
+    let music = profile.join("Music");
+    let embedded = music.join(working::EMBEDDED);
+    fs::create_dir(&embedded).map_err(|_| BAD)?;
+    for name in [working::SOURCE, working::MAP, working::INITIAL, working::NAME] {
+        super::super::publication::move_new(&profile.join(name), &embedded.join(name))?;
+    }
+    let mut observed = ReadSet::default();
+    let receipt = working::inspect(&music, &mut observed)?;
+    if receipt.package != expected {
+        return Err(BAD.into());
+    }
+    observed.verify().map_err(|_| BAD)?;
+    guard.check()?;
+    Ok(music)
+}
+
 fn working_snapshot(
     local: &Path,
     expected: Option<&str>,
 ) -> Result<(Arc<legacy_restore::Snapshot>, String), String> {
     let root = checked_path(local)?.join(PROFILE);
-    let bytes = verify::read_stable_limited(
-        &probe(root.join(working::NAME), "music-transfer-receipt"),
-        4096,
-    )?;
-    let fingerprint = contract::hex(&sha256(&bytes));
+    let mut proof = ReadSet::default();
+    let receipt = working::inspect(&root.join("Music"), &mut proof)?;
+    let fingerprint = contract::hex(&sha256(&receipt.encode()?));
     if expected.is_some_and(|value| value != fingerprint) {
         return Err("Музыкальная рабочая копия изменилась после просмотра.".into());
     }
@@ -480,6 +549,7 @@ fn working_snapshot(
     if !snapshot.writable {
         return Err(BAD.into());
     }
+    proof.verify().map_err(|_| BAD)?;
     Ok((snapshot, fingerprint))
 }
 

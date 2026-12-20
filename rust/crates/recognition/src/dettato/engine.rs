@@ -389,6 +389,9 @@ impl Engine {
                     .as_ref()
                     .is_some_and(|c| c.replay.is_some());
                 let mut observations = instrument_study::FragmentObservation::new(replay);
+                if instrument_contexts.is_some() {
+                    instrument_study::trace_source_context(chunk, pcm, rate, stop)?;
+                }
                 let (tuning, result) = self.pitched.run_source_pcm_inner(
                     pcm,
                     rate,

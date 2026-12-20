@@ -53,8 +53,9 @@ class FullProof:
         self.record = dict(schema=proof.SCHEMA, proof_commit=args.commit, passed=False, **proof.FLAGS,
             source_manifest=[], inputs={}, artifacts={}, helpers={}, compile=[], trials=[], profiles=[],
             initial_logs=[], states=[], retained=[], ui=[], confirmations=[], wizard_captures=[], captures=[],
-            uia=dict(commands=[]))
+            uia=dict(commands=[]), music=dict(commands=[], observations=[], listings=[]))
         self.record["pins"] = self.file("pins.json", args.pins.read_bytes())
+        self.record["fixture"] = self.file("inputs/full-fixture.json", (args.input / "full-fixture.json").read_bytes())
         for slot in "AB":
             self.record["inputs"][slot] = self.file(f"inputs/portable-{slot}.zip", self.packages[slot].raw)
             path = args.input / f"artifact-{slot}.json"
@@ -279,7 +280,7 @@ class FullProof:
         view.wait(ready, "actual owned Studio start", 150)
         return result
 
-    def run_trial(self, label, name, slot, mode, count, view, before):
+    def run_trial(self, label, name, slot, mode, count, view, before, scenario=None):
         root, package = self.roots[name], self.packages[slot]
         log, helper_pid, pid = self.started(view, root, mode, before)
         helper = self.Owned(helper_pid, view.executable)
@@ -297,15 +298,131 @@ class FullProof:
             image = app.capture(self.output / "new-initial-library.png", "library-selected-one")
             image["bytes"] = (self.output / image["file"]).stat().st_size
             self.record["captures"].append(dict(label=label, pid=pid, **image))
-        view.wait(lambda: b"ACCEPTED\n" in log.read_bytes(), "actual child PNREADY1 acknowledgement", 40)
+        if mode != "launch-installed":
+            view.wait(lambda: b"ACCEPTED\n" in log.read_bytes(), "actual child PNREADY1 acknowledgement", 40)
+        if scenario is not None:
+            scenario(app)
         app.close()
         proof.exact(helper.wait(timeout=10), 0, "owned helper completed")
         view.finish()
-        self.record["trials"].append(dict(label=label, slot=slot, mode=mode, pid=pid, helper_pid=helper_pid,
+        self.record["trials"].append(dict(label=label, root=name, manager=view.full_case,
+            slot=slot, mode=mode, pid=pid, helper_pid=helper_pid,
             manager_pid=view.process.pid, helper_exit_code=helper.poll(), child_exit_code=child.poll(),
             image_sha256=proof.digest(child.image.read_bytes()), helper_image_sha256=proof.digest(helper.image.read_bytes()), home=home, library=library,
             before_library=early, log=self.file(f"trials/{label}.log", log.read_bytes())))
         helper.dispose(); child.dispose()
+
+    def music_action(self, app, label, *, point=None, key=None):
+        proof.require((point is None) != (key is None), "one actual native action required")
+        proof.exact(app.geometry()["client"], [960, 600], "actual music action geometry")
+        if point is not None:
+            x, y = point
+            replies = [app.message(app.hwnd, 0x201, 1, (y << 16) | x),
+                       app.message(app.hwnd, 0x202, 0, (y << 16) | x)]
+            action = dict(kind="click", point=list(point))
+        else:
+            replies = [app.message(app.hwnd, 0x100, key, 1),
+                       app.message(app.hwnd, 0x101, key, (1 << 31) | (1 << 30) | 1)]
+            action = dict(kind="key", key=key)
+        commands = self.record["music"]["commands"]
+        commands.append(dict(ordinal=len(commands) + 1, label=label, pid=app.process.pid,
+            hwnd=int(app.hwnd), client=[960, 600], replies=replies, **action))
+
+    def music_observe(self, app, step, *, capture=False, marked=False):
+        values = {str(key): app.metric(key) for key in proof.music.METRICS}
+        self.record["music"]["observations"].append(dict(step=step, pid=app.process.pid, hwnd=int(app.hwnd),
+            client=app.geometry()["client"], after_command=len(self.record["music"]["commands"]), values=values))
+        if capture:
+            import recognition_window as win
+            native.capture_tools._owner(app, win)
+            before = native.capture_tools._geometry(app, win)
+            path = self.output / (step + ".png")
+            image = win.Window.capture(app, path)
+            proof.exact(native.capture_tools._geometry(app, win), before, "saved-trash capture geometry changed")
+            native.capture_tools._owner(app, win)
+            checked = proof.music.png(path.read_bytes(), marked)
+            proof.exact(image["colors"], checked["colors"], "independent saved-trash raster colors")
+            self.record["captures"].append(dict(label=step, pid=app.process.pid, hwnd=int(app.hwnd),
+                bytes=path.stat().st_size, scene="saved-trash", marked=marked, **{**image, **checked}))
+
+    def music_ready(self, app, tab=0, count=2):
+        app.wait(lambda: app.metric(600) == 1 and app.metric(601) == tab and app.metric(602) == 2
+                 and app.metric(604) == count and app.metric(618) == 1, "actual saved music origin ready")
+        proof.exact(app.metric(603), 0, "saved music origin read failed")
+
+    def restore_music(self, app, repeat=False):
+        prefix = "r2" if repeat else "r1"
+        act = lambda label, **args: self.music_action(app, prefix + "-" + label, **args)
+        obs = lambda step, **args: self.music_observe(app, prefix + "-" + step, **args)
+        act("actions", point=(800, 130))
+        act("saved", point=(640, 130))
+        self.music_ready(app)
+        obs("reopened-b" if repeat else "trash-initial")
+        if repeat:
+            self.profile("new", "new-reopened")
+            act("read-last", key=0x23)
+            obs("reopened-c", capture=True)
+        act("queue", point=(300, 94))
+        self.music_ready(app, 1, 1)
+        obs("queue-inactive")
+        act("trash", point=(100, 94))
+        self.music_ready(app)
+        act("first", key=0x24)
+        act("mark-first", key=32)
+        obs("selected-b")
+        act("last", key=0x23)
+        act("mark-last", key=32)
+        obs("selected-both")
+        act("plan-repeat" if repeat else "plan-cancel", point=(800, 552))
+        app.wait(lambda: app.metric(602) == 4 and app.metric(619) == 1, "explicit two-ID restore review")
+        obs("confirm-repeat" if repeat else "confirm-cancel", capture=True, marked=True)
+        if not repeat:
+            self.profile("new", "new-before-cancel")
+            act("cancel", key=27)
+            self.music_ready(app)
+            obs("cancelled")
+            self.profile("new", "new-cancelled")
+            act("plan-restore", point=(800, 552))
+            app.wait(lambda: app.metric(602) == 4 and app.metric(619) == 1, "review after cancellation")
+            obs("confirm-restore")
+        act("confirm", key=13)
+        app.wait(lambda: app.metric(602) == 2 and app.metric(621) == 1 and app.metric(620) == 0,
+                 "explicit native restoration completed")
+        proof.exact(app.metric(603), 0, "native restoration error")
+        obs("retry-completed" if repeat else "restored")
+        if not repeat:
+            act("read-first", key=0x24)
+            obs("restored-b")
+            act("read-last", key=0x23)
+            obs("restored-c", capture=True)
+        act("back", key=27)
+        app.wait(lambda: app.metric(600) == 0 and app.metric(191) == 3, "restored library has three active rows")
+
+    def music_list(self, stage):
+        worker = self.roots["new"] / "releases" / self.packages["B"].sha256 / "pianino-profile.exe"
+        argv = [str(worker), "--list-music-trash", str(self.profiles["new"])]
+        result = subprocess.run(argv, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+        proof.exact(result.returncode, 0, "installed companion reads embedded music origin")
+        self.record["music"]["listings"].append(dict(stage=stage, argv=argv,
+            image_sha256=proof.digest(worker.read_bytes()), exit_code=result.returncode,
+            stdout=self.file("music/" + stage + ".stdout", result.stdout),
+            stderr=self.file("music/" + stage + ".stderr", result.stderr)))
+
+    def music_reopens(self):
+        self.music_list("initial")
+        for repeat, label, count, stage in ((False, "reopen-restore", 1, "new-restored"),
+                                         (True, "reopen-restored", 3, "new-retried")):
+            root = self.roots["new"]
+            before = set((root / "logs").glob("*-launch-installed.log"))
+            view = self.Wizard(root / "Pianino_Studio_Setup.exe",
+                               dict(self.env, LOCALAPPDATA=str(self.profiles["new"])))
+            view.full_case = label
+            self.wizards.append(view)
+            self.run_trial(label, "new", "B", "launch-installed", count, view, before,
+                           lambda app: self.restore_music(app, repeat))
+            view.close()
+            self.profile("new", stage)
+            self.music_list("retried" if repeat else "restored")
 
     def run(self):
         self.source_snapshot()
@@ -336,6 +453,8 @@ class FullProof:
             self.run_trial(name, name, "B", "first", count, view, before)
             view.close()
             self.profile(name, name + "-after")
+            if name == "new":
+                self.music_reopens()
 
         self.profile("update", "update-before")
         view = self.wizard("update")

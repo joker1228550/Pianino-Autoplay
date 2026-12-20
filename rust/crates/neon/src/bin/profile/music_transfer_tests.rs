@@ -13,9 +13,9 @@ const PNG: &[u8] = &[
     33, 1, 180, 144, 122, 174, 97, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
 ];
 
-pub(super) struct Fixture(pub(super) PathBuf);
+pub(crate) struct Fixture(pub(crate) PathBuf);
 impl Fixture {
-    pub(super) fn new(user_cover: bool) -> Self {
+    pub(crate) fn new(user_cover: bool) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let path = std::env::temp_dir().join(format!(
             "pn-music-transfer-{}-{}",
@@ -85,7 +85,7 @@ impl Fixture {
         .unwrap();
         value
     }
-    pub(super) fn roots(&self) -> Roots {
+    pub(crate) fn roots(&self) -> Roots {
         Roots::new(
             self.0.join("App"),
             self.0.join("Local"),
@@ -104,14 +104,14 @@ impl Fixture {
             &contract::hex(&sha256(PNG))[..16]
         )
     }
-    pub(super) fn package(&self, name: &str) -> (PathBuf, String, Manifest) {
+    pub(crate) fn package(&self, name: &str) -> (PathBuf, String, Manifest) {
         let captured = capture(&self.roots()).unwrap();
         let digest = contract::hex(&sha256(&captured.manifest.encode().unwrap()));
         let path = self.0.join(name);
         let manifest = export(&self.roots(), &digest, &path).unwrap();
         (path, digest, manifest)
     }
-    pub(super) fn music(&self, local: &Path) -> PathBuf {
+    pub(crate) fn music(&self, local: &Path) -> PathBuf {
         local.join(PROFILE).join("Music")
     }
 }

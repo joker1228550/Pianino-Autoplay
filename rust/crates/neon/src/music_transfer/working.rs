@@ -7,6 +7,7 @@ pub(crate) const NAME: &str = "music-transfer.receipt";
 pub(crate) const MAP: &str = "music-transfer.mapping";
 pub(crate) const INITIAL: &str = "music-transfer.initial.pnlib";
 pub(crate) const SOURCE: &str = "MusicTransferSource";
+pub(crate) const EMBEDDED: &str = "MusicTransferOrigin";
 const HEADER: &str = "PIANINO-MUSIC-WORKING-1";
 const END: &str = "END-PIANINO-MUSIC-WORKING-1";
 
@@ -73,6 +74,33 @@ fn named(path: &Path, name: &str) -> bool {
     path.file_name().is_some_and(|part| part == name)
 }
 
+/// Pin the unrelated destination before a v2 initial handoff. Music itself
+/// is still absent; a native seal or another music-only origin forbids mixing.
+#[allow(dead_code)] // Only the authenticated Full companion creates this origin.
+pub(crate) fn new_embedded_parent(music: &Path, proof: &mut ReadSet) -> Result<(), String> {
+    let root = music.parent().ok_or(BAD)?;
+    if !named(music, "Music") || !named(root, "NeonPreview")
+        || root.parent().is_none_or(|parent| !named(parent, "PianinoStudio"))
+    {
+        return Err(BAD.into());
+    }
+    let local = root.parent().and_then(Path::parent).ok_or(BAD)?;
+    proof.directory(root).map_err(|_| BAD)?;
+    proof.directory(local).map_err(|_| BAD)?;
+    for path in [
+        root.join("native.manifest"), root.join(mapping::NAME),
+        local.join("first-start.manifest"), local.join("initial-native.manifest"),
+        local.join("applied-recovery.manifest"), root.join(NAME), root.join(MAP),
+        root.join(INITIAL), root.join(SOURCE),
+    ] {
+        if proof.optional(&path, 0).map_err(|_| BAD)?.is_some() {
+            return Err(BAD.into());
+        }
+    }
+    proof.verify().map_err(|_| BAD)?;
+    Ok(())
+}
+
 struct Verified {
     receipt: Receipt,
     package: Manifest,
@@ -86,8 +114,37 @@ fn verified(music: &Path, proof: &mut ReadSet) -> Result<Option<Verified>, Strin
     }
     let root = music.parent().ok_or(BAD)?;
     proof.directory(root).map_err(|_| BAD)?;
-    let Some(bytes) = proof.optional(&root.join(NAME), 4096).map_err(|_| BAD)? else {
-        return Ok(None);
+    let sibling = proof.optional(&root.join(NAME), 4096).map_err(|_| BAD)?;
+    let embedded = music.join(EMBEDDED);
+    let (origin, bytes) = if let Some(bytes) = sibling {
+        // Even an incomplete second location is ambiguous. Do not fall back
+        // from one damaged origin to another one that happens to validate.
+        if proof.optional(&embedded, 0).map_err(|_| BAD)?.is_some() {
+            return Err(BAD.into());
+        }
+        (root.to_owned(), bytes)
+    } else {
+        match fs::symlink_metadata(&embedded) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                proof.optional(&embedded, 0).map_err(|_| BAD)?;
+                return Ok(None);
+            }
+            Err(_) => return Err(BAD.into()),
+            Ok(_) => proof.directory(&embedded).map_err(|_| BAD)?,
+        }
+        for name in [MAP, INITIAL, SOURCE] {
+            if proof.optional(&root.join(name), 0).map_err(|_| BAD)?.is_some() {
+                return Err(BAD.into());
+            }
+        }
+        let names = fs::read_dir(&embedded).map_err(|_| BAD)?
+            .map(|entry| entry.map(|value| value.file_name()))
+            .collect::<Result<BTreeSet<_>, _>>().map_err(|_| BAD)?;
+        if names != BTreeSet::from([NAME.into(), MAP.into(), INITIAL.into(), SOURCE.into()]) {
+            return Err(BAD.into());
+        }
+        let bytes = proof.read(&embedded.join(NAME), 4096).map_err(|_| BAD)?;
+        (embedded, bytes)
     };
     if !named(root, "NeonPreview")
         || root
@@ -117,7 +174,7 @@ fn verified(music: &Path, proof: &mut ReadSet) -> Result<Option<Verified>, Strin
         }
     }
     let receipt = Receipt::parse(&bytes)?;
-    let source = root.join(SOURCE);
+    let source = origin.join(SOURCE);
     proof.directory(&source).map_err(|_| BAD)?;
     // The working origin promises the complete retained music package, not
     // merely an archive that survived after other source assets disappeared.
@@ -127,7 +184,7 @@ fn verified(music: &Path, proof: &mut ReadSet) -> Result<Option<Verified>, Strin
         return Err(BAD.into());
     }
     let map_bytes = proof
-        .read(&root.join(MAP), mapping::LIMIT)
+        .read(&origin.join(MAP), mapping::LIMIT)
         .map_err(|_| BAD)?;
     if sha256(&map_bytes) != receipt.mapping {
         return Err(BAD.into());
@@ -141,7 +198,7 @@ fn verified(music: &Path, proof: &mut ReadSet) -> Result<Option<Verified>, Strin
         return Err(BAD.into());
     }
     let initial_bytes = proof
-        .read(&root.join(INITIAL), 32 * 1024 * 1024)
+        .read(&origin.join(INITIAL), 32 * 1024 * 1024)
         .map_err(|_| BAD)?;
     if sha256(&initial_bytes) != receipt.initial {
         return Err(BAD.into());

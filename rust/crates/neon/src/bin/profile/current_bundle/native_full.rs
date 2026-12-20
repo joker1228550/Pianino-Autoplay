@@ -38,9 +38,9 @@ pub(super) fn verify(
     ] {
         read(&source.join(name), limit)?;
     }
-    let selector = read(&source.join(SELECTOR), 512)?;
+    let selector = read(&source.join(SELECTOR), 1024)?;
     let portable = read(&source.join("portable.zip"), MAX_ARCHIVE)?;
-    let expected = format!(
+    let mut expected = format!(
         "PNFULL1\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\nEND PNFULL1\n",
         contract::hex(&FilePin::of(&portable).sha256),
         manifest.len(),
@@ -52,6 +52,17 @@ pub(super) fn verify(
         summary.covers,
         summary.bytes,
     );
+    if let Some(personal) = &summary.personal {
+        expected = format!(
+            "PNFULL2\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\nEND PNFULL2\n",
+            contract::hex(&FilePin::of(&portable).sha256),
+            manifest.len(), contract::hex(&pin.manifest.sha256),
+            archive.len(), contract::hex(&summary.archive_sha256),
+            summary.tracks, summary.originals, summary.covers, summary.bytes,
+            personal.trash, personal.missing_automatic, personal.metadata_files,
+            contract::hex(&personal.manifest_sha256),
+        );
+    }
     if selector != expected.as_bytes() {
         return Err(BAD.into());
     }
@@ -144,6 +155,7 @@ mod tests {
         assert!(full(&source, pin).is_err());
         fs::remove_file(source.join("extra.key")).unwrap();
         let other = Pin {
+            version: contract::Version::Library,
             manifest: FilePin {
                 bytes: pin.manifest.bytes,
                 sha256: [0; 32],

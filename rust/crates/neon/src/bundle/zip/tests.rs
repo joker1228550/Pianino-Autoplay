@@ -1,6 +1,33 @@
 use super::*;
 
 #[test]
+fn music_transfer_zip_has_a_separate_closed_inventory_and_bounded_inflation() {
+    let files = BTreeMap::from([
+        ("music-transfer.manifest".into(), b"manifest".to_vec()),
+        ("library.pianino.zip".into(), b"library".to_vec()),
+        ("music-transfer.txt".into(), b"receipt".to_vec()),
+        ("source/library.json".into(), b"{}".to_vec()),
+    ]);
+    let bytes = write_music_transfer(&files).unwrap();
+    assert_eq!(read_music_transfer(&bytes).unwrap(), files);
+    assert!(read(&bytes).is_err());
+    for path in ["settings.json", "../music-transfer.manifest", "source/library.json/extra",
+        "source/original-midi/short.mid", "source/metadata/ABC.json"]
+    {
+        let mut extra = files.clone();
+        extra.insert(path.into(), b"data".to_vec());
+        assert!(write_music_transfer(&extra).is_err());
+    }
+    let mut budget = Budget::default();
+    assert!(budget.add_as("music-transfer.manifest", 4 * MIB + 1, Format::MusicTransfer).is_err());
+    assert!(budget.add_as("library.pianino.zip", 0, Format::MusicTransfer).is_err());
+    budget.add_as("library.pianino.zip", 128 * MIB, Format::MusicTransfer).unwrap();
+    budget.add_as(&format!("source/original-midi/{}.mid", "a".repeat(64)), 128 * MIB,
+        Format::MusicTransfer).unwrap();
+    assert!(budget.add_as("music-transfer.manifest", 1, Format::MusicTransfer).is_err());
+}
+
+#[test]
 fn model_zip_store_deflate_and_envelope_share_strict_transport() {
     let compressed = hex(MODEL_DEFLATE);
     let decoded = read_models(&compressed).unwrap();

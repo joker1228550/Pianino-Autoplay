@@ -778,12 +778,17 @@ pub(super) fn decode_observed(
     let mut existing = [None::<usize>; COUNT];
     let mut naming = Vec::new();
     let mut components = Vec::new();
+    let context_trace = observing && instrument_study::context_trace_enabled();
+    let mut context_members = Vec::new();
     #[cfg(feature = "frontend-research")]
     let detailed = observing || route_study::active();
     #[cfg(not(feature = "frontend-research"))]
     let detailed = observing;
     for ids in groups {
         check(stop)?;
+        if context_trace {
+            context_members.push(ids.clone());
+        }
         let label = if detailed {
             let (note, head) = track_components(model, rows, pred, &ids, true, stop)?;
             let log = blend_track_log(note, head.as_ref(), cfg.alpha, stop)?;
@@ -836,6 +841,9 @@ pub(super) fn decode_observed(
     }
     for (_, ids) in &mut named {
         ids.sort_unstable();
+    }
+    if context_trace {
+        instrument_study::trace_decoder_context(rows, pred, ratio, &context_members, stop)?;
     }
     let decoded = render_tracks(rows, &named, ratio, stop)?;
     #[cfg(feature = "frontend-research")]

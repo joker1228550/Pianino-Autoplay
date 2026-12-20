@@ -22,6 +22,8 @@ import time
 import urllib.request
 import wave
 
+import dettato_context_parity
+
 LOCK = "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605"
 SOURCE = "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a"
 PINS = (
@@ -909,7 +911,7 @@ def truth_attribution(truth, upstream, native):
                 summary=summary, truth=records, extras=extras)
 
 
-def reference_child(work, case_id, source, contexts=False):
+def reference_child(work, case_id, source, contexts=False, context_grouper=False):
     require(re.fullmatch(r"[a-z0-9-]+", case_id), "Invalid case ID")
     revision = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
     require(revision == SOURCE, "Unexpected original source")
@@ -948,7 +950,11 @@ def reference_child(work, case_id, source, contexts=False):
                 samples = audio.read(right-left,dtype="float32",always_2d=True)
                 require(len(samples)==right-left, "Truncated reference context")
                 mono = samples.mean(1).astype(np.float32)
-                out = model.transcribe(mono,rate=rate)
+                observation = None
+                if context_grouper:
+                    out, observation = dettato_context_parity.observed_reference(model, mono, rate, item)
+                else:
+                    out = model.transcribe(mono,rate=rate)
                 require(abs(out.seconds-(right-left)/rate)<=1/rate, "Wrong context duration")
                 owned = []
                 for track in out.tracks:
@@ -958,12 +964,18 @@ def reference_child(work, case_id, source, contexts=False):
                         if start<=on<end and round(off*9600)>round(on*9600):
                             owned.append(note(on,off,int(pitch),0 if track.is_drum else int(track.program),
                                               bool(track.is_drum),max(1,min(127,round(float(vel))))))
-                records.append(dict(**item,owned_attacks=owned,drums=out.info.get("drums")))
+                record = dict(**item,owned_attacks=owned,drums=out.info.get("drums"))
+                if observation is not None:
+                    record["grouper"] = observation
+                records.append(record)
         require(digest(path)==case["source_sha256"], "Reference context source changed")
-        write_json(work/"evidence"/(case_id+".reference-contexts.json"),
-                   dict(source_commit=SOURCE,input_sha256=case["source_sha256"],
-                        rate=rate,frames=frames,contexts=records,
-                        scope="owned-attacks-only-no-reference-stitching"))
+        reference = dict(source_commit=SOURCE,input_sha256=case["source_sha256"],
+                         rate=rate,frames=frames,contexts=records,
+                         scope="owned-attacks-only-no-reference-stitching")
+        if context_grouper:
+            reference.update(grouper_observer=dettato_context_parity.SCHEMA,
+                             grouper_observer_sha256=dettato_context_parity.observer_source_identity())
+        write_json(work/"evidence"/(case_id+".reference-contexts.json"), reference)
         print("M1_DETTATO_REFERENCE_CONTEXTS",case_id,len(records),flush=True)
         return
     out = model.transcribe(str(path))
@@ -3325,7 +3337,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
                PIANINO_DETTATO_LAYER_PROFILE="1")
     for key in ("DENSE_KERNEL", "CPU_LIMIT", "GRU_BATCH", "CONV_PANEL", "ATTENTION_PANEL",
-                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "REPAIR_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE", "PARTITION_REPLAY", "LANE_BREAKDOWN"):
+                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "REPAIR_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE", "PARTITION_REPLAY", "LANE_BREAKDOWN", "CONTEXT_TRACE"):
         env.pop("PIANINO_DETTATO_"+key, None)
     results = []
     for case in corpus:
@@ -3356,6 +3368,8 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                 native_env["PIANINO_DETTATO_PARTITION_REPLAY"] = "1"
             if profile_lane:
                 native_env["PIANINO_DETTATO_LANE_BREAKDOWN"] = "1"
+            if compare_contexts and compare_instruments:
+                native_env["PIANINO_DETTATO_CONTEXT_TRACE"] = "1"
             nr, stdout = measured([host, flag, work/"models", wav, midi],
                                   evidence, name+".long", timeout, native_env)
             result.update(reference=rr, native=nr)
@@ -3409,8 +3423,9 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
             # caused by context selection versus the native implementation.
             contexts = None
             if compare_contexts:
+                observer = ["--observe-context-grouper"] if compare_instruments else []
                 cr,_ = measured([sys.executable,Path(__file__).resolve(),"reference-context-child",
-                                 "--work",work,"--source",source,"--case",name],
+                                 "--work",work,"--source",source,"--case",name,*observer],
                                 evidence,name+".reference-contexts",timeout,env)
                 result["reference_context_process"] = cr
                 require(cr["exit_code"]==0 and cr["peak_rss_kib"] is not None, "Context reference failed")
@@ -3428,6 +3443,16 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
             scope = program_scope_report(notes,original,contexts,frames,rate)
             write_json(evidence/(name+".program-scope.json"),scope)
             result["program_scope"] = scope
+            if compare_contexts and compare_instruments:
+                paired = dettato_context_parity.compare_context_reference(lines, diagnostic,
+                    result["instrument_study"], context, case["source_sha256"], frames, rate, SOURCE, digest(host),
+                    read_json(work/"models"/"dettato-grouper"/"config.json")["decode"])
+                paired.update(model_lock_sha256=LOCK, full_song_program_parity=scope["full_program_parity"],
+                              same_context_owned_program_parity=scope["context_program_parity"],
+                              owned_program_scope_states=scope["states"],
+                              full_disagreements_reproduced_by_upstream_context=scope["states"].get("matches_context_only",0))
+                write_json(evidence/(name+".context-parity.json"),paired)
+                result["context_pre_writer"] = paired
             result.update(native_diagnostics=diagnostic,
                           midi_sha256=digest(midi) if notes else None,
                           parity_pitch=compare(original,notes), parity_program=compare(original,notes,True),
@@ -3474,6 +3499,9 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
         global_probe_summary=partition_probe_summary(results,"global_probe") if compare_global else None,
         lane_breakdown_requested=profile_lane,
         partition_replay_requested=compare_replay,
+        context_pre_writer_requested=compare_contexts and compare_instruments,
+        context_pre_writer_observed=compare_contexts and compare_instruments and all(
+            r.get("context_pre_writer",{}).get("same_source_pcm_every_context") is True for r in results),
         partition_replay_complete=compare_replay and all(r["measured"] and
             r.get("partition_replay",{}).get("complete") is True for r in results),
         real_recordings_accepted=False, release_accepted=False, results=results))
@@ -4075,6 +4103,7 @@ def main():
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-contexts", action="store_true")
+    p.add_argument("--observe-context-grouper", action="store_true")
     p.add_argument("--compare-instruments", action="store_true")
     p.add_argument("--compare-partition-probe", action="store_true")
     p.add_argument("--compare-global-probe", action="store_true")
@@ -4097,6 +4126,8 @@ def main():
     p.add_argument("--compare-cluster", action="store_true")
     p.add_argument("--compare-repair", action="store_true")
     args = p.parse_args()
+    require(not args.observe_context_grouper or args.action=="reference-context-child",
+            "The upstream Grouper observer is only available in the isolated context child")
     require(not args.compare_global_probe or args.compare_partition_probe,
             "Global probe requires --compare-partition-probe")
     require(not args.compare_partition_probe or args.action=="evaluate-long" and args.compare_instruments,
@@ -4133,7 +4164,7 @@ def main():
                       args.profile_lane_breakdown)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True),
-                        args.action=="reference-context-child")
+                        args.action=="reference-context-child",args.observe_context_grouper)
 
 
 if __name__ == "__main__":
