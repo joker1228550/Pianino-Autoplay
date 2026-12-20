@@ -1,0 +1,537 @@
+{
+  "schema": "pianino.update-channel.local-catalogue.v1",
+  "source_base_commit": "2e82bc04b08b566522aed6e796dd565c5be8f2b3",
+  "source_worktree": true,
+  "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-unknown-linux-gnu\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+  "target": "x86_64-pc-windows-gnu",
+  "native_test_execution": false,
+  "native_network_or_gui_execution": false,
+  "publisher_configured": false,
+  "release_accepted": false,
+  "source_files": [
+    {
+      "path": "Release3187Upgrade/Current/deployment.rs",
+      "bytes": 11963,
+      "sha256": "5b20e540226671679d0199162c0326e042a02df9bb31eb9b7cea69400c94ebd1"
+    },
+    {
+      "path": "Release3187Upgrade/Current/deployment_tests.rs",
+      "bytes": 9732,
+      "sha256": "1db2f3ed122b7616762b4e63555931688114b5300d0a10a5c24ffa95c8560ea5"
+    },
+    {
+      "path": "Release3187Upgrade/Current/journal.rs",
+      "bytes": 8075,
+      "sha256": "ce1c038b879b991d4804f0dfd40cff7da62a23f8e1f9074930415f4c97975a04"
+    },
+    {
+      "path": "Release3187Upgrade/Current/manifest.rs",
+      "bytes": 15912,
+      "sha256": "daefd50478a313dd031b3d7fcd55fdebf1af12282a209c878a0dfa46ce47a0fb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner/channel.rs",
+      "bytes": 23336,
+      "sha256": "332b90c38a6bab337da40f16504d018c28d2145e510633cbb1551d162da5134e"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner.rs",
+      "bytes": 24101,
+      "sha256": "7ff059a90112142aafcb1b4d60b87f282ee1c93ad952c76c98159cbaa5e17281"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner_schedule/state.rs",
+      "bytes": 4015,
+      "sha256": "d215f5c1518aa7af1217ac3af7451385c531442b6f6f5836434dbd50fc7689b3"
+    },
+    {
+      "path": "Release3187Upgrade/Current/owner_schedule.rs",
+      "bytes": 4902,
+      "sha256": "ff75d58bf2b4dd17546d88ea85e01afdaf744629d0a0dea7d42d82f34cea0874"
+    },
+    {
+      "path": "Release3187Upgrade/Current/process.rs",
+      "bytes": 34019,
+      "sha256": "72d5d5ffa6e991d4d3ba5a710230040ebbb9ec4e2b8df71aa35d4894563980a8"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/archive.rs",
+      "bytes": 11336,
+      "sha256": "2b8037a229f4ae66570f53dd95ff4f5c900049d0f7a3c31c8dc620833e5a70ad"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download.rs",
+      "bytes": 31005,
+      "sha256": "7f68e2100b96a8339f13fd9e13630e430bf5f87d984ade2ea7e2304501d33264"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_file.rs",
+      "bytes": 5951,
+      "sha256": "0e2253cdbeaacdeb8c2e084194b2ee8d50a1a6c917004d89541cae09d2ff8d54"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_http.rs",
+      "bytes": 10957,
+      "sha256": "9a937bc7f097c135406791a5449215bcfc9b75ec1c2a3a4dba26f2ecc73faccb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_policy.rs",
+      "bytes": 12239,
+      "sha256": "848f06546bb1a4cbcbcfdaafde624ffce9bedd2140bf37f2231a6a35c45f2f09"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/model.rs",
+      "bytes": 6818,
+      "sha256": "7eced5c8dedf3e8a1ee06ff56afc6e75096e85e65facb22e9ab962e8922c93eb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/store.rs",
+      "bytes": 62241,
+      "sha256": "097383b4aad9ba12b129befc931b297417510ef0562c69b5edcd3d943f5de22a"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/tests.rs",
+      "bytes": 6280,
+      "sha256": "2c66ada4372b659179091b71d5cd5ffa36b91d33c1a452a48a929247c0b75762"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/layout.rs",
+      "bytes": 4182,
+      "sha256": "abef7ecc0cb4ca3ffba5e9fb5d64ae2fe5c91558ae26b6f4407c7697e4b1eac9"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/tests.rs",
+      "bytes": 17496,
+      "sha256": "19b0314f82beb7d03cb83b9bfa204a8a9dbfcd55a865b8b560d2d8a249feeb21"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/theme.rs",
+      "bytes": 14052,
+      "sha256": "6c546f7f24de7edc599b7ac04139c481653100cca66422c3237c39b061692391"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui.rs",
+      "bytes": 42509,
+      "sha256": "f334eb6fbff9ce828e8e0b5178881de8c8218bf918b0fe476d91ff66d710b673"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/update_channel/policy.rs",
+      "bytes": 6277,
+      "sha256": "3949563a3334f747ac002b4e7bff6593833b2f94d56d886001c8fe94921ccdcd"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/update_channel/record.rs",
+      "bytes": 6958,
+      "sha256": "2cb69092dca979ea76cae50a5f65e472170d5909101835d8a81f3d007f3c9dcd"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/update_channel/storage.rs",
+      "bytes": 9762,
+      "sha256": "2b1143ae2825bc4b2813b5150d21e310b4ee81a21f7d61df477589cd79a953ce"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/update_channel/tests.rs",
+      "bytes": 5336,
+      "sha256": "26b9ec12fcd6f5b39bbe9b1818a10d7a918415a45d9a49e315c824f69398ebeb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/update_channel.rs",
+      "bytes": 11027,
+      "sha256": "c93974102780e0838906f9f126627ea3eef5fb553e345d719d16864a9b85a2f6"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup.rs",
+      "bytes": 2042,
+      "sha256": "195f0d637f87a97fd10e0f45e9670340703fdc3795bdf87a85ff4cea7c892f52"
+    },
+    {
+      "path": "Release3187Upgrade/Current/signed.rs",
+      "bytes": 10751,
+      "sha256": "382b3c0e947be1ae1a8a0e5063958856ddf57e7c832f01467e034413c03e7c60"
+    },
+    {
+      "path": "Release3187Upgrade/Current/supervisor.rs",
+      "bytes": 18549,
+      "sha256": "b8e4bfbc8d987ff1849e8113371e5eac8b2bc2a91942906769392b39a9d34b1c"
+    },
+    {
+      "path": "Release3187Upgrade/Current/trial.rs",
+      "bytes": 10183,
+      "sha256": "fe609c489ef6a880ce16fc5a978f3f2b39ecdb49b387c151d50d6b0168c6170b"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/liveness.rs",
+      "bytes": 1680,
+      "sha256": "61d38f2d5d87990efe18024afc031b32d8369b6b7c9eab04cbc977f1b55d932f"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/selector.rs",
+      "bytes": 9748,
+      "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+    },
+    {
+      "path": "rust/crates/midi/src/deflate.rs",
+      "bytes": 7243,
+      "sha256": "4093775a2c2f511575427db405a0b0007f43c7e9051e975824af4335668af83b"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/zip/tests.rs",
+      "bytes": 19686,
+      "sha256": "949cbc44adb2275438c8ba5c325d8cf71c23ded5d5d5998b9f6f158065d51f37"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/zip.rs",
+      "bytes": 19353,
+      "sha256": "4297ae067616323bdd62c14912244e329be0e0620aa9dbc421b61afc710ae615"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/client.rs",
+      "bytes": 17044,
+      "sha256": "0dfb70806e15288e4de17fafdf38ed879f017c00ca065c66e73809598fba6bfb"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/return_client.rs",
+      "bytes": 2378,
+      "sha256": "64617a535567f3a1c3a31cc3e17e093576564ebd73a97aeaec1e5e8251542667"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/tests.rs",
+      "bytes": 19909,
+      "sha256": "1c5808ed5b903db5214b1c1407e9a4595fa517379d234c692b053595e4340e94"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/wire.rs",
+      "bytes": 11361,
+      "sha256": "bbe040e0824d28769fa2042bdb6bc756b057051d45a1e6b1cf0bf371cdfcb3d0"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel.rs",
+      "bytes": 4711,
+      "sha256": "5732008fa7b074a636e62386507fe1f5aa45f277b7f80298bf207fbea54dae1f"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/client.rs",
+      "bytes": 13219,
+      "sha256": "904dce08b8c53d1e3ce4caa98240aa9d41250695a1e3003575a30a9934ee883c"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/codec.rs",
+      "bytes": 10493,
+      "sha256": "05f3321e71c8d2ae422fb9ae7756b4f88789e76fcad9eeb34906dfcf1dca968b"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/owner.rs",
+      "bytes": 11047,
+      "sha256": "2f0a0997e536259f83757649ef9967aa1124daaba8b19f10b14855a88cc17531"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/tests.rs",
+      "bytes": 30119,
+      "sha256": "22403a6eeea21de1681c733ba58388e7d4a60a71e5038861b6026c604562cbb6"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner.rs",
+      "bytes": 9001,
+      "sha256": "552239248acb523a36b547e7a0496e677126f699c1267595e19000817da1bd12"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport/tests.rs",
+      "bytes": 5952,
+      "sha256": "3b9b53ef489d5b1ee2237677f1575aedd26f20b4de34ea944e88f63f09efb2d9"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport.rs",
+      "bytes": 27857,
+      "sha256": "c24cbe0962398804b8260bbb9866f419ed9340810c9fdcac8a698f646d7ba794"
+    }
+  ],
+  "catalogue": {
+    "setup": [
+      "deployment::tests::existing_pair_selection_requires_a_separate_explicit_transition",
+      "deployment::tests::identities_and_fallback_are_exact_and_unacknowledged_candidates_never_activate",
+      "deployment::tests::interrupted_initial_intent_resumes_only_the_same_reauthenticated_release",
+      "deployment::tests::lost_post_receipt_selection_is_recovered_without_relaunching_the_trial",
+      "deployment::tests::malformed_or_partial_state_never_reopens_the_legacy_update_path",
+      "deployment::tests::two_confirmed_failures_consume_identity_without_changing_the_working_version",
+      "deployment::tests::two_successive_upgrades_and_rollback_preserve_the_sequence_floor",
+      "journal::tests::intent_cannot_reference_an_arbitrary_job_or_noncanonical_nonce",
+      "journal::tests::lease_is_exclusive_and_a_journal_cannot_silently_switch_profiles",
+      "liveness::this_process_is_alive_and_zero_is_not_an_attempt",
+      "process::tests::native_x64_abi_and_bounded_unicode_arguments",
+      "process::tests::setup_owned_job_closes_on_drop",
+      "process::tests::setup_owned_wait_child",
+      "selector::tests::child",
+      "selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger",
+      "selector::tests::second_upgrade_keeps_the_last_acknowledged_binary",
+      "setup::archive::tests::software_setup_inventory_preserves_legacy_and_binds_all_seven_fonts",
+      "setup::archive::tests::software_setup_inventory_rejects_changed_missing_extra_and_mislabeled_fonts",
+      "setup::download::tests::download_progress_requires_actual_bounded_monotonic_byte_counts",
+      "setup::download_policy::tests::download_lengths_refuse_ambiguous_encoded_unbounded_or_unsigned_bodies",
+      "setup::download_policy::tests::download_plaintext_fixture_has_no_runtime_or_dns_alias_escape",
+      "setup::download_policy::tests::download_urls_have_one_explicit_transport_origin_and_zip_path",
+      "setup::store::tests::setup_publish_collision_preserves_destination",
+      "setup::store::tests::setup_windows_path_case_aliases_are_separate",
+      "setup::store::tests::software_owner_launch_requires_accepted_idle_selection_without_changing_it",
+      "setup::store::tests::software_setup_publishes_and_resumes_exact_legacy_and_font_trees",
+      "setup::store::tests::software_setup_rejects_font_directory_collision_and_unlisted_paths_before_writes",
+      "setup::tests::setup_confirmation_cannot_apply_to_a_changed_identity_or_selection",
+      "setup::tests::setup_identity_is_versioned_exact_and_binds_profile_initial_release_and_launcher",
+      "setup::tests::setup_plans_preserve_manual_retry_monotonic_update_and_explicit_rollback_boundary",
+      "setup::tests::setup_recovery_verifies_the_release_selected_by_actual_settle",
+      "setup::ui::tests::high_contrast_button_branch_delegates_to_windows",
+      "setup::ui::tests::native_buttons_keep_dialog_contract_and_render_states",
+      "setup::ui::tests::native_setup_fits_actual_fonts_and_compact_bounds",
+      "setup::ui::tests::software_owner_cancelled_launch_cannot_show_or_restart_owner",
+      "setup::ui::tests::software_owner_show_observes_same_busy_window_and_rejects_stale_launch",
+      "setup::update_channel::tests::absent_policy_is_read_only_and_invalid_parent_is_not_a_default",
+      "setup::update_channel::tests::automatic_off_automatic_aba_does_not_revive_a_previous_snapshot",
+      "setup::update_channel::tests::marker_is_bounded_exact_and_cannot_invent_automatic_policy",
+      "setup::update_channel::tests::short_policy_guard_excludes_existing_writer_and_preserves_exact_bytes",
+      "setup::zip::tests::deterministic_store_all_formats_and_corrupted_final_song",
+      "setup::zip::tests::malformed_streams_and_descriptor_never_return_partial_output",
+      "setup::zip::tests::model_zip_bounds_names_links_and_ambiguous_layout_fail_before_payload_decode",
+      "setup::zip::tests::model_zip_store_deflate_and_envelope_share_strict_transport",
+      "setup::zip::tests::per_member_and_total_limits_before_decompression",
+      "setup::zip::tests::python_fixed_dynamic_and_both_descriptor_layouts",
+      "setup::zip::tests::rejects_unsafe_names_case_aliases_directories_and_links",
+      "setup::zip::tests::software_font_inventory_is_complete_bounded_and_allows_no_other_paths",
+      "setup::zip::tests::software_historical_six_is_explicit_and_retains_its_original_limits",
+      "setup::zip::tests::software_reads_store_and_deflate_without_relaxing_other_profiles",
+      "setup::zip::tests::software_rejects_untrusted_zip_structure_before_returning_files",
+      "setup::zip::tests::software_requires_complete_nonempty_inventory_with_own_limits",
+      "setup::zip::tests::strict_single_disk_layout_no_overlap_duplicates_or_unlisted_data",
+      "signed::manifest::tests::current_build_and_browser_payloads_have_separate_bounded_contract",
+      "signed::manifest::tests::exact_sets_select_a_schema_and_historical_six_needs_explicit_reading",
+      "signed::manifest::tests::fonts_require_exact_metadata_and_cannot_masquerade_as_legacy",
+      "signed::manifest::tests::independent_font_pins_include_licenses_and_provenance",
+      "signed::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable",
+      "trial::abandoned_staging_bytes_do_not_turn_into_a_receipt_or_consume_an_attempt",
+      "trial::only_a_matched_handshake_can_commit",
+      "trial::uncertain_process_status_does_not_modify_the_journal",
+      "trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce",
+      "update_owner::channel::tests::absence_and_legacy_policies_are_read_only_revision_zero",
+      "update_owner::channel::tests::cancelled_or_foreign_delayed_responses_cannot_publish_an_offer",
+      "update_owner::channel::tests::channel_frames_roundtrip_and_are_never_valid_old_owner_frames",
+      "update_owner::channel::tests::channel_identity_counters_and_offer_bounds_are_canonical",
+      "update_owner::channel::tests::channel_return_uses_the_unchanged_old_codec_in_a_distinct_envelope",
+      "update_owner::channel::tests::dormant_return_client_requires_real_status_and_retains_replay_counters",
+      "update_owner::channel::tests::explicit_saves_advance_epoch_even_when_a_previous_mode_returns",
+      "update_owner::channel::tests::failed_fetch_retires_available_and_requires_new_observation",
+      "update_owner::channel::tests::notification_and_manual_checks_never_become_automatic_install_consent",
+      "update_owner::channel::tests::progress_is_bound_to_one_download_and_return_ready_is_not_close_consent",
+      "update_owner::channel::tests::retired_prepare_return_only_creates_a_dormant_status_consumer",
+      "update_owner::channel::tests::saved_policy_change_retires_download_even_if_automatic_is_selected_again",
+      "update_owner::channel::tests::scheduler_waits_for_owner_ack_and_off_never_sends_automatic_work",
+      "update_owner::channel::tests::unknown_noncanonical_and_exhausted_policy_bytes_are_refused",
+      "update_owner::tests::all_message_variants_round_trip_and_no_frame_accepts_a_prefix_or_suffix",
+      "update_owner::tests::busy_missing_and_wrong_offers_never_grant_consent",
+      "update_owner::tests::cancellation_revokes_a_ticket_and_ordinary_exit_cannot_apply_a_saved_offer",
+      "update_owner::tests::cancelled_close_guard_cannot_commit_on_a_later_ordinary_close",
+      "update_owner::tests::client_requires_exact_initial_status_and_rejects_stale_status_without_changes",
+      "update_owner::tests::client_requires_same_page_idle_app_and_every_graceful_finalization_condition",
+      "update_owner::tests::commit_is_consent_only_and_every_native_completion_boundary_is_required",
+      "update_owner::tests::delayed_grant_for_a_closed_page_can_only_be_cancelled",
+      "update_owner::tests::early_disconnect_revokes_consent_but_post_commit_eof_is_not_process_exit",
+      "update_owner::tests::fixed_wire_golden_keeps_both_full_width_nonces_current_and_target_separate",
+      "update_owner::tests::foreign_stale_and_replayed_owner_requests_never_mutate_the_session",
+      "update_owner::tests::foreign_stale_and_wrong_ticket_replies_cannot_change_client_state",
+      "update_owner::tests::request_sequence_never_wraps_and_terminal_states_cannot_be_reused",
+      "update_owner::tests::show_stays_pending_until_the_actual_owned_window_is_observed",
+      "update_owner::tests::tickets_and_close_permits_never_cross_launch_boundaries",
+      "update_owner::tests::unavailable_status_and_show_failure_never_attach_a_ready_owner",
+      "update_owner::tests::unknown_versions_tags_reserved_bytes_and_unused_payload_are_rejected",
+      "update_owner::tests::zero_identifiers_nonces_duplicate_pids_and_invalid_offers_are_rejected",
+      "update_owner_transport::tests::software_owner_bad_bootstrap_does_not_claim_or_close_an_unrelated_handle",
+      "update_owner_transport::tests::software_owner_cancels_and_joins_a_stalled_pipe_writer",
+      "update_owner_transport::tests::software_owner_optional_channel_declaration_is_exact_and_absent_for_old_peers",
+      "update_owner_transport::tests::software_owner_partial_final_frame_remains_an_error_after_write_side_closes",
+      "update_owner_transport::tests::software_owner_pipe_roundtrip_keeps_exact_frames_and_joins"
+    ],
+    "current": [
+      "deployment::tests::existing_pair_selection_requires_a_separate_explicit_transition",
+      "deployment::tests::identities_and_fallback_are_exact_and_unacknowledged_candidates_never_activate",
+      "deployment::tests::interrupted_initial_intent_resumes_only_the_same_reauthenticated_release",
+      "deployment::tests::lost_post_receipt_selection_is_recovered_without_relaunching_the_trial",
+      "deployment::tests::malformed_or_partial_state_never_reopens_the_legacy_update_path",
+      "deployment::tests::two_confirmed_failures_consume_identity_without_changing_the_working_version",
+      "deployment::tests::two_successive_upgrades_and_rollback_preserve_the_sequence_floor",
+      "journal::tests::intent_cannot_reference_an_arbitrary_job_or_noncanonical_nonce",
+      "journal::tests::lease_is_exclusive_and_a_journal_cannot_silently_switch_profiles",
+      "liveness::this_process_is_alive_and_zero_is_not_an_attempt",
+      "process::tests::native_x64_abi_and_bounded_unicode_arguments",
+      "selector::tests::child",
+      "selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger",
+      "selector::tests::second_upgrade_keeps_the_last_acknowledged_binary",
+      "signed::manifest::tests::current_build_and_browser_payloads_have_separate_bounded_contract",
+      "signed::manifest::tests::exact_sets_select_a_schema_and_historical_six_needs_explicit_reading",
+      "signed::manifest::tests::fonts_require_exact_metadata_and_cannot_masquerade_as_legacy",
+      "signed::manifest::tests::independent_font_pins_include_licenses_and_provenance",
+      "signed::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable",
+      "trial::abandoned_staging_bytes_do_not_turn_into_a_receipt_or_consume_an_attempt",
+      "trial::only_a_matched_handshake_can_commit",
+      "trial::uncertain_process_status_does_not_modify_the_journal",
+      "trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce",
+      "update_owner::channel::tests::absence_and_legacy_policies_are_read_only_revision_zero",
+      "update_owner::channel::tests::cancelled_or_foreign_delayed_responses_cannot_publish_an_offer",
+      "update_owner::channel::tests::channel_frames_roundtrip_and_are_never_valid_old_owner_frames",
+      "update_owner::channel::tests::channel_identity_counters_and_offer_bounds_are_canonical",
+      "update_owner::channel::tests::channel_return_uses_the_unchanged_old_codec_in_a_distinct_envelope",
+      "update_owner::channel::tests::dormant_return_client_requires_real_status_and_retains_replay_counters",
+      "update_owner::channel::tests::explicit_saves_advance_epoch_even_when_a_previous_mode_returns",
+      "update_owner::channel::tests::failed_fetch_retires_available_and_requires_new_observation",
+      "update_owner::channel::tests::notification_and_manual_checks_never_become_automatic_install_consent",
+      "update_owner::channel::tests::progress_is_bound_to_one_download_and_return_ready_is_not_close_consent",
+      "update_owner::channel::tests::retired_prepare_return_only_creates_a_dormant_status_consumer",
+      "update_owner::channel::tests::saved_policy_change_retires_download_even_if_automatic_is_selected_again",
+      "update_owner::channel::tests::scheduler_waits_for_owner_ack_and_off_never_sends_automatic_work",
+      "update_owner::channel::tests::unknown_noncanonical_and_exhausted_policy_bytes_are_refused",
+      "update_owner::tests::all_message_variants_round_trip_and_no_frame_accepts_a_prefix_or_suffix",
+      "update_owner::tests::busy_missing_and_wrong_offers_never_grant_consent",
+      "update_owner::tests::cancellation_revokes_a_ticket_and_ordinary_exit_cannot_apply_a_saved_offer",
+      "update_owner::tests::cancelled_close_guard_cannot_commit_on_a_later_ordinary_close",
+      "update_owner::tests::client_requires_exact_initial_status_and_rejects_stale_status_without_changes",
+      "update_owner::tests::client_requires_same_page_idle_app_and_every_graceful_finalization_condition",
+      "update_owner::tests::commit_is_consent_only_and_every_native_completion_boundary_is_required",
+      "update_owner::tests::delayed_grant_for_a_closed_page_can_only_be_cancelled",
+      "update_owner::tests::early_disconnect_revokes_consent_but_post_commit_eof_is_not_process_exit",
+      "update_owner::tests::fixed_wire_golden_keeps_both_full_width_nonces_current_and_target_separate",
+      "update_owner::tests::foreign_stale_and_replayed_owner_requests_never_mutate_the_session",
+      "update_owner::tests::foreign_stale_and_wrong_ticket_replies_cannot_change_client_state",
+      "update_owner::tests::request_sequence_never_wraps_and_terminal_states_cannot_be_reused",
+      "update_owner::tests::show_stays_pending_until_the_actual_owned_window_is_observed",
+      "update_owner::tests::tickets_and_close_permits_never_cross_launch_boundaries",
+      "update_owner::tests::unavailable_status_and_show_failure_never_attach_a_ready_owner",
+      "update_owner::tests::unknown_versions_tags_reserved_bytes_and_unused_payload_are_rejected",
+      "update_owner::tests::zero_identifiers_nonces_duplicate_pids_and_invalid_offers_are_rejected",
+      "update_owner_transport::tests::software_owner_bad_bootstrap_does_not_claim_or_close_an_unrelated_handle",
+      "update_owner_transport::tests::software_owner_cancels_and_joins_a_stalled_pipe_writer",
+      "update_owner_transport::tests::software_owner_optional_channel_declaration_is_exact_and_absent_for_old_peers",
+      "update_owner_transport::tests::software_owner_partial_final_frame_remains_an_error_after_write_side_closes",
+      "update_owner_transport::tests::software_owner_pipe_roundtrip_keeps_exact_frames_and_joins"
+    ]
+  },
+  "counts": {
+    "setup": 99,
+    "current": 60
+  },
+  "checks": {
+    "ordinary_setup_metadata": "exit 0",
+    "internal_setup_test_mir": "exit 0",
+    "current_test_mir": "exit 0",
+    "rustfmt_owned_files": "exit 0",
+    "diff_whitespace": "exit 0",
+    "existing_setup_reader_self_test_negative_controls": 78
+  },
+  "commands": {
+    "ordinary": [
+      "rustc",
+      "--edition=2024",
+      "-Dwarnings",
+      "--target=x86_64-pc-windows-gnu",
+      "--cfg",
+      "current_setup",
+      "--emit=metadata",
+      "Release3187Upgrade/Current/supervisor.rs",
+      "-o",
+      "update-channel-ordinary.rmeta"
+    ],
+    "setup": [
+      "rustc",
+      "--edition=2024",
+      "-Dwarnings",
+      "--target=x86_64-pc-windows-gnu",
+      "--cfg",
+      "current_setup",
+      "--cfg",
+      "current_setup_test",
+      "--cfg",
+      "current_native_proof",
+      "--test",
+      "--emit=mir",
+      "Release3187Upgrade/Current/supervisor.rs",
+      "-o",
+      "update-channel-catalogue.mir"
+    ],
+    "current": [
+      "rustc",
+      "--edition=2024",
+      "-Dwarnings",
+      "--target=x86_64-pc-windows-gnu",
+      "--test",
+      "--emit=mir",
+      "Release3187Upgrade/Current/supervisor.rs",
+      "-o",
+      "update-channel-current-catalogue.mir"
+    ]
+  },
+  "compile_only_environment": {
+    "PN_CURRENT_ANCHOR": "0000000000000000000000000000000000000000000000000000000000000000",
+    "PN_CURRENT_CHANNEL": "http://127.0.0.1:48187/channel/portable.zip",
+    "note": "Dummy anchor used only for metadata/MIR compilation, never executed or used to authenticate any package; ordinary compilation had neither variable."
+  },
+  "source_stable_before_after_compilation": true,
+  "source_file_scope": "Current Rust subtree plus observed shared Rust modules; native driver uses inherited canonical SOURCE_FILES for its full retained closure.",
+  "actual_compile_results": [
+    {
+      "role": "ordinary",
+      "argv": [
+        "/workspace/scratch/b91960ba6cb9/toolchain/rustup/toolchains/1.88.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-Dwarnings",
+        "--target=x86_64-pc-windows-gnu",
+        "--cfg",
+        "current_setup",
+        "--emit=metadata",
+        "Release3187Upgrade/Current/supervisor.rs",
+        "-o",
+        "/workspace/scratch/768dc7f4b159/update-channel-ordinary.rmeta"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "role": "setup",
+      "argv": [
+        "/workspace/scratch/b91960ba6cb9/toolchain/rustup/toolchains/1.88.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-Dwarnings",
+        "--target=x86_64-pc-windows-gnu",
+        "--cfg",
+        "current_setup",
+        "--cfg",
+        "current_setup_test",
+        "--cfg",
+        "current_native_proof",
+        "--test",
+        "--emit=mir",
+        "Release3187Upgrade/Current/supervisor.rs",
+        "-o",
+        "/workspace/scratch/768dc7f4b159/update-channel-catalogue.mir"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "test_desc_count": 99
+    },
+    {
+      "role": "current",
+      "argv": [
+        "/workspace/scratch/b91960ba6cb9/toolchain/rustup/toolchains/1.88.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-Dwarnings",
+        "--target=x86_64-pc-windows-gnu",
+        "--test",
+        "--emit=mir",
+        "Release3187Upgrade/Current/supervisor.rs",
+        "-o",
+        "/workspace/scratch/768dc7f4b159/update-channel-current-catalogue.mir"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "test_desc_count": 60
+    }
+  ],
+  "internal_setup_includes_native_proof_cfg": true
+}

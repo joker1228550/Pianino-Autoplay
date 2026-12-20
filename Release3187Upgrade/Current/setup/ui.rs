@@ -500,7 +500,25 @@ impl Window {
         self.snapshot = store::snapshot(&PathBuf::from(self.get(ROOT))).ok();
         match result {
             Ok(result) => {
-                if let Some(authorized) = result.authorized {
+                if let Some(authorized) = result.channel {
+                    let exact = !self.closing && !self.cancel.load(Ordering::Acquire)
+                        && config.is_some_and(|config| authorized.matches(config))
+                        && self.snapshot.as_ref().is_some_and(|before|
+                            authorized.matches_fields(&PathBuf::from(self.get(ROOT)),
+                                &PathBuf::from(self.get(PROFILE)), before));
+                    if !exact {
+                        self.body("Подтверждение канала устарело. Принятая версия сохранена; снова проверьте обновление.");
+                        return;
+                    }
+                    self.plan = None;
+                    self.start();
+                    self.body("Studio и её проверяющий завершены. Повторно проверяю исходный пакет и сохранённый режим обновлений…");
+                    let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
+                    std::thread::spawn(move || {
+                        let result = store::apply_channel_return(authorized, &tx, &cancel).map_err(|e| e.to_string());
+                        let _ = tx.send(store::Event::Finished(result));
+                    });
+                } else if let Some(authorized) = result.authorized {
                     let exact = !self.closing && !self.cancel.load(Ordering::Acquire)
                         && config.is_some_and(|config| authorized.matches(config))
                         && self.plan.as_ref().is_some_and(|plan|

@@ -1,0 +1,20 @@
+{
+  "commands": [
+    {
+      "script": "source/rust/baseline/tools/package_portable.py",
+      "exit_code": 0,
+      "stdout": "repackage.stdout.log",
+      "stderr": "repackage.stderr.log",
+      "frozen_commit": "2e82bc04b08b566522aed6e796dd565c5be8f2b3"
+    },
+    {
+      "script": "source/rust/baseline/tools/portable_zip_receipt.py",
+      "arguments": "actual retained ZIP with --negative-controls",
+      "exit_code": 0,
+      "stdout": "portable-zip-readback.stdout.log",
+      "stderr": "portable-zip-readback.stderr.log",
+      "frozen_commit": "2e82bc04b08b566522aed6e796dd565c5be8f2b3"
+    }
+  ],
+  "executed_pe_files": false
+}

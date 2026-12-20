@@ -1,0 +1,284 @@
+{
+  "schema": "pianino.portable-independent-readback.v1",
+  "commit": "2e82bc04b08b566522aed6e796dd565c5be8f2b3",
+  "tree": "5b2addb805a3f84ffa487ce8ede6b0ea4d38dbce",
+  "run_id": 50660495280,
+  "job_id": 156321988463,
+  "artifact_id": 17381410185,
+  "artifact_bytes": 75219618,
+  "artifact_sha256": "f6040344495ea93b8667b9f8d2e671fe7179eb0bab67a45ca08a5ba858f8f1f6",
+  "native_job_success": true,
+  "main_steps_passed": 46,
+  "portable_bytes": 29193067,
+  "portable_sha256": "77eb3011a1a4b6631adeaca43969245b2332ee9577d29b5bb8bf09b12d4858d1",
+  "repackaged_bytes": 29193067,
+  "repackaged_sha256": "d6b284d097d6de04e3f67048839974d7435ebdc8774c055bfce5a4aa758854aa",
+  "raw_equal_members": 15,
+  "payload_count": 15,
+  "payload": [
+    {
+      "path": "Pianino_Studio.exe",
+      "bytes": 11043328,
+      "sha256": "7c3e49c1963296a0b8b1e5a37540f6635c37237710baefa7ac9dc5defd20433c",
+      "repackaged_sha256": "7c3e49c1963296a0b8b1e5a37540f6635c37237710baefa7ac9dc5defd20433c",
+      "raw_equal": true
+    },
+    {
+      "path": "pianino-profile.exe",
+      "bytes": 5980160,
+      "sha256": "005be949333eeeca3998bc5d97911a58ba8aea9f948ddd50843c6173f4e7ba7e",
+      "repackaged_sha256": "005be949333eeeca3998bc5d97911a58ba8aea9f948ddd50843c6173f4e7ba7e",
+      "raw_equal": true
+    },
+    {
+      "path": "bank.bin",
+      "bytes": 28681288,
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "repackaged_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "raw_equal": true
+    },
+    {
+      "path": "WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "repackaged_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "raw_equal": true
+    },
+    {
+      "path": "README_RU.txt",
+      "bytes": 25134,
+      "sha256": "307730873a03b93e86630d5e5f09ecc1b5a92adf37e7b1f858f8381ffa4edbe0",
+      "repackaged_sha256": "307730873a03b93e86630d5e5f09ecc1b5a92adf37e7b1f858f8381ffa4edbe0",
+      "raw_equal": true
+    },
+    {
+      "path": "build.json",
+      "bytes": 48248,
+      "sha256": "4a697b09ed68644f0b2a4e9045a4736ea4609d1300bf671216f0a5e44a0bc634",
+      "repackaged_sha256": "4a697b09ed68644f0b2a4e9045a4736ea4609d1300bf671216f0a5e44a0bc634",
+      "raw_equal": true
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.txt",
+      "bytes": 49292,
+      "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21",
+      "repackaged_sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+      "repackaged_sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "repackaged_sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+      "repackaged_sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+      "repackaged_sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+      "repackaged_sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+      "repackaged_sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+      "repackaged_sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+      "raw_equal": true
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "bytes": 1216,
+      "sha256": "45bf52682c0b00f355c8d83bcc1a09905ea9d08296824b7494c1580d6cf88b13",
+      "repackaged_sha256": "45bf52682c0b00f355c8d83bcc1a09905ea9d08296824b7494c1580d6cf88b13",
+      "raw_equal": true
+    }
+  ],
+  "build_json_raw_equal": true,
+  "container_raw_equal": false,
+  "container_difference_scope": "Only ZIP member timestamps and create_system differ; all original and compressed payload bytes are checked separately",
+  "frozen_source_files": 1155,
+  "frozen_source_bytes": 17744462,
+  "frozen_source_bytes_verified": true,
+  "strict_package_reader_passed": true,
+  "actual_extracted_reader_passed": true,
+  "actual_extracted_negative_controls": [
+    {
+      "case": "missing_font",
+      "rejected": true
+    },
+    {
+      "case": "replaced_font",
+      "rejected": true
+    },
+    {
+      "case": "extra_font",
+      "rejected": true
+    },
+    {
+      "case": "wrong_zip",
+      "rejected": true
+    },
+    {
+      "case": "wrong_owner",
+      "rejected": true
+    },
+    {
+      "case": "wrong_image_path",
+      "rejected": true
+    },
+    {
+      "case": "changed_after_inventory",
+      "rejected": true
+    },
+    {
+      "case": "profile_in_bundle",
+      "rejected": true
+    },
+    {
+      "case": "unbound_glyphs",
+      "rejected": true
+    }
+  ],
+  "actual_extracted_processes": 2,
+  "actual_extracted_clean_exits": 2,
+  "actual_extracted_commands": 22,
+  "focused_editor_exe_raw_equal": true,
+  "reconstructed_empty_directories": [
+    {
+      "path": "window/draft-profile/parents/before",
+      "inventory": {},
+      "files_created": 0,
+      "reason": "GitHub artifact omitted an explicitly empty directory"
+    },
+    {
+      "path": "window/draft-profile/parents/after",
+      "inventory": {},
+      "files_created": 0,
+      "reason": "GitHub artifact omitted an explicitly empty directory"
+    }
+  ],
+  "frames": [
+    {
+      "path": "portable-zip/home_125.png",
+      "bytes": 31618,
+      "sha256": "16c0b7017100bb7350994f438f51977c3a8758e69a680707486eeb4b583de0c3",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    },
+    {
+      "path": "portable-zip/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    },
+    {
+      "path": "portable-zip/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    },
+    {
+      "path": "recognition-compressed/mp3.png",
+      "bytes": 25077,
+      "sha256": "faf7da8ced9564b29869e0ddfd4e6c5d3e8b7c53a51c56680c5efe9e7f2b097d",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    },
+    {
+      "path": "recognition-compressed/flac.png",
+      "bytes": 25097,
+      "sha256": "dfe6ad466f009e2922e712254d7759fb278a0e4f1bffd9d8a90629beb2e2feb8",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    },
+    {
+      "path": "recognition-compressed/ogg-vorbis.png",
+      "bytes": 25185,
+      "sha256": "bc99b5859ad84b4d857c9f9eae84efc1bd0182acabab4464f900224b81fac3c4",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    },
+    {
+      "path": "recognition-selection/range-preview.png",
+      "bytes": 23496,
+      "sha256": "8049d4a1323374c7fc5a0f62e20e3185a4941860766f9a982e0fa915a85ff0b2",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    },
+    {
+      "path": "recognition-selection/range-queued.png",
+      "bytes": 24750,
+      "sha256": "6f54791b06112fbfaaa73990453539c9d944a4eb282fd0563ffd75c1a5f5b96c",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable controls and captions; no critical overlap observed in this retained frame"
+    }
+  ],
+  "full_original_artifact_saved_in_library": true,
+  "new_update_channel_native_pass": false,
+  "physical_acceptance": false,
+  "release_accepted": false,
+  "raw_compressed_equal_members": 15
+}

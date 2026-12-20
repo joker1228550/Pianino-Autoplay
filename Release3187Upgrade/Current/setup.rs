@@ -14,11 +14,13 @@ mod download_policy;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod model;
 #[cfg(windows)]
-mod store;
+pub(crate) mod store;
 #[cfg(test)]
 mod tests;
 #[cfg(windows)]
 mod ui;
+#[cfg(windows)]
+pub(crate) mod update_channel;
 #[cfg(windows)]
 #[allow(dead_code)]
 #[path = "../../rust/crates/neon/src/bundle/zip.rs"]
@@ -39,6 +41,11 @@ pub fn run() -> std::io::Result<()> {
             && mode == "--download"
         {
             return download::worker(source, directory, Some(handle));
+        }
+        if let [mode, source, directory, handle] = rest
+            && mode == "--download-metadata"
+        {
+            return download::metadata_worker(source, directory, Some(handle));
         }
         return crate::native::run(rest);
     }

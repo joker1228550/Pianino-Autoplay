@@ -10,10 +10,16 @@ on:
       - rust/baseline/tools/accessibility_client.*
       - rust/crates/neon/src/updates.rs
       - rust/crates/neon/src/updates/**
+      - rust/crates/neon/src/update_owner.rs
+      - rust/crates/neon/src/update_owner/**
+      - rust/crates/neon/src/update_owner_transport.rs
+      - rust/crates/neon/src/update_owner_transport/**
       - rust/crates/neon/src/main.rs
       - rust/crates/neon/src/win.rs
       - rust/crates/neon/src/win/updates.rs
       - rust/crates/neon/src/win/updates/**
+      - rust/crates/neon/src/win/update_owner.rs
+      - rust/crates/neon/src/win/update_owner/**
       - rust/crates/neon/src/shortcuts.rs
       - rust/crates/neon/src/win/shortcuts.rs
       - rust/crates/neon/src/win/notice_bridge.rs

@@ -1,13 +1,13 @@
-//! Only the selected update mode is persisted. Channel trust and executable
-//! paths cannot be represented by this bounded, versioned preference file.
+//! The update mode and its monotonic saved revision are persisted. Channel
+//! trust and executable paths cannot be represented by this bounded file.
 
 use super::Mode;
 use crate::desktop_settings::disk;
+use crate::update_owner::channel::{self, PersistedPolicy, Policy};
 use std::path::PathBuf;
 
-pub const SETTINGS_FILE: &str = "update-settings.v1";
-const MAGIC: &[u8; 8] = b"PNUPREF1";
-const LIMIT: usize = 64;
+pub const SETTINGS_FILE: &str = channel::PREFERENCE_FILE;
+const LIMIT: usize = channel::PREFERENCE_LIMIT;
 const INVALID: &str = "Файл update-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён; выбор режима не перезаписан.";
 const IO: &str =
     "Не удалось прочитать или сохранить режим обновлений. Проверьте доступ к папке профиля.";
@@ -49,23 +49,11 @@ impl StoreError {
     }
 }
 
-fn encode(mode: Mode) -> Vec<u8> {
-    let mut raw = MAGIC.to_vec();
-    raw.push(mode as u8);
-    raw
-}
-
-fn decode(raw: &[u8]) -> Result<Mode, &'static str> {
-    if raw.len() != MAGIC.len() + 1 || !raw.starts_with(MAGIC) {
-        return Err(INVALID);
-    }
-    Mode::from_byte(raw[MAGIC.len()]).ok_or(INVALID)
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Snapshot {
     path: PathBuf,
     mode: Mode,
+    policy: PersistedPolicy,
     raw: Option<Vec<u8>>,
 }
 
@@ -76,6 +64,10 @@ impl Snapshot {
 
     pub const fn exists(&self) -> bool {
         self.raw.is_some()
+    }
+
+    pub const fn policy(&self) -> PersistedPolicy {
+        self.policy
     }
 }
 
@@ -93,15 +85,12 @@ impl Store {
     /// unknown or corrupt file returns a blocked result and remains untouched.
     pub fn load(&self) -> Result<Snapshot, StoreError> {
         let raw = disk::read(&self.path, LIMIT, ERRORS).map_err(StoreError::from_disk)?;
-        let mode = raw
-            .as_deref()
-            .map(decode)
-            .transpose()
-            .map_err(StoreError::from_disk)?
-            .unwrap_or_default();
+        let policy = PersistedPolicy::decode(raw.as_deref()).map_err(|_| StoreError::Invalid)?;
+        let mode = Mode::from_byte(policy.policy() as u8).ok_or(StoreError::Invalid)?;
         Ok(Snapshot {
             path: self.path.clone(),
             mode,
+            policy,
             raw,
         })
     }
@@ -120,12 +109,17 @@ impl Store {
                 if before != expected.raw.as_deref() {
                     return Err(CHANGED);
                 }
-                let raw = encode(mode);
+                let policy = expected
+                    .policy
+                    .next(Policy::from_byte(mode as u8).map_err(|_| INVALID)?)
+                    .map_err(|_| INVALID)?;
+                let raw = policy.encode().map_err(|_| INVALID)?.to_vec();
                 Ok((
                     raw.clone(),
                     Snapshot {
                         path: self.path.clone(),
                         mode,
+                        policy,
                         raw: Some(raw),
                     },
                 ))

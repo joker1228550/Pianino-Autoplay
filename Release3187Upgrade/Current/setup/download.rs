@@ -15,6 +15,7 @@ use std::{
     os::windows::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
     sync::{
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
         mpsc::Sender,
     },
@@ -177,6 +178,43 @@ pub enum Outcome {
     Partial(Partial, String),
 }
 
+/// Authenticated original bytes, still owned by this acquisition. This does
+/// not require the installation lease or authorize an installation Plan.
+pub struct Acquired {
+    pub package: Arc<archive::Package>,
+    // Package pins must release before Stage removes its temporary files.
+    stage: Stage,
+}
+
+enum Acquisition {
+    Complete(Acquired),
+    Partial(Partial, String),
+}
+
+/// Only the latest actual byte count is retained. The channel owner controls
+/// its own bounded UI/trace cadence without slowing the download worker.
+#[derive(Default)]
+pub struct Progress {
+    value: Mutex<Option<(u64, u64)>>,
+}
+
+impl Progress {
+    fn record(&self, received: u64, total: u64) -> io::Result<()> {
+        *self
+            .value
+            .lock()
+            .map_err(|_| bad("Недоступен прогресс получения."))? = Some((received, total));
+        Ok(())
+    }
+
+    pub fn snapshot(&self) -> io::Result<Option<(u64, u64)>> {
+        Ok(*self
+            .value
+            .lock()
+            .map_err(|_| bad("Недоступен прогресс получения."))?)
+    }
+}
+
 fn cancelled(cancel: &AtomicBool) -> io::Result<()> {
     if cancel.load(Ordering::Acquire) {
         Err(bad(
@@ -193,7 +231,12 @@ fn report(text: &str) -> io::Result<()> {
     out.flush()
 }
 
-fn work(source: &str, directory: &str, handle: Option<&str>) -> io::Result<()> {
+fn work(
+    source: &str,
+    directory: &str,
+    handle: Option<&str>,
+    metadata_only: bool,
+) -> io::Result<()> {
     // The helper is a separate entrypoint. A caller cannot bypass the GUI
     // guard by invoking --supervise --download in an ordinary shipped kit.
     if crate::native::ANCHOR.is_empty() {
@@ -221,6 +264,9 @@ fn work(source: &str, directory: &str, handle: Option<&str>) -> io::Result<()> {
         handle.ok_or_else(|| bad("Получатель требует удерживаемый файл своего мастера."))?;
     let mut output = PartialFile::inherited(handle, &stage.join("portable.zip.part"))?;
     let offset = output.length()?;
+    if metadata_only && offset != 0 {
+        return Err(bad("Проверка описания требует нового пустого получателя."));
+    }
     let previous = if offset > 0 {
         Some(
             FILES[..3]
@@ -281,6 +327,10 @@ fn work(source: &str, directory: &str, handle: Option<&str>) -> io::Result<()> {
             fs::remove_file(stage.join(format!("{name}.part")))?;
         }
     }
+    if metadata_only {
+        // An authenticated notification must never make an archive request.
+        return report(&format!("OFFER {} {}", verified.package, verified.length));
+    }
     if output.length()? != offset || offset >= verified.length {
         return Err(bad(
             "Размер удерживаемого префикса не подходит подписанному ZIP.",
@@ -298,7 +348,7 @@ fn work(source: &str, directory: &str, handle: Option<&str>) -> io::Result<()> {
         |bytes, total| {
             let percent = bytes * 100 / total;
             if previous != Some(percent) {
-                report(&format!("PROGRESS {percent}"))?;
+                report(&format!("PROGRESS {bytes} {total}"))?;
                 previous = Some(percent);
             }
             Ok(())
@@ -315,7 +365,20 @@ fn work(source: &str, directory: &str, handle: Option<&str>) -> io::Result<()> {
 }
 
 pub fn worker(source: &str, directory: &str, handle: Option<&str>) -> io::Result<()> {
-    let result = work(source, directory, handle);
+    run_worker(source, directory, handle, false)
+}
+
+pub fn metadata_worker(source: &str, directory: &str, handle: Option<&str>) -> io::Result<()> {
+    run_worker(source, directory, handle, true)
+}
+
+fn run_worker(
+    source: &str,
+    directory: &str,
+    handle: Option<&str>,
+    metadata_only: bool,
+) -> io::Result<()> {
+    let result = work(source, directory, handle, metadata_only);
     if let Err(error) = &result {
         let text: String = error.to_string().chars().take(180).collect();
         let encoded: String = text.as_bytes().iter().map(|b| format!("{b:02x}")).collect();
@@ -334,11 +397,18 @@ struct Frames {
     pending: Vec<u8>,
     bytes: usize,
     ready: Option<(String, u64)>,
+    offer: Option<(String, u64)>,
     error: Option<String>,
     retryable: bool,
+    progress: Option<(u64, u64)>,
 }
 impl Frames {
-    fn consume(&mut self, bytes: &[u8], events: &Sender<store::Event>) -> io::Result<()> {
+    fn consume(
+        &mut self,
+        bytes: &[u8],
+        events: &Sender<store::Event>,
+        progress: Option<&Progress>,
+    ) -> io::Result<()> {
         self.bytes += bytes.len();
         if self.bytes > 16_384 {
             return Err(bad("Превышен предел вывода получателя."));
@@ -346,7 +416,11 @@ impl Frames {
         self.pending.extend_from_slice(bytes);
         while let Some(end) = self.pending.iter().position(|&b| b == b'\n') {
             let raw: Vec<_> = self.pending.drain(..=end).collect();
-            if raw.len() > 2048 || self.ready.is_some() || self.error.is_some() {
+            if raw.len() > 2048
+                || self.ready.is_some()
+                || self.offer.is_some()
+                || self.error.is_some()
+            {
                 return Err(bad("Недопустимый кадр получателя."));
             }
             let line =
@@ -355,19 +429,31 @@ impl Frames {
             let text = match fields.as_slice() {
                 ["PNDOWNLOAD1", "KEY" | "MANIFEST" | "SIGNATURE"] => "Шаг 1 из 3 — получаю ключ и подписанное описание. ZIP будет запрошен только после проверки подписи.".into(),
                 ["PNDOWNLOAD1", "ARCHIVE"] => "Шаг 1 из 3 — подпись проверена; получаю исходный Portable ZIP…".into(),
-                ["PNDOWNLOAD1", "PROGRESS", value] => {
-                    let percent = value.parse::<u32>().map_err(|_| bad("Неверный прогресс."))?;
-                    if percent > 100 || percent.to_string() != *value { return Err(bad("Неверный прогресс.")); }
+                ["PNDOWNLOAD1", "PROGRESS", received, total] => {
+                    let count = received.parse::<u64>().map_err(|_| bad("Неверный прогресс."))?;
+                    let size = total.parse::<u64>().map_err(|_| bad("Неверный прогресс."))?;
+                    if count.to_string() != *received || size.to_string() != *total
+                        || !(1..=MAX_PACKAGE).contains(&size) || count > size
+                        || self.progress.is_some_and(|(old, previous)| count < old || size != previous)
+                    { return Err(bad("Неверный прогресс.")); }
+                    self.progress = Some((count, size));
+                    if let Some(progress) = progress { progress.record(count, size)?; }
+                    let percent = count * 100 / size;
                     format!("Шаг 1 из 3 — получение Portable ZIP: {percent} %. Можно остановить действие; установка ещё не изменяется.")
                 }
                 ["PNDOWNLOAD1", "VERIFY"] => "Шаг 1 из 3 — весь файл получен; проверяю его точный размер и SHA-256…".into(),
-                ["PNDOWNLOAD1", "READY", hash, length] => {
+                ["PNDOWNLOAD1", kind @ ("READY" | "OFFER"), hash, length] => {
                     let length = length.parse::<u64>().map_err(|_| bad("Неверный размер получателя."))?;
                     if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) || !(1..=MAX_PACKAGE).contains(&length) {
                         return Err(bad("Неверная идентичность получателя."));
                     }
-                    self.ready = Some(((*hash).into(), length));
-                    "Шаг 1 из 3 — повторно проверяю подпись, состав файлов и актуальное состояние установки…".into()
+                    if *kind == "OFFER" {
+                        self.offer = Some(((*hash).into(), length));
+                        "Подписанное описание проверено. ZIP не загружался.".into()
+                    } else {
+                        self.ready = Some(((*hash).into(), length));
+                        "Шаг 1 из 3 — повторно проверяю подпись, состав файлов и актуальное состояние установки…".into()
+                    }
                 }
                 ["PNDOWNLOAD1", kind @ ("ERROR" | "RETRY"), hex] => {
                     if hex.len() > 1536 || hex.len() % 2 != 0 { return Err(bad("Недопустимая ошибка получателя.")); }
@@ -391,14 +477,15 @@ impl Frames {
     }
 }
 
-pub fn plan(
+fn acquire_inner(
     root: &Path,
     profile: &Path,
     source: &str,
     previous: Option<Partial>,
     events: &Sender<store::Event>,
     cancel: &AtomicBool,
-) -> io::Result<Outcome> {
+    progress: Option<&Progress>,
+) -> io::Result<Acquisition> {
     if crate::native::ANCHOR.is_empty() {
         return Err(bad(model::UNCONFIGURED));
     }
@@ -458,16 +545,20 @@ pub fn plan(
                     "Превышено общее время получения пакета. Установка не изменялась.",
                 ));
             }
-            frames.consume(&child.supervisor_output()?, events)?;
+            frames.consume(&child.supervisor_output()?, events, progress)?;
             if let Some(status) = child.try_wait()? {
                 loop {
                     let bytes = child.supervisor_output()?;
                     if bytes.is_empty() {
                         break;
                     }
-                    frames.consume(&bytes, events)?;
+                    frames.consume(&bytes, events, progress)?;
                 }
-                if !status.success() || !frames.pending.is_empty() || frames.ready.is_none() {
+                if !status.success()
+                    || !frames.pending.is_empty()
+                    || frames.ready.is_none()
+                    || frames.offer.is_some()
+                {
                     return Err(bad(frames.error.take().unwrap_or_else(|| {
                         "Получатель завершился без проверенного пакета.".into()
                     })));
@@ -493,7 +584,7 @@ pub fn plan(
                 && bytes < verified.length
                 && file.prefix().unwrap_or(false)
             {
-                return Ok(Outcome::Partial(
+                return Ok(Acquisition::Partial(
                     Partial {
                         stage,
                         root: root.into(),
@@ -509,12 +600,186 @@ pub fn plan(
     }
     cancelled(cancel)?;
     stage.finish()?;
-    let mut plan = store::plan(root, profile, &stage.path.join(FILES[3]))?;
-    let actual = &plan.package.verified;
+    let package = Arc::new(archive::inspect(&stage.path.join(FILES[3]))?);
+    let actual = &package.verified;
     if frames.ready.as_ref() != Some(&(actual.package.clone(), actual.length)) {
         return Err(bad("Повторная проверка не совпала с ответом получателя."));
     }
     cancelled(cancel)?;
-    plan.download = Some(stage);
-    Ok(Outcome::Plan(plan))
+    Ok(Acquisition::Complete(Acquired { package, stage }))
+}
+
+pub fn plan(
+    root: &Path,
+    profile: &Path,
+    source: &str,
+    previous: Option<Partial>,
+    events: &Sender<store::Event>,
+    cancel: &AtomicBool,
+) -> io::Result<Outcome> {
+    match acquire_inner(root, profile, source, previous, events, cancel, None)? {
+        Acquisition::Complete(Acquired { package, stage }) => {
+            let mut plan = store::plan_verified(root, profile, package)?;
+            cancelled(cancel)?;
+            plan.download = Some(stage);
+            Ok(Outcome::Plan(plan))
+        }
+        Acquisition::Partial(partial, reason) => Ok(Outcome::Partial(partial, reason)),
+    }
+}
+
+/// The live owner already holds the installation lease. Background acquisition
+/// retains trusted bytes only; normal plan/lease/journal checks run after exit.
+pub fn acquire(
+    root: &Path,
+    profile: &Path,
+    source: &str,
+    events: &Sender<store::Event>,
+    cancel: &AtomicBool,
+    progress: &Progress,
+) -> io::Result<Acquired> {
+    match acquire_inner(root, profile, source, None, events, cancel, Some(progress))? {
+        Acquisition::Complete(acquired) => Ok(acquired),
+        Acquisition::Partial(_, reason) => Err(bad(reason)),
+    }
+}
+
+/// Download and independently authenticate only the three bounded sidecars.
+/// Its atomically Job-bound helper follows the same transport and deadline as
+/// full acquisition. No package bytes or installation files are requested.
+pub fn probe(
+    source: &str,
+    events: &Sender<store::Event>,
+    cancel: &AtomicBool,
+) -> io::Result<signed::Verified> {
+    if crate::native::ANCHOR.is_empty() {
+        return Err(bad(model::UNCONFIGURED));
+    }
+    download_policy::parse(source).map_err(bad)?;
+    cancelled(cancel)?;
+    let mut stage = Stage::new(source)?;
+    let args = [
+        "--download-metadata".into(),
+        source.into(),
+        archive::text(&stage.path)?,
+    ];
+    let identity =
+        signed::hex(source.as_bytes()).ok_or_else(|| bad("Не удалось закрепить источник."))?;
+    let mut child = process::Process::supervisor_with_file(
+        &std::env::current_exe()?,
+        &stage.path,
+        &args,
+        &identity,
+        store::nonce()?,
+        stage.partial.as_ref().unwrap().handle(),
+    )?;
+    let _ = events.send(store::Event::DownloadWorker(child.pid()));
+    let mut frames = Frames::default();
+    let result = (|| {
+        child.resume()?;
+        let start = Instant::now();
+        loop {
+            cancelled(cancel)?;
+            if start.elapsed() >= DEADLINE {
+                return Err(bad("Превышено время проверки подписанного описания."));
+            }
+            frames.consume(&child.supervisor_output()?, events, None)?;
+            if let Some(status) = child.try_wait()? {
+                loop {
+                    let bytes = child.supervisor_output()?;
+                    if bytes.is_empty() {
+                        break;
+                    }
+                    frames.consume(&bytes, events, None)?;
+                }
+                if !status.success()
+                    || !frames.pending.is_empty()
+                    || frames.offer.is_none()
+                    || frames.ready.is_some()
+                    || frames.progress.is_some()
+                {
+                    return Err(bad(frames.error.take().unwrap_or_else(|| {
+                        "Проверка завершилась без доверенного описания.".into()
+                    })));
+                }
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        Ok(())
+    })();
+    drop(child);
+    let _ = events.send(store::Event::DownloadWorker(0));
+    result?;
+    cancelled(cancel)?;
+    let verified = stage.authenticate()?;
+    if frames.offer != Some((verified.package.clone(), verified.length))
+        || stage.partial.as_ref().unwrap().length()? != 0
+        || stage.path.join(FILES[3]).exists()
+    {
+        return Err(bad("Проверенное описание не совпало с ответом получателя."));
+    }
+    Ok(verified)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn download_progress_requires_actual_bounded_monotonic_byte_counts() {
+        let (events, _receiver) = std::sync::mpsc::channel();
+        let progress = Progress::default();
+        let mut frames = Frames::default();
+        frames
+            .consume(
+                b"PNDOWNLOAD1 PROGRESS 65536 1000000\n",
+                &events,
+                Some(&progress),
+            )
+            .unwrap();
+        assert_eq!(progress.snapshot().unwrap(), Some((65536, 1_000_000)));
+        frames
+            .consume(
+                b"PNDOWNLOAD1 PROGRESS 900000 1000000\n",
+                &events,
+                Some(&progress),
+            )
+            .unwrap();
+        assert_eq!(progress.snapshot().unwrap(), Some((900_000, 1_000_000)));
+
+        for invalid in [
+            "PNDOWNLOAD1 PROGRESS 90\n".to_owned(),
+            "PNDOWNLOAD1 PROGRESS 0001 1000000\n".to_owned(),
+            "PNDOWNLOAD1 PROGRESS 1 0\n".to_owned(),
+            "PNDOWNLOAD1 PROGRESS 1000001 1000000\n".to_owned(),
+            format!("PNDOWNLOAD1 PROGRESS 1 {}\n", MAX_PACKAGE + 1),
+        ] {
+            assert!(
+                Frames::default()
+                    .consume(invalid.as_bytes(), &events, Some(&progress))
+                    .is_err()
+            );
+            assert_eq!(progress.snapshot().unwrap(), Some((900_000, 1_000_000)));
+        }
+        assert!(
+            frames
+                .consume(
+                    b"PNDOWNLOAD1 PROGRESS 899999 1000000\n",
+                    &events,
+                    Some(&progress)
+                )
+                .is_err()
+        );
+        assert!(
+            frames
+                .consume(
+                    b"PNDOWNLOAD1 PROGRESS 900000 1000001\n",
+                    &events,
+                    Some(&progress)
+                )
+                .is_err()
+        );
+        assert_eq!(progress.snapshot().unwrap(), Some((900_000, 1_000_000)));
+    }
 }

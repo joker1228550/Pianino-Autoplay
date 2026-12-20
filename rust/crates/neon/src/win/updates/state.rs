@@ -87,6 +87,18 @@ impl State {
         self.current.as_ref().map(Snapshot::mode)
     }
 
+    pub(super) fn policy(&self) -> Option<crate::update_owner::channel::PersistedPolicy> {
+        self.current.as_ref().map(Snapshot::policy)
+    }
+
+    pub(super) fn channel(&mut self, configured: bool) {
+        self.model.set_channel(if configured {
+            crate::updates::Channel::Inherited
+        } else {
+            crate::updates::Channel::Unconfigured
+        });
+    }
+
     pub(super) fn dirty(&self) -> bool {
         self.current().is_some_and(|mode| mode != self.draft)
     }
@@ -147,6 +159,7 @@ impl State {
         self.notice = match result {
             CheckDecision::Blocked(reason) => reason.message().into(),
             CheckDecision::NotScheduled => Reason::ChannelUnconfigured.message().into(),
+            CheckDecision::RequestOwner => "Ожидаем ответ связанного мастера…".into(),
         };
         result
     }

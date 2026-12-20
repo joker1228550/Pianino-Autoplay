@@ -6,6 +6,8 @@
 //! successful installation. The owner must observe those boundaries separately
 //! and still use the existing installation lease and fresh-plan checks.
 
+#[path = "update_owner/channel.rs"]
+pub mod channel;
 #[path = "update_owner/client.rs"]
 mod client;
 #[path = "update_owner/codec.rs"]

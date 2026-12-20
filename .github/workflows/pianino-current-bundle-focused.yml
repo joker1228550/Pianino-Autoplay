@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - 'verification/clean-build-*'
+      - 'verification/update-channel-*'
     paths:
       - .github/workflows/pianino-current-bundle-focused.yml
       - Release3187Package/current_delivery.py

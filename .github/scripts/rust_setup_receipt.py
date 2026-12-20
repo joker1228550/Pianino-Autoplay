@@ -35,6 +35,13 @@ SOURCE_FILES = tuple(dict.fromkeys((
     "rust/crates/neon/src/updates.rs", "rust/crates/neon/src/updates/preferences.rs",
     "rust/crates/midi/src/deflate.rs", *common.SOURCE_FILES,
 )))
+# Keep every compiled Current submodule in the retained helper source closure,
+# including channel staging and its owner adapter. The former explicit paths
+# retain their order, and shared source paths are recorded only once.
+SOURCE_FILES = tuple(dict.fromkeys((*SOURCE_FILES,
+    *(p.relative_to(ROOT).as_posix() for p in
+      sorted((ROOT / "Release3187Upgrade/Current").rglob("*.rs"))),
+)))
 TRIALS = (
     ("first-A", "main", "A", "first", "Accepted"),
     ("launcher-A", "main", "A", "launch-installed", "PreviouslyAccepted"),
@@ -64,7 +71,7 @@ UIA_READY = dict(ready=True, apartment="MTA", api="System.Windows.Automation", s
 UIA_PREFLIGHT = ("101", "103", "202", "203", "302")
 # Exact Windows test harness names, checked against Rust 1.88's cfg-expanded
 # TestDesc catalogue. These are required native log results, not local claims.
-SETUP_TEST_COUNT = 77
+SETUP_TEST_COUNT = 99
 OWNER_PROTOCOL_TESTS = tuple("update_owner::tests::" + name for name in (
     "fixed_wire_golden_keeps_both_full_width_nonces_current_and_target_separate",
     "all_message_variants_round_trip_and_no_frame_accepts_a_prefix_or_suffix",
@@ -86,10 +93,27 @@ OWNER_PROTOCOL_TESTS = tuple("update_owner::tests::" + name for name in (
     "request_sequence_never_wraps_and_terminal_states_cannot_be_reused",
 ))
 OWNER_TRANSPORT_TESTS = tuple("update_owner_transport::tests::" + name for name in (
+    "software_owner_optional_channel_declaration_is_exact_and_absent_for_old_peers",
     "software_owner_pipe_roundtrip_keeps_exact_frames_and_joins",
     "software_owner_partial_final_frame_remains_an_error_after_write_side_closes",
     "software_owner_cancels_and_joins_a_stalled_pipe_writer",
     "software_owner_bad_bootstrap_does_not_claim_or_close_an_unrelated_handle",
+))
+OWNER_CHANNEL_TESTS = tuple("update_owner::channel::tests::" + name for name in (
+    "absence_and_legacy_policies_are_read_only_revision_zero",
+    "explicit_saves_advance_epoch_even_when_a_previous_mode_returns",
+    "unknown_noncanonical_and_exhausted_policy_bytes_are_refused",
+    "channel_frames_roundtrip_and_are_never_valid_old_owner_frames",
+    "channel_identity_counters_and_offer_bounds_are_canonical",
+    "channel_return_uses_the_unchanged_old_codec_in_a_distinct_envelope",
+    "scheduler_waits_for_owner_ack_and_off_never_sends_automatic_work",
+    "notification_and_manual_checks_never_become_automatic_install_consent",
+    "saved_policy_change_retires_download_even_if_automatic_is_selected_again",
+    "cancelled_or_foreign_delayed_responses_cannot_publish_an_offer",
+    "progress_is_bound_to_one_download_and_return_ready_is_not_close_consent",
+    "retired_prepare_return_only_creates_a_dormant_status_consumer",
+    "dormant_return_client_requires_real_status_and_retains_replay_counters",
+    "failed_fetch_retires_available_and_requires_new_observation",
 ))
 OWNER_UI_TESTS = tuple("setup::ui::tests::" + name for name in (
     "software_owner_show_observes_same_busy_window_and_rejects_stale_launch",
@@ -120,7 +144,7 @@ HELPER_TESTS = {
         "trial::only_a_matched_handshake_can_commit",
         "trial::uncertain_process_status_does_not_modify_the_journal",
         "trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce",
-        *OWNER_PROTOCOL_TESTS, *OWNER_TRANSPORT_TESTS,
+        *OWNER_PROTOCOL_TESTS, *OWNER_TRANSPORT_TESTS, *OWNER_CHANNEL_TESTS,
     ),
     "model": tuple("setup::tests::" + name for name in (
         "setup_identity_is_versioned_exact_and_binds_profile_initial_release_and_launcher",

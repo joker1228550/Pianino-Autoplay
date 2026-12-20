@@ -1,0 +1,18 @@
+{
+  "scope": "local Python regression only; fresh native Portable required",
+  "tests_passed": 4,
+  "exit_code": 0,
+  "clock_and_platform_independence": true,
+  "source_files": [
+    {
+      "path": "rust/baseline/tools/package_portable.py",
+      "bytes": 59106,
+      "sha256": "afcc3adb1b1b24ced977bf1f83c1a8b6df18d8a87b7f3c470202bffba5e9b43f"
+    },
+    {
+      "path": "Release3187Package/test_rust_candidate_metadata.py",
+      "bytes": 4166,
+      "sha256": "18d4950a71dbd8f89572f31fe0c89c9bb7d873fc01c2c52e7c1726d75b4afb9c"
+    }
+  ]
+}

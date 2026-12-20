@@ -21,6 +21,7 @@ use std::{
 };
 
 pub const ENV: &str = "PIANINO_UPDATE_OWNER_V1";
+pub const CHANNEL_ENV: &str = "PIANINO_UPDATE_CHANNEL_V1";
 const QUERY_SYNC: u32 = 0x0010_1000;
 const DUP_HANDLE: u32 = 0x0040;
 const BOOT: &[u8; 8] = b"PNOWNB1\0";
@@ -371,6 +372,7 @@ pub struct Inherited {
     write: OwnedHandle,
     owner: OwnedHandle,
     supervisor: Option<OwnedHandle>,
+    updates: bool,
 }
 impl Inherited {
     pub fn handles(&self) -> Vec<RawHandle> {
@@ -410,6 +412,20 @@ impl Inherited {
             .into(),
         )
     }
+    /// An optional feature declaration bound to the entire existing inherited
+    /// launch capability, including its handles, role, nonces and package.
+    /// Older supervisors omit this additional entry when rebuilding the child
+    /// environment. Studio still needs an exact full-identity HelloAck before
+    /// sending any update request; this declaration alone authorizes no work.
+    pub fn channel_environment(&self) -> Option<(OsString, OsString)> {
+        self.updates.then(|| {
+            let (_, owner) = self.environment();
+            (
+                CHANNEL_ENV.into(),
+                format!("PNUPCH1|{}", owner.to_string_lossy()).into(),
+            )
+        })
+    }
     pub fn from_supervisor_environment() -> io::Result<Option<Self>> {
         claim(false)
     }
@@ -428,6 +444,7 @@ impl Inherited {
             write,
             owner: duplicate(self.owner.as_raw_handle(), QUERY_SYNC, true)?,
             supervisor: Some(duplicate(unsafe { GetCurrentProcess() }, QUERY_SYNC, true)?),
+            updates: self.updates,
         })
     }
     /// Publish the actual suspended child's handle into Setup before Studio
@@ -485,6 +502,14 @@ impl Inherited {
 }
 
 pub fn owner_channel(seed: LaunchSeed) -> io::Result<(Endpoint, Inherited)> {
+    owner_channel_inner(seed, false)
+}
+
+pub fn owner_channel_with_updates(seed: LaunchSeed) -> io::Result<(Endpoint, Inherited)> {
+    owner_channel_inner(seed, true)
+}
+
+fn owner_channel_inner(seed: LaunchSeed, updates: bool) -> io::Result<(Endpoint, Inherited)> {
     if seed.owner_pid != std::process::id()
         || seed.owner_nonce == 0
         || seed.launch_nonce == 0
@@ -507,6 +532,7 @@ pub fn owner_channel(seed: LaunchSeed) -> io::Result<(Endpoint, Inherited)> {
             true,
         )?,
         supervisor: None,
+        updates,
     };
     Ok((Endpoint::new(server_read, server_write)?, inherited))
 }
@@ -596,6 +622,7 @@ fn claim(studio: bool) -> io::Result<Option<Inherited>> {
         .to_str()
         .filter(|raw| raw.len() <= 512 && raw.is_ascii())
         .ok_or_else(invalid)?;
+    let updates = channel_declaration(raw, std::env::var_os(CHANNEL_ENV).as_deref())?;
     let parts: Vec<_> = raw.split(':').collect();
     let [
         magic,
@@ -689,7 +716,20 @@ fn claim(studio: bool) -> io::Result<Option<Inherited>> {
         write,
         owner,
         supervisor,
+        updates,
     }))
+}
+
+fn channel_declaration(owner: &str, raw: Option<&std::ffi::OsStr>) -> io::Result<bool> {
+    let Some(raw) = raw else { return Ok(false) };
+    let value = raw
+        .to_str()
+        .filter(|value| value.len() <= 520 && value.is_ascii())
+        .ok_or_else(invalid)?;
+    if value.strip_prefix("PNUPCH1|") != Some(owner) {
+        return Err(invalid());
+    }
+    Ok(true)
 }
 
 pub struct ClientConnection {
@@ -698,6 +738,7 @@ pub struct ClientConnection {
     endpoint: Endpoint,
     owner: ProcessHandle,
     supervisor: ProcessHandle,
+    updates: bool,
 }
 impl ClientConnection {
     /// Kernel-handle validation and worker creation only. This does not wait
@@ -724,6 +765,7 @@ impl ClientConnection {
                 identity.supervisor_pid,
             )?,
             endpoint: Endpoint::new(inherited.read, inherited.write)?,
+            updates: inherited.updates,
         };
         if !connection.alive()? {
             return Err(io::ErrorKind::BrokenPipe.into());
@@ -732,6 +774,11 @@ impl ClientConnection {
     }
     pub fn identity(&self) -> LaunchIdentity {
         self.identity
+    }
+    /// The complete identity includes this actual Studio PID and the retained
+    /// owner/supervisor process handles. It must be acknowledged over the pipe.
+    pub fn channel_capability(&self) -> Option<LaunchIdentity> {
+        self.updates.then_some(self.identity)
     }
     pub fn owner_hwnd(&self) -> usize {
         self.hwnd

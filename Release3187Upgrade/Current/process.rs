@@ -389,6 +389,7 @@ fn environment(
     }
     if let Some(owner) = owner {
         values.push(owner.environment());
+        values.extend(owner.channel_environment());
     }
     #[cfg(current_native_proof)]
     values.push((
@@ -397,6 +398,19 @@ fn environment(
             .join("PianinoStudio/NeonPreview/Music")
             .into_os_string(),
     ));
+    #[cfg(current_native_proof)]
+    if owner.and_then(Inherited::channel_environment).is_some() {
+        // The native proof runs the unchanged Studio with --ci. Its editable
+        // preference path must be the actual selected owner profile, never a
+        // caller-supplied override. Old readonly owner peers have no channel
+        // declaration and retain their previous temporary CI preference view.
+        values.push((
+            "PIANINO_UPDATES_PROFILE".into(),
+            profile
+                .join(crate::update_owner::channel::PREFERENCE_RELATIVE)
+                .into_os_string(),
+        ));
+    }
     let mut values: Vec<(Vec<u16>, Vec<u16>)> = values
         .into_iter()
         .map(|(name, value)| Ok((wide(&name)?, wide(&value)?)))

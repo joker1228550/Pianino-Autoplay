@@ -1,5 +1,6 @@
 //! The Setup-side owner of one already accepted Studio launch. The protocol
 //! never substitutes for process handles, Job accounting, journal or Plan.
+mod channel;
 use crate::{
     process::Process,
     update_owner::{
@@ -75,9 +76,17 @@ fn hexadecimal(bytes: &[u8]) -> String {
 pub struct Authorized {
     permit: ApplyPermit,
     trace: Trace,
+    channel: bool,
 }
 
 impl Authorized {
+    pub fn matches_seed(&self, seed: LaunchSeed) -> bool {
+        let identity = self.permit.identity();
+        identity.owner_pid == seed.owner_pid
+            && identity.owner_nonce == seed.owner_nonce
+            && identity.launch_nonce == seed.launch_nonce
+            && identity.current_package == seed.current_package
+    }
     pub fn matches(&self, config: Config) -> bool {
         let identity = self.permit.identity();
         identity.owner_pid == config.seed.owner_pid
@@ -96,12 +105,22 @@ impl Authorized {
 
     pub fn begin(mut self) -> io::Result<()> {
         self.trace.line(&format!(
-            "APPLY_START {} {:032x}",
+            "{} {} {:032x}",
+            if self.channel {
+                "CHANNEL_APPLY_START"
+            } else {
+                "APPLY_START"
+            },
             self.permit.ticket().begin_request().get(),
             self.permit.offer().id.get()
         ))?;
         self.trace.file.sync_all()
     }
+}
+
+pub enum Returned {
+    Legacy(Authorized),
+    Channel(Authorized, crate::setup::update_channel::Prepared),
 }
 
 pub struct Service {
@@ -115,6 +134,7 @@ pub struct Service {
     trace: Trace,
     ended: bool,
     failure: Option<io::Error>,
+    updates: Option<channel::Service>,
     #[cfg(current_owner_schedule)]
     schedule: Option<crate::owner_schedule::Gate>,
 }
@@ -122,6 +142,22 @@ pub struct Service {
 impl Service {
     pub fn channel(config: Config) -> io::Result<(Endpoint, Inherited)> {
         transport::owner_channel(config.seed)
+    }
+
+    pub fn channel_with_updates(config: Config) -> io::Result<(Endpoint, Inherited)> {
+        transport::owner_channel_with_updates(config.seed)
+    }
+
+    pub fn enable_updates(
+        &mut self,
+        context: crate::setup::update_channel::Context,
+        events: std::sync::mpsc::Sender<crate::setup::store::Event>,
+    ) -> io::Result<()> {
+        if self.config.offer.is_some() || self.protocol.is_some() || self.updates.is_some() {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        self.updates = Some(channel::Service::new(context, events));
+        self.trace.line("CHANNEL_CAPABILITY PNUPCH1")
     }
 
     pub fn new(
@@ -162,6 +198,7 @@ impl Service {
             trace,
             ended: false,
             failure: None,
+            updates: None,
             #[cfg(current_owner_schedule)]
             schedule: if config.offer.is_some() {
                 Some(crate::owner_schedule::take()?)
@@ -194,6 +231,14 @@ impl Service {
         Ok(())
     }
 
+    fn queue_updates(&mut self, frames: Vec<[u8; protocol::FRAME_LEN]>) -> io::Result<()> {
+        if self.outbox.len() + frames.len() > 8 {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        self.outbox.extend(frames);
+        Ok(())
+    }
+
     fn send_queued(&mut self) -> io::Result<()> {
         #[cfg(current_owner_schedule)]
         if let Some(schedule) = &mut self.schedule {
@@ -206,7 +251,16 @@ impl Service {
         while let Some(frame) = self.outbox.front() {
             match self.endpoint.send(*frame) {
                 Ok(()) => {
-                    self.trace.frame("TXQ", frame)?;
+                    // Endpoint.send enqueues into the retained transport
+                    // worker. UPTX, like TXQ, is not a delivery acknowledgement.
+                    self.trace.frame(
+                        if protocol::channel::Packet::is_channel(frame) {
+                            "UPTX"
+                        } else {
+                            "TXQ"
+                        },
+                        frame,
+                    )?;
                     self.outbox.pop_front();
                 }
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => break,
@@ -229,6 +283,9 @@ impl Service {
             return;
         }
         if let Err(error) = self.tick_inner(helper, emit) {
+            if let Some(updates) = &mut self.updates {
+                updates.abort();
+            }
             if let Some(owner) = &mut self.protocol {
                 let _ = owner.disconnect();
             }
@@ -296,11 +353,18 @@ impl Service {
             }
         }
         self.send_queued()?;
+        if let Some(updates) = &mut self.updates {
+            let frames = updates.poll()?;
+            self.queue_updates(frames)?;
+        }
         for _ in 0..8 {
             let frame = match self.endpoint.poll() {
                 Ok(Some(frame)) => frame,
                 Ok(None) => break,
                 Err(error) if error.kind() == io::ErrorKind::BrokenPipe => {
+                    if let Some(updates) = &mut self.updates {
+                        updates.peer_closed()?;
+                    }
                     if let Some(owner) = &mut self.protocol {
                         owner
                             .peer_closed()
@@ -323,9 +387,22 @@ impl Service {
                 }
                 let owner = Owner::new(identity, self.config.offer)
                     .map_err(|_| io::ErrorKind::InvalidData)?;
+                if let Some(updates) = &mut self.updates {
+                    updates.bootstrap(identity)?;
+                }
                 self.queue(Packet::Status(owner.status()))?;
                 self.protocol = Some(owner);
                 self.studio = Some(studio);
+                continue;
+            }
+            if protocol::channel::Packet::is_channel(&frame) {
+                self.trace.frame("UPRX", &frame)?;
+                let frames = self
+                    .updates
+                    .as_mut()
+                    .ok_or(io::ErrorKind::InvalidData)?
+                    .receive(&frame)?;
+                self.queue_updates(frames)?;
                 continue;
             }
             self.trace.frame("RX", &frame)?;
@@ -367,7 +444,7 @@ impl Service {
         current: [u8; 32],
         journal_cleared: bool,
         snapshot_unchanged: bool,
-    ) -> io::Result<Option<Authorized>> {
+    ) -> io::Result<Option<Returned>> {
         // Both owned processes have exited. Drain the channel's final bytes
         // before cancellation; otherwise cancellation could hide malformed
         // trailing input. A final unacknowledged request cannot gain consent.
@@ -375,6 +452,34 @@ impl Service {
         while !self.ended && self.failure.is_none() {
             match self.endpoint.poll() {
                 Ok(Some(frame)) => {
+                    if protocol::channel::Packet::is_channel(&frame) {
+                        self.trace.frame("UPRX_LATE", &frame)?;
+                        let packet = protocol::channel::Packet::decode(&frame)
+                            .map_err(|_| io::ErrorKind::InvalidData)?;
+                        let identity = match packet {
+                            protocol::channel::Packet::Message(request)
+                                if request.message.is_request() =>
+                            {
+                                request.identity
+                            }
+                            protocol::channel::Packet::Return(Packet::Request(request)) => {
+                                request.identity
+                            }
+                            _ => return Err(io::ErrorKind::InvalidData.into()),
+                        };
+                        if self
+                            .protocol
+                            .as_ref()
+                            .is_none_or(|p| p.identity() != identity)
+                        {
+                            return Err(io::ErrorKind::InvalidData.into());
+                        }
+                        self.updates
+                            .as_mut()
+                            .ok_or(io::ErrorKind::InvalidData)?
+                            .abort();
+                        continue;
+                    }
                     self.trace.frame("RX", &frame)?;
                     let Packet::Request(request) =
                         Packet::decode(&frame).map_err(|_| io::ErrorKind::InvalidData)?
@@ -390,6 +495,9 @@ impl Service {
                 Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(1)),
                 Ok(None) => return Err(io::ErrorKind::TimedOut.into()),
                 Err(error) if error.kind() == io::ErrorKind::BrokenPipe => {
+                    if let Some(updates) = &mut self.updates {
+                        updates.peer_closed()?;
+                    }
                     if let Some(owner) = &mut self.protocol {
                         owner
                             .peer_closed()
@@ -419,6 +527,61 @@ impl Service {
             u8::from(snapshot_unchanged)
         ))?;
         let owner = self.protocol.as_mut().ok_or(io::ErrorKind::InvalidData)?;
+        if let Some(updates) = &mut self.updates {
+            let completion = updates
+                .prepared_offer()
+                .map(|prepared| protocol::Completion {
+                    identity: owner.identity(),
+                    current_package: current,
+                    prepared,
+                    studio: protocol::ProcessObservation::Exited {
+                        pid: studio.pid(),
+                        code: studio_code,
+                    },
+                    supervisor: protocol::ProcessObservation::Exited {
+                        pid: helper.pid(),
+                        code: helper_code,
+                    },
+                    job: if inactive {
+                        protocol::JobObservation::Inactive
+                    } else {
+                        protocol::JobObservation::Active
+                    },
+                    journal: if journal_cleared {
+                        protocol::JournalObservation::Cleared
+                    } else {
+                        protocol::JournalObservation::Pending
+                    },
+                    snapshot: if snapshot_unchanged {
+                        protocol::SnapshotObservation::Unchanged
+                    } else {
+                        protocol::SnapshotObservation::Changed
+                    },
+                });
+            if let Some((permit, prepared)) = updates.finish(
+                completion,
+                studio_code == 0
+                    && helper_code == 0
+                    && inactive
+                    && journal_cleared
+                    && snapshot_unchanged,
+            )? {
+                self.trace.line(&format!(
+                    "CHANNEL_APPLY_PERMIT {} {:032x}",
+                    permit.ticket().begin_request().get(),
+                    permit.offer().id.get()
+                ))?;
+                self.trace.file.sync_all()?;
+                return Ok(Some(Returned::Channel(
+                    Authorized {
+                        permit,
+                        trace: self.trace,
+                        channel: true,
+                    },
+                    prepared,
+                )));
+            }
+        }
         if !matches!(owner.phase(), OwnerPhase::AwaitingExit(_)) {
             self.trace.line("NO_APPLY")?;
             self.trace.file.sync_all()?;
@@ -466,9 +629,10 @@ impl Service {
             permit.offer().id.get()
         ))?;
         self.trace.file.sync_all()?;
-        Ok(Some(Authorized {
+        Ok(Some(Returned::Legacy(Authorized {
             permit,
             trace: self.trace,
-        }))
+            channel: false,
+        })))
     }
 }

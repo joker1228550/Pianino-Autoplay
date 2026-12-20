@@ -13,7 +13,7 @@ import stat
 import struct
 import sys
 import tempfile
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from p09_receipt import verify_native_receipt as verify_p09_receipt
 from notifications_receipt import verify_native_receipt as verify_notifications_receipt
@@ -150,6 +150,20 @@ Enter открывает найденную настройку. Для кома�
 «Удалить подробности…» требует отдельного подтверждения и сохраняет общую
 историю и фиксированные рекорды. Разборы хранятся в Practice/AttemptReviews
 внутри выбранного профиля; перенос всей папки профиля сохраняет доступ к ним.
+«Управление → Обновления» сохраняет один из трёх режимов. «Только уведомлять»
+проверяет наличие новой версии; «Загружать автоматически» также получает
+проверенный пакет для следующего запуска; «Не проверять» отключает фоновые
+проверки. Ручная команда «Проверить сейчас» доступна при настроенном канале.
+Для получения и установки нужен связанный мастер Current, через который
+запущена Studio. Отдельный Portable не выбирает мастер или источник сам.
+После ручной проверки нажмите «Загрузить обновление», затем отдельно
+«Перезапустить и обновить». Обычное закрытие окна настроек не подтверждает
+перезапуск. «Отменить запрос» или «Отменить обновление» отзывает текущую
+операцию; сохранение другого режима отзывает её прежний результат.
+При автоматическом получении работающая Studio продолжает работу. Пакет
+повторно проверяется перед установкой при следующем запуске через Current.
+В этом внутреннем комплекте публичный канал не настроен: режим сохраняется,
+но сетевые проверки, загрузка и автоматическая установка недоступны.
 Основные экраны предоставляют Windows UI Automation имена, состояния,
 фокус и действия: главная, транспорт, список музыки, поиск, разбор нот и HUD.
 Scroll и ScrollItem позволяют прокручивать музыку и исходные ноты без смены
@@ -307,6 +321,20 @@ def validate(exe, bank, proof, commit):
             or len(samples) != 6
             or any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in samples)):
         raise ValueError("missing native local-reader responsiveness and cancellation evidence")
+
+
+def write_portable_zip(destination, files):
+    """Keep container metadata independent of the packer's clock and host.
+
+    The caller supplies its already ordered, exact payload. No member content
+    is changed; the normal bounded contract still reads the resulting archive.
+    """
+    with ZipFile(destination, "x", compression=ZIP_DEFLATED, compresslevel=6) as archive:
+        for name, data in files.items():
+            info = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 0
+            info.external_attr = 0o600 << 16
+            archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=6)
 
 
 def package(exe_path, bank_path, receipt, commit, output, worker_path=None, worker_receipt=None,
@@ -654,9 +682,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     # refuses to overwrite an existing file even if it appears during packing.
     with tempfile.TemporaryDirectory(dir=output.parent) as folder:
         temporary = Path(folder) / "portable.zip"
-        with ZipFile(temporary, "x", compression=ZIP_DEFLATED) as archive:
-            for name, data in files.items():
-                archive.writestr(name, data)
+        write_portable_zip(temporary, files)
         with ZipFile(temporary) as archive:
             if archive.namelist() != list(files) or archive.testzip() is not None:
                 raise ValueError("invalid portable ZIP")

@@ -2,11 +2,14 @@
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
-from package_portable import build_metadata  # noqa: E402
+from package_portable import build_metadata, write_portable_zip  # noqa: E402
 
 
 class PortableMetadataTests(unittest.TestCase):
@@ -45,6 +48,29 @@ class PortableMetadataTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(build_metadata(first), build_metadata(second))
         self.assertEqual(json.loads(build_metadata(first)), first)
+
+    def test_container_ignores_clock_and_host_without_changing_payload(self):
+        # Native 2e and its Linux readback have 15/15 identical members, but
+        # default ZipInfo still embeds local time and the creator platform.
+        files = {"Pianino_Studio.exe": b"bounded test bytes" * 50,
+                 "build.json": build_metadata({"title": "Партия", "accepted": False}),
+                 "fonts/font-provenance.json": b'{"fixture":true}\n'}
+        with tempfile.TemporaryDirectory() as folder:
+            outputs = []
+            for index, platform in enumerate(("win32", "linux")):
+                destination = Path(folder) / f"pack-{index}.zip"
+                with patch("zipfile.sys.platform", platform), patch(
+                        "zipfile.time.localtime", return_value=(2030 + index, 6, 7, 8, 9, 10, 0, 0, 0)):
+                    write_portable_zip(destination, files)
+                outputs.append(destination.read_bytes())
+                with ZipFile(destination) as archive:
+                    self.assertEqual(archive.namelist(), list(files))
+                    self.assertEqual({name: archive.read(name) for name in archive.namelist()}, files)
+                    self.assertIsNone(archive.testzip())
+                with self.assertRaises(FileExistsError):
+                    write_portable_zip(destination, files)
+                self.assertEqual(destination.read_bytes(), outputs[-1])
+            self.assertEqual(outputs[0], outputs[1])
 
 
 if __name__ == "__main__":

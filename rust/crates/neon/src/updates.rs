@@ -1,4 +1,4 @@
-//! User update choices and the ordinary, unconfigured channel.
+//! User update choices and observations from the inherited owner channel.
 //!
 //! A preference expresses intent. It cannot supply publisher trust, a source
 //! URL, an installation owner or permission to fetch, stage or execute a file.
@@ -76,6 +76,8 @@ pub enum Trigger {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
     Unconfigured,
+    /// Supplied only after launch-bound capability negotiation with Setup.
+    Inherited,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -156,6 +158,8 @@ pub enum CheckDecision {
     NotScheduled,
     /// No check took place and no later work has been queued.
     Blocked(Reason),
+    /// The native adapter may queue a bounded request to the negotiated owner.
+    RequestOwner,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,6 +167,7 @@ pub struct Model {
     mode: Mode,
     activity: Activity,
     owner: OwnerState,
+    channel: Channel,
 }
 
 impl Default for Model {
@@ -177,6 +182,7 @@ impl Model {
             mode,
             activity: Activity::Idle,
             owner: OwnerState::Absent,
+            channel: Channel::Unconfigured,
         }
     }
 
@@ -185,11 +191,15 @@ impl Model {
     }
 
     pub const fn channel(&self) -> Channel {
-        Channel::Unconfigured
+        self.channel
     }
 
     pub fn set_mode(&mut self, mode: Mode) {
         self.mode = mode;
+    }
+
+    pub fn set_channel(&mut self, channel: Channel) {
+        self.channel = channel;
     }
 
     /// Activity must cover all owning operations, including pending writes;
@@ -209,6 +219,10 @@ impl Model {
             // configured channel they report the actual reason, never success.
             match self.channel() {
                 Channel::Unconfigured => CheckDecision::Blocked(Reason::ChannelUnconfigured),
+                Channel::Inherited => match self.manager_status() {
+                    ManagerStatus::Available { .. } => CheckDecision::RequestOwner,
+                    ManagerStatus::Blocked(reason) => CheckDecision::Blocked(reason),
+                },
             }
         }
     }

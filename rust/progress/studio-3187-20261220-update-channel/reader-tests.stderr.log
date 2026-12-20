@@ -1,0 +1,24 @@
+test_automatic_stage_and_ordinary_close_do_not_grant_return (__main__.ReaderControls.test_automatic_stage_and_ordinary_close_do_not_grant_return) ... ok
+test_automatic_stage_cannot_reuse_notify_or_off_consent (__main__.ReaderControls.test_automatic_stage_cannot_reuse_notify_or_off_consent) ... ok
+test_every_request_and_reply_tag_has_a_closed_shape (__main__.ReaderControls.test_every_request_and_reply_tag_has_a_closed_shape) ... ok
+test_http_extra_zip_off_network_and_credential_return_are_refused (__main__.ReaderControls.test_http_extra_zip_off_network_and_credential_return_are_refused) ... ok
+test_http_notify_and_manual_off_have_only_three_sidecars (__main__.ReaderControls.test_http_notify_and_manual_off_have_only_three_sidecars) ... ok
+test_http_prefix_digest_and_worker_completion_are_not_boolean_claims (__main__.ReaderControls.test_http_prefix_digest_and_worker_completion_are_not_boolean_claims) ... ok
+test_legacy_and_versioned_policy_keep_explicit_revision (__main__.ReaderControls.test_legacy_and_versioned_policy_keep_explicit_revision) ... ok
+test_marker_binds_all_original_context_and_target_fields (__main__.ReaderControls.test_marker_binds_all_original_context_and_target_fields) ... ok
+test_marker_cannot_cross_channel_installation_current_or_floor (__main__.ReaderControls.test_marker_cannot_cross_channel_installation_current_or_floor) ... ok
+test_marker_refuses_partial_noncanonical_and_unknown_fields (__main__.ReaderControls.test_marker_refuses_partial_noncanonical_and_unknown_fields) ... ok
+test_native_test_logs_require_exact_executed_names_and_catalogue_counts (__main__.ReaderControls.test_native_test_logs_require_exact_executed_names_and_catalogue_counts) ... ok
+test_queued_return_ready_cannot_replace_commit_exit_or_apply_order (__main__.ReaderControls.test_queued_return_ready_cannot_replace_commit_exit_or_apply_order) ... ok
+test_return_ready_is_not_a_return_grant (__main__.ReaderControls.test_return_ready_is_not_a_return_grant) ... ok
+test_trace_direction_identity_and_frame_bound_are_enforced (__main__.ReaderControls.test_trace_direction_identity_and_frame_bound_are_enforced) ... ok
+test_unknown_partial_and_overflow_policy_are_not_defaults (__main__.ReaderControls.test_unknown_partial_and_overflow_policy_are_not_defaults) ... ok
+test_wire_hello_and_metadata_preserve_identity_epoch_and_offer (__main__.ReaderControls.test_wire_hello_and_metadata_preserve_identity_epoch_and_offer) ... ok
+test_wire_rejects_bad_length_version_tag_and_nonzero_reserved_data (__main__.ReaderControls.test_wire_rejects_bad_length_version_tag_and_nonzero_reserved_data) ... ok
+test_wire_rejects_invalid_pids_nonces_and_progress (__main__.ReaderControls.test_wire_rejects_invalid_pids_nonces_and_progress) ... ok
+test_wrapped_return_preserves_actual_original_commit_and_exit_rules (__main__.ReaderControls.test_wrapped_return_preserves_actual_original_commit_and_exit_rules) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.011s
+
+OK

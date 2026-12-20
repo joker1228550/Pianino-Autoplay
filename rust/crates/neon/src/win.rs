@@ -1910,13 +1910,19 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if msg == 0x815a && wp == 0 && lp == 0 {
         return isize::from(ci_direct_client(hwnd).is_some());
     }
-    if msg == update_owner::METRIC {
+    if matches!(msg, update_owner::METRIC | update_owner::CHANNEL_METRIC) {
         let ci = APP.with(|slot| {
             slot.try_borrow()
                 .ok()
                 .is_some_and(|slot| slot.as_ref().is_some_and(|app| app.ci))
         });
-        return if ci { update_owner::metric(wp) } else { -1 };
+        return if !ci {
+            -1
+        } else if msg == update_owner::CHANNEL_METRIC {
+            update_owner::channel_metric(wp)
+        } else {
+            update_owner::metric(wp)
+        };
     }
     if msg == updates::OWNER_COMMAND || (msg == 0x113 && wp == update_owner::TIMER) {
         if msg == updates::OWNER_COMMAND && (wp != 0 || lp != 0) {

@@ -1,0 +1,101 @@
+{
+  "schema": "pianino.update-channel.ui-source.v1",
+  "base_commit": "2e82bc04b08b566522aed6e796dd565c5be8f2b3",
+  "source_files": [
+    {
+      "path": ".github/workflows/pianino-update-settings-focused.yml",
+      "bytes": 4987,
+      "sha256": "6e11d13b17bfcf21213f598cd72f89c00359397a3cf87e6c196820cb70b34848"
+    },
+    {
+      "path": "Release3187Upgrade/Current/process.rs",
+      "bytes": 34019,
+      "sha256": "72d5d5ffa6e991d4d3ba5a710230040ebbb9ec4e2b8df71aa35d4894563980a8"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner.rs",
+      "bytes": 9001,
+      "sha256": "552239248acb523a36b547e7a0496e677126f699c1267595e19000817da1bd12"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel.rs",
+      "bytes": 4711,
+      "sha256": "5732008fa7b074a636e62386507fe1f5aa45f277b7f80298bf207fbea54dae1f"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/wire.rs",
+      "bytes": 11361,
+      "sha256": "bbe040e0824d28769fa2042bdb6bc756b057051d45a1e6b1cf0bf371cdfcb3d0"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/client.rs",
+      "bytes": 17044,
+      "sha256": "0dfb70806e15288e4de17fafdf38ed879f017c00ca065c66e73809598fba6bfb"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/return_client.rs",
+      "bytes": 2378,
+      "sha256": "64617a535567f3a1c3a31cc3e17e093576564ebd73a97aeaec1e5e8251542667"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/tests.rs",
+      "bytes": 19909,
+      "sha256": "1c5808ed5b903db5214b1c1407e9a4595fa517379d234c692b053595e4340e94"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport.rs",
+      "bytes": 27857,
+      "sha256": "c24cbe0962398804b8260bbb9866f419ed9340810c9fdcac8a698f646d7ba794"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport/tests.rs",
+      "bytes": 5952,
+      "sha256": "3b9b53ef489d5b1ee2237677f1575aedd26f20b4de34ea944e88f63f09efb2d9"
+    },
+    {
+      "path": "rust/crates/neon/src/updates.rs",
+      "bytes": 8193,
+      "sha256": "0314cb9bc97d7feb17f426846a3a8b22b9f8d1ad284df24f78b2339078a9908f"
+    },
+    {
+      "path": "rust/crates/neon/src/updates/preferences.rs",
+      "bytes": 4242,
+      "sha256": "f264a59b2dc296555b197dfd1dc580249583d01717fc4c7f82c69292e5c1f277"
+    },
+    {
+      "path": "rust/crates/neon/src/updates/tests.rs",
+      "bytes": 16807,
+      "sha256": "723a64788603c1d1f4c311942d00176ebb56d6a06bec29fbf8d5ee3426a01dee"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "bytes": 79846,
+      "sha256": "cea4ddda6133196903bd8c21003d7db56a8f33503438ad5b111587219bee0ca3"
+    },
+    {
+      "path": "rust/crates/neon/src/win/update_owner.rs",
+      "bytes": 32135,
+      "sha256": "4ab2e8320f0b0746d1e414c69e53b675ffc84f3213b741e00f594eb775048fe8"
+    },
+    {
+      "path": "rust/crates/neon/src/win/update_owner/channel.rs",
+      "bytes": 19569,
+      "sha256": "359fae365bc992fe8ea2501a73a735f8ef13929610604f3394422a26a5fb5d2f"
+    },
+    {
+      "path": "rust/crates/neon/src/win/updates.rs",
+      "bytes": 28510,
+      "sha256": "a811e46d106b841fe0e75d08aabbc61fd9966bfe0f0857749dd808a83a80d177"
+    },
+    {
+      "path": "rust/crates/neon/src/win/updates/state.rs",
+      "bytes": 13761,
+      "sha256": "f74d1b39bc5a3a7c106452b2d4af0aa369ac668aceaa83df07fb9b60ecde336a"
+    },
+    {
+      "path": "rust/baseline/tools/update_settings_receipt.py",
+      "bytes": 36775,
+      "sha256": "6439d0d05888f45eb99bd7bfe3a9112065f085fcfd0ff0fea1b9cee54612d396"
+    }
+  ]
+}

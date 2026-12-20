@@ -1,0 +1,174 @@
+{
+  "schema": "pianino.update-channel.ui-local-checks.v1",
+  "scope": "focused Linux functional tests and Windows GNU cross-target Clippy; Windows runtime not executed",
+  "passed": true,
+  "checks": [
+    {
+      "name": "owner-client-tests",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "update_owner::",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "tests": 32,
+      "log": "owner-client-tests.log",
+      "bytes": 16515,
+      "sha256": "093140a35f16c4f9b6615ac284ded2a2d7edb77e2f4931244c356aa8548ec517",
+      "native_windows": false
+    },
+    {
+      "name": "policy-store-tests",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "updates::tests",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "tests": 15,
+      "log": "policy-store-tests.log",
+      "bytes": 14546,
+      "sha256": "7fa0429f32d478b0ea98e5541ff8da41044f9ab9468a04a09e18a29cf74674dc",
+      "native_windows": false
+    },
+    {
+      "name": "reader-self-tests",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/update_settings_receipt.py",
+        "--self-test"
+      ],
+      "cwd": "repository",
+      "exit_code": 0,
+      "log": "reader-self-tests.log",
+      "bytes": 1944,
+      "sha256": "9eb1f5cdd26f091abbd268af3539e39ba775f71fe3b6c51185223304f0752bc3",
+      "native_windows": false,
+      "tests": 56
+    },
+    {
+      "name": "source-format",
+      "command": [
+        "/workspace/scratch/b91960ba6cb9/toolchain/rustup/toolchains/1.88.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "--check",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/Release3187Upgrade/Current/process.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner/channel.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner/channel/wire.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner/channel/client.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner/channel/return_client.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner/channel/tests.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner_transport.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/update_owner_transport/tests.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/updates.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/updates/preferences.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/updates/tests.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/win.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/win/update_owner.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/win/update_owner/channel.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/win/updates.rs",
+        "/workspace/scratch/768dc7f4b159/Pianino-Autoplay/rust/crates/neon/src/win/updates/state.rs"
+      ],
+      "cwd": "repository",
+      "exit_code": 0,
+      "log": "source-format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_windows": false
+    },
+    {
+      "name": "diff-whitespace",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "cwd": "repository",
+      "exit_code": 0,
+      "log": "diff-whitespace.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_windows": false
+    },
+    {
+      "name": "windows-gnu-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-gnu",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "log": "windows-gnu-clippy.log",
+      "bytes": 12984,
+      "sha256": "6af36e117c60ffd6b94214a2e6b6c548c9eac340e2cd8e18c69e7b81b29a482c",
+      "native_windows": false
+    },
+    {
+      "name": "current-profile-binding-metadata",
+      "command": [
+        "rustc",
+        "--edition=2024",
+        "--target",
+        "x86_64-pc-windows-gnu",
+        "-Dwarnings",
+        "--test",
+        "--emit=metadata",
+        "--cfg",
+        "current_setup",
+        "--cfg",
+        "current_setup_test",
+        "--cfg",
+        "current_native_proof",
+        "../Release3187Upgrade/Current/supervisor.rs",
+        "-o",
+        "/workspace/scratch/768dc7f4b159/update-channel-process-check.rmeta"
+      ],
+      "cwd": "rust",
+      "environment": {
+        "PN_CURRENT_ANCHOR": ""
+      },
+      "exit_code": 0,
+      "log": "current-profile-binding-metadata.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_windows": false,
+      "executable_produced": false
+    }
+  ],
+  "environment": {
+    "rust": "1.88.0",
+    "target": "x86_64-pc-windows-gnu",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "RUSTUP_HOME": "/workspace/scratch/b91960ba6cb9/toolchain/rustup",
+    "CARGO_TARGET_DIR": "/workspace/scratch/768dc7f4b159/cargo-target"
+  }
+}

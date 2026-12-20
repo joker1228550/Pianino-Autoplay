@@ -1,0 +1,27 @@
+{
+  "scope": "local Python controls only; no native claim",
+  "tests_passed": 19,
+  "exit_code": 0,
+  "source_files": [
+    {
+      "path": ".github/scripts/rust_update_channel_trial.py",
+      "bytes": 46508,
+      "sha256": "fd9d0c2bd481305f77b469207428fdc71e8f115dba398977f37afc9bd28b7ef9"
+    },
+    {
+      "path": ".github/scripts/rust_update_channel_receipt.py",
+      "bytes": 72807,
+      "sha256": "097f3cfc87049369e48d0d0f61c0ea81fc573c15fb3f08ecee1c344c0af9ab44"
+    },
+    {
+      "path": ".github/scripts/test_rust_update_channel_receipt.py",
+      "bytes": 17217,
+      "sha256": "50f3c9f692d49039eba1f7f12e64ab7d6ae2bfb03d864afda721eea37050e4f4"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-update-channel.yml",
+      "bytes": 10470,
+      "sha256": "3caba90716a6036b6f9e333d22c0bc2bfdef90bcc0574da1729cc4f0ef5c1c7b"
+    }
+  ]
+}

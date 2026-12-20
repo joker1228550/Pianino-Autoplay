@@ -1,0 +1,407 @@
+[
+  {
+    "file": "Pianino_Studio.exe",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          30
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          10
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "pianino-profile.exe",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          30
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          10
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "bank.bin",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          30
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "WebView2Loader.dll",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "README_RU.txt",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "build.json",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "THIRD_PARTY_NOTICES.txt",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "fonts/Manrope-Bold.ttf",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "fonts/Manrope-OFL.txt",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "fonts/Manrope-Regular.ttf",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "fonts/Manrope-SemiBold.ttf",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "fonts/Unbounded-Medium.ttf",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "fonts/Unbounded-OFL.txt",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "fonts/font-provenance.json",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "file": "SHA256SUMS.txt",
+    "fields": {
+      "date_time": [
+        [
+          2026,
+          12,
+          20,
+          18,
+          22,
+          32
+        ],
+        [
+          2026,
+          12,
+          20,
+          19,
+          26,
+          12
+        ]
+      ],
+      "create_system": [
+        0,
+        3
+      ]
+    }
+  }
+]

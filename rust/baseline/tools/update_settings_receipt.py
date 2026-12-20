@@ -50,20 +50,20 @@ OPENINGS = (("initial", "first"), ("auto_restart", "auto_restart"),
             ("unknown", "off_restart"))
 MAIN_KEYS = (0, 43, 120, 133, 139, 315)
 # step, opening, draft, opened/saved mode, editable, dirty, saves, manual checks,
-# storage error, actual disk mode (None = absent; "unknown" = retained fixture).
+# storage error, actual disk (mode, revision), legacy mode, absent or unknown.
 STAGES = (
     ("initial_open", "initial", 1, 1, 1, 0, 0, 0, 0, None),
     ("auto_draft", "initial", 0, 1, 1, 1, 0, 0, 0, None),
-    ("auto_saved", "initial", 0, 0, 1, 0, 1, 0, 0, 0),
-    ("cancel_draft", "initial", 1, 0, 1, 1, 1, 0, 0, 0),
-    ("auto_restart", "auto_restart", 0, 0, 1, 0, 0, 0, 0, 0),
-    ("notify_draft", "auto_restart", 1, 0, 1, 1, 0, 0, 0, 0),
-    ("notify_saved", "auto_restart", 1, 1, 1, 0, 1, 0, 0, 1),
-    ("notify_restart", "notify_restart", 1, 1, 1, 0, 0, 0, 0, 1),
-    ("off_draft", "notify_restart", 2, 1, 1, 1, 0, 0, 0, 1),
-    ("off_saved", "notify_restart", 2, 2, 1, 0, 1, 0, 0, 2),
-    ("off_manual", "notify_restart", 2, 2, 1, 0, 1, 1, 0, 2),
-    ("off_restart", "off_restart", 2, 2, 1, 0, 0, 0, 0, 2),
+    ("auto_saved", "initial", 0, 0, 1, 0, 1, 0, 0, (0, 1)),
+    ("cancel_draft", "initial", 1, 0, 1, 1, 1, 0, 0, (0, 1)),
+    ("auto_restart", "auto_restart", 0, 0, 1, 0, 0, 0, 0, (0, 1)),
+    ("notify_draft", "auto_restart", 1, 0, 1, 1, 0, 0, 0, (0, 1)),
+    ("notify_saved", "auto_restart", 1, 1, 1, 0, 1, 0, 0, (1, 2)),
+    ("notify_restart", "notify_restart", 1, 1, 1, 0, 0, 0, 0, (1, 2)),
+    ("off_draft", "notify_restart", 2, 1, 1, 1, 0, 0, 0, (1, 2)),
+    ("off_saved", "notify_restart", 2, 2, 1, 0, 1, 0, 0, (2, 3)),
+    ("off_manual", "notify_restart", 2, 2, 1, 0, 1, 1, 0, (2, 3)),
+    ("off_restart", "off_restart", 2, 2, 1, 0, 0, 0, 0, (2, 3)),
     ("conflict_draft", "off_restart", 1, 2, 1, 1, 0, 0, 0, 0),
     ("conflict_refused", "off_restart", 1, 2, 0, 1, 0, 0, 1, 0),
     ("unknown_open", "unknown", -1, -1, 0, 0, 0, 0, 1, "unknown"),
@@ -98,16 +98,19 @@ NATIVE_ACTIONS = (
 ACTION_COUNTS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
 
 
-def settings(mode):
+def settings(mode, revision=0):
+    """Exact fixture bytes; revision zero is the retained legacy writer only."""
     require(type(mode) is int and mode in range(3), "invalid update mode")
-    return b"PNUPREF1" + bytes((mode,))
+    require(type(revision) is int and 0 <= revision < (1 << 64) - 1, "invalid update revision")
+    return (b"PNUPREF1" + bytes((mode,)) if revision == 0 else
+            b"PNUPREF2" + bytes((mode,)) + revision.to_bytes(8, "little"))
 
 
 FILES = {
-    "auto-saved.v1": settings(0), "auto-cancelled.v1": settings(0),
-    "auto-restarted.v1": settings(0), "notify-saved.v1": settings(1),
-    "notify-restarted.v1": settings(1), "off-saved.v1": settings(2),
-    "off-checked.v1": settings(2), "off-restarted.v1": settings(2),
+    "auto-saved.v1": settings(0, 1), "auto-cancelled.v1": settings(0, 1),
+    "auto-restarted.v1": settings(0, 1), "notify-saved.v1": settings(1, 2),
+    "notify-restarted.v1": settings(1, 2), "off-saved.v1": settings(2, 3),
+    "off-checked.v1": settings(2, 3), "off-restarted.v1": settings(2, 3),
     "competing-before.v1": settings(0), "competing-after.v1": settings(0),
     "unknown-before.v1": UNKNOWN, "unknown-after.v1": UNKNOWN,
 }
@@ -123,7 +126,8 @@ def sources():
 
 
 def disk(value):
-    raw = None if value is None else UNKNOWN if value == "unknown" else settings(value)
+    raw = (None if value is None else UNKNOWN if value == "unknown" else
+           settings(*value) if isinstance(value, tuple) else settings(value))
     return dict(exists=raw is not None, bytes=0 if raw is None else len(raw),
                 sha256=None if raw is None else digest(raw), hex=None if raw is None else raw.hex())
 
@@ -362,12 +366,12 @@ def verify_report(root, report, exe, bank, commit, require_main_window=False):
                     "update button path/disabled refusal")
     closing = report.get("closings", [])
     require([r.get("opening") for r in closing] == [r[0] for r in OPENINGS], "update Cancel coverage")
-    for row, (opened, _), mode in zip(closing, OPENINGS, (0, 1, 2, 0, "unknown")):
+    for row, (opened, _), mode in zip(closing, OPENINGS, ((0, 1), (1, 2), (2, 3), 0, "unknown")):
         require(row.get("closed") is True and row.get("panel_hwnd") == opening_map[opened]["panel_hwnd"]
                 and row.get("disk") == disk(mode) and row.get("writing_exists") is False,
                 "update Cancel changed persisted choice or kept window open")
     require(report.get("external_writes") == [
-        dict(label="competing_writer", after_step="off_restart", before=disk(2), after=disk(0)),
+        dict(label="competing_writer", after_step="off_restart", before=disk((2, 3)), after=disk(0)),
         dict(label="unknown_writer", after_step="conflict_refused", before=disk(0), after=disk("unknown"))],
         "update competing/unknown fixture writer sequence")
     rows = report.get("files", [])
@@ -434,6 +438,8 @@ def negative_controls(path, exe, bank, commit):
         "wrong_child_owner": lambda r: r["observations"][0]["panel"]["controls"]["1001"].update(pid=1),
         "wrong_panel_owner": lambda r: r["observations"][0]["panel"].update(owner_hwnd=1),
         "automatic_not_restarted": lambda r: r["observations"][4]["panel"]["values"].update({"4": 1}),
+        "save_retained_legacy_revision": lambda r: r["observations"][2].update(disk=disk(0)),
+        "save_reused_old_revision": lambda r: r["observations"][6].update(disk=disk((1, 1))),
         "off_draft_scheduled_too_early": lambda r: r["observations"][8]["panel"]["values"].update({"12": 0}),
         "manual_off_skipped": lambda r: r["observations"][10]["panel"]["values"].update({"7": 0}),
         "manual_false_success": lambda r: r["observations"][10]["panel"]["controls"]["1015"].update(text="Обновлений нет"),
@@ -460,10 +466,20 @@ def self_test():
     tests = []
     for mode in range(3):
         require(settings(mode) == b"PNUPREF1" + bytes((mode,)), "update codec fixture")
-        tests.append("mode_bytes_" + str(mode))
+        revision = mode + 1
+        require(settings(mode, revision) == b"PNUPREF2" + bytes((mode,))
+                + revision.to_bytes(8, "little"), "update explicit Save revision")
+        tests.extend(("legacy_mode_bytes_" + str(mode), "saved_revision_" + str(revision)))
     for bad in (-1, 3, True, "1"):
         rejected(lambda: settings(bad), "mode_type")
         tests.append("invalid_mode_" + repr(bad))
+    for bad in (-1, True, "1", (1 << 64) - 1, 1 << 64):
+        rejected(lambda: settings(0, bad), "revision_type")
+        tests.append("invalid_revision_" + repr(bad))
+    require(disk((0, 1)) != disk(0) and disk((1, 2)) != disk((1, 1))
+            and disk((2, 3))["bytes"] == 17 and len(UNKNOWN) != 17,
+            "Save revision or unknown-length discriminator lost")
+    tests.append("exact_save_revision_discriminators")
     require(metrics(STAGE_MAP["off_draft"])["12"] == 1
             and metrics(STAGE_MAP["off_saved"])["12"] == 0
             and stage_labels(STAGE_MAP["off_manual"])[STATUS] == UNCONFIGURED,

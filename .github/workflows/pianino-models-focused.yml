@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - 'verification/clean-build-*'
+      - 'verification/update-channel-*'
     paths:
       - .github/workflows/pianino-models-focused.yml
       - Release3187Upgrade/Current/signed.rs

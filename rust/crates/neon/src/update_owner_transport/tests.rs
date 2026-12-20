@@ -1,5 +1,20 @@
 use super::*;
 
+#[test]
+fn software_owner_optional_channel_declaration_is_exact_and_absent_for_old_peers() {
+    let owner = "PNOWNER1:s:11:12:13:0000000000000000000000000000000e:0000000000000000000000000000000f:1010101010101010101010101010101010101010101010101010101010101010:17:18:19:20";
+    assert!(!channel_declaration(owner, None).unwrap());
+    let matching = OsString::from(format!("PNUPCH1|{owner}"));
+    assert!(channel_declaration(owner, Some(&matching)).unwrap());
+    for value in ["", "PNUPCH1", "PNOWNER1", "PNUPCH2|wrong", "PNUPCH1|wrong"] {
+        assert!(channel_declaration(owner, Some(std::ffi::OsStr::new(value))).is_err());
+    }
+    let other_launch = owner.replacen(":11:", ":21:", 1);
+    assert!(channel_declaration(&other_launch, Some(&matching)).is_err());
+    let trailing = OsString::from(format!("PNUPCH1|{owner}:extra"));
+    assert!(channel_declaration(owner, Some(&trailing)).is_err());
+}
+
 fn receive(endpoint: &mut Endpoint) -> io::Result<[u8; FRAME_LEN]> {
     let until = Instant::now() + Duration::from_secs(3);
     loop {

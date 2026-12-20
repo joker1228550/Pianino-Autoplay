@@ -105,12 +105,30 @@ struct Panel {
     dpi: u32,
     text_scale: TextScale,
     request: Option<(OwnerRequest, bool)>,
+    channel: update_owner::ChannelView,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum OwnerAction {
     ShowManager,
     Restart,
+    Check,
+    Download,
+    CancelChannel,
+    RestartChannel,
+}
+
+impl OwnerAction {
+    pub(super) const fn is_channel(self) -> bool {
+        matches!(
+            self,
+            Self::Check | Self::Download | Self::CancelChannel | Self::RestartChannel
+        )
+    }
+
+    pub(super) const fn is_restart(self) -> bool {
+        matches!(self, Self::Restart | Self::RestartChannel)
+    }
 }
 
 /// An action queued by this exact page instance. An arbitrary posted message
@@ -157,6 +175,19 @@ pub(super) fn defaults(ci: bool) -> Result<Mode, String> {
     }
 }
 
+pub(super) fn saved_policy(
+    ci: bool,
+) -> Result<crate::update_owner::channel::PersistedPolicy, String> {
+    match path(ci) {
+        Some(path) => Store::new(path)
+            .load()
+            .map(|snapshot| snapshot.policy())
+            .map_err(|error| error.message().to_owned()),
+        None if ci => Ok(crate::update_owner::channel::PersistedPolicy::default()),
+        None => Err("Папка настроек обновлений недоступна.".into()),
+    }
+}
+
 fn child(hwnd: Handle, id: usize) -> Handle {
     // SAFETY: these IDs belong to this UI thread's top-level settings window.
     unsafe { GetDlgItem(hwnd, id as i32) }
@@ -171,36 +202,93 @@ impl Panel {
     fn update(&self) {
         put(self.hwnd, CURRENT, &self.state.current_label());
         put(self.hwnd, HELP, self.state.help());
-        put(self.hwnd, OWNER, self.state.manager_status().message());
         let manager = self.state.manager_status();
         put(
             self.hwnd,
+            OWNER,
+            if manager.can_show() && self.channel.staged() {
+                ManagerStatus::Available { prepared: true }.message()
+            } else {
+                manager.message()
+            },
+        );
+        let channel_caption = self.channel.caption();
+        put(
+            self.hwnd,
             CHANNEL,
-            if manager.can_show() {
+            if self.channel.configured || self.channel.negotiating || self.channel.failed {
+                &channel_caption
+            } else if manager.can_show() {
                 ATTACHED_CHANNEL_TEXT
             } else {
                 CHANNEL_TEXT
             },
         );
         put(self.hwnd, STATUS, self.state.notice());
+        put(
+            self.hwnd,
+            CHECK,
+            if self.channel.cancellable {
+                if self.channel.busy {
+                    "Отменить запрос"
+                } else {
+                    "Отменить обновление"
+                }
+            } else {
+                "Проверить сейчас"
+            },
+        );
+        put(
+            self.hwnd,
+            INSTALL,
+            if self.channel.configured {
+                "Загрузить обновление"
+            } else {
+                "Установить ZIP…"
+            },
+        );
         let selected = self.state.draft().map_or(usize::MAX, |mode| mode as usize);
         // Programmatic synchronization is readback of the draft; only real
         // CBN_SELCHANGE and Apply commands can change or publish that draft.
         unsafe {
             SendMessageW(child(self.hwnd, MODE), 0x14e, selected, 0);
             EnableWindow(child(self.hwnd, MODE), i32::from(self.state.editable()));
-            EnableWindow(child(self.hwnd, APPLY), i32::from(self.state.can_apply()));
+            EnableWindow(
+                child(self.hwnd, APPLY),
+                i32::from(
+                    self.state.can_apply()
+                        && !self.channel.returning
+                        && !self
+                            .request
+                            .is_some_and(|(request, _)| request.action.is_restart()),
+                ),
+            );
+            EnableWindow(
+                child(self.hwnd, CHECK),
+                i32::from(
+                    self.channel.cancellable
+                        || (!self.channel.busy
+                            && !self.channel.returning
+                            && self.request.is_none()),
+                ),
+            );
             EnableWindow(
                 child(self.hwnd, MANAGER),
                 i32::from(self.request.is_none() && manager.can_show()),
             );
             EnableWindow(
                 child(self.hwnd, RESTART),
-                i32::from(self.request.is_none() && manager.can_restart()),
+                i32::from(
+                    self.request.is_none()
+                        && (manager.can_restart() || (manager.can_show() && self.channel.staged())),
+                ),
             );
             // Selecting a new local ZIP while Studio owns the installation is
             // a separate operation. The existing verified offer may be used.
-            EnableWindow(child(self.hwnd, INSTALL), 0);
+            EnableWindow(
+                child(self.hwnd, INSTALL),
+                i32::from(self.request.is_none() && manager.can_show() && self.channel.available()),
+            );
         }
         invalidate(self.hwnd);
     }
@@ -209,7 +297,7 @@ impl Panel {
         if id == CANCEL || id == 2 {
             return true;
         }
-        if !matches!(id, MODE | CHECK | APPLY | MANAGER | RESTART)
+        if !matches!(id, MODE | CHECK | APPLY | MANAGER | INSTALL | RESTART)
             || unsafe { IsWindowEnabled(child(self.hwnd, id)) == 0 }
         {
             return false;
@@ -226,7 +314,7 @@ impl Panel {
                     if self.state.draft() != before
                         && self
                             .request
-                            .is_some_and(|(request, _)| request.action == OwnerAction::Restart)
+                            .is_some_and(|(request, _)| request.action.is_restart())
                     {
                         // Retire consent permanently, including a quick change
                         // back to the old mode before the owner replies.
@@ -237,50 +325,68 @@ impl Panel {
                 }
             }
             (CHECK, 0) => {
-                self.state.check_now();
+                if self.channel.cancellable {
+                    self.queue(OwnerAction::CancelChannel);
+                } else if self.state.check_now() == CheckDecision::RequestOwner {
+                    self.queue(OwnerAction::Check);
+                }
             }
             (APPLY, 0) => {
                 let selected = path(self.ci);
-                self.state.apply(selected.as_deref());
+                if self.state.apply(selected.as_deref())
+                    && let Some(policy) = self.state.policy()
+                {
+                    update_owner::policy_saved(policy);
+                    if self
+                        .request
+                        .is_some_and(|(request, _)| request.action.is_channel())
+                    {
+                        self.request = None;
+                    }
+                }
             }
-            (MANAGER | RESTART, 0) => {
+            (MANAGER | INSTALL | RESTART, 0) => {
                 if id == RESTART && self.state.dirty() {
                     self.state.owner_notice(
                         "Сначала примените выбранный режим обновлений или отмените изменения.",
                     );
                 } else if self.request.is_none() {
-                    let next = NEXT_REQUEST.with(|value| {
-                        let next = value.get().checked_add(1)?;
-                        value.set(next);
-                        Some(next)
+                    self.queue(if id == MANAGER {
+                        OwnerAction::ShowManager
+                    } else if id == INSTALL {
+                        OwnerAction::Download
+                    } else if self.channel.staged() {
+                        OwnerAction::RestartChannel
+                    } else {
+                        OwnerAction::Restart
                     });
-                    if let Some(next) = next {
-                        self.request = Some((
-                            OwnerRequest {
-                                id: next,
-                                action: if id == MANAGER {
-                                    OwnerAction::ShowManager
-                                } else {
-                                    OwnerAction::Restart
-                                },
-                            },
-                            false,
-                        ));
-                        if unsafe { PostMessageW(self.owner, OWNER_COMMAND, 0, 0) } == 0 {
-                            self.request = None;
-                            self.state.owner_notice(
-                                "Не удалось передать запрос мастеру. Повторите действие.",
-                            );
-                        } else {
-                            self.state.owner_notice("Ожидаем ответ связанного мастера…");
-                        }
-                    }
                 }
             }
             _ => return false,
         }
         self.update();
         false
+    }
+
+    fn queue(&mut self, action: OwnerAction) {
+        if self.request.is_some() && action != OwnerAction::CancelChannel {
+            return;
+        }
+        let next = NEXT_REQUEST.with(|value| {
+            let next = value.get().checked_add(1)?;
+            value.set(next);
+            Some(next)
+        });
+        if let Some(next) = next {
+            self.request = Some((OwnerRequest { id: next, action }, false));
+            if unsafe { PostMessageW(self.owner, OWNER_COMMAND, 0, 0) } == 0 {
+                self.request = None;
+                self.state
+                    .owner_notice("Не удалось передать запрос мастеру. Повторите действие.");
+            } else {
+                self.state.owner_notice("Ожидаем ответ связанного мастера…");
+            }
+        }
     }
 
     fn metric(&self, key: usize) -> isize {
@@ -307,6 +413,7 @@ impl Panel {
                 CheckDecision::NotScheduled => 0,
                 CheckDecision::Blocked(Reason::ChannelUnconfigured) => 1,
                 CheckDecision::Blocked(_) => -1,
+                CheckDecision::RequestOwner => 2,
             },
             _ => -1,
         }
@@ -543,7 +650,9 @@ pub(super) fn open(
     if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
         return Err("Сначала закройте другое окно настроек.".into());
     }
-    let state = State::new(path(ci), activity, owner_state);
+    let mut state = State::new(path(ci), activity, owner_state);
+    let channel = update_owner::channel_view();
+    state.channel(channel.configured);
     let class = wide("Pianino.Neon.Updates");
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.get() {
@@ -596,6 +705,7 @@ pub(super) fn open(
             dpi: 96,
             text_scale,
             request: None,
+            channel,
         }))
     });
     for control in controls() {
@@ -657,11 +767,15 @@ pub(super) fn open(
 }
 
 pub(super) fn sync(activity: Activity, owner: OwnerState) {
+    let channel = update_owner::channel_view();
     PANEL.with(|slot| {
-        if let Some(panel) = slot.borrow_mut().as_mut()
-            && panel.state.sync(activity, owner)
-        {
-            panel.update();
+        if let Some(panel) = slot.borrow_mut().as_mut() {
+            let changed = panel.channel != channel;
+            panel.channel = channel;
+            panel.state.channel(channel.configured);
+            if panel.state.sync(activity, owner) || changed {
+                panel.update();
+            }
         }
     });
 }
@@ -681,7 +795,7 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
             let focus = unsafe { GetDlgCtrlID(GetFocus()) } as usize;
             let id = if message.wp == 27 {
                 Some(CANCEL)
-            } else if matches!(focus, CHECK | APPLY | CANCEL | MANAGER | RESTART) {
+            } else if matches!(focus, CHECK | APPLY | CANCEL | MANAGER | INSTALL | RESTART) {
                 Some(focus)
             } else {
                 None
@@ -713,7 +827,7 @@ pub(super) fn owner_request_current(request: OwnerRequest) -> bool {
     PANEL.with(|slot| {
         slot.borrow().as_ref().is_some_and(|panel| {
             panel.request == Some((request, true))
-                && (request.action != OwnerAction::Restart || !panel.state.dirty())
+                && (!request.action.is_restart() || !panel.state.dirty())
         })
     })
 }

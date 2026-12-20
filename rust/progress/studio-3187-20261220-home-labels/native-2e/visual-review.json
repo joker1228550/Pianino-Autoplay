@@ -1,0 +1,73 @@
+{
+  "schema": "pianino.text-scale.visual-review.v1",
+  "commit": "2e82bc04b08b566522aed6e796dd565c5be8f2b3",
+  "run": 50660495284,
+  "reviewer": "root",
+  "actual_images_opened": 12,
+  "frames": [
+    {
+      "file": "text-scale/cancel_draft_125.png",
+      "bytes": 35628,
+      "sha256": "46609eddc159173e5fa7349bb74da24529fe6685b5ecb34b6b3de10faeb8b28e"
+    },
+    {
+      "file": "text-scale/home_100.png",
+      "bytes": 29314,
+      "sha256": "add60240004f5ca5c3519c9fd91843279e431c694f90c0b1dfb583e8e437fbee"
+    },
+    {
+      "file": "text-scale/home_110.png",
+      "bytes": 30269,
+      "sha256": "5c5567fb8b0c4541516594db01722a250ba9c89a2df93d0de1da33efe6a0fb0e"
+    },
+    {
+      "file": "text-scale/home_125.png",
+      "bytes": 31618,
+      "sha256": "16c0b7017100bb7350994f438f51977c3a8758e69a680707486eeb4b583de0c3"
+    },
+    {
+      "file": "text-scale/restart_100.png",
+      "bytes": 29314,
+      "sha256": "add60240004f5ca5c3519c9fd91843279e431c694f90c0b1dfb583e8e437fbee"
+    },
+    {
+      "file": "text-scale/source_100.png",
+      "bytes": 46121,
+      "sha256": "5e7ecde96582d468c20af150602d989dab6c955c1b905718c55c03abad405329"
+    },
+    {
+      "file": "text-scale/source_110.png",
+      "bytes": 47831,
+      "sha256": "0e851c8d42998daee2cf5b90933ac0c11bf4df56c37c12e08a75e7d83f4efa1f"
+    },
+    {
+      "file": "text-scale/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d"
+    },
+    {
+      "file": "text-scale/source_125_scrolled.png",
+      "bytes": 49117,
+      "sha256": "d59fffe400e9d3ff53126f50a7359a2538bd7b5379f4643895b3661ddff2a865"
+    },
+    {
+      "file": "text-scale/studio_100.png",
+      "bytes": 37538,
+      "sha256": "5be689c83f4d1ee710525ae6348561e51323e916f5bff8bed64c205287713ce8"
+    },
+    {
+      "file": "text-scale/studio_110.png",
+      "bytes": 38983,
+      "sha256": "ae5b1e8a9b960816f5c38ef06dbf3beda9a5c1f73ded41dfeb2a73d663070b5c"
+    },
+    {
+      "file": "text-scale/studio_125.png",
+      "bytes": 39832,
+      "sha256": "6c3cfe2b9d84a684b84e51afc0163ae3827d0b6ac3791bffdc40918c16e5715d"
+    }
+  ],
+  "observed": "Recognition caption agrees at100/110/125. All retained Home, Studio, Source, draft, restart and scrolled frames were opened. Essential controls and labels are readable and do not overlap. At125 the long document title/instrument metadata intentionally ellipsize; Source changes column layout and visible row count.",
+  "scope": "Owned 880x520 client,96DPI; actual text-scale100/110/125. No physical DPI, Narrator or hardware acceptance.",
+  "critical_control_overlap_observed": false,
+  "full_release_accepted": false
+}

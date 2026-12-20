@@ -99,6 +99,46 @@ fn three_modes_keep_manual_requests_separate_from_automatic_policy() {
 }
 
 #[test]
+fn configured_observation_only_requests_the_exact_idle_owner() {
+    for mode in Mode::ALL {
+        let mut model = Model::new(mode);
+        model.set_channel(Channel::Inherited);
+        assert_eq!(
+            model.check_request(Trigger::Manual),
+            CheckDecision::Blocked(Reason::OwnerAbsent)
+        );
+        model.set_context(Activity::Idle, OwnerState::Attached { prepared: false });
+        assert_eq!(
+            model.check_request(Trigger::Manual),
+            CheckDecision::RequestOwner
+        );
+        assert_eq!(
+            model.check_request(Trigger::Automatic),
+            if mode == Mode::Off {
+                CheckDecision::NotScheduled
+            } else {
+                CheckDecision::RequestOwner
+            }
+        );
+        model.set_context(Activity::Busy, OwnerState::Attached { prepared: false });
+        assert_eq!(
+            model.check_request(Trigger::Manual),
+            CheckDecision::Blocked(Reason::Busy)
+        );
+        model.set_context(Activity::Idle, OwnerState::Unavailable);
+        assert_eq!(
+            model.check_request(Trigger::Manual),
+            CheckDecision::Blocked(Reason::ManagerUnavailable)
+        );
+        model.set_channel(Channel::Unconfigured);
+        assert_eq!(
+            model.check_request(Trigger::Manual),
+            CheckDecision::Blocked(Reason::ChannelUnconfigured)
+        );
+    }
+}
+
+#[test]
 fn unconfigured_channel_never_becomes_ready_after_mode_or_owner_changes() {
     let mut model = Model::default();
     for activity in [Activity::Idle, Activity::Busy] {
@@ -207,7 +247,7 @@ fn missing_preferences_are_read_only_and_every_mode_survives_restart() {
     assert!(!opened.exists());
     assert!(!temp.path().exists());
     assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
-    for mode in Mode::ALL {
+    for (index, mode) in Mode::ALL.into_iter().enumerate() {
         opened = store.save(mode, &opened).unwrap();
         let restarted = temp.store().load().unwrap();
         assert_eq!(restarted, opened);
@@ -215,8 +255,15 @@ fn missing_preferences_are_read_only_and_every_mode_survives_restart() {
         assert_eq!(restarted.mode(), mode);
         assert_eq!(
             fs::read(temp.path()).unwrap(),
-            [b"PNUPREF1".as_slice(), &[mode as u8]].concat()
+            [
+                b"PNUPREF2".as_slice(),
+                &[mode as u8],
+                &(index as u64 + 1).to_le_bytes(),
+            ]
+            .concat()
         );
+        assert_eq!(opened.policy().revision(), index as u64 + 1);
+        assert_eq!(opened.policy().epoch().get(), index as u64 + 2);
         assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 1);
         assert!(!stage(&temp.path()).exists());
     }
@@ -353,7 +400,44 @@ fn an_absent_profile_directory_is_read_only_until_an_explicit_save() {
     let saved = store.save(Mode::Off, &opened).unwrap();
     assert_eq!(saved.mode(), Mode::Off);
     assert_eq!(store.load().unwrap(), saved);
-    assert_eq!(fs::read(path).unwrap(), b"PNUPREF1\x02");
+    assert_eq!(
+        fs::read(path).unwrap(),
+        [b"PNUPREF2\x02".as_slice(), &1_u64.to_le_bytes()].concat()
+    );
+}
+
+#[test]
+fn legacy_read_never_writes_and_a_returned_mode_cannot_revive_a_stale_epoch() {
+    let temp = Temp::new();
+    let original = b"PNUPREF1\x00";
+    fs::write(temp.path(), original).unwrap();
+    let store = temp.store();
+    let legacy = store.load().unwrap();
+    assert_eq!(legacy.mode(), Mode::Automatic);
+    assert_eq!(legacy.policy().revision(), 0);
+    assert_eq!(fs::read(temp.path()).unwrap(), original);
+    let first = store.save(Mode::Automatic, &legacy).unwrap();
+    let first_bytes = fs::read(temp.path()).unwrap();
+    let disabled = store.save(Mode::Off, &first).unwrap();
+    let returned = store.save(Mode::Automatic, &disabled).unwrap();
+    assert_eq!(returned.mode(), first.mode());
+    assert_ne!(returned.policy().epoch(), first.policy().epoch());
+    assert_ne!(fs::read(temp.path()).unwrap(), first_bytes);
+    assert_eq!(store.save(Mode::Off, &first), Err(StoreError::Changed));
+    assert_eq!(store.load().unwrap(), returned);
+}
+
+#[test]
+fn exhausted_revision_refuses_save_without_changing_the_preference() {
+    let temp = Temp::new();
+    let raw = [b"PNUPREF2\x00".as_slice(), &(u64::MAX - 1).to_le_bytes()].concat();
+    fs::write(temp.path(), &raw).unwrap();
+    let store = temp.store();
+    let opened = store.load().unwrap();
+    assert_eq!(opened.policy().epoch().get(), u64::MAX);
+    assert_eq!(store.save(Mode::Off, &opened), Err(StoreError::Invalid));
+    assert_eq!(fs::read(temp.path()).unwrap(), raw);
+    assert!(!stage(&temp.path()).exists());
 }
 
 #[test]

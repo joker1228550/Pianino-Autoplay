@@ -11,11 +11,18 @@ use protocol::{
 };
 use std::{
     cell::Cell,
+    collections::VecDeque,
     time::{Duration, Instant},
 };
 
+#[path = "update_owner/channel.rs"]
+mod channel;
+use channel::Channel;
+pub(super) use channel::ChannelView;
+
 pub(super) const TIMER: usize = 59;
 pub(super) const METRIC: u32 = 0x8183;
+pub(super) const CHANNEL_METRIC: u32 = 0x8184;
 const TIMEOUT: Duration = Duration::from_secs(5);
 const UNAVAILABLE: &str = "Связанный мастер обновлений недоступен. Запрос не выполнен.";
 const CANCELLED: &str = "Запрос обновления отменён. Studio продолжает работу.";
@@ -31,6 +38,7 @@ struct Page {
     request: updates::OwnerRequest,
     generation: u64,
     abandoned: bool,
+    channel: bool,
 }
 
 struct Closing {
@@ -44,6 +52,7 @@ struct Closing {
 enum Effect {
     Finish(updates::OwnerRequest, &'static str),
     Close(Page),
+    UpdateNotice(Option<String>),
 }
 
 struct Bridge {
@@ -57,6 +66,8 @@ struct Bridge {
     deadline: Option<Instant>,
     failed: bool,
     hello: bool,
+    channel: Option<Channel>,
+    outbox: VecDeque<[u8; protocol::FRAME_LEN]>,
 }
 
 thread_local! {
@@ -64,6 +75,7 @@ thread_local! {
     static FAILED: Cell<bool> = const { Cell::new(false) };
     static TRIED: Cell<bool> = const { Cell::new(false) };
     static CLOSED_FAILURE: Cell<bool> = const { Cell::new(false) };
+    static PENDING_POLICY: Cell<Option<protocol::channel::PersistedPolicy>> = const { Cell::new(None) };
 }
 
 fn activity(value: crate::updates::Activity) -> Activity {
@@ -83,10 +95,55 @@ impl Bridge {
 
     fn send(&mut self, request: RequestFrame) -> Result<(), &'static str> {
         let raw = Packet::Request(request).encode().map_err(|_| UNAVAILABLE)?;
-        self.connection.send(raw).map_err(|_| UNAVAILABLE)?;
+        self.enqueue(raw)?;
         self.sent = self.sent.checked_add(1).ok_or(UNAVAILABLE)?;
         self.deadline = Some(Instant::now() + TIMEOUT);
         Ok(())
+    }
+
+    fn enqueue(&mut self, raw: [u8; protocol::FRAME_LEN]) -> Result<(), &'static str> {
+        if self.outbox.len() >= 8 {
+            return Err(UNAVAILABLE);
+        }
+        self.outbox.push_back(raw);
+        Ok(())
+    }
+
+    fn flush(&mut self) -> Result<(), &'static str> {
+        while let Some(raw) = self.outbox.front() {
+            match self.connection.send(*raw) {
+                Ok(()) => {
+                    self.outbox.pop_front();
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => break,
+                Err(_) => return Err(UNAVAILABLE),
+            }
+        }
+        Ok(())
+    }
+
+    fn return_client(&mut self, channel: bool) -> Result<&mut ClientState, &'static str> {
+        if channel {
+            self.channel
+                .as_mut()
+                .and_then(|value| value.returning.client_mut())
+                .ok_or(UNAVAILABLE)
+        } else {
+            Ok(&mut self.client)
+        }
+    }
+
+    fn send_return(&mut self, request: RequestFrame, channel: bool) -> Result<(), &'static str> {
+        if channel {
+            let raw = protocol::channel::Packet::Return(Packet::Request(request))
+                .encode()
+                .map_err(|_| UNAVAILABLE)?;
+            self.enqueue(raw)?;
+            self.deadline = Some(Instant::now() + TIMEOUT);
+            Ok(())
+        } else {
+            self.send(request)
+        }
     }
 
     fn start(
@@ -97,6 +154,10 @@ impl Bridge {
         if self.failed
             || self.pending.is_some()
             || self.closing.is_some()
+            || self.channel.as_ref().is_some_and(|channel| {
+                channel.client.return_active()
+                    || channel.page.is_some_and(|page| page.action.is_restart())
+            })
             || !self.connection.alive().map_err(|_| UNAVAILABLE)?
         {
             return Err(UNAVAILABLE);
@@ -108,30 +169,38 @@ impl Bridge {
                 let offer = self.client.offer().ok_or(UNAVAILABLE)?;
                 self.client.begin_return(id, offer.id, id.get(), active)
             }
+            _ => return Err(UNAVAILABLE),
         }
         .map_err(|_| UNAVAILABLE)?;
         self.pending = Some(Page {
             request,
             generation: id.get(),
             abandoned: false,
+            channel: false,
         });
         self.send(frame)
     }
 
     fn cancel(&mut self, page: Page) -> Result<(), &'static str> {
         let id = self.next_id()?;
-        let frame = self.client.cancel_return(id).map_err(|_| UNAVAILABLE)?;
+        let frame = self
+            .return_client(page.channel)?
+            .cancel_return(id)
+            .map_err(|_| UNAVAILABLE)?;
         self.closing = None;
         self.pending = Some(Page {
             abandoned: true,
             ..page
         });
-        self.send(frame)
+        self.send_return(frame, page.channel)
     }
 
     fn fail(&mut self, effects: &mut Vec<Effect>) {
         self.failed = true;
         self.client.disconnect();
+        if let Some(channel) = self.channel.as_mut() {
+            channel.fail(effects);
+        }
         self.deadline = None;
         if let Some(page) = self.pending.take() {
             effects.push(Effect::Finish(page.request, UNAVAILABLE));
@@ -159,94 +228,148 @@ impl Bridge {
             return Err(UNAVAILABLE);
         }
         if stale
-            && let Some(page) = self.pending.as_mut()
+            && let Some(page) = self.pending
             && !page.abandoned
-            && page.request.action == updates::OwnerAction::Restart
+            && page.request.action.is_restart()
         {
-            self.client
+            self.return_client(page.channel)?
                 .abandon_page(page.generation)
                 .map_err(|_| UNAVAILABLE)?;
-            page.abandoned = true;
+            self.pending.as_mut().ok_or(UNAVAILABLE)?.abandoned = true;
         }
+        self.flush()?;
         for _ in 0..8 {
             let Some(raw) = self.connection.poll().map_err(|_| UNAVAILABLE)? else {
                 break;
             };
-            match Packet::decode(&raw).map_err(|_| UNAVAILABLE)? {
-                Packet::Status(status) => {
-                    match self.client.accept_status(status) {
-                        Ok(()) => {}
-                        // Duplicate observations are inert. They never retry
-                        // a command or satisfy a pending command deadline.
-                        Err(protocol::Rejection::Replayed) => continue,
-                        Err(_) => return Err(UNAVAILABLE),
-                    }
-                    self.hello = true;
-                    if self.pending.is_none() && self.closing.is_none() {
-                        self.deadline = None;
-                    }
-                    if self.client.phase() == ClientPhase::Unavailable {
-                        return Err(UNAVAILABLE);
-                    }
-                }
-                Packet::Reply(response) => {
-                    let event = self.client.receive(response).map_err(|_| UNAVAILABLE)?;
-                    self.deadline = None;
-                    let page = self.pending.ok_or(UNAVAILABLE)?;
-                    match event {
-                        ClientEvent::ManagerShown => {
-                            self.pending = None;
-                            effects.push(Effect::Finish(
-                                page.request,
-                                "Связанный мастер установки открыт.",
-                            ));
-                        }
-                        ClientEvent::Rejected(protocol::Rejection::Busy)
-                            if self.client.phase() == ClientPhase::Attached =>
-                        {
-                            self.pending = None;
-                            effects.push(Effect::Finish(
-                                page.request,
-                                crate::updates::Reason::Busy.message(),
-                            ));
-                        }
-                        ClientEvent::ManagerUnavailable | ClientEvent::Rejected(_) => {
-                            return Err(UNAVAILABLE);
-                        }
-                        ClientEvent::ReturnGranted(_) => {
-                            if stale || page.abandoned || active != Activity::Idle {
-                                self.cancel(page)?;
-                            } else {
-                                let permit = self
-                                    .client
-                                    .begin_closing(page.generation, active)
-                                    .map_err(|_| UNAVAILABLE)?;
-                                self.pending = None;
-                                self.closing = Some(Closing {
-                                    page,
-                                    permit,
-                                    posted: false,
-                                    accepted: false,
-                                    window: WindowEnd::StillOpen,
-                                });
-                                effects.push(Effect::Close(page));
-                            }
-                        }
-                        ClientEvent::CancelRequired(_) => self.cancel(page)?,
-                        ClientEvent::ReturnCancelled => {
-                            self.pending = None;
-                            effects.push(Effect::Finish(page.request, CANCELLED));
-                        }
-                        // A running UI has not completed APP destruction and
-                        // cannot legitimately have a Commit reply pending.
-                        ClientEvent::ReturnCommitted => return Err(UNAVAILABLE),
-                    }
-                }
-                Packet::Request(_) => return Err(UNAVAILABLE),
+            if protocol::channel::Packet::is_channel(&raw) {
+                self.receive_channel(&raw, stale, active, effects)?;
+            } else {
+                self.receive_owner(
+                    Packet::decode(&raw).map_err(|_| UNAVAILABLE)?,
+                    false,
+                    stale,
+                    active,
+                    effects,
+                )?;
             }
         }
         if self.deadline.is_some_and(|until| Instant::now() >= until) {
             return Err(UNAVAILABLE);
+        }
+        self.channel_tick(active, effects)?;
+        self.flush()
+    }
+
+    fn receive_owner(
+        &mut self,
+        packet: Packet,
+        channel: bool,
+        stale: bool,
+        active: Activity,
+        effects: &mut Vec<Effect>,
+    ) -> Result<(), &'static str> {
+        match packet {
+            Packet::Status(status) => {
+                let result = if channel {
+                    self.channel
+                        .as_mut()
+                        .ok_or(UNAVAILABLE)?
+                        .returning
+                        .accept_status(status)
+                } else {
+                    self.client.accept_status(status)
+                };
+                match result {
+                    Ok(()) => {}
+                    Err(protocol::Rejection::Replayed) => return Ok(()),
+                    Err(_) => return Err(UNAVAILABLE),
+                }
+                if !channel {
+                    self.hello = true;
+                }
+                if self.pending.is_none() && self.closing.is_none() {
+                    self.deadline = None;
+                }
+                if self.return_client(channel)?.phase() == ClientPhase::Unavailable {
+                    return Err(UNAVAILABLE);
+                }
+                if channel {
+                    self.begin_channel_return(stale, active, effects)?;
+                }
+            }
+            Packet::Reply(response) => {
+                let page = self.pending.ok_or(UNAVAILABLE)?;
+                if page.channel != channel {
+                    return Err(UNAVAILABLE);
+                }
+                let event = self
+                    .return_client(channel)?
+                    .receive(response)
+                    .map_err(|_| UNAVAILABLE)?;
+                self.deadline = None;
+                match event {
+                    ClientEvent::ManagerShown if !channel => {
+                        self.pending = None;
+                        effects.push(Effect::Finish(
+                            page.request,
+                            "Связанный мастер установки открыт.",
+                        ));
+                    }
+                    ClientEvent::Rejected(protocol::Rejection::Busy)
+                        if self.return_client(channel)?.phase() == ClientPhase::Attached =>
+                    {
+                        self.pending = None;
+                        if channel {
+                            self.channel
+                                .as_mut()
+                                .ok_or(UNAVAILABLE)?
+                                .client
+                                .return_cancelled();
+                        }
+                        effects.push(Effect::Finish(
+                            page.request,
+                            crate::updates::Reason::Busy.message(),
+                        ));
+                    }
+                    ClientEvent::ManagerShown
+                    | ClientEvent::ManagerUnavailable
+                    | ClientEvent::Rejected(_) => return Err(UNAVAILABLE),
+                    ClientEvent::ReturnGranted(_) => {
+                        if stale || page.abandoned || active != Activity::Idle {
+                            self.cancel(page)?;
+                        } else {
+                            let permit = self
+                                .return_client(channel)?
+                                .begin_closing(page.generation, active)
+                                .map_err(|_| UNAVAILABLE)?;
+                            self.pending = None;
+                            self.closing = Some(Closing {
+                                page,
+                                permit,
+                                posted: false,
+                                accepted: false,
+                                window: WindowEnd::StillOpen,
+                            });
+                            effects.push(Effect::Close(page));
+                        }
+                    }
+                    ClientEvent::CancelRequired(_) => self.cancel(page)?,
+                    ClientEvent::ReturnCancelled => {
+                        self.pending = None;
+                        if channel {
+                            self.channel
+                                .as_mut()
+                                .ok_or(UNAVAILABLE)?
+                                .client
+                                .return_cancelled();
+                        }
+                        effects.push(Effect::Finish(page.request, CANCELLED));
+                    }
+                    ClientEvent::ReturnCommitted => return Err(UNAVAILABLE),
+                }
+            }
+            Packet::Request(_) => return Err(UNAVAILABLE),
         }
         Ok(())
     }
@@ -255,6 +378,12 @@ impl Bridge {
         use crate::updates::OwnerState;
         if self.failed {
             return OwnerState::Unavailable;
+        }
+        if self.channel.as_ref().is_some_and(|channel| {
+            channel.client.return_active()
+                || channel.page.is_some_and(|page| page.action.is_restart())
+        }) {
+            return OwnerState::Busy;
         }
         match self.client.phase() {
             ClientPhase::Connecting | ClientPhase::Unavailable => OwnerState::Unavailable,
@@ -292,25 +421,37 @@ impl Bridge {
             app: AppEnd::Dropped,
         };
         let id = self.next_id()?;
-        let permit = &self.closing.as_ref().ok_or(UNAVAILABLE)?.permit;
+        let closing = self.closing.take().ok_or(UNAVAILABLE)?;
+        let channel = closing.page.channel;
         let commit = self
-            .client
-            .commit_return(id, permit, observed)
+            .return_client(channel)?
+            .commit_return(id, &closing.permit, observed)
             .map_err(|_| UNAVAILABLE)?;
-        self.send(commit)?;
+        self.closing = Some(closing);
+        self.send_return(commit, channel)?;
         let until = Instant::now() + TIMEOUT;
         while Instant::now() < until {
+            self.flush()?;
             if !self.connection.alive().map_err(|_| UNAVAILABLE)? {
                 return Err(UNAVAILABLE);
             }
             if let Some(raw) = self.connection.poll().map_err(|_| UNAVAILABLE)? {
-                match Packet::decode(&raw).map_err(|_| UNAVAILABLE)? {
-                    Packet::Status(status) => match self.client.accept_status(status) {
-                        Ok(()) | Err(protocol::Rejection::Replayed) => {}
-                        Err(_) => return Err(UNAVAILABLE),
-                    },
+                let Some(packet) = self.shutdown_packet(&raw, channel)? else {
+                    continue;
+                };
+                match packet {
+                    Packet::Status(status) => {
+                        match self.return_client(channel)?.accept_status(status) {
+                            Ok(()) | Err(protocol::Rejection::Replayed) => {}
+                            Err(_) => return Err(UNAVAILABLE),
+                        }
+                    }
                     Packet::Reply(reply) => {
-                        return match self.client.receive(reply).map_err(|_| UNAVAILABLE)? {
+                        return match self
+                            .return_client(channel)?
+                            .receive(reply)
+                            .map_err(|_| UNAVAILABLE)?
+                        {
                             ClientEvent::ReturnCommitted => Ok(()),
                             _ => Err(UNAVAILABLE),
                         };
@@ -322,6 +463,41 @@ impl Bridge {
             }
         }
         Err("Мастер не подтвердил возврат управления. Обновление не подтверждено.")
+    }
+
+    fn shutdown_packet(
+        &mut self,
+        raw: &[u8],
+        channel: bool,
+    ) -> Result<Option<Packet>, &'static str> {
+        if protocol::channel::Packet::is_channel(raw) {
+            match protocol::channel::Packet::decode(raw).map_err(|_| UNAVAILABLE)? {
+                protocol::channel::Packet::Return(packet) if channel => Ok(Some(packet)),
+                protocol::channel::Packet::Message(frame) => {
+                    self.channel
+                        .as_mut()
+                        .ok_or(UNAVAILABLE)?
+                        .client
+                        .receive(frame)
+                        .map_err(|_| UNAVAILABLE)?;
+                    Ok(None)
+                }
+                _ => Err(UNAVAILABLE),
+            }
+        } else {
+            let packet = Packet::decode(raw).map_err(|_| UNAVAILABLE)?;
+            if channel {
+                match packet {
+                    Packet::Status(status) => match self.client.accept_status(status) {
+                        Ok(()) | Err(protocol::Rejection::Replayed) => Ok(None),
+                        Err(_) => Err(UNAVAILABLE),
+                    },
+                    _ => Err(UNAVAILABLE),
+                }
+            } else {
+                Ok(Some(packet))
+            }
+        }
     }
 }
 
@@ -344,6 +520,12 @@ pub(super) fn initialize(hwnd: Handle) {
             return;
         }
     };
+    let ci = APP.with(|slot| slot.borrow().as_ref().is_some_and(|app| app.ci));
+    let channel = connection.channel_capability().and_then(|identity| {
+        updates::saved_policy(ci)
+            .ok()
+            .and_then(|policy| Channel::new(identity, policy).ok())
+    });
     let bridge = Bridge {
         hwnd,
         connection,
@@ -355,6 +537,8 @@ pub(super) fn initialize(hwnd: Handle) {
         deadline: Some(Instant::now() + TIMEOUT),
         failed: false,
         hello: false,
+        channel,
+        outbox: VecDeque::new(),
     };
     BRIDGE.with(|slot| slot.replace(Some(bridge)));
     if unsafe { SetTimer(hwnd, TIMER, 40, 0) } == 0 {
@@ -388,6 +572,30 @@ pub(super) fn request(hwnd: Handle, active: crate::updates::Activity) {
         return;
     };
     if !updates::owner_request_current(request) {
+        return;
+    }
+    if request.action.is_channel() {
+        let mut effects = Vec::new();
+        BRIDGE.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            let result = if active == crate::updates::Activity::Busy
+                && request.action != updates::OwnerAction::CancelChannel
+            {
+                Err(crate::updates::Reason::Busy.message())
+            } else {
+                slot.as_mut().ok_or(UNAVAILABLE).and_then(|bridge| {
+                    let result = bridge.start_channel(request);
+                    if result == Err(UNAVAILABLE) {
+                        bridge.fail(&mut effects);
+                    }
+                    result
+                })
+            };
+            if let Err(reason) = result {
+                effects.push(Effect::Finish(request, reason));
+            }
+        });
+        dispatch(hwnd, effects);
         return;
     }
     // A queued click may arrive after App/owner activity has changed. This is
@@ -445,11 +653,18 @@ pub(super) fn request(hwnd: Handle, active: crate::updates::Activity) {
 
 pub(super) fn poll(hwnd: Handle, active: crate::updates::Activity) {
     let page = BRIDGE.with(|slot| {
-        slot.try_borrow()
-            .ok()
-            .and_then(|slot| slot.as_ref()?.pending)
+        slot.try_borrow().ok().and_then(|slot| {
+            let bridge = slot.as_ref()?;
+            bridge.pending.map(|page| page.request).or_else(|| {
+                bridge
+                    .channel
+                    .as_ref()?
+                    .page
+                    .filter(|page| page.action.is_restart())
+            })
+        })
     });
-    let stale = page.is_some_and(|page| !updates::owner_request_current(page.request));
+    let stale = page.is_some_and(|page| !updates::owner_request_current(page));
     let mut effects = Vec::new();
     BRIDGE.with(|slot| {
         if let Ok(mut slot) = slot.try_borrow_mut()
@@ -465,6 +680,23 @@ pub(super) fn poll(hwnd: Handle, active: crate::updates::Activity) {
 fn dispatch(hwnd: Handle, effects: Vec<Effect>) {
     for effect in effects {
         match effect {
+            Effect::UpdateNotice(message) => {
+                APP.with(|slot| {
+                    if let Ok(mut slot) = slot.try_borrow_mut()
+                        && let Some(app) = slot.as_mut()
+                    {
+                        let busy = notice_bridge::performing(app);
+                        let event = message.map(|message| {
+                            pianino_neon::notifications::Event::new(
+                                pianino_neon::notifications::Category::Updates,
+                                "Обновления Pianino",
+                                message,
+                            )
+                        });
+                        app.notifications.set_update(hwnd, event, busy);
+                    }
+                });
+            }
             Effect::Finish(request, message) => updates::finish_owner_request(request, message),
             Effect::Close(page) => {
                 let idle = APP.with(|slot| {
@@ -501,6 +733,23 @@ fn dispatch(hwnd: Handle, effects: Vec<Effect>) {
             }
         }
     }
+}
+
+pub(super) fn policy_saved(policy: protocol::channel::PersistedPolicy) {
+    PENDING_POLICY.set(Some(policy));
+}
+
+pub(super) fn channel_view() -> ChannelView {
+    BRIDGE.with(|slot| {
+        slot.try_borrow()
+            .ok()
+            .and_then(|slot| slot.as_ref().map(Bridge::channel_view))
+            .unwrap_or_default()
+    })
+}
+
+pub(super) fn channel_metric(key: usize) -> isize {
+    channel::metric(key)
 }
 
 fn cancel_close(hwnd: Handle) {
@@ -619,18 +868,7 @@ pub(super) fn metric(key: usize) -> isize {
                     1
                 }
             }
-            1 => match bridge.client.phase() {
-                ClientPhase::Connecting => 0,
-                ClientPhase::Attached => 1,
-                ClientPhase::ShowPending => 2,
-                ClientPhase::BeginPending => 3,
-                ClientPhase::Armed => 4,
-                ClientPhase::Closing => 5,
-                ClientPhase::CancelPending => 6,
-                ClientPhase::CommitPending => 7,
-                ClientPhase::Committed => 8,
-                ClientPhase::Unavailable => 9,
-            },
+            1 => phase_metric(bridge.client.phase()),
             2 => identity.owner_pid as isize,
             3 => identity.supervisor_pid as isize,
             4 => identity.studio_pid as isize,
@@ -653,4 +891,19 @@ pub(super) fn metric(key: usize) -> isize {
             _ => -1,
         }
     })
+}
+
+fn phase_metric(phase: ClientPhase) -> isize {
+    match phase {
+        ClientPhase::Connecting => 0,
+        ClientPhase::Attached => 1,
+        ClientPhase::ShowPending => 2,
+        ClientPhase::BeginPending => 3,
+        ClientPhase::Armed => 4,
+        ClientPhase::Closing => 5,
+        ClientPhase::CancelPending => 6,
+        ClientPhase::CommitPending => 7,
+        ClientPhase::Committed => 8,
+        ClientPhase::Unavailable => 9,
+    }
 }

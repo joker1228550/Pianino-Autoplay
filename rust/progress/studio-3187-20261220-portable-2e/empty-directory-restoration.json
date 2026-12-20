@@ -1,0 +1,14 @@
+[
+  {
+    "path": "window/draft-profile/parents/before",
+    "inventory": {},
+    "files_created": 0,
+    "reason": "GitHub artifact omitted an explicitly empty directory"
+  },
+  {
+    "path": "window/draft-profile/parents/after",
+    "inventory": {},
+    "files_created": 0,
+    "reason": "GitHub artifact omitted an explicitly empty directory"
+  }
+]

@@ -1,0 +1,4 @@
+PIANINO-RECOGNITION-QUEUE-2
+engine=dettato-native
+source=local-audio
+startup=manual

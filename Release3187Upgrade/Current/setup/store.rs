@@ -56,7 +56,7 @@ pub(super) fn publish(source: &Path, target: &Path) -> io::Result<()> {
     }
 }
 
-pub(super) fn nonce() -> io::Result<u128> {
+pub(crate) fn nonce() -> io::Result<u128> {
     let mut bytes = [0_u8; 16];
     // SAFETY: the system-preferred RNG fills exactly the local nonce buffer.
     let status = unsafe { BCryptGenRandom(0, bytes.as_mut_ptr(), 16, 2) };
@@ -73,6 +73,7 @@ pub struct Plan {
     pub package: Arc<archive::Package>,
     pub before: Snapshot,
     pub action: Action,
+    pub(super) channel: Option<super::update_channel::Authority>,
     // Declared after Package: its deny-delete pins release before stage cleanup.
     pub(super) download: Option<super::download::Stage>,
 }
@@ -91,6 +92,22 @@ pub enum Event {
 pub struct LaunchFinished {
     pub text: String,
     pub authorized: Option<LaunchReturn>,
+    pub channel: Option<ChannelLaunchReturn>,
+}
+
+pub struct ChannelLaunchReturn {
+    authorization: owner::Authorized,
+    plan: Plan,
+}
+
+impl ChannelLaunchReturn {
+    pub fn matches(&self, config: owner::Config) -> bool {
+        config.offer.is_none() && self.authorization.matches_seed(config.seed)
+    }
+
+    pub fn matches_fields(&self, root: &Path, profile: &Path, before: &Snapshot) -> bool {
+        self.plan.before == *before && self.plan.matches_fields(root, profile)
+    }
 }
 
 /// Native authorization remains bound to this installation and profile even
@@ -348,6 +365,14 @@ fn profile_ready(root: &Path, profile: &Path) -> io::Result<()> {
 }
 
 pub fn plan(root: &Path, profile: &Path, source: &Path) -> io::Result<Plan> {
+    plan_verified(root, profile, Arc::new(archive::inspect(source)?))
+}
+
+pub(super) fn plan_verified(
+    root: &Path,
+    profile: &Path,
+    package: Arc<archive::Package>,
+) -> io::Result<Plan> {
     if crate::native::ANCHOR.is_empty() {
         return Err(bad(model::UNCONFIGURED));
     }
@@ -361,7 +386,6 @@ pub fn plan(root: &Path, profile: &Path, source: &Path) -> io::Result<Plan> {
             "Установка уже привязана к другому профилю. Его путь нельзя заменить при обновлении.",
         ));
     }
-    let package = Arc::new(archive::inspect(source)?);
     let action = model::action(&before, &package.verified).map_err(bad)?;
     if let Some(selection) = &before.selection {
         let (current, _pins) = archive::pinned(&root, &selection.current.package)?;
@@ -375,6 +399,7 @@ pub fn plan(root: &Path, profile: &Path, source: &Path) -> io::Result<Plan> {
         package,
         before,
         action,
+        channel: None,
         download: None,
     })
 }
@@ -514,6 +539,41 @@ fn publish_members(
         put(&release.join(name), &members[name], work)?;
     }
     Ok(pins)
+}
+
+/// Background acquisition writes only the immutable original package. It
+/// deliberately does not take setup.lock: the accepted live launch owns it.
+/// A later normal Plan rechecks the package, selection and high-water mark.
+pub(super) fn retain_acquired(
+    root: &Path,
+    package: &archive::Package,
+    cancel: &AtomicBool,
+) -> io::Result<()> {
+    let work = root.join("work");
+    let packages = root.join("packages");
+    let mut pins = signed::pin_directory(&work)
+        .ok_or_else(|| bad("Рабочий каталог установки содержит ссылку."))?;
+    pins.extend(
+        signed::pin_directory(&packages)
+            .ok_or_else(|| bad("Каталог сохранённых пакетов содержит ссылку."))?,
+    );
+    let destination = packages.join(&package.verified.package);
+    pins.extend(mkdir(&destination)?);
+    for (name, raw) in [
+        ("portable.zip", &package.bytes),
+        ("portable.zip.key", &package.public),
+        ("portable.zip.pnup4", &package.manifest),
+        ("portable.zip.sig", &package.signature),
+    ] {
+        cancelled(cancel)?;
+        put(&destination.join(name), raw, &work)?;
+    }
+    cancelled(cancel)?;
+    let actual = archive::inspect(&destination.join("portable.zip"))?;
+    if actual.verified != package.verified {
+        return Err(bad("Сохранённый пакет не совпал с полученным обновлением."));
+    }
+    Ok(())
 }
 
 fn prepare(plan: &Plan) -> io::Result<Vec<File>> {
@@ -658,7 +718,7 @@ fn command_with_owner(
     events: &Sender<Event>,
     cancel: &AtomicBool,
     owner: Option<(owner::Config, &Snapshot)>,
-) -> io::Result<Option<owner::Authorized>> {
+) -> io::Result<Option<owner::Returned>> {
     cancelled(cancel)?;
     let logs = root.join("logs");
     let mut log = None;
@@ -681,8 +741,22 @@ fn command_with_owner(
         args.get(2)
             .ok_or_else(|| bad("Не указан профиль запуска."))?,
     );
+    let mut channel_context = if super::update_channel::configured() {
+        owner
+            .filter(|(config, _)| config.offer.is_none())
+            .map(|(_, expected)| super::update_channel::Context::open(root, profile, expected))
+            .transpose()?
+    } else {
+        None
+    };
     let bridge = owner
-        .map(|(config, _)| owner::Service::channel(config))
+        .map(|(config, _)| {
+            if channel_context.is_some() {
+                owner::Service::channel_with_updates(config)
+            } else {
+                owner::Service::channel(config)
+            }
+        })
         .transpose()?;
     let mut child = if let Some((_, inherited)) = &bridge {
         process::Process::supervisor_with_owner(
@@ -704,12 +778,16 @@ fn command_with_owner(
     };
     let mut service = if let (Some((config, _)), Some((endpoint, inherited))) = (owner, bridge) {
         drop(inherited);
-        Some(owner::Service::new(
+        let mut service = owner::Service::new(
             config,
             endpoint,
             child.pid(),
             File::create_new(trace_path.ok_or_else(|| bad("Нет журнала владельца."))?)?,
-        )?)
+        )?;
+        if let Some(context) = channel_context.take() {
+            service.enable_updates(context, events.clone())?;
+        }
+        Some(service)
     } else {
         None
     };
@@ -818,7 +896,27 @@ pub fn apply_return(
             "Подтверждение относится к другой установке или профилю.",
         ));
     }
-    let offer = authorized.authorization.offer();
+    apply_verified_return(plan, authorized.authorization, events, cancel)
+}
+
+pub fn apply_channel_return(
+    authorized: ChannelLaunchReturn,
+    events: &Sender<Event>,
+    cancel: &AtomicBool,
+) -> io::Result<String> {
+    if authorized.plan.channel.is_none() {
+        return Err(bad("Нет сохранённого разрешения канала обновлений."));
+    }
+    apply_verified_return(authorized.plan, authorized.authorization, events, cancel)
+}
+
+fn apply_verified_return(
+    plan: Plan,
+    authorization: owner::Authorized,
+    events: &Sender<Event>,
+    cancel: &AtomicBool,
+) -> io::Result<String> {
+    let offer = authorization.offer();
     let current = plan
         .before
         .selection
@@ -827,12 +925,12 @@ pub fn apply_return(
     if plan.action != Action::Offer
         || offer.sequence != plan.package.verified.sequence
         || offer.package != update_owner_transport::package_digest(&plan.package.verified.package)?
-        || authorized.authorization.current()
+        || authorization.current()
             != update_owner_transport::package_digest(&current.current.package)?
     {
         return Err(bad("Подтверждение относится к другому плану."));
     }
-    apply_inner(plan, Some(authorized.authorization), events, cancel)
+    apply_inner(plan, Some(authorization), events, cancel)
 }
 
 fn apply_inner(
@@ -847,6 +945,11 @@ fn apply_inner(
     let _lease = lease(&plan.root)?;
     model::fresh(&plan.before, &snapshot(&plan.root)?).map_err(bad)?;
     cancelled(cancel)?;
+    let mut channel_guard = plan
+        .channel
+        .as_ref()
+        .map(|authority| authority.authorize(&plan))
+        .transpose()?;
     if let Some(authorized) = authorized {
         authorized.begin()?;
     }
@@ -909,6 +1012,11 @@ fn apply_inner(
                     events,
                     cancel,
                 )?;
+                // The durable Offer has consumed the sequence. Release the
+                // short policy writer guard before the new Studio can run.
+                if let Some(guard) = channel_guard.take() {
+                    guard.consumed()?;
+                }
             }
             let mode = if plan.action == Action::RetryUpdate {
                 "install-retry"
@@ -1013,7 +1121,51 @@ pub fn launch_owned(
     events: &Sender<Event>,
     cancel: &AtomicBool,
 ) -> io::Result<LaunchFinished> {
-    manage_inner(root, Manage::Launch, expected, events, cancel, Some(config))
+    let mut warning = None;
+    if config.offer.is_none() && super::update_channel::configured() {
+        let profile = expected.identity.as_ref().map(profile_path).transpose()?;
+        if let Some(profile) = profile {
+            let candidate = super::update_channel::pending(root, &profile);
+            match candidate {
+                Ok(Some(plan)) => {
+                    model::fresh(expected, &plan.before).map_err(bad)?;
+                    match apply(plan, events, cancel) {
+                        Ok(text) => {
+                            return Ok(LaunchFinished {
+                                text,
+                                authorized: None,
+                                channel: None,
+                            });
+                        }
+                        Err(error) => {
+                            // Fall back only while the ordinary accepted state
+                            // is still exact. A consumed sequence/trial keeps
+                            // the existing explicit recovery boundary.
+                            cancelled(cancel)?;
+                            model::fresh(expected, &snapshot(root)?).map_err(bad)?;
+                            warning = Some(error.to_string());
+                        }
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => warning = Some(error.to_string()),
+            }
+        }
+    }
+    if let Some(reason) = &warning {
+        send(
+            events,
+            format!("Автообновление пропущено: {reason}\r\nЗапускаю прежнюю принятую версию."),
+        );
+    }
+    let mut result = manage_inner(root, Manage::Launch, expected, events, cancel, Some(config))?;
+    if let Some(reason) = warning {
+        result.text = format!(
+            "Автообновление пропущено: {reason}\r\nПрежняя принятая версия была доступна.\r\n\r\n{}",
+            result.text
+        );
+    }
+    Ok(result)
 }
 
 fn manage_inner(
@@ -1127,15 +1279,35 @@ fn manage_inner(
             }
         }
     }
-    let authorized = authorized.map(|authorization| LaunchReturn {
-        authorization,
-        root: root.clone(),
-        profile,
-        before: expected.clone(),
-    });
+    let (authorized, channel) = match authorized {
+        Some(owner::Returned::Legacy(authorization)) => (
+            Some(LaunchReturn {
+                authorization,
+                root: root.clone(),
+                profile,
+                before: expected.clone(),
+            }),
+            None,
+        ),
+        Some(owner::Returned::Channel(authorization, prepared)) => {
+            let plan = super::update_channel::prepared_plan(prepared)?;
+            if plan.root != root || plan.profile != profile || plan.before != *expected {
+                return Err(bad("Канал вернул план другой установки или профиля."));
+            }
+            (
+                None,
+                Some(ChannelLaunchReturn {
+                    authorization,
+                    plan,
+                }),
+            )
+        }
+        None => (None, None),
+    };
     Ok(LaunchFinished {
         text: describe(&root)?,
         authorized,
+        channel,
     })
 }
 

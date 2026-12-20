@@ -80,6 +80,13 @@ SOURCE_FILES = (
     *("Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/"
       + name.removeprefix("fonts/") for name in FONT_PAYLOAD_ORDER),
 )
+# The shared owner protocol now includes the separately negotiated update
+# channel. Bind its complete source subtree even in the non-Setup helper.
+SOURCE_FILES = tuple(dict.fromkeys((*SOURCE_FILES,
+    "rust/crates/neon/src/update_owner/channel.rs",
+    *(p.relative_to(ROOT).as_posix() for p in
+      sorted((ROOT / "rust/crates/neon/src/update_owner/channel").rglob("*.rs"))),
+)))
 POLICY_CHANGES = (
     ("protocol", 0, "PNUP3"), ("inventory", 12, "UNBOUND"),
     ("channel", 3, "official"), ("platform", 2, "windows-arm64"),

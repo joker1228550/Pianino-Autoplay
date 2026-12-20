@@ -1,0 +1,75 @@
+{
+  "commit": "2e82bc04b08b566522aed6e796dd565c5be8f2b3",
+  "run": 50660495284,
+  "job": 156321946163,
+  "artifact": 17380286526,
+  "artifact_bytes": 9090785,
+  "artifact_sha256": "98d0f520023b596f111a6568b13000ea14137a617c6d5646629560b39314d0a2",
+  "independent_reader_passed": true,
+  "native_pe_executed_locally": false,
+  "main_window_bound": false,
+  "observations": 14,
+  "commands": 97,
+  "frames": 12,
+  "clean_exits": 3,
+  "negative_controls": 8,
+  "labels": [
+    {
+      "scale": 100,
+      "text": "Распознавание аудиофайла",
+      "font": [
+        16,
+        700
+      ],
+      "natural": [
+        225,
+        22
+      ],
+      "available": 338,
+      "bounds": [
+        80,
+        382,
+        354,
+        36
+      ]
+    },
+    {
+      "scale": 110,
+      "text": "Распознавание аудиофайла",
+      "font": [
+        18,
+        700
+      ],
+      "natural": [
+        251,
+        25
+      ],
+      "available": 386,
+      "bounds": [
+        32,
+        382,
+        402,
+        44
+      ]
+    },
+    {
+      "scale": 125,
+      "text": "Распознавание аудиофайла",
+      "font": [
+        20,
+        700
+      ],
+      "natural": [
+        280,
+        28
+      ],
+      "available": 386,
+      "bounds": [
+        32,
+        382,
+        402,
+        44
+      ]
+    }
+  ]
+}

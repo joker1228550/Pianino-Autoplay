@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "python",
+    "-B",
+    "/workspace/scratch/768dc7f4b159/portable-native-2e82/source/rust/baseline/tools/text_scale_receipt.py",
+    "/workspace/scratch/768dc7f4b159/editor-native-2e82/window/text-scale",
+    "/workspace/scratch/768dc7f4b159/editor-native-2e82/bin/pianino-neon.exe",
+    "/workspace/scratch/768dc7f4b159/legacy-native-994/proof/bin/piano.bin",
+    "2e82bc04b08b566522aed6e796dd565c5be8f2b3",
+    "--negative-controls"
+  ],
+  "exit_code": 0,
+  "seconds": 2.879,
+  "native_pe_executed_locally": false
+}
