@@ -1,0 +1,91 @@
+name: Pianino independent clean Windows builds
+
+# Explicit opt-in only: this performs no inference, UI or full corpus test.
+# The verification ref also supports clients without a workflow_dispatch API.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'verification/clean-build-*'
+
+permissions:
+  contents: read
+
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  clean:
+    name: Clean Windows build ${{ matrix.replica }}
+    runs-on: windows-2022
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [a, b]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # No cache action, target restoration, application launch or signing key.
+      - name: Collect a fresh build with the exact main release command
+        shell: pwsh
+        run: |
+          python -B .github/scripts/rust_clean_build.py --repo "$env:GITHUB_WORKSPACE" --output "$env:RUNNER_TEMP/pianino-clean-evidence" --replica '${{ matrix.replica }}' --commit '${{ github.sha }}'
+          if ($LASTEXITCODE -ne 0) { throw 'Independent clean build collection failed; retained logs describe the failure' }
+      - name: Retain actual unsigned EXEs, resources, tools inventory and raw logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-clean-build-${{ matrix.replica }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-clean-evidence
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+
+  compare:
+    name: Independently read and compare retained build bytes
+    needs: clean
+    if: always()
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check reader rejection paths with small synthetic inputs
+        run: python3 -B .github/scripts/test_rust_clean_build_receipt.py -v
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: pianino-clean-build-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-clean-artifacts
+          merge-multiple: false
+      - name: Compare actual bytes without normalizing timestamps or signatures
+        run: >-
+          python3 -B .github/scripts/rust_clean_build_receipt.py
+          --repo "$GITHUB_WORKSPACE"
+          --a "$RUNNER_TEMP/pianino-clean-artifacts/pianino-clean-build-a-${{ github.run_id }}-${{ github.run_attempt }}"
+          --b "$RUNNER_TEMP/pianino-clean-artifacts/pianino-clean-build-b-${{ github.run_id }}-${{ github.run_attempt }}"
+          --commit '${{ github.sha }}'
+          --run-id '${{ github.run_id }}'
+          --run-attempt '${{ github.run_attempt }}'
+          --repository '${{ github.repository }}'
+          --output "$RUNNER_TEMP/pianino-clean-readback/comparison.json"
+      - name: Retain comparison including failure and raw difference diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-clean-comparison-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-clean-readback
+          if-no-files-found: error
+          retention-days: 14
