@@ -152,6 +152,33 @@ def action_contract(restored):
     return actions
 
 
+def resized_geometry(nodes, shape):
+    checked_geometry(nodes)
+    root = nodes["pianino.studio"]["bounds"]
+    require(tuple(root[2:]) == shape, "draft profile resized UIA client differs")
+    if shape == (1024, 640):
+        action = nodes["import.batch.proceed"]["bounds"]
+        require(action[0] + action[2] - root[0] > 880
+                and action[1] + action[3] - root[1] > 520,
+                "draft profile controls retained the old client geometry")
+
+
+def wide_render_extent(rgb, shape=(1024, 640)):
+    """Reject the observed old 880x520 frame padded into a larger DIB."""
+    width, height = shape
+    require(shape == (1024, 640) and len(rgb) == width * height * 3,
+            "draft profile wide RGB dimensions")
+    coverage = {}
+    for name, left, top, right, bottom in (("right", 880, 0, width, height),
+                                          ("bottom", 0, 520, width, height)):
+        nonblack = sum(any(rgb[(y * width + x) * 3:(y * width + x) * 3 + 3])
+                       for y in range(top, bottom) for x in range(left, right))
+        require(nonblack >= (right - left) * (bottom - top) // 4,
+                "draft profile wide frame has an unpainted " + name + " band")
+        coverage[name] = nonblack
+    return coverage
+
+
 def verify(path, exe, worker, commit):
     path = Path(path)
     if path.name != "check.json":
@@ -220,6 +247,21 @@ def verify(path, exe, worker, commit):
     for row, owner in zip(bindings, (owners[0], owners[1], owners[0], owners[2], owners[3], owners[2])):
         require(row["request"].get("pid") == owner["pid"] and row["request"].get("hwnd") == owner["hwnd"],
                 "draft profile UIA binding owner")
+    drains = report.get("drain_observations", [])
+    require([row.get("process") for row in drains] == ["parent", "restart"],
+            "draft profile child outcome drain coverage")
+    for row, parent_index, binding in zip(drains, (0, 2), (bindings[2], bindings[5])):
+        owner, child = owners[parent_index], owners[parent_index + 1]
+        index = row.get("command")
+        require(row.get("pid") == owner["pid"] and row.get("hwnd") == owner["hwnd"]
+                and row.get("child_pid") == child["pid"]
+                and row.get("values") == {"886": 0, "887": 0, "890": 0}
+                and type(index) is int and binding["ordinal"] < index <= len(rows)
+                and rows[index - 1]["request"]["op"] == "snapshot",
+                "draft profile parent job not observed drained")
+        nodes = tree(replies[index]["result"], owner["pid"])
+        require(nodes.get("import.batch.open", {}).get("enabled", False),
+                "draft profile drained parent cannot reopen its profile")
     require(report.get("keyboard") == [dict(label=label, key=key, pid=owners[0]["pid"], hwnd=owners[0]["hwnd"])
                                         for label, key in (("destination_keyboard_enter", 13), ("cancel_plan_escape", 27))],
             "draft profile explicit owned keyboard actions")
@@ -265,6 +307,17 @@ def verify(path, exe, worker, commit):
             "draft profile frame coverage")
     frame_steps = ("first_inspected", "planned", "planned", "created", "child_versions", "child_restored", "restart_versions")
     by_step = {row["step"]: row for row in observations}
+    resizes = report.get("resize_observations", [])
+    require([row.get("step") for row in resizes] == ["planned_wide", "planned_return"],
+            "draft profile observed resize coverage")
+    for row, shape in zip(resizes, ((1024, 640), (880, 520))):
+        index = row.get("command")
+        require(type(index) is int and 1 <= index <= len(rows)
+                and rows[index - 1]["request"]["op"] == "snapshot"
+                and row.get("pid") == owners[0]["pid"] and row.get("hwnd") == owners[0]["hwnd"]
+                and (row.get("width"), row.get("height")) == shape,
+                "draft profile resize snapshot owner")
+        resized_geometry(tree(replies[index]["result"], row["pid"]), shape)
     for index, (row, step) in enumerate(zip(report["captures"], frame_steps)):
         frame = (root / row["file"]).read_bytes()
         shape = (1024, 640) if index == 2 else (880, 520)
@@ -273,11 +326,21 @@ def verify(path, exe, worker, commit):
                 and (row.get("width"), row.get("height")) == shape
                 and row.get("step") == step and row.get("pid") == owner["pid"] and row.get("hwnd") == owner["hwnd"]
                 and row.get("capture") == "PrintWindow owned client", "draft profile frame identity/owner/bounds")
+        command = row.get("command")
+        require(type(command) is int and 1 <= command <= len(rows)
+                and rows[command - 1]["request"]["op"] == "snapshot", "draft profile frame snapshot binding")
+        frame_nodes = tree(replies[command]["result"], row["pid"])
+        require(tuple(frame_nodes["pianino.studio"]["bounds"][2:]) == shape,
+                "draft profile frame and actual UIA client dimensions differ")
         width, height, rgb = png_pixels(frame, shape)
         colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
         require(len(colors) == row.get("colors") and len(colors) >= 8
                 and sum(count for color, count in colors.items() if max(color) > 150) >= 100,
                 "draft profile blank frame")
+        if index == 2:
+            require(command == resizes[0]["command"], "draft profile wide frame used another observation")
+            resized_geometry(frame_nodes, shape)
+            wide_render_extent(rgb, shape)
 
     checkpoints = report.get("packages", [])
     require([row.get("stage") for row in checkpoints] == ["initial", "edited", "reopened"],

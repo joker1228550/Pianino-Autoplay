@@ -27,7 +27,8 @@ from browser_window import MAIN_CLASS, Win32
 from draft_profile_fixture import create_inputs
 from draft_profile_receipt import inspect_package
 from draft_profile_native_receipt import (FLAGS, FRAMES, METRICS, NAMED_VERSION,
-                                          ROOT, SCHEMA, SUBDIR, inventory, sources, verify)
+                                          ROOT, SCHEMA, SUBDIR, inventory, resized_geometry,
+                                          sources, verify, wide_render_extent)
 from draft_transfer_window import Proof as DraftProof
 
 
@@ -182,6 +183,9 @@ class Proof(DraftProof):
     def frame(self, name):
         self.owned()
         width, height = self.size
+        client = W.RECT()
+        require(self.ui.get_client(self.hwnd, C.byref(client))
+                and (client.right, client.bottom) == (width, height), "profile capture client size changed")
         header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1,
                                                      32, 0, width * height * 4, 0, 0, 0, 0))
         dc, bits, bitmap, old = self.ui.create_dc(None), C.c_void_p(), None, None
@@ -191,8 +195,21 @@ class Proof(DraftProof):
             require(bitmap and bits.value, "profile owned frame bitmap allocation")
             old = self.ui.select_object(dc, bitmap)
             require(old not in (None, C.c_void_p(-1).value), "profile owned bitmap selection")
-            require(self.ui.print_window(self.hwnd, dc, 3), "profile owned client capture")
-            raw = C.string_at(bits.value, width * height * 4)
+            for attempt in range(12):
+                require(self.ui.print_window(self.hwnd, dc, 3), "profile owned client capture")
+                raw = C.string_at(bits.value, width * height * 4)
+                rgb = bytearray(width * height * 3)
+                rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
+                if name == FRAMES[2]:
+                    try:
+                        wide_render_extent(rgb, (width, height))
+                    except ValueError:
+                        if attempt == 11:
+                            raise
+                        self.repaint()
+                        time.sleep(.025)
+                        continue
+                break
         finally:
             if old not in (None, C.c_void_p(-1).value):
                 self.ui.select_object(dc, old)
@@ -200,8 +217,6 @@ class Proof(DraftProof):
                 self.ui.delete_object(bitmap)
             if dc:
                 self.ui.delete_dc(dc)
-        rgb = bytearray(width * height * 3)
-        rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
         colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
         require(len(colors) >= 8 and sum(n for color, n in colors.items() if max(color) > 150) >= 100,
                 "blank profile client frame")
@@ -210,7 +225,36 @@ class Proof(DraftProof):
         (self.output / name).write_bytes(data)
         self.evidence["captures"].append(dict(file=name, width=width, height=height, dpi=96,
             sha256=sha256(data).hexdigest(), colors=len(colors), capture="PrintWindow owned client",
-            step=self.evidence["observations"][-1]["step"], pid=self.process.pid, hwnd=int(self.hwnd)))
+            step=self.evidence["observations"][-1]["step"], pid=self.process.pid, hwnd=int(self.hwnd),
+            command=len(self.evidence["commands"])))
+
+    def repaint(self):
+        self.owned()
+        redraw = self.ui.user.RedrawWindow
+        redraw.argtypes, redraw.restype = [W.HWND, C.c_void_p, W.HANDLE, W.UINT], W.BOOL
+        # Invalidate only this owned window, then dispatch its real paint with
+        # the existing bounded SendMessageTimeout wrapper.
+        require(redraw(self.hwnd, None, None, 0x81), "profile owned repaint invalidation")
+        self.ui.message(self.hwnd, 0x0F)
+
+    def resize_settled(self, step, width=880, height=520):
+        self.owned()
+        self.resize(width, height)
+        for attempt in range(20):
+            self.repaint()
+            response = self.call(step + "_snapshot_" + str(attempt), "snapshot")
+            nodes = tree(response["result"], self.process.pid)
+            try:
+                resized_geometry(nodes, (width, height))
+            except ValueError:
+                if attempt == 19:
+                    raise
+                time.sleep(.025)
+                continue
+            self.evidence.setdefault("resize_observations", []).append(dict(step=step,
+                pid=self.process.pid, hwnd=int(self.hwnd), width=width, height=height,
+                command=len(self.evidence["commands"])))
+            return
 
     def package_snapshot(self, package, stage):
         target = self.output / "packages" / stage
@@ -256,11 +300,28 @@ class Proof(DraftProof):
         self.call(label + "_bind", "bind", pid=pid, hwnd=int(self.hwnd))
 
     def close_child(self):
+        child_pid = self.process.pid
         self.close()
         self.process, self.hwnd, self.work, self.label, self.size = self.parent
         self.parent = None
         self.call(self.label + "_return_bind", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
-        self.wait(lambda: self.metric(890) == 0, "profile child lifetime lease release", 15)
+        self.wait(lambda: self.metric(890) == self.metric(886) == 0,
+                  "profile child lease and parent job drain", 15, {890: 0, 886: 0, 887: 0})
+        require(self.metric(887) == 0, "profile parent reported a failed child outcome")
+        self.owned()
+        for attempt in range(20):
+            response = self.call(self.label + "_drained_snapshot_" + str(attempt), "snapshot")
+            nodes = tree(response["result"], self.process.pid)
+            if nodes.get("import.batch.open", {}).get("enabled", False):
+                break
+            time.sleep(.025)
+        else:
+            raise ValueError("profile parent did not expose its completed child outcome")
+        values = {str(key): self.metric(key) for key in (886, 887, 890)}
+        require(all(value == 0 for value in values.values()), "profile parent job did not stay drained")
+        self.evidence.setdefault("drain_observations", []).append(dict(process=self.label,
+            pid=self.process.pid, hwnd=int(self.hwnd), child_pid=child_pid,
+            command=len(self.evidence["commands"]), values=values))
 
     def add_archive(self, label):
         self.invoke(label + "_choose", "import.batch.choose_archive")
@@ -298,7 +359,9 @@ class Proof(DraftProof):
         self.observe("planned", {884: 1, 885: 0, 886: 0, 887: 0})
         require(not list(self.destination.iterdir()), "UI plan created a profile")
         self.frame(FRAMES[1])
-        self.resize(1024, 640); self.frame(FRAMES[2]); self.resize()
+        self.resize_settled("planned_wide", 1024, 640)
+        self.frame(FRAMES[2])
+        self.resize_settled("planned_return")
         self.call("keep_create", "keep", id="import.batch.proceed", key="create-profile")
         self.owned_key("cancel_plan_escape", 27)
         self.observe("cancelled", {884: 0, 885: 0, 882: 2})
