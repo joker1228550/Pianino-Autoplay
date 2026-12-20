@@ -1,0 +1,3 @@
+e17ccaeae87fda865734df5dbab81daf2bb78407110946fb8825cfcd804fef66  Pianino_Studio_Setup.exe
+e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703  README_RU.md
+deb45e41bd32a4a38c0983b5cb6c887be50fd5a7d4c958fe19373cb99a51d587  build.json

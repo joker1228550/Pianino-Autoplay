@@ -1,0 +1,230 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {
+      "id": 156022978708,
+      "run_id": 50564713520,
+      "workflow_name": "Pianino Rust local setup and retained launcher",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50564713520",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkU7G4lA",
+      "head_sha": "2c575e5967d910d03a496440770efe539bc9e865",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156022978708",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50564713520/job/156022978708",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-20T01:24:30Z",
+      "started_at": "2026-12-20T01:24:33Z",
+      "completed_at": "2026-12-20T01:25:52Z",
+      "name": "windows",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-20T01:24:34Z",
+          "completed_at": "2026-12-20T01:24:35Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-20T01:24:35Z",
+          "completed_at": "2026-12-20T01:24:43Z"
+        },
+        {
+          "name": "Resolve two real tested Portable inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-20T01:24:43Z",
+          "completed_at": "2026-12-20T01:24:45Z"
+        },
+        {
+          "name": "Download the exact previously tested Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-20T01:24:45Z",
+          "completed_at": "2026-12-20T01:24:48Z"
+        },
+        {
+          "name": "Download the exact newer tested Portable without rebuilding it",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-20T01:24:48Z",
+          "completed_at": "2026-12-20T01:24:51Z"
+        },
+        {
+          "name": "Authenticate exact input identities before preparing CI signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-20T01:24:51Z",
+          "completed_at": "2026-12-20T01:24:52Z"
+        },
+        {
+          "name": "Create an ephemeral internal-test authority solely for the native proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-20T01:24:52Z",
+          "completed_at": "2026-12-20T01:24:53Z"
+        },
+        {
+          "name": "Build the unconfigured user kit and separately instrumented internal proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-20T01:24:53Z",
+          "completed_at": "2026-12-20T01:25:16Z"
+        },
+        {
+          "name": "Exercise native confirmation, installation, update, rollback and wizard crash recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-20T01:25:16Z",
+          "completed_at": "2026-12-20T01:25:39Z"
+        },
+        {
+          "name": "Read back actual journals, retained bytes, signatures, profile and frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-20T01:25:39Z",
+          "completed_at": "2026-12-20T01:25:41Z"
+        },
+        {
+          "name": "Complete the separate ordinary setup kit with honest channel metadata",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-20T01:25:41Z",
+          "completed_at": "2026-12-20T01:25:41Z"
+        },
+        {
+          "name": "Keep the separately reviewable unconfigured user kit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-20T01:25:41Z",
+          "completed_at": "2026-12-20T01:25:42Z"
+        },
+        {
+          "name": "Preserve exact native evidence and helpers including failed attempts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-20T01:25:42Z",
+          "completed_at": "2026-12-20T01:25:49Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26,
+          "started_at": "2026-12-20T01:25:49Z",
+          "completed_at": "2026-12-20T01:25:50Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27,
+          "started_at": "2026-12-20T01:25:50Z",
+          "completed_at": "2026-12-20T01:25:50Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/156022978708",
+      "labels": [
+        "windows-2022"
+      ],
+      "runner_id": 1000003186,
+      "runner_name": "GitHub Actions 1000003186",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 156023372455,
+      "run_id": 50564713520,
+      "workflow_name": "Pianino Rust local setup and retained launcher",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50564713520",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkU7e6pw",
+      "head_sha": "2c575e5967d910d03a496440770efe539bc9e865",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156023372455",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50564713520/job/156023372455",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-20T01:25:53Z",
+      "started_at": "2026-12-20T01:25:55Z",
+      "completed_at": "2026-12-20T01:26:09Z",
+      "name": "readback",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-20T01:25:56Z",
+          "completed_at": "2026-12-20T01:25:57Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-20T01:25:57Z",
+          "completed_at": "2026-12-20T01:26:02Z"
+        },
+        {
+          "name": "Download the exact Windows proof without executing the native kit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-20T01:26:02Z",
+          "completed_at": "2026-12-20T01:26:05Z"
+        },
+        {
+          "name": "Recompute signatures, durable decisions, retained profile, exact sources and PNGs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-20T01:26:05Z",
+          "completed_at": "2026-12-20T01:26:07Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-20T01:26:07Z",
+          "completed_at": "2026-12-20T01:26:07Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-20T01:26:07Z",
+          "completed_at": "2026-12-20T01:26:07Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/156023372455",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "runner_id": 1000003187,
+      "runner_name": "GitHub Actions 1000003187",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
+

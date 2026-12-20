@@ -1,0 +1,20 @@
+{
+  "id": 17339797872,
+  "name": "pianino-rust-ubuntu-24.04-50562546457-1",
+  "size_in_bytes": 2729322,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17339797872",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17339797872/zip",
+  "expired": false,
+  "created_at": "2026-12-20T01:06:00Z",
+  "expires_at": "2026-12-27T01:05:59Z",
+  "updated_at": "2026-12-20T01:06:00Z",
+  "digest": "sha256:0d0ebf0ddcff67ea6d28001a230943fdfad4478b12850fe699526ca0355351c3",
+  "workflow_run": {
+    "id": 50562546457,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "76db7892b7f1dbc75407989552b8834797809d31"
+  }
+}
+

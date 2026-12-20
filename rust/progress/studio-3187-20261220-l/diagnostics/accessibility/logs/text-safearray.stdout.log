@@ -1,0 +1,6 @@
+
+running 1 test
+test win::accessibility::provider::text::tests::text_safearray_ranges_survive_array_release_with_exact_com_ownership ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 749 filtered out; finished in 0.00s
+

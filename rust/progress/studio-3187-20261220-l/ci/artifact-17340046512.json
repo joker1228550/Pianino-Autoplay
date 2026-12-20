@@ -1,0 +1,20 @@
+{
+  "id": 17340046512,
+  "name": "pianino-studio-accessibility-diagnosis-50562546516-1",
+  "size_in_bytes": 409895,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340046512",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340046512/zip",
+  "expired": false,
+  "created_at": "2026-12-20T01:05:39Z",
+  "expires_at": "2026-12-27T01:05:37Z",
+  "updated_at": "2026-12-20T01:05:39Z",
+  "digest": "sha256:85dda62410720d8124b1f3027050347669348d4ceb26265a3c129877e0a9cea2",
+  "workflow_run": {
+    "id": 50562546516,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "76db7892b7f1dbc75407989552b8834797809d31"
+  }
+}
+

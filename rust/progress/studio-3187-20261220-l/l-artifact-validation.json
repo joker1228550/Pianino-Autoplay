@@ -1,0 +1,171 @@
+{
+  "schema": "pianino.block-l.artifact-validation.v1",
+  "passed": true,
+  "application_source": "76db7892b7f1dbc75407989552b8834797809d31",
+  "setup_source": "2c575e5967d910d03a496440770efe539bc9e865",
+  "artifact_count": 10,
+  "artifacts": [
+    {
+      "artifact_id": 17340152835,
+      "kind": "native",
+      "run_id": 50562546520,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-native.zip",
+        "bytes": 64976088,
+        "sha256": "26f0d5945d3524c9a767d8c1a60d4306221e714f1b6c885664f269256a20d558"
+      },
+      "members": 1307,
+      "retained_members": 402
+    },
+    {
+      "artifact_id": 17339962190,
+      "kind": "focused",
+      "run_id": 50562546495,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-17339962190.zip",
+        "bytes": 6703599,
+        "sha256": "9c9fb54623c0ee6c638ebbbabd76c4d724a7337b051d92609777203afa46752a"
+      },
+      "members": 259,
+      "retained_members": 257
+    },
+    {
+      "artifact_id": 17340058746,
+      "kind": "setup",
+      "run_id": 50564713520,
+      "source_commit": "2c575e5967d910d03a496440770efe539bc9e865",
+      "archive": {
+        "file": "block-l-setup-proof.zip",
+        "bytes": 118802932,
+        "sha256": "8aca4fcfe1534ab4f0707a2ffdf1bf0da3e1d26c1198962a20535f67f3b95c0e"
+      },
+      "members": 361,
+      "retained_members": 323
+    },
+    {
+      "artifact_id": 17340322913,
+      "kind": "setup-kit",
+      "run_id": 50564713520,
+      "source_commit": "2c575e5967d910d03a496440770efe539bc9e865",
+      "archive": {
+        "file": "block-l-setup-kit.zip",
+        "bytes": 244711,
+        "sha256": "ac0686e1b1b6cdac3aa3fb036ffc0e9c8b8da4aee53b07fb45881332b5e0971a"
+      },
+      "members": 4,
+      "retained_members": 3
+    },
+    {
+      "artifact_id": 17340356653,
+      "kind": "rust-windows",
+      "run_id": 50562546457,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-17340356653.zip",
+        "bytes": 7022856,
+        "sha256": "00b1078832382496d2be9a226dfb89bcf2d6f31b62cb6eb0b0d7b5eef1de4a76"
+      },
+      "members": 641,
+      "retained_members": 55
+    },
+    {
+      "artifact_id": 17339797872,
+      "kind": "rust-linux",
+      "run_id": 50562546457,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-17339797872.zip",
+        "bytes": 2729322,
+        "sha256": "0d0ebf0ddcff67ea6d28001a230943fdfad4478b12850fe699526ca0355351c3"
+      },
+      "members": 595,
+      "retained_members": 10
+    },
+    {
+      "artifact_id": 17339977172,
+      "kind": "numeric",
+      "run_id": 50562546457,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-17339977172.zip",
+        "bytes": 3843,
+        "sha256": "abbe98b2bf63582581486a16b0409e9f2387cc30bbcba2ca8d670913f2f7af80"
+      },
+      "members": 4,
+      "retained_members": 4
+    },
+    {
+      "artifact_id": 17340380266,
+      "kind": "versions-diagnostic",
+      "run_id": 50562546553,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-17340380266.zip",
+        "bytes": 745418,
+        "sha256": "5caa0a7ac6f5cc664901481a5634e3804bdccb397d56e242e7b2ca240f0130fc"
+      },
+      "members": 48,
+      "retained_members": 38
+    },
+    {
+      "artifact_id": 17340046512,
+      "kind": "accessibility-diagnostic",
+      "run_id": 50562546516,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-17340046512.zip",
+        "bytes": 409895,
+        "sha256": "85dda62410720d8124b1f3027050347669348d4ceb26265a3c129877e0a9cea2"
+      },
+      "members": 43,
+      "retained_members": 43
+    },
+    {
+      "artifact_id": 17340205235,
+      "kind": "format",
+      "run_id": 50562546457,
+      "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "archive": {
+        "file": "block-l-format-source.zip",
+        "bytes": 2457472,
+        "sha256": "b1cc34645da3993447bf4cd675af5566ed3f13a5e1050bc514d01617f83ee539"
+      },
+      "members": 585,
+      "retained_members": 1
+    }
+  ],
+  "artifact_programs_executed_locally": false,
+  "full_corpus_replayed": false,
+  "source_snapshots_verified": {
+    "setup": 48,
+    "rust-windows": 584,
+    "rust-linux": 584,
+    "format": 584
+  },
+  "source_snapshot_comparison": "Exact bytes from each archive against git show of the declared commit; no newline normalization.",
+  "setup_pins": {
+    "A": {
+      "commit": "1e92eae8ba8ac8b7eebcc9f2a1f04304388fc68c",
+      "portable_sha256": "84c6977f82384853b3a0148f66dcddeadece479199a4d36e63d6629b2513e19d",
+      "run_id": 50541143793,
+      "run_attempt": 1,
+      "sequence": 13
+    },
+    "B": {
+      "commit": "76db7892b7f1dbc75407989552b8834797809d31",
+      "portable_sha256": "c0b28d9187fa07e13276c572a57141cd22ab99bd3b1cd5d0a862dd3cf19fa0a4",
+      "run_id": 50562546520,
+      "run_attempt": 1,
+      "sequence": 14
+    }
+  },
+  "setup_payloads_bound_to_pins": true,
+  "portable": {
+    "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 27742506,
+    "sha256": "c0b28d9187fa07e13276c572a57141cd22ab99bd3b1cd5d0a862dd3cf19fa0a4"
+  },
+  "retained_artifact_files": 1136
+}

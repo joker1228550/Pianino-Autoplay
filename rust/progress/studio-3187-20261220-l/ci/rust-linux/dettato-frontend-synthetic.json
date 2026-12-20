@@ -1,0 +1,138 @@
+{
+  "schema": "pianino-dettato-frontend-synthetic-v1",
+  "reports": [
+    {
+      "source_sha256": "8e82a51870ac1872c3bf651d5a6960555c879744179a7de083220353ca1a54ac",
+      "proof": {
+        "schema": "pianino-dettato-frontend-proof-v1",
+        "source_rate": 16000,
+        "source_frames": 272000,
+        "config": "default-context",
+        "contexts": [
+          {
+            "core": [
+              0,
+              256000
+            ],
+            "context": [
+              0,
+              272000
+            ],
+            "source_pcm": "848082658725f74c3f614e52decd7d14262136c06302bab23a98488eec4255a6",
+            "mono_pcm": "848082658725f74c3f614e52decd7d14262136c06302bab23a98488eec4255a6",
+            "mono_frames": 272000,
+            "tuning_bits": [
+              "40268b2259908b10",
+              "3fe925485155ac6b",
+              "c0268b2259908b10",
+              "3fefcad62ec39b89"
+            ],
+            "retuned_pcm": "c996c2ffbe488df89077fd51fee470ee3699be118c4a35c9e36d6d8c0a88db81",
+            "retuned_frames": 273777,
+            "lane_shape": [
+              9,
+              1711,
+              425
+            ],
+            "lane_log": "bd556eae580771b2725dd8059a9b140aeb28ba36574751080fc689b38b95e3d2",
+            "lane_power": "6ce7fe900c01452d7270ed1ffa9a7e4905b0f9487ccec77c6d1dcf0aedb31ef9",
+            "grouper_shape": [
+              9,
+              1711,
+              425
+            ],
+            "grouper_log": "41b8f389ff526a8572188bb626b0d4a22a79eaef92b6d08c0be9c854a23fb672",
+            "grouper_power": "6ce7fe900c01452d7270ed1ffa9a7e4905b0f9487ccec77c6d1dcf0aedb31ef9"
+          },
+          {
+            "core": [
+              256000,
+              272000
+            ],
+            "context": [
+              192000,
+              272000
+            ],
+            "source_pcm": "2b9e962445b976663a3d473e3430d477337e6f1e32146c37da3d27b5331c983b",
+            "mono_pcm": "2b9e962445b976663a3d473e3430d477337e6f1e32146c37da3d27b5331c983b",
+            "mono_frames": 80000,
+            "tuning_bits": [
+              "40268b229255b974",
+              "3fe92548541893dd",
+              "c0268b229255b974",
+              "3fefcad62e3e2a03"
+            ],
+            "retuned_pcm": "59f25048e02a02ff4df8b6cb364866e389534603fdf832c43faed196f3c3484b",
+            "retuned_frames": 80523,
+            "lane_shape": [
+              9,
+              503,
+              425
+            ],
+            "lane_log": "5d1308ae41adc47107b27a7bdb1cb407cd39ae2e8d483dcfcdf8087111e8cc67",
+            "lane_power": "34bd81c345ef69e0af3242ee826d79a366103c8a45c73dc32028c8f5b1f7b08a",
+            "grouper_shape": [
+              9,
+              503,
+              425
+            ],
+            "grouper_log": "7e3b7a0d41d45c8538580f45d520fc87a202b8cc6c9967a67472bbca9beb1066",
+            "grouper_power": "34bd81c345ef69e0af3242ee826d79a366103c8a45c73dc32028c8f5b1f7b08a"
+          }
+        ],
+        "inference": false,
+        "writes": false
+      }
+    },
+    {
+      "source_sha256": "7a6646224d59c7c8969b5b40f34a77d146528838c84dca578c39ea9f48604c16",
+      "proof": {
+        "schema": "pianino-dettato-frontend-proof-v1",
+        "source_rate": 44100,
+        "source_frames": 88200,
+        "config": "default-context",
+        "contexts": [
+          {
+            "core": [
+              0,
+              88200
+            ],
+            "context": [
+              0,
+              88200
+            ],
+            "source_pcm": "6504fd58ce2bf2ae0ed7aaf5a06c1f52603c91c0d76a53d0ef48c0791828525f",
+            "mono_pcm": "ee857d917360b844db44a9e2f418b38aec9b600027ac6b42639535e67968ea19",
+            "mono_frames": 32000,
+            "tuning_bits": [
+              "c03e30da3070a9f1",
+              "3feffdb6a3492a71",
+              "403e30da3070a9f1",
+              "3ff0480e64e86f4c"
+            ],
+            "retuned_pcm": "eb2257897b0deb94790acbad545fb3d4b2adc586d511e0a2f3f1a048290297bb",
+            "retuned_frames": 31447,
+            "lane_shape": [
+              9,
+              196,
+              425
+            ],
+            "lane_log": "0fa4f7fb1e8f740ac69e172798eb17f5eca1411396607e68eda4596165173da9",
+            "lane_power": "683bcbbffb97f95e8e5e54e3a341bb4ac873b706416d0e7918078c42657b5da9",
+            "grouper_shape": [
+              9,
+              196,
+              425
+            ],
+            "grouper_log": "5f808836290084911743b8b4f2d1bb242a6bc1c7f4b55d17b297690caefa9885",
+            "grouper_power": "683bcbbffb97f95e8e5e54e3a341bb4ac873b706416d0e7918078c42657b5da9"
+          }
+        ],
+        "inference": false,
+        "writes": false
+      }
+    }
+  ],
+  "repeatable": true,
+  "release_accepted": false
+}

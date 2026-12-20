@@ -1,0 +1,20 @@
+{
+  "id": 17340205235,
+  "name": "pianino-format-50562546457-1",
+  "size_in_bytes": 2457472,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340205235",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340205235/zip",
+  "expired": false,
+  "created_at": "2026-12-20T01:02:05Z",
+  "expires_at": "2026-12-27T01:02:03Z",
+  "updated_at": "2026-12-20T01:02:05Z",
+  "digest": "sha256:b1cc34645da3993447bf4cd675af5566ed3f13a5e1050bc514d01617f83ee539",
+  "workflow_run": {
+    "id": 50562546457,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "76db7892b7f1dbc75407989552b8834797809d31"
+  }
+}
+

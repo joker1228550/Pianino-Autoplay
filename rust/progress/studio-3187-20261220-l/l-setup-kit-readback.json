@@ -1,0 +1,37 @@
+{
+  "schema": "pianino.block-l.setup-kit-readback.v1",
+  "passed": true,
+  "metadata": {
+    "schema": "pianino.rust-setup.kit.v1",
+    "setup_commit": "2c575e5967d910d03a496440770efe539bc9e865",
+    "channel_configured": false,
+    "publisher_signature_verified": false,
+    "public_release": false,
+    "payload_included": false,
+    "runtime_trust_override": false
+  },
+  "checked_internal_sha256": 3,
+  "ordinary_helper_identical": true,
+  "files": [
+    {
+      "file": "Pianino_Studio_Setup.exe",
+      "bytes": 536576,
+      "sha256": "e17ccaeae87fda865734df5dbab81daf2bb78407110946fb8825cfcd804fef66"
+    },
+    {
+      "file": "README_RU.md",
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 247,
+      "sha256": "0bbcac151fcdbff6a9b587b581e411447cf9c2562a2d239cf8a6bab510afb06a"
+    },
+    {
+      "file": "build.json",
+      "bytes": 277,
+      "sha256": "deb45e41bd32a4a38c0983b5cb6c887be50fd5a7d4c958fe19373cb99a51d587"
+    }
+  ]
+}

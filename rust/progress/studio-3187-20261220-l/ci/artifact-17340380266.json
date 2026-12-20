@@ -1,0 +1,20 @@
+{
+  "id": 17340380266,
+  "name": "pianino-versions-diagnosis-50562546553-1",
+  "size_in_bytes": 745418,
+  "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340380266",
+  "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340380266/zip",
+  "expired": false,
+  "created_at": "2026-12-20T01:04:16Z",
+  "expires_at": "2026-12-27T01:04:15Z",
+  "updated_at": "2026-12-20T01:04:16Z",
+  "digest": "sha256:5caa0a7ac6f5cc664901481a5634e3804bdccb397d56e242e7b2ca240f0130fc",
+  "workflow_run": {
+    "id": 50562546553,
+    "repository_id": 1306090009,
+    "head_repository_id": 1306090009,
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "76db7892b7f1dbc75407989552b8834797809d31"
+  }
+}
+

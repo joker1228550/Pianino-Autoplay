@@ -1,0 +1,25 @@
+
+running 20 tests
+test deployment::tests::existing_pair_selection_requires_a_separate_explicit_transition ... ok
+test deployment::tests::interrupted_initial_intent_resumes_only_the_same_reauthenticated_release ... ok
+test deployment::tests::malformed_or_partial_state_never_reopens_the_legacy_update_path ... ok
+test deployment::tests::identities_and_fallback_are_exact_and_unacknowledged_candidates_never_activate ... ok
+test journal::tests::intent_cannot_reference_an_arbitrary_job_or_noncanonical_nonce ... ok
+test deployment::tests::lost_post_receipt_selection_is_recovered_without_relaunching_the_trial ... ok
+test liveness::this_process_is_alive_and_zero_is_not_an_attempt ... ok
+test process::tests::native_x64_abi_and_bounded_unicode_arguments ... ok
+test selector::tests::child ... ignored
+test journal::tests::lease_is_exclusive_and_a_journal_cannot_silently_switch_profiles ... ok
+test deployment::tests::two_confirmed_failures_consume_identity_without_changing_the_working_version ... ok
+test signed::manifest::tests::current_build_and_browser_payloads_have_separate_bounded_contract ... ok
+test signed::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable ... ok
+test trial::abandoned_staging_bytes_do_not_turn_into_a_receipt_or_consume_an_attempt ... ok
+test trial::only_a_matched_handshake_can_commit ... ok
+test selector::tests::second_upgrade_keeps_the_last_acknowledged_binary ... ok
+test trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce ... ok
+test trial::uncertain_process_status_does_not_modify_the_journal ... ok
+test deployment::tests::two_successive_upgrades_and_rollback_preserve_the_sequence_floor ... ok
+test selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger ... ok
+
+test result: ok. 19 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.84s
+

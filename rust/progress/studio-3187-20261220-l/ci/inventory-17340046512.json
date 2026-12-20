@@ -1,0 +1,246 @@
+{
+  "schema": "pianino.block-l.artifact-inventory.v1",
+  "artifact": {
+    "id": 17340046512,
+    "name": "pianino-studio-accessibility-diagnosis-50562546516-1",
+    "size_in_bytes": 409895,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340046512",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17340046512/zip",
+    "expired": false,
+    "created_at": "2026-12-20T01:05:39Z",
+    "expires_at": "2026-12-27T01:05:37Z",
+    "updated_at": "2026-12-20T01:05:39Z",
+    "digest": "sha256:85dda62410720d8124b1f3027050347669348d4ceb26265a3c129877e0a9cea2",
+    "workflow_run": {
+      "id": 50562546516,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "76db7892b7f1dbc75407989552b8834797809d31"
+    }
+  },
+  "archive": {
+    "file": "block-l-17340046512.zip",
+    "bytes": 409895,
+    "sha256": "85dda62410720d8124b1f3027050347669348d4ceb26265a3c129877e0a9cea2"
+  },
+  "api_digest_matched": true,
+  "members": [
+    {
+      "file": "logs/accessibility-text.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "diagnostic-inputs.json",
+      "bytes": 1372,
+      "sha256": "8f18eb8d0a8d9d9878112e186cff4d8b86e35b0a6bba9cbd8573a70cebb03672"
+    },
+    {
+      "file": "logs/accessibility-text.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/accessibility-text.stdout.log",
+      "bytes": 595,
+      "sha256": "f2e4a1920e6fcbb04f381744b6a8f2718b0092307e41813d7c4de55fcdf502b9"
+    },
+    {
+      "file": "logs/settings-search.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/settings-search.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/settings-search.stdout.log",
+      "bytes": 682,
+      "sha256": "5f5621abfed16bd03fc206761f5e3130ac7f323a9547dddaec0584baf5de7781"
+    },
+    {
+      "file": "logs/text-safearray.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/text-safearray.stderr.log",
+      "bytes": 13619,
+      "sha256": "038de760b29fe2ce54e79b3b4c40597b0241b44aedc06498e3896012ef308bec"
+    },
+    {
+      "file": "logs/text-safearray.stdout.log",
+      "bytes": 238,
+      "sha256": "3b174ee635582051077d63a52a5b806cb7913d2c893aef854d63d795d36f75b3"
+    },
+    {
+      "file": "window/settings-search/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "window/settings-search/accessibility-client-transcript.jsonl",
+      "bytes": 201347,
+      "sha256": "8d8c28c9517ba232e19934732ad2c0a7fc7d9fcd0b13e199b614425fb137bbf2"
+    },
+    {
+      "file": "window/settings-search/after-desktop-settings.v1",
+      "bytes": 16,
+      "sha256": "cdffdbda179dd4d2315ff8615ecf30e622d7d2cb6c7f0304106e508a467539f4"
+    },
+    {
+      "file": "window/settings-search/after-keyboard-timing-settings.v1",
+      "bytes": 17,
+      "sha256": "ae7da82eccc23e08a048f185903eb0100a555c204362ca9cca9af5389ffecf68"
+    },
+    {
+      "file": "window/settings-search/after-midi-import-settings.v1",
+      "bytes": 10,
+      "sha256": "d788b54dc7e8a9d963653b295047d01a4cfb16dc381c850d42335e9aa209640f"
+    },
+    {
+      "file": "window/settings-search/after-preparation-settings.v1",
+      "bytes": 10,
+      "sha256": "22d893deea948497a3909d83a0e07cca2611ca18f6477da3652e66777fff4924"
+    },
+    {
+      "file": "window/settings-search/after-ready.pianino",
+      "bytes": 169,
+      "sha256": "2b603bcaa660135d31651321cb2545a39ddc1f0c6e46bf36a3e123a7fc0b979f"
+    },
+    {
+      "file": "window/settings-search/after-shortcuts.v1",
+      "bytes": 146,
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "file": "window/settings-search/after-source.mid",
+      "bytes": 50,
+      "sha256": "78acdc852c353a337b0adab1e8872e93ec8dcbe15940b623ab444e2bf2b3faeb"
+    },
+    {
+      "file": "window/settings-search/before-desktop-settings.v1",
+      "bytes": 16,
+      "sha256": "cdffdbda179dd4d2315ff8615ecf30e622d7d2cb6c7f0304106e508a467539f4"
+    },
+    {
+      "file": "window/settings-search/before-keyboard-timing-settings.v1",
+      "bytes": 17,
+      "sha256": "ae7da82eccc23e08a048f185903eb0100a555c204362ca9cca9af5389ffecf68"
+    },
+    {
+      "file": "window/settings-search/before-midi-import-settings.v1",
+      "bytes": 10,
+      "sha256": "d788b54dc7e8a9d963653b295047d01a4cfb16dc381c850d42335e9aa209640f"
+    },
+    {
+      "file": "window/settings-search/before-preparation-settings.v1",
+      "bytes": 10,
+      "sha256": "22d893deea948497a3909d83a0e07cca2611ca18f6477da3652e66777fff4924"
+    },
+    {
+      "file": "window/settings-search/before-ready.pianino",
+      "bytes": 169,
+      "sha256": "2b603bcaa660135d31651321cb2545a39ddc1f0c6e46bf36a3e123a7fc0b979f"
+    },
+    {
+      "file": "window/settings-search/before-shortcuts.v1",
+      "bytes": 146,
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "file": "window/settings-search/before-source.mid",
+      "bytes": 50,
+      "sha256": "78acdc852c353a337b0adab1e8872e93ec8dcbe15940b623ab444e2bf2b3faeb"
+    },
+    {
+      "file": "window/settings-search/check.json",
+      "bytes": 130335,
+      "sha256": "af818c853185ca251dfda72666818a3268a35ee0e5792c5acf624ce001a86806"
+    },
+    {
+      "file": "window/settings-search/data-panel.png",
+      "bytes": 34840,
+      "sha256": "8ee5e2e42676d2033ff4de5d1f1915e3c6c7742f25ed5ee888c3c4efa8f64611"
+    },
+    {
+      "file": "window/settings-search/midi-panel.png",
+      "bytes": 17562,
+      "sha256": "8b211b7f112eadb2d2b2274673dd4c0be5d7677d7b534d55ffa02889cb2ade64"
+    },
+    {
+      "file": "window/settings-search/dirty-refusal.png",
+      "bytes": 43347,
+      "sha256": "771308445b9dfff3c50bc26a5fa315561d6dcddfe06abf6f5b81b771f44800f4"
+    },
+    {
+      "file": "window/settings-search/midi-search.png",
+      "bytes": 37225,
+      "sha256": "843ba1f2585349d6f705bbb26817d1661ae0910d0f54f858cf20a273cff16753"
+    },
+    {
+      "file": "window/settings-search/preparation-panel.png",
+      "bytes": 14432,
+      "sha256": "fa3f798e59f765bd4677afff0d7bbbafee8fc505c2b39a8e99af6c3a0427d3d1"
+    },
+    {
+      "file": "window/settings-search/prepared-after.mid",
+      "bytes": 49,
+      "sha256": "5c6492bf4a172cc1c7c5d830cb4524ea0886baba7fac1655f691cc068835027b"
+    },
+    {
+      "file": "window/settings-search/prepared-before.mid",
+      "bytes": 49,
+      "sha256": "5c6492bf4a172cc1c7c5d830cb4524ea0886baba7fac1655f691cc068835027b"
+    },
+    {
+      "file": "window/settings-search/timing-panel.png",
+      "bytes": 22818,
+      "sha256": "db4e4de805452f90cb3f928102aedce2d4ef5f5e56152b855287fb5ab6af0bd6"
+    },
+    {
+      "file": "window/accessibility-text/accessibility-client-stderr.txt",
+      "bytes": 8700,
+      "sha256": "f11f9bf01771ae2ef5804b4079d6c31582576670ef24fdcc5d2a2f35c8e3d417"
+    },
+    {
+      "file": "window/accessibility-text/check.json",
+      "bytes": 30398,
+      "sha256": "07f481a280aae1d87c8588a02152622ed6d2294149dc1952adbda2ca261b4dca"
+    },
+    {
+      "file": "window/accessibility-text/accessibility-client-transcript.jsonl",
+      "bytes": 86037,
+      "sha256": "0d94e9bf3bfeebe4339bfc3e76a0c11e60fb566e0d4d99d68b2a2d3507719e33"
+    },
+    {
+      "file": "window/accessibility-text/owned-input.pianino",
+      "bytes": 3736,
+      "sha256": "ad8536790e32d9fa86f095986aaa932b0a61cb693a29f93bef3b01fe5825f93b"
+    },
+    {
+      "file": "window/accessibility-text/text-initial.png",
+      "bytes": 54294,
+      "sha256": "793e164d8e8d9e0b516f4680dfc82068bde36ee5b5c091e68014221795d2be00"
+    },
+    {
+      "file": "window/accessibility-text/text-restored-wide.png",
+      "bytes": 65839,
+      "sha256": "daeb01e4dc9270b3611ac00b63fa5a2d756148356202fc5f12fb3fe24e056030"
+    },
+    {
+      "file": "window/accessibility-text/text-selected.png",
+      "bytes": 54508,
+      "sha256": "f369c3ba721f7e225f3dc35e835c5f3b664ae1cb8c42f025d9b9892699eff736"
+    },
+    {
+      "file": "window/accessibility-text/text-scrolled.png",
+      "bytes": 53553,
+      "sha256": "22748ceaba037f2bcd8bfe496e609e732ca7824fcfe8a759434fc14116553b0e"
+    }
+  ],
+  "api_matched": true
+}

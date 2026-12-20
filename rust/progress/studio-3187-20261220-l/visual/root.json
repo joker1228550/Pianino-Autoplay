@@ -1,0 +1,79 @@
+{
+  "schema": "pianino.visual-review.v1",
+  "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+  "reviewer": "root",
+  "method": "Direct visual inspection of all eight exact PNG files through view_image",
+  "result": "pass-with-limitations",
+  "frames": [
+    {
+      "file": "native/window/history-transfer/history-list.png",
+      "bytes": 44728,
+      "sha256": "1359ef0917363a1215738fcbc5b45c85e1baec20bfb3799fc3d8ce78485dbc61",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Three distinct rows, separate primary/backup index controls, page count and disabled version confirmation are readable; no blocking overlap."
+    },
+    {
+      "file": "native/window/history-transfer/history-list-wide.png",
+      "bytes": 64736,
+      "sha256": "51d50b70d1a43af84c6e2521aeddc47a0670d6e4b283598217f3b6476dc0056b",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Wide view keeps all rows and page navigation visible; long identities are intentionally ellipsized."
+    },
+    {
+      "file": "native/window/history-transfer/history-preview.png",
+      "bytes": 39764,
+      "sha256": "8958d73584fe7f9e27a094c3ee32e5478e84ef611407d0018c632481131f4552",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Index choice, historical ID, separate primary/backup projects and explicit Create Archive are visible; opening remains disabled before archive creation."
+    },
+    {
+      "file": "native/window/history-transfer/history-archived.png",
+      "bytes": 40800,
+      "sha256": "eb64dd685ef66900b4ac865438493675d90f094955e81107452229996728b23c",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Available editor/score/MIDI choices are distinct; no project is selected automatically and Open remains disabled."
+    },
+    {
+      "file": "native/window/history-transfer/history-opened.png",
+      "bytes": 42173,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "The exact synthetic Unicode draft is shown with its invalid-character diagnostic; last good music is not replaced automatically. Editor commands remain visible."
+    },
+    {
+      "file": "native/window/history-transfer/history-backup-index.png",
+      "bytes": 44586,
+      "sha256": "33ac68ed0154acc44a878983c25cde672ee43e89457a38169c1ff4bc4de41356",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Backup index is explicitly selected and its reversed row order is visible; rows retain separate IDs."
+    },
+    {
+      "file": "native/window/history-transfer/history-review.png",
+      "bytes": 40789,
+      "sha256": "d20181bf7c2765135f481f76276df3081eb62b4baae01d154c02f8000173e50f",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Review explanation identifies unmatched pause markers, with editor unavailable. Long detail is ellipsized, full semantics are separately exposed through UIA."
+    },
+    {
+      "file": "native/window/history-transfer/history-refused.png",
+      "bytes": 41364,
+      "sha256": "9b2f341f465dcdc55808875daa3665b4b25e5fa6a3262bc95a003243b357c2b4",
+      "reviewed": true,
+      "blocking_findings": [],
+      "observation": "Archive mutation is visibly refused; the historical row remains identifiable and a fresh verification is available."
+    }
+  ],
+  "blocking_findings": [],
+  "limitations": [
+    "Actual captures are 96 DPI on the CI Windows desktop at 880x520 and 1024x640; physical monitor DPI and Narrator are not covered.",
+    "Long file paths, document digests and secondary review details are ellipsized; full identities remain in the captured UI Automation tree.",
+    "This confirms visible static layouts, not physical game input, audible output or production acceptance."
+  ]
+}

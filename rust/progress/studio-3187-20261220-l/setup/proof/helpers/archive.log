@@ -1,0 +1,8 @@
+
+running 3 tests
+test setup::zip::tests::software_requires_complete_nonempty_inventory_with_own_limits ... ok
+test setup::zip::tests::software_rejects_untrusted_zip_structure_before_returning_files ... ok
+test setup::zip::tests::software_reads_store_and_deflate_without_relaxing_other_profiles ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.00s
+

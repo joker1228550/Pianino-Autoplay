@@ -1,0 +1,88 @@
+{
+  "schema": "pianino.studio3187.block-l-visual-review.v1",
+  "source_commit": "76db7892b7f1dbc75407989552b8834797809d31",
+  "scope": "native_history_transfer",
+  "reviewer": "independent",
+  "reviewer_agent": "/root/recover_handoff",
+  "passed": true,
+  "blocking_findings": [],
+  "captures": [
+    {
+      "file": "native/window/history-transfer/history-list.png",
+      "bytes": 44728,
+      "sha256": "1359ef0917363a1215738fcbc5b45c85e1baec20bfb3799fc3d8ce78485dbc61",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: three rows, paging, folder inputs and bottom actions fit without overlap. The full checksum is intentionally ellipsized inside its row. Primary index and keyboard focus are visible."
+    },
+    {
+      "file": "native/window/history-transfer/history-list-wide.png",
+      "bytes": 64736,
+      "sha256": "51d50b70d1a43af84c6e2521aeddc47a0670d6e4b283598217f3b6476dc0056b",
+      "width": 1024,
+      "height": 640,
+      "reviewed": true,
+      "notes": "1024×640: rows and controls expand coherently; page 1/2 and disabled version action are visible. Header decoration does not cover controls."
+    },
+    {
+      "file": "native/window/history-transfer/history-preview.png",
+      "bytes": 39764,
+      "sha256": "8958d73584fe7f9e27a094c3ee32e5478e84ef611407d0018c632481131f4552",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: primary and backup document summaries remain separate. Archive creation is explicit and highlighted; project-open controls remain disabled before archive verification."
+    },
+    {
+      "file": "native/window/history-transfer/history-archived.png",
+      "bytes": 40800,
+      "sha256": "eb64dd685ef66900b4ac865438493675d90f094955e81107452229996728b23c",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: archive-verified message is readable; individual draft, score and MIDI choices are distinct. No controls overlap the bottom instruction or navigation."
+    },
+    {
+      "file": "native/window/history-transfer/history-opened.png",
+      "bytes": 42173,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: restored raw text is shown in the note editor with Saved status, clear keyboard hints and separate Apply control. The unknown Cyrillic character warning is consistent with the intentionally preserved unparsed fixture text; it is not a claim of applied notation."
+    },
+    {
+      "file": "native/window/history-transfer/history-backup-index.png",
+      "bytes": 44586,
+      "sha256": "33ac68ed0154acc44a878983c25cde672ee43e89457a38169c1ff4bc4de41356",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: backup index selection and changed row order are visible. Folder inputs, three visible rows and page controls fit without overlap."
+    },
+    {
+      "file": "native/window/history-transfer/history-review.png",
+      "bytes": 40789,
+      "sha256": "d20181bf7c2765135f481f76276df3081eb62b4baae01d154c02f8000173e50f",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: the needs-review status is visible at the start of the primary summary; long explanatory text is ellipsized. Primary and backup rows and explicit archive confirmation remain separated."
+    },
+    {
+      "file": "native/window/history-transfer/history-refused.png",
+      "bytes": 41364,
+      "sha256": "9b2f341f465dcdc55808875daa3665b4b25e5fa6a3262bc95a003243b357c2b4",
+      "width": 880,
+      "height": 520,
+      "reviewed": true,
+      "notes": "880×520: the changed catalog/version refusal is visible in red above the bottom controls. Selection and keyboard Back focus remain visible; no success or write completion is claimed."
+    }
+  ],
+  "limits": [
+    "Review covers the eight actual native artifact PNGs at recorded sizes, not an interactive session.",
+    "Windows 10/11 user hardware, changed monitor DPI, Narrator/IME, sound and game were not exercised.",
+    "Long source paths, IDs and review details use deliberate ellipses; this review does not certify access to their full text outside the tested UIA contract."
+  ]
+}

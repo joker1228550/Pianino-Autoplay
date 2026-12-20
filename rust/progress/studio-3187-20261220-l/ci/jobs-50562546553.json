@@ -1,0 +1,106 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 156016148562,
+      "run_id": 50562546553,
+      "workflow_name": "Pianino Versions focused Windows diagnosis",
+      "head_branch": "implementation/neon-studio-20261207",
+      "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50562546553",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOTdlaGc8AAAAkU0mAUg",
+      "head_sha": "76db7892b7f1dbc75407989552b8834797809d31",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156016148562",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50562546553/job/156016148562",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-20T01:01:29Z",
+      "started_at": "2026-12-20T01:01:32Z",
+      "completed_at": "2026-12-20T01:04:20Z",
+      "name": "diagnose",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-20T01:01:33Z",
+          "completed_at": "2026-12-20T01:01:34Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-20T01:01:34Z",
+          "completed_at": "2026-12-20T01:01:43Z"
+        },
+        {
+          "name": "Recover only the pinned source assets for the isolated probe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-20T01:01:43Z",
+          "completed_at": "2026-12-20T01:02:00Z"
+        },
+        {
+          "name": "Build the exact Windows application for callback diagnosis",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-20T01:02:00Z",
+          "completed_at": "2026-12-20T01:04:01Z"
+        },
+        {
+          "name": "Prepare the verified loader and source piano assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-20T01:04:01Z",
+          "completed_at": "2026-12-20T01:04:02Z"
+        },
+        {
+          "name": "Diagnose real Versions callbacks without a main-window acceptance claim",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-20T01:04:02Z",
+          "completed_at": "2026-12-20T01:04:15Z"
+        },
+        {
+          "name": "Retain the bounded diagnostic receipt and actual frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-20T01:04:15Z",
+          "completed_at": "2026-12-20T01:04:17Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-20T01:04:17Z",
+          "completed_at": "2026-12-20T01:04:18Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-20T01:04:18Z",
+          "completed_at": "2026-12-20T01:04:18Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/156016148562",
+      "labels": [
+        "windows-2022"
+      ],
+      "runner_id": 1000003180,
+      "runner_name": "GitHub Actions 1000003180",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
+
