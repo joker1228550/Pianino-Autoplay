@@ -1,0 +1,224 @@
+{
+  "schema": "pianino.recognition.result-review.v1",
+  "source_commit": "837adf7f49f2a9ea8142649dc9f2ba537f033285",
+  "observed_at_moscow": "2026-12-21T00:38:30+03:00",
+  "dual_output": {
+    "status": "SUCCESS",
+    "run_id": 50682204777,
+    "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204777",
+    "jobs": [
+      {
+        "id": 156390129957,
+        "name": "focused",
+        "os": "windows-2022",
+        "conclusion": "success"
+      },
+      {
+        "id": 156391815240,
+        "name": "readback",
+        "os": "ubuntu-24.04",
+        "conclusion": "success"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 17388931222,
+        "name": "pianino-recognition-output-50682204777-1",
+        "bytes": 35822882,
+        "sha256": "95faef1eb06a36a653a259fbfe80e618bdd12946f2a201a24ae6ba47b2f719cb"
+      },
+      {
+        "id": 17388438369,
+        "name": "pianino-recognition-output-readback-50682204777-1",
+        "bytes": 762,
+        "sha256": "4e0005a7af5c25af589c77696a2187a967ec025baa7b3945d67627a163b5e791"
+      }
+    ],
+    "artifact_sha256_verified": true,
+    "native_proof": {
+      "member": "window/recognition-output/check.json",
+      "bytes": 403951,
+      "sha256": "ada07462fa124165b238c2b574c8d14b2b896620f91eb7c8aa2739ddaf584228"
+    },
+    "windows_readback": {
+      "member": "logs/recognition-output-reader.json",
+      "bytes": 1091,
+      "sha256": "ef92981d3f8bc1f0c38d7d031aa8bd9d1e822281f1ff1a9d8645870b68fc449b"
+    },
+    "linux_readback": {
+      "member": "recognition-output-linux-readback.json",
+      "bytes": 1090,
+      "sha256": "cec9288006a087bd8de6bb95eb5887606edda0552ac6de2d4a05a1703cecf845"
+    },
+    "reader_json_equal": true,
+    "reader_result": {
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "captures": 5,
+      "ci": true,
+      "clean_exits": 1,
+      "commit": "837adf7f49f2a9ea8142649dc9f2ba537f033285",
+      "corrupt_projection_refused": true,
+      "drums_export_only": true,
+      "drums_notes": 2,
+      "exe_sha256": "b0b3228f962ad4315b6b1fed5dbc958e929f054c60b1146f237cb0545f5ac2e5",
+      "fixture_producer": "cfg-test-writer-queue",
+      "full_corpus": false,
+      "full_notes": 21,
+      "full_ports": 2,
+      "full_tracks": 18,
+      "independent_copies": 2,
+      "inference": false,
+      "melodic_notes": 19,
+      "merged_unisons": 2,
+      "models_loaded": false,
+      "native_actions": 20,
+      "negative_controls": 38,
+      "ordinary_unsaved_guard": false,
+      "original_unchanged": true,
+      "passed": true,
+      "physical_game": false,
+      "physical_input": false,
+      "physical_sound": false,
+      "portable_built": false,
+      "production_acceptance": false,
+      "schema": "pianino.recognition-output.native.v1",
+      "selected_channels": 1,
+      "selected_notes": 17,
+      "selected_ports": 1,
+      "stages": 14,
+      "stale_valid_replacement_refused": true,
+      "worker_sha256": "771f58bc27887141f1b90956cc0f0742f6cb7826356fc00f0504a19a3856d1f4"
+    },
+    "component_negative_controls": 160,
+    "process": {
+      "pid": 7524,
+      "hwnd": 524786,
+      "window_pid": 7524,
+      "process_handle_pid": 7524,
+      "window_class": "Pianino.Neon.Preview.M1"
+    },
+    "panel_identity": {
+      "pid": 7524,
+      "hwnd": 459260,
+      "owner_hwnd": 524786
+    },
+    "observed_stages": [
+      "multi_connected",
+      "multi_verified",
+      "multi_exported",
+      "first_open",
+      "second_open",
+      "corrupt_connected",
+      "corrupt_verified",
+      "corrupt_refused",
+      "stale_connected",
+      "stale_verified",
+      "stale_refused",
+      "drums_connected",
+      "drums_verified",
+      "drums_exported"
+    ],
+    "source_inventory_count": 817,
+    "relevant_sources": [
+      {
+        "file": "rust/baseline/tools/accessibility_client.cs",
+        "bytes": 29337,
+        "sha256": "35771a08dac1b283ad1c13ce27d706847adec073ed7d5138de40f9d193dbcd4b"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_output_receipt.py",
+        "bytes": 56040,
+        "sha256": "bbd5a49a5d3dbfe40bf8157b733b14ad41d7851cd780fe13a8c4040fd893bb89"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_output_window.py",
+        "bytes": 24334,
+        "sha256": "13fffd4bd4f9bf6a4c543d39145e71ee7e248d8b3cb25f161414efc5ef7d6a4a"
+      },
+      {
+        "file": "rust/crates/neon/src/bin/profile/recognition_options_tests.rs",
+        "bytes": 11555,
+        "sha256": "b0a8654c69178e73b2aa13f086beab0955979be8acc8d8381004ff4a5adabebf"
+      },
+      {
+        "file": "rust/crates/neon/src/win/recognition.rs",
+        "bytes": 94533,
+        "sha256": "9f336d4175d2fb8bc40720f66d763e00e58e46b5ed861dbafe580e1ec5425560"
+      }
+    ],
+    "native_mutations": 2,
+    "uia_commands": 4,
+    "cleanup_errors": []
+  },
+  "options_ready_m0": {
+    "status": "IN_PROGRESS",
+    "run_id": 50682204799,
+    "job_id": 156390129982,
+    "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204799",
+    "prebuild_reader_controls": "SUCCESS",
+    "native_options_ready_proof": "PENDING_ARTIFACT_UPLOAD",
+    "current_step": {
+      "number": 16,
+      "name": "Check the actual Neon client with a clocked test output"
+    },
+    "full_workflow_acceptance": false,
+    "native_options_ready_step": {
+      "number": 15,
+      "conclusion": "success",
+      "started_at": "2026-12-21T00:36:13+03:00",
+      "completed_at": "2026-12-21T00:37:19+03:00"
+    }
+  },
+  "prior_failures": [
+    {
+      "source_commit": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "run_id": 50681185197,
+      "job_id": 156386920686,
+      "step": 4,
+      "conclusion": "failure",
+      "reason": "Windows ZipInfo normalized a\\b in the negative fixture before archive writing; the reader also needed to reject normalization of archived names.",
+      "repair": "Encode exact test names; require filename == orig_filename before existing bounds/type/path checks.",
+      "secondary_failure": "Step 46 artifact upload found no output after prebuild failure; no native execution occurred."
+    },
+    {
+      "source_commit": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "run_id": 50681185247,
+      "job_id": 156386920530,
+      "step": 7,
+      "conclusion": "failure",
+      "reason": "The receipt still required owner_hwnd == 0 after production created the recognition panel owned by Studio.",
+      "observed_process": {
+        "pid": 4464,
+        "hwnd": 393304
+      },
+      "observed_panel": {
+        "pid": 4464,
+        "hwnd": 131616,
+        "owner_hwnd": 393304
+      },
+      "artifact": {
+        "id": 17388935207,
+        "bytes": 35588106,
+        "sha256": "466c8c6de2fa2d14cc03d38eca1b57d2878fa305affda4e2b4cea386854b3ec4"
+      },
+      "native_proof": {
+        "member": "window/recognition-output/check.json",
+        "bytes": 173922,
+        "sha256": "57c17e1b6617ce17f1f2e3bcd2229399c3d131dbd9b19184d18da3efaeaea2e9"
+      },
+      "repair": "Require an integer owner HWND exactly equal to retained Studio HWND; reject unowned, foreign-owned and self-owned panels and duplicate main/panel identity."
+    }
+  ],
+  "boundaries": {
+    "dettato_numerical_programme_3_7": "OPEN",
+    "dual_output_is_model_quality_acceptance": false,
+    "dual_output_inference": false,
+    "dual_output_models_loaded": false,
+    "physical_sound": "OPEN",
+    "physical_input": "OPEN",
+    "physical_game": "OPEN",
+    "ordinary_unsaved_guard": "NOT_COVERED_BY_DUAL_OUTPUT",
+    "production_acceptance": false,
+    "stable_release_published": false
+  }
+}

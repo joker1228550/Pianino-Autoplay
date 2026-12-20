@@ -218,28 +218,28 @@ impl Training {
     }
 
     fn freeze_attempt(&mut self, range: std::ops::Range<u64>) {
-        self.attempt_binding = self
-            .review_project
-            .filter(|_| self.source != [0; 32])
-            .map(|project| {
-                let skill = self.skill.as_ref().map(|skill| skill.identity_bytes());
-                attempt_plan::Binding {
-                    source: self.source,
-                    project,
-                    input: attempt_plan::input_identity(
-                        match self.layout {
-                            keys::Mapping::Studio => 0,
-                            keys::Mapping::Virtual => 1,
-                        },
-                        &self.layout.record_keys(),
-                        skill.as_deref(),
-                    ),
-                    calibration: (self.timing.1 != 0).then_some(self.timing),
-                    range,
-                    fragment: self.desk.as_ref().is_some_and(|d| d.page == Page::Playing),
-                    hints: self.hints,
-                }
-            });
+        self.attempt_binding =
+            self.review_project
+                .filter(|_| self.source != [0; 32])
+                .map(|project| {
+                    let skill = self.skill.as_ref().map(|skill| skill.identity_bytes());
+                    attempt_plan::Binding {
+                        source: self.source,
+                        project,
+                        input: attempt_plan::input_identity(
+                            match self.layout {
+                                keys::Mapping::Studio => 0,
+                                keys::Mapping::Virtual => 1,
+                            },
+                            &self.layout.record_keys(),
+                            skill.as_deref(),
+                        ),
+                        calibration: (self.timing.1 != 0).then_some(self.timing),
+                        range,
+                        fragment: self.desk.as_ref().is_some_and(|d| d.page == Page::Playing),
+                        hints: self.hints,
+                    }
+                });
     }
     fn assign(&mut self, chart: &mut Chart, first: usize) {
         let mask = self.session.assigned();

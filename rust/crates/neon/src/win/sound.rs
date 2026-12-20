@@ -312,7 +312,8 @@ impl Panel {
                     notes: plan.note_count(),
                 });
             }
-            compare::analyze_stereo_selected_bank(&song, &bank, cancel, selection).map(Done::Measured)
+            compare::analyze_stereo_selected_bank(&song, &bank, cancel, selection)
+                .map(Done::Measured)
         })?;
         self.matching = true;
         Ok(())
@@ -537,8 +538,8 @@ impl Panel {
                 .as_ref()
                 .map_or(0, |target| target.channels.mask() as isize),
             99 => self.midi_notes as isize,
-            100 => (self.bank_selection == BankSelection::Builtin) as isize,
-            101 => self.bank_choice_visible() as isize,
+            982 => (self.bank_selection == BankSelection::Builtin) as isize,
+            983 => self.bank_choice_visible() as isize,
             _ => -1,
         }
     }
@@ -605,7 +606,12 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     };
     let s = &mut app.sound;
     s.game = app.game.active.clone();
-    s.restore(app.player.volume(), midi, anchor, app.player.bank_selection());
+    s.restore(
+        app.player.volume(),
+        midi,
+        anchor,
+        app.player.bank_selection(),
+    );
     s.output_summary = app.player.output_summary().map(str::to_owned);
     if let Err(e) = s.choose(&app.book.project, &app.bank) {
         s.fail(e);

@@ -391,7 +391,9 @@ impl Canvas<'_> {
                 match key {
                     APPLY => BG,
                     HIDE if s.blind => CYAN,
-                    BUILTIN_BANK if s.bank_selection == pianino_preview::BankSelection::Builtin => CYAN,
+                    BUILTIN_BANK if s.bank_selection == pianino_preview::BankSelection::Builtin => {
+                        CYAN
+                    }
                     SOURCE => PURPLE,
                     _ => WHITE,
                 }

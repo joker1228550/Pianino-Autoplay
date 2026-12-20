@@ -69,14 +69,9 @@ fn builtin_comparison_audition_and_export_use_one_plan_and_can_be_revoked() {
     assert_eq!(levels.frames, native.frames);
     assert_eq!(levels.gains, native.gains);
     for tone in [Tone::Classic, Tone::Expressive] {
-        let mut local = compare::plan_selected_bank(
-            &source,
-            &bank,
-            levels,
-            tone,
-            BankSelection::Builtin,
-        )
-        .unwrap();
+        let mut local =
+            compare::plan_selected_bank(&source, &bank, levels, tone, BankSelection::Builtin)
+                .unwrap();
         let mut original = compare::plan(&expected, &bank, native, tone).unwrap();
         assert_eq!(render(&mut local, true), render(&mut original, true));
         assert!(compare::plan(&source, &bank, levels, tone).is_err());
@@ -134,7 +129,7 @@ fn pending_and_silent_banks_do_not_require_substitution_and_selected_ranges_matc
     let source = song(
         &[
             (0, &[177, 0, 12]),
-            (0, &[193, 40]), // silent channel
+            (0, &[193, 40]),     // silent channel
             (0, &[176, 32, 34]), // pending only, no Program Change
             (0, &[144, 60, 100]),
             (1500, &[128, 60, 0]),
@@ -166,9 +161,15 @@ fn pending_and_silent_banks_do_not_require_substitution_and_selected_ranges_matc
         BankSelection::Builtin,
     )
     .unwrap();
-    let mut strict =
-        Preview::prepare_tone(&expected, &bank, 70, None, Some(200..1200), Tone::Expressive)
-            .unwrap();
+    let mut strict = Preview::prepare_tone(
+        &expected,
+        &bank,
+        70,
+        None,
+        Some(200..1200),
+        Tone::Expressive,
+    )
+    .unwrap();
     assert_eq!(render(&mut selected, true), render(&mut strict, true));
     assert!(Preview::prepare_queue(&missing, &bank, 115, Tone::Classic).is_err());
     let mut selected = Preview::prepare_queue_selected_bank(

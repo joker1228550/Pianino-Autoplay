@@ -619,12 +619,14 @@ mod tests {
             .path();
         let exported = fs::read_to_string(csv_path).unwrap();
         assert_eq!(exported, csv(&rows));
-        assert!(exported.ends_with(
-            csv(std::slice::from_ref(&old))
-                .split_once("\r\n")
-                .unwrap()
-                .1
-        ));
+        assert!(
+            exported.ends_with(
+                csv(std::slice::from_ref(&old))
+                    .split_once("\r\n")
+                    .unwrap()
+                    .1
+            )
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 

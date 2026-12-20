@@ -207,7 +207,12 @@ mod tests {
         for changed in variants {
             assert_ne!(sha256(&plan), sha256(&encode(&changed, Some((0.0, 0)))));
         }
-        for timing in [None, Some((0.0, 7)), Some((0.000_000_1, 0)), Some((-0.0, 0))] {
+        for timing in [
+            None,
+            Some((0.0, 7)),
+            Some((0.000_000_1, 0)),
+            Some((-0.0, 0)),
+        ] {
             assert_ne!(sha256(&plan), sha256(&encode(&initial, timing)));
         }
         let calibrated = Binding {
@@ -224,10 +229,22 @@ mod tests {
                 encode(&changed, Some((0.0, 7)))
             );
         }
-        assert_ne!(plan, initial.encode(85, 1, 1, Some((0.0, 0)), &[false, true]));
-        assert_ne!(plan, initial.encode(100, 2, 1, Some((0.0, 0)), &[false, true]));
-        assert_ne!(plan, initial.encode(100, 1, 2, Some((0.0, 0)), &[false, true]));
-        assert_ne!(plan, initial.encode(100, 1, 1, Some((0.0, 0)), &[true, false]));
+        assert_ne!(
+            plan,
+            initial.encode(85, 1, 1, Some((0.0, 0)), &[false, true])
+        );
+        assert_ne!(
+            plan,
+            initial.encode(100, 2, 1, Some((0.0, 0)), &[false, true])
+        );
+        assert_ne!(
+            plan,
+            initial.encode(100, 1, 2, Some((0.0, 0)), &[false, true])
+        );
+        assert_ne!(
+            plan,
+            initial.encode(100, 1, 1, Some((0.0, 0)), &[true, false])
+        );
         assert_ne!(
             plan,
             initial.encode(100, 1, 1, Some((0.0, 0)), &[false, true, false])

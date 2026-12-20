@@ -1,0 +1,103 @@
+{
+  "schema": "pianino.builtin-bank.acceptance-report.v1",
+  "date": "2026-12-21",
+  "timezone": "Europe/Moscow",
+  "status": "awaiting_fresh_native_run",
+  "native_bank_accepted": false,
+  "physical_sound": false,
+  "physical_input": false,
+  "physical_game": false,
+  "release_accepted": false,
+  "implementation": {
+    "selection": "explicit_requested_or_builtin",
+    "scope": "current_player_only",
+    "persistent_default_changed": false,
+    "source_midi_unchanged": true,
+    "midi_output_substituted": false
+  },
+  "attempts": [
+    {
+      "commit": "837adf7f49f2a9ea8142649dc9f2ba537f033285",
+      "run_id": 50682204882,
+      "job_id": 156390130285,
+      "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204882",
+      "artifact_id": 17388781936,
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204882/artifacts/17388781936",
+      "artifact_sha256": "37267b71050e52cf399a4399a726ea6a131e9ed68e35f6681e44b96ab410f412",
+      "exe_sha256": "b0b3228f962ad4315b6b1fed5dbc958e929f054c60b1146f237cb0545f5ac2e5",
+      "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "receipt_sha256": "c802fb02d9bc36acdc4fae7dfdfb645ec698c3a7db35e6acf833a08e4ac95542",
+      "transcript_sha256": "6073fe38af13145460f97389c9780022c601e166bf5badf5afc93ddd82f549b4",
+      "native_step": "failure",
+      "native_passed": false,
+      "source_files_bound": 776,
+      "observations": 0,
+      "captures": 0,
+      "clean_exits": 1,
+      "commands": 2,
+      "failure": {
+        "error": "AssertionError: timeout: missing",
+        "step": "missing",
+        "expected": {},
+        "child_exit_code": null,
+        "values": {
+          "710": 0,
+          "711": 0,
+          "712": 50,
+          "713": 45,
+          "714": 100,
+          "715": 245,
+          "716": 0,
+          "717": 65,
+          "718": 0,
+          "719": 0,
+          "720": 0,
+          "721": 1,
+          "722": -1
+        },
+        "frame": 0,
+        "audition": 0,
+        "sound_open": 1,
+        "sound_phase": 4
+      },
+      "independent_reader_rejection": "bank native scenario incomplete",
+      "first_cause": "0x8153 keys >= 100 are routed to game::metric before Sound; bank keys 100/101 did not read the new Sound state.",
+      "other_editor_steps": {
+        "release_build": "success",
+        "exact_assets": "success",
+        "appearance": "success",
+        "selection_tracks": "success",
+        "text_scale": "success",
+        "midi_output": "success"
+      }
+    }
+  ],
+  "correction": {
+    "commit": null,
+    "native_verified": false,
+    "change": "Route bank selection/availability through unused Studio 0x8152 keys 982/983. Keep all existing 0x8153 Game and Sound slots unchanged.",
+    "files": [
+      "rust/crates/neon/src/win.rs",
+      "rust/crates/neon/src/win/sound.rs",
+      "rust/baseline/tools/builtin_bank_window.py",
+      "rust/baseline/tools/builtin_bank_receipt.py"
+    ],
+    "full_bank_metrics_on_failure": true,
+    "timeout_seconds_unchanged": 20,
+    "budgets_or_acceptance_weakened": false
+  },
+  "pending_native_contract": {
+    "sound_observations": 16,
+    "studio_observations": 2,
+    "uia_actions": 26,
+    "clean_exits": 3,
+    "captures": 3,
+    "negative_controls": 21,
+    "wav_comparison": "byte_identical_actual_exports"
+  },
+  "limitations": [
+    "No complete bank scenario has passed yet.",
+    "No bank PNG exists in the first failed attempt; failure precedes the first capture.",
+    "Simulated endpoint and UI Automation are not physical sound, MIDI equipment, manual Narrator/DPI acceptance or a stable release."
+  ]
+}

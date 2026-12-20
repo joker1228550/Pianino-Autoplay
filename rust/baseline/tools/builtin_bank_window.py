@@ -21,12 +21,27 @@ class Proof(AudioProof):
     output_subdir = SUBDIR
     source_names = staticmethod(sources)
 
+    def sound(self, key):
+        # 0x8153 keys >= 100 belong to Game. These two read-only Sound facts
+        # have dedicated slots in the general Studio metric dispatcher.
+        return self.metric(key) if key in (982, 983) else super().sound(key)
+
+    def failure_state(self):
+        state = super().failure_state()
+        if self.process is not None and self.process.poll() is None and self.hwnd:
+            try:
+                state["sound"] = {str(key): self.sound(key) for key in SOUND}
+            except Exception as error:
+                state["sound_readback_error"] = f"{type(error).__name__}: {error}"
+        return state
+
     def observe_bank(self, step, selection, issue, ready, *, phase=None, confirm=0):
         self.wait(lambda: self.sound(80) == 1 and self.sound(81) == 0
-                  and self.sound(100) == selection and self.sound(101) == issue
+                  and self.sound(982) == selection and self.sound(983) == issue
                   and self.sound(87) == confirm
                   and (self.sound(94) > 0) is ready
-                  and (phase is None or self.sound(85) == phase), step, 20)
+                  and (phase is None or self.sound(85) == phase), step, 20,
+                  expected=dict(selection=selection, issue=issue, ready=ready, phase=phase, confirm=confirm))
         def settled(nodes):
             choice = nodes.get("sound.builtin-bank")
             return ((choice is not None) is bool(issue and not confirm)

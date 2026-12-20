@@ -1247,6 +1247,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             970..=978 => return Some(desktop_settings::metric(app, wp, lp)),
             979 => return Some(app.state as isize),
             981 => return Some(isize::from(app.practice.is_some())),
+            982 | 983 => return Some(app.sound.metric(wp, app.player.volume())),
             980 => {
                 return Some(
                     layer::viewport(hwnd)

@@ -1,0 +1,1111 @@
+{
+  "schema": "pianino.practice-result.readback.v1",
+  "report_date": "2026-12-21",
+  "report_timezone": "Europe/Moscow",
+  "verified_commit": "837adf7f49f2a9ea8142649dc9f2ba537f033285",
+  "verified_tree": "5a3387f36c1059567f47723619ecfcdfe8a57991",
+  "workflow": {
+    "run_id": 50682204772,
+    "job_id": 156390129871,
+    "conclusion": "success",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204772",
+    "job_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204772/job/156390129871"
+  },
+  "artifact": {
+    "id": 17389305108,
+    "name": "pianino-attempt-review-50682204772-1",
+    "bytes": 8234961,
+    "sha256": "43862b45bd6df39be1e6769e561bea3b05e58bb2ab8b26abf4f0ef80a7dbe1e6",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204772/artifacts/17389305108"
+  },
+  "scope": {
+    "native_owned_window_in_ci": true,
+    "fixture_clocked_output": true,
+    "local_readback_executed_pe": false,
+    "main_window_bound": false,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "narrator_manual": false,
+    "production_acceptance": false,
+    "forced_completion": false,
+    "all_attempts_accepted": false
+  },
+  "source_verification": {
+    "method": "git archive of verified_commit; every retained source pin checked by byte count and SHA256",
+    "files": 773,
+    "manifest_sha256": "36260092fa4a7854d59ae9424e9815e45ae59e6be6c5b51f0b2747071726c510",
+    "manifest_encoding": "UTF-8 JSON of retained source_files; ensure_ascii=false,separators=(comma,colon), original key order",
+    "pnlearn_files": [
+      {
+        "file": "rust/crates/neon/src/session/attempt_plan.rs",
+        "bytes": 8709,
+        "sha256": "f4f0e09c6a257ea0b8b0f4d3a930ee6e990da5a762c85cbfd45a4ac7a6a1b686"
+      },
+      {
+        "file": "rust/crates/neon/src/session/attempts.rs",
+        "bytes": 27359,
+        "sha256": "887735065e59689742e0a69ef32dac9b563a37dc72de5d65b69592c5bad77c1f"
+      },
+      {
+        "file": "rust/crates/neon/src/training.rs",
+        "bytes": 41076,
+        "sha256": "b654463713d330c41387221b3fb20969926b0cee2dc3ceade1e3093a57f87dcd"
+      },
+      {
+        "file": "rust/crates/neon/src/training/saved_clip.rs",
+        "bytes": 23214,
+        "sha256": "c00183d386e21229d8a71629a33c71b4d0839221609063d4723b2f07aeba730a"
+      },
+      {
+        "file": "rust/crates/preview/src/practice/session.rs",
+        "bytes": 21748,
+        "sha256": "69710ba7442f6c3ac290285d9e28bde7ae812339f3501590827f84103bb8d21a"
+      },
+      {
+        "file": "rust/crates/preview/src/practice/session/archive.rs",
+        "bytes": 32972,
+        "sha256": "0cabe1c3e672b27f61895e52bbc66fceb71815bbfa38f56df9d2a639a3e3acac"
+      },
+      {
+        "file": "rust/crates/preview/src/practice/session/tests.rs",
+        "bytes": 18321,
+        "sha256": "c577d465c4e3c07d015d3007678768bf9e34020a65275a17094602a5705652bc"
+      },
+      {
+        "file": "rust/baseline/tools/attempt_review_receipt.py",
+        "bytes": 75739,
+        "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+      }
+    ]
+  },
+  "inputs": {
+    "exe_sha256": "b0b3228f962ad4315b6b1fed5dbc958e929f054c60b1146f237cb0545f5ac2e5",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "midi_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+    "retained_check_sha256": "4e67d72c54c55592761a914a5b4c00786dcaab7ff7eae28373c92c1df7ef23a4",
+    "detail_sha256": "eb40c13e6d385c24e1a54e9e8c64f91006a78120cb0a515bedd324f953620731",
+    "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  "pnlearn": {
+    "envelope": "PNLEARN1",
+    "stored_fields": 23,
+    "new_identity_domain": "PianinoStudio.AdaptivePractice.v2\\0",
+    "summary_bytes_before": 296,
+    "summary_bytes_after": 535,
+    "summary_sha256_before": "4d9344b3b675111b143042c689e13e68021c12f030ba1e8c0de04209abfd2f24",
+    "summary_sha256_after": "65d20fff345f678b341a38076c7ab5dd199e0cf2b293718a12db17587c5513ea",
+    "first_row_unchanged": true,
+    "rows_before": 1,
+    "rows_after": 2,
+    "rows": [
+      {
+        "mode": "Пьеса",
+        "status": "Завершено",
+        "plan_sha256": "068385c050d12760b51ea34f78f8c43fe8bb5b6732a6c61e7fb0751fc4729b8b",
+        "range_frames": [
+          0,
+          238140
+        ],
+        "offset_us": 0,
+        "hints": true,
+        "assigned": 8
+      },
+      {
+        "mode": "Отрезок",
+        "status": "Завершено",
+        "plan_sha256": "ce7bfa2b8ae648b70d8908c53e9228463c6ba7bb4c6f4df8af941f85bd958075",
+        "range_frames": [
+          176400,
+          211680
+        ],
+        "offset_us": 0,
+        "hints": true,
+        "assigned": 2
+      }
+    ],
+    "legacy_compatibility_evidence": "Independent PNLEARN1 self-test preserves the pre-v2 row bytes. Native route appends a second v2 row without changing its first v2 row; no claim that this native route replayed a pre-v2 production file.",
+    "binding": "Source/project/layout/key map/skill/selected calibration/range/mode/hints frozen before Start; final assignment and exact applied timing read from the session. Missing calibration remains absent."
+  },
+  "native_readback": {
+    "passed": true,
+    "commit": "837adf7f49f2a9ea8142649dc9f2ba537f033285",
+    "exe_sha256": "b0b3228f962ad4315b6b1fed5dbc958e929f054c60b1146f237cb0545f5ac2e5",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "main_window_bound": false,
+    "origin": "focused-inputs",
+    "observations": 31,
+    "commands": 68,
+    "frames": 9,
+    "clean_exits": 3,
+    "event_count": 8,
+    "detail_sha256": "eb40c13e6d385c24e1a54e9e8c64f91006a78120cb0a515bedd324f953620731",
+    "summary_sha256": "4d9344b3b675111b143042c689e13e68021c12f030ba1e8c0de04209abfd2f24",
+    "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18",
+    "exercise_summary_sha256": "65d20fff345f678b341a38076c7ab5dd199e0cf2b293718a12db17587c5513ea",
+    "local_exercise_records": 1,
+    "exercise_prepared_without_autoplay": true,
+    "original_event_cursor_restored": true,
+    "saved_action_ready_observed": true,
+    "receipt_sha256": "4e67d72c54c55592761a914a5b4c00786dcaab7ff7eae28373c92c1df7ef23a4"
+  },
+  "uia": {
+    "command_count": 68,
+    "operations": {
+      "bind": 3,
+      "snapshot": 34,
+      "invoke": 30,
+      "quit": 1
+    },
+    "observations": 31,
+    "named_actions": [
+      {
+        "label": "record_play",
+        "op": "invoke",
+        "id": "studio.play"
+      },
+      {
+        "label": "record_lesson",
+        "op": "invoke",
+        "id": "studio.lesson"
+      },
+      {
+        "label": "save_details",
+        "op": "invoke",
+        "id": "review.save"
+      },
+      {
+        "label": "record_saved",
+        "op": "invoke",
+        "id": "review.saved"
+      },
+      {
+        "label": "record_open",
+        "op": "invoke",
+        "id": "review.open"
+      },
+      {
+        "label": "completed_exercise_prepare",
+        "op": "invoke",
+        "id": "review.repeat"
+      },
+      {
+        "label": "completed_exercise_return",
+        "op": "invoke",
+        "id": "review.return"
+      },
+      {
+        "label": "reopen_lesson",
+        "op": "invoke",
+        "id": "studio.lesson"
+      },
+      {
+        "label": "reopen_saved",
+        "op": "invoke",
+        "id": "review.saved"
+      },
+      {
+        "label": "reopen_open",
+        "op": "invoke",
+        "id": "review.open"
+      },
+      {
+        "label": "reopen_next_1",
+        "op": "invoke",
+        "id": "review.event-next"
+      },
+      {
+        "label": "reopen_next_2",
+        "op": "invoke",
+        "id": "review.event-next"
+      },
+      {
+        "label": "reopen_next_3",
+        "op": "invoke",
+        "id": "review.event-next"
+      },
+      {
+        "label": "reopen_next_4",
+        "op": "invoke",
+        "id": "review.event-next"
+      },
+      {
+        "label": "reopen_next_5",
+        "op": "invoke",
+        "id": "review.event-next"
+      },
+      {
+        "label": "reopen_next_6",
+        "op": "invoke",
+        "id": "review.event-next"
+      },
+      {
+        "label": "reopen_next_7",
+        "op": "invoke",
+        "id": "review.event-next"
+      },
+      {
+        "label": "exercise_prepare",
+        "op": "invoke",
+        "id": "review.repeat"
+      },
+      {
+        "label": "exercise_back_without_start",
+        "op": "invoke",
+        "id": "review.return"
+      },
+      {
+        "label": "exercise_prepare_again",
+        "op": "invoke",
+        "id": "review.repeat"
+      },
+      {
+        "label": "exercise_explicit_start",
+        "op": "invoke",
+        "id": "lesson.command.13"
+      },
+      {
+        "label": "exercise_back_after_finish",
+        "op": "invoke",
+        "id": "review.return"
+      },
+      {
+        "label": "changed_lesson",
+        "op": "invoke",
+        "id": "studio.lesson"
+      },
+      {
+        "label": "changed_saved",
+        "op": "invoke",
+        "id": "review.saved"
+      },
+      {
+        "label": "changed_open",
+        "op": "invoke",
+        "id": "review.open"
+      },
+      {
+        "label": "changed_repeat_denied",
+        "op": "invoke",
+        "id": "review.repeat"
+      },
+      {
+        "label": "delete_proposal",
+        "op": "invoke",
+        "id": "review.delete"
+      },
+      {
+        "label": "delete_cancel",
+        "op": "invoke",
+        "id": "review.cancel-delete"
+      },
+      {
+        "label": "delete_again",
+        "op": "invoke",
+        "id": "review.delete"
+      },
+      {
+        "label": "delete_confirm_action",
+        "op": "invoke",
+        "id": "review.confirm-delete"
+      }
+    ],
+    "successful_invokes": 29,
+    "expected_disabled_invokes": 1,
+    "expected_disabled_label": "changed_repeat_denied",
+    "processes": [
+      {
+        "label": "record",
+        "pid": 2924,
+        "hwnd": 1048710,
+        "ci": true
+      },
+      {
+        "label": "reopen",
+        "pid": 6296,
+        "hwnd": 196758,
+        "ci": true
+      },
+      {
+        "label": "changed",
+        "pid": 1616,
+        "hwnd": 327900,
+        "ci": true
+      }
+    ],
+    "clean_exits": 3
+  },
+  "negative_controls": [
+    {
+      "case": "physical_claim",
+      "refused": true,
+      "reason": "attempt-review unsupported success claim"
+    },
+    {
+      "case": "foreign_owner",
+      "refused": true,
+      "reason": "attempt-review observation owner/reply"
+    },
+    {
+      "case": "loaded_digest",
+      "refused": true,
+      "reason": "attempt-review displayed detail/context differs"
+    },
+    {
+      "case": "changed_context_as_exact",
+      "refused": true,
+      "reason": "attempt-review displayed detail/context differs"
+    },
+    {
+      "case": "replayed_live_session",
+      "refused": true,
+      "reason": "attempt-review replayed or resumed old session"
+    },
+    {
+      "case": "changed_saved_context",
+      "refused": true,
+      "reason": "attempt detail fixture source/context/plan differs"
+    },
+    {
+      "case": "changed_summary",
+      "refused": true,
+      "reason": "saved exercise replaced or duplicated the original summary"
+    },
+    {
+      "case": "changed_ranking",
+      "refused": true,
+      "reason": "attempt-review pre-existing fixed record changed"
+    },
+    {
+      "case": "wrong_visible_event",
+      "refused": true,
+      "reason": "attempt-review displayed exact event differs"
+    },
+    {
+      "case": "skipped_delete_confirmation",
+      "refused": true,
+      "reason": "attempt-review visible action route differs"
+    },
+    {
+      "case": "wrong_capture",
+      "refused": true,
+      "reason": "attempt-review frame owner/state"
+    },
+    {
+      "case": "missing_source",
+      "refused": true,
+      "reason": "attempt-review source closure"
+    },
+    {
+      "case": "wrong_origin",
+      "refused": true,
+      "reason": "appearance mixed proof origins"
+    },
+    {
+      "case": "exercise_autoplay",
+      "refused": true,
+      "reason": "attempt-review selected exercise score/range/transport differs"
+    },
+    {
+      "case": "exercise_wrong_range",
+      "refused": true,
+      "reason": "attempt-review selected exercise score/range/transport differs"
+    },
+    {
+      "case": "exercise_return_score",
+      "refused": true,
+      "reason": "attempt-review changed completed session"
+    },
+    {
+      "case": "exercise_return_cursor",
+      "refused": true,
+      "reason": "attempt-review visible historical cursor/current action"
+    },
+    {
+      "case": "exercise_wrong_owner",
+      "refused": true,
+      "reason": "attempt-review exercise owner changed while playing or reused a closed visit"
+    },
+    {
+      "case": "exercise_source_dirty",
+      "refused": true,
+      "reason": "attempt-review changed the source or left a completed exercise active"
+    },
+    {
+      "case": "exercise_source_revision",
+      "refused": true,
+      "reason": "attempt-review changed the opened project revision"
+    },
+    {
+      "case": "exercise_changed_history",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "overlapping_return_hud",
+      "refused": true,
+      "reason": "attempt-review visible controls overlap: review.return / studio.hud"
+    },
+    {
+      "case": "missing_save_readiness",
+      "refused": true,
+      "reason": "attempt-review observed state coverage"
+    },
+    {
+      "case": "disabled_saved_action",
+      "refused": true,
+      "reason": "attempt-review saved action lacks a visible completed-save generation"
+    },
+    {
+      "case": "offscreen_saved_action",
+      "refused": true,
+      "reason": "attempt-review saved action lacks a visible completed-save generation"
+    },
+    {
+      "case": "stale_save_readiness",
+      "refused": true,
+      "reason": "attempt-review saved action lacks a visible completed-save generation"
+    },
+    {
+      "case": "unfinished_save_status",
+      "refused": true,
+      "reason": "attempt-review saved action lacks a visible completed-save generation"
+    },
+    {
+      "case": "saved_action_without_invoke",
+      "refused": true,
+      "reason": "attempt-review saved action lacks a visible completed-save generation"
+    },
+    {
+      "case": "adaptive_source",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_project",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_layout",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_skill_presence",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_skill_identity",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_skill_revision",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_calibration_zero",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_calibration_offset",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_calibration_identity",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_start",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_end",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_fragment",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_hints",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_no_playback_frame",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_applied_fraction",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_applied_negative_zero",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_applied_calibration",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_applied_calibration_revision",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_speed",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_ceiling",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_level",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_assignment",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_assignment_length",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_key_code",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_key_modifier",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_key_position",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_missing_key",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    },
+    {
+      "case": "adaptive_legacy_domain",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    }
+  ],
+  "negative_controls_count": 56,
+  "adaptive_negative_controls_count": 28,
+  "reader_self_test": {
+    "schema": "pianino.attempt-review.native.v2",
+    "self_test": true,
+    "passed": true,
+    "native_window": false,
+    "fixture_bytes": 948,
+    "fixture_sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+    "event_count": 8,
+    "exercise_history_negatives": 16,
+    "geometry_negatives": 2,
+    "adaptive_binding_negatives": 28,
+    "legacy_summary_preserved": true,
+    "adaptive_timing_vectors": 6,
+    "save_readiness_negatives": 10,
+    "rejected": 93
+  },
+  "visual_review": {
+    "method": "Assistant visual inspection of all nine retained native PNGs, plus independent geometry/source checks",
+    "client": [
+      880,
+      520
+    ],
+    "dpi": 96,
+    "blocking_defect_observed": false,
+    "captures": [
+      {
+        "file": "review-live.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677",
+        "colors": 1477,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 43390,
+        "step": "live_review",
+        "command": 6,
+        "pid": 2924,
+        "hwnd": 1048710,
+        "visual_observation": "Видны 6 из 8 нот, точность 75%, два пропуска и ноль лишних. Выделен участок 00:04.0–00:04.8; обе отметки пропусков читаемы."
+      },
+      {
+        "file": "review-saved.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "b74f83b1e4e6c38e4c62cea8a7586faf12ba9ea0d364511ad3f5f96acdb4f5b4",
+        "colors": 1684,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 48194,
+        "step": "saved_detail",
+        "command": 13,
+        "pid": 2924,
+        "hwnd": 1048710,
+        "visual_observation": "Историческая попытка явно помечена как доступная только для просмотра. Видны совпадающий контекст, 6 из 8 попаданий и первые три события."
+      },
+      {
+        "file": "review-completed-return.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "b74f83b1e4e6c38e4c62cea8a7586faf12ba9ea0d364511ad3f5f96acdb4f5b4",
+        "colors": 1684,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 48194,
+        "step": "completed_exercise_returned",
+        "command": 17,
+        "pid": 2924,
+        "hwnd": 1048710,
+        "visual_observation": "Возврат после подготовки без запуска показывает ту же историческую попытку. PNG побайтово совпадает с review-saved.png."
+      },
+      {
+        "file": "review-reopened.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "b946abb8028ec7fe729fa662620d2c735139722309b477afffcb2b9ff9eae2bb",
+        "colors": 1681,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 47505,
+        "step": "reopen_event_7",
+        "command": 39,
+        "pid": 6296,
+        "hwnd": 196758,
+        "visual_observation": "После отдельного запуска показаны сохранённые события; выбран последний пропуск в 00:04.7, предыдущий пропуск в 00:04.1 также виден."
+      },
+      {
+        "file": "review-exercise-setup.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "bf930483cb564a7663aa1f5eabc6e235f5e4a3af495a88a2c9a49e34e1e70c72",
+        "colors": 1286,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 41327,
+        "step": "exercise_setup",
+        "command": 41,
+        "pid": 6296,
+        "hwnd": 196758,
+        "visual_observation": "Подготовлен фрагмент 00:04.0–00:04.8, две ноты C4, скорость 100%. Кнопки возврата и явного старта целиком видимы. Служебный статус сокращён многоточием; полный текст доступен через UIA."
+      },
+      {
+        "file": "review-exercise-finished.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "791f77bf866720c1eab061721cced28766473b157adef50e582cf908f677a352",
+        "colors": 1243,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 38501,
+        "step": "exercise_finished",
+        "command": 47,
+        "pid": 6296,
+        "hwnd": 196758,
+        "visual_observation": "Завершён новый повтор: 0 из 2, 0 очков, лучшая серия 0. Длинная кнопка возврата не перекрывает HUD. Старая попытка не превращена в новый рекорд."
+      },
+      {
+        "file": "review-exercise-returned.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "1e03bd14f1acee9b0c64fc16742508c88833e088388b83a0d80c17e27c95587a",
+        "colors": 1681,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 47523,
+        "step": "exercise_play_returned",
+        "command": 49,
+        "pid": 6296,
+        "hwnd": 196758,
+        "visual_observation": "После завершения нового фрагмента восстановлен исторический курсор на последнем пропуске; исходная сводка по-прежнему содержит 6 из 8 попаданий."
+      },
+      {
+        "file": "review-mismatch.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "68ecc73488b94b583a8697c30bfdcfe41cbfd19a7b606cabd5969870b231b3ce",
+        "colors": 1639,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 48539,
+        "step": "changed_detail",
+        "command": 57,
+        "pid": 1616,
+        "hwnd": 327900,
+        "visual_observation": "Видно предупреждение о другой версии партии или профиле ввода. Повтор участка отключён, просмотр сохранённых событий остаётся доступен."
+      },
+      {
+        "file": "review-delete.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "sha256": "80b898a7ad974e112c6dd001cd2e75d440c57688324d05b579c0f6a935d51e8b",
+        "colors": 1297,
+        "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+        "bytes": 39518,
+        "step": "delete_confirm",
+        "command": 61,
+        "pid": 1616,
+        "hwnd": 327900,
+        "visual_observation": "Отдельное подтверждение явно ограничивает удаление событиями одной попытки и сообщает о сохранении сводки/рекордов. Доступны отдельные действия оставить разбор и удалить подробности."
+      }
+    ],
+    "status_ellipsis": {
+      "file": "review-exercise-setup.png",
+      "command": 41,
+      "automation_id": "screen.status",
+      "visible": "Сохранённая попытка · только пр…",
+      "accessible_full": "Сохранённая попытка · только просмотр",
+      "critical_action_hidden": false,
+      "actions_visible": [
+        "К сохранённому разбору Esc",
+        "Сыграть Enter"
+      ],
+      "return_help": "Вернуться к тому же сохранённому разбору и выбранному событию. Прежнее состояние текущей тренировки сохраняется; музыка не запускается"
+    },
+    "other_observations": [
+      "The setup shows zero accompaniment attacks in the selected range; the finished transport shows one sustained accompanying voice. The original bass target starts before the fragment and lasts to its end.",
+      "The fragment lasts 0.8 seconds; the transport screenshot uses whole-second 00:00 labels. Exact bounds are verified as frames176400..211680."
+    ]
+  },
+  "rust_matrix_at_report": {
+    "run_id": 50682204771,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50682204771",
+    "linux_debug_unit_integration_doc_step": "success",
+    "windows_debug_unit_integration_doc_step": "success",
+    "exact_unit_counts": "Both OS debug/release counts verified from completed job logs; only the two cargo test --workspace commands per OS are counted",
+    "format": "failed; exact7-file formatter patch applied separately, no logical edits",
+    "formatter_artifact_id": 17387789553,
+    "formatter_zip_sha256": "ea54d5320df0a2abdb0f66a47e3a911b21b8326733e65dc21de524987838cb9c",
+    "linux_conclusion": "success",
+    "windows_release_step": "success",
+    "linux": {
+      "os": "ubuntu-24.04",
+      "run_id": 50682204771,
+      "job_id": 156390436276,
+      "conclusion": "success",
+      "scope": "cargo test --workspace in debug and release, excluding later diagnostic invocations",
+      "totals": {
+        "debug": {
+          "targets": 50,
+          "passed": 2321,
+          "failed": 0,
+          "ignored": 33,
+          "pnlearn_test_executions": 10
+        },
+        "release": {
+          "targets": 50,
+          "passed": 2321,
+          "failed": 0,
+          "ignored": 33,
+          "pnlearn_test_executions": 10
+        }
+      },
+      "owned_tests": [
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/debug/deps/pianino_profile-ced71bd66901c529)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/debug/deps/pianino_profile-ced71bd66901c529)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/debug/deps/pianino_profile-ced71bd66901c529)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/debug/deps/pianino_profile-ced71bd66901c529)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/lib.rs (target/debug/deps/pianino_preview-79a4f5db64ad0c7d)",
+          "line": "test practice::session::archive::tests::saved_plan_repeat_keeps_fractional_timing_and_rejects_nonfragment_staging ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src/lib.rs (target/debug/deps/pianino_preview-79a4f5db64ad0c7d)",
+          "line": "test practice::session::tests::t28_frames_stay_raw_and_each_signed_correction_is_applied_once ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/main.rs (target/release/deps/pianino_neon-dec2f66b1b5b5658)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/main.rs (target/release/deps/pianino_neon-dec2f66b1b5b5658)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/main.rs (target/release/deps/pianino_neon-dec2f66b1b5b5658)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/main.rs (target/release/deps/pianino_neon-dec2f66b1b5b5658)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/release/deps/pianino_profile-02e0bb6436c3a218)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/release/deps/pianino_profile-02e0bb6436c3a218)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/release/deps/pianino_profile-02e0bb6436c3a218)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/bin/pianino-profile.rs (target/release/deps/pianino_profile-02e0bb6436c3a218)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/lib.rs (target/release/deps/pianino_preview-1524671d7d6e26f0)",
+          "line": "test practice::session::archive::tests::saved_plan_repeat_keeps_fractional_timing_and_rejects_nonfragment_staging ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src/lib.rs (target/release/deps/pianino_preview-1524671d7d6e26f0)",
+          "line": "test practice::session::tests::t28_frames_stay_raw_and_each_signed_correction_is_applied_once ... ok"
+        }
+      ],
+      "clippy": "success"
+    },
+    "windows_conclusion": "success",
+    "windows": {
+      "os": "windows-2022",
+      "run_id": 50682204771,
+      "job_id": 156390436282,
+      "conclusion": "success",
+      "scope": "cargo test --workspace in debug and release, excluding later diagnostic invocations",
+      "totals": {
+        "debug": {
+          "targets": 50,
+          "passed": 2612,
+          "failed": 0,
+          "ignored": 38,
+          "pnlearn_test_executions": 14
+        },
+        "release": {
+          "targets": 50,
+          "passed": 2612,
+          "failed": 0,
+          "ignored": 38,
+          "pnlearn_test_executions": 14
+        }
+      },
+      "owned_tests": [
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test training::saved_clip::tests::saved_clip_prepare_commit_return_moves_the_live_take_without_changing_the_archive ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test training::tests::summary_distinguishes_selected_calibration_from_endpoint_rejection ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test training::tests::summary_does_not_invent_a_missing_project_binding ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+          "line": "test training::tests::summary_uses_start_binding_after_live_project_profile_and_hint_edits ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\debug\\deps\\pianino_profile-c386f207bb5ee0c8.exe)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\debug\\deps\\pianino_profile-c386f207bb5ee0c8.exe)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\debug\\deps\\pianino_profile-c386f207bb5ee0c8.exe)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\debug\\deps\\pianino_profile-c386f207bb5ee0c8.exe)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_preview-7dcd9911b2a92909.exe)",
+          "line": "test practice::session::archive::tests::saved_plan_repeat_keeps_fractional_timing_and_rejects_nonfragment_staging ... ok"
+        },
+        {
+          "profile": "debug",
+          "binary": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_preview-7dcd9911b2a92909.exe)",
+          "line": "test practice::session::tests::t28_frames_stay_raw_and_each_signed_correction_is_applied_once ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test training::saved_clip::tests::saved_clip_prepare_commit_return_moves_the_live_take_without_changing_the_archive ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test training::tests::summary_distinguishes_selected_calibration_from_endpoint_rejection ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test training::tests::summary_does_not_invent_a_missing_project_binding ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+          "line": "test training::tests::summary_uses_start_binding_after_live_project_profile_and_hint_edits ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\release\\deps\\pianino_profile-9238583b62a24373.exe)",
+          "line": "test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\release\\deps\\pianino_profile-9238583b62a24373.exe)",
+          "line": "test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\release\\deps\\pianino_profile-9238583b62a24373.exe)",
+          "line": "test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\bin\\pianino-profile.rs (target\\release\\deps\\pianino_profile-9238583b62a24373.exe)",
+          "line": "test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_preview-a1f8bac7654fd5b1.exe)",
+          "line": "test practice::session::archive::tests::saved_plan_repeat_keeps_fractional_timing_and_rejects_nonfragment_staging ... ok"
+        },
+        {
+          "profile": "release",
+          "binary": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_preview-a1f8bac7654fd5b1.exe)",
+          "line": "test practice::session::tests::t28_frames_stay_raw_and_each_signed_correction_is_applied_once ... ok"
+        }
+      ],
+      "clippy": "success"
+    },
+    "numeric_review": {
+      "job_id": 156394528294,
+      "conclusion": "success"
+    },
+    "workflow_conclusion": "failure_due_to_formatting_only"
+  }
+}

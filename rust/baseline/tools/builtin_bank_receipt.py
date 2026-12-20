@@ -19,7 +19,7 @@ from midi_output_receipt import snapshot_attempts
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.builtin-bank.native.v1"
 SUBDIR = "builtin-bank"
-SOUND = (80, 81, 85, 87, 88, 89, 90, 94, 100, 101)
+SOUND = (80, 81, 85, 87, 88, 89, 90, 94, 982, 983)
 # step, process, substitute chosen, unavailable source bank, render prepared
 STATES = (
     ("missing", "missing", 0, 1, False),
@@ -208,7 +208,7 @@ def verify(folder, exe, bank, commit, *, report=None):
         require(set(values) == {str(k) for k in SOUND}
                 and all(type(value) is int for value in values.values()), "bank observation metric shape")
         require(values["80"] == 1 and values["81"] == values["88"] == 0
-                and values["100"] == selection and values["101"] == issue
+                and values["982"] == selection and values["983"] == issue
                 and (values["94"] > 0) is ready and values["89"] == int(not ready), "bank choice/render state differs")
         require(values["87"] == int(step == "export_review"), "bank export was not reviewed")
         if step == "playing":
@@ -278,9 +278,9 @@ def negative_controls(folder, exe, bank, commit):
     changes = (
         lambda r: r.update(passed=False), lambda r: r.update(physical_sound=True),
         lambda r: r.update(clean_exits=2), lambda r: r["observations"].pop(),
-        lambda r: r["observations"][0]["sound"].update({"100": 1}),
-        lambda r: r["observations"][2]["sound"].update({"100": 1}),
-        lambda r: r["observations"][13]["sound"].update({"100": 1}),
+        lambda r: r["observations"][0]["sound"].update({"982": 1}),
+        lambda r: r["observations"][2]["sound"].update({"982": 1}),
+        lambda r: r["observations"][13]["sound"].update({"982": 1}),
         lambda r: r["observations"][4].update(profile_created=True),
         lambda r: r["observations"][4].update(main_frame=1),
         lambda r: r["observations"][5]["sound"].update({"85": 0}),

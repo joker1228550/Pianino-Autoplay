@@ -1,0 +1,201 @@
+{
+  "schema": "pianino.stability.integration.v1",
+  "source_commit": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+  "summary": {
+    "success": 16,
+    "failure": 2,
+    "cancelled": 1
+  },
+  "runs": [
+    {
+      "id": 50681185183,
+      "name": "Pianino saved performance review focused Windows proof",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185183"
+    },
+    {
+      "id": 50681185219,
+      "name": "Pianino Rust ordinary dirty close and update return",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185219"
+    },
+    {
+      "id": 50681185276,
+      "name": "Pianino Versions focused Windows diagnosis",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185276"
+    },
+    {
+      "id": 50681185268,
+      "name": "Pianino draft archives and independent profile focused Windows proof",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185268"
+    },
+    {
+      "id": 50681185199,
+      "name": "Pianino native browser disk cache cleanup",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185199"
+    },
+    {
+      "id": 50681185192,
+      "name": "Pianino piano roll focused Windows proof",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185192"
+    },
+    {
+      "id": 50681185294,
+      "name": "Pianino Studio settings and text focused Windows diagnosis",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185294"
+    },
+    {
+      "id": 50681185247,
+      "name": "Pianino Dettato dual output focused Windows proof",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185247"
+    },
+    {
+      "id": 50681185170,
+      "name": "Pianino editor appearance and MIDI output Windows proof",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185170"
+    },
+    {
+      "id": 50681185178,
+      "name": "Pianino signed models focused",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185178"
+    },
+    {
+      "id": 50681185173,
+      "name": "Pianino migration diagnostics focused",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185173"
+    },
+    {
+      "id": 50681185202,
+      "name": "Pianino native built-in Help",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185202"
+    },
+    {
+      "id": 50681185264,
+      "name": "Pianino current bundle focused",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185264"
+    },
+    {
+      "id": 50681185197,
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185197"
+    },
+    {
+      "id": 50681185230,
+      "name": "Pianino Rust single-package owner transport",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185230"
+    },
+    {
+      "id": 50681185265,
+      "name": "Pianino Rust prepared owner return and rollback",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185265"
+    },
+    {
+      "id": 50681185204,
+      "name": "Pianino Rust ordinary pending Grant page abandonment",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185204"
+    },
+    {
+      "id": 50681185256,
+      "name": "Pianino update policy settings focused Windows proof",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185256"
+    },
+    {
+      "id": 50681185185,
+      "name": "Pianino 3.18.7 Rust development checks",
+      "head_sha": "9c31cc1e88596459c58f919bc57fbeca945b2a18",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185185"
+    }
+  ],
+  "cache_readback": {
+    "run_id": 50681185199,
+    "artifact_id": 17388637107,
+    "artifact_sha256": "8436a1a3c97270cd01f3db31ab7d7aad01a8e24a6e34f4b89eb31c99fef4f78e",
+    "passed": true,
+    "snapshots": 14,
+    "clean_exits": 2,
+    "actual_api_completions": 1,
+    "cleared_http_resources": 1,
+    "protected_files": 10,
+    "geometry_observations": 3,
+    "bounded_control_rectangles": 30,
+    "rejected_negative_controls": 22,
+    "viewed_frames": [
+      {
+        "file": "cache-before-minimum.png",
+        "width": 850,
+        "height": 520
+      },
+      {
+        "file": "cache-completed.png",
+        "width": 1000,
+        "height": 640
+      },
+      {
+        "file": "cache-completed-minimum.png",
+        "width": 850,
+        "height": 520
+      }
+    ],
+    "visual_findings": "All controls and status lines visible in the three retained owned-window frames; no overlap or clipping found.",
+    "physical_windows": false,
+    "live_provider": false
+  },
+  "acceptance": {
+    "full": false,
+    "stable_release": false
+  }
+}

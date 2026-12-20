@@ -30,7 +30,8 @@ fn prepare<'a>(
     {
         return Err(issue.to_string());
     }
-    Preview::prepare_selected_bank(song, bank, 100, None, None, tone, selection).map_err(String::from)
+    Preview::prepare_selected_bank(song, bank, 100, None, None, tone, selection)
+        .map_err(String::from)
 }
 
 /// Worker thread only. Measure both complete performances over the same

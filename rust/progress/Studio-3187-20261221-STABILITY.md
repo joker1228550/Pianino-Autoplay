@@ -60,8 +60,39 @@
 | Full reader | 12 тестов PASS; реализация уже присутствовала в исходном коммите |
 | AST изменённых Python-файлов и diff whitespace | PASS |
 
-Объединённая Windows/Linux-проверка на момент подготовки коммита ожидается.
-Новые поля native UIA должны быть получены реальным свежим запуском.
+## Фактический общий результат на 9c31cc1e
+
+[Полный список 19 запусков](Studio-3187-20261221-STABILITY-READBACK.json):
+**16 SUCCESS, 2 FAIL, 1 CANCELLED**. Отдельно прошли возврат и rollback,
+обычное закрытие, single-package transport, pending Grant, настройки
+обновления, cache, черновики, редактор/MIDI, сохранённый разбор, piano roll,
+Versions, Studio settings/text, Help, signed models, migration diagnostics
+и current bundle. Маршруты обновлений используют свои закреплённые A/B;
+их успех не заменяет новую сборку приложения.
+
+M0 [50681185197](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185197)
+остановился в prebuild на нормализации тестового ZIP-имени Windows.
+Dual output [50681185247](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185247)
+остановился на устаревшем требовании owner HWND равным нулю. Оба отказа
+исправлены в [следующем блоке](Studio-3187-20261221-BANK-PRACTICE.md).
+Development [50681185185](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185185)
+прошёл Ubuntu, format и Windows debug unit/integration/doc tests;
+Windows release-build отменён новым push. Полный matrix PASS не заявляется.
+
+### Повторное чтение и визуальная проверка cache
+
+[Run 50681185199](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50681185199)
+прошёл Windows и отдельное чтение Linux. Артефакт 17388637107 скачан,
+его SHA-256 подтверждён. Локальный независимый reader повторно подтвердил
+14 snapshots, два clean exit, один фактический DISK_CACHE completion,
+сохранность десяти защищённых файлов и 22 отрицательных контроля.
+Проверены три геометрии и 30 прямоугольников настоящих элементов.
+
+Все три PNG просмотрены: 850×520, 1000×640, снова 850×520. Кнопки,
+адресная строка и итоговое сообщение видны; пересечений и обрезанных
+элементов не обнаружено. Исправление ограниченной owned-window геометрии
+на этой ревизии подтверждено; это не физическая проверка монитора владельца.
+
 Физический звук, качество Dettato, приёмка полного личного профиля и
 производственный выпуск этим блоком не закрываются. Main, stable и
 конфигурация издателя остаются прежними.
