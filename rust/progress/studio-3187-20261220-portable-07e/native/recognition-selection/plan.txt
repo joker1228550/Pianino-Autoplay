@@ -1,0 +1,16 @@
+PIANINO-RECOGNITION-ADD-PLAN-2
+input.bytes=144044
+input.sha256=6652d69f27749d97ba6280d5b139a5f0d34f69990d8ac8a5e7e4b3a44e4bcaef
+samples=36000
+engine=dettato-native
+selection=wav-frames
+source.bytes=384044
+source.sha256=a38290b86dd6cbec5af8deb702c6341b74d54c95f9da7338d46ad7c7c023b40b
+source.rate=48000
+source.frames=96000
+selection.start-us=500000
+selection.end-us=1250000
+selection.first-frame=24000
+selection.end-frame=60000
+writes=none
+plan.sha256=8c093bd28fb1914dcc388a39e63184764ad451b00c91fe237501616cddef318b

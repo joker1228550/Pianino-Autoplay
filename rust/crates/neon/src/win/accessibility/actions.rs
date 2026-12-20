@@ -348,6 +348,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
         (Command::Volume, Operation::Range(value)) => app.player.set_volume(*value as u8),
+        (Command::Hud { key, revision }, Operation::Invoke | Operation::Toggle) => {
+            if !desktop_settings::hud_allowed(app, *key, *revision) {
+                return ffi::UNAVAILABLE;
+            }
+            shortcuts::tool(hwnd, app, *key);
+        }
         (Command::Tool(key), Operation::Invoke | Operation::Toggle) => {
             if app.preferences.is_some() {
                 shortcuts::quick_action(hwnd, app, *key)
@@ -614,6 +620,12 @@ fn focus(app: &mut App, command: &Command) -> i32 {
         Command::Home(index) => app.focus = Some(*index),
         Command::Transport(index) => app.focus = Some(*index),
         Command::Volume => app.focus = Some(3),
+        Command::Hud { key, revision } => {
+            if !desktop_settings::hud_allowed(app, *key, *revision) {
+                return ffi::UNAVAILABLE;
+            }
+            app.desktop.hud_focus = Some(*key);
+        }
         Command::Tool(key) => {
             app.focus = match *key {
                 0x48 => Some(6),

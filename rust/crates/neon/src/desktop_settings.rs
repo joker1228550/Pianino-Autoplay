@@ -5,6 +5,8 @@
 pub(crate) mod disk;
 #[path = "desktop_settings/legacy.rs"]
 pub mod legacy;
+#[path = "desktop_settings/legacy_hud.rs"]
+pub mod legacy_hud;
 use pianino_output::latency::BufferProfile;
 #[cfg(test)]
 use std::fs;
@@ -12,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"PNDESK1\0";
 const PROFILE_MAGIC: &[u8; 8] = b"PNDESK2\0";
+const HUD_MAGIC: &[u8; 8] = b"PNDESK3\0";
 const LIMIT: usize = 4096;
 const BAD: &str =
     "Файл desktop-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -26,6 +29,7 @@ pub struct Hud {
     pub zoom: u8,
     pub opacity: u8,
     pub still: bool,
+    pub legacy: Option<legacy_hud::Preferences>,
 }
 impl Default for Hud {
     fn default() -> Self {
@@ -35,6 +39,7 @@ impl Default for Hud {
             zoom: 100,
             opacity: 245,
             still: false,
+            legacy: None,
         }
     }
 }
@@ -80,11 +85,18 @@ impl Settings {
         }
         let endpoint = self.preview.endpoint.as_deref().unwrap_or("").as_bytes();
         let low = self.preview.buffer_profile == BufferProfile::LowLatency;
-        let mut bytes = Vec::with_capacity(16 + usize::from(low) + endpoint.len());
+        let extended = self.hud.legacy.is_some();
+        let mut bytes = Vec::with_capacity(75 + endpoint.len());
         // A Stable setting keeps the exact previous on-disk representation.
         // Older applications refuse the explicit v2 instead of silently
         // changing a saved LowLatency policy into their Stable default.
-        bytes.extend_from_slice(if low { PROFILE_MAGIC } else { MAGIC });
+        bytes.extend_from_slice(if extended {
+            HUD_MAGIC
+        } else if low {
+            PROFILE_MAGIC
+        } else {
+            MAGIC
+        });
         bytes.extend_from_slice(&[
             self.hud.x,
             self.hud.y,
@@ -94,8 +106,11 @@ impl Settings {
             self.preview.volume,
         ]);
         bytes.extend_from_slice(&(endpoint.len() as u16).to_le_bytes());
-        if low {
-            bytes.push(1);
+        if low || extended {
+            bytes.push(u8::from(low));
+        }
+        if let Some(hud) = self.hud.legacy {
+            bytes.extend_from_slice(&hud.encode());
         }
         bytes.extend_from_slice(endpoint);
         Ok(bytes)
@@ -104,10 +119,20 @@ impl Settings {
         if bytes.len() < 16 || bytes.len() > LIMIT || bytes[12] > 1 {
             return Err(BAD);
         }
-        let (offset, buffer_profile) = if &bytes[..8] == MAGIC {
-            (16, BufferProfile::Stable)
+        let (offset, buffer_profile, legacy) = if &bytes[..8] == MAGIC {
+            (16, BufferProfile::Stable, None)
         } else if &bytes[..8] == PROFILE_MAGIC && bytes.get(16) == Some(&1) {
-            (17, BufferProfile::LowLatency)
+            (17, BufferProfile::LowLatency, None)
+        } else if &bytes[..8] == HUD_MAGIC && bytes.len() >= 75 && bytes[16] <= 1 {
+            (
+                75,
+                if bytes[16] == 1 {
+                    BufferProfile::LowLatency
+                } else {
+                    BufferProfile::Stable
+                },
+                Some(legacy_hud::Preferences::decode(&bytes[17..75]).map_err(|_| BAD)?),
+            )
         } else {
             return Err(BAD);
         };
@@ -123,6 +148,7 @@ impl Settings {
                 zoom: bytes[10],
                 opacity: bytes[11],
                 still: bytes[12] == 1,
+                legacy,
             },
             preview: Preview {
                 endpoint: (!endpoint.is_empty()).then(|| endpoint.to_owned()),
@@ -176,13 +202,25 @@ impl Store {
         })
     }
     pub fn save_hud(&self, next: Hud, expected: &Snapshot) -> Result<Snapshot, &'static str> {
-        self.save(expected, |current| {
-            if current.hud != expected.settings.hud {
-                return Err(CHANGED);
-            }
-            current.hud = next;
-            Ok(())
-        })
+        self.save_hud_review(next, expected, None)
+    }
+    pub fn save_hud_review(
+        &self,
+        next: Hud,
+        expected: &Snapshot,
+        source: Option<&legacy_hud::Review>,
+    ) -> Result<Snapshot, &'static str> {
+        self.save_guarded(
+            expected,
+            |current| {
+                if current.hud != expected.settings.hud {
+                    return Err(CHANGED);
+                }
+                current.hud = next;
+                Ok(())
+            },
+            || source.map_or(Ok(()), legacy_hud::Review::verify),
+        )
     }
     pub fn save_preview(
         &self,
@@ -210,13 +248,6 @@ impl Store {
             },
             || source.map_or(Ok(()), legacy::Review::verify),
         )
-    }
-    fn save(
-        &self,
-        expected: &Snapshot,
-        change: impl FnOnce(&mut Settings) -> Result<(), &'static str>,
-    ) -> Result<Snapshot, &'static str> {
-        self.save_guarded(expected, change, || Ok(()))
     }
     fn save_guarded(
         &self,

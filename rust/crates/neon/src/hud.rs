@@ -1,8 +1,63 @@
 //! Overlay state never owns the playback clock or changes note assignments.
+use crate::desktop_settings::legacy_hud::Preferences;
 use std::time::{Duration, Instant};
 
 pub const WIDTH: i32 = 864;
 pub const HEIGHT: i32 = 389;
+#[cfg(windows)]
+pub const IMPORT: usize = 0x8f0;
+pub const WIDTH_DOWN: usize = 0x8f1;
+pub const WIDTH_UP: usize = 0x8f2;
+pub const HEIGHT_DOWN: usize = 0x8f3;
+pub const HEIGHT_UP: usize = 0x8f4;
+pub const AHEAD_DOWN: usize = 0x8f5;
+pub const AHEAD_UP: usize = 0x8f6;
+pub const AUTO_SHOW: usize = 0x8f7;
+pub const ALL_KEYS: usize = 0x8f8;
+
+/// Stable original C2–C7 range. A black endpoint reserves the following white
+/// key; the ten-key reference range never follows individual live chords.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Range {
+    pub first: u8,
+    pub last: u8,
+    pub whites: usize,
+}
+impl Range {
+    pub const COMPLETE: Self = Self {
+        first: 36,
+        last: 96,
+        whites: 36,
+    };
+    pub fn score(low: u8, high: u8) -> Self {
+        const WHITE: [u8; 36] = [
+            36, 38, 40, 41, 43, 45, 47, 48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72,
+            74, 76, 77, 79, 81, 83, 84, 86, 88, 89, 91, 93, 95, 96,
+        ];
+        let mut first = WHITE
+            .iter()
+            .rposition(|p| *p <= low.clamp(36, 96))
+            .unwrap_or(0);
+        let last = WHITE
+            .iter()
+            .position(|p| *p >= high.clamp(36, 96))
+            .unwrap_or(35);
+        if low > high || first >= 10 && last <= 19 {
+            return Self {
+                first: WHITE[10],
+                last: WHITE[19],
+                whites: 10,
+            };
+        }
+        let count = 10.max(last.saturating_sub(first) + 1);
+        first = first.min(36 - count);
+        Self {
+            first: WHITE[first],
+            last: WHITE[first + count - 1],
+            whites: count,
+        }
+    }
+}
 
 pub struct CountIn {
     remaining: Duration,
@@ -50,8 +105,9 @@ pub struct Options {
     x: i32,
     y: i32,
     zoom: i32,
-    pub opacity: u8,
+    opacity: u8,
     pub still: bool,
+    legacy: Option<Preferences>,
 }
 
 impl Default for Options {
@@ -62,6 +118,7 @@ impl Default for Options {
             zoom: 100,
             opacity: 245,
             still: false,
+            legacy: None,
         }
     }
 }
@@ -74,6 +131,7 @@ impl Options {
             zoom: self.zoom as u8,
             opacity: self.opacity,
             still: self.still,
+            legacy: self.legacy,
         }
     }
 
@@ -84,11 +142,26 @@ impl Options {
             zoom: i32::from(value.zoom),
             opacity: value.opacity,
             still: value.still,
+            legacy: value.legacy,
         }
+    }
+
+    pub fn legacy(self) -> Option<Preferences> {
+        self.legacy
+    }
+    pub fn opacity(self) -> u8 {
+        self.legacy.map_or(self.opacity, Preferences::opacity)
+    }
+    pub fn lookahead(self) -> u64 {
+        self.legacy
+            .map_or(crate::keys::HUD, Preferences::lookahead_frames)
     }
 
     #[cfg(any(windows, test))]
     pub fn percentages(self) -> [i32; 4] {
+        if let Some(v) = self.legacy {
+            return [0, 1, 4, 5].map(|i| (v.value(i) * 100.).round_ties_even() as i32);
+        }
         [
             self.x,
             self.y,
@@ -97,7 +170,10 @@ impl Options {
         ]
     }
 
-    pub fn bounds(&self, area: [i32; 4], dpi: u32) -> Option<[i32; 4]> {
+    pub fn bounds(&self, area: [i32; 4], dpi: u32, white_count: usize) -> Option<[i32; 4]> {
+        if let Some(v) = self.legacy {
+            return v.bounds(area, white_count);
+        }
         let [x, y, w, h] = area;
         if w < 360 || h < 160 {
             return None;
@@ -118,6 +194,9 @@ pub struct Placement {
     pub active: bool,
     pub saved: Options,
     draft: Option<Options>,
+    session: bool,
+    automatic: bool,
+    hidden: bool,
 }
 
 impl Placement {
@@ -132,7 +211,30 @@ impl Placement {
         self.draft = Some(Options::from_stored(value));
     }
     pub fn visible(&self) -> bool {
-        self.active || self.editing()
+        self.active || self.editing() || self.automatic && !self.hidden
+    }
+
+    /// Called only with a real owned manual/Assist playback phase. Capture the
+    /// preference at the session boundary: importing while paused cannot show
+    /// the HUD or turn a historical Enabled bit into a live command.
+    pub fn session(&mut self, active: bool) -> bool {
+        let was = self.visible();
+        if active && !self.session {
+            self.automatic = self.saved.legacy.is_some_and(Preferences::enabled);
+            self.hidden = false;
+        }
+        if !active {
+            self.automatic = false;
+            self.hidden = false;
+        }
+        self.session = active;
+        was != self.visible()
+    }
+
+    pub fn import(&mut self, value: Preferences) {
+        if let Some(draft) = &mut self.draft {
+            draft.legacy = Some(value);
+        }
     }
 
     pub fn editing(&self) -> bool {
@@ -152,7 +254,13 @@ impl Placement {
     pub fn key(&mut self, key: usize, repeated: bool) -> bool {
         if key == 0x48 && !repeated {
             self.cancel();
-            self.active = !self.active;
+            if self.visible() {
+                self.active = false;
+                self.hidden = self.session;
+            } else {
+                self.active = true;
+                self.hidden = false;
+            }
             return true;
         }
         if key == 0x50 && !repeated && !self.editing() {
@@ -162,6 +270,37 @@ impl Placement {
         let Some(v) = self.draft.as_mut() else {
             return false;
         };
+        if let Some(hud) = &mut v.legacy {
+            let adjustment = match key {
+                0x25 => Some((0, -0.05)),
+                0x27 => Some((0, 0.05)),
+                0x26 => Some((1, -0.05)),
+                0x28 => Some((1, 0.05)),
+                0x6b | 0xbb => Some((4, 0.05)),
+                0x6d | 0xbd => Some((4, -0.05)),
+                0x21 => Some((5, 0.05)),
+                0x22 => Some((5, -0.05)),
+                WIDTH_DOWN => Some((2, -0.025)),
+                WIDTH_UP => Some((2, 0.025)),
+                HEIGHT_DOWN => Some((3, -0.025)),
+                HEIGHT_UP => Some((3, 0.025)),
+                AHEAD_DOWN => Some((6, -250.)),
+                AHEAD_UP => Some((6, 250.)),
+                _ => None,
+            };
+            if let Some((i, amount)) = adjustment {
+                hud.adjust(i, amount);
+                return true;
+            }
+            if key == AUTO_SHOW && !repeated {
+                hud.toggle_enabled();
+                return true;
+            }
+            if key == ALL_KEYS && !repeated {
+                hud.toggle_all_keys();
+                return true;
+            }
+        }
         match key {
             0x25 => v.x = (v.x - 5).max(0),
             0x27 => v.x = (v.x + 5).min(100),
@@ -220,6 +359,107 @@ pub fn over(dst: u32, rgb: u32, a: u32) -> u32 {
     let green = (((rgb >> 8) & 255) * a + ((dst >> 8) & 255) * inv + 127) / 255;
     let alpha = a + ((dst >> 24) * inv + 127) / 255;
     (alpha << 24) | rb | (green << 8)
+}
+
+#[cfg(test)]
+#[path = "hud/oracle_tests.rs"]
+mod oracle_tests;
+
+#[cfg(test)]
+mod legacy_tests {
+    use super::*;
+    fn imported() -> crate::desktop_settings::Hud {
+        crate::desktop_settings::Hud {
+            legacy: Some(Preferences::default()),
+            ..Default::default()
+        }
+    }
+    #[test]
+    fn original_range_is_stable_for_the_score_and_reserves_black_endpoint() {
+        assert_eq!(
+            Range::score(60, 64),
+            Range {
+                first: 53,
+                last: 69,
+                whites: 10
+            }
+        );
+        assert_eq!(Range::score(36, 96), Range::COMPLETE);
+        let black = Range::score(84, 94);
+        assert_eq!(black.last, 96);
+        assert_eq!(black.whites, 10);
+        assert!(black.first <= 84 && black.last >= 94);
+        assert_eq!(Range::score(255, 0), Range::score(60, 64));
+    }
+    #[test]
+    fn imported_auto_show_waits_for_session_and_hide_survives_pause_until_next_start() {
+        let mut p = Placement::from_stored(imported());
+        assert!(!p.visible());
+        assert!(!p.active);
+        assert!(p.session(true));
+        assert!(p.visible());
+        assert!(!p.active);
+        p.key(0x48, false);
+        assert!(!p.visible());
+        assert!(!p.session(true));
+        assert!(!p.visible()); // Pause is still this session.
+        assert!(!p.session(false));
+        assert!(!p.visible());
+        assert!(p.session(true));
+        assert!(p.visible());
+        assert!(p.session(false));
+        assert!(!p.visible());
+        p.key(0x48, false);
+        assert!(p.active);
+        p.session(true);
+        p.session(false);
+        assert!(p.visible()); // Explicit pin is independent.
+    }
+    #[test]
+    fn import_during_session_and_cancel_never_create_an_automatic_pin() {
+        let mut p = Placement::default();
+        p.session(true);
+        p.key(0x50, false);
+        p.import(Preferences::default());
+        assert!(p.visible());
+        p.key(27, false);
+        assert!(!p.visible());
+        assert!(p.saved.legacy().is_none());
+        p.key(0x50, false);
+        p.import(Preferences::default());
+        p.key(13, false);
+        assert!(!p.visible());
+        assert!(!p.active);
+        assert!(p.saved.legacy().is_some());
+        p.session(true);
+        assert!(!p.visible());
+        p.session(false);
+        p.session(true);
+        assert!(p.visible());
+    }
+    #[test]
+    fn every_extended_control_changes_the_actual_geometry_range_or_timing() {
+        let mut p = Placement::from_stored(imported());
+        p.key(0x50, false);
+        let before = p.settings().bounds([0, 0, 1673, 940], 96, 10).unwrap();
+        p.key(WIDTH_UP, false);
+        p.key(HEIGHT_DOWN, false);
+        let after = p.settings().bounds([0, 0, 1673, 940], 96, 10).unwrap();
+        assert!(after[2] > before[2] && after[3] < before[3]);
+        let frames = p.settings().lookahead();
+        p.key(AHEAD_UP, false);
+        assert!(p.settings().lookahead() > frames);
+        p.key(ALL_KEYS, false);
+        assert!(p.settings().legacy().unwrap().all_keys());
+        p.key(AUTO_SHOW, false);
+        assert!(!p.settings().legacy().unwrap().enabled());
+        for _ in 0..20 {
+            p.key(0x22, false);
+        }
+        assert_eq!(p.settings().opacity(), 64);
+        p.key(27, false);
+        assert_eq!(p.saved.stored(), imported());
+    }
 }
 
 #[cfg(test)]
@@ -298,6 +538,7 @@ mod tests {
             zoom: 75,
             opacity: 155,
             still: true,
+            legacy: None,
         };
         let mut placement = Placement::from_stored(stored);
         assert!(!placement.active);
@@ -385,12 +626,12 @@ mod tests {
                     [65, -761, 730, 550],
                     [0, 0, 360, 160],
                 ] {
-                    let [x, y, w, h] = p.settings().bounds(a, dpi).unwrap();
+                    let [x, y, w, h] = p.settings().bounds(a, dpi, 36).unwrap();
                     assert!(x >= a[0] && y >= a[1] && x + w <= a[0] + a[2] && y + h <= a[1] + a[3]);
                 }
             }
         }
-        assert!(p.settings().bounds([0, 0, 120, 25], 96).is_none());
+        assert!(p.settings().bounds([0, 0, 120, 25], 96, 36).is_none());
     }
 
     #[test]
@@ -433,12 +674,21 @@ mod tests {
     fn old_neon_keyboard_retains_its_aspect_ratio() {
         let mut p = Placement::default();
         let area = [0, 0, 1920, 1080];
-        assert_eq!(&p.settings().bounds(area, 96).unwrap()[2..], &[864, 389]);
-        assert_eq!(&p.settings().bounds(area, 120).unwrap()[2..], &[1080, 486]);
+        assert_eq!(
+            &p.settings().bounds(area, 96, 36).unwrap()[2..],
+            &[864, 389]
+        );
+        assert_eq!(
+            &p.settings().bounds(area, 120, 36).unwrap()[2..],
+            &[1080, 486]
+        );
         p.key(0x50, false);
         for _ in 0..6 {
             p.key(0xbd, false);
         }
-        assert_eq!(&p.settings().bounds(area, 96).unwrap()[2..], &[604, 272]);
+        assert_eq!(
+            &p.settings().bounds(area, 96, 36).unwrap()[2..],
+            &[604, 272]
+        );
     }
 }

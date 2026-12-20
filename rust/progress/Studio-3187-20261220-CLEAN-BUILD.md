@@ -46,8 +46,14 @@ cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pian
 
 Рабочая директория — `rust`. Используются текущий `[profile.release]`,
 зафиксированный `rust/rust-toolchain.toml` с Rust 1.88.0 и существующий
-`Cargo.lock`. Никаких дополнительных `/Brepro`, `RUSTFLAGS`, remap путей,
-`SOURCE_DATE_EPOCH` или исправлений байтов EXE этот блок не вводит.
+`Cargo.lock`. После подтверждённого расхождения linker metadata добавлена
+общая tracked `rust/.cargo/config.toml`: для `x86_64-pc-windows-msvc` она
+передаёт `-C link-arg=/Brepro`. Её получает и основная release-команда из
+рабочего каталога `rust`, и оба чистых запуска. Это исправление общего пути
+линковки, а не особый флаг проверочного workflow. Файл входит в Git/SHA-256
+closure; коллектор допускает только его точные reviewed bytes. Остальные
+ambient Cargo configs, `RUSTFLAGS`, remap путей и `SOURCE_DATE_EPOCH` остаются
+запрещены. Собранные EXE после линковки не изменяются.
 
 `.github/scripts/rust_clean_build.py` выполняет следующие действия:
 
@@ -95,7 +101,7 @@ cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pian
 `.github/scripts/rust_clean_build_receipt.py` из того же commit. Reader заново
 читает реальные сохранённые файлы; не принимает заявленный hash без чтения.
 Он сверяет исходники со своим checkout, resource pins, состав, фактические
-байты, условия чистой сборки, два разных имени Windows-машин, один workflow
+байты, условия чистой сборки, два разных SMBIOS UUID и runner identity, один workflow
 run/attempt, одинаковое окружение и ровно штатные команды с exit code 0.
 
 Состав файлов и каталогов точный. Дополнительный/пропавший файл, неожиданный
@@ -136,7 +142,7 @@ run/attempt, одинаковое окружение и ровно штатны�
 python -B .github/scripts/test_rust_clean_build_receipt.py -v
 ```
 
-Проверены 28 тестов (PASS): положительная пара маленьких синтетических PE,
+Проверен 31 тест (PASS): положительная пара маленьких синтетических PE,
 изменение code byte и timestamp с пересчитанными receipt hashes, overlay,
 старый receipt hash, разное окружение и toolchain bytes, неверный compiler,
 неполная SDK inventory, одна машина для двух replicas, изменённый source/run,
@@ -170,3 +176,52 @@ tree `d7fe34e03c0828eb3a85c62d6fcbd2290a70c6a3`.
 между VM и before/after. Требование полного доступного SDK, хэшей всех найденных
 библиотек, точной команды и равенства исходных EXE не ослаблено. Результат
 повторного нативного запуска пока не заявлен.
+
+## Второй нативный запуск: точное расхождение линковки
+
+Run `50656718208`, commit `e51a5ec9125914eb0b29c5be02167514e47c01ce`,
+tree `a91ebe1f6413415366b410db6dceb2156213a117`.
+Обе Windows сборки успешны (`156310168380`, `156310167981`), независимый reader
+`156311828206` правильно оставил `comparison_passed=false`. Окружение совпало:
+829 source files, 60 файлов Rust toolchain, 3367 MSVC/SDK files, Windows locales
+`en-US`, ACP 1252, OEMCP 437. Состав и все 25 ресурсов также совпали.
+Каждая сборка сохранила 49 506 050 байт payload.
+
+По настоящим ZIP artifacts и всем действительным байтам четырёх EXE установлено:
+
+| EXE | Отличающиеся байты | Изменённая секция | Необъяснённые смещения |
+| --- | ---: | --- | ---: |
+| `pianino-neon.exe` | 24 | `.rdata` | 0 |
+| `pianino-profile.exe` | 19 | `.rdata` | 0 |
+| `pianino-probe.exe` | 20 | `.rdata` | 0 |
+| `pianino-recognize.exe` | 20 | `.rdata` | 0 |
+
+Все 83 различия находятся в COFF TimeDateStamp, TimeDateStamp трёх
+IMAGE_DEBUG_DIRECTORY records и RSDS CodeView GUID. `.text` и остальные
+секции кроме `.rdata` идентичны; длины и PDB basenames совпадают. Это
+классификация исходного FAIL, не разрешение игнорировать перечисленные байты.
+Оригинальные `comparison-e51a5ec9.json`, обе `collection-e51a5ec9-*.json`
+и `pe-diagnosis-e51a5ec9.json` сохранены под `* -text`.
+`replay_pe_diagnosis.py` повторяет разбор из двух исходных artifact ZIP,
+проверяя их точные SHA-256/размеры и связывая все EXE с исходным comparison.
+Общий `pe_details`/`diagnose_pe_difference` в reader выполняет этот разбор,
+не меняя файлов и не создавая исключения для сравнения.
+
+Общий флаг линковки выбран по первичному исходнику Rust bootstrap, где
+`-Clink-arg=/Brepro` используется для детерминированных MSVC COFF данных:
+https://doc.rust-lang.org/stable/nightly-rustc/src/bootstrap/core/build_steps/compile.rs.html
+Сам bootstrap не включает этот режим автоматически для обычных приложений.
+
+Дополнительно обнаружено, что обе fresh VM сохранили шаблонное имя
+`runnervm4wwbs`, хотя runner identities различны. Проверка уникальности одного
+COMPUTERNAME была ошибочной. Теперь до/после сборки читается SMBIOS Type 1 UUID
+через `Win32_ComputerSystemProduct.UUID`; reader требует различные ненулевые
+UUID и различные runner identities, а hostname оставляет диагностическим.
+Первичные источники:
+https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystemproduct
+https://docs.github.com/en/actions/concepts/runners/github-hosted-runners
+
+Focused tests дополнены запретом ambient/config overrides, отказом для одной
+VM/runner, допустимым шаблонным hostname при разных UUID и проверкой, что
+diagnostic helper не превращает timestamp/code-byte difference в PASS.
+Результат двух новых сборок после общего linker исправления пока не заявлен.

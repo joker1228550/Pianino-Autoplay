@@ -68,6 +68,7 @@ enum Dialog {
     Cover,
     Vocal,
     LegacyPreview,
+    LegacyHud,
     ModelZip,
     ImportZip,
     ExportZip,
@@ -103,6 +104,12 @@ pub(super) fn pick_legacy_preview(hwnd: Handle, ci: bool) -> Result<Option<PathB
         return Ok(std::env::var_os("PIANINO_LEGACY_PREVIEW_INPUT").map(PathBuf::from));
     }
     pick(hwnd, Dialog::LegacyPreview)
+}
+pub(super) fn pick_legacy_hud(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci {
+        return Ok(std::env::var_os("PIANINO_LEGACY_HUD_INPUT").map(PathBuf::from));
+    }
+    pick(hwnd, Dialog::LegacyHud)
 }
 
 pub(super) fn pick_model_zip(hwnd: Handle) -> Result<Option<PathBuf>, String> {
@@ -203,6 +210,12 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             ),
             wide("Выберите прежний preview-audio.json или его резервную копию"),
         ),
+        Dialog::LegacyHud => (
+            wide(
+                "Прежние настройки HUD\0manual-overlay31710.json;manual-overlay31710.json.bak;*.json;*.bak\0",
+            ),
+            wide("Выберите прежний manual-overlay31710.json или его резервную копию"),
+        ),
         Dialog::ModelZip => (
             wide("Подписанные пакеты моделей\0*.zip\0"),
             wide("Выберите подписанный ZIP моделей"),
@@ -275,6 +288,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::Cover
         | Dialog::Vocal
         | Dialog::LegacyPreview
+        | Dialog::LegacyHud
         | Dialog::ModelZip => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.

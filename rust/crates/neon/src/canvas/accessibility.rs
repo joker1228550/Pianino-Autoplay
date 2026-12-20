@@ -51,7 +51,8 @@ impl Layout {
         v
     }
     pub fn accessible_tools(&self, app: &App) -> Vec<Area<usize>> {
-        let y = if self.h < 680 { 106 } else { 117 };
+        let y = self
+            .hud_tools_y(app.placement.editing() && app.placement.settings().legacy().is_some());
         self.tools(app)
             .into_iter()
             .map(|(key, x, w, name)| (key, self.accessible_rect(x, y - 18, w, 36), name.into()))
@@ -259,21 +260,10 @@ impl Layout {
             50,
         )
     }
-    pub fn accessible_hud(&self) -> Vec<Area<usize>> {
-        hud_controls::GROUPS
-            .iter()
-            .enumerate()
-            .flat_map(|(i, (group, pair))| {
-                pair.iter()
-                    .zip([22, 168])
-                    .map(move |((key, glyph), offset)| {
-                        (
-                            *key,
-                            self.accessible_rect(self.hud_left(i) + offset - 18, 13, 36, 38),
-                            format!("{group}: {glyph}"),
-                        )
-                    })
-            })
+    pub fn accessible_hud(&self, extended: bool) -> Vec<Area<usize>> {
+        self.hud_areas(extended)
+            .into_iter()
+            .map(|(key, l, t, w, h, name)| (key, self.accessible_rect(l, t, w, h), name))
             .collect()
     }
     pub fn accessible_quick(&self, app: &App) -> Vec<Area<usize>> {
@@ -292,6 +282,17 @@ impl Layout {
     pub fn accessible_status(&self, app: &App) -> Bounds {
         if app.appearance.panel.is_some() {
             self.accessible_rect(48, self.h - 112, self.w - 96, 28)
+        } else if app.placement.editing() {
+            self.accessible_rect(
+                32,
+                if app.placement.settings().legacy().is_some() {
+                    170
+                } else {
+                    57
+                },
+                self.w - 64,
+                38,
+            )
         } else if app.history.panel.is_some() || app.music.is_some() {
             self.accessible_rect(36, self.h - 105, self.w - 72, 28)
         } else if app.preferences.is_some() {
@@ -451,9 +452,13 @@ mod tests {
                         Some(key)
                     );
                 }
-                for (key, r, _) in layout.accessible_hud() {
+                for (key, r, _) in layout.accessible_hud(false) {
                     assert_eq!(
-                        layout.hud_hit((r.x + r.width / 2.) as i32, (r.y + r.height / 2.) as i32),
+                        layout.hud_hit(
+                            (r.x + r.width / 2.) as i32,
+                            (r.y + r.height / 2.) as i32,
+                            false
+                        ),
                         Some(key)
                     );
                 }

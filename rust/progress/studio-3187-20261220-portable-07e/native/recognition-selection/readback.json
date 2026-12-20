@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "source_sha256": "a38290b86dd6cbec5af8deb702c6341b74d54c95f9da7338d46ad7c7c023b40b",
+  "selected_sha256": "6652d69f27749d97ba6280d5b139a5f0d34f69990d8ac8a5e7e4b3a44e4bcaef",
+  "native": true,
+  "frames": 36000,
+  "retained_source_frames": 96000,
+  "first_frame": 24000,
+  "end_frame": 60000,
+  "exact_encoded_pcm": true,
+  "stale_range_disabled": true,
+  "reopened_queued": true,
+  "additional_inference": 0,
+  "physical_input": false,
+  "musical_acceptance": false
+}

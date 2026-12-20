@@ -1,0 +1,1024 @@
+{
+  "comparison_passed": false,
+  "files": {
+    "bin/pianino-neon.exe": {
+      "a": {
+        "coff_time_utc": "2026-12-20T17:31:33+00:00",
+        "coff_timestamp": 1797787893,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 9486964,
+            "data_sha256": "e14d701437b91eb0d0c123aaf81d46abb351d77672d075e5408b0279dc4f1210",
+            "data_size": 41,
+            "directory_offset": 9486576,
+            "guid": "6fa547c896190f49be274455db24f11b",
+            "index": 0,
+            "pdb_path": "pianino_neon.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787893,
+            "type": 2
+          },
+          {
+            "data_offset": 9487008,
+            "data_sha256": "50a3a2cbc3f09453a9ab29c9a74e83edea8114cf91df9f0595d946672c1e11e8",
+            "data_size": 20,
+            "directory_offset": 9486604,
+            "index": 1,
+            "timestamp": 1797787893,
+            "type": 12
+          },
+          {
+            "data_offset": 9487028,
+            "data_sha256": "fdae12bd38854c5c4da51e39428e377551099250ce4bedacbc1fa5dac4da11b3",
+            "data_size": 816,
+            "directory_offset": 9486632,
+            "index": 2,
+            "timestamp": 1797787893,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 264
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 9486580
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 9486968
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 9486608
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 9486636
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 8581632,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "70ce02ee7de2d5a03afbe7867d9cefa04300adf0c13d869df3abf0acb773e76a",
+            "virtual_size": 8581141
+          },
+          {
+            "bytes": 2134528,
+            "name": ".rdata",
+            "offset": 8582656,
+            "rva": 8589312,
+            "sha256": "a61a3f72618cba4726bb29c21379d8f93e336a9c0bf5bc01a4e060d2f33c6de7",
+            "virtual_size": 2134276
+          },
+          {
+            "bytes": 1024,
+            "name": ".data",
+            "offset": 10717184,
+            "rva": 10727424,
+            "sha256": "e2b56200732743c901ef08eecda5d92e31a6905ae94142c7b7875a7ec110f293",
+            "virtual_size": 1456
+          },
+          {
+            "bytes": 287744,
+            "name": ".pdata",
+            "offset": 10718208,
+            "rva": 10731520,
+            "sha256": "c526f42c9cd5848a33692e179a5e8561afa13a57f6fd4ddc87b90c34f9e75f2e",
+            "virtual_size": 287328
+          },
+          {
+            "bytes": 25600,
+            "name": ".reloc",
+            "offset": 11005952,
+            "rva": 11022336,
+            "sha256": "8ad1fee27249b65625b41d0c6e089f8eee8467eaf366474c7cac6ce03d5fcb3c",
+            "virtual_size": 25324
+          }
+        ]
+      },
+      "a_file": {
+        "bytes": 11031552,
+        "sha256": "777eafd1cbeff1de6a30d82df73ddeb5d104f7c13cc6f8171cb4827f512bf3da"
+      },
+      "all_differences_in_timestamp_or_codeview_guid_fields": true,
+      "b": {
+        "coff_time_utc": "2026-12-20T17:31:57+00:00",
+        "coff_timestamp": 1797787917,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 9486964,
+            "data_sha256": "71e25f0c2849a8dec29d1c7ea1abd8430d96806b95a6714797b9f287f85dfec6",
+            "data_size": 41,
+            "directory_offset": 9486576,
+            "guid": "76e9d5f788ce264aac7b6df1b704cbad",
+            "index": 0,
+            "pdb_path": "pianino_neon.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787917,
+            "type": 2
+          },
+          {
+            "data_offset": 9487008,
+            "data_sha256": "50a3a2cbc3f09453a9ab29c9a74e83edea8114cf91df9f0595d946672c1e11e8",
+            "data_size": 20,
+            "directory_offset": 9486604,
+            "index": 1,
+            "timestamp": 1797787917,
+            "type": 12
+          },
+          {
+            "data_offset": 9487028,
+            "data_sha256": "fdae12bd38854c5c4da51e39428e377551099250ce4bedacbc1fa5dac4da11b3",
+            "data_size": 816,
+            "directory_offset": 9486632,
+            "index": 2,
+            "timestamp": 1797787917,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 264
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 9486580
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 9486968
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 9486608
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 9486636
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 8581632,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "70ce02ee7de2d5a03afbe7867d9cefa04300adf0c13d869df3abf0acb773e76a",
+            "virtual_size": 8581141
+          },
+          {
+            "bytes": 2134528,
+            "name": ".rdata",
+            "offset": 8582656,
+            "rva": 8589312,
+            "sha256": "c906c219a1f91fa18acd79173358d04f4ea3023c5b73f84faad593805994935b",
+            "virtual_size": 2134276
+          },
+          {
+            "bytes": 1024,
+            "name": ".data",
+            "offset": 10717184,
+            "rva": 10727424,
+            "sha256": "e2b56200732743c901ef08eecda5d92e31a6905ae94142c7b7875a7ec110f293",
+            "virtual_size": 1456
+          },
+          {
+            "bytes": 287744,
+            "name": ".pdata",
+            "offset": 10718208,
+            "rva": 10731520,
+            "sha256": "c526f42c9cd5848a33692e179a5e8561afa13a57f6fd4ddc87b90c34f9e75f2e",
+            "virtual_size": 287328
+          },
+          {
+            "bytes": 25600,
+            "name": ".reloc",
+            "offset": 11005952,
+            "rva": 11022336,
+            "sha256": "8ad1fee27249b65625b41d0c6e089f8eee8467eaf366474c7cac6ce03d5fcb3c",
+            "virtual_size": 25324
+          }
+        ]
+      },
+      "b_file": {
+        "bytes": 11031552,
+        "sha256": "4e71f86b2afce4fb693179c5a121ae7c78fbd86821d0dddc7ecef046fa45e64a"
+      },
+      "changed_sections": [
+        ".rdata"
+      ],
+      "different_offsets": [
+        264,
+        265,
+        9486580,
+        9486581,
+        9486608,
+        9486609,
+        9486636,
+        9486637,
+        9486968,
+        9486969,
+        9486970,
+        9486971,
+        9486972,
+        9486973,
+        9486974,
+        9486975,
+        9486976,
+        9486977,
+        9486978,
+        9486979,
+        9486980,
+        9486981,
+        9486982,
+        9486983
+      ],
+      "same_length": true,
+      "unexplained_offsets": []
+    },
+    "bin/pianino-probe.exe": {
+      "a": {
+        "coff_time_utc": "2026-12-20T17:29:47+00:00",
+        "coff_timestamp": 1797787787,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 349812,
+            "data_sha256": "21574083144ceb082b59733effeec37d9283881945c7f38ec5b70d00a2d0ce61",
+            "data_size": 42,
+            "directory_offset": 349376,
+            "guid": "54d500deb158704a90cc2a5a19f2a301",
+            "index": 0,
+            "pdb_path": "pianino_probe.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787787,
+            "type": 2
+          },
+          {
+            "data_offset": 349856,
+            "data_sha256": "e5545b2a66b1baacccfaf43cc78d3656032b1b8f6443b29f7dd3cbf47a3523c1",
+            "data_size": 20,
+            "directory_offset": 349404,
+            "index": 1,
+            "timestamp": 1797787787,
+            "type": 12
+          },
+          {
+            "data_offset": 349876,
+            "data_sha256": "b97250fccd0d4ebdf2e86848aba5bd970baecd1965fe4dc34cad414e3b99d24c",
+            "data_size": 816,
+            "directory_offset": 349432,
+            "index": 2,
+            "timestamp": 1797787787,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 256
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 349380
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 349816
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 349408
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 349436
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 305152,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "2924071f6be21742c6e455a545680a1e7c7f27661b1a960a8383086d9438d5b7",
+            "virtual_size": 304885
+          },
+          {
+            "bytes": 80896,
+            "name": ".rdata",
+            "offset": 306176,
+            "rva": 311296,
+            "sha256": "558031b0119a3a422d51561321d35c89cc7d5e18803cb05046def8b9b83365d3",
+            "virtual_size": 80880
+          },
+          {
+            "bytes": 512,
+            "name": ".data",
+            "offset": 387072,
+            "rva": 393216,
+            "sha256": "81622083e722061967ab40553a2e2272156069fc5b3b4a48dde26824933a174f",
+            "virtual_size": 800
+          },
+          {
+            "bytes": 11776,
+            "name": ".pdata",
+            "offset": 387584,
+            "rva": 397312,
+            "sha256": "6566a31569daebdbfe03be5e4d0a8741ddffbaae1334fc61ab494321b2cb608f",
+            "virtual_size": 11604
+          },
+          {
+            "bytes": 2048,
+            "name": ".reloc",
+            "offset": 399360,
+            "rva": 409600,
+            "sha256": "ab4ab76a5019e27acf01a0dbead33bef4501158481c5ab3a70085362e320b527",
+            "virtual_size": 1680
+          }
+        ]
+      },
+      "a_file": {
+        "bytes": 401408,
+        "sha256": "b137c05c0d99a4afd55521c55e082b9cf79f8859c3ae14d97e66f72d059be85d"
+      },
+      "all_differences_in_timestamp_or_codeview_guid_fields": true,
+      "b": {
+        "coff_time_utc": "2026-12-20T17:29:53+00:00",
+        "coff_timestamp": 1797787793,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 349812,
+            "data_sha256": "30636e33cec7649e28631ab5ab2db274f152202c482d3509c51a3c638530c429",
+            "data_size": 42,
+            "directory_offset": 349376,
+            "guid": "c1b129652fb4774986a33b56bdc98315",
+            "index": 0,
+            "pdb_path": "pianino_probe.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787793,
+            "type": 2
+          },
+          {
+            "data_offset": 349856,
+            "data_sha256": "e5545b2a66b1baacccfaf43cc78d3656032b1b8f6443b29f7dd3cbf47a3523c1",
+            "data_size": 20,
+            "directory_offset": 349404,
+            "index": 1,
+            "timestamp": 1797787793,
+            "type": 12
+          },
+          {
+            "data_offset": 349876,
+            "data_sha256": "b97250fccd0d4ebdf2e86848aba5bd970baecd1965fe4dc34cad414e3b99d24c",
+            "data_size": 816,
+            "directory_offset": 349432,
+            "index": 2,
+            "timestamp": 1797787793,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 256
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 349380
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 349816
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 349408
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 349436
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 305152,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "2924071f6be21742c6e455a545680a1e7c7f27661b1a960a8383086d9438d5b7",
+            "virtual_size": 304885
+          },
+          {
+            "bytes": 80896,
+            "name": ".rdata",
+            "offset": 306176,
+            "rva": 311296,
+            "sha256": "ec18db1ea9f3b33cce30478b0b97966314d1113dcf4a4b09ac5d118ac2749fbd",
+            "virtual_size": 80880
+          },
+          {
+            "bytes": 512,
+            "name": ".data",
+            "offset": 387072,
+            "rva": 393216,
+            "sha256": "81622083e722061967ab40553a2e2272156069fc5b3b4a48dde26824933a174f",
+            "virtual_size": 800
+          },
+          {
+            "bytes": 11776,
+            "name": ".pdata",
+            "offset": 387584,
+            "rva": 397312,
+            "sha256": "6566a31569daebdbfe03be5e4d0a8741ddffbaae1334fc61ab494321b2cb608f",
+            "virtual_size": 11604
+          },
+          {
+            "bytes": 2048,
+            "name": ".reloc",
+            "offset": 399360,
+            "rva": 409600,
+            "sha256": "ab4ab76a5019e27acf01a0dbead33bef4501158481c5ab3a70085362e320b527",
+            "virtual_size": 1680
+          }
+        ]
+      },
+      "b_file": {
+        "bytes": 401408,
+        "sha256": "417362b84351bdba8e19cedac100831386451960d251715a5d91d398addb412e"
+      },
+      "changed_sections": [
+        ".rdata"
+      ],
+      "different_offsets": [
+        256,
+        349380,
+        349408,
+        349436,
+        349816,
+        349817,
+        349818,
+        349819,
+        349820,
+        349821,
+        349822,
+        349823,
+        349824,
+        349825,
+        349826,
+        349827,
+        349828,
+        349829,
+        349830,
+        349831
+      ],
+      "same_length": true,
+      "unexplained_offsets": []
+    },
+    "bin/pianino-profile.exe": {
+      "a": {
+        "coff_time_utc": "2026-12-20T17:30:44+00:00",
+        "coff_timestamp": 1797787844,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 5259500,
+            "data_sha256": "7be1be86dc73af5851b8ca26be102f3e806c84c9cb4d903f599fe1dcfe821f32",
+            "data_size": 44,
+            "directory_offset": 5259072,
+            "guid": "610828f9afbc7d4e85bd6bc3f71fda97",
+            "index": 0,
+            "pdb_path": "pianino_profile.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787844,
+            "type": 2
+          },
+          {
+            "data_offset": 5259544,
+            "data_sha256": "52dcee4ba6fd8c71d5269bd23abb45009e9b6333d80cb73d7ec81b82c8257584",
+            "data_size": 20,
+            "directory_offset": 5259100,
+            "index": 1,
+            "timestamp": 1797787844,
+            "type": 12
+          },
+          {
+            "data_offset": 5259564,
+            "data_sha256": "9c3df123f9401e2ac07792ec9ed329e8a41a7b1ebe14686dfa0efb65083c4215",
+            "data_size": 816,
+            "directory_offset": 5259128,
+            "index": 2,
+            "timestamp": 1797787844,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 248
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 5259076
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 5259504
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 5259104
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 5259132
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 4807680,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "ceecd8b4565173417bab69f40cd75dea784c4bab4bb0cf3dabd2f007cb3d55e4",
+            "virtual_size": 4807333
+          },
+          {
+            "bytes": 1015808,
+            "name": ".rdata",
+            "offset": 4808704,
+            "rva": 4812800,
+            "sha256": "ab46382efc3fb9f2a13570b8518b58e67d682b804611044ff3486e8f38f54454",
+            "virtual_size": 1015772
+          },
+          {
+            "bytes": 512,
+            "name": ".data",
+            "offset": 5824512,
+            "rva": 5828608,
+            "sha256": "42d641b66bd9cdb235f8042702f6fa002ac543712ff3051d0c91f12b0fee781f",
+            "virtual_size": 1440
+          },
+          {
+            "bytes": 139776,
+            "name": ".pdata",
+            "offset": 5825024,
+            "rva": 5832704,
+            "sha256": "ca3eb06baadd539c0986b38b4c9fafd631db044afe18ad9e07ba9577256e695b",
+            "virtual_size": 139668
+          },
+          {
+            "bytes": 15360,
+            "name": ".reloc",
+            "offset": 5964800,
+            "rva": 5976064,
+            "sha256": "60046b353ffc3e49153c072bd69ed6490015a7596a34fa5ff4ebd5ec12b917b0",
+            "virtual_size": 15088
+          }
+        ]
+      },
+      "a_file": {
+        "bytes": 5980160,
+        "sha256": "d953273e170f0a927a46c9374add18da8df5da38b127ff6f4f6842a9e9af2810"
+      },
+      "all_differences_in_timestamp_or_codeview_guid_fields": true,
+      "b": {
+        "coff_time_utc": "2026-12-20T17:30:59+00:00",
+        "coff_timestamp": 1797787859,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 5259500,
+            "data_sha256": "fb2338aae9e3c720adbb05ee863c0b012267e86d6e2af3b22be39ce8fccbf0c3",
+            "data_size": 44,
+            "directory_offset": 5259072,
+            "guid": "26f81ec6bea1ac4c90bd8627375de341",
+            "index": 0,
+            "pdb_path": "pianino_profile.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787859,
+            "type": 2
+          },
+          {
+            "data_offset": 5259544,
+            "data_sha256": "52dcee4ba6fd8c71d5269bd23abb45009e9b6333d80cb73d7ec81b82c8257584",
+            "data_size": 20,
+            "directory_offset": 5259100,
+            "index": 1,
+            "timestamp": 1797787859,
+            "type": 12
+          },
+          {
+            "data_offset": 5259564,
+            "data_sha256": "9c3df123f9401e2ac07792ec9ed329e8a41a7b1ebe14686dfa0efb65083c4215",
+            "data_size": 816,
+            "directory_offset": 5259128,
+            "index": 2,
+            "timestamp": 1797787859,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 248
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 5259076
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 5259504
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 5259104
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 5259132
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 4807680,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "ceecd8b4565173417bab69f40cd75dea784c4bab4bb0cf3dabd2f007cb3d55e4",
+            "virtual_size": 4807333
+          },
+          {
+            "bytes": 1015808,
+            "name": ".rdata",
+            "offset": 4808704,
+            "rva": 4812800,
+            "sha256": "65a6f23860a16fca86e087298a3ad6200ef1a1e3e0c879a25249e4bcdc93c78f",
+            "virtual_size": 1015772
+          },
+          {
+            "bytes": 512,
+            "name": ".data",
+            "offset": 5824512,
+            "rva": 5828608,
+            "sha256": "42d641b66bd9cdb235f8042702f6fa002ac543712ff3051d0c91f12b0fee781f",
+            "virtual_size": 1440
+          },
+          {
+            "bytes": 139776,
+            "name": ".pdata",
+            "offset": 5825024,
+            "rva": 5832704,
+            "sha256": "ca3eb06baadd539c0986b38b4c9fafd631db044afe18ad9e07ba9577256e695b",
+            "virtual_size": 139668
+          },
+          {
+            "bytes": 15360,
+            "name": ".reloc",
+            "offset": 5964800,
+            "rva": 5976064,
+            "sha256": "60046b353ffc3e49153c072bd69ed6490015a7596a34fa5ff4ebd5ec12b917b0",
+            "virtual_size": 15088
+          }
+        ]
+      },
+      "b_file": {
+        "bytes": 5980160,
+        "sha256": "20c27f83a210fb89241cb5a348398dabccc1c5dfa539b03d95864057c64a1da3"
+      },
+      "changed_sections": [
+        ".rdata"
+      ],
+      "different_offsets": [
+        248,
+        5259076,
+        5259104,
+        5259132,
+        5259504,
+        5259505,
+        5259506,
+        5259507,
+        5259508,
+        5259509,
+        5259510,
+        5259511,
+        5259512,
+        5259514,
+        5259515,
+        5259516,
+        5259517,
+        5259518,
+        5259519
+      ],
+      "same_length": true,
+      "unexplained_offsets": []
+    },
+    "bin/pianino-recognize.exe": {
+      "a": {
+        "coff_time_utc": "2026-12-20T17:30:10+00:00",
+        "coff_timestamp": 1797787810,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 2095596,
+            "data_sha256": "19bd145528ab7a6eb72a8951eab505be2eba7f027b714a460f928c56a2aa972a",
+            "data_size": 46,
+            "directory_offset": 2095168,
+            "guid": "18f2f5a635c83f4d943ca522dbd463bd",
+            "index": 0,
+            "pdb_path": "pianino_recognize.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787810,
+            "type": 2
+          },
+          {
+            "data_offset": 2095644,
+            "data_sha256": "c4d4fee4cfa9c2b64675f2c3b845429f12101b558550ba95424f2c7400b615cf",
+            "data_size": 20,
+            "directory_offset": 2095196,
+            "index": 1,
+            "timestamp": 1797787810,
+            "type": 12
+          },
+          {
+            "data_offset": 2095664,
+            "data_sha256": "27bed8be6aef5a36e0009a72f90ddf74fbcd7d79f5c715f43edf3d5def720d5d",
+            "data_size": 816,
+            "directory_offset": 2095224,
+            "index": 2,
+            "timestamp": 1797787810,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 256
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 2095172
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 2095600
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 2095200
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 2095228
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 1937408,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "645b47eeb18dd0d7e590a87d910ef5b669dfa540ec50b41212a866114358c384",
+            "virtual_size": 1937157
+          },
+          {
+            "bytes": 375808,
+            "name": ".rdata",
+            "offset": 1938432,
+            "rva": 1941504,
+            "sha256": "4e88705abc9d3521a2d49d6259ea7009e253ffa63f7fcaefba6f83bf0034275c",
+            "virtual_size": 375796
+          },
+          {
+            "bytes": 512,
+            "name": ".data",
+            "offset": 2314240,
+            "rva": 2318336,
+            "sha256": "7cdb543de4dd1098e532f77066f0f7c1ea5783cc9e2b440ffcdcc308cd6641e5",
+            "virtual_size": 1312
+          },
+          {
+            "bytes": 54784,
+            "name": ".pdata",
+            "offset": 2314752,
+            "rva": 2322432,
+            "sha256": "31ac2180810f69fc2a40e704ede3deff2270b62187ab498edd32e8e3b716bba5",
+            "virtual_size": 54420
+          },
+          {
+            "bytes": 7680,
+            "name": ".reloc",
+            "offset": 2369536,
+            "rva": 2379776,
+            "sha256": "80c6d27e1903b07aca144b50206210aaf606a535c2b7db5f5b1dae212929967e",
+            "virtual_size": 7448
+          }
+        ]
+      },
+      "a_file": {
+        "bytes": 2377216,
+        "sha256": "9e89f47468c4ace383b093aeedaa166e8c22b579f99f302a64f413c62b549715"
+      },
+      "all_differences_in_timestamp_or_codeview_guid_fields": true,
+      "b": {
+        "coff_time_utc": "2026-12-20T17:30:20+00:00",
+        "coff_timestamp": 1797787820,
+        "debug_records": [
+          {
+            "age": 1,
+            "data_offset": 2095596,
+            "data_sha256": "c165ec60ffbad6551af028d2e9c8f600a95582a1c6d692e9d24380f95f663534",
+            "data_size": 46,
+            "directory_offset": 2095168,
+            "guid": "c361eb69f04de849800bd5ae44240c2a",
+            "index": 0,
+            "pdb_path": "pianino_recognize.pdb",
+            "signature": "RSDS",
+            "timestamp": 1797787820,
+            "type": 2
+          },
+          {
+            "data_offset": 2095644,
+            "data_sha256": "c4d4fee4cfa9c2b64675f2c3b845429f12101b558550ba95424f2c7400b615cf",
+            "data_size": 20,
+            "directory_offset": 2095196,
+            "index": 1,
+            "timestamp": 1797787820,
+            "type": 12
+          },
+          {
+            "data_offset": 2095664,
+            "data_sha256": "27bed8be6aef5a36e0009a72f90ddf74fbcd7d79f5c715f43edf3d5def720d5d",
+            "data_size": 816,
+            "directory_offset": 2095224,
+            "index": 2,
+            "timestamp": 1797787820,
+            "type": 13
+          }
+        ],
+        "identified_fields": [
+          {
+            "bytes": 4,
+            "name": "COFF.TimeDateStamp",
+            "offset": 256
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[0].TimeDateStamp",
+            "offset": 2095172
+          },
+          {
+            "bytes": 16,
+            "name": "CodeView[0].Guid",
+            "offset": 2095600
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[1].TimeDateStamp",
+            "offset": 2095200
+          },
+          {
+            "bytes": 4,
+            "name": "DebugDirectory[2].TimeDateStamp",
+            "offset": 2095228
+          }
+        ],
+        "sections": [
+          {
+            "bytes": 1937408,
+            "name": ".text",
+            "offset": 1024,
+            "rva": 4096,
+            "sha256": "645b47eeb18dd0d7e590a87d910ef5b669dfa540ec50b41212a866114358c384",
+            "virtual_size": 1937157
+          },
+          {
+            "bytes": 375808,
+            "name": ".rdata",
+            "offset": 1938432,
+            "rva": 1941504,
+            "sha256": "d37e6ce2714f0fd492d2b1000018aee700f9e2a38c247d47c86a3b0fa0e4a8f4",
+            "virtual_size": 375796
+          },
+          {
+            "bytes": 512,
+            "name": ".data",
+            "offset": 2314240,
+            "rva": 2318336,
+            "sha256": "7cdb543de4dd1098e532f77066f0f7c1ea5783cc9e2b440ffcdcc308cd6641e5",
+            "virtual_size": 1312
+          },
+          {
+            "bytes": 54784,
+            "name": ".pdata",
+            "offset": 2314752,
+            "rva": 2322432,
+            "sha256": "31ac2180810f69fc2a40e704ede3deff2270b62187ab498edd32e8e3b716bba5",
+            "virtual_size": 54420
+          },
+          {
+            "bytes": 7680,
+            "name": ".reloc",
+            "offset": 2369536,
+            "rva": 2379776,
+            "sha256": "80c6d27e1903b07aca144b50206210aaf606a535c2b7db5f5b1dae212929967e",
+            "virtual_size": 7448
+          }
+        ]
+      },
+      "b_file": {
+        "bytes": 2377216,
+        "sha256": "8bded130fefa34920c0f3b2f3d8b60df12607e70e67ba69ad5ad66f826f276cc"
+      },
+      "changed_sections": [
+        ".rdata"
+      ],
+      "different_offsets": [
+        256,
+        2095172,
+        2095200,
+        2095228,
+        2095600,
+        2095601,
+        2095602,
+        2095603,
+        2095604,
+        2095605,
+        2095606,
+        2095607,
+        2095608,
+        2095609,
+        2095610,
+        2095611,
+        2095612,
+        2095613,
+        2095614,
+        2095615
+      ],
+      "same_length": true,
+      "unexplained_offsets": []
+    }
+  },
+  "full_release_accepted": false,
+  "machines": {
+    "a": {
+      "computer_name": "runnervm4wwbs",
+      "runner_name": "GitHub Actions 1000003642"
+    },
+    "b": {
+      "computer_name": "runnervm4wwbs",
+      "runner_name": "GitHub Actions 1000003641"
+    }
+  },
+  "normalization_applied": false,
+  "run_id": 50656718208,
+  "schema": "pianino.clean-build.pe-difference-diagnosis.v1",
+  "source_commit": "e51a5ec9125914eb0b29c5be02167514e47c01ce",
+  "source_tree": "a91ebe1f6413415366b410db6dceb2156213a117"
+}

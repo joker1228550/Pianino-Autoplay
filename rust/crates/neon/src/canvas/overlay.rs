@@ -32,6 +32,37 @@ fn hud_keyboard(mapping: Mapping, assist: bool, low: u8, high: u8) -> Keyboard {
     }
 }
 
+pub fn keyboard(app: &App) -> Keyboard {
+    let assist = app.practice.is_some() || app.manual.is_some();
+    let Some(preferences) = app.placement.settings().legacy() else {
+        return hud_keyboard(app.keyboard, assist, app.chart.low, app.chart.high);
+    };
+    let range = if preferences.all_keys() {
+        crate::hud::Range::COMPLETE
+    } else {
+        crate::hud::Range::score(app.chart.low, app.chart.high)
+    };
+    let mut keys = Keyboard {
+        first: range.first,
+        last: range.last,
+        left: 36,
+        span: 792,
+    };
+    // The legacy manual range is C2–C7. Ordinary listening must also retain
+    // unmapped bass/treble from the score, as the existing Studio HUD does.
+    if !assist {
+        keys.first = keys.first.min(app.chart.low);
+        keys.last = keys.last.max(app.chart.high);
+        if matches!(keys.first % 12, 1 | 3 | 6 | 8 | 10) {
+            keys.first -= 1;
+        }
+        if matches!(keys.last % 12, 1 | 3 | 6 | 8 | 10) {
+            keys.last += 1;
+        }
+    }
+    keys
+}
+
 // A column covers four logical pixels. One bit per scanline for the entire
 // note lane. The two masks are bounded independently of MIDI event density.
 struct Occupancy([[u128; 2]; 198]);
@@ -110,12 +141,7 @@ struct Backdrop {
 
 pub fn paint(_dc: H, buf: &mut [u32], bounds: [i32; 4], app: &App) {
     let [_, _, width, height] = bounds;
-    let keys = hud_keyboard(
-        app.keyboard,
-        app.practice.is_some() || app.manual.is_some(),
-        app.chart.low,
-        app.chart.high,
-    );
+    let keys = keyboard(app);
     let signature = Some((app.keyboard, keys.first, keys.last));
     let mut bg = app.overlay.0.borrow_mut();
     if bg.size != (width, height) || bg.keyboard != signature {
@@ -133,6 +159,11 @@ pub fn paint(_dc: H, buf: &mut [u32], bounds: [i32; 4], app: &App) {
         width,
         height,
         scale: width as f32 / WIDTH as f32,
+        scale_y: if app.placement.settings().legacy().is_some() {
+            height as f32 / HEIGHT as f32
+        } else {
+            width as f32 / WIDTH as f32
+        },
         letters,
         palette: Palette::Neon,
         text_role: Role::Text,
@@ -185,7 +216,7 @@ impl HudFace<'_> {
     fn backdrop(&mut self, keys: Keyboard, mapping: Mapping) {
         // One cached pass. Straight edges and rounded corners share the
         // same alpha ramp, including the boundary of the translucent panel.
-        let s = self.scale;
+        let s = self.scale.min(self.scale_y);
         let half = WIDTH as f32 / 2.;
         let mid = HEIGHT as f32 / 2.;
         for (y, line) in self
@@ -193,14 +224,14 @@ impl HudFace<'_> {
             .chunks_exact_mut(self.width as usize)
             .enumerate()
         {
-            let v = (y as f32 + 0.5) / s;
+            let v = (y as f32 + 0.5) / self.scale_y;
             let dy = (v - mid).abs() - mid + 23.;
             let bottom = v >= 340.;
             let a = if bottom { 244 } else { 226 };
             let header = (1. - v / 112.).clamp(0., 1.).powi(2);
             let floor = ((v - 202.) / 40.).clamp(0., 1.).powi(2);
             for (x, p) in line.iter_mut().enumerate() {
-                let u = (x as f32 + 0.5) / s;
+                let u = (x as f32 + 0.5) / self.scale;
                 let dx = (u - half).abs() - half + 23.;
                 let d = 23.
                     - if dx > 0. && dy > 0. {
@@ -379,7 +410,7 @@ impl HudFace<'_> {
                 (348, 25, 490),
                 &format!(
                     "Непрозрачность  {}%      {}   Движение  {motion}",
-                    (100 * u16::from(opt.opacity) + 127) / 255,
+                    (100 * u16::from(opt.opacity()) + 127) / 255,
                     app.keys.label(sc::HUD, 0x52)
                 ),
                 15,
@@ -540,7 +571,7 @@ impl HudFace<'_> {
     }
     fn notes(&mut self, app: &App, keys: Keyboard) {
         let current = app.frame;
-        let range = keys::HUD;
+        let range = app.placement.settings().lookahead();
         let origin = if app.placement.settings().still {
             current / range * range
         } else {

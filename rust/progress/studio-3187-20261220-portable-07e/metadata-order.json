@@ -1,0 +1,23 @@
+{
+  "path": "/selection_tracks/projects",
+  "native_keys": [
+    "tracks-applied.pianino",
+    "tracks-cancelled.pianino",
+    "batch-undone.pianino",
+    "tiny-base.pianino",
+    "tracks-undone.pianino",
+    "batch-applied.pianino"
+  ],
+  "repackaged_keys": [
+    "batch-applied.pianino",
+    "batch-undone.pianino",
+    "tracks-applied.pianino",
+    "tracks-undone.pianino",
+    "tracks-cancelled.pianino",
+    "tiny-base.pianino"
+  ],
+  "json_semantically_equal": true,
+  "native_bytes": 48266,
+  "repackaged_bytes": 48266,
+  "checksum_difference_only_build_json": true
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "pianino.recognition-selection.native.v1",
+  "passed": true,
+  "neon_sha256": "0a75642ef59acb3ac4ba454f207ec86187dfa0a20a289790764031e9a6e86fc7",
+  "worker_sha256": "e60034508eb053d3dea09d7f1dd62df23d9a153a79e6c6b4badda33260b3164e",
+  "stale_range_disabled": true,
+  "reopened_queued": true,
+  "clean_exits": 2,
+  "source_preserved": true,
+  "additional_inference": 0,
+  "activation": false,
+  "captures": [
+    {
+      "file": "range-preview.png",
+      "sha256": "8049d4a1323374c7fc5a0f62e20e3185a4941860766f9a982e0fa915a85ff0b2",
+      "width": 764,
+      "height": 570,
+      "colors": 338,
+      "theme": "neon",
+      "capture_flags": 3
+    },
+    {
+      "file": "range-queued.png",
+      "sha256": "6f54791b06112fbfaaa73990453539c9d944a4eb282fd0563ffd75c1a5f5b96c",
+      "width": 764,
+      "height": 570,
+      "colors": 394,
+      "theme": "neon",
+      "capture_flags": 3
+    }
+  ],
+  "geometry": {
+    "dpi": 96,
+    "layout_dpi": 96,
+    "client": [
+      764,
+      570
+    ],
+    "controls": 35,
+    "overlaps": 0,
+    "labels_fitted": 25,
+    "fonts_checked": 35,
+    "preview_only": false
+  }
+}

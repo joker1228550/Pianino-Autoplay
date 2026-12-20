@@ -77,7 +77,7 @@ def sources():
              "rust/baseline/tools/recognition_window.py", "rust/baseline/tools/midi_output_receipt.py",
              ".github/workflows/pianino-recognition-output-focused.yml",
              "Release3187/native.py", "Release3187Package/rust_contract.py",
-             "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml"]
+             "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml", "rust/.cargo/config.toml"]
     extra += [p.relative_to(ROOT).as_posix() for p in (ROOT / "rust/crates").rglob("Cargo.toml")]
     extra += [p.relative_to(ROOT).as_posix() for p in (ROOT / "rust/vendor").rglob("*")
               if p.is_file() and p.suffix in (".rs", ".toml")]

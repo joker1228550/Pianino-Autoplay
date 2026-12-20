@@ -23,6 +23,10 @@ pub(super) enum Command {
     Transport(usize),
     Volume,
     Tool(usize),
+    Hud {
+        key: usize,
+        revision: u64,
+    },
     Entry(usize),
     Music(music::Action),
     Song(crate::library::Id),
@@ -243,6 +247,7 @@ impl Builder<'_> {
                 13 => "hud.save",
                 27 => "hud.cancel",
                 0x52 => "hud.motion",
+                crate::hud::IMPORT => "hud.legacy-import",
                 _ => continue,
             };
             let mut n = Node::button(id, name, bounds);
@@ -250,7 +255,7 @@ impl Builder<'_> {
                 n.role = Role::CheckBox;
                 n.invoke = false;
                 n.toggle = Some(if key == 0x48 {
-                    self.app.placement.active
+                    self.app.placement.visible()
                 } else {
                     !self.app.placement.settings().still
                 });
@@ -262,10 +267,25 @@ impl Builder<'_> {
                     sc::FILE => 5,
                     _ => usize::MAX,
                 });
-            self.add(n, Some(Command::Tool(key)));
+            if self.app.placement.editing() {
+                n.focused = self.app.desktop.hud_focus == Some(key);
+                n.identity = self.app.desktop.hud_identity();
+                self.add(
+                    n,
+                    Some(Command::Hud {
+                        key,
+                        revision: self.app.desktop.hud_revision,
+                    }),
+                );
+            } else {
+                self.add(n, Some(Command::Tool(key)));
+            }
         }
         if self.app.placement.editing() {
-            for (key, bounds, name) in self.layout.accessible_hud() {
+            for (key, bounds, name) in self
+                .layout
+                .accessible_hud(self.app.placement.settings().legacy().is_some())
+            {
                 let id = match key {
                     0x25 => "left",
                     0x27 => "right",
@@ -274,14 +294,52 @@ impl Builder<'_> {
                     0xbd => "zoom-out",
                     0xbb => "zoom-in",
                     0x21 => "opacity-up",
-                    _ => "opacity-down",
+                    0x22 => "opacity-down",
+                    crate::hud::WIDTH_DOWN => "width-down",
+                    crate::hud::WIDTH_UP => "width-up",
+                    crate::hud::HEIGHT_DOWN => "height-down",
+                    crate::hud::HEIGHT_UP => "height-up",
+                    crate::hud::AHEAD_DOWN => "ahead-down",
+                    crate::hud::AHEAD_UP => "ahead-up",
+                    crate::hud::AUTO_SHOW => "auto-show",
+                    crate::hud::ALL_KEYS => "all-keys",
+                    _ => continue,
                 };
                 let mut n = Node::button(format!("hud.{id}"), name, bounds);
                 n.help = format!(
                     "Положение и размер HUD: {:?}",
                     self.app.placement.settings().percentages()
                 );
-                self.add(n, Some(Command::Tool(key)));
+                if let Some(v) = self.app.placement.settings().legacy() {
+                    n.help = format!(
+                        "Центр {:.2}%, верх {:.2}%, ширина {:.2}%, высота {:.2}%, масштаб {:.2}%, непрозрачность {:.2}%, вперёд {:.3} с",
+                        v.value(0) * 100.,
+                        v.value(1) * 100.,
+                        v.value(2) * 100.,
+                        v.value(3) * 100.,
+                        v.value(4) * 100.,
+                        v.value(5) * 100.,
+                        v.value(6) / 1000.
+                    );
+                    if matches!(key, crate::hud::AUTO_SHOW | crate::hud::ALL_KEYS) {
+                        n.role = Role::CheckBox;
+                        n.invoke = false;
+                        n.toggle = Some(if key == crate::hud::AUTO_SHOW {
+                            v.enabled()
+                        } else {
+                            v.all_keys()
+                        });
+                    }
+                }
+                n.focused = self.app.desktop.hud_focus == Some(key);
+                n.identity = self.app.desktop.hud_identity();
+                self.add(
+                    n,
+                    Some(Command::Hud {
+                        key,
+                        revision: self.app.desktop.hud_revision,
+                    }),
+                );
             }
         }
     }
@@ -980,7 +1038,10 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "studio" => b.studio(),
         "hud" => {
             b.tools();
-            b.status("Настройка HUD. Сохранить или отменить изменения.");
+            b.status(app.desktop.hud_status(
+                app.hud_error.as_deref(),
+                app.placement.settings().legacy().is_some(),
+            ));
         }
         "music" => b.music(),
         "catalog" => b.catalog(),

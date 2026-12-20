@@ -1,0 +1,41 @@
+{
+  "schema": "pianino.legacy-hud.common-gate.v1",
+  "scope": "Linux cross-target compilation and formatting only; no native Windows execution",
+  "passed": true,
+  "commands": [
+    {
+      "name": "common-format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 5.575,
+      "log": "common-format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "common-windows-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--frozen",
+        "--target",
+        "x86_64-pc-windows-gnu",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 9.057,
+      "log": "common-windows-clippy.log",
+      "bytes": 12983,
+      "sha256": "efa67c28980c989865c9479c8a913439931d4641b77590717cea5e70bf8e199b"
+    }
+  ]
+}

@@ -1,0 +1,1250 @@
+{
+  "comparison_passed": false,
+  "differences": [
+    {
+      "a": {
+        "bytes": 11031552,
+        "sha256": "777eafd1cbeff1de6a30d82df73ddeb5d104f7c13cc6f8171cb4827f512bf3da"
+      },
+      "b": {
+        "bytes": 11031552,
+        "sha256": "4e71f86b2afce4fb693179c5a121ae7c78fbd86821d0dddc7ecef046fa45e64a"
+      },
+      "different_bytes_in_common_length": 24,
+      "first_different_bytes": [
+        {
+          "a": 245,
+          "b": 13,
+          "offset": 264
+        },
+        {
+          "a": 16,
+          "b": 17,
+          "offset": 265
+        },
+        {
+          "a": 245,
+          "b": 13,
+          "offset": 9486580
+        },
+        {
+          "a": 16,
+          "b": 17,
+          "offset": 9486581
+        },
+        {
+          "a": 245,
+          "b": 13,
+          "offset": 9486608
+        },
+        {
+          "a": 16,
+          "b": 17,
+          "offset": 9486609
+        },
+        {
+          "a": 245,
+          "b": 13,
+          "offset": 9486636
+        },
+        {
+          "a": 16,
+          "b": 17,
+          "offset": 9486637
+        },
+        {
+          "a": 111,
+          "b": 118,
+          "offset": 9486968
+        },
+        {
+          "a": 165,
+          "b": 233,
+          "offset": 9486969
+        },
+        {
+          "a": 71,
+          "b": 213,
+          "offset": 9486970
+        },
+        {
+          "a": 200,
+          "b": 247,
+          "offset": 9486971
+        },
+        {
+          "a": 150,
+          "b": 136,
+          "offset": 9486972
+        },
+        {
+          "a": 25,
+          "b": 206,
+          "offset": 9486973
+        },
+        {
+          "a": 15,
+          "b": 38,
+          "offset": 9486974
+        },
+        {
+          "a": 73,
+          "b": 74,
+          "offset": 9486975
+        },
+        {
+          "a": 190,
+          "b": 172,
+          "offset": 9486976
+        },
+        {
+          "a": 39,
+          "b": 123,
+          "offset": 9486977
+        },
+        {
+          "a": 68,
+          "b": 109,
+          "offset": 9486978
+        },
+        {
+          "a": 85,
+          "b": 241,
+          "offset": 9486979
+        },
+        {
+          "a": 219,
+          "b": 183,
+          "offset": 9486980
+        },
+        {
+          "a": 36,
+          "b": 4,
+          "offset": 9486981
+        },
+        {
+          "a": 241,
+          "b": 203,
+          "offset": 9486982
+        },
+        {
+          "a": 27,
+          "b": 173,
+          "offset": 9486983
+        }
+      ],
+      "length_delta_b_minus_a": 0,
+      "path": "bin/pianino-neon.exe",
+      "pe_difference_fields": [
+        "/sections",
+        "/timestamp"
+      ],
+      "sample_truncated": false
+    },
+    {
+      "a": {
+        "bytes": 401408,
+        "sha256": "b137c05c0d99a4afd55521c55e082b9cf79f8859c3ae14d97e66f72d059be85d"
+      },
+      "b": {
+        "bytes": 401408,
+        "sha256": "417362b84351bdba8e19cedac100831386451960d251715a5d91d398addb412e"
+      },
+      "different_bytes_in_common_length": 20,
+      "first_different_bytes": [
+        {
+          "a": 139,
+          "b": 145,
+          "offset": 256
+        },
+        {
+          "a": 139,
+          "b": 145,
+          "offset": 349380
+        },
+        {
+          "a": 139,
+          "b": 145,
+          "offset": 349408
+        },
+        {
+          "a": 139,
+          "b": 145,
+          "offset": 349436
+        },
+        {
+          "a": 84,
+          "b": 193,
+          "offset": 349816
+        },
+        {
+          "a": 213,
+          "b": 177,
+          "offset": 349817
+        },
+        {
+          "a": 0,
+          "b": 41,
+          "offset": 349818
+        },
+        {
+          "a": 222,
+          "b": 101,
+          "offset": 349819
+        },
+        {
+          "a": 177,
+          "b": 47,
+          "offset": 349820
+        },
+        {
+          "a": 88,
+          "b": 180,
+          "offset": 349821
+        },
+        {
+          "a": 112,
+          "b": 119,
+          "offset": 349822
+        },
+        {
+          "a": 74,
+          "b": 73,
+          "offset": 349823
+        },
+        {
+          "a": 144,
+          "b": 134,
+          "offset": 349824
+        },
+        {
+          "a": 204,
+          "b": 163,
+          "offset": 349825
+        },
+        {
+          "a": 42,
+          "b": 59,
+          "offset": 349826
+        },
+        {
+          "a": 90,
+          "b": 86,
+          "offset": 349827
+        },
+        {
+          "a": 25,
+          "b": 189,
+          "offset": 349828
+        },
+        {
+          "a": 242,
+          "b": 201,
+          "offset": 349829
+        },
+        {
+          "a": 163,
+          "b": 131,
+          "offset": 349830
+        },
+        {
+          "a": 1,
+          "b": 21,
+          "offset": 349831
+        }
+      ],
+      "length_delta_b_minus_a": 0,
+      "path": "bin/pianino-probe.exe",
+      "pe_difference_fields": [
+        "/sections",
+        "/timestamp"
+      ],
+      "sample_truncated": false
+    },
+    {
+      "a": {
+        "bytes": 5980160,
+        "sha256": "d953273e170f0a927a46c9374add18da8df5da38b127ff6f4f6842a9e9af2810"
+      },
+      "b": {
+        "bytes": 5980160,
+        "sha256": "20c27f83a210fb89241cb5a348398dabccc1c5dfa539b03d95864057c64a1da3"
+      },
+      "different_bytes_in_common_length": 19,
+      "first_different_bytes": [
+        {
+          "a": 196,
+          "b": 211,
+          "offset": 248
+        },
+        {
+          "a": 196,
+          "b": 211,
+          "offset": 5259076
+        },
+        {
+          "a": 196,
+          "b": 211,
+          "offset": 5259104
+        },
+        {
+          "a": 196,
+          "b": 211,
+          "offset": 5259132
+        },
+        {
+          "a": 97,
+          "b": 38,
+          "offset": 5259504
+        },
+        {
+          "a": 8,
+          "b": 248,
+          "offset": 5259505
+        },
+        {
+          "a": 40,
+          "b": 30,
+          "offset": 5259506
+        },
+        {
+          "a": 249,
+          "b": 198,
+          "offset": 5259507
+        },
+        {
+          "a": 175,
+          "b": 190,
+          "offset": 5259508
+        },
+        {
+          "a": 188,
+          "b": 161,
+          "offset": 5259509
+        },
+        {
+          "a": 125,
+          "b": 172,
+          "offset": 5259510
+        },
+        {
+          "a": 78,
+          "b": 76,
+          "offset": 5259511
+        },
+        {
+          "a": 133,
+          "b": 144,
+          "offset": 5259512
+        },
+        {
+          "a": 107,
+          "b": 134,
+          "offset": 5259514
+        },
+        {
+          "a": 195,
+          "b": 39,
+          "offset": 5259515
+        },
+        {
+          "a": 247,
+          "b": 55,
+          "offset": 5259516
+        },
+        {
+          "a": 31,
+          "b": 93,
+          "offset": 5259517
+        },
+        {
+          "a": 218,
+          "b": 227,
+          "offset": 5259518
+        },
+        {
+          "a": 151,
+          "b": 65,
+          "offset": 5259519
+        }
+      ],
+      "length_delta_b_minus_a": 0,
+      "path": "bin/pianino-profile.exe",
+      "pe_difference_fields": [
+        "/sections",
+        "/timestamp"
+      ],
+      "sample_truncated": false
+    },
+    {
+      "a": {
+        "bytes": 2377216,
+        "sha256": "9e89f47468c4ace383b093aeedaa166e8c22b579f99f302a64f413c62b549715"
+      },
+      "b": {
+        "bytes": 2377216,
+        "sha256": "8bded130fefa34920c0f3b2f3d8b60df12607e70e67ba69ad5ad66f826f276cc"
+      },
+      "different_bytes_in_common_length": 20,
+      "first_different_bytes": [
+        {
+          "a": 162,
+          "b": 172,
+          "offset": 256
+        },
+        {
+          "a": 162,
+          "b": 172,
+          "offset": 2095172
+        },
+        {
+          "a": 162,
+          "b": 172,
+          "offset": 2095200
+        },
+        {
+          "a": 162,
+          "b": 172,
+          "offset": 2095228
+        },
+        {
+          "a": 24,
+          "b": 195,
+          "offset": 2095600
+        },
+        {
+          "a": 242,
+          "b": 97,
+          "offset": 2095601
+        },
+        {
+          "a": 245,
+          "b": 235,
+          "offset": 2095602
+        },
+        {
+          "a": 166,
+          "b": 105,
+          "offset": 2095603
+        },
+        {
+          "a": 53,
+          "b": 240,
+          "offset": 2095604
+        },
+        {
+          "a": 200,
+          "b": 77,
+          "offset": 2095605
+        },
+        {
+          "a": 63,
+          "b": 232,
+          "offset": 2095606
+        },
+        {
+          "a": 77,
+          "b": 73,
+          "offset": 2095607
+        },
+        {
+          "a": 148,
+          "b": 128,
+          "offset": 2095608
+        },
+        {
+          "a": 60,
+          "b": 11,
+          "offset": 2095609
+        },
+        {
+          "a": 165,
+          "b": 213,
+          "offset": 2095610
+        },
+        {
+          "a": 34,
+          "b": 174,
+          "offset": 2095611
+        },
+        {
+          "a": 219,
+          "b": 68,
+          "offset": 2095612
+        },
+        {
+          "a": 212,
+          "b": 36,
+          "offset": 2095613
+        },
+        {
+          "a": 99,
+          "b": 12,
+          "offset": 2095614
+        },
+        {
+          "a": 189,
+          "b": 42,
+          "offset": 2095615
+        }
+      ],
+      "length_delta_b_minus_a": 0,
+      "path": "bin/pianino-recognize.exe",
+      "pe_difference_fields": [
+        "/sections",
+        "/timestamp"
+      ],
+      "sample_truncated": false
+    }
+  ],
+  "environment_difference_fields": [],
+  "environment_equal": true,
+  "errors": [
+    "replicas have the same machine identity; independent clean VMs not established"
+  ],
+  "external_signature_or_timestamp_exemptions": [],
+  "inventory_equal": true,
+  "normalization_applied": false,
+  "raw_equal": false,
+  "replicas": {
+    "a": {
+      "collection_sha256": "e3814bcf99e950436d54d35557e6b227c3f31dcac33d5e556ac51e662023827c",
+      "files": {
+        "bin/pianino-neon.exe": {
+          "bytes": 11031552,
+          "sha256": "777eafd1cbeff1de6a30d82df73ddeb5d104f7c13cc6f8171cb4827f512bf3da"
+        },
+        "bin/pianino-probe.exe": {
+          "bytes": 401408,
+          "sha256": "b137c05c0d99a4afd55521c55e082b9cf79f8859c3ae14d97e66f72d059be85d"
+        },
+        "bin/pianino-profile.exe": {
+          "bytes": 5980160,
+          "sha256": "d953273e170f0a927a46c9374add18da8df5da38b127ff6f4f6842a9e9af2810"
+        },
+        "bin/pianino-recognize.exe": {
+          "bytes": 2377216,
+          "sha256": "9e89f47468c4ace383b093aeedaa166e8c22b579f99f302a64f413c62b549715"
+        },
+        "logs/build.stderr.log": {
+          "bytes": 13837,
+          "sha256": "ab0d273e719fd75a060202bae616b7d6a04f35c9e95abff1f0c59e6323df74e3"
+        },
+        "logs/build.stdout.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stdout.log": {
+          "bytes": 138,
+          "sha256": "9aeffc13de465d4be1f16ac73d1b83f1c22960859598cc1c79eb400c3b94d94f"
+        },
+        "logs/prepare.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/prepare.stdout.log": {
+          "bytes": 1128,
+          "sha256": "2038e059c75e70eccd2a28804c32ba547ffe3668172e90de37122933a18d423e"
+        },
+        "resources/WebView2Loader.dll": {
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        },
+        "resources/bank.bin": {
+          "bytes": 28681288,
+          "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+        },
+        "resources/fonts/Manrope-Bold.ttf": {
+          "bytes": 146104,
+          "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+        },
+        "resources/fonts/Manrope-OFL.txt": {
+          "bytes": 4387,
+          "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+        },
+        "resources/fonts/Manrope-Regular.ttf": {
+          "bytes": 143112,
+          "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+        },
+        "resources/fonts/Manrope-SemiBold.ttf": {
+          "bytes": 145104,
+          "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+        },
+        "resources/fonts/Unbounded-Medium.ttf": {
+          "bytes": 344508,
+          "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+        },
+        "resources/fonts/Unbounded-OFL.txt": {
+          "bytes": 4383,
+          "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+        },
+        "resources/fonts/font-provenance.json": {
+          "bytes": 2750,
+          "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+        },
+        "resources/licenses/byteorder/COPYING": {
+          "bytes": 126,
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        "resources/licenses/byteorder/LICENSE-MIT": {
+          "bytes": 1081,
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        },
+        "resources/licenses/byteorder/UNLICENSE": {
+          "bytes": 1211,
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        },
+        "resources/licenses/byteorder/UPSTREAM.json": {
+          "bytes": 813,
+          "sha256": "ef43346c96115e046d4e2e612680ac19454b3a72d7e437b683d63a290e9e1713"
+        },
+        "resources/licenses/lewton/LICENSE": {
+          "bytes": 11660,
+          "sha256": "9e32628a9d574751cb0a0136a207221b55ca3d95bde271880343a73de20b5964"
+        },
+        "resources/licenses/lewton/UPSTREAM.json": {
+          "bytes": 2024,
+          "sha256": "4757a228557180face423307ba2292cbd73e829651a012ada1135bab48687190"
+        },
+        "resources/licenses/tinyvec/LICENSE-APACHE.md": {
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        "resources/licenses/tinyvec/LICENSE-MIT.md": {
+          "bytes": 1023,
+          "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc"
+        },
+        "resources/licenses/tinyvec/LICENSE-ZLIB.md": {
+          "bytes": 851,
+          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
+        },
+        "resources/licenses/tinyvec/UPSTREAM.json": {
+          "bytes": 1749,
+          "sha256": "e4d7bc726c458d50a06795ffd98b7e97ad3caa1da3397cdcf7b467db214b86be"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-APACHE.md": {
+          "bytes": 11350,
+          "sha256": "4f44572785f35152c1fd2eadf565b7e079c0f300b4324f0af653419f9d76b735"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-MIT.md": {
+          "bytes": 1062,
+          "sha256": "1dd8eca0f83669e75fa119e34fb9e1be9d16e3e9b6368962b8019db6e8ae5f7b"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-ZLIB.md": {
+          "bytes": 864,
+          "sha256": "41ace205715d9f19a3214218cc1c01d57c533e02cd0fef7c8e51a49a7fce5ac5"
+        },
+        "resources/licenses/tinyvec_macros/UPSTREAM.json": {
+          "bytes": 673,
+          "sha256": "cc19ee319faa858a286b4affe2845d6437836320ccd2c6a5d8777637e9265fdd"
+        },
+        "resources/licenses/webview2-loader/LICENSE.txt": {
+          "bytes": 1487,
+          "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+        },
+        "resources/licenses/webview2-loader/UPSTREAM.json": {
+          "bytes": 1322,
+          "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+        }
+      },
+      "machine": {
+        "computer_name": "runnervm4wwbs",
+        "runner_name": "GitHub Actions 1000003642"
+      },
+      "pe": {
+        "bin/pianino-neon.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 8581632,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "70ce02ee7de2d5a03afbe7867d9cefa04300adf0c13d869df3abf0acb773e76a",
+              "virtual_size": 8581141
+            },
+            {
+              "bytes": 2134528,
+              "name": ".rdata",
+              "offset": 8582656,
+              "rva": 8589312,
+              "sha256": "a61a3f72618cba4726bb29c21379d8f93e336a9c0bf5bc01a4e060d2f33c6de7",
+              "virtual_size": 2134276
+            },
+            {
+              "bytes": 1024,
+              "name": ".data",
+              "offset": 10717184,
+              "rva": 10727424,
+              "sha256": "e2b56200732743c901ef08eecda5d92e31a6905ae94142c7b7875a7ec110f293",
+              "virtual_size": 1456
+            },
+            {
+              "bytes": 287744,
+              "name": ".pdata",
+              "offset": 10718208,
+              "rva": 10731520,
+              "sha256": "c526f42c9cd5848a33692e179a5e8561afa13a57f6fd4ddc87b90c34f9e75f2e",
+              "virtual_size": 287328
+            },
+            {
+              "bytes": 25600,
+              "name": ".reloc",
+              "offset": 11005952,
+              "rva": 11022336,
+              "sha256": "8ad1fee27249b65625b41d0c6e089f8eee8467eaf366474c7cac6ce03d5fcb3c",
+              "virtual_size": 25324
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 2,
+          "timestamp": 1797787893
+        },
+        "bin/pianino-probe.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 305152,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "2924071f6be21742c6e455a545680a1e7c7f27661b1a960a8383086d9438d5b7",
+              "virtual_size": 304885
+            },
+            {
+              "bytes": 80896,
+              "name": ".rdata",
+              "offset": 306176,
+              "rva": 311296,
+              "sha256": "558031b0119a3a422d51561321d35c89cc7d5e18803cb05046def8b9b83365d3",
+              "virtual_size": 80880
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 387072,
+              "rva": 393216,
+              "sha256": "81622083e722061967ab40553a2e2272156069fc5b3b4a48dde26824933a174f",
+              "virtual_size": 800
+            },
+            {
+              "bytes": 11776,
+              "name": ".pdata",
+              "offset": 387584,
+              "rva": 397312,
+              "sha256": "6566a31569daebdbfe03be5e4d0a8741ddffbaae1334fc61ab494321b2cb608f",
+              "virtual_size": 11604
+            },
+            {
+              "bytes": 2048,
+              "name": ".reloc",
+              "offset": 399360,
+              "rva": 409600,
+              "sha256": "ab4ab76a5019e27acf01a0dbead33bef4501158481c5ab3a70085362e320b527",
+              "virtual_size": 1680
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 1797787787
+        },
+        "bin/pianino-profile.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 4807680,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "ceecd8b4565173417bab69f40cd75dea784c4bab4bb0cf3dabd2f007cb3d55e4",
+              "virtual_size": 4807333
+            },
+            {
+              "bytes": 1015808,
+              "name": ".rdata",
+              "offset": 4808704,
+              "rva": 4812800,
+              "sha256": "ab46382efc3fb9f2a13570b8518b58e67d682b804611044ff3486e8f38f54454",
+              "virtual_size": 1015772
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 5824512,
+              "rva": 5828608,
+              "sha256": "42d641b66bd9cdb235f8042702f6fa002ac543712ff3051d0c91f12b0fee781f",
+              "virtual_size": 1440
+            },
+            {
+              "bytes": 139776,
+              "name": ".pdata",
+              "offset": 5825024,
+              "rva": 5832704,
+              "sha256": "ca3eb06baadd539c0986b38b4c9fafd631db044afe18ad9e07ba9577256e695b",
+              "virtual_size": 139668
+            },
+            {
+              "bytes": 15360,
+              "name": ".reloc",
+              "offset": 5964800,
+              "rva": 5976064,
+              "sha256": "60046b353ffc3e49153c072bd69ed6490015a7596a34fa5ff4ebd5ec12b917b0",
+              "virtual_size": 15088
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 1797787844
+        },
+        "bin/pianino-recognize.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 1937408,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "645b47eeb18dd0d7e590a87d910ef5b669dfa540ec50b41212a866114358c384",
+              "virtual_size": 1937157
+            },
+            {
+              "bytes": 375808,
+              "name": ".rdata",
+              "offset": 1938432,
+              "rva": 1941504,
+              "sha256": "4e88705abc9d3521a2d49d6259ea7009e253ffa63f7fcaefba6f83bf0034275c",
+              "virtual_size": 375796
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 2314240,
+              "rva": 2318336,
+              "sha256": "7cdb543de4dd1098e532f77066f0f7c1ea5783cc9e2b440ffcdcc308cd6641e5",
+              "virtual_size": 1312
+            },
+            {
+              "bytes": 54784,
+              "name": ".pdata",
+              "offset": 2314752,
+              "rva": 2322432,
+              "sha256": "31ac2180810f69fc2a40e704ede3deff2270b62187ab498edd32e8e3b716bba5",
+              "virtual_size": 54420
+            },
+            {
+              "bytes": 7680,
+              "name": ".reloc",
+              "offset": 2369536,
+              "rva": 2379776,
+              "sha256": "80c6d27e1903b07aca144b50206210aaf606a535c2b7db5f5b1dae212929967e",
+              "virtual_size": 7448
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 1797787810
+        }
+      },
+      "source_tree": "a91ebe1f6413415366b410db6dceb2156213a117"
+    },
+    "b": {
+      "collection_sha256": "6449654887df378667bfe9ce91fc44207483822a4866a0783a505867a9d549c2",
+      "files": {
+        "bin/pianino-neon.exe": {
+          "bytes": 11031552,
+          "sha256": "4e71f86b2afce4fb693179c5a121ae7c78fbd86821d0dddc7ecef046fa45e64a"
+        },
+        "bin/pianino-probe.exe": {
+          "bytes": 401408,
+          "sha256": "417362b84351bdba8e19cedac100831386451960d251715a5d91d398addb412e"
+        },
+        "bin/pianino-profile.exe": {
+          "bytes": 5980160,
+          "sha256": "20c27f83a210fb89241cb5a348398dabccc1c5dfa539b03d95864057c64a1da3"
+        },
+        "bin/pianino-recognize.exe": {
+          "bytes": 2377216,
+          "sha256": "8bded130fefa34920c0f3b2f3d8b60df12607e70e67ba69ad5ad66f826f276cc"
+        },
+        "logs/build.stderr.log": {
+          "bytes": 13837,
+          "sha256": "b68f8b39101e50771ab2af91c8649dae6bace2490d0d6c032fc97749943a9a4f"
+        },
+        "logs/build.stdout.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/loader.stdout.log": {
+          "bytes": 138,
+          "sha256": "9aeffc13de465d4be1f16ac73d1b83f1c22960859598cc1c79eb400c3b94d94f"
+        },
+        "logs/prepare.stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "logs/prepare.stdout.log": {
+          "bytes": 1128,
+          "sha256": "2038e059c75e70eccd2a28804c32ba547ffe3668172e90de37122933a18d423e"
+        },
+        "resources/WebView2Loader.dll": {
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        },
+        "resources/bank.bin": {
+          "bytes": 28681288,
+          "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+        },
+        "resources/fonts/Manrope-Bold.ttf": {
+          "bytes": 146104,
+          "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+        },
+        "resources/fonts/Manrope-OFL.txt": {
+          "bytes": 4387,
+          "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+        },
+        "resources/fonts/Manrope-Regular.ttf": {
+          "bytes": 143112,
+          "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+        },
+        "resources/fonts/Manrope-SemiBold.ttf": {
+          "bytes": 145104,
+          "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+        },
+        "resources/fonts/Unbounded-Medium.ttf": {
+          "bytes": 344508,
+          "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+        },
+        "resources/fonts/Unbounded-OFL.txt": {
+          "bytes": 4383,
+          "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+        },
+        "resources/fonts/font-provenance.json": {
+          "bytes": 2750,
+          "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+        },
+        "resources/licenses/byteorder/COPYING": {
+          "bytes": 126,
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        "resources/licenses/byteorder/LICENSE-MIT": {
+          "bytes": 1081,
+          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        },
+        "resources/licenses/byteorder/UNLICENSE": {
+          "bytes": 1211,
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        },
+        "resources/licenses/byteorder/UPSTREAM.json": {
+          "bytes": 813,
+          "sha256": "ef43346c96115e046d4e2e612680ac19454b3a72d7e437b683d63a290e9e1713"
+        },
+        "resources/licenses/lewton/LICENSE": {
+          "bytes": 11660,
+          "sha256": "9e32628a9d574751cb0a0136a207221b55ca3d95bde271880343a73de20b5964"
+        },
+        "resources/licenses/lewton/UPSTREAM.json": {
+          "bytes": 2024,
+          "sha256": "4757a228557180face423307ba2292cbd73e829651a012ada1135bab48687190"
+        },
+        "resources/licenses/tinyvec/LICENSE-APACHE.md": {
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        "resources/licenses/tinyvec/LICENSE-MIT.md": {
+          "bytes": 1023,
+          "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc"
+        },
+        "resources/licenses/tinyvec/LICENSE-ZLIB.md": {
+          "bytes": 851,
+          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
+        },
+        "resources/licenses/tinyvec/UPSTREAM.json": {
+          "bytes": 1749,
+          "sha256": "e4d7bc726c458d50a06795ffd98b7e97ad3caa1da3397cdcf7b467db214b86be"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-APACHE.md": {
+          "bytes": 11350,
+          "sha256": "4f44572785f35152c1fd2eadf565b7e079c0f300b4324f0af653419f9d76b735"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-MIT.md": {
+          "bytes": 1062,
+          "sha256": "1dd8eca0f83669e75fa119e34fb9e1be9d16e3e9b6368962b8019db6e8ae5f7b"
+        },
+        "resources/licenses/tinyvec_macros/LICENSE-ZLIB.md": {
+          "bytes": 864,
+          "sha256": "41ace205715d9f19a3214218cc1c01d57c533e02cd0fef7c8e51a49a7fce5ac5"
+        },
+        "resources/licenses/tinyvec_macros/UPSTREAM.json": {
+          "bytes": 673,
+          "sha256": "cc19ee319faa858a286b4affe2845d6437836320ccd2c6a5d8777637e9265fdd"
+        },
+        "resources/licenses/webview2-loader/LICENSE.txt": {
+          "bytes": 1487,
+          "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+        },
+        "resources/licenses/webview2-loader/UPSTREAM.json": {
+          "bytes": 1322,
+          "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+        }
+      },
+      "machine": {
+        "computer_name": "runnervm4wwbs",
+        "runner_name": "GitHub Actions 1000003641"
+      },
+      "pe": {
+        "bin/pianino-neon.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 8581632,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "70ce02ee7de2d5a03afbe7867d9cefa04300adf0c13d869df3abf0acb773e76a",
+              "virtual_size": 8581141
+            },
+            {
+              "bytes": 2134528,
+              "name": ".rdata",
+              "offset": 8582656,
+              "rva": 8589312,
+              "sha256": "c906c219a1f91fa18acd79173358d04f4ea3023c5b73f84faad593805994935b",
+              "virtual_size": 2134276
+            },
+            {
+              "bytes": 1024,
+              "name": ".data",
+              "offset": 10717184,
+              "rva": 10727424,
+              "sha256": "e2b56200732743c901ef08eecda5d92e31a6905ae94142c7b7875a7ec110f293",
+              "virtual_size": 1456
+            },
+            {
+              "bytes": 287744,
+              "name": ".pdata",
+              "offset": 10718208,
+              "rva": 10731520,
+              "sha256": "c526f42c9cd5848a33692e179a5e8561afa13a57f6fd4ddc87b90c34f9e75f2e",
+              "virtual_size": 287328
+            },
+            {
+              "bytes": 25600,
+              "name": ".reloc",
+              "offset": 11005952,
+              "rva": 11022336,
+              "sha256": "8ad1fee27249b65625b41d0c6e089f8eee8467eaf366474c7cac6ce03d5fcb3c",
+              "virtual_size": 25324
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 2,
+          "timestamp": 1797787917
+        },
+        "bin/pianino-probe.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 305152,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "2924071f6be21742c6e455a545680a1e7c7f27661b1a960a8383086d9438d5b7",
+              "virtual_size": 304885
+            },
+            {
+              "bytes": 80896,
+              "name": ".rdata",
+              "offset": 306176,
+              "rva": 311296,
+              "sha256": "ec18db1ea9f3b33cce30478b0b97966314d1113dcf4a4b09ac5d118ac2749fbd",
+              "virtual_size": 80880
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 387072,
+              "rva": 393216,
+              "sha256": "81622083e722061967ab40553a2e2272156069fc5b3b4a48dde26824933a174f",
+              "virtual_size": 800
+            },
+            {
+              "bytes": 11776,
+              "name": ".pdata",
+              "offset": 387584,
+              "rva": 397312,
+              "sha256": "6566a31569daebdbfe03be5e4d0a8741ddffbaae1334fc61ab494321b2cb608f",
+              "virtual_size": 11604
+            },
+            {
+              "bytes": 2048,
+              "name": ".reloc",
+              "offset": 399360,
+              "rva": 409600,
+              "sha256": "ab4ab76a5019e27acf01a0dbead33bef4501158481c5ab3a70085362e320b527",
+              "virtual_size": 1680
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 1797787793
+        },
+        "bin/pianino-profile.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 4807680,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "ceecd8b4565173417bab69f40cd75dea784c4bab4bb0cf3dabd2f007cb3d55e4",
+              "virtual_size": 4807333
+            },
+            {
+              "bytes": 1015808,
+              "name": ".rdata",
+              "offset": 4808704,
+              "rva": 4812800,
+              "sha256": "65a6f23860a16fca86e087298a3ad6200ef1a1e3e0c879a25249e4bcdc93c78f",
+              "virtual_size": 1015772
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 5824512,
+              "rva": 5828608,
+              "sha256": "42d641b66bd9cdb235f8042702f6fa002ac543712ff3051d0c91f12b0fee781f",
+              "virtual_size": 1440
+            },
+            {
+              "bytes": 139776,
+              "name": ".pdata",
+              "offset": 5825024,
+              "rva": 5832704,
+              "sha256": "ca3eb06baadd539c0986b38b4c9fafd631db044afe18ad9e07ba9577256e695b",
+              "virtual_size": 139668
+            },
+            {
+              "bytes": 15360,
+              "name": ".reloc",
+              "offset": 5964800,
+              "rva": 5976064,
+              "sha256": "60046b353ffc3e49153c072bd69ed6490015a7596a34fa5ff4ebd5ec12b917b0",
+              "virtual_size": 15088
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 1797787859
+        },
+        "bin/pianino-recognize.exe": {
+          "checksum": 0,
+          "image_base": 5368709120,
+          "sections": [
+            {
+              "bytes": 1937408,
+              "name": ".text",
+              "offset": 1024,
+              "rva": 4096,
+              "sha256": "645b47eeb18dd0d7e590a87d910ef5b669dfa540ec50b41212a866114358c384",
+              "virtual_size": 1937157
+            },
+            {
+              "bytes": 375808,
+              "name": ".rdata",
+              "offset": 1938432,
+              "rva": 1941504,
+              "sha256": "d37e6ce2714f0fd492d2b1000018aee700f9e2a38c247d47c86a3b0fa0e4a8f4",
+              "virtual_size": 375796
+            },
+            {
+              "bytes": 512,
+              "name": ".data",
+              "offset": 2314240,
+              "rva": 2318336,
+              "sha256": "7cdb543de4dd1098e532f77066f0f7c1ea5783cc9e2b440ffcdcc308cd6641e5",
+              "virtual_size": 1312
+            },
+            {
+              "bytes": 54784,
+              "name": ".pdata",
+              "offset": 2314752,
+              "rva": 2322432,
+              "sha256": "31ac2180810f69fc2a40e704ede3deff2270b62187ab498edd32e8e3b716bba5",
+              "virtual_size": 54420
+            },
+            {
+              "bytes": 7680,
+              "name": ".reloc",
+              "offset": 2369536,
+              "rva": 2379776,
+              "sha256": "80c6d27e1903b07aca144b50206210aaf606a535c2b7db5f5b1dae212929967e",
+              "virtual_size": 7448
+            }
+          ],
+          "security_directory": [
+            0,
+            0
+          ],
+          "subsystem": 3,
+          "timestamp": 1797787820
+        }
+      },
+      "source_tree": "a91ebe1f6413415366b410db6dceb2156213a117"
+    }
+  },
+  "run": {
+    "attempt": "1",
+    "commit": "e51a5ec9125914eb0b29c5be02167514e47c01ce",
+    "id": "50656718208",
+    "repository": "joker1228550/Pianino-Autoplay"
+  },
+  "schema": "pianino.clean-build.comparison.v1",
+  "scope": {
+    "build_only": true,
+    "full_release_accepted": false,
+    "full_update_compared": false,
+    "inference_executed": false,
+    "physical_devices_tested": false,
+    "portable_packaged": false,
+    "published": false,
+    "publisher_signature_verified": false,
+    "ui_executed": false,
+    "unsigned_application_binaries": true
+  }
+}

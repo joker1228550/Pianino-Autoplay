@@ -222,7 +222,7 @@ pub struct App {
     pub title: String,
     pub keys: sc::Bindings,
     pub preferences: Option<sc::Editor>,
-    desktop: desktop_settings::State,
+    pub(crate) desktop: desktop_settings::State,
     pub appearance: crate::appearance_settings::State,
     pub piano_edit: Option<piano_edit::Panel>,
     pub binding_error: Option<String>,
@@ -763,6 +763,7 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.book.is_home()
+        || app.desktop.hud_choosing
         || app.data.is_some()
         || app.preferences.is_some()
         || app.history.panel.is_some()
@@ -781,7 +782,11 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
     // SAFETY: hwnd is the local owner, on the same UI thread.
     let dpi = unsafe { GetDpiForWindow(hwnd) };
     let options = app.placement.settings();
-    let Some(bounds) = layer::viewport(hwnd).and_then(|r| options.bounds(r, dpi)) else {
+    let keys = canvas::overlay::keyboard(app);
+    let whites = (keys.first..=keys.last)
+        .filter(|p| !matches!(p % 12, 1 | 3 | 6 | 8 | 10))
+        .count();
+    let Some(bounds) = layer::viewport(hwnd).and_then(|r| options.bounds(r, dpi, whites)) else {
         app.layer.hide();
         return;
     };
@@ -795,11 +800,13 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         if unsafe { GetClientRect(hwnd, &mut rect) != 0 && ClientToScreen(hwnd, &mut origin) != 0 }
         {
             let layout = canvas::Layout::new(rect.r, rect.b, dpi);
-            toolbar = (origin[1] + layout.hud_toolbar_bottom() - bounds[1]).clamp(0, bounds[3]);
+            toolbar = (origin[1] + layout.hud_toolbar_bottom(options.legacy().is_some())
+                - bounds[1])
+                .clamp(0, bounds[3]);
         }
     }
     let mut layer = std::mem::take(&mut app.layer);
-    let result = layer.show(hwnd, bounds, options.opacity, |dc, buf| {
+    let result = layer.show(hwnd, bounds, options.opacity(), |dc, buf| {
         canvas::overlay::paint(dc, buf, bounds, app);
         for pixel in &mut buf[..(toolbar * bounds[2]) as usize] {
             // Scale A and each premultiplied colour equally.
@@ -907,8 +914,16 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
         }
     }
     let history_pending = poll_history(hwnd, app);
-    let changed =
-        input_changed || seconds != app.countdown || state != app.state || frame != app.frame;
+    let hud_changed = app.placement.session(
+        (app.manual.is_some() || app.practice.is_some())
+            && state.busy()
+            && state != Phase::Stopping,
+    );
+    let changed = input_changed
+        || hud_changed
+        || seconds != app.countdown
+        || state != app.state
+        || frame != app.frame;
     app.countdown = seconds;
     if state != app.state {
         app.state = state;
@@ -931,7 +946,7 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
     if changed {
         app.frame = frame;
         invalidate(hwnd);
-        if app.placement.visible() {
+        if hud_changed || app.placement.visible() {
             sync_layer(hwnd, app);
         }
     }
@@ -1210,6 +1225,16 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             740..=759 => return Some(playback::metric(app, wp, lp)),
             730..=737 => return Some(accessibility::ci_callback_metric(wp)),
             710..=725 => return Some(desktop_settings::metric(app, wp, lp)),
+            970..=978 => return Some(desktop_settings::metric(app, wp, lp)),
+            979 => return Some(app.state as isize),
+            981 => return Some(isize::from(app.practice.is_some())),
+            980 => {
+                return Some(
+                    layer::viewport(hwnd)
+                        .and_then(|v| usize::try_from(lp).ok().and_then(|i| v.get(i).copied()))
+                        .map_or(-1, |v| v as isize),
+                );
+            }
             0 => return Some(app.player.read().1 as isize),
             410..=412 => return Some(app.practice.as_ref()?.clear_times[wp - 410] as isize),
             400..=405 => return Some(calibrate::exercise::metric(app, wp)),
@@ -1611,7 +1636,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 t.focused = false;
             }
             pause_practice(hwnd, app);
-            if app.placement.editing() {
+            if app.placement.editing() && !app.desktop.hud_choosing {
                 app.placement.cancel();
                 sync_layer(hwnd, app);
                 invalidate(hwnd);
@@ -1703,13 +1728,18 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
                 && let Some(k) = layout.tools_hit(app, x, y).or_else(|| {
                     if app.placement.editing() {
-                        layout.hud_hit(x, y)
+                        layout.hud_hit(x, y, app.placement.settings().legacy().is_some())
                     } else {
                         None
                     }
                 })
             {
                 shortcuts::tool(hwnd, app, k);
+                return Some(0);
+            }
+            if app.placement.editing()
+                && y < layout.hud_toolbar_bottom(app.placement.settings().legacy().is_some())
+            {
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {

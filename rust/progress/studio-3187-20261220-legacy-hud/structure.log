@@ -1,0 +1,4 @@
+PASS: 3 new Python ASTs, bounded native workflow, unique complete source/test inventories, PNDESK2/3 lengths and distinct opened MIDI fixture.
+Exact Windows waiter tests=35, HUD source files=737, UIA actions=38, observations=24.
+Sparse-only source verified as HEAD blob: ['Release3187/native.py'].
+Native CLR/UI execution remains pending; these checks do not create a native receipt.

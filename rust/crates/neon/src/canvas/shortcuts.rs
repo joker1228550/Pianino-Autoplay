@@ -77,9 +77,10 @@ impl Layout {
                 (13, w - 368, 120, "Сохранить"),
                 (27, w - 475, 99, "Отмена"),
                 (0x52, w - 594, 111, "Движение"),
+                (crate::hud::IMPORT, 32, 168, "Прежний HUD…"),
             ];
         }
-        self.playback_tools(app.practice.as_ref(), app.state, app.placement.active)
+        self.playback_tools(app.practice.as_ref(), app.state, app.placement.visible())
     }
     pub(super) fn playback_tools(
         &self,
@@ -106,7 +107,8 @@ impl Layout {
         v
     }
     pub fn tools_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
-        let cy = if self.h < 680 { 106 } else { 117 };
+        let cy = self
+            .hud_tools_y(app.placement.editing() && app.placement.settings().legacy().is_some());
         if !(self.px(cy - 18)..self.px(cy + 18)).contains(&y) {
             return None;
         }
@@ -445,10 +447,11 @@ impl Canvas<'_> {
     }
     pub(super) fn tools(&mut self, app: &App, cy: i32) {
         for (id, x, width, name) in self.layout.tools(app) {
-            let focus = matches!(
-                (id, app.focus),
-                (0x804, Some(4)) | (sc::FILE, Some(5)) | (0x48, Some(6))
-            );
+            let focus = app.placement.editing() && app.desktop.hud_focus == Some(id)
+                || matches!(
+                    (id, app.focus),
+                    (0x804, Some(4)) | (sc::FILE, Some(5)) | (0x48, Some(6))
+                );
             if focus {
                 self.round(x - 2, cy - 19, width + 4, 38, 12, PURPLE);
             }

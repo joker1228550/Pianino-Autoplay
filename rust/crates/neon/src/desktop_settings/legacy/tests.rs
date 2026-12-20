@@ -155,6 +155,7 @@ fn explicit_current_endpoint_and_old_volume_save_preserving_hud_and_buffer_on_re
         zoom: 125,
         opacity: 200,
         still: true,
+        legacy: None,
     };
     store.save_hud(hud, &before).unwrap();
     let preview = Preview {

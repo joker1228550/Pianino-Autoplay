@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/package_portable.py", line 655, in <module>
+    package(a.exe, a.bank, a.receipt, a.commit, a.output,
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/package_portable.py", line 349, in package
+    draft_profile = verify_draft_profile_receipt(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/draft_profile_native_receipt.py", line 394, in verify
+    require(before == report.get("parent_after") == inventory(root / "parents/before") == inventory(root / "parents/after"),
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/draft_profile_native_receipt.py", line 76, in inventory
+    return {name: dict(bytes=len(raw), sha256=digest(raw)) for name, raw in sorted(read_tree(root).items())}
+                                                                                   ^^^^^^^^^^^^^^^
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/draft_profile_receipt.py", line 111, in read_tree
+    require(root.is_dir() and not _linked(root), "draft-profile root is missing or linked")
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/profile_plan.py", line 47, in require
+    raise ValueError(message)
+ValueError: draft-profile root is missing or linked

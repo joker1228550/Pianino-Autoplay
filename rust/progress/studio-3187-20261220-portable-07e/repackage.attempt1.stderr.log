@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/package_portable.py", line 655, in <module>
+    package(a.exe, a.bank, a.receipt, a.commit, a.output,
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/package_portable.py", line 298, in package
+    p09 = verify_p09_receipt(proof, receipt.parent)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/p09_receipt.py", line 263, in verify_native_receipt
+    midi, vocal = fixture_hashes()
+                  ^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/p09_receipt.py", line 257, in fixture_hashes
+    return digest(midi.read_bytes()), digest(wav)
+                  ^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/fixtures/t10-chords.mid'

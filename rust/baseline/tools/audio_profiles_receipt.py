@@ -23,7 +23,7 @@ SOURCES = (
     ".github/scripts/calibration_route_check.py",
     ".github/scripts/rust_candidate_receipt.py",
     "Release3187/native.py",
-    "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml",
+    "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml", "rust/.cargo/config.toml",
     *("rust/baseline/tools/" + name for name in (
         "audio_profiles_window.py", "audio_profiles_receipt.py", "accessibility_window.py",
         "accessibility_receipt.py", "accessibility_fixture.py", "accessibility_client.cs",

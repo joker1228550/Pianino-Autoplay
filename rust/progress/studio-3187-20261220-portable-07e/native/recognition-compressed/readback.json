@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "codec": "mp3",
+      "source_sha256": "60f905b2ce34f381e0262a6caec599e068b7e65f57b52180608b9c7a167bd639",
+      "prepared_sha256": "42b339b838abc27ea8b9a2d14ecbd8d24ef689f84f49ee44e551ba249c71a5c0",
+      "source_rate": 44100,
+      "source_channels": 2,
+      "source_frames": 7536,
+      "first_frame": 442,
+      "end_frame": 1324,
+      "selected_frames": 882
+    },
+    {
+      "codec": "flac",
+      "source_sha256": "649dfe6705541e1846163f1bfaf8af6a936935a9905d48e4e043ac0cf4531061",
+      "prepared_sha256": "a3e0447cbbd975b74205b77254a80e1fa8de3bb80f70ab9e4b4f54e85e199771",
+      "source_rate": 44100,
+      "source_channels": 1,
+      "source_frames": 1764,
+      "first_frame": 442,
+      "end_frame": 1324,
+      "selected_frames": 882
+    },
+    {
+      "codec": "ogg-vorbis",
+      "source_sha256": "495f8bdc26386cf9fac58266274735f96699db04bc5202c3cca4bafeced84a33",
+      "prepared_sha256": "8cef4a9fa9dd6fcccb6a63c606d5ec17527f038170ec7569c9229814ae2b01a5",
+      "source_rate": 22050,
+      "source_channels": 2,
+      "source_frames": 24255,
+      "first_frame": 221,
+      "end_frame": 662,
+      "selected_frames": 441
+    }
+  ],
+  "additional_inference": 0,
+  "native": true,
+  "external_source_removed": true,
+  "source_tamper_refused": true,
+  "physical_audio": false,
+  "musical_acceptance": false
+}

@@ -2,6 +2,7 @@
 """Small synthetic reader tests; these fixtures provide no native-build evidence."""
 import copy
 import json
+import os
 from pathlib import Path
 import struct
 import tempfile
@@ -9,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import rust_clean_build_receipt as reader
+import rust_clean_build as collector
 
 
 def synthetic_pe():
@@ -78,7 +80,8 @@ class ReaderTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(raw)
         data = {"schema": reader.SCHEMA, "replica": replica, "run": self.run,
-                "machine": {"computer_name": "vm-" + replica, "runner_name": "runner-" + replica},
+                "machine": {"computer_name": "vm-" + replica, "runner_name": "runner-" + replica,
+                            "smbios_uuid": "1" * 31 + replica},
                 "source": self.source, "environment": environment, "clean": reader.CLEAN,
                 "commands": commands, "source_assets": reader.SOURCE_ASSETS,
                 "files": {name: reader.descriptor(raw) for name, raw in files.items()},
@@ -223,9 +226,49 @@ class ReaderTests(unittest.TestCase):
 
     def test_same_machine_does_not_establish_independence(self):
         data = self.receipt()
-        data["machine"]["computer_name"] = "VM-A"
+        data["machine"]["smbios_uuid"] = "1" * 31 + "a"
         self.save(data)
-        self.reject("same machine identity")
+        self.reject("same VM or runner identity")
+
+    def test_template_hostname_allowed_only_with_distinct_vm_and_runner(self):
+        data = self.receipt()
+        data["machine"]["computer_name"] = "vm-a"
+        self.save(data)
+        self.assertTrue(self.result()["comparison_passed"])
+        data["machine"]["runner_name"] = "runner-a"
+        self.save(data)
+        self.reject("same VM or runner identity")
+
+    def test_exact_tracked_cargo_config_does_not_allow_ambient_override(self):
+        repo = self.root / "repo"
+        config = repo / "rust/.cargo/config.toml"
+        config.parent.mkdir(parents=True)
+        config.write_bytes(reader.MSVC_CONFIG)
+        with patch.dict(os.environ, {"CARGO_HOME": str(self.root / "cargo-home")}, clear=True):
+            collector.forbidden_configuration(repo)
+            config.write_bytes(reader.MSVC_CONFIG + b'[build]\ntarget="other"\n')
+            with self.assertRaisesRegex(ValueError, "reviewed MSVC"):
+                collector.forbidden_configuration(repo)
+            config.write_bytes(reader.MSVC_CONFIG)
+            extra = repo / ".cargo/config.toml"
+            extra.parent.mkdir()
+            extra.write_bytes(b"[build]\n")
+            with self.assertRaisesRegex(ValueError, "ambient Cargo"):
+                collector.forbidden_configuration(repo)
+
+    def test_pe_diagnosis_never_exempts_changed_code_or_timestamp(self):
+        original = synthetic_pe()
+        changed = bytearray(original)
+        changed[136] ^= 1
+        result = reader.diagnose_pe_difference(original, changed)
+        self.assertEqual(result["different_bytes"], 1)
+        self.assertEqual(result["outside_metadata_count"], 0)
+        self.assertFalse(result["raw_equal"])
+        self.assertFalse(result["normalization_applied"])
+        changed[519] ^= 1
+        result = reader.diagnose_pe_difference(original, changed)
+        self.assertEqual(result["outside_metadata_count"], 1)
+        self.assertEqual(result["outside_metadata_offset_sample"], [519])
 
     def test_source_changed_on_both_sides_not_authorized(self):
         for folder in (self.a, self.b):

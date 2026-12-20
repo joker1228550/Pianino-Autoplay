@@ -24,6 +24,7 @@ REVIEW_SCHEMA = "pianino.clean-build.comparison.v1"
 BUILD = ["cargo", "build", "--frozen", "--release", "--bin", "pianino-probe",
          "--bin", "pianino-neon", "--bin", "pianino-recognize", "--bin", "pianino-profile"]
 BINARIES = ("pianino-neon.exe", "pianino-profile.exe", "pianino-probe.exe", "pianino-recognize.exe")
+MSVC_CONFIG = b'[target.x86_64-pc-windows-msvc]\nrustflags = ["-C", "link-arg=/Brepro"]\n'
 SOURCE_ASSETS = {
     "version": "3.18.7.0",
     "tree_sha256": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909",
@@ -53,7 +54,7 @@ ENVIRONMENT_KEYS = {"image_os", "image_version", "os_version", "architecture", "
                     "windows_sdk_components"}
 SOURCE_PREFIXES = ("rust/crates/", "rust/vendor/", "Release3187Upgrade/Current/")
 SOURCE_EXACT = {
-    "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml",
+    "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml", "rust/.cargo/config.toml",
     ".github/workflows/pianino-rust3187-reference.yml", ".github/workflows/pianino-clean-build.yml",
     ".github/scripts/rust_clean_build.py", ".github/scripts/rust_clean_build_receipt.py",
     ".github/scripts/test_rust_clean_build_receipt.py", "Release3187Package/rust_contract.py",
@@ -169,6 +170,8 @@ def source_inventory(repo, commit):
             "main release build command changed; review the comparison configuration")
     require('channel = "1.88.0"' in (repo / "rust/rust-toolchain.toml").read_text(encoding="utf-8"),
             "Rust toolchain pin changed")
+    require(bounded(repo / "rust/.cargo/config.toml", 4096) == MSVC_CONFIG,
+            "reviewed common MSVC link configuration differs")
     require("source = " not in (repo / "rust/Cargo.lock").read_text(encoding="utf-8"),
             "external Cargo dependency source requires an explicit reproducibility policy")
     return {"commit": commit, "tree": git("rev-parse", "HEAD^{tree}").decode().strip(), "files": files}
@@ -242,10 +245,52 @@ def pe_details(raw):
             ranges.append((position, position + size))
         sections.append({"name": name, "virtual_size": virtual_size, "rva": rva,
                          "offset": position, "bytes": size, "sha256": digest(raw[position:position + size])})
+    debug, fields = [], [{"name": "COFF.TimeDateStamp", "offset": offset + 8, "bytes": 4}]
+    if directory_count > 6:
+        rva, length = struct.unpack_from("<II", raw, optional + 112 + 6 * 8)
+        require((rva == 0) == (length == 0) and length <= 28 * 32 and length % 28 == 0, "invalid PE debug directory size")
+        if length:
+            locations = [s["offset"] + rva - s["rva"] for s in sections
+                         if s["rva"] <= rva and rva + length <= s["rva"] + s["bytes"]]
+            require(len(locations) == 1, "unmapped or ambiguous PE debug directory")
+            for index in range(length // 28):
+                at = locations[0] + index * 28
+                _, stamp, major, minor, kind, size, address, pointer = struct.unpack_from("<IIHHIIII", raw, at)
+                require(pointer <= len(raw) and size <= len(raw) - pointer, "PE debug record exceeds file")
+                body = raw[pointer:pointer + size]
+                row = {"index": index, "type": kind, "directory_offset": at, "timestamp": stamp,
+                       "data_offset": pointer, "data_size": size, "data_sha256": digest(body)}
+                fields.append({"name": f"DebugDirectory[{index}].TimeDateStamp", "offset": at + 4, "bytes": 4})
+                if kind == 2 and body.startswith(b"RSDS"):
+                    require(25 <= len(body) <= 4096 and body.endswith(b"\0"), "invalid bounded CodeView RSDS data")
+                    row.update(signature="RSDS", guid=body[4:20].hex(), age=struct.unpack_from("<I", body, 20)[0],
+                               pdb_path=body[24:-1].decode("utf-8", errors="backslashreplace"))
+                    fields.append({"name": f"CodeView[{index}].Guid", "offset": pointer + 4, "bytes": 16})
+                debug.append(row)
     return {"timestamp": timestamp, "checksum": struct.unpack_from("<I", raw, optional + 64)[0],
             "image_base": struct.unpack_from("<Q", raw, optional + 24)[0],
             "subsystem": struct.unpack_from("<H", raw, optional + 68)[0],
-            "security_directory": list(certificate), "sections": sections}
+            "security_directory": list(certificate), "sections": sections,
+            "debug_records": debug, "diagnostic_fields": fields}
+
+
+def diagnose_pe_difference(left, right):
+    """Classify every actual differing byte, but never grant a byte exemption."""
+    a, b = pe_details(left), pe_details(right)
+    fields = a["diagnostic_fields"] if a["diagnostic_fields"] == b["diagnostic_fields"] else []
+    covered = {offset for item in fields for offset in range(item["offset"], item["offset"] + item["bytes"])}
+    total, outside, sample = 0, 0, []
+    for offset, (x, y) in enumerate(zip(left, right)):
+        if x != y:
+            total += 1
+            if offset not in covered:
+                outside += 1
+                if len(sample) < 64:
+                    sample.append(offset)
+    return {"a": a, "b": b, "different_bytes": total, "length_delta": len(right) - len(left),
+            "diagnosed_metadata_fields": fields, "outside_metadata_count": outside,
+            "outside_metadata_offset_sample": sample, "normalization_applied": False,
+            "raw_equal": left == right}
 
 
 def validate_environment(environment):
@@ -317,8 +362,10 @@ def read_replica(folder, expected_replica, expected_source, run, pins):
     require(exact(data["run"], run) and exact(data["source"], expected_source), "source or workflow run differs")
     require(exact(data["clean"], CLEAN) and exact(data["scope"], SCOPE), "clean-build conditions or scope differ")
     require(data["source_assets"] == SOURCE_ASSETS, "recovered source asset identity differs")
-    require(isinstance(data["machine"], dict) and set(data["machine"]) == {"computer_name", "runner_name"}
+    require(isinstance(data["machine"], dict) and set(data["machine"]) == {"computer_name", "runner_name", "smbios_uuid"}
             and all(isinstance(value, str) and 0 < len(value) <= 256 for value in data["machine"].values()), "missing machine identity")
+    require(re.fullmatch("[0-9a-f]{32}", data["machine"]["smbios_uuid"])
+            and data["machine"]["smbios_uuid"] not in ("0" * 32, "f" * 32), "invalid SMBIOS VM identity")
     validate_environment(data["environment"])
     expected = expected_commands(data["environment"])
     require(isinstance(data["commands"], dict) and set(data["commands"]) == set(expected), "build command inventory differs")
@@ -396,8 +443,9 @@ def compare(a, b, source, run, pins):
         return report
     da, files_a, pe_a = valid["a"]
     db, files_b, pe_b = valid["b"]
-    if da["machine"]["computer_name"].casefold() == db["machine"]["computer_name"].casefold():
-        report["errors"].append("replicas have the same machine identity; independent clean VMs not established")
+    if (da["machine"]["smbios_uuid"] == db["machine"]["smbios_uuid"]
+            or da["machine"]["runner_name"].casefold() == db["machine"]["runner_name"].casefold()):
+        report["errors"].append("replicas have the same VM or runner identity; independent clean VMs not established")
     report["environment_equal"] = da["environment"] == db["environment"]
     report["environment_difference_fields"] = differences(da["environment"], db["environment"])
     names = set(da["files"])

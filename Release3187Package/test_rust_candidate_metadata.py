@@ -27,6 +27,25 @@ class PortableMetadataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "64 KiB"):
             build_metadata({"x": "a" * ((64 << 10) - 8)})
 
+    def test_nested_receipt_map_order_cannot_change_delivered_bytes(self):
+        # Native 07e and its independent repackage differed only in this map's
+        # insertion order, which also changed the build.json checksum entry.
+        names = ["tracks-applied.pianino", "tracks-cancelled.pianino",
+                 "batch-undone.pianino", "tiny-base.pianino",
+                 "tracks-undone.pianino", "batch-applied.pianino"]
+        first = {"version": "3.18.7", "selection_tracks": {
+            "projects": {name: {"bytes": index, "label": "Партия"}
+                         for index, name in enumerate(names)},
+            "observations": ["before", "after"]}, "release_accepted": False}
+        projects = first["selection_tracks"]["projects"]
+        second = {"release_accepted": False, "selection_tracks": {
+            "observations": ["before", "after"],
+            "projects": {name: dict(reversed(list(projects[name].items())))
+                         for name in reversed(names)}}, "version": "3.18.7"}
+        self.assertEqual(first, second)
+        self.assertEqual(build_metadata(first), build_metadata(second))
+        self.assertEqual(json.loads(build_metadata(first)), first)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,15 +13,16 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
 
 import rust_clean_build_receipt as reader
 
 
-def capture(argv, cwd):
+def capture(argv, cwd, timeout=None):
     process = subprocess.run(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                             encoding="utf-8", errors="strict", check=True)
+                             encoding="utf-8", errors="strict", check=True, timeout=timeout)
     return process.stdout.replace("\r\n", "\n")
 
 
@@ -120,7 +121,10 @@ def forbidden_configuration(repo):
     roots = [repo / "rust", repo, *repo.parents]
     configs = [base / ".cargo" / name for base in roots for name in ("config", "config.toml")]
     configs.extend(cargo_home / name for name in ("config", "config.toml"))
-    reader.require(not any(path.exists() for path in configs), "ambient Cargo configuration requires explicit review")
+    approved = repo / "rust/.cargo/config.toml"
+    reader.require(reader.bounded(approved, 4096) == reader.MSVC_CONFIG, "reviewed MSVC Cargo configuration differs")
+    reader.require(not any(path.exists() for path in configs if path != approved),
+                   "ambient Cargo configuration requires explicit review")
 
 
 def windows_locale():
@@ -142,6 +146,18 @@ def windows_locale():
         function.restype = wintypes.UINT
         result[name] = function()
     return result
+
+
+def machine_identity(repo):
+    # Windows runner images may preserve a template COMPUTERNAME. The CIM
+    # property is the SMBIOS Type 1 UUID, not that image-level display name.
+    value = capture(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+        "$ErrorActionPreference='Stop'; (Get-CimInstance -ClassName Win32_ComputerSystemProduct -Property UUID).UUID"], repo, timeout=30).strip()
+    reader.require(re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value),
+                   "missing or ambiguous SMBIOS VM identity")
+    value = value.replace("-", "").lower()
+    reader.require(value not in ("0" * 32, "f" * 32), "SMBIOS VM identity is unavailable")
+    return {"computer_name": os.environ["COMPUTERNAME"], "runner_name": os.environ["RUNNER_NAME"], "smbios_uuid": value}
 
 
 def environment(repo):
@@ -228,6 +244,7 @@ def collect(args):
     before = reader.source_inventory(repo, args.commit)
     output.mkdir(parents=True)
     print("CLEAN_BUILD_PHASE toolchain-inventory", flush=True)
+    machine = machine_identity(repo)
     build_environment = environment(repo)
     commands = {}
     for key, (argv, cwd) in reader.expected_commands(build_environment).items():
@@ -243,13 +260,14 @@ def collect(args):
     forbidden_configuration(repo)
     # Pin environment components again; a toolchain mutation is a failed collection.
     reader.require(build_environment == environment(repo), "build environment changed during the build")
+    reader.require(machine == machine_identity(repo), "VM identity changed during the build")
     run = {"commit": args.commit, "id": os.environ["GITHUB_RUN_ID"],
            "attempt": os.environ["GITHUB_RUN_ATTEMPT"], "repository": os.environ["GITHUB_REPOSITORY"]}
     files = {name: file_pin(output / name) for name in sorted(reader.payload_limits(pins))}
     logs = {f"logs/{key}.{stream}.log": file_pin(output / f"logs/{key}.{stream}.log")
             for key in commands for stream in ("stdout", "stderr")}
     receipt = {"schema": reader.SCHEMA, "replica": args.replica, "run": run,
-        "machine": {"computer_name": os.environ["COMPUTERNAME"], "runner_name": os.environ["RUNNER_NAME"]},
+        "machine": machine,
         "source": before, "environment": build_environment, "clean": reader.CLEAN,
         "commands": commands, "source_assets": reader.SOURCE_ASSETS, "files": files, "logs": logs, "scope": reader.SCOPE}
     retain(output, "collection.json", reader.json_bytes(receipt))

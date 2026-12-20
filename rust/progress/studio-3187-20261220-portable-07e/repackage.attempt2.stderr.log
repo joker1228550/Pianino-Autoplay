@@ -1,0 +1,20 @@
+fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+Traceback (most recent call last):
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/package_portable.py", line 655, in <module>
+    package(a.exe, a.bank, a.receipt, a.commit, a.output,
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/package_portable.py", line 322, in package
+    legacy_timing_oracle = verify_legacy_timing_oracle(receipt.parent.parent / "legacy-timing-oracle.json", commit)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/legacy_timing_oracle.py", line 203, in verify_artifact
+    sources = source_bytes(repo, commit)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/768dc7f4b159/portable-native-07e/source/rust/baseline/tools/legacy_timing_oracle.py", line 126, in source_bytes
+    data = subprocess.check_output(["git", "show", commit + ":" + name],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['git', 'show', '07e7420eb6ded9377f2b8b44f7622fef7b80139c:Release3183/Overlay/files/Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.cs']' returned non-zero exit status 128.

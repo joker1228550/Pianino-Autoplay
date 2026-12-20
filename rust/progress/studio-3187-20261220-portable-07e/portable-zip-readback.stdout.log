@@ -1,0 +1,910 @@
+{
+  "schema": "pianino.portable-zip.native.v1",
+  "passed": true,
+  "commit": "07e7420eb6ded9377f2b8b44f7622fef7b80139c",
+  "origin": "delivered-portable-zip",
+  "portable": {
+    "source_commit": "07e7420eb6ded9377f2b8b44f7622fef7b80139c",
+    "portable_sha256": "f76c65b569535afde55a44748d531187fe7b5f279c2ab0af3471494ead3e0561",
+    "portable_bytes": 29184094,
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "afd65823ec80b85a39c5151375222d55da1b5eb4cfb315eb45f19d2affbef2d1"
+  },
+  "extracted_files": 15,
+  "font_assets": {
+    "fonts/Manrope-Bold.ttf": {
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    "fonts/Manrope-OFL.txt": {
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    "fonts/Manrope-Regular.ttf": {
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    "fonts/Manrope-SemiBold.ttf": {
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    "fonts/Unbounded-Medium.ttf": {
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    "fonts/Unbounded-OFL.txt": {
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    "fonts/font-provenance.json": {
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    }
+  },
+  "exe_sha256": "0a75642ef59acb3ac4ba454f207ec86187dfa0a20a289790764031e9a6e86fc7",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "native_processes": 2,
+  "clean_exits": 2,
+  "frames": 3,
+  "client": [
+    880,
+    520
+  ],
+  "dpi": 96,
+  "text_scale": 125,
+  "explicit_settings_save": true,
+  "profile_outside_bundle": true,
+  "actual_image_paths": [
+    "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pianino-portable-zip-injy1ngz\\bundle\\Pianino_Studio.exe",
+    "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pianino-portable-zip-injy1ngz\\bundle\\Pianino_Studio.exe"
+  ],
+  "commands": 22,
+  "transient_snapshot_reads": 0,
+  "glyph_measurements": {
+    "home_125": {
+      "actions": {
+        "home.open": {
+          "text": "Открыть композицию",
+          "font": [
+            20,
+            700
+          ],
+          "natural": [
+            216,
+            28
+          ],
+          "available": 386,
+          "bounds": [
+            32,
+            256,
+            402,
+            56
+          ]
+        },
+        "home.new": {
+          "text": "Новая партия",
+          "font": [
+            20,
+            700
+          ],
+          "natural": [
+            136,
+            28
+          ],
+          "available": 386,
+          "bounds": [
+            446,
+            256,
+            402,
+            56
+          ]
+        },
+        "home.music": {
+          "text": "Моя музыка",
+          "font": [
+            20,
+            700
+          ],
+          "natural": [
+            119,
+            28
+          ],
+          "available": 248,
+          "bounds": [
+            32,
+            328,
+            264,
+            44
+          ]
+        },
+        "home.versions": {
+          "text": "Версии",
+          "font": [
+            20,
+            700
+          ],
+          "natural": [
+            73,
+            28
+          ],
+          "available": 248,
+          "bounds": [
+            308,
+            328,
+            264,
+            44
+          ]
+        },
+        "home.controls": {
+          "text": "Управление",
+          "font": [
+            20,
+            700
+          ],
+          "natural": [
+            120,
+            28
+          ],
+          "available": 248,
+          "bounds": [
+            584,
+            328,
+            264,
+            44
+          ]
+        },
+        "home.recognition": {
+          "text": "Распознавание локального WAV",
+          "font": [
+            20,
+            700
+          ],
+          "natural": [
+            321,
+            28
+          ],
+          "available": 386,
+          "bounds": [
+            32,
+            382,
+            402,
+            44
+          ]
+        },
+        "home.import": {
+          "text": "Перенос данных",
+          "font": [
+            20,
+            700
+          ],
+          "natural": [
+            166,
+            28
+          ],
+          "available": 386,
+          "bounds": [
+            446,
+            382,
+            402,
+            44
+          ]
+        }
+      },
+      "header": [
+        {
+          "text": "Pianino Studio",
+          "position": [
+            85,
+            32,
+            151
+          ],
+          "font": [
+            18,
+            500
+          ],
+          "natural": [
+            116,
+            21
+          ]
+        },
+        {
+          "text": "Студия",
+          "position": [
+            300,
+            32,
+            544
+          ],
+          "font": [
+            16,
+            600
+          ],
+          "natural": [
+            56,
+            22
+          ]
+        }
+      ],
+      "label_count": 12
+    },
+    "studio_125": {
+      "actions": {
+        "studio.play": {
+          "text": "Слушать",
+          "font": [
+            19,
+            700
+          ],
+          "natural": [
+            83,
+            26
+          ],
+          "available": 118,
+          "bounds": [
+            36,
+            440,
+            188,
+            46
+          ]
+        },
+        "studio.pause": {
+          "text": "Пауза",
+          "font": [
+            19,
+            700
+          ],
+          "natural": [
+            56,
+            26
+          ],
+          "available": 96,
+          "bounds": [
+            236,
+            440,
+            166,
+            46
+          ]
+        },
+        "studio.stop": {
+          "text": "Стоп",
+          "font": [
+            19,
+            700
+          ],
+          "natural": [
+            47,
+            26
+          ],
+          "available": 75,
+          "bounds": [
+            414,
+            440,
+            145,
+            46
+          ]
+        },
+        "studio.music": {
+          "text": "Моя музыка",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            107,
+            25
+          ],
+          "available": 132,
+          "bounds": [
+            564,
+            158,
+            132,
+            34
+          ]
+        },
+        "studio.source": {
+          "text": "Ноты",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            47,
+            25
+          ],
+          "available": 74,
+          "bounds": [
+            333,
+            157,
+            106,
+            36
+          ]
+        },
+        "studio.versions": {
+          "text": "Версии",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            66,
+            25
+          ],
+          "available": 100,
+          "bounds": [
+            453,
+            158,
+            100,
+            34
+          ]
+        },
+        "studio.new": {
+          "text": "+ Новая партия",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            136,
+            25
+          ],
+          "available": 152,
+          "bounds": [
+            48,
+            158,
+            152,
+            34
+          ]
+        },
+        "studio.hud": {
+          "text": "HUD",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            39,
+            25
+          ],
+          "available": 68,
+          "bounds": [
+            569,
+            88,
+            68,
+            36
+          ]
+        },
+        "studio.controls": {
+          "text": "Управление",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            108,
+            25
+          ],
+          "available": 128,
+          "bounds": [
+            433,
+            88,
+            128,
+            36
+          ]
+        },
+        "studio.open": {
+          "text": "Открыть",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            77,
+            25
+          ],
+          "available": 94,
+          "bounds": [
+            331,
+            88,
+            94,
+            36
+          ]
+        }
+      },
+      "header": [
+        {
+          "text": "Pianino Studio",
+          "position": [
+            85,
+            32,
+            151
+          ],
+          "font": [
+            18,
+            500
+          ],
+          "natural": [
+            116,
+            21
+          ]
+        },
+        {
+          "text": "Играть",
+          "position": [
+            288,
+            32,
+            81
+          ],
+          "font": [
+            14,
+            600
+          ],
+          "natural": [
+            48,
+            20
+          ]
+        },
+        {
+          "text": "F7",
+          "position": [
+            375,
+            32,
+            30
+          ],
+          "font": [
+            12,
+            700
+          ],
+          "natural": [
+            13,
+            17
+          ]
+        },
+        {
+          "text": "Звук",
+          "position": [
+            421,
+            32,
+            94
+          ],
+          "font": [
+            14,
+            700
+          ],
+          "natural": [
+            32,
+            20
+          ]
+        },
+        {
+          "text": "F8",
+          "position": [
+            521,
+            32,
+            30
+          ],
+          "font": [
+            12,
+            700
+          ],
+          "natural": [
+            14,
+            17
+          ]
+        },
+        {
+          "text": "Калибровка",
+          "position": [
+            560,
+            32,
+            113
+          ],
+          "font": [
+            14,
+            600
+          ],
+          "natural": [
+            81,
+            20
+          ]
+        },
+        {
+          "text": "F6",
+          "position": [
+            681,
+            32,
+            30
+          ],
+          "font": [
+            12,
+            700
+          ],
+          "natural": [
+            14,
+            17
+          ]
+        },
+        {
+          "text": "Virtual Piano",
+          "position": [
+            733,
+            32,
+            115
+          ],
+          "font": [
+            14,
+            700
+          ],
+          "natural": [
+            87,
+            20
+          ]
+        }
+      ],
+      "label_count": 44
+    },
+    "source_125": {
+      "actions": {
+        "source.action.back": {
+          "text": "Назад",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            55,
+            25
+          ],
+          "available": 112,
+          "bounds": [
+            36,
+            451,
+            112,
+            40
+          ]
+        },
+        "source.action.edit": {
+          "text": "Правка",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            65,
+            25
+          ],
+          "available": 133,
+          "bounds": [
+            648,
+            451,
+            196,
+            40
+          ]
+        },
+        "source.action.source": {
+          "text": "Исходник",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            88,
+            25
+          ],
+          "available": 117,
+          "bounds": [
+            535,
+            80,
+            144,
+            32
+          ]
+        },
+        "source.action.result": {
+          "text": "Результат",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            92,
+            25
+          ],
+          "available": 129,
+          "bounds": [
+            688,
+            80,
+            156,
+            32
+          ]
+        },
+        "source.command.4608": {
+          "text": "Дорожки",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            82,
+            25
+          ],
+          "available": 150,
+          "bounds": [
+            220,
+            80,
+            150,
+            32
+          ]
+        },
+        "source.action.undo": {
+          "text": "Отмена",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            69,
+            25
+          ],
+          "available": 88,
+          "bounds": [
+            156,
+            451,
+            88,
+            40
+          ]
+        },
+        "source.action.redo": {
+          "text": "Повтор",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            66,
+            25
+          ],
+          "available": 88,
+          "bounds": [
+            252,
+            451,
+            88,
+            40
+          ]
+        },
+        "source.action.save": {
+          "text": "Сохранить",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            98,
+            25
+          ],
+          "available": 125,
+          "bounds": [
+            348,
+            451,
+            125,
+            40
+          ]
+        },
+        "source.command.4352": {
+          "text": "Выделить",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            89,
+            25
+          ],
+          "available": 153,
+          "bounds": [
+            481,
+            451,
+            153,
+            40
+          ]
+        },
+        "source.command.5120": {
+          "text": "Как текст…",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            98,
+            25
+          ],
+          "available": 165,
+          "bounds": [
+            337,
+            382,
+            165,
+            32
+          ]
+        },
+        "source.command.82": {
+          "text": "Вернуть MIDI",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            116,
+            25
+          ],
+          "available": 131,
+          "bounds": [
+            510,
+            382,
+            164,
+            32
+          ]
+        },
+        "source.command.73": {
+          "text": "Копия MIDI",
+          "font": [
+            18,
+            700
+          ],
+          "natural": [
+            97,
+            25
+          ],
+          "available": 134,
+          "bounds": [
+            682,
+            382,
+            162,
+            32
+          ]
+        },
+        "source.action.previous": {
+          "text": "↑",
+          "font": [
+            23,
+            700
+          ],
+          "natural": [
+            17,
+            32
+          ],
+          "available": 32,
+          "bounds": [
+            239,
+            136,
+            32,
+            28
+          ]
+        },
+        "source.action.next": {
+          "text": "↓",
+          "font": [
+            23,
+            700
+          ],
+          "natural": [
+            17,
+            32
+          ],
+          "available": 32,
+          "bounds": [
+            277,
+            136,
+            32,
+            28
+          ]
+        }
+      },
+      "header": [
+        {
+          "text": "Pianino Studio",
+          "position": [
+            85,
+            32,
+            151
+          ],
+          "font": [
+            18,
+            500
+          ],
+          "natural": [
+            116,
+            21
+          ]
+        },
+        {
+          "text": "Предпросмотр",
+          "position": [
+            298,
+            32,
+            250
+          ],
+          "font": [
+            16,
+            600
+          ],
+          "natural": [
+            116,
+            22
+          ]
+        },
+        {
+          "text": "Калибровка",
+          "position": [
+            560,
+            32,
+            143
+          ],
+          "font": [
+            14,
+            600
+          ],
+          "natural": [
+            81,
+            20
+          ]
+        },
+        {
+          "text": "Virtual Piano",
+          "position": [
+            733,
+            32,
+            115
+          ],
+          "font": [
+            14,
+            700
+          ],
+          "natural": [
+            87,
+            20
+          ]
+        }
+      ],
+      "label_count": 44
+    }
+  },
+  "dependencies_copied": false,
+  "glyph_measurement_origin": "extracted-application-same-submitted-paint",
+  "production_acceptance": false,
+  "receipt_sha256": "422eea6d041781288e538843d04b61db10d36e237bce8411daa7f5a77d0a06a1",
+  "negative_controls": [
+    {
+      "case": "missing_font",
+      "rejected": true
+    },
+    {
+      "case": "replaced_font",
+      "rejected": true
+    },
+    {
+      "case": "extra_font",
+      "rejected": true
+    },
+    {
+      "case": "wrong_zip",
+      "rejected": true
+    },
+    {
+      "case": "wrong_owner",
+      "rejected": true
+    },
+    {
+      "case": "wrong_image_path",
+      "rejected": true
+    },
+    {
+      "case": "changed_after_inventory",
+      "rejected": true
+    },
+    {
+      "case": "profile_in_bundle",
+      "rejected": true
+    },
+    {
+      "case": "unbound_glyphs",
+      "rejected": true
+    }
+  ]
+}

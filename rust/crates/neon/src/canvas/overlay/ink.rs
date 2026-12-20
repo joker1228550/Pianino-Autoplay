@@ -8,6 +8,7 @@ pub(in crate::canvas) struct HudFace<'a> {
     pub width: i32,
     pub height: i32,
     pub scale: f32,
+    pub scale_y: f32,
     pub letters: &'a mut Letters,
     pub palette: Palette,
     pub text_role: Role,
@@ -48,8 +49,13 @@ impl HudFace<'_> {
         if w <= 0. || h <= 0. {
             return;
         }
-        let s = self.scale;
-        let (l, t, r, b) = (x * s, y * s, (x + w) * s, (y + h) * s);
+        let s = self.scale.min(self.scale_y);
+        let (l, t, r, b) = (
+            x * self.scale,
+            y * self.scale_y,
+            (x + w) * self.scale,
+            (y + h) * self.scale_y,
+        );
         let rad = (radius * s).min((r - l).min(b - t) * 0.5);
         let blur = blur * s;
         let pad = blur + 0.5;
@@ -122,7 +128,8 @@ impl HudFace<'_> {
         bounds: (i32, i32),
     ) {
         let px = |n: i32| (n as f32 * self.scale).round() as i32;
-        let clip = (px(pos.0), px(bounds.0), px(pos.0 + pos.2), px(bounds.1));
+        let py = |n: i32| (n as f32 * self.scale_y).round() as i32;
+        let clip = (px(pos.0), py(bounds.0), px(pos.0 + pos.2), py(bounds.1));
         self.draw_text(pos, text, font, color, align, (false, Some(clip)));
     }
     // The editor has already segmented the text. One cell may contain
@@ -144,12 +151,12 @@ impl HudFace<'_> {
         }
         let s = self.scale;
         let max_width = ((width as f32 * s).round() as i32).max(1);
-        let px = (size as f32 * s * 4.).round().max(16.) as i32;
+        let px = (size as f32 * s.min(self.scale_y) * 4.).round().max(16.) as i32;
         let Some(mask) = self.letters.get(text, px, weight, max_width, cell) else {
             return;
         };
         let left = (x as f32 * s).round() as i32 + (max_width - mask.w) * align / 2;
-        let top = (y as f32 * s).round() as i32 - mask.h / 2;
+        let top = (y as f32 * self.scale_y).round() as i32 - mask.h / 2;
         for (row, line) in mask.coverage.chunks_exact(mask.w as usize).enumerate() {
             let yy = top + row as i32;
             if !(0..self.height).contains(&yy)
@@ -430,6 +437,7 @@ mod tests {
                 width: 320,
                 height: 160,
                 scale,
+                scale_y: scale,
                 letters: &mut letters,
                 palette: Palette::Neon,
                 text_role: Role::Text,
@@ -474,6 +482,7 @@ mod tests {
                     width: 400,
                     height: 160,
                     scale,
+                    scale_y: scale,
                     letters: &mut letters,
                     palette: Palette::Neon,
                     text_role: Role::Text,
@@ -486,6 +495,7 @@ mod tests {
                     width: 400,
                     height: 160,
                     scale,
+                    scale_y: scale,
                     letters: &mut letters,
                     palette: Palette::Neon,
                     text_role: Role::Text,

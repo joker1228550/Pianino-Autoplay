@@ -1,0 +1,16 @@
+[
+  {
+    "path": "window/draft-profile/parents/before",
+    "inventory": {},
+    "evidence": "window/draft-profile/check.json parent_before/parent_after; artifact has no prefix members",
+    "reason": "GitHub upload-artifact omits empty directories",
+    "files_created": 0
+  },
+  {
+    "path": "window/draft-profile/parents/after",
+    "inventory": {},
+    "evidence": "window/draft-profile/check.json parent_before/parent_after; artifact has no prefix members",
+    "reason": "GitHub upload-artifact omits empty directories",
+    "files_created": 0
+  }
+]

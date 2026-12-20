@@ -5,12 +5,17 @@ use crate::desktop_settings::{Preview, Settings, Snapshot, Store};
 
 const UNAVAILABLE: &str = "Папка настроек HUD и звука недоступна. Действующие значения сохранены.";
 
-pub(super) struct State {
+pub(crate) struct State {
     store: Option<Store>,
     temporary: bool,
     pub initial: Settings,
     pub warning: Option<String>,
     hud_snapshot: Option<Snapshot>,
+    hud_review: Option<crate::desktop_settings::legacy_hud::Review>,
+    pub hud_revision: u64,
+    pub hud_focus: Option<usize>,
+    hud_import_failed: bool,
+    pub hud_choosing: bool,
 }
 impl State {
     pub fn new(ci: bool) -> Self {
@@ -43,6 +48,11 @@ impl State {
             initial,
             warning,
             hud_snapshot: None,
+            hud_review: None,
+            hud_revision: 0,
+            hud_focus: None,
+            hud_import_failed: false,
+            hud_choosing: false,
         }
     }
 
@@ -79,24 +89,103 @@ impl State {
     }
 
     fn save_hud(&self, next: crate::desktop_settings::Hud) -> Result<(), String> {
+        if self.hud_import_failed {
+            return Err(
+                "Выберите корректный прежний HUD или отмените импорт. Настройки не изменены."
+                    .into(),
+            );
+        }
         if self.temporary {
-            return Ok(());
+            return self
+                .hud_review
+                .as_ref()
+                .map_or(Ok(()), |source| source.verify().map_err(str::to_owned));
         }
         let store = self.store.as_ref().ok_or(UNAVAILABLE)?;
         let expected = self
             .hud_snapshot
             .as_ref()
             .ok_or("Снова откройте настройку HUD, чтобы перечитать профиль перед сохранением.")?;
-        store
-            .save_hud(next, expected)
-            .map(|_| ())
-            .map_err(str::to_owned)
+        match self.hud_review.as_ref() {
+            Some(source) => store.save_hud_review(next, expected, Some(source)),
+            None => store.save_hud(next, expected),
+        }
+        .map(|_| ())
+        .map_err(str::to_owned)
     }
+    pub fn hud_identity(&self) -> String {
+        format!(
+            "hud:{}:{}",
+            self.hud_revision,
+            self.hud_review
+                .as_ref()
+                .map_or_else(String::new, |v| v.identity())
+        )
+    }
+    pub fn hud_reviewing(&self) -> bool {
+        self.hud_review.is_some()
+    }
+    pub fn hud_status(&self, error: Option<&str>, extended: bool) -> String {
+        if let Some(error) = error {
+            return error.into();
+        }
+        if self.hud_reviewing() {
+            "Прежний HUD · формат 2. Просмотрите параметры и сохраните. Автопоказ — со следующего ручного сеанса.".into()
+        } else if extended {
+            "HUD · формат 2. Изменения видны в оверлее. Автопоказ — со следующего ручного сеанса."
+                .into()
+        } else {
+            "Настройка HUD. «Прежний HUD…» открывает сохранённые параметры для просмотра.".into()
+        }
+    }
+}
+
+pub(super) fn hud_tab(app: &mut App, back: bool) {
+    let keys = hud_actions(app);
+    let i = app
+        .desktop
+        .hud_focus
+        .and_then(|k| keys.iter().position(|v| *v == k));
+    app.desktop.hud_focus = Some(
+        keys[i.map_or(if back { keys.len() - 1 } else { 0 }, |i| {
+            (i + if back { keys.len() - 1 } else { 1 }) % keys.len()
+        })],
+    );
+}
+fn hud_actions(app: &App) -> Vec<usize> {
+    let mut keys = vec![0x25, 0x27, 0x26, 0x28, 0xbd, 0xbb, 0x22, 0x21];
+    if app.placement.settings().legacy().is_some() {
+        keys.extend([
+            crate::hud::WIDTH_DOWN,
+            crate::hud::WIDTH_UP,
+            crate::hud::HEIGHT_DOWN,
+            crate::hud::HEIGHT_UP,
+            crate::hud::AHEAD_DOWN,
+            crate::hud::AHEAD_UP,
+            crate::hud::AUTO_SHOW,
+            crate::hud::ALL_KEYS,
+        ]);
+    }
+    keys.extend([0x52, crate::hud::IMPORT, 27, 13]);
+    keys
+}
+pub(super) fn hud_allowed(app: &App, key: usize, revision: u64) -> bool {
+    app.placement.editing()
+        && app.desktop.hud_revision == revision
+        && hud_actions(app).contains(&key)
+}
+pub(super) fn hud_activate(hwnd: Handle, app: &mut App) {
+    let key = app.desktop.hud_focus.unwrap_or(13);
+    hud_command(hwnd, app, key, false);
 }
 
 pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool) -> bool {
     if key == 0x50 && !repeat && !app.placement.editing() {
         app.desktop.hud_snapshot = None;
+        app.desktop.hud_review = None;
+        app.desktop.hud_revision = app.desktop.hud_revision.wrapping_add(1);
+        app.desktop.hud_focus = None;
+        app.desktop.hud_import_failed = false;
         match app.desktop.snapshot() {
             Ok(snapshot) => {
                 let value = snapshot
@@ -113,6 +202,33 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
         }
         return true;
     }
+    if key == crate::hud::IMPORT && !repeat && app.placement.editing() {
+        app.desktop.hud_choosing = true;
+        app.layer.hide();
+        let selected = document::pick_legacy_hud(hwnd, app.ci).and_then(|path| {
+            path.map(|path| {
+                crate::desktop_settings::legacy_hud::Review::load(&path).map_err(str::to_owned)
+            })
+            .transpose()
+        });
+        app.desktop.hud_choosing = false;
+        match selected {
+            Ok(Some(review)) => {
+                app.placement.import(review.preferences());
+                app.desktop.hud_review = Some(review);
+                app.desktop.hud_revision = app.desktop.hud_revision.wrapping_add(1);
+                app.desktop.hud_focus = Some(13);
+                app.desktop.hud_import_failed = false;
+                app.hud_error = None;
+            }
+            Ok(None) => {}
+            Err(error) => {
+                app.hud_error = Some(error);
+                app.desktop.hud_import_failed = true;
+            }
+        }
+        return true;
+    }
     if key == 13 && !repeat && app.placement.editing() {
         if let Err(error) = app.desktop.save_hud(app.placement.settings().stored()) {
             app.hud_error = Some(error);
@@ -120,6 +236,10 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
         }
         app.placement.key(key, false);
         app.desktop.hud_snapshot = None;
+        app.desktop.hud_review = None;
+        app.desktop.hud_revision = app.desktop.hud_revision.wrapping_add(1);
+        app.desktop.hud_focus = None;
+        app.desktop.hud_import_failed = false;
         app.hud_error = None;
         notice_bridge::emit(
             hwnd,
@@ -127,7 +247,7 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
             pianino_neon::notifications::Event::new(
                 pianino_neon::notifications::Category::SettingsSaved,
                 "HUD",
-                "Положение, масштаб, прозрачность и движение сохранены",
+                "Параметры HUD сохранены; автопоказ действует со следующего ручного сеанса",
             ),
         );
         return true;
@@ -136,6 +256,12 @@ pub(super) fn hud_command(hwnd: Handle, app: &mut App, key: usize, repeat: bool)
     let result = app.placement.key(key, repeat);
     if !app.placement.editing() {
         app.desktop.hud_snapshot = None;
+        app.desktop.hud_review = None;
+        app.desktop.hud_focus = None;
+        app.desktop.hud_import_failed = false;
+        if was_editing {
+            app.desktop.hud_revision = app.desktop.hud_revision.wrapping_add(1);
+        }
         if was_editing && key == 27 && !repeat {
             app.hud_error = None;
         }
@@ -151,7 +277,7 @@ pub(super) fn metric(app: &App, key: usize, part: isize) -> isize {
         712 => hud.x.into(),
         713 => hud.y.into(),
         714 => hud.zoom.into(),
-        715 => hud.opacity.into(),
+        715 => app.placement.settings().opacity().into(),
         716 => hud.still as isize,
         717 => app.player.volume().into(),
         718 => crate::runtime::selected_output().is_some() as isize,
@@ -184,6 +310,28 @@ pub(super) fn metric(app: &App, key: usize, part: isize) -> isize {
                 .map_or(app.sound.buffer_profile, |p| p.buffer_profile)
                 == pianino_output::latency::BufferProfile::LowLatency) as isize
         }
+        970 => app.placement.settings().legacy().is_some() as isize,
+        971 => app
+            .placement
+            .settings()
+            .legacy()
+            .is_some_and(|v| v.enabled()) as isize,
+        972 => app
+            .placement
+            .settings()
+            .legacy()
+            .is_some_and(|v| v.all_keys()) as isize,
+        973 => app.placement.visible() as isize,
+        974 => app.placement.settings().lookahead() as isize,
+        975 => canvas::overlay::keyboard(app).first.into(),
+        976 => canvas::overlay::keyboard(app).last.into(),
+        977 => app.desktop.hud_reviewing() as isize,
+        978 => app.placement.settings().legacy().map_or(-1, |v| {
+            usize::try_from(part)
+                .ok()
+                .filter(|i| *i < 7)
+                .map_or(-1, |i| (v.value(i) * 1_000_000.).round_ties_even() as isize)
+        }),
         _ => -1,
     }
 }

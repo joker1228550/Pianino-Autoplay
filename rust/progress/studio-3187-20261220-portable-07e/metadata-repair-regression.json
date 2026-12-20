@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.portable-metadata-order-regression.v1",
+  "native_commit": "07e7420eb6ded9377f2b8b44f7622fef7b80139c",
+  "input_native_sha256": "461c54f881de6f6b73921b932bd678cf8518c0fe555084cdf9c61de1cda5978a",
+  "input_repackaged_sha256": "a81d95e2f00a15803766d70759f35e183b711a4d94f44e94a7249413faf27b35",
+  "canonical_bytes": 48266,
+  "canonical_sha256": "0262fddb3a7420b11890f198e8212220b02af23b860bb09e0636635d2aae944a",
+  "canonical_equal": true,
+  "unit_tests": {
+    "command": "python3 -B Release3187Package/test_rust_candidate_metadata.py -v",
+    "passed": 3,
+    "failed": 0
+  },
+  "new_native_run_performed": false
+}

@@ -30,6 +30,19 @@ on:
       - rust/baseline/tools/legacy_preview_receipt.py
       - rust/baseline/tools/desktop_settings_window.py
       - rust/crates/neon/src/win/document.rs
+      - rust/crates/neon/src/hud.rs
+      - rust/crates/neon/src/hud/**
+      - rust/crates/neon/src/canvas/hud_controls.rs
+      - rust/crates/neon/src/canvas/overlay.rs
+      - rust/crates/neon/src/canvas/overlay/**
+      - rust/crates/neon/src/canvas/shortcuts.rs
+      - rust/crates/neon/src/canvas/accessibility.rs
+      - rust/crates/neon/src/win/accessibility/scene.rs
+      - rust/crates/neon/src/win/shortcuts.rs
+      - rust/crates/neon/src/win.rs
+      - rust/baseline/tools/legacy_hud_fixture.py
+      - rust/baseline/tools/legacy_hud_window.py
+      - rust/baseline/tools/legacy_hud_receipt.py
   workflow_dispatch:
 
 permissions:
@@ -131,6 +144,23 @@ jobs:
           python -B rust/baseline/tools/legacy_preview_receipt.py `
             "$proof/window/legacy-preview" "$proof/bin/pianino-neon.exe" $env:GITHUB_SHA --negative-controls
           if ($LASTEXITCODE -ne 0) { throw 'Strict legacy preview native evidence rejected' }
+      - name: Verify original HUD geometry and actual import session semantics
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $audioRoot = Join-Path $env:RUNNER_TEMP 'calibration-route'
+          $proof = Join-Path $audioRoot 'proof'
+          python -B rust/baseline/tools/legacy_hud_fixture.py "$audioRoot/CandidateA" "$proof/legacy-hud-clr"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual original CLR HUD fixture failed' }
+          python -B rust/baseline/tools/legacy_hud_window.py `
+            "$proof/bin/pianino-neon.exe" "$proof/bin/piano.bin" `
+            rust/fixtures/neon-etude.mid "$proof/window" $env:GITHUB_SHA `
+            "$proof/legacy-hud-clr" "$proof/bin/pianino-calibration-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Native HUD import/geometry/session proof failed' }
+          python -B rust/baseline/tools/legacy_hud_receipt.py `
+            "$proof/window/legacy-hud" "$proof/bin/pianino-neon.exe" $env:GITHUB_SHA `
+            "$proof/bin/pianino-calibration-tests.exe" --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Strict legacy HUD native evidence rejected' }
       - name: Retain exact binaries and native mock results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

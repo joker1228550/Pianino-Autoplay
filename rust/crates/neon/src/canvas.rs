@@ -454,6 +454,7 @@ impl Canvas<'_> {
             width: self.layout.width,
             height: self.layout.height,
             scale: self.layout.scale,
+            scale_y: self.layout.scale,
             letters: self.letters,
             palette: self.palette,
             text_role: role,

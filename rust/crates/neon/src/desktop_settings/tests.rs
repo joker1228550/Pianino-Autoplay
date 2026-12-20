@@ -32,6 +32,7 @@ fn roundtrip_keeps_local_device_identity_and_exact_hud_values() {
             zoom: 150,
             opacity: 120,
             still: true,
+            legacy: None,
         },
         preview: Preview {
             endpoint: Some("{0.0.0.00000000}.{USB-Наушники 🎹}".into()),

@@ -1,0 +1,278 @@
+{
+  "schema": "pianino.portable-independent-readback.v1",
+  "commit": "07e7420eb6ded9377f2b8b44f7622fef7b80139c",
+  "tree": "8f95ff655de5ec3bf57a865b567d7ce6c5aa72c1",
+  "run_id": 50654834563,
+  "job_id": 156304294485,
+  "artifact_id": 17379030773,
+  "artifact_bytes": 75246951,
+  "artifact_sha256": "71b64a3f7a4c495af37a70c303fa044a81f107ab3bdb6694e90fa9003a34d149",
+  "native_job_success": true,
+  "portable_bytes": 29184094,
+  "portable_sha256": "f76c65b569535afde55a44748d531187fe7b5f279c2ab0af3471494ead3e0561",
+  "repackaged_bytes": 29184093,
+  "repackaged_sha256": "5cf435faa03c21fcb8888fc12b769f2dee62e5358fe6da189699b63f8e8dd7ff",
+  "raw_equal_members": 13,
+  "payload_count": 15,
+  "payload": [
+    {
+      "path": "Pianino_Studio.exe",
+      "bytes": 11031552,
+      "sha256": "0a75642ef59acb3ac4ba454f207ec86187dfa0a20a289790764031e9a6e86fc7",
+      "repackaged_sha256": "0a75642ef59acb3ac4ba454f207ec86187dfa0a20a289790764031e9a6e86fc7",
+      "raw_equal": true
+    },
+    {
+      "path": "pianino-profile.exe",
+      "bytes": 5980160,
+      "sha256": "e60034508eb053d3dea09d7f1dd62df23d9a153a79e6c6b4badda33260b3164e",
+      "repackaged_sha256": "e60034508eb053d3dea09d7f1dd62df23d9a153a79e6c6b4badda33260b3164e",
+      "raw_equal": true
+    },
+    {
+      "path": "bank.bin",
+      "bytes": 28681288,
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "repackaged_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "raw_equal": true
+    },
+    {
+      "path": "WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "repackaged_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "raw_equal": true
+    },
+    {
+      "path": "README_RU.txt",
+      "bytes": 21439,
+      "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c",
+      "repackaged_sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c",
+      "raw_equal": true
+    },
+    {
+      "path": "build.json",
+      "bytes": 48266,
+      "sha256": "461c54f881de6f6b73921b932bd678cf8518c0fe555084cdf9c61de1cda5978a",
+      "repackaged_sha256": "a81d95e2f00a15803766d70759f35e183b711a4d94f44e94a7249413faf27b35",
+      "raw_equal": false
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.txt",
+      "bytes": 49292,
+      "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21",
+      "repackaged_sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+      "repackaged_sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "repackaged_sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+      "repackaged_sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+      "repackaged_sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+      "repackaged_sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+      "repackaged_sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+      "raw_equal": true
+    },
+    {
+      "path": "fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+      "repackaged_sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+      "raw_equal": true
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "bytes": 1216,
+      "sha256": "138e062d4e4ffc13887d035d21722a745cdbc152fbec86fe020fd37626e7dff8",
+      "repackaged_sha256": "1f63e2345131f45aeada8508282d7a6017047c9cc014b8d84d073812472bf95a",
+      "raw_equal": false
+    }
+  ],
+  "build_json_semantically_equal": true,
+  "metadata_order_difference": {
+    "path": "/selection_tracks/projects",
+    "native_keys": [
+      "tracks-applied.pianino",
+      "tracks-cancelled.pianino",
+      "batch-undone.pianino",
+      "tiny-base.pianino",
+      "tracks-undone.pianino",
+      "batch-applied.pianino"
+    ],
+    "repackaged_keys": [
+      "batch-applied.pianino",
+      "batch-undone.pianino",
+      "tracks-applied.pianino",
+      "tracks-undone.pianino",
+      "tracks-cancelled.pianino",
+      "tiny-base.pianino"
+    ],
+    "json_semantically_equal": true,
+    "native_bytes": 48266,
+    "repackaged_bytes": 48266,
+    "checksum_difference_only_build_json": true
+  },
+  "frozen_source_files": 1141,
+  "frozen_source_bytes_verified": true,
+  "strict_package_reader_passed": true,
+  "actual_extracted_reader_passed": true,
+  "actual_extracted_negative_controls": [
+    {
+      "case": "missing_font",
+      "rejected": true
+    },
+    {
+      "case": "replaced_font",
+      "rejected": true
+    },
+    {
+      "case": "extra_font",
+      "rejected": true
+    },
+    {
+      "case": "wrong_zip",
+      "rejected": true
+    },
+    {
+      "case": "wrong_owner",
+      "rejected": true
+    },
+    {
+      "case": "wrong_image_path",
+      "rejected": true
+    },
+    {
+      "case": "changed_after_inventory",
+      "rejected": true
+    },
+    {
+      "case": "profile_in_bundle",
+      "rejected": true
+    },
+    {
+      "case": "unbound_glyphs",
+      "rejected": true
+    }
+  ],
+  "reconstructed_empty_directories": [
+    {
+      "path": "window/draft-profile/parents/before",
+      "inventory": {},
+      "evidence": "window/draft-profile/check.json parent_before/parent_after; artifact has no prefix members",
+      "reason": "GitHub upload-artifact omits empty directories",
+      "files_created": 0
+    },
+    {
+      "path": "window/draft-profile/parents/after",
+      "inventory": {},
+      "evidence": "window/draft-profile/check.json parent_before/parent_after; artifact has no prefix members",
+      "reason": "GitHub upload-artifact omits empty directories",
+      "files_created": 0
+    }
+  ],
+  "page_origin": "Изображение страницы · onlinesequencer.net",
+  "frames": [
+    {
+      "path": "portable-zip/home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true,
+      "finding": "Readable labels and distinct controls; no observed overlap or missing glyphs in retained frame"
+    },
+    {
+      "path": "portable-zip/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true,
+      "finding": "Readable labels and distinct controls; no observed overlap or missing glyphs in retained frame"
+    },
+    {
+      "path": "portable-zip/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true,
+      "finding": "Readable labels and distinct controls; no observed overlap or missing glyphs in retained frame"
+    },
+    {
+      "path": "recognition-compressed/mp3.png",
+      "bytes": 25077,
+      "sha256": "faf7da8ced9564b29869e0ddfd4e6c5d3e8b7c53a51c56680c5efe9e7f2b097d",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable labels and distinct controls; no observed overlap or missing glyphs in retained frame"
+    },
+    {
+      "path": "recognition-compressed/flac.png",
+      "bytes": 25097,
+      "sha256": "dfe6ad466f009e2922e712254d7759fb278a0e4f1bffd9d8a90629beb2e2feb8",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable labels and distinct controls; no observed overlap or missing glyphs in retained frame"
+    },
+    {
+      "path": "recognition-compressed/ogg-vorbis.png",
+      "bytes": 25185,
+      "sha256": "bc99b5859ad84b4d857c9f9eae84efc1bd0182acabab4464f900224b81fac3c4",
+      "dimensions": [
+        764,
+        570
+      ],
+      "visually_inspected": true,
+      "finding": "Readable labels and distinct controls; no observed overlap or missing glyphs in retained frame"
+    }
+  ],
+  "pe_executed_locally": false,
+  "inference_run_locally": false,
+  "production_acceptance": false
+}
