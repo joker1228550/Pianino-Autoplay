@@ -251,6 +251,21 @@ public static class PianinoUiaClient
             row["value"] = p.Value;
             row["value_readonly"] = p.IsReadOnly;
         }
+        if (nativeSettings && element.TryGetCurrentPattern(TextPattern.Pattern, out value))
+        {
+            // A multiline Win32 EDIT exposes Document/TextPattern, not
+            // ValuePattern. Read the actual complete UIA document, never a
+            // window message, accessible name, visible fragment or selection.
+            // https://learn.microsoft.com/en-us/dotnet/api/system.windows.automation.valuepattern.valuepatterninformation.value
+            var range = ((TextPattern)value).DocumentRange;
+            string content = range.GetText(32769);
+            if (content == null || content.Length > 32768)
+                throw new InvalidOperationException("Unbounded native UIA document.");
+            object readOnly = range.GetAttributeValue(TextPattern.IsReadOnlyAttribute);
+            row["document_text"] = content;
+            row["document_readonly"] = readOnly is bool ? (object)(bool)readOnly : null;
+            row["document_complete"] = true;
+        }
         if (element.TryGetCurrentPattern(RangeValuePattern.Pattern, out value))
         {
             RangeValuePattern.RangeValuePatternInformation p = ((RangeValuePattern)value).Current;

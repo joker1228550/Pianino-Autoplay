@@ -157,8 +157,14 @@ def accessible_panel(result, controls, pid):
         require(len(found) == 1 and found[0].get("process_id") == pid
                 and found[0].get("enabled") is controls[str(ident)]["enabled"], "diagnostics real UIA/native state differs")
         if ident == 115:
-            require(found[0].get("value_readonly") is True and isinstance(found[0].get("value"), str)
-                    and found[0]["value"].replace("\r\n", "\n") == controls["115"]["text"].replace("\r\n", "\n"),
+            node = found[0]
+            normalize = lambda text: text.replace("\r\n", "\n").replace("\r", "\n")
+            require(node.get("control_type") == 50030 and node.get("framework") == "Win32"
+                    and isinstance(node.get("patterns"), list) and 10014 in node["patterns"]
+                    and node.get("document_complete") is True
+                    and node.get("document_readonly") is True and isinstance(node.get("document_text"), str)
+                    and len(node["document_text"]) <= 4096
+                    and normalize(node["document_text"]) == normalize(controls["115"]["text"]),
                     "diagnostics complete accessible report differs")
 
 
@@ -272,7 +278,8 @@ def self_test():
     controls["115"]["text"] = "Проверяемая сводка\r\n"
     snapshot = dict(process_id=7, nodes=[dict(automation_id=str(i), process_id=7, enabled=i != 113)
                                        for i in (111, 112, 113, 114, 115)])
-    snapshot["nodes"][-1].update(value_readonly=True, value="Проверяемая сводка\n")
+    snapshot["nodes"][-1].update(control_type=50030, framework="Win32", patterns=[10004, 10014],
+        document_readonly=True, document_text="Проверяемая сводка\n", document_complete=True)
     accessible_panel(snapshot, controls, 7)
     altered = []
     for mutate in (
@@ -283,9 +290,17 @@ def self_test():
         lambda s: s["nodes"][0].update(process_id=8),
         lambda s: s["nodes"][1].update(enabled=False),
         lambda s: s["nodes"][1].update(enabled=1),
-        lambda s: s["nodes"][-1].update(value_readonly=False),
-        lambda s: s["nodes"][-1].update(value="Несовпадающий отчёт\n"),
-        lambda s: s["nodes"][-1].pop("value"),
+        lambda s: s["nodes"][-1].update(document_readonly=False),
+        lambda s: s["nodes"][-1].update(document_readonly=None),
+        lambda s: s["nodes"][-1].update(document_readonly=1),
+        lambda s: s["nodes"][-1].update(document_text="Несовпадающий отчёт\n"),
+        lambda s: s["nodes"][-1].pop("document_text"),
+        lambda s: s["nodes"][-1].update(document_text="Проверяемая"),
+        lambda s: s["nodes"][-1].update(document_complete=False),
+        lambda s: s["nodes"][-1].update(document_text="Проверяемая сводка\n\n"),
+        lambda s: s["nodes"][-1].update(patterns=[10004, 10002]),
+        lambda s: s["nodes"][-1].update(framework="Synthetic"),
+        lambda s: s["nodes"][-1].update(document_text="x"*4097),
         lambda s: s.update(nodes=[None]),
         lambda s: s.update(nodes=s["nodes"] * 103),
     ):
