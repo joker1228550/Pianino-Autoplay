@@ -2,25 +2,25 @@
   "schema": "pianino.rust-deployment.inputs.v1",
   "slots": {
     "A": {
-      "commit": "2670d91fbe5db3ff18abe0ccd808af7310f23068",
-      "portable_sha256": "1b293a8146c8799464db64a606a1c95fc7cc2b237e8c2d65a3afd45570f9ec30",
-      "run_id": 50361634536,
+      "commit": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+      "portable_sha256": "e45893d2e1a70cb84bcd1656550caaad8dc4ea789f2f7663d4e7dbadf936a64f",
+      "run_id": 50580052730,
       "run_attempt": 1,
-      "sequence": 1
+      "sequence": 15
     },
     "B": {
-      "commit": "4d6ca9eb11964b80825ce96f6d956a36360a70e6",
-      "portable_sha256": "a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
-      "run_id": 50390247911,
+      "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+      "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+      "run_id": 50586012727,
       "run_attempt": 1,
-      "sequence": 2
+      "sequence": 16
     },
     "C": {
-      "commit": "3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
-      "portable_sha256": "19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
-      "run_id": 50404046599,
+      "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+      "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+      "run_id": 50612689036,
       "run_attempt": 1,
-      "sequence": 3
+      "sequence": 17
     }
   }
 }

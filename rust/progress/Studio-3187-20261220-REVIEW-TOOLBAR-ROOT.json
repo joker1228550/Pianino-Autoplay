@@ -1,0 +1,91 @@
+{
+  "schema": "pianino.review-toolbar.root-visual.v1",
+  "source_commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+  "run_id": 50612689014,
+  "artifact_id": 17360702533,
+  "reviewer": "root",
+  "method": "individual original PNGs viewed through view_image; UIA and actual reader summary separately read",
+  "native_execution_by_reviewer": false,
+  "images": [
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-live.png",
+      "bytes": 43390,
+      "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677",
+      "visual": "pass_with_scope_limits",
+      "observation": "6/8, два пропуска, 75%; участок 4,0–4,8 с и переход к упражнению видимы."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-saved.png",
+      "bytes": 48072,
+      "sha256": "566f94005148e8c12991ebd9615d83231cc208322c052680645ebbf57945e9fd",
+      "visual": "pass_with_scope_limits",
+      "observation": "Совпадающий контекст и действия сохранённого разбора видимы; пересечения не обнаружены."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-completed-return.png",
+      "bytes": 48072,
+      "sha256": "566f94005148e8c12991ebd9615d83231cc208322c052680645ebbf57945e9fd",
+      "visual": "pass_with_scope_limits",
+      "observation": "После возврата восстановлен завершённый сохранённый разбор и прежняя сводка."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-reopened.png",
+      "bytes": 47529,
+      "sha256": "cdeba4043252e944c2f74d7b6f3789110424836721b838cc1f12259d79e39337",
+      "visual": "pass_with_scope_limits",
+      "observation": "После перезапуска показаны последние события, включая оба пропуска."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-exercise-setup.png",
+      "bytes": 41327,
+      "sha256": "bf930483cb564a7663aa1f5eabc6e235f5e4a3af495a88a2c9a49e34e1e70c72",
+      "visual": "pass_with_scope_limits",
+      "observation": "Две ноты участка, отдельный старт, авто выключено; второстепенный статус сокращён многоточием."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-exercise-finished.png",
+      "bytes": 38246,
+      "sha256": "f7702ba6af1aa4d7e5aeddbfd1096e1c1a4005dc55083250a2a8fd335bfa4e62",
+      "visual": "fail",
+      "observation": "Подтверждено перекрытие правой части HUD длинной кнопкой возврата."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-exercise-returned.png",
+      "bytes": 47551,
+      "sha256": "81d0f13db5999bf7abfb02e59b5d9043cf04ffd7f69c120687c02f66cba8255d",
+      "visual": "pass_with_scope_limits",
+      "observation": "Прежние события и сводка 6/8 снова видимы после упражнения."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-mismatch.png",
+      "bytes": 48424,
+      "sha256": "430c00c8fee4934f9f9e62e13c97aa4d245c1339221c710af1c631c9243dbc1b",
+      "visual": "pass_with_scope_limits",
+      "observation": "Причина отказа повтора читается; соответствующая кнопка отключена."
+    },
+    {
+      "file": "studio-3187-20261220-review-toolbar/native/review-delete.png",
+      "bytes": 39423,
+      "sha256": "25adc7912b9fbdc2704b9544377893015912bb4192bc4d92815cc59a41bd614c",
+      "visual": "pass_with_scope_limits",
+      "observation": "Явное подтверждение удаления подробностей и сохранения сводки/рекордов."
+    }
+  ],
+  "verdict": "visual_fail_on_original",
+  "overlap": {
+    "controls": [
+      "review.return",
+      "studio.hud"
+    ],
+    "pixels": [
+      37,
+      35
+    ]
+  },
+  "source_fix_reviewed": true,
+  "new_native_proof_required": true,
+  "physical_input": false,
+  "physical_dpi": false,
+  "narrator": false,
+  "release_accepted": false
+}

@@ -99,6 +99,7 @@ impl Fixture {
             busy: false,
             closing: false,
             plan: None,
+            owner_launch: None,
             partial: None,
             snapshot: None,
             automatic: false,
@@ -157,6 +158,81 @@ impl Fixture {
         }
         assert_eq!([client.right, client.bottom], [width, height]);
     }
+}
+
+#[test]
+fn software_owner_show_observes_same_busy_window_and_rejects_stale_launch() {
+    let fixture = Fixture::new();
+    let mut state = fixture.state.borrow_mut();
+    let config = crate::owner::Config {
+        seed: crate::update_owner_transport::LaunchSeed {
+            owner_pid: std::process::id(),
+            owner_hwnd: state.hwnd,
+            owner_nonce: 17,
+            launch_nonce: 19,
+            current_package: [3; 32],
+        },
+        offer: None,
+    };
+    state.owner_launch = Some(config);
+    state.busy = true;
+    unsafe {
+        ShowWindow(state.hwnd, 6);
+    }
+    let (response, receiver) = mpsc::sync_channel(1);
+    state.show_owner(crate::owner::ShowRequest {
+        config,
+        request: 1,
+        response,
+    });
+    let observed = receiver.try_recv().unwrap();
+    assert_eq!(observed.owner_pid, std::process::id());
+    assert_eq!(observed.hwnd, state.hwnd);
+    assert!(observed.visible && !observed.iconic);
+    assert!(state.busy);
+    let mut stale = config;
+    stale.seed.launch_nonce += 1;
+    unsafe {
+        ShowWindow(state.hwnd, 6);
+    }
+    let (response, receiver) = mpsc::sync_channel(1);
+    state.show_owner(crate::owner::ShowRequest {
+        config: stale,
+        request: 2,
+        response,
+    });
+    assert!(!receiver.try_recv().unwrap().visible);
+    assert_ne!(unsafe { IsIconic(state.hwnd) }, 0);
+}
+
+#[test]
+fn software_owner_cancelled_launch_cannot_show_or_restart_owner() {
+    let fixture = Fixture::new();
+    let mut state = fixture.state.borrow_mut();
+    let config = crate::owner::Config {
+        seed: crate::update_owner_transport::LaunchSeed {
+            owner_pid: std::process::id(),
+            owner_hwnd: state.hwnd,
+            owner_nonce: 23,
+            launch_nonce: 29,
+            current_package: [4; 32],
+        },
+        offer: None,
+    };
+    state.owner_launch = Some(config);
+    state.busy = true;
+    state.cancel.store(true, Ordering::Release);
+    let (response, receiver) = mpsc::sync_channel(1);
+    state.show_owner(crate::owner::ShowRequest {
+        config,
+        request: 1,
+        response,
+    });
+    let observed = receiver.try_recv().unwrap();
+    assert!(!observed.visible);
+    assert_eq!(observed.hwnd, 0);
+    assert!(state.cancel.load(Ordering::Acquire));
+    assert!(state.busy && state.owner_launch == Some(config));
 }
 impl Drop for Fixture {
     fn drop(&mut self) {

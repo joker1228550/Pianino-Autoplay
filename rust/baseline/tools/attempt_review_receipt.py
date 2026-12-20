@@ -408,6 +408,14 @@ def geometry(nodes):
         require(w > 0 and h > 0 and rx <= x and ry <= y
                 and x+w <= rx+width+1 and y+h <= ry+height+1,
                 "attempt-review control outside client: " + key)
+    # Buttons and checkboxes have distinct pointer targets even when disabled.
+    # Containment alone missed the long saved-exercise Return covering HUD.
+    controls = [(key, row["bounds"]) for key, row in nodes.items()
+                if not row["offscreen"] and row.get("control_type") in (50000, 50002)]
+    for index, (key, (x, y, w, h)) in enumerate(controls):
+        for other, (left, top, width, height) in controls[index + 1:]:
+            require(x+w <= left or left+width <= x or y+h <= top or top+height <= y,
+                    f"attempt-review visible controls overlap: {key} / {other}")
 
 
 def verify_transcript(root, report):
@@ -782,7 +790,8 @@ def negative_controls(path, exe, bank, commit):
              "replayed_live_session", "changed_saved_context", "changed_summary", "changed_ranking",
              "wrong_visible_event", "skipped_delete_confirmation", "wrong_capture", "missing_source", "wrong_origin",
              "exercise_autoplay", "exercise_wrong_range", "exercise_return_score", "exercise_return_cursor",
-             "exercise_wrong_owner", "exercise_source_dirty", "exercise_source_revision", "exercise_changed_history")
+             "exercise_wrong_owner", "exercise_source_dirty", "exercise_source_revision", "exercise_changed_history",
+             "overlapping_return_hud")
     result = []
     with tempfile.TemporaryDirectory(prefix="pianino-attempt-review-negative-") as directory:
         for case in cases:
@@ -849,6 +858,16 @@ def negative_controls(path, exe, bank, commit):
                 replacement = encode_test_summary(altered)
                 for stage in ("exercise_finished", "exercise_returned", "mismatch", "deleted"):
                     replace_retained(stage + "-summary.bin", replacement)
+            elif case == "overlapping_return_hud":
+                ordinal = observations["exercise_finished"]["command"]
+                lines = files[report["transcript"]["file"]].splitlines(keepends=True)
+                response = parse_json(lines[ordinal])
+                nodes = {row["automation_id"]: row for row in response["result"]["nodes"]}
+                x, y, _, _ = nodes["review.return"]["bounds"]
+                nodes["studio.hud"]["bounds"] = [x, y, 68, 36]
+                lines[ordinal] = (json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8")
+                report["commands"][ordinal - 1].update(response_bytes=len(lines[ordinal]), response_sha256=digest(lines[ordinal]))
+                replace(report["transcript"], b"".join(lines))
             (root / "check.json").write_text(json.dumps(report, ensure_ascii=False) + "\n", encoding="utf-8")
             try: verify(root, exe, bank, commit)
             except ValueError as error: result.append(dict(case=case, refused=True, reason=str(error)))
@@ -953,9 +972,24 @@ def self_test():
         try: exercise_history(before, encode_test_summary(altered))
         except ValueError: rejected.append("exercise_" + case)
         else: raise ValueError("exercise history accepted: " + case)
+    # Literal retained native geometry: 880x520 client at screen (28, 51).
+    # The visible long Return must not cover any part of the adjacent HUD.
+    nodes = {
+        "pianino.studio": dict(bounds=[28, 51, 880, 520], offscreen=False, control_type=50033),
+        "review.return": dict(bounds=[628, 140, 244, 35], offscreen=False, control_type=50000, enabled=True),
+        "studio.hud": dict(bounds=[547, 139, 68, 36], offscreen=False, control_type=50002, enabled=True),
+    }
+    geometry(nodes)
+    for enabled in (True, False):
+        altered = copy.deepcopy(nodes)
+        altered["studio.hud"].update(bounds=[597, 139, 68, 36], enabled=enabled)
+        try: geometry(altered)
+        except ValueError: rejected.append("overlapping_return_hud_" + str(enabled).lower())
+        else: raise ValueError("attempt-review accepted the retained Return/HUD overlap")
     return dict(schema=SCHEMA, self_test=True, passed=True, native_window=False,
                 fixture_bytes=len(raw), fixture_sha256=digest(raw), event_count=8,
-                exercise_history_negatives=len(history_cases), rejected=len(rejected), negative_controls=rejected)
+                exercise_history_negatives=len(history_cases), geometry_negatives=2,
+                rejected=len(rejected), negative_controls=rejected)
 
 
 def main():

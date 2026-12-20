@@ -2,6 +2,7 @@
 //! The Job assignment is part of CreateProcessW, never a later operation.
 //! See Microsoft's atomic assignment explanation:
 //! https://devblogs.microsoft.com/oldnewthing/20230209-00/?p=107812
+use crate::update_owner_transport::Inherited;
 use std::{
     alloc::{Layout, alloc_zeroed, dealloc},
     ffi::{OsStr, OsString, c_void},
@@ -165,6 +166,8 @@ unsafe extern "system" {
     ) -> i32;
     fn WaitForSingleObject(handle: Handle, timeout_ms: u32) -> u32;
     fn GetExitCodeProcess(process: Handle, code: *mut u32) -> i32;
+    #[cfg(current_setup)]
+    fn IsProcessInJob(process: Handle, job: Handle, result: *mut i32) -> i32;
 }
 
 fn checked(success: i32) -> io::Result<()> {
@@ -368,7 +371,11 @@ fn wide(value: &OsStr) -> io::Result<Vec<u16>> {
     Ok(result)
 }
 
-fn environment(profile: &Path, token: Option<&str>) -> io::Result<Vec<u16>> {
+fn environment(
+    profile: &Path,
+    token: Option<&str>,
+    owner: Option<&Inherited>,
+) -> io::Result<Vec<u16>> {
     let mut values: Vec<(OsString, OsString)> = std::env::vars_os()
         .filter(|(name, _)| {
             let name = name.to_string_lossy().to_ascii_uppercase();
@@ -379,6 +386,9 @@ fn environment(profile: &Path, token: Option<&str>) -> io::Result<Vec<u16>> {
     values.push(("APPDATA".into(), profile.as_os_str().to_owned()));
     if let Some(token) = token {
         values.push(("PIANINO_TRIAL".into(), token.into()));
+    }
+    if let Some(owner) = owner {
+        values.push(owner.environment());
     }
     #[cfg(current_native_proof)]
     values.push((
@@ -457,12 +467,16 @@ pub fn job_active(package: &str, nonce: u128) -> io::Result<bool> {
     }
     // SAFETY: a successful open supplied one new owned handle.
     let job = unsafe { OwnedHandle::from_raw_handle(raw) };
+    job_is_active(job.as_raw_handle())
+}
+
+fn job_is_active(job: Handle) -> io::Result<bool> {
     let mut data = Accounting::default();
     let mut actual = 0;
     // SAFETY: information class 1 writes its exact repr(C) accounting struct.
     checked(unsafe {
         QueryInformationJobObject(
-            job.as_raw_handle(),
+            job,
             1,
             (&mut data as *mut Accounting).cast(),
             size_of::<Accounting>() as u32,
@@ -482,6 +496,8 @@ pub struct Process {
     job: Option<OwnedHandle>,
     status: Option<ExitStatus>,
     pid: u32,
+    observe_job: bool,
+    exited_job_inactive: Option<bool>,
 }
 
 impl Process {
@@ -492,11 +508,22 @@ impl Process {
         package: &str,
         nonce: u128,
     ) -> io::Result<Self> {
+        Self::suspended_with_owner(exe, profile, token, package, nonce, None)
+    }
+
+    pub fn suspended_with_owner(
+        exe: &Path,
+        profile: &Path,
+        token: Option<&str>,
+        package: &str,
+        nonce: u128,
+        owner: Option<&Inherited>,
+    ) -> io::Result<Self> {
         #[cfg(current_native_proof)]
         let args = [OsString::from("--ci")];
         #[cfg(not(current_native_proof))]
         let args = [];
-        Self::create(exe, profile, token, package, nonce, &args, 0, None)
+        Self::create(exe, profile, token, package, nonce, &args, 0, None, owner)
     }
 
     /// The wizard owns a second, outer Job before the helper can execute.
@@ -510,10 +537,37 @@ impl Process {
         package: &str,
         nonce: u128,
     ) -> io::Result<Self> {
+        Self::supervisor_with_owner(exe, profile, args, package, nonce, None)
+    }
+
+    #[cfg(current_setup)]
+    pub fn supervisor_with_owner(
+        exe: &Path,
+        profile: &Path,
+        args: &[String],
+        package: &str,
+        nonce: u128,
+        owner: Option<&Inherited>,
+    ) -> io::Result<Self> {
         let args: Vec<OsString> = std::iter::once(OsString::from("--supervise"))
             .chain(args.iter().map(OsString::from))
             .collect();
-        Self::create(exe, profile, None, package, nonce, &args, 0x0800_0000, None)
+        let mut process = Self::create(
+            exe,
+            profile,
+            None,
+            package,
+            nonce,
+            &args,
+            0x0800_0000,
+            None,
+            owner,
+        )?;
+        // Only Setup's outer helper Job needs a retained completion
+        // observation. Studio's existing inner kill-on-close timing stays
+        // unchanged when its helper observes application exit.
+        process.observe_job = owner.is_some();
+        Ok(process)
     }
 
     /// Only the download worker receives one extra, explicitly listed handle.
@@ -545,6 +599,7 @@ impl Process {
             &args,
             0x0800_0000,
             Some(duplicate.as_raw_handle()),
+            None,
         )
     }
 
@@ -557,10 +612,11 @@ impl Process {
         args: &[OsString],
         additional_flags: u32,
         owned_file: Option<Handle>,
+        owner: Option<&Inherited>,
     ) -> io::Result<Self> {
         let (application, mut command) = command_line(exe, &args)?;
         let directory = wide(exe.parent().ok_or(io::ErrorKind::InvalidInput)?.as_os_str())?;
-        let environment = environment(profile, token)?;
+        let environment = environment(profile, token, owner)?;
         let name = wide(OsStr::new(&job_name(package, nonce)?))?;
         // SAFETY: null security attributes make the Job non-inheritable.
         // Reject an existing name before changing any of its limits.
@@ -598,6 +654,12 @@ impl Process {
             stderr.as_raw_handle(),
         ];
         inherited.extend(owned_file);
+        if let Some(owner) = owner {
+            if owned_file.is_some() {
+                return Err(io::ErrorKind::InvalidInput.into());
+            }
+            inherited.extend(owner.handles());
+        }
         let mut jobs = [job.as_raw_handle()];
         let attributes = Attributes::new(&mut inherited, &mut jobs)?;
         let mut startup = StartupInfoEx {
@@ -613,7 +675,7 @@ impl Process {
         };
         let mut result = ProcessInfo::default();
         // SAFETY: absolute executable, no shell, explicit UTF-16
-        // environment, three std handles and at most the explicit owned file.
+        // environment, three std handles and only the explicit file or bridge.
         // The Job handle
         // is deliberately absent from HANDLE_LIST. Atomic Job assignment
         // plus CREATE_SUSPENDED closes both spawn-to-assign and pre-PID gaps.
@@ -641,11 +703,34 @@ impl Process {
             job: Some(job),
             status: None,
             pid: result.process_id,
+            observe_job: false,
+            exited_job_inactive: None,
         })
     }
 
     pub fn pid(&self) -> u32 {
         self.pid
+    }
+
+    pub fn raw_process(&self) -> Handle {
+        self.process.as_raw_handle()
+    }
+
+    #[cfg(current_setup)]
+    pub fn contains_process(&self, process: Handle) -> io::Result<bool> {
+        let job = self.job.as_ref().ok_or(io::ErrorKind::NotFound)?;
+        let mut member = 0;
+        checked(unsafe { IsProcessInJob(process, job.as_raw_handle(), &mut member) })?;
+        Ok(member != 0)
+    }
+
+    /// A bridge observes the same owned Job immediately after its helper has
+    /// exited and before closing the last handle. No reopened name or PID is
+    /// used as completion evidence; a failed query never authorizes apply.
+    #[cfg(current_setup)]
+    pub fn exited_job_inactive(&self) -> io::Result<bool> {
+        self.exited_job_inactive
+            .ok_or_else(|| io::ErrorKind::InvalidData.into())
     }
 
     pub fn resume(&mut self) -> io::Result<()> {
@@ -669,6 +754,25 @@ impl Process {
                 // SAFETY: signalled owned process; 259 is also a valid final exit code.
                 checked(unsafe { GetExitCodeProcess(self.process.as_raw_handle(), &mut code) })?;
                 let status = ExitStatus::from_raw(code);
+                if self.observe_job {
+                    // Process signalling can precede the last Job accounting
+                    // update. Keep this exact Job handle while observing it;
+                    // the deadline only refuses handoff, never proves exit.
+                    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+                    loop {
+                        self.exited_job_inactive = self
+                            .job
+                            .as_ref()
+                            .and_then(|job| job_is_active(job.as_raw_handle()).ok())
+                            .map(|active| !active);
+                        if self.exited_job_inactive != Some(false)
+                            || std::time::Instant::now() >= until
+                        {
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(5));
+                    }
+                }
                 self.status = Some(status);
                 self.job.take(); // Also release any descendant holding stdout.
                 Ok(Some(status))
@@ -871,6 +975,7 @@ mod tests {
             nonce,
             &args,
             0x0800_0000,
+            None,
             None,
         )
         .unwrap();

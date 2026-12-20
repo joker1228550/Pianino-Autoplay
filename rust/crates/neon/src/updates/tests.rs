@@ -106,6 +106,8 @@ fn unconfigured_channel_never_becomes_ready_after_mode_or_owner_changes() {
             OwnerState::Absent,
             OwnerState::Unavailable,
             OwnerState::Busy,
+            OwnerState::Attached { prepared: false },
+            OwnerState::Attached { prepared: true },
         ] {
             model.set_context(activity, owner);
             for mode in Mode::ALL {
@@ -136,18 +138,26 @@ fn unconfigured_channel_never_becomes_ready_after_mode_or_owner_changes() {
 #[test]
 fn manager_status_distinguishes_active_work_missing_owner_and_unavailable_owner() {
     let mut model = Model::default();
-    assert_eq!(model.manager_status(), Reason::OwnerAbsent);
+    assert_eq!(
+        model.manager_status(),
+        ManagerStatus::Blocked(Reason::OwnerAbsent)
+    );
     model.set_context(Activity::Idle, OwnerState::Unavailable);
-    assert_eq!(model.manager_status(), Reason::ManagerUnavailable);
+    assert_eq!(
+        model.manager_status(),
+        ManagerStatus::Blocked(Reason::ManagerUnavailable)
+    );
     model.set_context(Activity::Idle, OwnerState::Busy);
-    assert_eq!(model.manager_status(), Reason::Busy);
+    assert_eq!(model.manager_status(), ManagerStatus::Blocked(Reason::Busy));
     for owner in [
         OwnerState::Absent,
         OwnerState::Unavailable,
         OwnerState::Busy,
+        OwnerState::Attached { prepared: false },
+        OwnerState::Attached { prepared: true },
     ] {
         model.set_context(Activity::Busy, owner);
-        assert_eq!(model.manager_status(), Reason::Busy);
+        assert_eq!(model.manager_status(), ManagerStatus::Blocked(Reason::Busy));
     }
     for reason in [
         Reason::ChannelUnconfigured,
@@ -156,6 +166,35 @@ fn manager_status_distinguishes_active_work_missing_owner_and_unavailable_owner(
         Reason::ManagerUnavailable,
     ] {
         assert!(!reason.message().is_empty());
+    }
+}
+
+#[test]
+fn an_observed_owner_can_show_the_manager_but_only_a_prepared_offer_can_restart() {
+    let mut model = Model::new(Mode::Off);
+    for prepared in [false, true] {
+        model.set_context(Activity::Idle, OwnerState::Attached { prepared });
+        let status = model.manager_status();
+        assert!(status.can_show());
+        assert_eq!(status.can_restart(), prepared);
+        assert!(!status.message().is_empty());
+        assert_eq!(
+            model.check_request(Trigger::Automatic),
+            CheckDecision::NotScheduled
+        );
+        assert_eq!(
+            model.check_request(Trigger::Manual),
+            CheckDecision::Blocked(Reason::ChannelUnconfigured)
+        );
+    }
+    for owner in [
+        OwnerState::Absent,
+        OwnerState::Unavailable,
+        OwnerState::Busy,
+    ] {
+        model.set_context(Activity::Idle, owner);
+        assert!(!model.manager_status().can_show());
+        assert!(!model.manager_status().can_restart());
     }
 }
 
@@ -302,6 +341,22 @@ fn abandoned_writer_is_not_removed_and_directory_failures_preserve_siblings() {
 }
 
 #[test]
+fn an_absent_profile_directory_is_read_only_until_an_explicit_save() {
+    let temp = Temp::new();
+    let parent = temp.0.join("new-profile").join("preferences");
+    let path = parent.join(SETTINGS_FILE);
+    let store = Store::new(path.clone());
+    let opened: Snapshot = store.load().unwrap();
+    assert_eq!(opened.mode(), Mode::NotifyOnly);
+    assert!(!opened.exists());
+    assert!(!parent.exists());
+    let saved = store.save(Mode::Off, &opened).unwrap();
+    assert_eq!(saved.mode(), Mode::Off);
+    assert_eq!(store.load().unwrap(), saved);
+    assert_eq!(fs::read(path).unwrap(), b"PNUPREF1\x02");
+}
+
+#[test]
 fn simultaneous_writers_keep_exactly_one_selection_and_no_partial_file() {
     let temp = Temp::new();
     let store = temp.store();
@@ -355,20 +410,4 @@ fn linked_settings_do_not_write_the_external_target() {
             .is_symlink()
     );
     assert!(!stage(&temp.path()).exists());
-}
-
-#[test]
-fn an_absent_profile_directory_is_read_only_until_an_explicit_save() {
-    let temp = Temp::new();
-    let parent = temp.0.join("new-profile").join("preferences");
-    let path = parent.join(SETTINGS_FILE);
-    let store = Store::new(path.clone());
-    let opened: Snapshot = store.load().unwrap();
-    assert_eq!(opened.mode(), Mode::NotifyOnly);
-    assert!(!opened.exists());
-    assert!(!parent.exists());
-    let saved = store.save(Mode::Off, &opened).unwrap();
-    assert_eq!(saved.mode(), Mode::Off);
-    assert_eq!(store.load().unwrap(), saved);
-    assert_eq!(fs::read(path).unwrap(), b"PNUPREF1\x02");
 }

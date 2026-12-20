@@ -1,0 +1,136 @@
+{
+  "schema": "pianino.portable-fonts15.retained-manifest.v1",
+  "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+  "source_artifact": {
+    "id": 17360919531,
+    "name": "windows-piano-proof-50612689036-1",
+    "bytes": 72620596,
+    "sha256": "91dce77379022664497cbb632d44dbcf43befbde0fd898068b254cf67e92b104"
+  },
+  "source_run_id": 50612689036,
+  "source_run_attempt": 1,
+  "files": [
+    {
+      "file": "api-provenance.json",
+      "bytes": 12568,
+      "sha256": "fe8ef4ac8627f7612b3f2b1eaceeae706dbe5be3a83eed753f208dbb43fa74a5"
+    },
+    {
+      "file": "logs/portable-zip.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/portable-zip.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/portable-zip.stdout.log",
+      "bytes": 8453,
+      "sha256": "8e35a813811cb190f1fdbff1edc35d29ce07967f76c3c5ef602ded9ec5c83ccc"
+    },
+    {
+      "file": "portable-input-readback.json",
+      "bytes": 112162,
+      "sha256": "9bc8a5b7a901b4247ec3d43cce9a617fc79e39c519ad8e78322e57681879fcf2"
+    },
+    {
+      "file": "portable-zip/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "portable-zip/accessibility-client-transcript.jsonl",
+      "bytes": 69335,
+      "sha256": "985e3c043ebfbb0d21dac2187722fe5126a40ff362352777d434e90f202429aa"
+    },
+    {
+      "file": "portable-zip/appearance-settings.v1",
+      "bytes": 9,
+      "sha256": "4c1ccf9bc63dcb06cd3d85b7316ef82169281f8f12b80f9f258778112613b7f3"
+    },
+    {
+      "file": "portable-zip/check.json",
+      "bytes": 145598,
+      "sha256": "af9716f22db53d89e09bfd832fdd9f630d2a5f722312a93e04be258f4a45cdfc"
+    },
+    {
+      "file": "portable-zip/fixture.mid",
+      "bytes": 140,
+      "sha256": "3a14d5abc136001179d13a233920f6c2e47de050563a942b4ba6829f77dc1b29"
+    },
+    {
+      "file": "portable-zip/home_125.layout.json",
+      "bytes": 1468,
+      "sha256": "2a1ca7f5187f0794861cfcf94d1962c9e40015a2959a9bb680b458c61f5a468f"
+    },
+    {
+      "file": "portable-zip/home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452"
+    },
+    {
+      "file": "portable-zip/readback.json",
+      "bytes": 18652,
+      "sha256": "3d9a0cc05ca01eb354692a4427cee6394991dc311dd3984da1334b7c912c57cc"
+    },
+    {
+      "file": "portable-zip/source_125.layout.json",
+      "bytes": 4093,
+      "sha256": "bb86f13338bfc394548bcbd310ab7125657b0541f530dc83d83d151e60f20192"
+    },
+    {
+      "file": "portable-zip/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d"
+    },
+    {
+      "file": "portable-zip/studio_125.layout.json",
+      "bytes": 3695,
+      "sha256": "7379745099521bb06270bb6c1fddcd33e3f23f50c28006893f9c67dfb26fb7fc"
+    },
+    {
+      "file": "portable-zip/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b"
+    },
+    {
+      "file": "postzip-reader-invocation.json",
+      "bytes": 654,
+      "sha256": "44a0fac7984eec77645f7165f3268f732249a801692f2c178583b8c3c84f112d"
+    },
+    {
+      "file": "postzip-reader-result.json",
+      "bytes": 17742,
+      "sha256": "0835f4a58982c83f3b75e6d3e5547139fd39fb10f540c82511a4f23cdb658569"
+    },
+    {
+      "file": "readback-comparison.json",
+      "bytes": 863,
+      "sha256": "44e3c3e492f5db323642f03f39b66af73a18956578084a9e04a6981a89b3b291"
+    },
+    {
+      "file": "root-visual-review.json",
+      "bytes": 883,
+      "sha256": "fb94d85e7713375e43981dd8907ec1f116b6f2bf7f340e8a0daf76166e2c41f3"
+    },
+    {
+      "file": "source-checkpoint-summary.json",
+      "bytes": 486,
+      "sha256": "9cbb40c613df5d6bd79b060a5c2d928b6cd328b0c64c2f39d42f0edf228563a3"
+    },
+    {
+      "file": "summary.json",
+      "bytes": 4138,
+      "sha256": "ed1944e01cea044832d8e4bdd05527d8c600356620e1bf993247e66d3c2b96db"
+    },
+    {
+      "file": "visual-review.json",
+      "bytes": 1772,
+      "sha256": "944fbc697d1274a7e3d9f37a6d8cbc826a9178f72abae51ab0741e22b4e3dd10"
+    }
+  ],
+  "manifest_self_hash_excluded": true,
+  "zip_exe_full_source_excluded": true
+}

@@ -134,7 +134,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Setup model/settle regression failed' }
           & "$root/helpers/setup-tests.exe" setup::ui::tests --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/ui.log"
           if ($LASTEXITCODE -ne 0) { throw 'Native setup geometry/font/renderer regression failed' }
-          & "$root/helpers/setup-tests.exe" software_ --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/archive.log"
+          & "$root/helpers/setup-tests.exe" software_ --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/archive.log"
           if ($LASTEXITCODE -ne 0) { throw 'Bounded software archive regression failed' }
           & "$root/helpers/setup-tests.exe" process::tests::setup_owned_job_closes_on_drop --exact --nocapture 2>&1 | Tee-Object -FilePath "$root/helpers/job.log"
           if ($LASTEXITCODE -ne 0) { throw 'Actual outer Job ownership regression failed' }

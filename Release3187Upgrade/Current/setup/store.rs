@@ -2,7 +2,9 @@ use super::{
     archive::{self, bad},
     model::{self, Action, Identity, Snapshot},
 };
-use crate::{deployment, journal, process, signed, trial};
+use crate::{
+    deployment, journal, owner, process, signed, trial, update_owner, update_owner_transport,
+};
 use std::{
     collections::BTreeMap,
     ffi::OsString,
@@ -82,6 +84,78 @@ pub enum Event {
     Planned(Result<Plan, String>),
     Refreshed(Result<(String, Snapshot, Option<PathBuf>, Option<PathBuf>), String>),
     Finished(Result<String, String>),
+    OwnerShow(owner::ShowRequest),
+    LaunchFinished(Result<LaunchFinished, String>),
+}
+
+pub struct LaunchFinished {
+    pub text: String,
+    pub authorized: Option<LaunchReturn>,
+}
+
+/// Native authorization remains bound to this installation and profile even
+/// if a future caller bypasses the window's retained-Plan check.
+pub struct LaunchReturn {
+    authorization: owner::Authorized,
+    root: PathBuf,
+    profile: PathBuf,
+    before: Snapshot,
+}
+
+impl LaunchReturn {
+    pub fn matches(&self, config: owner::Config) -> bool {
+        self.authorization.matches(config)
+    }
+}
+
+/// Keep the verified Plan in the window. The launch receives only its bounded
+/// immutable identity; it cannot prepare, rebase or replace that Plan.
+pub fn launch_config(
+    hwnd: usize,
+    root: &Path,
+    before: &Snapshot,
+    plan: Option<&Plan>,
+) -> io::Result<owner::Config> {
+    let selected = before
+        .selection
+        .as_ref()
+        .ok_or_else(|| bad("Нет принятой версии."))?;
+    if selected.pending.is_some()
+        || before.route != trial::Route::Accepted
+        || !before.committed
+        || before.identity.is_none()
+        || before.initialization_pending
+    {
+        return Err(bad("Прежний запуск ещё не завершён."));
+    }
+    let current = update_owner_transport::package_digest(&selected.current.package)?;
+    let offer = plan
+        .map(|plan| {
+            if plan.action != Action::Offer
+                || plan.root != archive::absolute(root)?
+                || &plan.before != before
+                || model::action(before, &plan.package.verified).map_err(bad)? != Action::Offer
+            {
+                return Err(bad("Подготовленный план больше не соответствует запуску."));
+            }
+            Ok(update_owner::PreparedOffer {
+                id: update_owner::OfferId::new(nonce()?)
+                    .map_err(|_| bad("Нет идентификатора плана."))?,
+                package: update_owner_transport::package_digest(&plan.package.verified.package)?,
+                sequence: plan.package.verified.sequence,
+            })
+        })
+        .transpose()?;
+    Ok(owner::Config {
+        seed: update_owner_transport::LaunchSeed {
+            owner_pid: std::process::id(),
+            owner_hwnd: hwnd,
+            owner_nonce: nonce()?,
+            launch_nonce: nonce()?,
+            current_package: current,
+        },
+        offer,
+    })
 }
 
 fn send(events: &Sender<Event>, text: impl Into<String>) {
@@ -277,8 +351,7 @@ pub fn plan(root: &Path, profile: &Path, source: &Path) -> io::Result<Plan> {
     if crate::native::ANCHOR.is_empty() {
         return Err(bad(model::UNCONFIGURED));
     }
-    let root = archive::absolute(root)?;
-    let profile = separate(&root, &archive::absolute(profile)?)?;
+    let (root, profile) = canonical_fields(root, profile)?;
     profile_ready(&root, &profile)?;
     let before = snapshot(&root)?;
     if let Some(identity) = &before.identity
@@ -307,6 +380,13 @@ pub fn plan(root: &Path, profile: &Path, source: &Path) -> io::Result<Plan> {
 }
 
 impl Plan {
+    /// Native edit controls keep the user's spelling. Compare the same
+    /// pinned/canonical paths used by plan(), including its separation rules.
+    pub fn matches_fields(&self, root: &Path, profile: &Path) -> bool {
+        canonical_fields(root, profile)
+            .is_ok_and(|(root, profile)| root == self.root && profile == self.profile)
+    }
+
     pub fn describe(&self) -> String {
         let version = &self.package.verified;
         let current = self.before.selection.as_ref().map_or_else(
@@ -327,6 +407,12 @@ impl Plan {
             self.package.schema.payloads().len()
         ) + &origin
     }
+}
+
+fn canonical_fields(root: &Path, profile: &Path) -> io::Result<(PathBuf, PathBuf)> {
+    let root = archive::absolute(root)?;
+    let profile = separate(&root, &archive::absolute(profile)?)?;
+    Ok((root, profile))
 }
 
 struct Lease {
@@ -563,14 +649,26 @@ fn command(
     events: &Sender<Event>,
     cancel: &AtomicBool,
 ) -> io::Result<()> {
+    command_with_owner(root, args, events, cancel, None).map(|_| ())
+}
+
+fn command_with_owner(
+    root: &Path,
+    args: &[String],
+    events: &Sender<Event>,
+    cancel: &AtomicBool,
+    owner: Option<(owner::Config, &Snapshot)>,
+) -> io::Result<Option<owner::Authorized>> {
     cancelled(cancel)?;
     let logs = root.join("logs");
     let mut log = None;
+    let mut trace_path = None;
     for index in 0..4096 {
         let name = logs.join(format!("{index:08}-{}.log", args[0]));
-        match File::create_new(name) {
+        match File::create_new(&name) {
             Ok(file) => {
                 log = Some(file);
+                trace_path = Some(name.with_extension("pnowner"));
                 break;
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
@@ -583,13 +681,38 @@ fn command(
         args.get(2)
             .ok_or_else(|| bad("Не указан профиль запуска."))?,
     );
-    let mut child = process::Process::supervisor(
-        &std::env::current_exe()?,
-        profile,
-        args,
-        &identity.first,
-        nonce()?,
-    )?;
+    let bridge = owner
+        .map(|(config, _)| owner::Service::channel(config))
+        .transpose()?;
+    let mut child = if let Some((_, inherited)) = &bridge {
+        process::Process::supervisor_with_owner(
+            &std::env::current_exe()?,
+            profile,
+            args,
+            &identity.first,
+            nonce()?,
+            Some(inherited),
+        )?
+    } else {
+        process::Process::supervisor(
+            &std::env::current_exe()?,
+            profile,
+            args,
+            &identity.first,
+            nonce()?,
+        )?
+    };
+    let mut service = if let (Some((config, _)), Some((endpoint, inherited))) = (owner, bridge) {
+        drop(inherited);
+        Some(owner::Service::new(
+            config,
+            endpoint,
+            child.pid(),
+            File::create_new(trace_path.ok_or_else(|| bad("Нет журнала владельца."))?)?,
+        )?)
+    } else {
+        None
+    };
     writeln!(log, "PNSETUP-COMMAND1 {} {}", args[0], child.pid())?;
     log.flush()?;
     child.resume()?;
@@ -630,6 +753,13 @@ fn command(
         // Dropping Process closes the outer Job and waits for its own helper.
         // This covers cancellation and every disk/pipe error without raw PIDs.
         cancelled(cancel)?;
+        if let Some(service) = &mut service {
+            service.tick(&child, &mut |request| {
+                events
+                    .send(Event::OwnerShow(request))
+                    .map_err(|_| io::ErrorKind::BrokenPipe.into())
+            });
+        }
         consume(&child.supervisor_output()?)?;
         if let Some(status) = child.try_wait()? {
             loop {
@@ -646,21 +776,80 @@ fn command(
     drop(consume);
     log.sync_all()?;
     cancelled(cancel)?;
+    let authorized = if let (Some(service), Some((_, expected))) = (service, owner) {
+        let after = snapshot(root)?;
+        let current = after
+            .selection
+            .as_ref()
+            .ok_or_else(|| bad("Изменился выбор версии."))?;
+        service.finish(
+            &child,
+            status.code().unwrap_or(-1) as u32,
+            update_owner_transport::package_digest(&current.current.package)?,
+            journal::pending(&root.join("state"))?.is_none(),
+            model::fresh(expected, &after).is_ok(),
+        )?
+    } else {
+        None
+    };
     if !status.success() || !pending.is_empty() {
         return Err(bad(
             "Нативный проверяющий отказал в действии. Откройте журнал установки и повторно проверьте её состояние.",
         ));
     }
-    Ok(())
+    Ok(authorized)
 }
 
 pub fn apply(plan: Plan, events: &Sender<Event>, cancel: &AtomicBool) -> io::Result<String> {
+    apply_inner(plan, None, events, cancel)
+}
+
+pub fn apply_return(
+    plan: Plan,
+    authorized: LaunchReturn,
+    events: &Sender<Event>,
+    cancel: &AtomicBool,
+) -> io::Result<String> {
+    if plan.root != authorized.root
+        || plan.profile != authorized.profile
+        || plan.before != authorized.before
+    {
+        return Err(bad(
+            "Подтверждение относится к другой установке или профилю.",
+        ));
+    }
+    let offer = authorized.authorization.offer();
+    let current = plan
+        .before
+        .selection
+        .as_ref()
+        .ok_or_else(|| bad("Нет текущей версии плана."))?;
+    if plan.action != Action::Offer
+        || offer.sequence != plan.package.verified.sequence
+        || offer.package != update_owner_transport::package_digest(&plan.package.verified.package)?
+        || authorized.authorization.current()
+            != update_owner_transport::package_digest(&current.current.package)?
+    {
+        return Err(bad("Подтверждение относится к другому плану."));
+    }
+    apply_inner(plan, Some(authorized.authorization), events, cancel)
+}
+
+fn apply_inner(
+    plan: Plan,
+    authorized: Option<owner::Authorized>,
+    events: &Sender<Event>,
+    cancel: &AtomicBool,
+) -> io::Result<String> {
     if crate::native::ANCHOR.is_empty() {
         return Err(bad(model::UNCONFIGURED));
     }
     let _lease = lease(&plan.root)?;
     model::fresh(&plan.before, &snapshot(&plan.root)?).map_err(bad)?;
     cancelled(cancel)?;
+    if let Some(authorized) = authorized {
+        authorized.begin()?;
+    }
     send(
         events,
         "Шаг 3 из 3 — сохраняю исходный подписанный пакет и проверяю отдельный каталог версии…",
@@ -814,6 +1003,27 @@ pub fn manage(
     events: &Sender<Event>,
     cancel: &AtomicBool,
 ) -> io::Result<String> {
+    manage_inner(root, action, expected, events, cancel, None).map(|result| result.text)
+}
+
+pub fn launch_owned(
+    root: &Path,
+    expected: &Snapshot,
+    config: owner::Config,
+    events: &Sender<Event>,
+    cancel: &AtomicBool,
+) -> io::Result<LaunchFinished> {
+    manage_inner(root, Manage::Launch, expected, events, cancel, Some(config))
+}
+
+fn manage_inner(
+    root: &Path,
+    action: Manage,
+    expected: &Snapshot,
+    events: &Sender<Event>,
+    cancel: &AtomicBool,
+    owner: Option<owner::Config>,
+) -> io::Result<LaunchFinished> {
     if crate::native::ANCHOR.is_empty() {
         return Err(bad(model::UNCONFIGURED));
     }
@@ -838,6 +1048,7 @@ pub fn manage(
         retained
     };
     let (_verified, _pins) = archive::pinned(&root, package)?;
+    let mut authorized = None;
     match action {
         Manage::Launch => {
             let selected = state
@@ -849,11 +1060,17 @@ pub fn manage(
                     "Сначала завершите подготовленное обновление или восстановите его состояние.",
                 ));
             }
-            command(
+            if let Some(config) = owner {
+                if config.seed.current_package != update_owner_transport::package_digest(package)? {
+                    return Err(bad("Идентичность владельца изменилась."));
+                }
+            }
+            authorized = command_with_owner(
                 &root,
                 &single(&root, &profile, "launch-installed", package)?,
                 events,
                 cancel,
+                owner.map(|config| (config, expected)),
             )?;
         }
         Manage::Rollback => {
@@ -910,12 +1127,67 @@ pub fn manage(
             }
         }
     }
-    describe(&root)
+    let authorized = authorized.map(|authorization| LaunchReturn {
+        authorization,
+        root: root.clone(),
+        profile,
+        before: expected.clone(),
+    });
+    Ok(LaunchFinished {
+        text: describe(&root)?,
+        authorized,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn software_owner_launch_requires_accepted_idle_selection_without_changing_it() {
+        let current = signed::Verified {
+            sequence: 1,
+            build: "3".repeat(40),
+            length: 17,
+            package: "01".repeat(32),
+            inventory: "02".repeat(32),
+        };
+        let before = Snapshot {
+            identity: Some(Identity {
+                anchor: "4".repeat(64),
+                profile: "0043".into(),
+                first: current.package.clone(),
+                launcher: "5".repeat(64),
+            }),
+            committed: true,
+            route: trial::Route::Accepted,
+            initialization_pending: false,
+            selection: Some(deployment::Selection {
+                current,
+                previous: None,
+                pending: None,
+                high_water: 1,
+                records: 1,
+            }),
+        };
+        let retained = before.clone();
+        let config = launch_config(37, Path::new(r"C:\owned"), &before, None).unwrap();
+        assert_eq!(config.seed.current_package, [1; 32]);
+        assert_eq!(config.seed.owner_pid, std::process::id());
+        assert_eq!(config.offer, None);
+        assert_eq!(before, retained);
+        let mut blocked = before.clone();
+        blocked.route = trial::Route::Waiting;
+        assert!(launch_config(37, Path::new(r"C:\owned"), &blocked, None).is_err());
+        blocked = before.clone();
+        blocked.selection.as_mut().unwrap().pending =
+            Some(blocked.selection.as_ref().unwrap().current.clone());
+        assert!(launch_config(37, Path::new(r"C:\owned"), &blocked, None).is_err());
+        blocked = before;
+        blocked.initialization_pending = true;
+        assert!(launch_config(37, Path::new(r"C:\owned"), &blocked, None).is_err());
+        assert!(launch_config(37, Path::new(r"C:\owned"), &Snapshot::default(), None).is_err());
+    }
 
     fn released_files(release: &Path) -> BTreeMap<String, Vec<u8>> {
         let mut files = BTreeMap::new();
@@ -1091,7 +1363,29 @@ mod tests {
         profile_ready(&root, &root.join("Profile")).unwrap();
         assert!(!root.exists());
         assert_eq!(fs::read(&foreign).unwrap(), b"preserved file");
+        // After an installation exists, plan() retains verbatim canonical
+        // paths while the controls still contain the original normal spelling.
+        // Both representations must keep the same root/profile binding.
+        fs::create_dir(&root).unwrap();
+        let profile = root.join("Profile");
+        fs::create_dir(&profile).unwrap();
+        let expected = (
+            fs::canonicalize(&root).unwrap(),
+            fs::canonicalize(&profile).unwrap(),
+        );
+        assert_eq!(canonical_fields(&root, &profile).unwrap(), expected);
+        assert_eq!(canonical_fields(&expected.0, &profile).unwrap(), expected);
+        assert_eq!(canonical_fields(&root, &expected.1).unwrap(), expected);
+        assert!(canonical_fields(&root.join(".."), &profile).is_err());
+        assert!(canonical_fields(&root, &profile.join("..")).is_err());
+        fs::create_dir(root.join("state")).unwrap();
+        assert!(canonical_fields(&root, &root.join("state/Profile")).is_err());
+        assert!(!root.join("state/Profile").exists());
+        let different = parent.join("Other-Profile");
+        fs::create_dir(&different).unwrap();
+        assert_ne!(canonical_fields(&root, &different).unwrap(), expected);
+        assert_eq!(fs::read(&foreign).unwrap(), b"preserved file");
         fs::remove_file(foreign).unwrap();
-        fs::remove_dir(parent).unwrap();
+        fs::remove_dir_all(parent).unwrap();
     }
 }

@@ -32,6 +32,7 @@ pub(crate) mod rehearsal;
 mod shortcuts;
 pub(crate) mod sound;
 mod source;
+mod update_owner;
 mod updates;
 pub(crate) mod versions;
 mod writing;
@@ -173,7 +174,10 @@ pub fn wide(s: &str) -> Vec<u16> {
 }
 
 pub fn report(s: &str) {
-    if std::env::args_os().any(|a| a == "--ci") {
+    // A failed final handoff returns a nonzero process exit to the retained
+    // owner. The application is already destroyed; do not create a new modal
+    // error window which would keep the owner waiting for this process.
+    if update_owner::closed_failure() || std::env::args_os().any(|a| a == "--ci") {
         return;
     }
     // SAFETY: NUL-terminated strings remain valid until the dialog returns.
@@ -704,7 +708,7 @@ fn open_updates(owner: Handle, app: &App) -> Result<(), String> {
         app.ci,
         app.appearance.applied.text_scale,
         updates_activity(owner, app),
-        crate::updates::OwnerState::Absent,
+        update_owner::state(),
     )
 }
 
@@ -718,7 +722,7 @@ fn sync_updates(owner: Handle) {
             .map(|app| updates_activity(owner, app))
     });
     if let Some(activity) = activity {
-        updates::sync(activity, crate::updates::OwnerState::Absent);
+        updates::sync(activity, update_owner::state());
     }
 }
 
@@ -1859,6 +1863,34 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if msg == 0x815a && wp == 0 && lp == 0 {
         return isize::from(ci_direct_client(hwnd).is_some());
     }
+    if msg == update_owner::METRIC {
+        let ci = APP.with(|slot| {
+            slot.try_borrow()
+                .ok()
+                .is_some_and(|slot| slot.as_ref().is_some_and(|app| app.ci))
+        });
+        return if ci { update_owner::metric(wp) } else { -1 };
+    }
+    if msg == updates::OWNER_COMMAND || (msg == 0x113 && wp == update_owner::TIMER) {
+        if msg == updates::OWNER_COMMAND && (wp != 0 || lp != 0) {
+            return 0;
+        }
+        let activity = APP.with(|slot| {
+            slot.try_borrow()
+                .ok()
+                .and_then(|slot| slot.as_ref().map(|app| updates_activity(hwnd, app)))
+                .unwrap_or(crate::updates::Activity::Busy)
+        });
+        // Poll/dispatch outside APP's mutable route borrow. Page destruction
+        // and native focus changes can synchronously re-enter this procedure.
+        if msg == updates::OWNER_COMMAND {
+            update_owner::request(hwnd, activity);
+        } else {
+            update_owner::poll(hwnd, activity);
+        }
+        sync_updates(hwnd);
+        return 0;
+    }
     // CI delivers a scalar UTF-16 unit through the actual WM_IME_CHAR
     // application route. Do not recursively SendMessageW: Windows may
     // synchronously re-enter the IME conversion path during a remote query.
@@ -1882,6 +1914,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
     }
     if msg == 2 {
+        update_owner::destroyed();
         accessibility::closing(hwnd);
         // SAFETY: only the top-level window owns this message loop.
         unsafe {
@@ -1892,6 +1925,8 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     let mut deferred = None;
     let mut catalog_link = None;
     let mut accessible_frame = None;
+    let requested_close = msg == 0x10 && update_owner::closing();
+    let mut close_routed = false;
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
         let app = guard.as_mut()?;
@@ -1902,6 +1937,9 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             || app.music.is_some()
             || app.catalog.is_some()
             || app.data.is_some();
+        if msg == 0x10 {
+            close_routed = true;
+        }
         let reply = route(hwnd, msg, wp, lp, app);
         if !was_modal
             && matches!(
@@ -1927,6 +1965,14 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             reply
         }
     });
+    if msg == 0x10 {
+        update_owner::close_result(hwnd, close_routed && reply.is_none());
+        if requested_close && !close_routed {
+            // A reentrant callback could not run the actual close guards.
+            // It must not fall through to DefWindowProc and approve closing.
+            return 0;
+        }
+    }
     sync_updates(hwnd);
     if let Some(frame) = accessible_frame {
         accessibility::publish(hwnd, frame);
@@ -1972,9 +2018,15 @@ pub fn launch() -> Result<(), String> {
     // Every return after APP installation takes the same shutdown path,
     // including GetMessage failure and an unexpected WM_DESTROY. Joining
     // maintenance happens after the message callback/pump has unwound.
-    struct AppOwner;
-    impl Drop for AppOwner {
-        fn drop(&mut self) {
+    struct AppOwner {
+        cleaned: bool,
+    }
+    impl AppOwner {
+        fn cleanup(&mut self) {
+            if self.cleaned {
+                return;
+            }
+            self.cleaned = true;
             accessibility::shutdown();
             preparation_settings::close_all();
             midi_import_settings::close_all();
@@ -1992,10 +2044,22 @@ pub fn launch() -> Result<(), String> {
                 if let Some(t) = &mut app.practice {
                     t.close_history();
                 }
+                // Complete critical persistence drains before dropping App.
+                // Device-worker teardown remains bounded by its own Drop;
+                // Setup separately waits for actual Studio/Job termination.
+                drop(app);
             }
         }
     }
-    let _owner = AppOwner;
+    impl Drop for AppOwner {
+        fn drop(&mut self) {
+            self.cleanup();
+            // Startup failures, GetMessage failure and ordinary Drop never
+            // send Commit. Explicit normal shutdown below is the only path.
+            update_owner::abort();
+        }
+    }
+    let mut owner = AppOwner { cleaned: false };
     let class_name = wide("Pianino.Neon.Preview.M1");
     // SAFETY: class, title and MSG live through the entire owner-thread pump.
     unsafe {
@@ -2038,6 +2102,7 @@ pub fn launch() -> Result<(), String> {
             return Err("Не удалось создать окно".into());
         }
         document::enable(hwnd);
+        update_owner::initialize(hwnd);
         let accessible_frame = APP.with(|slot| {
             slot.borrow()
                 .as_ref()
@@ -2096,5 +2161,7 @@ pub fn launch() -> Result<(), String> {
         }
         finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }
+    owner.cleanup();
+    update_owner::finish_after_shutdown()?;
     Ok(())
 }

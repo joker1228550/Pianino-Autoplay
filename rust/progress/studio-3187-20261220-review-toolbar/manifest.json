@@ -1,0 +1,110 @@
+{
+  "schema": "pianino.review-toolbar.evidence.v1",
+  "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+  "run_id": 50612689014,
+  "artifact_id": 17360702533,
+  "files": [
+    {
+      "path": "current-guard-on-original-geometry.json",
+      "bytes": 2843,
+      "sha256": "22cfc7404f8f75fe6a29434e162df6fc101b47e11cedcccac1d8724bdda1604c"
+    },
+    {
+      "path": "current-self-test.json",
+      "bytes": 1709,
+      "sha256": "de9ff2474617c87aeb13ae684c00cca5a454773318746d9e26ba2b20e7e4b722"
+    },
+    {
+      "path": "exact-reader-result.json",
+      "bytes": 4007,
+      "sha256": "becea283d1e7fa22f420843c532a1be2c9bfc5a457531df2953a99b217361208"
+    },
+    {
+      "path": "exact-self-test.json",
+      "bytes": 1611,
+      "sha256": "f38cdabbcd0f069e364103d2b31f9add5c14ac01b5ea2aa479d09191cdb93307"
+    },
+    {
+      "path": "native/accessibility-client-transcript.jsonl",
+      "bytes": 175821,
+      "sha256": "5e6a741c5598501b77c20978a503f89af0e0798b08d5ec08548f5fbcc571d1e0"
+    },
+    {
+      "path": "native/check.json",
+      "bytes": 191605,
+      "sha256": "b65320e18ceb4048cbe909688b14bf9e6a22589b70a7ae9e369ed2d9ef27ce06"
+    },
+    {
+      "path": "native/review-completed-return.png",
+      "bytes": 48072,
+      "sha256": "566f94005148e8c12991ebd9615d83231cc208322c052680645ebbf57945e9fd"
+    },
+    {
+      "path": "native/review-delete.png",
+      "bytes": 39423,
+      "sha256": "25adc7912b9fbdc2704b9544377893015912bb4192bc4d92815cc59a41bd614c"
+    },
+    {
+      "path": "native/review-exercise-finished.png",
+      "bytes": 38246,
+      "sha256": "f7702ba6af1aa4d7e5aeddbfd1096e1c1a4005dc55083250a2a8fd335bfa4e62"
+    },
+    {
+      "path": "native/review-exercise-returned.png",
+      "bytes": 47551,
+      "sha256": "81d0f13db5999bf7abfb02e59b5d9043cf04ffd7f69c120687c02f66cba8255d"
+    },
+    {
+      "path": "native/review-exercise-setup.png",
+      "bytes": 41327,
+      "sha256": "bf930483cb564a7663aa1f5eabc6e235f5e4a3af495a88a2c9a49e34e1e70c72"
+    },
+    {
+      "path": "native/review-live.png",
+      "bytes": 43390,
+      "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677"
+    },
+    {
+      "path": "native/review-mismatch.png",
+      "bytes": 48424,
+      "sha256": "430c00c8fee4934f9f9e62e13c97aa4d245c1339221c710af1c631c9243dbc1b"
+    },
+    {
+      "path": "native/review-reopened.png",
+      "bytes": 47529,
+      "sha256": "cdeba4043252e944c2f74d7b6f3789110424836721b838cc1f12259d79e39337"
+    },
+    {
+      "path": "native/review-saved.png",
+      "bytes": 48072,
+      "sha256": "566f94005148e8c12991ebd9615d83231cc208322c052680645ebbf57945e9fd"
+    },
+    {
+      "path": "provenance.json",
+      "bytes": 2175,
+      "sha256": "a4661a32f5c4773ccb04b4da47ca99c251f3b3a6de503580d2036df5a0e2ef4e"
+    },
+    {
+      "path": "result.json",
+      "bytes": 3701,
+      "sha256": "6e3d716a903bae8a445f281d98e7f75835599e153b9b8e5c1e644a9e37487056"
+    },
+    {
+      "path": "source-fix-checks.json",
+      "bytes": 3342,
+      "sha256": "cda69e7b4d74ce36d481902439f07423e12256760a0c47f51f82f6535b00f1f7"
+    },
+    {
+      "path": "visual-inspection.json",
+      "bytes": 6607,
+      "sha256": "7b49322e3e22169d98e9b2f6895e7667cafbd34e5c8413b43208633697c3375c"
+    },
+    {
+      "path": "windows-clippy.log",
+      "bytes": 13480,
+      "sha256": "3efeaac9117f0f8e735139a6cea072c385235e52e6aae0cd07a88e56e169c0ec"
+    }
+  ],
+  "payload_files": 20,
+  "payload_bytes": 808935
+}

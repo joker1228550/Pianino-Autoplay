@@ -1,0 +1,119 @@
+{
+  "scope": "Uncommitted source fix after independent 8e visual readback; original artifact and checkpoint unchanged",
+  "files": [
+    {
+      "file": "rust/crates/neon/src/canvas/lesson.rs",
+      "bytes": 45744,
+      "sha256": "57c394a0ddb8445be54eb9fc5cd7f56a254df3e61ce3c1e19d5724568f7a2efc"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/lesson/toolbar.rs",
+      "bytes": 2201,
+      "sha256": "744d476dc3e1d0391c9a2d975e495443f9cc42f5110c37be49736ef99cbad2c2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "bytes": 22621,
+      "sha256": "a3047a77bf54d4df2aa80d14fd67040b30be12c5363e8b5715c4011cf75f86ae"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 62345,
+      "sha256": "72db38b3151a27bceb7ccd1219f4378a8e333539f673712c51ac70ce55e5c206"
+    }
+  ],
+  "changes": [
+    "Shared horizontal slots reserve the full 244px saved Return caption; HUD and Controls shift left by 50px.",
+    "Regular 194px lesson action and ordinary studio toolbar retain existing coordinates.",
+    "Canvas painting, pointer targets and UIA all reuse the same Layout methods.",
+    "Focused reader and window observe now reject intersecting visible buttons or checkboxes."
+  ],
+  "checks": {
+    "pure_rust_geometry": {
+      "executed": true,
+      "passed": 1,
+      "failed": 0,
+      "widths": [
+        850,
+        864,
+        880,
+        1024,
+        1280,
+        1920
+      ],
+      "saved_and_ordinary": true
+    },
+    "reader_self_test": {
+      "executed": true,
+      "passed": true,
+      "rejected": 55,
+      "geometry_negatives": 2
+    },
+    "original_native_geometry": {
+      "unchanged_artifact": true,
+      "passed": 29,
+      "refused": 1,
+      "refused_step": "exercise_finished"
+    },
+    "windows_clippy": {
+      "exit_code": 0,
+      "target": "x86_64-pc-windows-gnu",
+      "package": "pianino-neon",
+      "bin": "pianino-neon",
+      "includes_tests": true,
+      "no_deps": true,
+      "deny_warnings": true,
+      "duration_seconds": 38.0,
+      "log": "/workspace/scratch/7814bd836ff3/review-toolbar-windows-clippy.log",
+      "log_sha256": "3efeaac9117f0f8e735139a6cea072c385235e52e6aae0cd07a88e56e169c0ec"
+    },
+    "windows_phase_test": {
+      "name": "ordinary_and_saved_exercise_headers_keep_hud_and_return_separate_in_each_phase",
+      "phases": [
+        "Ready",
+        "Playing",
+        "Finished"
+      ],
+      "saved_and_ordinary": true,
+      "sizes": [
+        [
+          850,
+          500,
+          96
+        ],
+        [
+          880,
+          520,
+          96
+        ],
+        [
+          1280,
+          720,
+          96
+        ],
+        [
+          1280,
+          720,
+          144
+        ],
+        [
+          1920,
+          1080,
+          192
+        ]
+      ],
+      "compiled": true,
+      "executed": false
+    },
+    "rustfmt_and_diff_check": true,
+    "python_ast": true
+  },
+  "pending": [
+    "Native rendering of the patched executable requires the next focused Windows run.",
+    "New actual-artifact overlapping_return_hud mutation raises total cases to22; full new actual mutation suite awaits that fresh successful artifact."
+  ],
+  "no_score_or_action_semantics_changed": true,
+  "no_timeout_changes": true,
+  "no_owner_files_changed": true,
+  "no_commit_or_push": true
+}

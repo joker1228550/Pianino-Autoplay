@@ -1,7 +1,8 @@
 //! Draft lifetime for the native update page. Opening, checking and dropping
 //! the page never write a preference; only Apply can publish the opened draft.
 use crate::updates::{
-    Activity, CheckDecision, Mode, Model, OwnerState, Reason, Snapshot, Store, StoreError, Trigger,
+    Activity, CheckDecision, ManagerStatus, Mode, Model, OwnerState, Reason, Snapshot, Store,
+    StoreError, Trigger,
 };
 use std::path::{Path, PathBuf};
 
@@ -179,8 +180,12 @@ impl State {
         &self.notice
     }
 
-    pub(super) fn manager_status(&self) -> Reason {
+    pub(super) fn manager_status(&self) -> ManagerStatus {
         self.model.manager_status()
+    }
+
+    pub(super) fn owner_notice(&mut self, message: &str) {
+        self.notice = message.into();
     }
 
     pub(super) fn automatic_decision(&self) -> CheckDecision {
@@ -360,12 +365,18 @@ mod tests {
         let temp = Temp::new();
         let mut page = temp.page();
         page.select(Mode::Automatic);
-        assert_eq!(page.manager_status(), Reason::OwnerAbsent);
+        assert_eq!(
+            page.manager_status(),
+            ManagerStatus::Blocked(Reason::OwnerAbsent)
+        );
         assert!(page.sync(Activity::Busy, OwnerState::Absent));
-        assert_eq!(page.manager_status(), Reason::Busy);
+        assert_eq!(page.manager_status(), ManagerStatus::Blocked(Reason::Busy));
         assert!(!page.sync(Activity::Busy, OwnerState::Unavailable));
         assert!(page.sync(Activity::Idle, OwnerState::Unavailable));
-        assert_eq!(page.manager_status(), Reason::ManagerUnavailable);
+        assert_eq!(
+            page.manager_status(),
+            ManagerStatus::Blocked(Reason::ManagerUnavailable)
+        );
         assert_eq!(page.draft(), Some(Mode::Automatic));
         assert_eq!(page.current(), Some(Mode::NotifyOnly));
         assert!(!temp.path().exists());

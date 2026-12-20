@@ -79,20 +79,28 @@ impl Layout {
                 (0x52, w - 594, 111, "Движение"),
             ];
         }
+        self.playback_tools(app.practice.as_ref(), app.state, app.placement.active)
+    }
+    pub(super) fn playback_tools(
+        &self,
+        practice: Option<&crate::training::Training>,
+        phase: Phase,
+        hud_active: bool,
+    ) -> Vec<(usize, i32, i32, &'static str)> {
+        let slots = lesson::toolbar::Slots::new(
+            self.w,
+            practice.is_some_and(|training| training.is_saved_clip_active()),
+        );
         let mut v = vec![(
             0x48,
-            w - 311,
+            slots.hud_left,
             68,
-            if app.placement.active {
-                "HUD ✓"
-            } else {
-                "HUD"
-            },
+            if hud_active { "HUD ✓" } else { "HUD" },
         )];
-        if !app.state.busy() {
-            v.push((0x804, w - 447, 128, "Управление"));
-            if app.practice.is_none() {
-                v.push((sc::FILE, w - 549, 94, "Открыть"));
+        if !phase.busy() {
+            v.push((0x804, slots.controls_left, 128, "Управление"));
+            if practice.is_none() {
+                v.push((sc::FILE, slots.file_left, 94, "Открыть"));
             }
         }
         v

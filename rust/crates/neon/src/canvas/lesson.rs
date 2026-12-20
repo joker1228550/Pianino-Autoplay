@@ -1,5 +1,7 @@
 //! Contextual review replaces the roll only while the transport is idle.
 //! Logical coordinates are shared by painting and pointer hit testing.
+#[path = "lesson/toolbar.rs"]
+pub(super) mod toolbar;
 use super::*;
 use crate::training::reviews::{self, View};
 use crate::{
@@ -269,12 +271,12 @@ impl Layout {
 
     fn shortcut_control(&self, t: &Training, phase: Phase) -> Control {
         let saved = t.is_saved_clip_active();
-        let width = if saved { 244 } else { 194 };
+        let slots = toolbar::Slots::new(self.w, saved);
         Control(
             if saved { reviews::RETURN_REVIEW } else { 0x42 },
-            self.w - width - 36,
+            slots.shortcut_left,
             if self.h < 680 { 106 } else { 117 },
-            width,
+            slots.shortcut_width,
             if saved {
                 "К сохранённому разбору".into()
             } else {
@@ -1190,5 +1192,48 @@ mod tests {
         let returned = layout.saved_controls(&training);
         assert!(returned.iter().any(|c| c.0 == reviews::REPEAT));
         assert!(!returned.iter().any(|c| c.0 == reviews::RETURN_REVIEW));
+    }
+
+    #[test]
+    fn ordinary_and_saved_exercise_headers_keep_hud_and_return_separate_in_each_phase() {
+        let (mut training, project) = crate::training::saved_clip_fixture();
+        for saved in [false, true] {
+            if saved {
+                let prepared = training.prepare_saved_clip(&project, false).unwrap();
+                let mut chart = crate::model::Chart::new(&training.song);
+                training
+                    .commit_saved_clip(prepared, &project, &mut chart)
+                    .unwrap();
+            }
+            for (width, height, dpi) in [
+                (850, 500, 96),
+                (880, 520, 96),
+                (1280, 720, 96),
+                (1280, 720, 144),
+                (1920, 1080, 192),
+            ] {
+                let layout = Layout::new(width, height, dpi);
+                for phase in [Phase::Ready, Phase::Playing, Phase::Finished] {
+                    let shortcut = layout.shortcut_control(&training, phase);
+                    let center = shortcut.2;
+                    assert_eq!(
+                        shortcut.0,
+                        if saved { reviews::RETURN_REVIEW } else { 0x42 }
+                    );
+                    let mut controls = vec![shortcut];
+                    controls.extend(
+                        layout
+                            .playback_tools(Some(&training), phase, false)
+                            .into_iter()
+                            .map(|(key, x, width, name)| {
+                                Control(key, x, center, width, name.into())
+                            }),
+                    );
+                    assert_eq!(controls.len(), if phase.busy() { 2 } else { 3 });
+                    assert!(controls.iter().any(|control| control.0 == 0x48));
+                    assert_separate(&layout, &controls);
+                }
+            }
+        }
     }
 }

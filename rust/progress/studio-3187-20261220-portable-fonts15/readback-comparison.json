@@ -1,0 +1,44 @@
+{
+  "local_exact_checkpoint_result_matches_retained_readback": true,
+  "differing_keys": [],
+  "negative_controls_count": 9,
+  "negative_controls": [
+    {
+      "case": "missing_font",
+      "rejected": true
+    },
+    {
+      "case": "replaced_font",
+      "rejected": true
+    },
+    {
+      "case": "extra_font",
+      "rejected": true
+    },
+    {
+      "case": "wrong_zip",
+      "rejected": true
+    },
+    {
+      "case": "wrong_owner",
+      "rejected": true
+    },
+    {
+      "case": "wrong_image_path",
+      "rejected": true
+    },
+    {
+      "case": "changed_after_inventory",
+      "rejected": true
+    },
+    {
+      "case": "profile_in_bundle",
+      "rejected": true
+    },
+    {
+      "case": "unbound_glyphs",
+      "rejected": true
+    }
+  ],
+  "original_receipt_sha256": "af9716f22db53d89e09bfd832fdd9f630d2a5f722312a93e04be258f4a45cdfc"
+}

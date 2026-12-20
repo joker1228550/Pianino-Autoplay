@@ -1,0 +1,194 @@
+{
+  "frames": [
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-live.png",
+      "bytes": 43390,
+      "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677",
+      "file": "review-live.png",
+      "step": "live_review",
+      "command": 6,
+      "pid": 7656,
+      "hwnd": 393502,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "Visible live review: 6/8 hits, 2 misses, 75% accuracy; worst 4.0–4.8 second window and exercise button legible."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-saved.png",
+      "bytes": 48072,
+      "sha256": "566f94005148e8c12991ebd9615d83231cc208322c052680645ebbf57945e9fd",
+      "file": "review-saved.png",
+      "step": "saved_detail",
+      "command": 12,
+      "pid": 7656,
+      "hwnd": 393502,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "Saved attempt shows matching context, summary, first three event rows and distinct return/repeat/delete actions; no overlap observed."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-completed-return.png",
+      "bytes": 48072,
+      "sha256": "566f94005148e8c12991ebd9615d83231cc208322c052680645ebbf57945e9fd",
+      "file": "review-completed-return.png",
+      "step": "completed_exercise_returned",
+      "command": 16,
+      "pid": 7656,
+      "hwnd": 393502,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "Returning from unstarted exercise restores the saved completed review; visible content matches saved frame."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-reopened.png",
+      "bytes": 47529,
+      "sha256": "cdeba4043252e944c2f74d7b6f3789110424836721b838cc1f12259d79e39337",
+      "file": "review-reopened.png",
+      "step": "reopen_event_7",
+      "command": 38,
+      "pid": 7840,
+      "hwnd": 524556,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "New process displays saved event rows 5–7, including both misses; context and repeat action legible."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-exercise-setup.png",
+      "bytes": 41327,
+      "sha256": "bf930483cb564a7663aa1f5eabc6e235f5e4a3af495a88a2c9a49e34e1e70c72",
+      "file": "review-exercise-setup.png",
+      "step": "exercise_setup",
+      "command": 40,
+      "pid": 7840,
+      "hwnd": 524556,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "Two-note 4.0–4.8 second exercise, 100% speed, autoplay off and explicit Play; secondary footer status is ellipsized, action captions legible."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-exercise-finished.png",
+      "bytes": 38246,
+      "sha256": "f7702ba6af1aa4d7e5aeddbfd1096e1c1a4005dc55083250a2a8fd335bfa4e62",
+      "file": "review-exercise-finished.png",
+      "step": "exercise_finished",
+      "command": 46,
+      "pid": 7840,
+      "hwnd": 524556,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "VISUAL FAIL: top return button covers right part of HUD button. Finished local exercise otherwise shows 0/2 hits and 0 points."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-exercise-returned.png",
+      "bytes": 47551,
+      "sha256": "81d0f13db5999bf7abfb02e59b5d9043cf04ffd7f69c120687c02f66cba8255d",
+      "file": "review-exercise-returned.png",
+      "step": "exercise_play_returned",
+      "command": 48,
+      "pid": 7840,
+      "hwnd": 524556,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "Returning after explicit exercise completion restores saved event cursor and original 6/8 result; visible rows match reopened review."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-mismatch.png",
+      "bytes": 48424,
+      "sha256": "430c00c8fee4934f9f9e62e13c97aa4d245c1339221c710af1c631c9243dbc1b",
+      "file": "review-mismatch.png",
+      "step": "changed_detail",
+      "command": 56,
+      "pid": 964,
+      "hwnd": 393322,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "Changed project clearly announces view-only context; Repeat is disabled; saved events remain visible."
+    },
+    {
+      "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c/window/attempt-review/review-delete.png",
+      "bytes": 39423,
+      "sha256": "25adc7912b9fbdc2704b9544377893015912bb4192bc4d92815cc59a41bd614c",
+      "file": "review-delete.png",
+      "step": "delete_confirm",
+      "command": 60,
+      "pid": 964,
+      "hwnd": 393322,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "visually_inspected": true,
+      "note": "Explicit delete confirmation states summary/rankings stay; Leave review and Delete details are separate actions."
+    }
+  ],
+  "defect": {
+    "status": "FAIL",
+    "scope": "visual geometry, not saved-data correctness",
+    "frame": "review-exercise-finished.png",
+    "command": 46,
+    "root_bounds": [
+      28,
+      51,
+      880,
+      520
+    ],
+    "controls": [
+      {
+        "automation_id": "review.return",
+        "name": "К сохранённому разбору",
+        "bounds": [
+          628,
+          140,
+          244,
+          35
+        ],
+        "enabled": true,
+        "offscreen": false
+      },
+      {
+        "automation_id": "studio.hud",
+        "name": "HUD",
+        "bounds": [
+          597,
+          139,
+          68,
+          36
+        ],
+        "enabled": true,
+        "offscreen": false
+      }
+    ],
+    "intersection_screen": [
+      628,
+      140,
+      37,
+      35
+    ],
+    "intersection_client": [
+      600,
+      89,
+      37,
+      35
+    ],
+    "source": [
+      "rust/crates/neon/src/canvas/lesson.rs: shortcut_control saved width 244",
+      "rust/crates/neon/src/canvas/shortcuts.rs: tools fixed offset w-311"
+    ],
+    "existing_reader_gap": "Geometry verifies client containment but does not reject intersecting enabled controls."
+  }
+}

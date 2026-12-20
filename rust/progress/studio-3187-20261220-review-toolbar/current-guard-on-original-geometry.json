@@ -1,0 +1,157 @@
+{
+  "current_uncommitted_geometry_only": true,
+  "source_artifact_unmodified": true,
+  "observations": [
+    {
+      "step": "record_ready",
+      "command": 2,
+      "passed": true
+    },
+    {
+      "step": "record_finished",
+      "command": 4,
+      "passed": true
+    },
+    {
+      "step": "live_review",
+      "command": 6,
+      "passed": true
+    },
+    {
+      "step": "record_list",
+      "command": 10,
+      "passed": true
+    },
+    {
+      "step": "saved_detail",
+      "command": 12,
+      "passed": true
+    },
+    {
+      "step": "completed_exercise_setup",
+      "command": 14,
+      "passed": true
+    },
+    {
+      "step": "completed_exercise_returned",
+      "command": 16,
+      "passed": true
+    },
+    {
+      "step": "reopen_ready",
+      "command": 18,
+      "passed": true
+    },
+    {
+      "step": "reopen_list",
+      "command": 22,
+      "passed": true
+    },
+    {
+      "step": "reopen_detail",
+      "command": 24,
+      "passed": true
+    },
+    {
+      "step": "reopen_event_1",
+      "command": 26,
+      "passed": true
+    },
+    {
+      "step": "reopen_event_2",
+      "command": 28,
+      "passed": true
+    },
+    {
+      "step": "reopen_event_3",
+      "command": 30,
+      "passed": true
+    },
+    {
+      "step": "reopen_event_4",
+      "command": 32,
+      "passed": true
+    },
+    {
+      "step": "reopen_event_5",
+      "command": 34,
+      "passed": true
+    },
+    {
+      "step": "reopen_event_6",
+      "command": 36,
+      "passed": true
+    },
+    {
+      "step": "reopen_event_7",
+      "command": 38,
+      "passed": true
+    },
+    {
+      "step": "exercise_setup",
+      "command": 40,
+      "passed": true
+    },
+    {
+      "step": "exercise_returned",
+      "command": 42,
+      "passed": true
+    },
+    {
+      "step": "exercise_play_setup",
+      "command": 44,
+      "passed": true
+    },
+    {
+      "step": "exercise_finished",
+      "command": 46,
+      "passed": false,
+      "reason": "attempt-review visible controls overlap: review.return / studio.hud"
+    },
+    {
+      "step": "exercise_play_returned",
+      "command": 48,
+      "passed": true
+    },
+    {
+      "step": "changed_ready",
+      "command": 50,
+      "passed": true
+    },
+    {
+      "step": "changed_list",
+      "command": 54,
+      "passed": true
+    },
+    {
+      "step": "changed_detail",
+      "command": 56,
+      "passed": true
+    },
+    {
+      "step": "changed_repeat_refused",
+      "command": 58,
+      "passed": true
+    },
+    {
+      "step": "delete_confirm",
+      "command": 60,
+      "passed": true
+    },
+    {
+      "step": "delete_cancelled",
+      "command": 62,
+      "passed": true
+    },
+    {
+      "step": "delete_confirm_again",
+      "command": 64,
+      "passed": true
+    },
+    {
+      "step": "deleted_list",
+      "command": 66,
+      "passed": true
+    }
+  ]
+}

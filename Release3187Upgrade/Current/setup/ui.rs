@@ -134,6 +134,10 @@ unsafe extern "system" {
     fn DefWindowProcW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize;
     fn DestroyWindow(hwnd: Handle) -> i32;
     fn ShowWindow(hwnd: Handle, command: i32) -> i32;
+    fn SetForegroundWindow(hwnd: Handle) -> i32;
+    fn IsWindowVisible(hwnd: Handle) -> i32;
+    fn IsIconic(hwnd: Handle) -> i32;
+    fn GetWindowThreadProcessId(hwnd: Handle, pid: *mut u32) -> u32;
     fn SetWindowTextW(hwnd: Handle, text: *const u16) -> i32;
     fn GetWindowTextLengthW(hwnd: Handle) -> i32;
     fn GetWindowTextW(hwnd: Handle, text: *mut u16, limit: i32) -> i32;
@@ -207,6 +211,7 @@ struct Window {
     busy: bool,
     closing: bool,
     plan: Option<store::Plan>,
+    owner_launch: Option<crate::owner::Config>,
     partial: Option<super::download::Partial>,
     snapshot: Option<model::Snapshot>,
     automatic: bool,
@@ -316,7 +321,11 @@ impl Window {
             PROFILE,
             !self.busy && self.snapshot.as_ref().is_none_or(|s| s.identity.is_none()),
         );
-        self.enable(APPLY, !self.busy && configured && self.plan.is_some());
+        let fresh_plan = self
+            .plan
+            .as_ref()
+            .is_some_and(|plan| self.snapshot.as_ref() == Some(&plan.before));
+        self.enable(APPLY, !self.busy && configured && fresh_plan);
         let selected = self.snapshot.as_ref().and_then(|s| s.selection.as_ref());
         self.enable(
             LAUNCH,
@@ -335,7 +344,7 @@ impl Window {
         self.enable(CANCEL, self.busy);
         let primary = if self.busy {
             CANCEL
-        } else if self.plan.is_some() && configured {
+        } else if fresh_plan && configured {
             APPLY
         } else if selected.is_some_and(|s| s.pending.is_none()) && configured {
             LAUNCH
@@ -421,17 +430,94 @@ impl Window {
             if !self.confirm("Подтверждение возврата", &format!("Вернуть ранее принятую версию {} (номер {}) вместо {} (номер {})?\n\nПрофиль сохраняется. Номер уже использованного обновления остаётся занятым. Приложение автоматически не запускается.", previous.build, previous.sequence, s.current.build, s.current.sequence)) { return; }
         }
         if matches!(action, store::Manage::Recover) && !self.confirm("Восстановление установки", "Проверить, завершился ли принадлежащий установке процесс, и продолжить сохранённое решение?\n\nЖивой процесс не будет принят за завершённый. Другая версия или другой профиль не будут подставлены.") { return; }
-        self.plan = None;
+        let root = PathBuf::from(self.get(ROOT));
+        let launch = if matches!(action, store::Manage::Launch) {
+            match store::launch_config(self.hwnd, &root, &before, self.plan.as_ref()) {
+                Ok(config) => Some(config),
+                Err(error) => {
+                    self.body(&format!("Запуск не разрешён\r\n\r\n{error}"));
+                    return;
+                }
+            }
+        } else {
+            self.plan = None;
+            None
+        };
+        self.owner_launch = launch;
         self.partial = None;
         self.start();
-        let root = PathBuf::from(self.get(ROOT));
         let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
         self.body("Проверяю подпись сохранённой версии и журнал установки…");
         std::thread::spawn(move || {
-            let result =
-                store::manage(&root, action, &before, &tx, &cancel).map_err(|e| e.to_string());
-            let _ = tx.send(store::Event::Finished(result));
+            if let Some(config) = launch {
+                let result = store::launch_owned(&root, &before, config, &tx, &cancel)
+                    .map_err(|e| e.to_string());
+                let _ = tx.send(store::Event::LaunchFinished(result));
+            } else {
+                let result =
+                    store::manage(&root, action, &before, &tx, &cancel).map_err(|e| e.to_string());
+                let _ = tx.send(store::Event::Finished(result));
+            }
         });
+    }
+
+    fn show_owner(&self, request: crate::owner::ShowRequest) {
+        let mut observed = crate::owner::Shown {
+            owner_pid: 0,
+            hwnd: 0,
+            visible: false,
+            iconic: false,
+        };
+        if self.owner_launch == Some(request.config)
+            && request.request != 0
+            && self.busy
+            && !self.closing
+            && !self.cancel.load(Ordering::Acquire)
+            && request.config.seed.owner_hwnd == self.hwnd
+            && crate::update_owner_transport::owner_window(self.hwnd, request.config.seed.owner_pid)
+        {
+            unsafe {
+                ShowWindow(self.hwnd, 9);
+                SetForegroundWindow(self.hwnd);
+                GetWindowThreadProcessId(self.hwnd, &mut observed.owner_pid);
+                observed.hwnd = self.hwnd;
+                observed.visible = IsWindowVisible(self.hwnd) != 0;
+                observed.iconic = IsIconic(self.hwnd) != 0;
+            }
+        }
+        let _ = request.response.try_send(observed);
+    }
+
+    fn launch_finished(&mut self, result: Result<store::LaunchFinished, String>) {
+        let config = self.owner_launch.take();
+        self.busy = false;
+        self.snapshot = store::snapshot(&PathBuf::from(self.get(ROOT))).ok();
+        match result {
+            Ok(result) => {
+                if let Some(authorized) = result.authorized {
+                    let exact = !self.closing && !self.cancel.load(Ordering::Acquire)
+                        && config.is_some_and(|config| authorized.matches(config))
+                        && self.plan.as_ref().is_some_and(|plan|
+                            self.snapshot.as_ref() == Some(&plan.before)
+                            && plan.matches_fields(&PathBuf::from(self.get(ROOT)), &PathBuf::from(self.get(PROFILE))));
+                    if !exact {
+                        self.body("Подтверждение возврата устарело. Файлы установки не изменялись; заново проверьте план.");
+                        return;
+                    }
+                    let Some(plan) = self.plan.take() else { return; };
+                    self.start();
+                    self.body("Studio и её проверяющий завершены. Применяю именно подтверждённый план обновления…");
+                    let (tx, cancel) = (self.tx.clone(), self.cancel.clone());
+                    std::thread::spawn(move || {
+                        let result = store::apply_return(plan, authorized, &tx, &cancel).map_err(|e| e.to_string());
+                        let _ = tx.send(store::Event::Finished(result));
+                    });
+                } else {
+                    self.body(&format!("Действие завершено\r\n\r\n{}", result.text));
+                }
+            }
+            Err(error) => self.body(&format!("Действие не завершено\r\n\r\n{error}\r\n\r\nУстановка автоматически не изменялась. Проверьте состояние и подтвердите новый план.")),
+        }
     }
 
     fn clicked(&mut self, id: usize) {
@@ -510,6 +596,8 @@ impl Window {
                 break;
             };
             match event {
+                store::Event::OwnerShow(request) => self.show_owner(request),
+                store::Event::LaunchFinished(result) => self.launch_finished(result),
                 store::Event::Text(text) => self.body(&text),
                 store::Event::DownloadWorker(pid) => self.download_pid = pid,
                 store::Event::DownloadPartial(partial, reason) => {
@@ -934,6 +1022,7 @@ pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
         busy: false,
         closing: false,
         plan: None,
+        owner_launch: None,
         partial: None,
         snapshot: None,
         automatic,

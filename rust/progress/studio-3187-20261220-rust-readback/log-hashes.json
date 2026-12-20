@@ -1,0 +1,26 @@
+{
+  "meaning": "SHA256 of UTF-8-encoded connector-decoded log text; original line endings preserved. Not artifact archive hashes.",
+  "logs": [
+    {
+      "file": "linux-job.log",
+      "bytes": 771308,
+      "sha256": "f7281283ce9ec9d3c0eaec6be33c4cd349a3319e92000bf698770f07e92d3c9a",
+      "lines": 7239,
+      "crlf": 0
+    },
+    {
+      "file": "windows-job.log",
+      "bytes": 880812,
+      "sha256": "1076776f094752dfabcb92be7bfb9c6e8bb174c704740fb13aa1295bd2b98791",
+      "lines": 8254,
+      "crlf": 8252
+    },
+    {
+      "file": "numeric-job.log",
+      "bytes": 39880,
+      "sha256": "09a67d3a7195d527f7eab9f97ca8f837a4e4f8ca098a7cd76723944387f2b70c",
+      "lines": 261,
+      "crlf": 0
+    }
+  ]
+}

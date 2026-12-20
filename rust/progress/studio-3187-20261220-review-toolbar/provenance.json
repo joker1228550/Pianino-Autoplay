@@ -1,0 +1,52 @@
+{
+  "schema": "pianino.review-toolbar.provenance.v1",
+  "run": {
+    "id": 50612689014,
+    "head_sha": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+    "head_branch": "implementation/neon-studio-20261207",
+    "path": ".github/workflows/pianino-attempt-review-focused.yml",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "created_at": "2026-12-20T10:20:39Z",
+    "updated_at": "2026-12-20T10:24:27Z",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50612689014"
+  },
+  "artifact": {
+    "id": 17360702533,
+    "name": "pianino-attempt-review-50612689014-1",
+    "size_in_bytes": 7292948,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17360702533",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17360702533/zip",
+    "expired": false,
+    "created_at": "2026-12-20T10:24:23Z",
+    "expires_at": "2027-01-03T10:24:21Z",
+    "updated_at": "2026-12-20T10:24:23Z",
+    "digest": "sha256:e8e8d53fc998ce3b4a935286e89b1c9a196ec4b6726058ff218c60e9668c4053",
+    "workflow_run": {
+      "id": 50612689014,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33"
+    }
+  },
+  "downloaded_zip_verified": {
+    "bytes": 7292948,
+    "sha256": "e8e8d53fc998ce3b4a935286e89b1c9a196ec4b6726058ff218c60e9668c4053",
+    "members": 62,
+    "expanded_bytes": 17261207
+  },
+  "original_report_sha256": "b65320e18ceb4048cbe909688b14bf9e6a22589b70a7ae9e369ed2d9ef27ce06",
+  "source_checkpoint": {
+    "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+    "method": "git archive",
+    "receipt_bound_source_files": 671,
+    "source_files_including_import_closure": 672,
+    "bytes": 9656481
+  },
+  "compact_retention": "Exact original check, UIA transcript and all 9 screenshots plus independent results; no executable, bank, full ZIP or full source tree.",
+  "functional_readback": "PASS",
+  "visual_overlap": "FAIL on 8e0a05c; patched native rendering pending"
+}

@@ -38,6 +38,8 @@ mod journal;
 mod liveness;
 #[cfg(not(windows))]
 mod manifest;
+#[cfg(all(windows, current_setup))]
+mod owner;
 #[cfg(windows)]
 mod process;
 #[cfg(windows)]
@@ -50,6 +52,14 @@ mod signed;
 mod trial;
 #[path = "../../rust/crates/neon/src/trial_receipt.rs"]
 mod trial_receipt;
+#[cfg(windows)]
+#[allow(dead_code, unused_imports)]
+#[path = "../../rust/crates/neon/src/update_owner.rs"]
+mod update_owner;
+#[cfg(windows)]
+#[allow(dead_code)]
+#[path = "../../rust/crates/neon/src/update_owner_transport.rs"]
+mod update_owner_transport;
 
 #[cfg(windows)]
 mod native {
@@ -166,13 +176,39 @@ mod native {
             journal::Kind::Accepted
         };
         journal::begin(root, package, nonce, kind)?;
-        let mut child = process::Process::suspended(
-            &slot.join("Pianino_Studio.exe"),
-            profile,
-            trial_start.then_some(token.as_str()),
-            package,
-            nonce,
-        )?;
+        let inherited = crate::update_owner_transport::Inherited::from_supervisor_environment()?;
+        if inherited.is_some() {
+            require(!trial_start && !installed_trial)?;
+        }
+        let forwarded = inherited
+            .as_ref()
+            .map(|owner| owner.for_studio(&crate::update_owner_transport::package_digest(package)?))
+            .transpose()?;
+        let mut child = if let Some(forwarded) = &forwarded {
+            process::Process::suspended_with_owner(
+                &slot.join("Pianino_Studio.exe"),
+                profile,
+                None,
+                package,
+                nonce,
+                Some(forwarded),
+            )?
+        } else {
+            process::Process::suspended(
+                &slot.join("Pianino_Studio.exe"),
+                profile,
+                trial_start.then_some(token.as_str()),
+                package,
+                nonce,
+            )?
+        };
+        if let Some(inherited) = &inherited {
+            inherited.publish_child(child.raw_process(), child.pid())?;
+        }
+        // Only Studio retains the child pipe ends after the bootstrap. EOF
+        // can therefore be observed without changing the PNREADY1 stdout pipe.
+        drop(forwarded);
+        drop(inherited);
         boundary("prepid", child.pid())?;
         let attempt = Attempt {
             pid: child.pid(),

@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "/workspace/scratch/7814bd836ff3/evidence/native-8e0a05c-readback/source/rust/baseline/tools/portable_zip_receipt.py",
+    "/workspace/scratch/7814bd836ff3/evidence/native-8e0a05c-readback/proof/portable-zip",
+    "/workspace/scratch/7814bd836ff3/evidence/native-8e0a05c-readback/proof/Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+    "--negative-controls"
+  ],
+  "cwd": "/workspace/scratch/7814bd836ff3/evidence/native-8e0a05c-readback/source",
+  "exit_code": 0,
+  "local_windows_execution": false
+}

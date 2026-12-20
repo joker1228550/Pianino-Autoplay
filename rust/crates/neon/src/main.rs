@@ -136,6 +136,14 @@ mod thumbnails;
 mod training;
 #[cfg(any(windows, test))]
 mod trial_receipt;
+// The same bounded protocol/transport is also compiled into the separate
+// Setup binary, which uses the owner half rather than Studio's client half.
+#[cfg(any(windows, test))]
+#[allow(dead_code)]
+mod update_owner;
+#[cfg(windows)]
+#[allow(dead_code)]
+mod update_owner_transport;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod updates;

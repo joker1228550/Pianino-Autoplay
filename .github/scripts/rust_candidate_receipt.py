@@ -22,12 +22,12 @@ PROFILE = "PianinoStudio/NeonPreview"
 SCORE = "t08-tail.autoplay"
 SCORE_SHA = "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
 APP_PINS = {
-    "A": dict(commit="4d6ca9eb11964b80825ce96f6d956a36360a70e6",
-              portable_sha256="a3a456c7fbb7f042f7e042dd410ce40bfd2aae4604ea1c559e9105609aa537e0",
-              run_id=50390247911, sequence=2),
-    "B": dict(commit="3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a",
-              portable_sha256="19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
-              run_id=50404046599, sequence=3),
+    "A": dict(commit="b256717b56b2148da06ae710f828b6b07e898fd0",
+              portable_sha256="9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+              run_id=50586012727, sequence=16),
+    "B": dict(commit="8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+              portable_sha256="c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+              run_id=50612689036, sequence=17),
 }
 PACKAGE_NAMES = {
     "previous_full": "Previous_Full_CANDIDATE.zip",
@@ -70,6 +70,11 @@ SOURCE_FILES = (
     "Release3187Upgrade/Rust/selector.rs", "Release3187Upgrade/Rust/liveness.rs",
     "rust/crates/midi/src/legacy/json/reader.rs",
     "rust/crates/neon/src/trial_receipt.rs", "rust/baseline/tools/recognition_window.py",
+    "rust/crates/neon/src/update_owner.rs",
+    *("rust/crates/neon/src/update_owner/" + name + ".rs" for name in
+      ("codec", "owner", "client", "tests")),
+    "rust/crates/neon/src/update_owner_transport.rs",
+    "rust/crates/neon/src/update_owner_transport/tests.rs",
     "rust/baseline/tools/diagnostic_disk.py", "rust/baseline/tools/profile_plan.py",
     "rust/fixtures/t08-tail.autoplay", "rust/rust-toolchain.toml",
     *("Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/"

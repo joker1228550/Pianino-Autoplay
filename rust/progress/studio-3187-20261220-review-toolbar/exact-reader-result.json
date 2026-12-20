@@ -1,0 +1,129 @@
+{
+  "schema": "pianino.attempt-review.native.v2",
+  "passed": true,
+  "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+  "exe_sha256": "5c97ad0776cb0bcd7d0cf81f9e56246dd2f7417e633cf63fab6703e27793ec78",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "main_window_bound": false,
+  "origin": "focused-inputs",
+  "observations": 30,
+  "commands": 67,
+  "frames": 9,
+  "clean_exits": 3,
+  "event_count": 8,
+  "detail_sha256": "0665dba0792e28079e868228b6236d0c27c7b8da8a38e79e7fcdf741b32a7e4e",
+  "summary_sha256": "3bd9b57c57c5cfa4eaf7b43bfe659d87d17f5d011e7548e8366760295d7a1016",
+  "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18",
+  "exercise_summary_sha256": "a9214e0c38e43145962036d2e8d11f1599ccec37ab85d251cb68bfce1a937037",
+  "local_exercise_records": 1,
+  "exercise_prepared_without_autoplay": true,
+  "original_event_cursor_restored": true,
+  "receipt_sha256": "b65320e18ceb4048cbe909688b14bf9e6a22589b70a7ae9e369ed2d9ef27ce06",
+  "negative_controls": [
+    {
+      "case": "physical_claim",
+      "refused": true,
+      "reason": "attempt-review unsupported success claim"
+    },
+    {
+      "case": "foreign_owner",
+      "refused": true,
+      "reason": "attempt-review observation owner/reply"
+    },
+    {
+      "case": "loaded_digest",
+      "refused": true,
+      "reason": "attempt-review displayed detail/context differs"
+    },
+    {
+      "case": "changed_context_as_exact",
+      "refused": true,
+      "reason": "attempt-review displayed detail/context differs"
+    },
+    {
+      "case": "replayed_live_session",
+      "refused": true,
+      "reason": "attempt-review replayed or resumed old session"
+    },
+    {
+      "case": "changed_saved_context",
+      "refused": true,
+      "reason": "attempt detail fixture source/context/plan differs"
+    },
+    {
+      "case": "changed_summary",
+      "refused": true,
+      "reason": "saved exercise replaced or duplicated the original summary"
+    },
+    {
+      "case": "changed_ranking",
+      "refused": true,
+      "reason": "attempt-review pre-existing fixed record changed"
+    },
+    {
+      "case": "wrong_visible_event",
+      "refused": true,
+      "reason": "attempt-review displayed exact event differs"
+    },
+    {
+      "case": "skipped_delete_confirmation",
+      "refused": true,
+      "reason": "attempt-review visible action route differs"
+    },
+    {
+      "case": "wrong_capture",
+      "refused": true,
+      "reason": "attempt-review frame owner/state"
+    },
+    {
+      "case": "missing_source",
+      "refused": true,
+      "reason": "attempt-review source closure"
+    },
+    {
+      "case": "wrong_origin",
+      "refused": true,
+      "reason": "appearance mixed proof origins"
+    },
+    {
+      "case": "exercise_autoplay",
+      "refused": true,
+      "reason": "attempt-review selected exercise score/range/transport differs"
+    },
+    {
+      "case": "exercise_wrong_range",
+      "refused": true,
+      "reason": "attempt-review selected exercise score/range/transport differs"
+    },
+    {
+      "case": "exercise_return_score",
+      "refused": true,
+      "reason": "attempt-review changed completed session"
+    },
+    {
+      "case": "exercise_return_cursor",
+      "refused": true,
+      "reason": "attempt-review visible historical cursor/current action"
+    },
+    {
+      "case": "exercise_wrong_owner",
+      "refused": true,
+      "reason": "attempt-review exercise owner changed while playing or reused a closed visit"
+    },
+    {
+      "case": "exercise_source_dirty",
+      "refused": true,
+      "reason": "attempt-review changed the source or left a completed exercise active"
+    },
+    {
+      "case": "exercise_source_revision",
+      "refused": true,
+      "reason": "attempt-review changed the opened project revision"
+    },
+    {
+      "case": "exercise_changed_history",
+      "refused": true,
+      "reason": "saved exercise summary does not describe the selected two-note local clip"
+    }
+  ]
+}

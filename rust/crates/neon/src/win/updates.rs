@@ -3,7 +3,9 @@
 //! The unconfigured channel cannot fetch, stage, install or start a process.
 use super::playback_settings::theme;
 use super::*;
-use crate::updates::{Activity, CheckDecision, Mode, OwnerState, Reason, SETTINGS_FILE, Store};
+use crate::updates::{
+    Activity, CheckDecision, ManagerStatus, Mode, OwnerState, Reason, SETTINGS_FILE, Store,
+};
 use pianino_neon::appearance::TextScale;
 use std::cell::Cell;
 
@@ -25,6 +27,7 @@ const CHANNEL: usize = 1013;
 const OWNER: usize = 1014;
 const STATUS: usize = 1015;
 const METRIC: u32 = 0x8181;
+pub(super) const OWNER_COMMAND: u32 = 0x8182;
 const WIDTH: i32 = 720;
 const HEIGHT: i32 = 568;
 const STYLE: u32 = 0x00ca0000;
@@ -33,6 +36,8 @@ const TAB: u32 = 0x10000;
 const BUTTON: u32 = TAB | 0xb;
 const CHANNEL_TEXT: &str =
     "Канал обновлений не настроен.\nПроверка, загрузка и установка сейчас недоступны.";
+const ATTACHED_CHANNEL_TEXT: &str =
+    "Канал обновлений не настроен.\nПроверка и загрузка из сети сейчас недоступны.";
 const PALETTE: theme::Style = theme::Style {
     primary: &[CHECK, APPLY],
     text: &[201, 202, 203, CURRENT, CHANNEL],
@@ -43,6 +48,7 @@ const PALETTE: theme::Style = theme::Style {
 #[link(name = "user32")]
 unsafe extern "system" {
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     fn EnableWindow(hwnd: Handle, value: i32) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn IsWindow(hwnd: Handle) -> i32;
@@ -98,6 +104,21 @@ struct Panel {
     font: Handle,
     dpi: u32,
     text_scale: TextScale,
+    request: Option<(OwnerRequest, bool)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum OwnerAction {
+    ShowManager,
+    Restart,
+}
+
+/// An action queued by this exact page instance. An arbitrary posted message
+/// cannot create consent, and closing/reopening the page invalidates it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct OwnerRequest {
+    id: u64,
+    pub(super) action: OwnerAction,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -111,6 +132,7 @@ impl Drop for Panel {
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    static NEXT_REQUEST: Cell<u64> = const { Cell::new(0) };
 }
 
 fn path(ci: bool) -> Option<PathBuf> {
@@ -150,6 +172,16 @@ impl Panel {
         put(self.hwnd, CURRENT, &self.state.current_label());
         put(self.hwnd, HELP, self.state.help());
         put(self.hwnd, OWNER, self.state.manager_status().message());
+        let manager = self.state.manager_status();
+        put(
+            self.hwnd,
+            CHANNEL,
+            if manager.can_show() {
+                ATTACHED_CHANNEL_TEXT
+            } else {
+                CHANNEL_TEXT
+            },
+        );
         put(self.hwnd, STATUS, self.state.notice());
         let selected = self.state.draft().map_or(usize::MAX, |mode| mode as usize);
         // Programmatic synchronization is readback of the draft; only real
@@ -158,9 +190,17 @@ impl Panel {
             SendMessageW(child(self.hwnd, MODE), 0x14e, selected, 0);
             EnableWindow(child(self.hwnd, MODE), i32::from(self.state.editable()));
             EnableWindow(child(self.hwnd, APPLY), i32::from(self.state.can_apply()));
-            for id in [MANAGER, INSTALL, RESTART] {
-                EnableWindow(child(self.hwnd, id), 0);
-            }
+            EnableWindow(
+                child(self.hwnd, MANAGER),
+                i32::from(self.request.is_none() && manager.can_show()),
+            );
+            EnableWindow(
+                child(self.hwnd, RESTART),
+                i32::from(self.request.is_none() && manager.can_restart()),
+            );
+            // Selecting a new local ZIP while Studio owns the installation is
+            // a separate operation. The existing verified offer may be used.
+            EnableWindow(child(self.hwnd, INSTALL), 0);
         }
         invalidate(self.hwnd);
     }
@@ -169,7 +209,7 @@ impl Panel {
         if id == CANCEL || id == 2 {
             return true;
         }
-        if !matches!(id, MODE | CHECK | APPLY)
+        if !matches!(id, MODE | CHECK | APPLY | MANAGER | RESTART)
             || unsafe { IsWindowEnabled(child(self.hwnd, id)) == 0 }
         {
             return false;
@@ -181,7 +221,19 @@ impl Panel {
                     .ok()
                     .and_then(|index| Mode::ALL.get(index))
                 {
+                    let before = self.state.draft();
                     self.state.select(*mode);
+                    if self.state.draft() != before
+                        && self
+                            .request
+                            .is_some_and(|(request, _)| request.action == OwnerAction::Restart)
+                    {
+                        // Retire consent permanently, including a quick change
+                        // back to the old mode before the owner replies.
+                        self.request = None;
+                        self.state
+                            .owner_notice("Запрос обновления отменён: выбранный режим изменился.");
+                    }
                 }
             }
             (CHECK, 0) => {
@@ -190,6 +242,40 @@ impl Panel {
             (APPLY, 0) => {
                 let selected = path(self.ci);
                 self.state.apply(selected.as_deref());
+            }
+            (MANAGER | RESTART, 0) => {
+                if id == RESTART && self.state.dirty() {
+                    self.state.owner_notice(
+                        "Сначала примените выбранный режим обновлений или отмените изменения.",
+                    );
+                } else if self.request.is_none() {
+                    let next = NEXT_REQUEST.with(|value| {
+                        let next = value.get().checked_add(1)?;
+                        value.set(next);
+                        Some(next)
+                    });
+                    if let Some(next) = next {
+                        self.request = Some((
+                            OwnerRequest {
+                                id: next,
+                                action: if id == MANAGER {
+                                    OwnerAction::ShowManager
+                                } else {
+                                    OwnerAction::Restart
+                                },
+                            },
+                            false,
+                        ));
+                        if unsafe { PostMessageW(self.owner, OWNER_COMMAND, 0, 0) } == 0 {
+                            self.request = None;
+                            self.state.owner_notice(
+                                "Не удалось передать запрос мастеру. Повторите действие.",
+                            );
+                        } else {
+                            self.state.owner_notice("Ожидаем ответ связанного мастера…");
+                        }
+                    }
+                }
             }
             _ => return false,
         }
@@ -210,10 +296,12 @@ impl Panel {
             9 => self.dpi as isize,
             10 => self.text_scale.percent() as isize,
             11 => match self.state.manager_status() {
-                Reason::ChannelUnconfigured => 1,
-                Reason::Busy => 2,
-                Reason::OwnerAbsent => 3,
-                Reason::ManagerUnavailable => 4,
+                ManagerStatus::Blocked(Reason::ChannelUnconfigured) => 1,
+                ManagerStatus::Blocked(Reason::Busy) => 2,
+                ManagerStatus::Blocked(Reason::OwnerAbsent) => 3,
+                ManagerStatus::Blocked(Reason::ManagerUnavailable) => 4,
+                ManagerStatus::Available { prepared: false } => 5,
+                ManagerStatus::Available { prepared: true } => 6,
             },
             12 => match self.state.automatic_decision() {
                 CheckDecision::NotScheduled => 0,
@@ -507,6 +595,7 @@ pub(super) fn open(
             font: 0,
             dpi: 96,
             text_scale,
+            request: None,
         }))
     });
     for control in controls() {
@@ -592,7 +681,7 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
             let focus = unsafe { GetDlgCtrlID(GetFocus()) } as usize;
             let id = if message.wp == 27 {
                 Some(CANCEL)
-            } else if matches!(focus, CHECK | APPLY | CANCEL) {
+            } else if matches!(focus, CHECK | APPLY | CANCEL | MANAGER | RESTART) {
                 Some(focus)
             } else {
                 None
@@ -606,6 +695,39 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
         return true;
     }
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
+}
+
+pub(super) fn take_owner_request() -> Option<OwnerRequest> {
+    PANEL.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        let (request, sent) = slot.as_mut()?.request.as_mut()?;
+        if *sent {
+            return None;
+        }
+        *sent = true;
+        Some(*request)
+    })
+}
+
+pub(super) fn owner_request_current(request: OwnerRequest) -> bool {
+    PANEL.with(|slot| {
+        slot.borrow().as_ref().is_some_and(|panel| {
+            panel.request == Some((request, true))
+                && (request.action != OwnerAction::Restart || !panel.state.dirty())
+        })
+    })
+}
+
+pub(super) fn finish_owner_request(request: OwnerRequest, message: &str) {
+    PANEL.with(|slot| {
+        if let Some(panel) = slot.borrow_mut().as_mut()
+            && panel.request == Some((request, true))
+        {
+            panel.request = None;
+            panel.state.owner_notice(message);
+            panel.update();
+        }
+    });
 }
 
 pub(super) fn close_all() {

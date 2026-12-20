@@ -1,0 +1,123 @@
+{
+  "schema": "pianino.independent-review-readback.v1",
+  "reviewed_at_utc": "2026-12-20T10:30:53.666908+00:00",
+  "agent": "/root/text_scale_fix",
+  "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+  "run_id": 50612689014,
+  "artifact_id": 17360702533,
+  "artifact_name": "pianino-attempt-review-50612689014-1",
+  "artifact_zip": {
+    "path": "/workspace/scratch/7814bd836ff3/evidence/review-8e0a05c.zip",
+    "bytes": 7292948,
+    "sha256": "e8e8d53fc998ce3b4a935286e89b1c9a196ec4b6726058ff218c60e9668c4053"
+  },
+  "source_checkpoint": "/workspace/scratch/7814bd836ff3/checkpoints/8e0a05c",
+  "source_bindings": 671,
+  "source_files_including_imports": 672,
+  "reader_self_test_negatives": 53,
+  "actual_artifact_negatives": 21,
+  "reader_exit": 0,
+  "uploaded_readback_exactly_reproduced": true,
+  "focused_main_window_claim_refused": true,
+  "functional_readback": "PASS",
+  "visual_review": "FAIL: one observed overlap",
+  "all_nine_png_visually_inspected": true,
+  "observations": 30,
+  "commands": 67,
+  "clean_exits": [
+    {
+      "label": "record",
+      "pid": 7656,
+      "code": 0
+    },
+    {
+      "label": "reopen",
+      "pid": 7840,
+      "code": 0
+    },
+    {
+      "label": "changed",
+      "pid": 964,
+      "code": 0
+    }
+  ],
+  "event_count": 8,
+  "source_note_count": 9,
+  "score": {
+    "points": 600,
+    "combo": 0,
+    "best_combo": 6,
+    "results": [
+      6,
+      0,
+      0,
+      2,
+      0
+    ]
+  },
+  "retained_detail_sha256": "0665dba0792e28079e868228b6236d0c27c7b8da8a38e79e7fcdf741b32a7e4e",
+  "detail_name": "000000000000000018f2ef3c3ddb39d0.pnreview",
+  "preservation": "Original PNREVIEW bytes and pre-existing ranking/backup unchanged through reopen, exercise, changed context, cancel and deletion; only explicit local exercise adds exactly one summary row; deleting details leaves both summary rows and ranking intact.",
+  "visual_defect": {
+    "status": "FAIL",
+    "scope": "visual geometry, not saved-data correctness",
+    "frame": "review-exercise-finished.png",
+    "command": 46,
+    "root_bounds": [
+      28,
+      51,
+      880,
+      520
+    ],
+    "controls": [
+      {
+        "automation_id": "review.return",
+        "name": "К сохранённому разбору",
+        "bounds": [
+          628,
+          140,
+          244,
+          35
+        ],
+        "enabled": true,
+        "offscreen": false
+      },
+      {
+        "automation_id": "studio.hud",
+        "name": "HUD",
+        "bounds": [
+          597,
+          139,
+          68,
+          36
+        ],
+        "enabled": true,
+        "offscreen": false
+      }
+    ],
+    "intersection_screen": [
+      628,
+      140,
+      37,
+      35
+    ],
+    "intersection_client": [
+      600,
+      89,
+      37,
+      35
+    ],
+    "source": [
+      "rust/crates/neon/src/canvas/lesson.rs: shortcut_control saved width 244",
+      "rust/crates/neon/src/canvas/shortcuts.rs: tools fixed offset w-311"
+    ],
+    "existing_reader_gap": "Geometry verifies client containment but does not reject intersecting enabled controls."
+  },
+  "limitations": [
+    "Focused Windows proof only: main_window_bound=false, origin=focused-inputs; not full main-window/Portable acceptance.",
+    "Nine synthetic source notes and eight scored events, owned WM_KEYDOWN/WM_KEYUP with a clocked test output sink; no physical keyboard, sound, game or Narrator acceptance.",
+    "Three actual Windows processes and retained owner-bound screenshots at 880x520, 96 DPI; no claims about other monitor DPI or all widths.",
+    "Offline independent readback never executed PE or reran Windows UI.",
+    "Current unpublished owner handoff files are outside this exact 8e source proof."
+  ]
+}

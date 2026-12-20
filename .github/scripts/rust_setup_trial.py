@@ -431,7 +431,7 @@ class SetupProof(native.NativeProof):
             self.record["clean_exits"].append(dict(label=label, slot=slot, pid=pid, code=0))
         raw = path.read_bytes()
         row = dict(label=label, root=root, slot=slot, mode=mode, terminal=terminal,
-                   pid=pid, helper_pid=helper_pid, manager_pid=view.process.pid,
+                   pid=pid, helper_pid=helper_pid, manager_pid=view.process.pid, manager_hwnd=int(view.hwnd),
                    manager_exit_code=manager_exit, helper_exit_code=helper.poll(), child_exit_code=child.poll(),
                    image_sha256=proof.digest(child.image.read_bytes()),
                    log=self.file("raw/" + label + ".log", raw))
@@ -468,13 +468,20 @@ class SetupProof(native.NativeProof):
                     proof.exact(actual, Path(str(self.sources[slot]) + suffix).read_bytes(), "retained signature sidecar")
                     retained_packages[slot].append(dict(path="portable.zip" + suffix,
                         **self.file("retained-packages/" + name + "/" + slot + "/portable.zip" + suffix, actual)))
+            paths = sorted((root / "logs").iterdir())
+            proof.require(all(path.is_file() and not path.is_symlink()
+                and re.fullmatch(r"[0-9]{8}-[a-z-]+\.(log|pnowner)", path.name)
+                for path in paths), "unexpected member in native log directory")
             logs = [dict(path=path.name, **self.file("logs/" + name + "/" + path.name, path.read_bytes()))
-                    for path in sorted((root / "logs").iterdir())]
+                    for path in paths if path.suffix == ".log"]
+            owner_traces = [dict(path=path.name,
+                **self.file("owner-traces/" + name + "/" + path.name, path.read_bytes()))
+                for path in paths if path.suffix == ".pnowner"]
             self.record["roots"][name] = dict(
                 intent=self.file("roots/" + name + "/setup.intent", (root / "setup.intent").read_bytes()),
                 identity=self.file("roots/" + name + "/setup.identity", (root / "setup.identity").read_bytes()),
                 launcher=self.file("roots/" + name + "/Pianino_Studio_Setup.exe", (root / "Pianino_Studio_Setup.exe").read_bytes()),
-                releases=rows, retained_packages=retained_packages, logs=logs)
+                releases=rows, retained_packages=retained_packages, logs=logs, owner_traces=owner_traces)
 
     def run(self):
         rejected = self.work / "Unconfigured-Installation"

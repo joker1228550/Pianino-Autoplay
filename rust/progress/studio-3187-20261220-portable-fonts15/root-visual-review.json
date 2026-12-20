@@ -1,0 +1,22 @@
+{
+  "second_root_visual_review": true,
+  "reported_by": "root independent view_image review, 2026-12-20",
+  "scope": "Home/Studio/Source; 880x520; 96 DPI; text scale125; original three retained PNG",
+  "observations": "Основные действия и кириллица читаемы; пересечений основных кнопок не обнаружено.",
+  "frames": [
+    {
+      "file": "portable-zip/home_125.png",
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452"
+    },
+    {
+      "file": "portable-zip/studio_125.png",
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b"
+    },
+    {
+      "file": "portable-zip/source_125.png",
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d"
+    }
+  ],
+  "production_acceptance": false,
+  "return_hud_route_closed": false
+}

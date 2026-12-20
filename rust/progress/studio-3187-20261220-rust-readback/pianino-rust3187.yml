@@ -1,0 +1,236 @@
+name: Pianino 3.18.7 Rust development checks
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-rust3187.yml"
+      - "rust/**"
+      - "!rust/progress/**"
+      - "!rust/README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: pianino-rust3187-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Formatting is architecture independent. Test the exact committed bytes
+  # in both build jobs, and run one pinned formatter concurrently.
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Check offline Dettato evaluation and annotated corpus staging
+        working-directory: rust
+        run: |
+          python -B baseline/tools/dettato_eval.py self-test
+          python -B baseline/tools/dettato_corpus.py self-test
+          python -B baseline/tools/dettato_queue_acceptance.py self-test
+          python -B baseline/tools/dettato_projection_lab.py self-test
+          python -B baseline/tools/p09_receipt.py
+          python -B baseline/tools/notifications_receipt.py
+          python -B baseline/tools/data_receipt.py
+          python -B baseline/tools/catalog_receipt.py
+          python -B baseline/tools/browser_receipt.py --self-test
+          python -B baseline/tools/document_loading_receipt.py --self-test
+          python -B baseline/tools/recognition_studio_receipt.py --self-test
+          python -B baseline/tools/legacy_recovery_receipt.py
+          python -B baseline/tools/catalog_material_receipt.py --self-test
+          python -B baseline/tools/catalog_virtual_receipt.py --self-test
+          python -B baseline/tools/catalog_virtual_oracle.py --self-test
+          python -B baseline/tools/catalog_download_receipt.py --self-test
+          python -B baseline/tools/catalog_virtual_download_receipt.py --self-test
+          python -B baseline/tools/catalog_sequence_oracle.py --self-test
+      - name: Verify formatting and retain exact source-only patch
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git diff --full-index --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
+          echo 'PN_RUSTFMT_PATCH_BEGIN'
+          cat "$RUNNER_TEMP/rustfmt.patch"
+          echo 'PN_RUSTFMT_PATCH_END'
+          git diff --exit-code --stat -- '*.rs'
+      - name: Keep exact formatter output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-format-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/rustfmt.patch
+            rust/crates/**/*.rs
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    env:
+      # Git for Windows otherwise rejects the retained evidence's long paths
+      # before cargo can inspect the committed source.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_TERM_COLOR: never
+      RUST_BACKTRACE: short
+      # Native GDI proof from the production P09 strip renderer. These
+      # tests never authorize game input or submit physical audio.
+      PIANINO_P09_CONTROLS_PROOF_DIR: ${{ github.workspace }}/rust/evidence/p09-controls
+      PIANINO_NOTIFICATIONS_PROOF_DIR: ${{ github.workspace }}/rust/evidence/notifications
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify legacy reference index
+        run: python -B baseline/tools/verify.py
+      - name: Verify MusicNet and URMP source and partition diagnostics
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform test_dettato_numeric_review test_dettato_cpu_admission test_dettato_frontend_math_review test_dettato_frontend_inference_study test_dettato_frontend_extension test_dettato_tuning_review test_dettato_partition_readback test_dettato_arithmetic_review test_dettato_historical_expanded test_dettato_tuning_calibration test_dettato_historical_conflict test_dettato_t18_research_ledger test_dettato_historical_localization test_dettato_threshold_original test_dettato_threshold_sensitivity test_dettato_threshold_boundary_matrix test_dettato_temporal_propagation test_dettato_tick_risk_original
+      - name: Check pinned toolchain and offline dependency graph
+        run: |
+          rustup show active-toolchain
+          rustc -Vv
+          cargo -V
+          cargo tree --workspace --frozen
+      - name: Run unit, integration and doc tests
+        run: |
+          mkdir -p evidence
+          PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-debug.csv" cargo test --workspace --frozen
+      - name: Check Windows endpoint availability without starting audio
+        if: runner.os == 'Windows'
+        run: cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture
+      - name: Report P09 native MP3 and original fixture probes
+        if: runner.os == 'Windows'
+        run: |
+          cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture
+          cargo test -p pianino-neon --frozen --test p09_fixture -- --nocapture
+      - name: Build independent release profile
+        run: |
+          cargo build --workspace --release --frozen
+          PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-release.csv" cargo test --workspace --release --frozen
+      - name: Verify actual portable Windows CPU planning without inference
+        if: runner.os == 'Windows'
+        run: python -B baseline/tools/dettato_cpu_preflight.py --worker target/release/pianino-profile.exe --output evidence/dettato-cpu-plan.json
+      - name: Verify bounded frontend proofs on actual release executable
+        run: |
+          host=target/release/pianino-recognize
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          python -B baseline/tools/dettato_cross_platform.py synthetic --host "$host" --output evidence/dettato-frontend-synthetic.json
+      - name: Isolate numeric differences using identical generated inputs
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib numeric_cross_platform_components -- --ignored --nocapture | tee "$RUNNER_TEMP/numeric-proof.log"
+          python -B baseline/tools/dettato_numeric_review.py collect --log "$RUNNER_TEMP/numeric-proof.log" --output evidence/dettato-numeric-components.json
+      - name: Measure deterministic frontend math candidates without inference
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib measured_frontend_math_candidates -- --ignored --nocapture | tee "$RUNNER_TEMP/frontend-math.log"
+          python -B baseline/tools/dettato_frontend_math_review.py collect --log "$RUNNER_TEMP/frontend-math.log" --output evidence/dettato-frontend-math.json
+      - name: Measure immutable tuning plan and portable tuning on fixed signals
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_and_plan_reuse -- --ignored --nocapture | tee "$RUNNER_TEMP/tuning-study.log"
+          python -B baseline/tools/dettato_tuning_review.py collect --log "$RUNNER_TEMP/tuning-study.log" --output evidence/dettato-tuning-study.json
+      - name: Compare historical-compatible log candidates and localize active tuning
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib measured_historical_log_compatibility -- --ignored --nocapture | tee "$RUNNER_TEMP/log-compat.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_boundaries -- --ignored --nocapture | tee "$RUNNER_TEMP/tuning-boundaries.log"
+          python -B baseline/tools/dettato_arithmetic_review.py collect --log "$RUNNER_TEMP/log-compat.log" --tuning "$RUNNER_TEMP/tuning-boundaries.log" --study evidence/dettato-tuning-study.json --output evidence/dettato-arithmetic-boundaries.json
+      - name: Measure isolated exact projection alternatives on this OS
+        run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
+      - name: Measure exact source-rate plan reuse and independent sampling
+        run: cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture
+      - name: Lint all targets
+        if: always()
+        run: cargo clippy --workspace --all-targets --frozen -- -D warnings
+      - name: Collect test outputs
+        if: always()
+        run: |
+          mkdir -p evidence
+          rustc -Vv > evidence/rustc.txt
+          git rev-parse HEAD > evidence/commit.txt
+          for f in target/release/pianino-probe target/release/pianino-probe.exe target/release/pianino-neon.exe; do
+            if [[ -f "$f" ]]; then cp "$f" evidence/; fi
+          done
+      - name: Keep evidence and internal test executable
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            rust/evidence/
+            rust/crates/**/*.rs
+  numeric-review:
+    needs: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Full working-tree fetch keeps blob downloads in the action's retries.
+      # Sparse checkout deferred a failing promisor fetch to git checkout.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read Linux evidence from the same matrix
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/numeric-linux
+      - name: Read Windows evidence from the same matrix
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/numeric-windows
+      - name: Compare exact inputs and numeric boundaries without inference
+        run: |
+          python -B rust/baseline/tools/dettato_numeric_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/numeric-review.json"
+      - name: Compare deterministic arithmetic candidates across both OS
+        run: |
+          python -B rust/baseline/tools/dettato_frontend_math_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-math-review.json"
+      - name: Reuse the previous exact Linux numeric controls
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49536104053
+          name: pianino-rust-ubuntu-24.04-49536104053-1
+          path: ${{ runner.temp }}/tuning-prior-linux
+      - name: Reuse the previous exact Windows numeric controls
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49536104053
+          name: pianino-rust-windows-2022-49536104053-1
+          path: ${{ runner.temp }}/tuning-prior-windows
+      - name: Verify historical native numeric controls and review active retuning
+        run: |
+          python -B rust/baseline/tools/dettato_tuning_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --prior-linux "$RUNNER_TEMP/tuning-prior-linux/evidence" --prior-windows "$RUNNER_TEMP/tuning-prior-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/tuning-review.json"
+      - name: Review padded log compatibility and active-tuning stages on both OS
+        run: |
+          python -B rust/baseline/tools/dettato_arithmetic_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/arithmetic-review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dettato-numeric-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/numeric-review.json
+            ${{ runner.temp }}/frontend-math-review.json
+            ${{ runner.temp }}/tuning-review.json
+            ${{ runner.temp }}/arithmetic-review.json

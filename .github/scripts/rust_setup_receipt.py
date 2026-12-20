@@ -27,7 +27,7 @@ SOURCE_FILES = tuple(dict.fromkeys((
     ".github/scripts/rust_setup_uia.py", ".github/scripts/rust_setup_uia.ps1",
     ".github/scripts/rust_setup_signatures.ps1", ".github/workflows/pianino-rust-setup.yml",
     "Release3187Package/rust_setup_inputs.json", "Release3187Upgrade/Current/SETUP_RU.md",
-    "Release3187Upgrade/Current/setup.rs",
+    "Release3187Upgrade/Current/setup.rs", "Release3187Upgrade/Current/owner.rs",
     *("Release3187Upgrade/Current/setup/" + name + ".rs" for name in ("model", "archive", "store", "ui", "tests", "download", "download_file", "download_http", "download_policy")),
     *("Release3187Upgrade/Current/setup/ui/" + name + ".rs" for name in ("theme", "layout", "tests")),
     "rust/crates/neon/src/bundle/zip.rs", "rust/crates/neon/src/bundle/zip/tests.rs",
@@ -55,7 +55,8 @@ CLAIMS = dict(schema="pianino.rust-setup.native.v1", passed=True,
               physical_input=False, physical_audio=False, inference=False,
               publisher_signature_verified=False, outer_packages_signed=False,
               production_installer=False, release_accepted=False,
-              application_ci_mode=True, ordinary_channel_configured=False)
+              application_ci_mode=True, ordinary_channel_configured=False,
+              passive_owner_traces=True, full_owner_handoff=False)
 SETUP_CONTROL_IDS = (101, 102, 103, *range(201, 210), 300, 301, 302, 303, 310, 311, 312)
 APPEARANCE = ("ordinary-refused", "ordinary-compact", "initial-plan", "plan-compact", "confirmation", "install-busy", "after-rollback")
 UIA_READY = dict(ready=True, apartment="MTA", api="System.Windows.Automation", surface="native-setup",
@@ -63,7 +64,37 @@ UIA_READY = dict(ready=True, apartment="MTA", api="System.Windows.Automation", s
 UIA_PREFLIGHT = ("101", "103", "202", "203", "302")
 # Exact Windows test harness names, checked against Rust 1.88's cfg-expanded
 # TestDesc catalogue. These are required native log results, not local claims.
-SETUP_TEST_COUNT = 52
+SETUP_TEST_COUNT = 77
+OWNER_PROTOCOL_TESTS = tuple("update_owner::tests::" + name for name in (
+    "fixed_wire_golden_keeps_both_full_width_nonces_current_and_target_separate",
+    "all_message_variants_round_trip_and_no_frame_accepts_a_prefix_or_suffix",
+    "unknown_versions_tags_reserved_bytes_and_unused_payload_are_rejected",
+    "zero_identifiers_nonces_duplicate_pids_and_invalid_offers_are_rejected",
+    "client_requires_exact_initial_status_and_rejects_stale_status_without_changes",
+    "show_stays_pending_until_the_actual_owned_window_is_observed",
+    "foreign_stale_and_replayed_owner_requests_never_mutate_the_session",
+    "cancellation_revokes_a_ticket_and_ordinary_exit_cannot_apply_a_saved_offer",
+    "busy_missing_and_wrong_offers_never_grant_consent",
+    "commit_is_consent_only_and_every_native_completion_boundary_is_required",
+    "client_requires_same_page_idle_app_and_every_graceful_finalization_condition",
+    "cancelled_close_guard_cannot_commit_on_a_later_ordinary_close",
+    "delayed_grant_for_a_closed_page_can_only_be_cancelled",
+    "foreign_stale_and_wrong_ticket_replies_cannot_change_client_state",
+    "tickets_and_close_permits_never_cross_launch_boundaries",
+    "early_disconnect_revokes_consent_but_post_commit_eof_is_not_process_exit",
+    "unavailable_status_and_show_failure_never_attach_a_ready_owner",
+    "request_sequence_never_wraps_and_terminal_states_cannot_be_reused",
+))
+OWNER_TRANSPORT_TESTS = tuple("update_owner_transport::tests::" + name for name in (
+    "software_owner_pipe_roundtrip_keeps_exact_frames_and_joins",
+    "software_owner_partial_final_frame_remains_an_error_after_write_side_closes",
+    "software_owner_cancels_and_joins_a_stalled_pipe_writer",
+    "software_owner_bad_bootstrap_does_not_claim_or_close_an_unrelated_handle",
+))
+OWNER_UI_TESTS = tuple("setup::ui::tests::" + name for name in (
+    "software_owner_show_observes_same_busy_window_and_rejects_stale_launch",
+    "software_owner_cancelled_launch_cannot_show_or_restart_owner",
+))
 HELPER_TESTS = {
     "current": (
         "deployment::tests::existing_pair_selection_requires_a_separate_explicit_transition",
@@ -89,6 +120,7 @@ HELPER_TESTS = {
         "trial::only_a_matched_handshake_can_commit",
         "trial::uncertain_process_status_does_not_modify_the_journal",
         "trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce",
+        *OWNER_PROTOCOL_TESTS, *OWNER_TRANSPORT_TESTS,
     ),
     "model": tuple("setup::tests::" + name for name in (
         "setup_identity_is_versioned_exact_and_binds_profile_initial_release_and_launcher",
@@ -100,7 +132,7 @@ HELPER_TESTS = {
         "native_buttons_keep_dialog_contract_and_render_states",
         "native_setup_fits_actual_fonts_and_compact_bounds",
         "high_contrast_button_branch_delegates_to_windows",
-    )),
+    )) + OWNER_UI_TESTS,
     "archive": (
         "setup::archive::tests::software_setup_inventory_preserves_legacy_and_binds_all_seven_fonts",
         "setup::archive::tests::software_setup_inventory_rejects_changed_missing_extra_and_mislabeled_fonts",
@@ -111,6 +143,8 @@ HELPER_TESTS = {
         "setup::zip::tests::software_rejects_untrusted_zip_structure_before_returning_files",
         "setup::zip::tests::software_font_inventory_is_complete_bounded_and_allows_no_other_paths",
         "setup::zip::tests::software_historical_six_is_explicit_and_retains_its_original_limits",
+        "setup::store::tests::software_owner_launch_requires_accepted_idle_selection_without_changing_it",
+        *OWNER_TRANSPORT_TESTS, *OWNER_UI_TESTS,
     ),
     "job": ("process::tests::setup_owned_job_closes_on_drop",),
     "publication": ("setup::store::tests::setup_publish_collision_preserves_destination",),
@@ -157,6 +191,106 @@ def helper_test_log(name, raw):
         output = HELPER_OUTPUT.get(record[1])
         expected = output + "\n" + status if output else status
         exact(raw[record.end():end].strip(), expected, "actual named native test result " + record[1])
+
+
+def passive_owner_trace(raw, trial, package):
+    """Observe a managed launch without any Studio update command.
+
+    TXQ records queueing, not a client's acknowledgement. This old/new Portable
+    compatibility check never claims that Studio attached or granted a return.
+    The active Show/Cancel workflow has its separate independently read proof.
+    """
+    require(type(raw) is bytes and 0 < len(raw) <= 65536 and raw.endswith(b"\n")
+            and b"\r" not in raw, "unbounded or noncanonical passive owner trace")
+    lines = raw.decode("ascii").splitlines()
+    require(len(lines) == 6, "passive launch has extra or missing owner records")
+    header = re.fullmatch(r"PNOWNER-TRACE1 ([1-9][0-9]*) ([1-9][0-9]*) ([1-9][0-9]*) "
+        r"([0-9a-f]{32}) ([0-9a-f]{32}) ([0-9a-f]{64}) 0 0 -", lines[0])
+    require(header is not None, "passive trace cannot advertise an update offer")
+    owner, helper, hwnd = (int(header[i]) for i in (1, 2, 3))
+    studio = common.pid(trial["pid"])
+    exact((common.pid(owner), common.pid(helper)),
+          (common.pid(trial["manager_pid"]), common.pid(trial["helper_pid"])),
+          "retained passive owner processes")
+    require(len({owner, helper, studio}) == 3, "passive launch process roles overlap")
+    require(type(trial["manager_hwnd"]) is int and 0 < hwnd < 2**64,
+            "invalid actual owner window")
+    exact(hwnd, trial["manager_hwnd"], "passive owner actual window")
+    owner_nonce, launch_nonce = (int(header[i], 16) for i in (4, 5))
+    require(owner_nonce and launch_nonce, "passive owner nonce is zero")
+    exact(header[6], common.identity(package), "passive current package")
+    boot_match = re.fullmatch(r"BOOT ([0-9a-f]{384})", lines[1])
+    require(boot_match is not None, "missing exact owner bootstrap")
+    actual_boot = bytes.fromhex(boot_match[1])
+    remote = int.from_bytes(actual_boot[96:104], "little")
+    require(remote > 0, "missing retained process handle")
+    boot = bytearray(192)
+    boot[:8] = b"PNOWNB1\0"
+    struct.pack_into("<III", boot, 8, owner, helper, studio)
+    struct.pack_into("<Q", boot, 24, hwnd)
+    boot[32:48] = owner_nonce.to_bytes(16, "little")
+    boot[48:64] = launch_nonce.to_bytes(16, "little")
+    boot[64:96] = bytes.fromhex(package)
+    struct.pack_into("<Q", boot, 96, remote)
+    exact(actual_boot, bytes(boot), "canonical retained bootstrap identity")
+    status = bytearray(192)
+    status[:8] = b"PNOWNER\0"
+    struct.pack_into("<HHIII", status, 8, 1, 201, owner, helper, studio)
+    status[24:40] = owner_nonce.to_bytes(16, "little")
+    status[40:56] = launch_nonce.to_bytes(16, "little")
+    status[56:88] = bytes.fromhex(package)
+    struct.pack_into("<Q", status, 88, 1)
+    struct.pack_into("<H", status, 160, 1)
+    exact(lines[2], "TXQ " + status.hex(), "only initial no-offer status queued")
+    exact(lines[3:], ["PEER_CLOSED", f"EXIT {studio} 0 {helper} 0 1 1 1", "NO_APPLY"],
+          "passive launch exited with cleared journal and no apply")
+    exact((trial["helper_exit_code"], trial["child_exit_code"]), (0, 0),
+          "independent passive process exit codes")
+    return dict(owner_pid=owner, supervisor_pid=helper, studio_pid=studio,
+                owner_hwnd=hwnd, requests=0, initial_status_queued=True,
+                client_attached_claimed=False, update_applied=False)
+
+
+def passive_owner_self_test():
+    trial = dict(pid=33, helper_pid=22, manager_pid=11, manager_hwnd=44,
+                 helper_exit_code=0, child_exit_code=0)
+    package, first, second = "ab" * 32, 0x123456789abcdef0123456789abcdef0, 0xfedcba9876543210fedcba9876543210
+    boot, status = bytearray(192), bytearray(192)
+    boot[:8] = b"PNOWNB1\0"
+    struct.pack_into("<III", boot, 8, 11, 22, 33)
+    struct.pack_into("<Q", boot, 24, 44)
+    boot[32:48], boot[48:64], boot[64:96] = first.to_bytes(16, "little"), second.to_bytes(16, "little"), bytes.fromhex(package)
+    struct.pack_into("<Q", boot, 96, 55)
+    status[:8] = b"PNOWNER\0"
+    struct.pack_into("<HHIII", status, 8, 1, 201, 11, 22, 33)
+    status[24:40], status[40:56], status[56:88] = first.to_bytes(16, "little"), second.to_bytes(16, "little"), bytes.fromhex(package)
+    struct.pack_into("<Q", status, 88, 1)
+    struct.pack_into("<H", status, 160, 1)
+    lines = [f"PNOWNER-TRACE1 11 22 44 {first:032x} {second:032x} {package} 0 0 -",
+             "BOOT " + boot.hex(), "TXQ " + status.hex(), "PEER_CLOSED",
+             "EXIT 33 0 22 0 1 1 1", "NO_APPLY"]
+    encode = lambda rows: ("\n".join(rows) + "\n").encode("ascii")
+    raw = encode(lines)
+    passive_owner_trace(raw, trial, package)
+    changed = [raw[:-1], raw + b"NO_APPLY\n", raw.replace(b"\n", b"\r\n"),
+               raw.replace(b"NO_APPLY", b"APPLY_START 1 00000000000000000000000000000001"),
+               raw.replace(b" 0 0 -\n", b" 1 2 " + package.encode() + b"\n"),
+               raw.replace(b"PEER_CLOSED\n", b""),
+               raw.replace(b"EXIT 33 0 22 0 1 1 1", b"EXIT 33 0 22 0 0 1 1"),
+               raw.replace(b"EXIT 33 0 22 0 1 1 1", b"EXIT 33 0 22 0 1 0 1"),
+               raw.replace(b"EXIT 33 0 22 0 1 1 1", b"EXIT 33 0 22 0 1 1 0")]
+    for line, frame, offsets in ((1, boot, (0, 8, 12, 16, 20, 24, 32, 48, 64, 104, 191)),
+                                 (2, status, (0, 8, 10, 12, 16, 20, 24, 40, 56, 88, 96, 144, 152, 160, 191))):
+        for offset in offsets:
+            mutation = bytearray(frame); mutation[offset] ^= 1
+            rows = list(lines); rows[line] = ("BOOT " if line == 1 else "TXQ ") + mutation.hex()
+            changed.append(encode(rows))
+    for item in changed:
+        require(item != raw, "passive owner negative did not change evidence")
+        try: passive_owner_trace(item, trial, package)
+        except (ValueError, UnicodeError): pass
+        else: raise AssertionError("false passive owner trace accepted")
+    return len(changed)
 
 
 def fixture_files():
@@ -780,6 +914,7 @@ def verify(path, commit):
         exact((state["events"], state["active"], state["previous"], state["pending"], state["floor"]),
               (expected, active, None, None, floor), "final retained selection " + name)
         require("launch.pending" not in raw_states[name], "owned launch still pending")
+    passive_owners = []
     for root in ("main", "interrupted"):
         data = value["roots"][root]
         raw = common.load_file(folder, data["intent"], 131400)
@@ -829,6 +964,24 @@ def verify(path, commit):
             elif mode == "recover":
                 exact(lines[1:], [verified("A"), "RetryManually"], "actual abandoned Job recovery helper")
         exact(dict(modes), expected_modes, "complete native helper log coverage")
+        expected_owner_paths = [row["path"].removesuffix(".log") + ".pnowner"
+                                for row in data["logs"] if row["path"].endswith("-launch-installed.log")]
+        owner_rows = data["owner_traces"]
+        exact([row["path"] for row in owner_rows], expected_owner_paths,
+              "all passive owner traces are retained separately")
+        for row in owner_rows:
+            require(row["file"] == "owner-traces/" + root + "/" + row["path"],
+                    "rebound passive owner trace path")
+            command_name = row["path"].removesuffix(".pnowner") + ".log"
+            command_row = next(item for item in data["logs"] if item["path"] == command_name)
+            command_raw = common.load_file(folder, command_row, 16384)
+            matches = [trial for trial in value["trials"] if trial["root"] == root
+                       and trial["mode"] == "launch-installed"
+                       and common.load_file(folder, trial["log"], 16384) == command_raw]
+            require(len(matches) == 1, "passive owner trace has no unique actual launch")
+            trial = matches[0]
+            passive_owners.append(passive_owner_trace(common.load_file(folder, row, 65536),
+                                  trial, pins[trial["slot"]]["portable_sha256"]))
         for row in value["trials"]:
             if row["root"] == root:
                 require(common.load_file(folder, row["log"], 16384) in raw_logs, "trial transcript absent from actual root logs")
@@ -938,6 +1091,8 @@ def verify(path, commit):
                           for name, names in HELPER_TESTS.items()), neon=appearance,
                 local_wizard=True, retained_launcher=True, explicit_confirmation=True,
                 owned_wizard_crash_recovered=True, rollback_preserves_high_water=True,
+                passive_owner_traces=len(passive_owners), owner_commands=0,
+                owner_client_attached_claimed=False, full_owner_handoff=False,
                 ordinary_channel_configured=False, publisher_trust=False, release_accepted=False)
 
 
@@ -961,6 +1116,7 @@ def self_test():
     exact(fixture[common.PROFILE + "/legacy-timing-settings.v1"], b"PNTIME1\0\x01",
           "explicit legacy-tempo setting fixture")
     review_controls = profile_self_test()
+    owner_controls = passive_owner_self_test()
     pins = {s: dict(sequence=i, commit=s.lower()*40, portable_sha256=s.lower()*64,
                     run_id=i, run_attempt=1) for i, s in enumerate("AB", 1)}
     packages = {s: SimpleNamespace(raw=b"fixture-only", inventory_sha256="f"*64) for s in "AB"}
@@ -1019,17 +1175,17 @@ def self_test():
     archive, current, ui = logs["archive"], logs["current"], logs["ui"]
     first, second = HELPER_TESTS["archive"][:2]
     for name, changed in (
-        ("archive", archive.replace("9 passed", "3 passed")),
+        ("archive", archive.replace(f"{len(HELPER_TESTS['archive'])} passed", "3 passed")),
         ("archive", archive.replace("0 failed", "1 failed")),
         ("archive", archive.replace("0 ignored", "1 ignored")),
-        ("archive", archive.replace("43 filtered out", "40 filtered out")),
-        ("archive", archive.replace("running 9 tests", "running 8 tests")),
+        ("archive", archive.replace(f"{SETUP_TEST_COUNT-len(HELPER_TESTS['archive'])} filtered out", "40 filtered out")),
+        ("archive", archive.replace(f"running {len(HELPER_TESTS['archive'])} tests", "running 8 tests")),
         ("archive", archive.replace(first, "setup::zip::tests::different_test")),
         ("archive", archive.replace(second, first)),
         ("archive", archive.replace(f"test {first} ... ok\r\n", "")),
         ("archive", archive.replace(f"test {first} ... ok", f"test {first} ... ignored")),
         ("archive", archive + archive),
-        ("current", current.replace("22 passed", "19 passed")),
+        ("current", current.replace(f"{len(HELPER_TESTS['current'])-1} passed", "19 passed")),
         ("current", current.replace("selector::tests::child ... ignored", "selector::tests::child ... ok")),
         ("ui", ui.replace("clipped-labels=0", "clipped-labels=1")),
     ):
@@ -1038,7 +1194,8 @@ def self_test():
         try: run()
         except (ValueError, UnicodeError): pass
         else: raise AssertionError("false setup claim accepted: " + str(index))
-    return dict(passed=True, negative_controls=len(controls) + len(review_controls),
+    return dict(passed=True, negative_controls=len(controls) + len(review_controls) + owner_controls,
+                passive_owner_negative_controls=owner_controls,
                 synthetic_profile_files=9,
                 saved_review_negative_controls=[case for case in review_controls if "updates-mode" not in case],
                 update_mode_negative_controls=[case for case in review_controls if "updates-mode" in case],

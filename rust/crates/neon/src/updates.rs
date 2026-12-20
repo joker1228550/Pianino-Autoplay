@@ -85,18 +85,18 @@ pub enum Activity {
     Busy,
 }
 
-/// Observation supplied by the future owner bridge, never an executable path.
-/// There is deliberately no ready owner until a real handoff is implemented.
+/// Observation supplied by the inherited owner bridge, never an executable path.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OwnerState {
     #[default]
     Absent,
-    // An actual owner bridge will supply these observations. Keeping them
-    // explicit lets the UI distinguish them without pretending an owner exists.
-    #[allow(dead_code)]
     Unavailable,
-    #[allow(dead_code)]
     Busy,
+    /// The exact owner has completed the launch-bound handshake. A prepared
+    /// offer is only a capability; applying it still requires a new handoff.
+    Attached {
+        prepared: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,6 +119,34 @@ impl Reason {
             Self::OwnerAbsent => "Мастер установки для этого запуска Studio не определён.",
             Self::ManagerUnavailable => "Связанный мастер обновлений сейчас недоступен.",
         }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ManagerStatus {
+    Available { prepared: bool },
+    Blocked(Reason),
+}
+
+impl ManagerStatus {
+    pub const fn message(self) -> &'static str {
+        match self {
+            Self::Available { prepared: false } => {
+                "Связанный мастер установки доступен. Проверенное обновление пока не подготовлено."
+            }
+            Self::Available { prepared: true } => {
+                "Мастер подготовил проверенное обновление. Оно будет применено после закрытия Studio."
+            }
+            Self::Blocked(reason) => reason.message(),
+        }
+    }
+
+    pub const fn can_show(self) -> bool {
+        matches!(self, Self::Available { .. })
+    }
+
+    pub const fn can_restart(self) -> bool {
+        matches!(self, Self::Available { prepared: true })
     }
 }
 
@@ -185,15 +213,17 @@ impl Model {
         }
     }
 
-    /// UI availability only. No state in this block can launch a setup EXE.
-    pub const fn manager_status(&self) -> Reason {
+    /// UI availability only. Requests still go through the exact owner bridge;
+    /// this model never launches an executable or authorizes a package itself.
+    pub const fn manager_status(&self) -> ManagerStatus {
         if matches!(self.activity, Activity::Busy) || matches!(self.owner, OwnerState::Busy) {
-            Reason::Busy
+            ManagerStatus::Blocked(Reason::Busy)
         } else {
             match self.owner {
-                OwnerState::Absent => Reason::OwnerAbsent,
-                OwnerState::Unavailable => Reason::ManagerUnavailable,
-                OwnerState::Busy => Reason::Busy,
+                OwnerState::Absent => ManagerStatus::Blocked(Reason::OwnerAbsent),
+                OwnerState::Unavailable => ManagerStatus::Blocked(Reason::ManagerUnavailable),
+                OwnerState::Busy => ManagerStatus::Blocked(Reason::Busy),
+                OwnerState::Attached { prepared } => ManagerStatus::Available { prepared },
             }
         }
     }

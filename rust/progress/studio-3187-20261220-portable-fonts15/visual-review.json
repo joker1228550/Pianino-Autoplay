@@ -1,0 +1,35 @@
+{
+  "scope": "Three actual retained WM_PRINTCLIENT frames; client 880x520; 96 DPI; text scale125",
+  "frames": [
+    {
+      "file": "proof/portable-zip/home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452",
+      "visually_inspected": true,
+      "observation": "Просмотрен. Семь основных действий и пояснение читаемы; обрезанных подписей действий или наложения кнопок не видно.",
+      "checked_actions": 7,
+      "min_remaining_width_px": 65
+    },
+    {
+      "file": "proof/portable-zip/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+      "visually_inspected": true,
+      "observation": "Просмотрен. Основные controls, клавиши и HUD читаемы; сокращение строки описания композиции не затрагивает основные действия.",
+      "checked_actions": 10,
+      "min_remaining_width_px": 16
+    },
+    {
+      "file": "proof/portable-zip/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "visually_inspected": true,
+      "observation": "Просмотрен. Три строки нот, сведения источника и нижние действия читаемы; обрезанных подписей основных кнопок не видно.",
+      "checked_actions": 14,
+      "min_remaining_width_px": 15
+    }
+  ],
+  "gdi_face_name_independently_measured": false,
+  "known_return_hud_route_closed": false,
+  "production_acceptance": false
+}

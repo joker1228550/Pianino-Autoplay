@@ -1,0 +1,11 @@
+{
+  "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+  "origin": "git object database exact commit; working tree files never substituted",
+  "reader": "rust/baseline/tools/portable_zip_receipt.py",
+  "declared_source_count": 671,
+  "materialized_count": 708,
+  "bytes": 10658514,
+  "full_source_copied": false,
+  "original_manifest_sha256": "72a5071fa67466f4e1e89053a590bf5557ecd7a30e1cf40931819c371160d5a6",
+  "declared_source_hashes_in": "portable-zip/check.json:source_files"
+}
