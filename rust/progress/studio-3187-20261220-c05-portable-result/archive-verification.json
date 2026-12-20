@@ -1,0 +1,11 @@
+{
+  "path": "/tmp/pianino-a8cbdc0bef8d/artifacts/windows-piano-proof-c05.zip",
+  "bytes": 72929597,
+  "sha256": "a6e5cbad1abf90d6dfacddad65f13aecbae182a58bbd85efd6ba5aa8e9b1534d",
+  "independently_rehashed": true,
+  "artifact_id": 17371422961,
+  "members": 2134,
+  "metadata_digest_and_size_match": true,
+  "explicit_directory_entries": 0,
+  "full_original_zip_retained_locally": true
+}

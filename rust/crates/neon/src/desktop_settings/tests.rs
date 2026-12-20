@@ -36,6 +36,7 @@ fn roundtrip_keeps_local_device_identity_and_exact_hud_values() {
         preview: Preview {
             endpoint: Some("{0.0.0.00000000}.{USB-Наушники 🎹}".into()),
             volume: 0,
+            buffer_profile: BufferProfile::Stable,
         },
     };
     assert_eq!(Settings::decode(&value.encode().unwrap()).unwrap(), value);
@@ -74,7 +75,8 @@ fn malformed_or_future_profiles_are_rejected_without_normalizing() {
             Settings {
                 preview: Preview {
                     endpoint: Some(id.into()),
-                    volume: 65
+                    volume: 65,
+                    buffer_profile: BufferProfile::Stable,
                 },
                 ..Default::default()
             }
@@ -105,6 +107,7 @@ fn independent_sections_merge_while_competing_same_section_refuses() {
     let audio = Preview {
         endpoint: Some("disconnected-exact-id".into()),
         volume: 35,
+        buffer_profile: BufferProfile::LowLatency,
     };
     store.save_preview(audio.clone(), &initial).unwrap();
     let hud = Hud {
@@ -181,7 +184,8 @@ fn occupied_stage_and_invalid_draft_preserve_the_saved_profile() {
             .save_preview(
                 Preview {
                     endpoint: None,
-                    volume: 101
+                    volume: 101,
+                    buffer_profile: BufferProfile::LowLatency,
                 },
                 &saved
             )
@@ -203,6 +207,67 @@ fn corrupt_profile_never_becomes_default_on_save() {
         assert_eq!(store.save_hud(Hud::default(), &previous).unwrap_err(), BAD);
         assert_eq!(fs::read(&store.path).unwrap(), bytes);
     }
+}
+
+#[test]
+fn stable_bytes_remain_v1_and_low_profile_has_a_strict_distinct_encoding() {
+    let previous = b"PNDESK1\0\x32\x2d\x64\xf5\x00\x41\x00\x00";
+    let stable = Settings::default();
+    assert_eq!(stable.encode().unwrap(), previous);
+    assert_eq!(Settings::decode(previous).unwrap(), stable);
+    let mut low = stable.clone();
+    low.preview.buffer_profile = BufferProfile::LowLatency;
+    low.preview.endpoint = Some("retained-headphones".into());
+    let bytes = low.encode().unwrap();
+    assert_eq!(&bytes[..8], PROFILE_MAGIC);
+    assert_eq!(bytes[16], 1);
+    assert_eq!(Settings::decode(&bytes).unwrap(), low);
+    for tag in [0, 2, 255] {
+        let mut damaged = bytes.clone();
+        damaged[16] = tag;
+        assert_eq!(Settings::decode(&damaged).unwrap_err(), BAD);
+    }
+    for end in 0..bytes.len() {
+        assert!(Settings::decode(&bytes[..end]).is_err());
+    }
+    let mut trailing = bytes;
+    trailing.push(0);
+    assert_eq!(Settings::decode(&trailing).unwrap_err(), BAD);
+    low.preview = Preview::default();
+    assert_eq!(low.encode().unwrap(), previous);
+}
+
+#[test]
+fn buffer_policy_conflicts_with_an_old_audio_draft_and_survives_hud_merge() {
+    let root = Root::new();
+    let store = root.store();
+    let initial = store.load().unwrap();
+    let low = Preview {
+        buffer_profile: BufferProfile::LowLatency,
+        ..Default::default()
+    };
+    store.save_preview(low.clone(), &initial).unwrap();
+    let merged = store
+        .save_hud(
+            Hud {
+                x: 75,
+                ..Default::default()
+            },
+            &initial,
+        )
+        .unwrap();
+    assert_eq!(merged.settings.preview, low);
+    let before = fs::read(&store.path).unwrap();
+    assert_eq!(
+        store
+            .save_preview(Preview::default(), &initial)
+            .unwrap_err(),
+        CHANGED
+    );
+    assert_eq!(fs::read(&store.path).unwrap(), before);
+    let stable = store.save_preview(Preview::default(), &merged).unwrap();
+    assert_eq!(stable.settings.hud.x, 75);
+    assert_eq!(&fs::read(&store.path).unwrap()[..8], MAGIC);
 }
 
 #[cfg(unix)]

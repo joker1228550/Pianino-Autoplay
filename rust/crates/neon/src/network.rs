@@ -212,7 +212,11 @@ pub(crate) fn picture(
                 return Err(status(r.status));
             }
             let image = Address::new(&page::extract(&r.body)?)?;
-            (image, format!("Страница · {}", page_url.host), 0)
+            (
+                image,
+                format!("Изображение страницы · {}", page_url.host),
+                0,
+            )
         }
         Picture::Direct(raw) => {
             let url = Address::new(raw.trim())?;

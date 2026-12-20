@@ -1,0 +1,29 @@
+{
+  "files": [
+    {
+      "path": "combined-format-check-final.log.gz",
+      "bytes": 52,
+      "sha256": "b8bace9bc2eef264f4b08eae4f508b426396f55f58786ee2a986d1d489c11e1b"
+    },
+    {
+      "path": "combined-format-check.log.gz",
+      "bytes": 279,
+      "sha256": "9b651eaf1720412e345a4f91910373c4f8d678436467c8fda0fd598eb2ecb465"
+    },
+    {
+      "path": "combined-windows-gnu-clippy-final.log.gz",
+      "bytes": 1657,
+      "sha256": "d98ef6ee62b89df033cba6a86546b2711ceffc55db452287f06cc481fcc95982"
+    },
+    {
+      "path": "combined-windows-gnu-clippy.log.gz",
+      "bytes": 2788,
+      "sha256": "8e950a03dc2cb58efb9334e6332b3702a3471bbda781df68c0683150e05fec48"
+    },
+    {
+      "path": "validation.json",
+      "bytes": 11907,
+      "sha256": "9f8aaea695f324f784135d637fd2fa3929fe833b4dd70e7a0e55d506ce93de13"
+    }
+  ]
+}

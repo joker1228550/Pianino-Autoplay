@@ -1,0 +1,44 @@
+    Blocking waiting for file lock on build directory
+   Compiling pianino-recognition v3.18.7 (/tmp/pianino-a8cbdc0bef8d/Pianino-Autoplay/rust/crates/recognition)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.00s
+     Running unittests src/lib.rs (/home/agent/pianino-a8-target/debug/deps/pianino_recognition-e60135c1c63e25be)
+
+running 11 tests
+test audio::tests::local_pcm16_preserves_signed_values_and_skips_padded_metadata ... ok
+test audio::tests::reject_junk_inconsistent_format_duplicate_or_truncated_chunks ... ok
+test audio::tests::preflight_limits_and_cancellation_do_not_require_a_large_buffer ... ok
+test audio::tests::source_reader_keeps_native_rate_and_reads_exact_overlapping_ranges ... ok
+test dettato::grouper_audio::tests::raster_uses_truncated_time_and_preserves_both_voices ... ok
+test dettato::grouper_audio::tests::overlapping_harmonics_and_profiles_match_torch_cpu ... ok
+test audio::tests::stereo_mix_and_extensible_float_use_the_real_frame_count ... ok
+test dettato::grouper_audio::tests::streamed_profiles_preserve_bits_callback_order_and_unused_lane_validation ... ok
+test audio::tests::reference_ramps_keep_even_and_odd_edges_across_the_last_block ... ok
+test audio::tests::impulse_has_no_shift_or_discontinuity_across_read_boundaries ... ok
+test audio::tests::reference_passband_transition_and_alias_rejection ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 163 filtered out; finished in 0.30s
+
+     Running unittests src/main.rs (/home/agent/pianino-a8-target/debug/deps/pianino_recognize-a8ac3558fe4f4ad6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/command.rs (/home/agent/pianino-a8-target/debug/deps/command-39026f8aea7faae3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+     Running tests/writer.rs (/home/agent/pianino-a8-target/debug/deps/writer-14c5296bd9e3bb64)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/writer_ulp.rs (/home/agent/pianino-a8-target/debug/deps/writer_ulp-cc4b8fac158e0505)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+

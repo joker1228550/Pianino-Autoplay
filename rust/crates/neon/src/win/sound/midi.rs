@@ -2,6 +2,7 @@
 //! retain their enumerated identity; names never authorize a replacement.
 use crate::runtime::MidiTarget;
 use pianino_midi::Song;
+use pianino_output::latency::BufferProfile;
 use pianino_output::midi_output::{Channels, winmm::Port};
 use std::collections::BTreeMap;
 
@@ -51,6 +52,7 @@ pub(crate) struct Picker {
     pub rows: Vec<Row>,
     pub cursor: usize,
     pub remember: bool,
+    pub buffer_profile: BufferProfile,
     pub channels: u16,
     pub sources: Vec<SourcePort>,
     pub source: Option<usize>,
@@ -116,6 +118,7 @@ impl Picker {
             rows,
             cursor,
             remember: false,
+            buffer_profile: BufferProfile::Stable,
             channels: selected.map_or(0, |target| target.channels.mask()),
             sources,
             source,
@@ -125,6 +128,13 @@ impl Picker {
 
     pub fn row(&self) -> &Row {
         &self.rows[self.cursor]
+    }
+
+    pub fn toggle_buffer_profile(&mut self) {
+        self.buffer_profile = match self.buffer_profile {
+            BufferProfile::Stable => BufferProfile::LowLatency,
+            BufferProfile::LowLatency => BufferProfile::Stable,
+        };
     }
 
     pub fn midi(&self) -> Option<&Port> {
@@ -230,7 +240,7 @@ impl Picker {
             13 => self.target().is_ok(),
             0x25 => self.cursor > 0,
             0x27 => self.cursor + 1 < self.rows.len(),
-            super::REMEMBER => self.midi().is_none(),
+            super::REMEMBER | super::BUFFER_PROFILE => self.midi().is_none(),
             SOURCE_PREVIOUS | SOURCE_NEXT => self.midi().is_some() && self.sources.len() > 1,
             CHANNEL..=0x71f => self.available_channel((key - CHANNEL) as u8),
             _ => false,
@@ -243,7 +253,7 @@ impl Picker {
             order.extend([SOURCE_PREVIOUS, SOURCE_NEXT]);
             order.extend(CHANNEL..CHANNEL + 16);
         } else {
-            order.push(super::REMEMBER);
+            order.extend([super::BUFFER_PROFILE, super::REMEMBER]);
         }
         order.extend([27, 13]);
         order.retain(|key| self.enabled(*key));

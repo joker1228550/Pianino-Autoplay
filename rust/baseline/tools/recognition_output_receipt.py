@@ -404,8 +404,8 @@ def panel_contract(panel, stage, process):
             and panel.get("caption") == "Pianino Studio · Распознавание" and panel.get("visible") is True,
             "recognition actual hosted panel identity")
     geometry = panel.get("geometry", {})
-    require(geometry == dict(dpi=96, layout_dpi=96, client=[764, 570], controls=29,
-                            overlaps=0, labels_fitted=21, fonts_checked=29, preview_only=False),
+    require(geometry == dict(dpi=96, layout_dpi=96, client=[764, 570], controls=34,
+                            overlaps=0, labels_fitted=24, fonts_checked=34, preview_only=False),
             "recognition real control geometry/font measurements")
     controls = panel.get("controls", {})
     require(set(controls) == set(map(str, CONTROL_IDS)) and panel.get("child_inventory") == list(CONTROL_IDS),
@@ -752,8 +752,8 @@ def self_test():
     panel = dict(pid=7, hwnd=9, owner_hwnd=0, visible=True, **{"class": CLASS},
                  caption="Pianino Studio · Распознавание", controls=controls,
                  child_inventory=list(CONTROL_IDS), list_count=1, selection=0, row=JOB + "  |  №1  |  Готово · нужна проверка",
-                 geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=29,
-                               overlaps=0, labels_fitted=21, fonts_checked=29, preview_only=False))
+                 geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=34,
+                               overlaps=0, labels_fitted=24, fonts_checked=34, preview_only=False))
     for stage in STAGES:
         item = copy.deepcopy(panel)
         item["controls"]["117"].update(text=STAGE_NOTICE[STAGES.index(stage)], measured=[200, 42])

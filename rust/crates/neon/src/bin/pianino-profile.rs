@@ -33,6 +33,9 @@ mod library;
 #[path = "../midi_import_settings.rs"]
 #[allow(dead_code)]
 mod midi_import_settings;
+#[path = "../music_transfer.rs"]
+#[allow(dead_code)]
+mod music_transfer;
 #[path = "../notes.rs"]
 #[allow(dead_code)]
 mod notes;

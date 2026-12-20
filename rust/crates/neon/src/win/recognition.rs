@@ -5,6 +5,7 @@ mod theme;
 use crate::recognition_ui::{
     self as protocol, Action, Cache, Engine, Job, Progress, VerifiedResult,
 };
+use pianino_neon::recognition_selection::Selection;
 use std::{
     cell::Cell,
     ffi::OsString,
@@ -40,6 +41,8 @@ const SAVE_WINDOWS: usize = 121;
 const RESUME: usize = 122;
 const INIT_DETTATO: usize = 123;
 const OPEN_STUDIO: usize = 124;
+const RANGE_START: usize = 125;
+const RANGE_END: usize = 126;
 pub(super) const TRANSFER: u32 = 0x8078;
 
 #[link(name = "user32")]
@@ -90,7 +93,7 @@ pub(super) type Work = JoinHandle<Result<String>>;
 enum Task {
     List,
     Change,
-    Plan(PathBuf),
+    Plan(PathBuf, Option<Selection>),
     Verify(Job),
     Checkpoints(Job),
     Export,
@@ -109,6 +112,7 @@ struct Pending {
 struct Proposal {
     path: PathBuf,
     hash: String,
+    selection: Option<Selection>,
 }
 
 struct Worker {
@@ -339,6 +343,24 @@ fn path(hwnd: Handle, id: usize) -> Result<PathBuf> {
     Ok(p)
 }
 
+fn selected_range(hwnd: Handle) -> Result<Option<Selection>> {
+    let read = |id| -> Result<String> {
+        let child = item(hwnd, id);
+        // SAFETY: these are this panel's numeric edit controls; their UTF-16
+        // text is read synchronously into a bounded local buffer.
+        let n = unsafe { GetWindowTextLengthW(child) };
+        if !(0..=32).contains(&n) {
+            return Err("Введите границы в секундах.".into());
+        }
+        let mut raw = [0u16; 33];
+        if unsafe { GetWindowTextW(child, raw.as_mut_ptr(), n + 1) } != n {
+            return Err("Границы изменились; повторите действие.".into());
+        }
+        String::from_utf16(&raw[..n as usize]).map_err(|_| "Неверное время фрагмента.".into())
+    };
+    Ok(Selection::fields(&read(RANGE_START)?, &read(RANGE_END)?)?)
+}
+
 fn selected(hwnd: Handle) -> Option<usize> {
     // SAFETY: LB_GETCURSEL is a read-only message with no pointer.
     usize::try_from(unsafe { SendMessageW(item(hwnd, LIST), 0x188, 0, 0) }).ok()
@@ -408,6 +430,8 @@ impl Panel {
         enabled(hwnd, REFRESH, idle && bound);
         readonly(hwnd, MODEL, !(idle && stopped));
         readonly(hwnd, WAV, !(idle && stopped));
+        readonly(hwnd, RANGE_START, !(idle && stopped));
+        readonly(hwnd, RANGE_END, !(idle && stopped));
         readonly(hwnd, OUTPUT, !(idle && stopped));
         enabled(hwnd, PLAN, usable && stopped);
         enabled(
@@ -415,10 +439,10 @@ impl Panel {
             ADD,
             usable
                 && stopped
-                && self
-                    .proposal
-                    .as_ref()
-                    .is_some_and(|p| path(hwnd, WAV).ok().as_ref() == Some(&p.path)),
+                && self.proposal.as_ref().is_some_and(|p| {
+                    path(hwnd, WAV).ok().as_ref() == Some(&p.path)
+                        && selected_range(hwnd).ok() == Some(p.selection)
+                }),
         );
         let row = self.row(hwnd);
         for (id, action) in [
@@ -621,22 +645,43 @@ impl Panel {
             match id {
                 PLAN => {
                     let wav = path(hwnd, WAV)?;
-                    let mut a = args("--recognition-plan", &root);
+                    let selection = selected_range(hwnd)?;
+                    let mut a = args(
+                        if selection.is_some() {
+                            "--recognition-range-plan"
+                        } else {
+                            "--recognition-plan"
+                        },
+                        &root,
+                    );
                     a.push(wav.as_os_str().to_owned());
+                    if let Some(range) = selection {
+                        a.extend(range.arguments().into_iter().map(Into::into));
+                    }
                     self.proposal = None;
-                    self.submit(Task::Plan(wav), a)?;
-                    notice(hwnd, "Проверяется точная копия WAV…");
+                    self.submit(Task::Plan(wav, selection), a)?;
+                    notice(hwnd, "Проверяются исходник и выбранный фрагмент WAV…");
                 }
                 ADD => {
                     let wav = path(hwnd, WAV)?;
                     let proposal = self.proposal.take().ok_or("Сначала проверьте WAV.")?;
-                    if proposal.path != wav {
-                        return Err("Путь изменился. Повторите проверку WAV.".into());
+                    if proposal.path != wav || selected_range(hwnd)? != proposal.selection {
+                        return Err("Путь или фрагмент изменился. Повторите проверку WAV.".into());
                     }
-                    let mut a = args("--recognition-add", &root);
+                    let mut a = args(
+                        if proposal.selection.is_some() {
+                            "--recognition-range-add"
+                        } else {
+                            "--recognition-add"
+                        },
+                        &root,
+                    );
                     a.push(proposal.hash[..32].into());
                     a.push(wav.into_os_string());
                     a.push(proposal.hash.into());
+                    if let Some(range) = proposal.selection {
+                        a.extend(range.arguments().into_iter().map(Into::into));
+                    }
                     self.submit(Task::Change, a)?;
                     notice(hwnd, "Добавляется подтверждённый WAV…");
                 }
@@ -807,18 +852,22 @@ impl Panel {
                     self.fresh = false;
                     notice(hwnd, &err);
                 }
-                (Task::Plan(path), Ok(text)) => match protocol::hash(&text, "input.sha256") {
-                    Ok(hash)
-                        if text.lines().next() == Some("PIANINO-RECOGNITION-ADD-PLAN-1")
-                            && text.lines().any(|l| l == "writes=none")
-                            && self.engine.is_some_and(|engine| {
-                                text.lines()
-                                    .filter(|l| l.starts_with("engine="))
-                                    .eq([format!("engine={}", engine.name()).as_str()])
-                            }) =>
-                    {
-                        notice(hwnd, &format!("WAV проверен · SHA-256: {hash}"));
-                        self.proposal = Some(Proposal { path, hash });
+                (Task::Plan(path, selection), Ok(text)) => match self
+                    .engine
+                    .and_then(|engine| protocol::input_plan(&text, engine, selection).ok())
+                {
+                    Some(hash) => {
+                        let label = if selection.is_some() {
+                            "Фрагмент WAV проверен"
+                        } else {
+                            "WAV проверен"
+                        };
+                        notice(hwnd, &format!("{label} · SHA-256: {hash}"));
+                        self.proposal = Some(Proposal {
+                            path,
+                            hash,
+                            selection,
+                        });
                     }
                     _ => notice(hwnd, "План WAV не подтверждён."),
                 },
@@ -964,7 +1013,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 29] {
+fn controls() -> [Control; 34] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -1015,7 +1064,18 @@ fn controls() -> [Control; 29] {
         c(WAV, "EDIT", "", EDIT, [16, 168, 490, 26]),
         c(PLAN, "BUTTON", "Проверить", BUTTON, [516, 168, 110, 26]),
         c(ADD, "BUTTON", "Добавить", BUTTON, [636, 168, 112, 26]),
-        c(LIST, "LISTBOX", "", LIST_STYLE, [16, 206, 732, 110]),
+        c(206, "STATIC", "От, с:", 0, [16, 204, 45, 22]),
+        c(RANGE_START, "EDIT", "", EDIT, [64, 200, 120, 26]),
+        c(207, "STATIC", "До, с:", 0, [196, 204, 45, 22]),
+        c(RANGE_END, "EDIT", "", EDIT, [244, 200, 120, 26]),
+        c(
+            208,
+            "STATIC",
+            "Пусто — от начала / до конца",
+            0,
+            [380, 204, 368, 22],
+        ),
+        c(LIST, "LISTBOX", "", LIST_STYLE, [16, 238, 732, 78]),
         c(
             CHECK_CACHE,
             "BUTTON",
@@ -1257,7 +1317,8 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                         | SAVE_WINDOWS
                         | RESUME
                 );
-            let edit = code == 0x300 && matches!(id, ROOT | MODEL | WAV | OUTPUT);
+            let edit = code == 0x300
+                && matches!(id, ROOT | MODEL | WAV | OUTPUT | RANGE_START | RANGE_END);
             if button || edit || id == LIST && code == 1 {
                 PANEL.with(|slot| {
                     if let Ok(mut slot) = slot.try_borrow_mut()

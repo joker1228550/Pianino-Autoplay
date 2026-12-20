@@ -134,6 +134,98 @@ fn recognized() -> Analysis {
 }
 
 #[test]
+fn selected_job_preserves_whole_source_and_rederives_exact_pcm_after_reopen() {
+    let mut f = Fixture::with_samples(3 * 22050);
+    for (i, frame) in f.bytes[44..].chunks_exact_mut(2).enumerate() {
+        frame.copy_from_slice(&((i % 20001) as i16).to_le_bytes());
+    }
+    fs::write(&f.wav, &f.bytes).unwrap();
+    let request = Selection {
+        start_us: 1_000_000,
+        end_us: Some(2_000_000),
+    };
+    let planned = range_plan(&Queue::open(&f.queue).unwrap(), &f.wav, request).unwrap();
+    let expected = planned.prepared.bytes.clone();
+    assert_eq!(&expected[44..], &f.bytes[44 + 22050 * 2..44 + 44100 * 2]);
+    assert!(!f.queue.join("jobs").join(OTHER).exists());
+    add_range(&f.queue, OTHER, &f.wav, &hex(&planned.digest), request).unwrap();
+    let job = Queue::open(&f.queue).unwrap().job(OTHER).unwrap();
+    assert!(
+        job.spec
+            .encode()
+            .starts_with(b"PIANINO-RECOGNITION-JOB-2\n")
+    );
+    assert_eq!(job.input().unwrap(), expected);
+    assert_eq!(fs::read(job.path.join("source.wav")).unwrap(), f.bytes);
+    assert_eq!(job.generations().unwrap(), 1);
+    assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
+    fs::remove_file(&f.wav).unwrap();
+    assert_eq!(
+        Queue::open(&f.queue)
+            .unwrap()
+            .job(OTHER)
+            .unwrap()
+            .input()
+            .unwrap(),
+        expected
+    );
+    let original = job.path.join("source.wav");
+    let mut changed = fs::read(&original).unwrap();
+    changed[44] ^= 1;
+    fs::write(&original, changed).unwrap();
+    assert!(job.input().is_err());
+    fs::write(&original, &f.bytes).unwrap();
+    let input = job.path.join("input.wav");
+    let mut changed = fs::read(&input).unwrap();
+    changed[44] ^= 1;
+    fs::write(input, changed).unwrap();
+    assert!(job.input().is_err());
+}
+
+#[test]
+fn selected_plan_binds_source_and_range_before_any_directory_is_created() {
+    let f = Fixture::with_samples(3 * 22050);
+    let request = Selection {
+        start_us: 1_000_000,
+        end_us: Some(2_000_000),
+    };
+    let planned = range_plan(&Queue::open(&f.queue).unwrap(), &f.wav, request).unwrap();
+    let changed = Selection {
+        start_us: 500_000,
+        end_us: Some(1_500_000),
+    };
+    // Silence yields equal selected PCM; the different origin still revokes
+    // approval instead of being accepted solely by the prepared WAV digest.
+    let alternative = range_plan(&Queue::open(&f.queue).unwrap(), &f.wav, changed).unwrap();
+    assert_eq!(planned.prepared.bytes, alternative.prepared.bytes);
+    assert_ne!(planned.digest, alternative.digest);
+    assert!(add_range(&f.queue, OTHER, &f.wav, &hex(&planned.digest), changed).is_err());
+    assert!(!f.queue.join("jobs").join(OTHER).exists());
+    let mut original = f.bytes.clone();
+    original[44] ^= 1;
+    fs::write(&f.wav, original).unwrap();
+    assert!(add_range(&f.queue, OTHER, &f.wav, &hex(&planned.digest), request).is_err());
+    assert!(!f.queue.join("jobs").join(OTHER).exists());
+    let before = Queue::open(&f.queue)
+        .unwrap()
+        .job(ID)
+        .unwrap()
+        .spec
+        .encode();
+    assert!(before.starts_with(b"PIANINO-RECOGNITION-JOB-1\n"));
+    assert_eq!(Spec::decode(&before, ID).unwrap().encode(), before);
+    assert_eq!(
+        Queue::open(&f.queue)
+            .unwrap()
+            .job(ID)
+            .unwrap()
+            .input()
+            .unwrap(),
+        f.bytes
+    );
+}
+
+#[test]
 #[ignore]
 fn worker() {
     let root = PathBuf::from(std::env::var_os("PN_QUEUE_TEST_ROOT").unwrap());

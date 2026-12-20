@@ -1,0 +1,57 @@
+{
+  "schema": "pianino-dettato-native-trace-evidence-v1",
+  "source_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "records": [
+    {
+      "path": "rust/progress/Studio-3187-20261220-DETTATO-NATIVE-TRACE-RESULT.md",
+      "bytes": 16424,
+      "sha256": "4b554299b26f3fa2bbade59c4556177f56e7d248ac8ea2d475e9a1222ade7ac5"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/linux-native-proof.zip",
+      "bytes": 15061,
+      "sha256": "b5060763a40c2ae56e683cb2baec7acd4a9db4bdcaaa967cc06cda943de6453d"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/linux-run-metadata.json",
+      "bytes": 3059,
+      "sha256": "e9804f50cdd727318bde36444355182a3226f68ee6f47dfe40ca1703b7e830dc"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/native-command-records.json",
+      "bytes": 4820,
+      "sha256": "f9e959d97ad6ec0601e880cabbdddf5b51a74e377247ce0c9c78e89d6cd2d245"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/readback.json",
+      "bytes": 38734,
+      "sha256": "532d54d9665874668e7b89bd46244d1424c0d30af7600a408ffaf54065b810b7"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/recompute.log",
+      "bytes": 227,
+      "sha256": "dc2b133e84039a2c4df74016b5d3d5f0fa1a0a6fb63772864f9e884bf6cd3550"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/recompute.py",
+      "bytes": 11596,
+      "sha256": "6d59ae436a24fdc15df55f2ed7a3204c081a0433091ccf55c00688f618d8dd81"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/source-manifest.json",
+      "bytes": 3484,
+      "sha256": "111c99fda93a7b27471ef01587fb52b0f757746063807b97f0fc77af3dc868cf"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/windows-native-proof.zip",
+      "bytes": 33335,
+      "sha256": "0935edad4bc827fe3016fa6fe239289ac0419a7c75de17d617026d7d62b4a406"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-dettato-native-trace-result/windows-run-metadata.json",
+      "bytes": 3701,
+      "sha256": "21088aeab1d73dea897ede56241fccb4968b1dfa1a93a0b17c368dc9ac1dbd97"
+    }
+  ],
+  "manifest_self_excluded": true
+}

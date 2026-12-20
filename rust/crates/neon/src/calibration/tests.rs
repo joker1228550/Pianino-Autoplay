@@ -176,6 +176,29 @@ fn mono_or_other_endpoint_profile_never_masquerades_as_current_stereo() {
 }
 
 #[test]
+fn another_buffer_policy_cannot_reuse_calibration_with_the_same_endpoint_and_capacity() {
+    use pianino_output::latency::BufferProfile;
+    let tmp = Scratch::new("buffer-policy");
+    let mut stable = draft();
+    stable.config.output = BufferProfile::Stable.identity("endpoint-A", "same negotiated stream");
+    stable.save_in(&tmp.0).unwrap();
+    let old = fs::read(stable.config.path_in(&tmp.0)).unwrap();
+    let mut low = stable.clone();
+    low.config.output = BufferProfile::LowLatency.identity("endpoint-A", "same negotiated stream");
+    assert_eq!(stable.config.buffer, low.config.buffer);
+    assert_ne!(stable.config.key(), low.config.key());
+    assert_ne!(stable.identity(), low.identity());
+    assert_eq!(Profile::load_in(&low.config, &tmp.0).unwrap(), None);
+    assert!(Profile::decode(&low.config, &old).is_err());
+    low.save_in(&tmp.0).unwrap();
+    assert_eq!(
+        Profile::load_in(&stable.config, &tmp.0).unwrap(),
+        Some(stable)
+    );
+    assert_eq!(Profile::load_in(&low.config, &tmp.0).unwrap(), Some(low));
+}
+
+#[test]
 fn interrupted_stage_damage_and_size_limit_cannot_replace_a_profile() {
     let tmp = Scratch::new("error");
     let folder = &tmp.0;

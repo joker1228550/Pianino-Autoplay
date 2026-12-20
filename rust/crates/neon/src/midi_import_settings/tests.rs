@@ -113,6 +113,7 @@ fn explicit_save_restores_both_values_and_leaves_legacy_hud_and_audio_exact() {
             crate::desktop_settings::Preview {
                 endpoint: Some("remembered-device".into()),
                 volume: 42,
+                buffer_profile: pianino_output::latency::BufferProfile::LowLatency,
             },
             &hud,
         )

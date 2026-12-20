@@ -169,8 +169,11 @@ pub(super) fn metric(k: usize, editor: Option<&Editor>) -> isize {
         308 => editor.and_then(Editor::origin).map_or(0, |s| {
             if s.starts_with("MusicBrainz · ") {
                 1
-            } else if s.starts_with("Страница · ") {
+            } else if s.starts_with("Страница · ") || s.starts_with("Изображение страницы · ")
+            {
                 3
+            } else if s == crate::bundle::covers::ARCHIVE_ORIGIN {
+                4
             } else {
                 2
             }

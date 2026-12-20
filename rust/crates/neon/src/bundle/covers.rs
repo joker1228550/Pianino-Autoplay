@@ -26,6 +26,7 @@ const BAD: &str = "Повреждены сохранённые данные об
 const BUSY: &str = "Обложка уже сохраняется. Повторите попытку позже.";
 const INVALID: &str = "Нужна обложка PNG до 512 пикселей и 2 МиБ.";
 const REDIRECT: &str = "В папке обложек не поддерживаются ссылки и перенаправления.";
+pub(crate) const ARCHIVE_ORIGIN: &str = "Архив · выбрано вручную";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Mode {
@@ -94,7 +95,13 @@ fn valid_origin(label: &str) -> bool {
     if label.len() > MAX_ORIGIN || label.chars().any(char::is_control) {
         return false;
     }
-    if let Some(host) = label.strip_prefix("Страница · ") {
+    if label == ARCHIVE_ORIGIN {
+        return true;
+    }
+    if let Some(host) = label
+        .strip_prefix("Изображение страницы · ")
+        .or_else(|| label.strip_prefix("Страница · "))
+    {
         return matches!(
             host,
             "onlinesequencer.net"
@@ -225,16 +232,50 @@ pub(crate) fn origin(dir: &Path, song: &Song) -> Result<Option<String>, String> 
     Ok(choice(dir, song)?.and_then(|c| c.origin))
 }
 
-pub(crate) fn automatic(dir: &Path, song: &Song) -> Result<Option<Vec<u8>>, String> {
+enum Archived {
+    Absent,
+    Chosen(Vec<u8>),
+    Unverified(Vec<u8>),
+    Hidden(Vec<u8>),
+}
+
+fn archived(dir: &Path, song: &Song) -> Result<Archived, String> {
     require_dir(dir)?;
     let track = attached_track(dir, song)?;
-    if track.cover_hidden() {
-        return Ok(None);
-    }
-    track
-        .cover
-        .map(|hash| attached_cover(song, hash, MAX_PNG))
-        .transpose()
+    let Some(hash) = track.cover else {
+        return Ok(Archived::Absent);
+    };
+    // Validate the retained attachment even when it is not selected for display.
+    // An unknown role must not turn corruption into a successful empty cover.
+    let bytes = attached_cover(song, hash, MAX_PNG)?;
+    Ok(if track.cover_hidden() {
+        Archived::Hidden(bytes)
+    } else if track.cover_was_chosen() {
+        Archived::Chosen(bytes)
+    } else {
+        Archived::Unverified(bytes)
+    })
+}
+
+pub(crate) fn automatic(dir: &Path, song: &Song) -> Result<Option<Vec<u8>>, String> {
+    Ok(match archived(dir, song)? {
+        Archived::Chosen(bytes) => Some(bytes),
+        Archived::Absent | Archived::Unverified(_) | Archived::Hidden(_) => None,
+    })
+}
+
+/// Explicit preview only. A legacy automatic attachment has no verified art
+/// role, so it becomes a manual draft and is published only by a later Apply.
+/// Its original image bytes and portable metadata remain in the archive.
+pub(crate) fn archive_preview(dir: &Path, song: &Song) -> Result<(Stored, Option<String>), String> {
+    let (mode, bytes, origin) = match archived(dir, song)? {
+        Archived::Absent => (Mode::Auto, None, None),
+        Archived::Chosen(bytes) => (Mode::Auto, Some(bytes), None),
+        Archived::Unverified(bytes) | Archived::Hidden(bytes) => {
+            (Mode::Manual, Some(bytes), Some(ARCHIVE_ORIGIN.to_owned()))
+        }
+    };
+    Ok((Stored { mode, bytes }, origin))
 }
 
 pub(crate) fn load(dir: &Path, song: &Song) -> Result<Stored, String> {

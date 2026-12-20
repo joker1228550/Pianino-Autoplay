@@ -3,6 +3,7 @@
 use super::*;
 use crate::runtime::MidiTarget;
 use pianino_midi::{Project, Song};
+use pianino_output::latency::BufferProfile;
 use pianino_output::midi_output::{plan::Plan as MidiPlan, winmm};
 use pianino_preview::{
     RATE, Tone,
@@ -25,6 +26,7 @@ const BUSY: &str = "Не удалось запустить обработку з
 
 pub(crate) const OUTPUT: usize = 0x701;
 pub(crate) const REMEMBER: usize = 0x702;
+pub(crate) const BUFFER_PROFILE: usize = 0x705;
 
 pub(crate) mod midi;
 pub(crate) use midi::Picker;
@@ -77,6 +79,8 @@ pub struct Panel {
     pub applied: Tone,
     pub(crate) picker: Option<Picker>,
     pub(crate) endpoint: Option<String>,
+    pub(crate) buffer_profile: BufferProfile,
+    pub(crate) output_summary: Option<String>,
     pub(crate) remember: bool,
     pub(crate) midi_output: Option<MidiTarget>,
     pub(crate) midi_notes: usize,
@@ -99,6 +103,8 @@ impl Panel {
         Self {
             picker: None,
             endpoint: None,
+            buffer_profile: BufferProfile::Stable,
+            output_summary: None,
             midi_output: None,
             midi_notes: 0,
             revision: 1,
@@ -158,7 +164,10 @@ impl Panel {
         self.advance();
         self.open = true;
         self.picker = None;
-        self.endpoint = crate::runtime::selected_output();
+        let route = crate::runtime::selected_route();
+        self.endpoint = route.endpoint;
+        self.buffer_profile = route.profile;
+        self.output_summary = None;
         self.midi_output = midi;
         self.midi_notes = 0;
         self.focus = 13;
@@ -299,7 +308,11 @@ impl Panel {
             None,
         )
         .map_err(|_| BUSY)?;
-        player.audition_output = Some(self.endpoint.clone());
+        player.audition_output = Some(crate::runtime::Route {
+            endpoint: self.endpoint.clone(),
+            profile: self.buffer_profile,
+        });
+        self.output_summary = None;
         player.set_sound(
             tone,
             levels.gains[usize::from(tone == Tone::Expressive)],
@@ -416,6 +429,7 @@ impl Panel {
                         items.sources,
                     );
                     picker.remember = self.remember;
+                    picker.buffer_profile = self.buffer_profile;
                     self.picker = Some(picker);
                     self.status = items.warning;
                 }
@@ -431,11 +445,19 @@ impl Panel {
         }
         if let Some(player) = &self.player {
             let (phase, frame) = player.read();
+            let summary = if self.output_summary.is_none() {
+                player.output_summary().map(str::to_owned)
+            } else {
+                None
+            };
             if self.phase != phase {
                 self.advance();
             }
             self.phase = phase;
             self.frame = (self.anchor + frame).min(self.duration);
+            if let Some(summary) = summary {
+                self.output_summary = Some(summary);
+            }
             if !phase.busy() {
                 self.player = None;
                 if phase == Phase::Error {
@@ -536,6 +558,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     let s = &mut app.sound;
     s.game = app.game.active.clone();
     s.restore(app.player.volume(), midi, anchor);
+    s.output_summary = app.player.output_summary().map(str::to_owned);
     if let Err(e) = s.choose(&app.book.project, &app.bank) {
         s.fail(e);
     }
@@ -694,6 +717,7 @@ fn apply(app: &mut App) -> Result<(), String> {
             crate::desktop_settings::Preview {
                 endpoint: s.endpoint.clone(),
                 volume: s.volume,
+                buffer_profile: s.buffer_profile,
             },
             s.settings_snapshot.as_ref(),
         )?;
@@ -731,7 +755,10 @@ fn apply(app: &mut App) -> Result<(), String> {
         }
     }
     let s = &mut app.sound;
-    crate::runtime::select_output(s.endpoint.clone());
+    crate::runtime::select_route(crate::runtime::Route {
+        endpoint: s.endpoint.clone(),
+        profile: s.buffer_profile,
+    });
     app.player.set_volume(s.volume);
     s.applied = tone;
     s.play_version = s.edited;
@@ -750,6 +777,7 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
         match key {
             27 => s.picker = None,
             REMEMBER | 0x52 if p.midi().is_none() => p.remember = !p.remember,
+            BUFFER_PROFILE | 0x4c if p.midi().is_none() => p.toggle_buffer_profile(),
             0x25 | 0x26 => p.select_row(p.cursor.saturating_sub(1)),
             0x27 | 0x28 => p.select_row(p.cursor + 1),
             midi::SOURCE_PREVIOUS => p.move_source(false),
@@ -760,7 +788,11 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
                 let refresh = s.midi_output.is_some() || target.is_some();
                 let label = &p.row().label;
                 if let midi::Destination::Audio(endpoint) = &p.row().destination {
+                    if s.endpoint != *endpoint || s.buffer_profile != p.buffer_profile {
+                        s.output_summary = None;
+                    }
                     s.endpoint = endpoint.clone();
+                    s.buffer_profile = p.buffer_profile;
                 }
                 s.remember = target.is_none() && p.remember;
                 s.status = if let Some(target) = &target {
@@ -770,9 +802,15 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
                         p.note_count(),
                     )
                 } else if s.remember {
-                    format!("Черновик · {label} · «Применить» сохранит выход и громкость")
+                    format!(
+                        "Черновик · {} · «Применить» сохранит выход, профиль и громкость",
+                        s.buffer_profile.label()
+                    )
                 } else {
-                    format!("Черновик · {label} · «Применить» для этого сеанса")
+                    format!(
+                        "Черновик · {label} · {} · для этого сеанса",
+                        s.buffer_profile.label()
+                    )
                 };
                 s.midi_output = target;
                 s.picker = None;
@@ -916,12 +954,12 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
             s.target()?;
         }
         13 if !s.blind => {
-            let previous_output = crate::runtime::selected_output();
+            let previous_output = crate::runtime::selected_route();
             apply(app)?;
             close(hwnd, app);
             // Only the next training snapshot can use the newly selected
             // route. A saved profile for the previous endpoint stays on disk.
-            if previous_output != crate::runtime::selected_output() {
+            if previous_output != crate::runtime::selected_route() {
                 calibrate::reload(hwnd, app);
             }
             refresh(hwnd, app);

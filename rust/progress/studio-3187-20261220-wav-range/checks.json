@@ -1,0 +1,27 @@
+{
+  "base_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "scope": "local bounded implementation checks; native UI pending",
+  "passed": true,
+  "core_tests": 6,
+  "whole_audio_regression_tests": 11,
+  "queue_tests": 18,
+  "queue_existing_ignored_tests": 3,
+  "ui_protocol_tests": 1,
+  "selection_reader_tests": 6,
+  "selection_reader_negative_cases": 36,
+  "studio_reader_negative_cases": 33,
+  "output_reader_negative_cases": 96,
+  "python_ast_files": 7,
+  "original_source_retained": true,
+  "encoded_samples_preserved": true,
+  "native_execution": false,
+  "physical_input": false,
+  "musical_acceptance": false,
+  "production_acceptance": false,
+  "release_accepted": false,
+  "review_findings_fixed": [
+    "source scanner now shares complete existing RIFF directory contract",
+    "exact canonical model-bound independent receipt"
+  ],
+  "tests_without_test_matches_excluded": true
+}

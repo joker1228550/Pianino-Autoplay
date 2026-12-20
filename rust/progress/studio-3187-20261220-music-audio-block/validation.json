@@ -1,0 +1,338 @@
+{
+  "base_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "local_validation": true,
+  "windows_gnu_clippy": {
+    "passed": true,
+    "command": "cargo clippy --offline --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings",
+    "elapsed_seconds": 41.02,
+    "initial_attempt_failed": true,
+    "fixed": [
+      "music-transfer STOP static instead of interior-mutable const",
+      "needless borrow in retained package readback",
+      "companion-only constructor documented in Studio build"
+    ],
+    "post_check_format_only": [
+      "rust/crates/neon/src/bin/pianino-profile.rs module order"
+    ]
+  },
+  "format": {
+    "passed": true,
+    "initial_attempt_failed": true,
+    "command": "cargo fmt --all --check"
+  },
+  "native_windows_execution": false,
+  "production_acceptance": false,
+  "release_accepted": false,
+  "sources": [
+    {
+      "path": ".github/scripts/calibration_route_check.py",
+      "bytes": 6435,
+      "sha256": "7cd96aad81259a799d218ddf3c313980eea8475ec639b27441019544acd44734"
+    },
+    {
+      "path": ".github/workflows/pianino-calibration-focused.yml",
+      "bytes": 6044,
+      "sha256": "90b803802f08ded3c831e164e175abc2e01214e2c49957485a0181c2ed21d864"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "bytes": 55164,
+      "sha256": "ac737e0d0a95c6675581eac5b6dd650cbb90f17d79911bab3868132f0809a692"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187.yml",
+      "bytes": 13962,
+      "sha256": "3b22eecba6b8c933e54bcfded75513c7937c9fcfdb7ace78461933e85fa82bf8"
+    },
+    {
+      "path": "rust/baseline/tools/audio_profiles_receipt.py",
+      "bytes": 16360,
+      "sha256": "5abe4a45cae4b77e391499671d55b9813f8bd40ed3eda2ae68b50e3c778ed32e"
+    },
+    {
+      "path": "rust/baseline/tools/audio_profiles_window.py",
+      "bytes": 12644,
+      "sha256": "4e10aa2e62eb3cf3df2a3687614a2d34e8bdf7c16c791a4ba9d137a652151605"
+    },
+    {
+      "path": "rust/baseline/tools/library_covers.ps1",
+      "bytes": 21127,
+      "sha256": "6f41a559dbf1c134beb2b42ed45d88a9b691397ae77ce3f69e72ebfad2b23f89"
+    },
+    {
+      "path": "rust/baseline/tools/music_transfer_readback.py",
+      "bytes": 12041,
+      "sha256": "ca928b8c9da2ff6a0f25c42c583797525acda615423916114b3cd5a31697fa03"
+    },
+    {
+      "path": "rust/baseline/tools/package_portable.py",
+      "bytes": 52369,
+      "sha256": "69f4a3f253c89808e4c598ed53191a8c2a11dba33f266cd7ac85d2463c975dfe"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_output_receipt.py",
+      "bytes": 53668,
+      "sha256": "bf52785d774f8e91fe0d3641f33ededa1797b777af7ff941e874cef6651b4ef6"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_queue_disk.py",
+      "bytes": 46983,
+      "sha256": "5a36a01c6cec461edb509d4c2dcb10ad858c9abc5cfe472c81dd92653ef7869f"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_selection_receipt.py",
+      "bytes": 5431,
+      "sha256": "c1c904085aed46981f01d48ba721e4f4174836179f2749f1dcc8d385616bc0bc"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_selection_tests.py",
+      "bytes": 7463,
+      "sha256": "a902cc296aee80a7fcdd904cfd35c3787371a453b757db4f458a12823f2716f3"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_studio_receipt.py",
+      "bytes": 17850,
+      "sha256": "64d96bf33e12221b2a844644dd05c7e9d47560a58180df6c58d7e32428be98dd"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_window.py",
+      "bytes": 21773,
+      "sha256": "b59c12b20b5d58fffce23cc77765b7a85ed2b3e5fa7934ab87e0dfb1c5fa0d30"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/pianino-profile.rs",
+      "bytes": 31507,
+      "sha256": "6594155077c22cea79d308adac0fc5e8acee2e4143345db6b7f5d970b6f80039"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/legacy_library.rs",
+      "bytes": 24922,
+      "sha256": "c1bd85d22e61e4397dcb9ab41ee0dd21656d118fafaf906d9692a2960d0be6ff"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/metadata.rs",
+      "bytes": 15914,
+      "sha256": "217994538fc43b6d9a64b6d88328f20ea8a1038ad0137c5bc263896204d4765b"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/metadata_cache_tests.rs",
+      "bytes": 9765,
+      "sha256": "afa8163ae214e297b4f782f37b1bfb78c9307f3e24ed76a08671d7b41c612c1e"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/music_transfer.rs",
+      "bytes": 24156,
+      "sha256": "5630420bdc09d0786aee05cafc714cbee08fc66da092dbde5ff673d7be7857a1"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/music_transfer_tests.rs",
+      "bytes": 16211,
+      "sha256": "1638ddae5f0a0a20d853692744e01269ba596d8664b2d2f185a89608b976457e"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/plan.rs",
+      "bytes": 39324,
+      "sha256": "525de893430b3b39e4e44f71db7b0a71af91db7ba838513cdf636f3de72a62ff"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+      "bytes": 50078,
+      "sha256": "97633d30442702066364f534df353db26c0f93cf1c60fd0ca7fb887b37d7eaf0"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "bytes": 29342,
+      "sha256": "c29bfe4a53f0a26287f4e4f58c2bc4ab70c12e414854d40509a568418278f2ca"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/covers.rs",
+      "bytes": 12973,
+      "sha256": "20dd4c78f1e5abaf5e0a1aba8b2b17f9fb2b10d925df75945191ff57e9c286c9"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/covers/roles.rs",
+      "bytes": 6550,
+      "sha256": "d62e7c0a05a49538368322a5592c32fb797f94257ceb3ddfb0c650e5f6d26135"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/covers/tests.rs",
+      "bytes": 17348,
+      "sha256": "8e0c58a3aed7c725bb20ebbe09e3672149e83e6f90b705d87d83e9df6d0fac66"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/manifest.rs",
+      "bytes": 18810,
+      "sha256": "5b1ecf241dd81c219ef2c6cb455e216675800397460015e724a6752fbf7aba32"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/tests.rs",
+      "bytes": 8176,
+      "sha256": "151dfb43f8574e9175e6f19abfd97c38f3919ce916e283d15418976258130c76"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/covers.rs",
+      "bytes": 10328,
+      "sha256": "fcaafc65099949ce04985db7236afcbf40c57410d2288424f5436c2969076aaa"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/covers/online.rs",
+      "bytes": 20390,
+      "sha256": "10d6dee2aab2e80a984b682240b866c70a8d0049431a4c83f31fbc010c4bd8e4"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/sound.rs",
+      "bytes": 24520,
+      "sha256": "70e64f2587958b7ca5ac12c794e8fe3ba722a55e00fcd4a2e2b9c1e29954f801"
+    },
+    {
+      "path": "rust/crates/neon/src/catalog_destination.rs",
+      "bytes": 11980,
+      "sha256": "92a9c0d6f6b8c846e78ab7a27cd74ff2b2b82ba866c9ff365f786d5de23f6b3d"
+    },
+    {
+      "path": "rust/crates/neon/src/desktop_settings.rs",
+      "bytes": 7351,
+      "sha256": "77cd714b9a88885bb24548010a12aa2cd670661f0b9f79587e70a9ce9a13efcb"
+    },
+    {
+      "path": "rust/crates/neon/src/desktop_settings/tests.rs",
+      "bytes": 8888,
+      "sha256": "823325aa70c5e330cc3a944cf714387bc078e9af6ba3c322b0dd0a249cfef9ec"
+    },
+    {
+      "path": "rust/crates/neon/src/lib.rs",
+      "bytes": 447,
+      "sha256": "39a3f3107db4ea614b83384e3a11aaa81efe8094019cfc7bec11ccbf589f0ae5"
+    },
+    {
+      "path": "rust/crates/neon/src/main.rs",
+      "bytes": 5009,
+      "sha256": "a37c953e59014de4934508e26e2d7d575e21a12b6115137bdfdac924bc7be9e4"
+    },
+    {
+      "path": "rust/crates/neon/src/midi_import_settings/tests.rs",
+      "bytes": 16107,
+      "sha256": "dcec015d06e473a92e965e1c8892e49efa543e7d6f33470e0e77a5c2efedd2d8"
+    },
+    {
+      "path": "rust/crates/neon/src/music_transfer.rs",
+      "bytes": 17334,
+      "sha256": "1401dfa926c69455179c1ebae51cb759d7f8d203e92266535774a657f8aab748"
+    },
+    {
+      "path": "rust/crates/neon/src/music_transfer/tests.rs",
+      "bytes": 3192,
+      "sha256": "96c3ad3f9f28303dbb82f03f31d0009407e2acdb879d5986ed03ff178f8f794e"
+    },
+    {
+      "path": "rust/crates/neon/src/music_transfer/working.rs",
+      "bytes": 6843,
+      "sha256": "c00f7c8e3483be103e59fb1702057c4dffbf93be1ada545d1e57353823e97053"
+    },
+    {
+      "path": "rust/crates/neon/src/network.rs",
+      "bytes": 10491,
+      "sha256": "f05d3c1e7394430d5f198c88fecb476bd95ba10de4881702289d3163399846d4"
+    },
+    {
+      "path": "rust/crates/neon/src/network/tests.rs",
+      "bytes": 6067,
+      "sha256": "78928364b0f304490ddf219d916733e2f61f94dd745a21b3cb9f9385cc58db5d"
+    },
+    {
+      "path": "rust/crates/neon/src/preparation_settings/tests.rs",
+      "bytes": 9257,
+      "sha256": "df2977897bbc018ead33d43a660cda482eb0a9f8358548ae910f148e18c6a5bd"
+    },
+    {
+      "path": "rust/crates/neon/src/recognition_selection.rs",
+      "bytes": 13667,
+      "sha256": "f16abf9f4f1b634f682064a8079bc790472cf026175fed667e12f0a1d42bf8f6"
+    },
+    {
+      "path": "rust/crates/neon/src/recognition_ui.rs",
+      "bytes": 48613,
+      "sha256": "46d5fb99b9d733f064b7b0f4d6fff0536f6c57ed6ee1e1be5b579020ae16ccc1"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "bytes": 54746,
+      "sha256": "ee49f367562cc6e7bcf8b6ad7614f0b79b9f607baca0a65b79902d5ab7e354f0"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime/output_route.rs",
+      "bytes": 4331,
+      "sha256": "ebe15368c380c3f706166c2e0608837787a101557015997c35e7f5b6bd330a50"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "bytes": 77996,
+      "sha256": "bde0c79d91e4512c3215df60336259e99bd2b0e0799dcb4ccb2f6b597790572b"
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/sound.rs",
+      "bytes": 10638,
+      "sha256": "b55f21f587f54138959955f242f69b5588d6f710d811fbf30d613e3632095425"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate.rs",
+      "bytes": 22111,
+      "sha256": "b3e11fb70786a3d1d8ac002e05aa42d17bf894e365e276dadb669674593be079"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+      "bytes": 5976,
+      "sha256": "8b7349db49260d7fd0be618bde5818d7e2b13dc8bcb1228caa9097d9daaed795"
+    },
+    {
+      "path": "rust/crates/neon/src/win/desktop_settings.rs",
+      "bytes": 6479,
+      "sha256": "a1d69fae5235d5597cbc73ab42987b5a09894d2a03871548c3c1d3eba10950cd"
+    },
+    {
+      "path": "rust/crates/neon/src/win/music/covers.rs",
+      "bytes": 23180,
+      "sha256": "00856695fdaa9c7ef14575d4714f37956c5d2653d476bfc97c4582e2f8e802a1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/music/covers/online.rs",
+      "bytes": 13132,
+      "sha256": "328863fb420b0aa7532e31e53eb54f997c1f2cdd274548b82e4221c5caff3df0"
+    },
+    {
+      "path": "rust/crates/neon/src/win/recognition.rs",
+      "bytes": 62154,
+      "sha256": "bcc1e5d4ab075011c51fa4ab31bb6fb781a24fca4a21c3c54b7f05270871d47c"
+    },
+    {
+      "path": "rust/crates/neon/src/win/sound.rs",
+      "bytes": 36732,
+      "sha256": "9d82dbc3fd3a1d99f00c6a330e918de3a0574d9e9fadc7d18b47e5e13cdaf48d"
+    },
+    {
+      "path": "rust/crates/neon/src/win/sound/midi.rs",
+      "bytes": 13123,
+      "sha256": "b525ceb54c674f1689ec00edaf953e1231a3e990957ea1baecab7caf530bd2a1"
+    },
+    {
+      "path": "rust/crates/output/src/latency.rs",
+      "bytes": 4387,
+      "sha256": "0740a2b6ac8cb96face219dd6ac1549a6aea45dab75bb7b729417c511e8ddf00"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "bytes": 31297,
+      "sha256": "5b27b239fee007cced5bd4eeecbe4ddec00f81d480b019000353c6fc83059108"
+    },
+    {
+      "path": "rust/crates/output/src/wasapi.rs",
+      "bytes": 30303,
+      "sha256": "84fa52c18dcba6c3d39d191685fb2575bf01134a9dd21e9e9f19d19f869c03e9"
+    },
+    {
+      "path": "rust/crates/recognition/src/audio.rs",
+      "bytes": 33539,
+      "sha256": "f714203c441a8ad6ea841c161729c812ec20701ff5426eccc66ad4da778b5cd5"
+    }
+  ]
+}

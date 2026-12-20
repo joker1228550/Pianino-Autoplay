@@ -44,8 +44,10 @@ function Test-PianinoLibraryCovers {
     $source = [IO.Directory]::CreateDirectory((Join-Path $root 'Мои композиции')).FullName
     $primary = [IO.Directory]::CreateDirectory((Join-Path $root 'Индекс')).FullName
     $imported = [IO.Directory]::CreateDirectory((Join-Path $root 'Из архива')).FullName
+    $automatic = [IO.Directory]::CreateDirectory((Join-Path $root 'Без выбранной обложки')).FullName
     $picture = Join-Path $root 'Вечер за роялем.bmp'
     $zip = Join-Path $root 'С обложкой.pianino.zip'
+    $autoZip = Join-Path $root 'Изображение страницы.pianino.zip'
     [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),(Join-Path $source '01 Этюд.mid'))
     [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),(Join-Path $source '02 Архив.autoplay'))
     [IO.File]::WriteAllText((Join-Path $source '03 Буквы.txt'),'t [uy] p',[Text.UTF8Encoding]::new($false))
@@ -158,6 +160,30 @@ function Test-PianinoLibraryCovers {
         } finally { $archive.Dispose() }
         $proof['zip_sha256']=Get-CoverHash $zip
     }
+    function New-UnverifiedCoverArchive {
+        # Keep the exact image/song payloads. Only the independently supplied
+        # legacy UserCover flag differs: AUTO does not prove song-art identity.
+        $sourceArchive = [IO.Compression.ZipFile]::OpenRead($zip)
+        $targetArchive = [IO.Compression.ZipFile]::Open($autoZip,[IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($entry in $sourceArchive.Entries) {
+                $memory = [IO.MemoryStream]::new()
+                $stream = $entry.Open()
+                try { $stream.CopyTo($memory); $bytes = $memory.ToArray() }
+                finally { $stream.Dispose(); $memory.Dispose() }
+                if ($entry.FullName -ceq 'library.json') {
+                    $text = [Text.Encoding]::UTF8.GetString($bytes)
+                    if ([regex]::Matches($text,'"UserCover":true').Count -ne 1) {
+                        throw 'Expected one explicitly selected source cover.'
+                    }
+                    $bytes = [Text.Encoding]::UTF8.GetBytes($text.Replace('"UserCover":true','"UserCover":false'))
+                }
+                $target = $targetArchive.CreateEntry($entry.FullName).Open()
+                try { $target.Write($bytes,0,$bytes.Length) } finally { $target.Dispose() }
+            }
+        } finally { $targetArchive.Dispose(); $sourceArchive.Dispose() }
+        $proof['unverified_archive_sha256']=Get-CoverHash $autoZip
+    }
     function Test-CoverRefresh {
         $firstFrame = $evidence.captures[-1].sha256
         $changed = $window.Practice(299,0)
@@ -200,8 +226,10 @@ function Test-PianinoLibraryCovers {
     $launch.Environment['PIANINO_BUNDLE_IMPORT']=$zip
     foreach ($arg in @('--ci',$Bank,$Midi)) { $launch.ArgumentList.Add($arg) }
     $index = Join-Path $primary 'music.pnlib'
-    foreach ($stage in 'Install','Replace','Restore','Import') {
-        $launch.Environment['PIANINO_LIBRARY_DIR'] = if ($stage -eq 'Import') { $imported } else { $primary }
+    foreach ($stage in 'Install','Replace','Restore','Import','AutoImport','AutoReopen') {
+        $launch.Environment['PIANINO_LIBRARY_DIR'] = if ($stage -in 'AutoImport','AutoReopen') { $automatic } elseif ($stage -eq 'Import') { $imported } else { $primary }
+        $launch.Environment['PIANINO_BUNDLE_IMPORT'] = if ($stage -in 'AutoImport','AutoReopen') { $autoZip } else { $zip }
+        if ($stage -eq 'AutoImport') { New-UnverifiedCoverArchive }
         if ($stage -eq 'Install') {
             [IO.File]::WriteAllBytes($picture,[byte[]](66,77,1,2,3))
         } elseif ($stage -eq 'Replace') {
@@ -281,7 +309,7 @@ function Test-PianinoLibraryCovers {
                 Confirm-CoverList persisted 2 0
                 Restore-Cover original 0
                 Save-CoverList covers-auto-empty none
-            } else {
+            } elseif ($stage -eq 'Import') {
                 Wait-PianinoText 'Covers clean target' 191 0
                 Test-CoverTransfer import 550
                 Wait-PianinoText 'Covers imported all' 191 3
@@ -291,6 +319,54 @@ function Test-PianinoLibraryCovers {
                 Restore-Cover recovered 1
                 Save-CoverList covers-archive-auto warm
                 if ($proof.zip_sha256 -ne (Get-CoverHash $zip)) { throw 'Import changed the source archive.' }
+            } elseif ($stage -eq 'AutoImport') {
+                Wait-PianinoText 'Covers AUTO clean target' 191 0
+                Test-CoverTransfer unverified 550
+                Wait-PianinoText 'Covers AUTO imported all' 191 3
+                Confirm-CoverList unverified 0 0
+                Save-CoverList covers-unverified none
+                $autoIndex = Join-Path $automatic 'music.pnlib'
+                $proof['unverified_index_sha256']=Get-CoverHash $autoIndex
+
+                Open-CoverPanel unverified-preview
+                $window.ClickSync(166,338)
+                Wait-PianinoText 'Covers AUTO explicit manual draft' 301 1
+                Wait-PianinoText 'Covers AUTO preview ready' 298 0
+                Wait-PianinoText 'Covers AUTO preview image' 302 1
+                Wait-PianinoText 'Covers AUTO honest archive origin' 308 4
+                Wait-PianinoText 'Covers AUTO preview not applied' 296 0
+                Save-PianinoFrame covers-unverified-preview Ready 880 520
+                $window.Tap(27)
+                Confirm-CoverList unverified-cancel 0 0
+                if ([IO.Directory]::Exists((Join-Path $automatic 'pn-covers'))) {
+                    throw 'Archive preview/Cancel wrote a cover choice.'
+                }
+                Save-CoverList covers-unverified-cancel none
+
+                Open-CoverPanel unverified-apply
+                $window.ClickSync(166,338)
+                Wait-PianinoText 'Covers AUTO chosen manual draft' 301 1
+                Wait-PianinoText 'Covers AUTO chosen preview ready' 298 0
+                Wait-PianinoText 'Covers AUTO chosen image' 302 1
+                $window.ClickSync(760,472)
+                Confirm-CoverList unverified-applied 1 1
+                Save-CoverList covers-unverified-applied warm
+            } else {
+                Wait-PianinoText 'Covers explicit archive choice reopened' 191 3
+                Confirm-CoverList unverified-reopened 1 1
+                Save-CoverList covers-unverified-reopened warm
+                Open-CoverPanel unverified-origin
+                Wait-PianinoText 'Covers archive origin persisted' 308 4
+                $window.Tap(27)
+                Confirm-CoverList unverified-origin 1 1
+                Restore-Cover unverified-reset 0
+                Save-CoverList covers-unverified-reset none
+            }
+            if ($stage -in 'AutoImport','AutoReopen') {
+                if ((Get-CoverHash $autoZip) -ne $proof.unverified_archive_sha256 -or
+                    (Get-CoverHash (Join-Path $automatic 'music.pnlib')) -ne $proof.unverified_index_sha256) {
+                    throw 'Explicit cover selection changed the source archive or library index.'
+                }
             }
             Wait-PianinoText "Covers $stage healthy" 197 0
             $window.ClickSync(90,472)

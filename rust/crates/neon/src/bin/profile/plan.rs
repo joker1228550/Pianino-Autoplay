@@ -631,6 +631,9 @@ fn build_inner(
 }
 
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    if let Some(result) = legacy_library::music_command(args) {
+        return Some(result);
+    }
     if let Some(result) = current_bundle::command(args) {
         return Some(result);
     }

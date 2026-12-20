@@ -1,0 +1,102 @@
+{
+  "schema": "pianino.c05-portable.result-evidence.v1",
+  "commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+  "passed": true,
+  "source_is_exact_historical_commit": true,
+  "subsequent_changes_covered": false,
+  "pe_executed_locally": false,
+  "production_acceptance": false,
+  "release_accepted": false,
+  "files": [
+    {
+      "file": "api.json",
+      "bytes": 11359,
+      "sha256": "1534745b362585e2bd0a7f755a7cf460a9a3304f5cbd5e3b0f83881b059f8196"
+    },
+    {
+      "file": "archive-verification.json",
+      "bytes": 387,
+      "sha256": "4c190945f4a1325bed3b1a70cc80b5d241b6846f02181e859a259ff85288ff76"
+    },
+    {
+      "file": "build.json",
+      "bytes": 48265,
+      "sha256": "4ee23c51b91b3c2ebcae94186f73061799129f1c582906834b37f6ee7d888d00"
+    },
+    {
+      "file": "empty-directory-restoration.json",
+      "bytes": 599,
+      "sha256": "261c59bdad9122e181b6f2658c3fafd9d2c3b93e09fe308865227580ada1ef97"
+    },
+    {
+      "file": "exact-readback.json",
+      "bytes": 17742,
+      "sha256": "f5d7b369c34b005c5d8f2cd7047b85bc5eb73d6d8dcb0e9e1a145f51c73d70c1"
+    },
+    {
+      "file": "home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452"
+    },
+    {
+      "file": "job-log-origin.json",
+      "bytes": 325,
+      "sha256": "d98835478d977b3271877d7bf6d42befb02ca96dc8eaff7cfadba63c7c4ef2ec"
+    },
+    {
+      "file": "main-gates.json",
+      "bytes": 1341,
+      "sha256": "0ae8cb3b5ee59ae1b2c8d060541dd81ec2b33ca64c32b96820542def3c5ca2a0"
+    },
+    {
+      "file": "native-evidence.zip",
+      "bytes": 286111,
+      "sha256": "1a8a1b817515fd7ebf89263900d824c66aeb53f0dccb75cb1ffe67329b8451c7"
+    },
+    {
+      "file": "native-inventory.json",
+      "bytes": 3471,
+      "sha256": "142a2ac4102b00c2401f3d8c6d406610a26444d537e51e5eb9abfdfcd762dc48"
+    },
+    {
+      "file": "package-reconstruction.json",
+      "bytes": 2496,
+      "sha256": "76d39d37d3dc835ab0b598b92f5567172496965d23ca6fd452e1c06b018332db"
+    },
+    {
+      "file": "portable-inventory.json",
+      "bytes": 4495,
+      "sha256": "e1e950766967ae9c24f3b4df1d6e1541eecd830463dbf619b603fcca98676e52"
+    },
+    {
+      "file": "reader-self-test.json",
+      "bytes": 221,
+      "sha256": "59e112fa8bbe26cfc0833d7ac82f9e5860cbd4b0e6fb977f6af4682026d1516c"
+    },
+    {
+      "file": "source-bindings.json",
+      "bytes": 138460,
+      "sha256": "c7110465bb2d177e826f5ec9f72d26a5782032a8c128506144b07df6031012b9"
+    },
+    {
+      "file": "source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d"
+    },
+    {
+      "file": "studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b"
+    },
+    {
+      "file": "visual-review.json",
+      "bytes": 2577,
+      "sha256": "9ddb2ad887b99b30de5f49244376ada25f05a58aad1a9835a46033ed26703073"
+    },
+    {
+      "file": "windows-main.log.gz",
+      "bytes": 101234,
+      "sha256": "d85454c7b52f2d702f460ece2c2fc94f63640f2e58f9b1f7f10e68a8515362bc"
+    }
+  ]
+}

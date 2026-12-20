@@ -5,6 +5,9 @@ use crate::bundle::{
     manifest, zip,
 };
 
+#[path = "roles.rs"]
+mod roles;
+
 const RED: &[u8] = &[
     137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0,
     0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 120, 34, 194, 2, 0, 2, 220,
@@ -310,6 +313,9 @@ fn origin_changes_independently_of_pixels_and_stays_out_of_zip() {
         WEB,
         "Страница · onlinesequencer.net",
         "Страница · www.virtualpiano.net",
+        "Изображение страницы · onlinesequencer.net",
+        "Изображение страницы · www.virtualpiano.net",
+        ARCHIVE_ORIGIN,
         RELEASE,
     ] {
         assign(label).unwrap();
@@ -356,6 +362,9 @@ fn source_label_rejects_urls_credentials_invalid_ids_and_oversize_attribution() 
         "Страница · virtualpiano.net/path",
         "Страница · onlinesequencer.net.example.org",
         "Страница · img.example.org",
+        "Изображение страницы · img.example.org",
+        "Изображение страницы · onlinesequencer.net/path",
+        "Архив · выбрано вручную · https://example.org",
         "HTTPS · https://example.org/path",
         "HTTPS · img.example.org?token=secret",
         "HTTPS · img.example.org:443",

@@ -1,0 +1,869 @@
+    Blocking waiting for file lock on build directory
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.23s
+     Running unittests src/bin/pianino-profile.rs (/home/agent/pianino-a8-target/debug/deps/pianino_profile-a1593468e9a85856)
+
+running 21 tests
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+test plan::recognition_queue::tests::dettato_checkpoint_worker ... ignored
+test plan::recognition_queue::tests::dual_result::publish_native_fixture ... ignored, requires a new explicit PIANINO_DUAL_RESULT_FIXTURE_DIR
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=2
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+PIANINO-NATIVE-RECOGNITION-QUEUE-1
+startup=manual
+live-worker=not-observed
+input-integrity=check-on-run-or-check-result
+job=00000000000000000000000000000088;attempt=1;status=preparation-incomplete;current=false
+job=00000000000000000000000000000088;attempt=2;status=queued;current=true
+writes=none
+status=interrupted
+activation=none
+job=00000000000000000000000000000088
+attempt=2
+status=queued
+activation=none
+PIANINO-NATIVE-RECOGNITION-QUEUE-1
+startup=manual
+live-worker=not-observed
+input-integrity=check-on-run-or-check-result
+job=00000000000000000000000000000088;attempt=1;status=preparation-incomplete;current=false
+test plan::recognition_queue::tests::incomplete_preparation_can_retry_but_missing_queue_marker_cannot_hide_a_result ... ok
+job=00000000000000000000000000000088
+attempt=3
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+test plan::recognition_queue::tests::interrupted_publication_and_failed_model_keep_old_attempts ... ok
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=interrupted
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=cancelled
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=2
+status=queued
+activation=none
+test plan::recognition_queue::tests::queue_rejects_changed_input_duplicate_and_stale_attempt_without_starting ... ok
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+test plan::recognition_queue::tests::changed_input_during_inference_never_publishes_a_result ... ok
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=verified
+notes=1
+samples=2205
+result.sha256=cbad5b664280ce2d1f957fdbb6da49e25d648fec64fc45b2dcdfbb6b09a9240f
+writes=none
+status=cancel-requested
+Создана отдельная очередь. Автозапуск выключен.
+status=verified
+notes=1
+samples=2205
+result.sha256=cbad5b664280ce2d1f957fdbb6da49e25d648fec64fc45b2dcdfbb6b09a9240f
+writes=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+status=exported
+receipt.sha256=d6b8e6a15009bf57a9a6f77bb22184f497e4ddb917ebd3343cd4faf3e5770959
+result.sha256=cbad5b664280ce2d1f957fdbb6da49e25d648fec64fc45b2dcdfbb6b09a9240f
+input-audio=excluded
+activation=none
+status=verified-export
+notes=1
+result.sha256=cbad5b664280ce2d1f957fdbb6da49e25d648fec64fc45b2dcdfbb6b09a9240f
+source-audio=not-attached
+writes=none
+test plan::recognition_queue::tests::result_is_exact_and_ready_never_reuses_or_overwrites_attempt ... ok
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=2
+status=queued
+activation=none
+status=verified
+notes=21
+samples=44100
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+outcome.sha256=7723549aeff90271ed11b97dca330003a04e9cec3e7cbcfecdbd6b028432901a
+studio.mode=projection
+melodic.notes=19
+studio.merged-unisons=2
+studio.notes=17
+studio.bytes=202
+studio.sha256=4d30436f59015426369e8f69979eb44f9b15d8a4b21fd9ae3dab2cd8dc585927
+writes=none
+test plan::recognition_queue::tests::dual_result::changed_or_missing_projection_and_recomputed_receipt_cannot_use_old_selection ... ok
+Создана отдельная очередь. Автозапуск выключен.
+status=interrupted
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=3
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=exported
+receipt.sha256=6853959b2e39a5f7c0d0d875885c84903b6d9a6715fcaf65d7903f221114142e
+result.sha256=e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6
+input-audio=excluded
+activation=none
+status=verified-export
+notes=2
+result.sha256=e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6
+source-audio=not-attached
+writes=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+test plan::recognition_queue::tests::real_second_process_cancel_and_forced_exit_recover_only_by_explicit_request ... ok
+test plan::recognition_queue::tests::dual_result::v2_header_bounds_and_cross_representation_claims_are_strict_without_big_allocations ... ok
+Создана отдельная очередь. Автозапуск выключен.
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=2
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+test plan::recognition_queue::tests::unfinished_cancellation_prevents_ready_and_preserves_pending_bytes ... ok
+test plan::recognition_queue::tests::worker ... ignored
+Создана отдельная очередь. Автозапуск выключен.
+status=studio-result-ready
+job=00000000000000000000000000000088
+attempt=1
+result.sha256=cbad5b664280ce2d1f957fdbb6da49e25d648fec64fc45b2dcdfbb6b09a9240f
+receipt.sha256=d6b8e6a15009bf57a9a6f77bb22184f497e4ddb917ebd3343cd4faf3e5770959
+input-audio=excluded
+project-copy=1
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=studio-result-ready
+job=00000000000000000000000000000088
+attempt=1
+result.sha256=cbad5b664280ce2d1f957fdbb6da49e25d648fec64fc45b2dcdfbb6b09a9240f
+receipt.sha256=d6b8e6a15009bf57a9a6f77bb22184f497e4ddb917ebd3343cd4faf3e5770959
+input-audio=excluded
+project-copy=2
+activation=none
+test plan::recognition_queue::tests::studio_result_is_exact_reusable_and_never_replaces_damaged_or_stale_data ... ok
+status=verified
+notes=2
+samples=44100
+result.sha256=e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6
+outcome.sha256=eb4f7c5b4b231fce342f9565baa76c9acc1e00a2e6a9ea31a65887f9311cff55
+studio.mode=unavailable-drums
+melodic.notes=0
+studio.merged-unisons=0
+studio.notes=0
+studio.bytes=0
+studio.sha256=0000000000000000000000000000000000000000000000000000000000000000
+writes=none
+status=exported
+receipt.sha256=7eb65b1409356ffda8e8b695cbcb4f22245cc9e1e46460027e8786ad15b12195
+result.sha256=87dc2645bb0b44240bd17bdf938d851e047f40a32ff991cf5be480114ad7c091
+input-audio=excluded
+activation=none
+status=verified-export
+notes=17
+result.sha256=87dc2645bb0b44240bd17bdf938d851e047f40a32ff991cf5be480114ad7c091
+source-audio=not-attached
+writes=none
+status=exported
+receipt.sha256=5641ed7d5fb0f40f4bf65069d9677a08cdc74fbb9bfabff15d2bc5e26d928273
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+input-audio=excluded
+activation=none
+status=verified-export
+notes=21
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+source-audio=not-attached
+writes=none
+status=exported
+receipt.sha256=eb4f7c5b4b231fce342f9565baa76c9acc1e00a2e6a9ea31a65887f9311cff55
+result.sha256=e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6
+input-audio=excluded
+activation=none
+status=verified-export
+notes=2
+result.sha256=e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6
+source-audio=not-attached
+writes=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000089
+attempt=1
+status=queued
+activation=none
+status=studio-result-ready
+job=00000000000000000000000000000088
+attempt=1
+result.sha256=87dc2645bb0b44240bd17bdf938d851e047f40a32ff991cf5be480114ad7c091
+receipt.sha256=7eb65b1409356ffda8e8b695cbcb4f22245cc9e1e46460027e8786ad15b12195
+input-audio=excluded
+project-copy=1
+studio.file=transcription.mid
+studio.sha256=87dc2645bb0b44240bd17bdf938d851e047f40a32ff991cf5be480114ad7c091
+activation=none
+test plan::recognition_queue::tests::dual_result::drums_remain_exportable_and_fifteen_programs_use_the_original ... ok
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=studio-result-ready
+job=00000000000000000000000000000088
+attempt=1
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+receipt.sha256=5641ed7d5fb0f40f4bf65069d9677a08cdc74fbb9bfabff15d2bc5e26d928273
+input-audio=excluded
+project-copy=1
+studio.file=studio.mid
+studio.sha256=f0845cb5be53f80bfec1bbf178c7334a1a765f414378e0c78696bc4f1998c53c
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+status=verified-export
+notes=21
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+source-audio=not-attached
+writes=none
+test plan::recognition_queue::tests::native_checkpoint_store_preserves_pending_and_refuses_corruption ... ok
+test plan::recognition_queue::tests::selected_plan_binds_source_and_range_before_any_directory_is_created ... ok
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=studio-result-ready
+job=00000000000000000000000000000088
+attempt=1
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+receipt.sha256=5641ed7d5fb0f40f4bf65069d9677a08cdc74fbb9bfabff15d2bc5e26d928273
+input-audio=excluded
+project-copy=2
+studio.file=studio.mid
+studio.sha256=f0845cb5be53f80bfec1bbf178c7334a1a765f414378e0c78696bc4f1998c53c
+activation=none
+status=verified-export
+notes=21
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+source-audio=not-attached
+writes=none
+test plan::recognition_queue::tests::dual_result::full_and_piano_results_survive_publication_export_and_two_editable_opens ... ok
+test plan::recognition_queue::tests::selected_job_preserves_whole_source_and_rederives_exact_pcm_after_reopen ... ok
+status=verified
+notes=3
+samples=44100
+result.sha256=04c82d6c110247e7661e1dee2f1faa615ce19ae851e3ea24a10d2a5cfefa08b5
+outcome.sha256=08baa829bd4453f526beee4baf76c4e5c37c1d70425cffb246d93b35325442ee
+studio.mode=original
+melodic.notes=1
+studio.merged-unisons=0
+studio.notes=3
+studio.bytes=134
+studio.sha256=04c82d6c110247e7661e1dee2f1faa615ce19ae851e3ea24a10d2a5cfefa08b5
+writes=none
+status=exported
+receipt.sha256=08baa829bd4453f526beee4baf76c4e5c37c1d70425cffb246d93b35325442ee
+result.sha256=04c82d6c110247e7661e1dee2f1faa615ce19ae851e3ea24a10d2a5cfefa08b5
+input-audio=excluded
+activation=none
+status=verified-export
+notes=3
+result.sha256=04c82d6c110247e7661e1dee2f1faa615ce19ae851e3ea24a10d2a5cfefa08b5
+source-audio=not-attached
+writes=none
+status=studio-result-ready
+job=00000000000000000000000000000088
+attempt=1
+result.sha256=04c82d6c110247e7661e1dee2f1faa615ce19ae851e3ea24a10d2a5cfefa08b5
+receipt.sha256=08baa829bd4453f526beee4baf76c4e5c37c1d70425cffb246d93b35325442ee
+input-audio=excluded
+project-copy=1
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+test plan::recognition_queue::tests::worker_waits_for_the_cancellation_writers_short_lease ... ok
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+Создана отдельная очередь. Автозапуск выключен.
+job=00000000000000000000000000000088
+attempt=1
+status=queued
+activation=none
+status=verified
+notes=21
+samples=44100
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+outcome.sha256=90a0ee9b9092fcb09a921c2490815629962327dc909086089e7e9356e94aebe6
+studio.mode=unavailable-legacy-projection
+melodic.notes=19
+studio.merged-unisons=0
+studio.notes=0
+studio.bytes=0
+studio.sha256=0000000000000000000000000000000000000000000000000000000000000000
+writes=none
+status=exported
+receipt.sha256=90a0ee9b9092fcb09a921c2490815629962327dc909086089e7e9356e94aebe6
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+input-audio=excluded
+activation=none
+status=verified-export
+notes=21
+result.sha256=560e1d46ac5882c226b9c29101faf3c7a25e89be2f7f5c79284a5a24d1b5e4d9
+source-audio=not-attached
+writes=none
+test plan::recognition_queue::tests::dual_result::legacy_dettato_stays_v1_and_never_invents_a_missing_projection ... ok
+status=interrupted
+activation=none
+job=00000000000000000000000000000088
+attempt=2
+status=queued
+activation=none
+status=checkpoint-verified
+segments.completed=1
+segments.total=2
+cache.bytes=650
+writes=none
+activation=none
+status=verified
+notes=1
+samples=352801
+result.sha256=67232767cce8e574d87907c19e399e7c1a12b3460e1ee7bc66934630fc013519
+outcome.sha256=453cf8ec9f6b944926ed0866ef5faffc5e391401a5b564c945fd7cc24f51aad7
+studio.mode=original
+melodic.notes=1
+studio.merged-unisons=0
+studio.notes=1
+studio.bytes=75
+studio.sha256=67232767cce8e574d87907c19e399e7c1a12b3460e1ee7bc66934630fc013519
+writes=none
+status=verified
+notes=1
+samples=352801
+result.sha256=67232767cce8e574d87907c19e399e7c1a12b3460e1ee7bc66934630fc013519
+outcome.sha256=453cf8ec9f6b944926ed0866ef5faffc5e391401a5b564c945fd7cc24f51aad7
+studio.mode=original
+melodic.notes=1
+studio.merged-unisons=0
+studio.notes=1
+studio.bytes=75
+studio.sha256=67232767cce8e574d87907c19e399e7c1a12b3460e1ee7bc66934630fc013519
+writes=none
+test plan::recognition_queue::tests::dettato_queue_has_separate_engine_and_durable_segment_receipts ... ok
+
+test result: ok. 18 passed; 0 failed; 3 ignored; 0 measured; 538 filtered out; finished in 2.40s
+

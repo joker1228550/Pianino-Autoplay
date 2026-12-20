@@ -5,6 +5,7 @@ use pianino_preview::{Preview, RATE};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+pub mod latency;
 pub mod loopback;
 pub mod midi_output;
 #[cfg(windows)]
@@ -23,6 +24,11 @@ pub trait Sink {
         1
     }
     fn capacity(&self) -> usize;
+    /// Requested owner-worker cadence. The default preserves the established
+    /// playback loop; a negotiated small buffer can request a shorter wait.
+    fn poll_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(3)
+    }
     fn padding(&self) -> Result<usize, String>;
 
     /// For a multi-route sink, identify the primary endpoint separately

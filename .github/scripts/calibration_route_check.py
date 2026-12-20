@@ -19,6 +19,10 @@ TESTS = (
     "calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue",
     "calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue",
     "calibration::tests::mono_or_other_endpoint_profile_never_masquerades_as_current_stereo",
+    "calibration::tests::another_buffer_policy_cannot_reuse_calibration_with_the_same_endpoint_and_capacity",
+    "desktop_settings::tests::stable_bytes_remain_v1_and_low_profile_has_a_strict_distinct_encoding",
+    "desktop_settings::tests::buffer_policy_conflicts_with_an_old_audio_draft_and_survives_hud_merge",
+    "desktop_settings::tests::independent_sections_merge_while_competing_same_section_refuses",
     "runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity",
     "runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back",
     "runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private",
@@ -27,6 +31,8 @@ TESTS = (
     "win::calibrate::calibration_route_tests::failed_explicit_open_surfaces_error_without_a_profile_or_cue",
     "win::calibrate::tests::a_cue_accepts_at_most_one_response_in_its_window",
     "win::calibrate::tests::screen_and_sound_taps_are_never_combined",
+    "win::sound::midi::tests::missing_audio_is_not_replaced_by_same_name_or_default",
+    "canvas::sound::tests::comparison_controls_have_disjoint_targets_at_every_scale",
 )
 
 SOURCES = (
@@ -40,7 +46,12 @@ SOURCES = (
     "rust/crates/neon/src/win/calibrate.rs",
     "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
     "rust/crates/neon/src/win/sound.rs",
-    "rust/crates/output/src/lib.rs", "rust/crates/output/src/wasapi.rs",
+    "rust/crates/neon/src/win/sound/midi.rs",
+    "rust/crates/neon/src/desktop_settings.rs", "rust/crates/neon/src/desktop_settings/tests.rs",
+    "rust/crates/neon/src/win/desktop_settings.rs", "rust/crates/neon/src/win.rs",
+    "rust/crates/neon/src/canvas/sound.rs", "rust/crates/neon/src/win/accessibility/sound.rs",
+    "rust/crates/output/src/lib.rs", "rust/crates/output/src/wasapi.rs", "rust/crates/output/src/latency.rs",
+    "rust/baseline/tools/audio_profiles_window.py", "rust/baseline/tools/audio_profiles_receipt.py",
 )
 
 

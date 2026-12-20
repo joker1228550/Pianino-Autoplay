@@ -39,6 +39,7 @@ pub enum Button {
     Clipboard,
     Hide,
     Auto,
+    Archive,
     Search,
     Link,
     Cancel,
@@ -120,6 +121,7 @@ enum Work {
     Lookup(Source, Target, [String; 3]),
     Fetch(Source, Picture),
     Current(Song),
+    Automatic(Song),
     Original(Song),
     Save(Song, Candidate),
 }
@@ -194,19 +196,29 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
             }
             manual(bytes, Some(label))
         }
+        Work::Automatic(song) => Ok(Answer::Preview(
+            Candidate::read(
+                Stored {
+                    mode: Mode::Auto,
+                    bytes: store::automatic(dir, &song)?,
+                },
+                &[],
+                false,
+            )?,
+            true,
+        )),
         Work::Original(song) => {
-            let bytes = store::automatic(dir, &song)?;
-            Ok(Answer::Preview(
-                Candidate::read(
-                    Stored {
-                        mode: Mode::Auto,
-                        bytes,
-                    },
-                    &[],
-                    false,
-                )?,
-                true,
-            ))
+            let (mut stored, origin) = store::archive_preview(dir, &song)?;
+            let keep = stored.mode == Mode::Manual;
+            if keep {
+                stored.bytes = stored
+                    .bytes
+                    .map(|bytes| codec::normalize(&bytes))
+                    .transpose()?;
+            }
+            let mut candidate = Candidate::read(stored, &[], keep)?;
+            candidate.origin = origin;
+            Ok(Answer::Preview(candidate, true))
         }
         Work::Save(song, candidate) => {
             if candidate.origin.is_some() {
@@ -638,6 +650,10 @@ fn act(hwnd: Handle, p: &mut Panel, ci: bool, b: Button) -> Result<(), String> {
         }
         Auto => {
             let song = editor.song.clone();
+            p.art.request(Work::Automatic(song));
+        }
+        Archive => {
+            let song = editor.song.clone();
             p.art.request(Work::Original(song));
         }
         Apply if editor.can_apply() => {
@@ -697,7 +713,9 @@ pub(super) fn route(
             27 => Some(Cancel),
             13 | 32 => Some(editor.focus),
             9 | 0x25..=0x28 => {
-                let order = [File, Clipboard, Hide, Auto, Search, Link, Cancel, Apply];
+                let order = [
+                    File, Clipboard, Hide, Auto, Archive, Search, Link, Cancel, Apply,
+                ];
                 let i = order
                     .iter()
                     .position(|&a| a == editor.focus)

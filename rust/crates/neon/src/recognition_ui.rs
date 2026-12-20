@@ -430,6 +430,88 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
+pub fn input_plan(
+    text: &str,
+    engine: Engine,
+    selection: Option<pianino_neon::recognition_selection::Selection>,
+) -> Result<String, &'static str> {
+    let mut lines = text.lines();
+    let header = if selection.is_some() {
+        "PIANINO-RECOGNITION-ADD-PLAN-2"
+    } else {
+        "PIANINO-RECOGNITION-ADD-PLAN-1"
+    };
+    if lines.next() != Some(header) || !text.ends_with('\n') {
+        return Err(BAD);
+    }
+    let mut fields = BTreeMap::new();
+    for line in lines {
+        let (key, value) = line.split_once('=').ok_or(BAD)?;
+        if fields.insert(key, value).is_some() {
+            return Err(BAD);
+        }
+    }
+    let get = |key: &str| fields.get(key).copied().ok_or(BAD);
+    let number = |key: &str, bound: u64| -> Result<u64, &'static str> {
+        let raw = get(key)?;
+        let value: u64 = raw.parse().map_err(|_| BAD)?;
+        if value > bound || value.to_string() != raw {
+            return Err(BAD);
+        }
+        Ok(value)
+    };
+    if get("engine")? != engine.name()
+        || get("writes")? != "none"
+        || number("input.bytes", 512 * 1024 * 1024)? < 44
+        || number(
+            "samples",
+            match engine {
+                Engine::BasicPitch => 22050 * 1800,
+                Engine::Dettato => 192000 * 1800,
+            },
+        )? == 0
+    {
+        return Err(BAD);
+    }
+    let input = hash(text, "input.sha256")?;
+    if let Some(selection) = selection {
+        if fields.len() != 15
+            || get("selection")? != "wav-frames"
+            || number("source.bytes", 512 * 1024 * 1024)? < 44
+        {
+            return Err(BAD);
+        }
+        hash(text, "source.sha256")?;
+        let [start, end] = selection.arguments();
+        if get("selection.start-us")? != start || get("selection.end-us")? != end {
+            return Err(BAD);
+        }
+        let rate = number("source.rate", 192000)? as u32;
+        let frames = number("source.frames", 10800 * 192000)?;
+        let selected = selection.frames(rate, frames).map_err(|_| BAD)?;
+        if number("selection.first-frame", frames)? != selected.start
+            || number("selection.end-frame", frames)? != selected.end
+        {
+            return Err(BAD);
+        }
+        let expected = hash(text, "plan.sha256")?;
+        let receipt = text
+            .strip_suffix(&format!("plan.sha256={expected}\n"))
+            .ok_or(BAD)?;
+        let digest = pianino_midi::project_file::sha256(receipt.as_bytes());
+        let observed: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        if observed != expected {
+            return Err(BAD);
+        }
+        Ok(expected)
+    } else {
+        if fields.len() != 5 {
+            return Err(BAD);
+        }
+        Ok(input)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StudioResult {
     Original,
@@ -741,6 +823,60 @@ mod tests {
 
     const HEAD: &str = "PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result\n";
     const ID: &str = "0123456789abcdef0123456789abcdef";
+
+    #[test]
+    fn range_plan_requires_the_captured_selection_and_exact_receipt() {
+        use pianino_neon::recognition_selection::Selection;
+        let request = Selection {
+            start_us: 500_000,
+            end_us: Some(1_250_000),
+        };
+        let original = "a".repeat(64);
+        let prepared = "b".repeat(64);
+        let body = format!(
+            "PIANINO-RECOGNITION-ADD-PLAN-2\ninput.bytes=144044\ninput.sha256={prepared}\nsamples=36000\nengine=dettato-native\nselection=wav-frames\nsource.bytes=384044\nsource.sha256={original}\nsource.rate=48000\nsource.frames=96000\nselection.start-us=500000\nselection.end-us=1250000\nselection.first-frame=24000\nselection.end-frame=60000\nwrites=none\n"
+        );
+        let hash: String = pianino_midi::project_file::sha256(body.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let text = format!("{body}plan.sha256={hash}\n");
+        assert_eq!(
+            input_plan(&text, Engine::Dettato, Some(request)).unwrap(),
+            hash
+        );
+        assert!(input_plan(&text, Engine::BasicPitch, Some(request)).is_err());
+        assert!(input_plan(&text, Engine::Dettato, None).is_err());
+        assert!(
+            input_plan(
+                &text,
+                Engine::Dettato,
+                Some(Selection {
+                    start_us: 500001,
+                    ..request
+                })
+            )
+            .is_err()
+        );
+        for altered in [
+            text.replace("first-frame=24000", "first-frame=23999"),
+            text.replace("source.frames=96000", "source.frames=096000"),
+            text.replace("writes=none", "writes=published"),
+            format!("{text}samples=36000\n"),
+            text.replace(&original, &"c".repeat(64)),
+            text.trim_end().to_owned(),
+        ] {
+            assert!(input_plan(&altered, Engine::Dettato, Some(request)).is_err());
+        }
+        let whole = format!(
+            "PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes=100\ninput.sha256={prepared}\nsamples=28\nengine=basic-pitch\nwrites=none\n"
+        );
+        assert_eq!(
+            input_plan(&whole, Engine::BasicPitch, None).unwrap(),
+            prepared
+        );
+        assert!(input_plan(&whole, Engine::BasicPitch, Some(request)).is_err());
+    }
 
     #[test]
     fn current_attempt_and_unverified_state() {

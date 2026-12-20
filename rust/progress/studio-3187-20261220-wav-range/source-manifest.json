@@ -1,0 +1,80 @@
+{
+  "base_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "files": [
+    {
+      "file": ".github/workflows/pianino-rust3187-reference.yml",
+      "bytes": 55164,
+      "sha256": "ac737e0d0a95c6675581eac5b6dd650cbb90f17d79911bab3868132f0809a692"
+    },
+    {
+      "file": "rust/baseline/tools/package_portable.py",
+      "bytes": 52369,
+      "sha256": "69f4a3f253c89808e4c598ed53191a8c2a11dba33f266cd7ac85d2463c975dfe"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_output_receipt.py",
+      "bytes": 53668,
+      "sha256": "bf52785d774f8e91fe0d3641f33ededa1797b777af7ff941e874cef6651b4ef6"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_queue_disk.py",
+      "bytes": 46983,
+      "sha256": "5a36a01c6cec461edb509d4c2dcb10ad858c9abc5cfe472c81dd92653ef7869f"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_selection_receipt.py",
+      "bytes": 5431,
+      "sha256": "c1c904085aed46981f01d48ba721e4f4174836179f2749f1dcc8d385616bc0bc"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_selection_tests.py",
+      "bytes": 7463,
+      "sha256": "a902cc296aee80a7fcdd904cfd35c3787371a453b757db4f458a12823f2716f3"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_studio_receipt.py",
+      "bytes": 17850,
+      "sha256": "64d96bf33e12221b2a844644dd05c7e9d47560a58180df6c58d7e32428be98dd"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "bytes": 21773,
+      "sha256": "b59c12b20b5d58fffce23cc77765b7a85ed2b3e5fa7934ab87e0dfb1c5fa0d30"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+      "bytes": 50078,
+      "sha256": "97633d30442702066364f534df353db26c0f93cf1c60fd0ca7fb887b37d7eaf0"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "bytes": 29342,
+      "sha256": "c29bfe4a53f0a26287f4e4f58c2bc4ab70c12e414854d40509a568418278f2ca"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 447,
+      "sha256": "39a3f3107db4ea614b83384e3a11aaa81efe8094019cfc7bec11ccbf589f0ae5"
+    },
+    {
+      "file": "rust/crates/neon/src/recognition_selection.rs",
+      "bytes": 13667,
+      "sha256": "f16abf9f4f1b634f682064a8079bc790472cf026175fed667e12f0a1d42bf8f6"
+    },
+    {
+      "file": "rust/crates/neon/src/recognition_ui.rs",
+      "bytes": 48613,
+      "sha256": "46d5fb99b9d733f064b7b0f4d6fff0536f6c57ed6ee1e1be5b579020ae16ccc1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "bytes": 62154,
+      "sha256": "bcc1e5d4ab075011c51fa4ab31bb6fb781a24fca4a21c3c54b7f05270871d47c"
+    },
+    {
+      "file": "rust/crates/recognition/src/audio.rs",
+      "bytes": 33539,
+      "sha256": "f714203c441a8ad6ea841c161729c812ec20701ff5426eccc66ad4da778b5cd5"
+    }
+  ]
+}

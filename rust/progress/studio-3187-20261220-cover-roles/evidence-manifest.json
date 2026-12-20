@@ -1,0 +1,36 @@
+{
+  "schema": "pianino-cover-role-evidence-v1",
+  "parent_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "files": [
+    {
+      "path": "rust/progress/Studio-3187-20261220-COVER-ROLES.md",
+      "bytes": 10886,
+      "sha256": "f54074ac68a74d95b1909c369669090d452b0f0978bce4ad704aee31641cc4e6"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-cover-roles/checks.json",
+      "bytes": 2202,
+      "sha256": "c50d0c797b0a4df6428c64ea17ef4935889bf2a1f34c2293babfbc3994c43323"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-cover-roles/cover-tests.log",
+      "bytes": 14634,
+      "sha256": "63039687bc5ef8a618de6ad43e12a08a7fc1fec08874f29e7a3be922432f6cbd"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-cover-roles/initial-windows-clippy.log",
+      "bytes": 13820,
+      "sha256": "a2800734cf89e7812bb98f7a7a712f81c630dfb84ea7b89d6deb7418286a9925"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-cover-roles/network-tests.log",
+      "bytes": 13260,
+      "sha256": "9f44b9af28069c22780a62cb6583029092f6ad837c3b9e384c769af5b3d64d52"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261220-cover-roles/source-manifest.json",
+      "bytes": 3355,
+      "sha256": "a08f13bcbe7080f4d454a67d28966ea56018e56597133fdbd9d4ec45fdc81afd"
+    }
+  ]
+}

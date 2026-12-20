@@ -1,4 +1,4 @@
-name: Pianino calibration stereo route Windows checks
+name: Pianino audio profiles and calibration Windows checks
 
 on:
   push:
@@ -13,8 +13,17 @@ on:
       - rust/crates/neon/src/win/calibrate.rs
       - rust/crates/neon/src/win/calibrate/**
       - rust/crates/neon/src/win/sound.rs
+      - rust/crates/neon/src/win/sound/**
+      - rust/crates/neon/src/win/desktop_settings.rs
+      - rust/crates/neon/src/desktop_settings.rs
+      - rust/crates/neon/src/desktop_settings/**
+      - rust/crates/neon/src/canvas/sound.rs
+      - rust/crates/neon/src/win/accessibility/sound.rs
       - rust/crates/output/src/lib.rs
       - rust/crates/output/src/wasapi.rs
+      - rust/crates/output/src/latency.rs
+      - rust/baseline/tools/audio_profiles_window.py
+      - rust/baseline/tools/audio_profiles_receipt.py
   workflow_dispatch:
 
 permissions:
@@ -43,15 +52,22 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Recover pinned native interface assets
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $audioRoot = Join-Path $env:RUNNER_TEMP 'calibration-route'
+          python -B Release3187/native.py prepare --root $audioRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned audio-profile assets unavailable' }
       - name: Build production Studio and native mock tests
         shell: pwsh
         working-directory: rust
         timeout-minutes: 18
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
-          $proof = Join-Path $env:RUNNER_TEMP 'calibration-route'
+          $proof = Join-Path $env:RUNNER_TEMP 'calibration-route/proof'
           New-Item -ItemType Directory -Force "$proof/bin", "$proof/logs" | Out-Null
-          cargo build --frozen --release --bin pianino-neon 1> "$proof/logs/production.stdout.log" 2> "$proof/logs/production.stderr.log"
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile 1> "$proof/logs/production.stdout.log" 2> "$proof/logs/production.stderr.log"
           $productionExit = $LASTEXITCODE
           Get-Content "$proof/logs/production.stdout.log", "$proof/logs/production.stderr.log"
           if ($productionExit -ne 0) { throw 'Production Studio build failed' }
@@ -68,8 +84,32 @@ jobs:
         timeout-minutes: 2
         run: |
           python -B .github/scripts/calibration_route_check.py `
-            --proof "$env:RUNNER_TEMP/calibration-route" --commit "$env:GITHUB_SHA"
+            --proof "$env:RUNNER_TEMP/calibration-route/proof" --commit "$env:GITHUB_SHA"
           if ($LASTEXITCODE -ne 0) { throw 'Exact native calibration checks failed' }
+      - name: Prepare pinned native interface assets
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $audioRoot = Join-Path $env:RUNNER_TEMP 'calibration-route'
+          $audioBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $audioBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Audio-profile pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $audioRoot $audioBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Audio-profile input binding failed' }
+          Copy-Item -LiteralPath "$audioRoot/piano.bin" -Destination "$audioRoot/proof/bin/piano.bin"
+      - name: Check actual UIA choice cancellation refusal and profile restart
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $proof = Join-Path $env:RUNNER_TEMP 'calibration-route/proof'
+          python -B rust/baseline/tools/audio_profiles_window.py `
+            "$proof/bin/pianino-neon.exe" "$proof/bin/piano.bin" `
+            rust/fixtures/neon-etude.mid "$proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native audio-profile selection/restart proof failed' }
+          python -B rust/baseline/tools/audio_profiles_receipt.py `
+            "$proof/window/audio-profiles" "$proof/bin/pianino-neon.exe" `
+            $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Strict audio-profile native evidence rejected' }
       - name: Retain exact binaries and native mock results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -77,4 +117,4 @@ jobs:
           name: pianino-calibration-route-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 14
-          path: ${{ runner.temp }}/calibration-route/**
+          path: ${{ runner.temp }}/calibration-route/proof/**

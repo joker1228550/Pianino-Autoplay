@@ -207,6 +207,9 @@ pub(super) struct Evidence {
     bytes: Vec<u8>,
     pub(super) fallback: usize,
     pub(super) automatic: usize,
+    pub(super) snapshots: Files,
+    pub(super) cached_images: Files,
+    pub(super) missing_automatic: Vec<(String, String)>,
 }
 
 impl Evidence {
@@ -220,6 +223,22 @@ impl Evidence {
 
     pub(super) fn digest(&self) -> [u8; 32] {
         sha256(&self.bytes)
+    }
+
+    pub(super) fn notices(&self) -> Vec<String> {
+        if self.missing_automatic.is_empty() {
+            return Vec::new();
+        }
+        let mut lines = vec![format!(
+            "Автоматический кэш изображений: отсутствует {}; музыка и сведения сохранены. Пользовательские обложки остаются обязательными вложениями.",
+            self.missing_automatic.len()
+        )];
+        for (id, name) in &self.missing_automatic {
+            lines.push(format!(
+                "OPTIONAL-AUTO-CACHE-1 entry={id}; file={name}; state=missing; action=preserve-metadata-without-image"
+            ));
+        }
+        lines
     }
 }
 
@@ -241,6 +260,7 @@ fn stored(
     let data = required(&path, budget)?;
     let value = disk::appearance(&data, identity)?;
     evidence.record(identity, Some(&data));
+    evidence.snapshots.insert(format!("{key}.json"), data);
     Ok(Some(value))
 }
 
@@ -297,7 +317,7 @@ pub(super) fn apply(
     if auto {
         cover_name(&value.auto_cover, &key, false)?;
     }
-    let cover = if value.hidden {
+    let cover = if value.hidden && !user {
         None
     } else if user || auto {
         let (name, folder) = if user {
@@ -311,20 +331,37 @@ pub(super) fn apply(
             )
         };
         let short = cover_name(name, &key, user)?;
-        let data = required(&folder.join(name), budget)?;
-        let digest = sha256(&data);
-        if data.len() > 2 * 1024 * 1024
-            || !profile_image::valid(&data)
-            || !hex(&digest).starts_with(short)
-        {
-            return Err("Обложка не прошла проверку.");
+        let path = folder.join(name);
+        if !user && state(&path) == State::Missing {
+            // Automatic page images are a regenerable cache. Bind absence
+            // into the proposal so appearance/disappearance invalidates it.
+            // Permission failures, redirections and corrupt files still fail.
+            evidence.record(name, None);
+            evidence
+                .missing_automatic
+                .push((row.track.id.clone(), name.clone()));
+            None
+        } else {
+            // A hidden manual image is still personal data. Preserve its
+            // exact asset and binding while retaining CoverHidden in metadata.
+            let data = required(&path, budget)?;
+            let digest = sha256(&data);
+            if data.len() > 2 * 1024 * 1024
+                || !profile_image::valid(&data)
+                || !hex(&digest).starts_with(short)
+            {
+                return Err("Обложка не прошла проверку.");
+            }
+            evidence.record(name, Some(&data));
+            if !user {
+                evidence.cached_images.insert(name.clone(), data.clone());
+            }
+            files.insert(format!("covers/{}.image", row.track.id), data);
+            if !user {
+                evidence.automatic += 1;
+            }
+            Some(digest)
         }
-        evidence.record(name, Some(&data));
-        files.insert(format!("covers/{}.image", row.track.id), data);
-        if !user {
-            evidence.automatic += 1;
-        }
-        Some(digest)
     } else if row.expects_cover() {
         return Err("Обложка из индекса отсутствует.");
     } else {
@@ -333,6 +370,10 @@ pub(super) fn apply(
     row.apply_appearance(value, cover);
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "metadata_cache_tests.rs"]
+mod cache_tests;
 
 #[cfg(test)]
 mod tests {

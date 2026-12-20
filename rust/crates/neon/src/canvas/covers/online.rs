@@ -310,12 +310,12 @@ impl Canvas<'_> {
         let (title, line1, line2) = if o.from_page {
             (
                 if o.image().is_some() {
-                    "Обложка со страницы"
+                    "Изображение страницы"
                 } else {
                     "Страница композиции"
                 },
                 "Вставьте ссылку на ноты Virtual Piano или запись Online Sequencer.",
-                "Студия загрузит картинку, указанную на странице.",
+                "Картинка сайта может быть превью нот, а не обложкой.",
             )
         } else if o.direct {
             (
@@ -360,7 +360,9 @@ impl Canvas<'_> {
             .map_or(&[][..], |r| r.candidates.as_slice());
         self.label(
             (298, 32, w - 334),
-            if o.direct {
+            if o.from_page {
+                "Изображение страницы"
+            } else if o.direct {
                 "Обложка по ссылке"
             } else {
                 "Поиск обложки"
@@ -382,7 +384,9 @@ impl Canvas<'_> {
         }
         self.round(form.left, form.top, form.side, form.side, 11, BORDER);
         self.cover_picture(form.left + 3, form.top + 3, form.side - 6, o.image());
-        let note = if o.direct {
+        let note = if o.from_page {
+            "Изображение сайта"
+        } else if o.direct {
             "Предпросмотр"
         } else if matches!(
             o.result.as_ref().map(|s| &s.decision),
@@ -466,6 +470,8 @@ mod tests {
         let l = Layout::new(880, 520, 96);
         assert_eq!(l.cover_hit(430, 300), Some(Button::Search));
         assert_eq!(l.cover_hit(645, 300), Some(Button::Link));
+        assert_eq!(l.cover_hit(645, 248), Some(Button::Auto));
+        assert_eq!(l.cover_hit(166, 338), Some(Button::Archive));
         let first = Form::new(l.w, l.h, false, 0, 6, true);
         let link = Form::new(l.w, l.h, true, 0, 0, true);
         for (i, x) in [100, 390, 590].into_iter().enumerate() {
@@ -500,6 +506,19 @@ mod tests {
             for h in [500, 520, 640, 720, 1080, 2160] {
                 for dpi in [96, 120, 144, 192] {
                     let l = Layout::new(w, h, dpi);
+                    let cover = l.cover_controls();
+                    for (i, &(action, x, y, width, _)) in cover.iter().enumerate() {
+                        assert!(x >= 0 && x + width <= l.w && y >= 20 && y + 20 <= l.h);
+                        let (px, py) = (l.px(x + width / 2), l.px(y));
+                        assert_eq!(l.cover_hit(px, py), Some(action));
+                        for &(_, other_x, other_y, other_width, _) in &cover[..i] {
+                            assert!(
+                                x + width <= other_x
+                                    || other_x + other_width <= x
+                                    || (y - other_y).abs() >= 40
+                            );
+                        }
+                    }
                     for direct in [false, true] {
                         let f = Form::new(l.w, l.h, direct, 1, 12, true);
                         assert!(f.left + f.side < f.list && f.right - f.list >= 520);

@@ -1,0 +1,341 @@
+{
+  "schema": "pianino.c05-portable.api.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+  "run": {
+    "id": 50637236368,
+    "name": "Pianino Rust M0 source recovery and Windows render",
+    "head_branch": "implementation/neon-studio-20261207",
+    "head_sha": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+    "path": ".github/workflows/pianino-rust3187-reference.yml",
+    "run_attempt": 1,
+    "run_number": 552,
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-20T14:25:50Z",
+    "updated_at": "2026-12-20T14:52:02Z",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50637236368"
+  },
+  "jobs": [
+    {
+      "id": 156249137274,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50637236368,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Parse native Windows verification scripts before building",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Reject invalid settings-search and text-accessibility evidence before building",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Restore the pinned 3.18.7 source without starting legacy binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Build Rust preview and recognition probes in release mode",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Verify the pinned SDK loader without installing a browser runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Compare original performance history and backup recovery",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Compare three renders using the verified stock piano",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Compare legacy tempo rounding with the original CLR methods",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Compare migration proposals with the pinned legacy hotkey resolver",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Check ZIP exchange with the pinned 3.18.7 library service",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Reject weakened versioned draft-bridge evidence without starting executables",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Check the original 128 stock scores through direct migration and restore",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Check native recognition, exact MIDI and practice audio on the tested build",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Check the actual Neon client with a clocked test output",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Check explicit desktop settings, cancellation and restart in the actual window",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Check reviewed legacy preparation settings and future-party application",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Check reviewed keyboard timings and immutable future preparation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        },
+        {
+          "name": "Check accessible version selection, named copies and explicit restoration",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Check installed WebView2 and isolated provider profiles in the actual window",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23
+        },
+        {
+          "name": "Check command and settings search with explicit native destinations",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24
+        },
+        {
+          "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25
+        },
+        {
+          "name": "Check idle draft recovery after a process exit and explicit restoration",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26
+        },
+        {
+          "name": "Check path-free acapella transfer and explicit audio identity relinking",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27
+        },
+        {
+          "name": "Check native checkbox painting and standard UI Automation behavior",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 28
+        },
+        {
+          "name": "Check natural Studio repeat and explicit playback settings",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 29
+        },
+        {
+          "name": "Check explicit legacy timing edits, Undo and saved last-good performance",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30
+        },
+        {
+          "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31
+        },
+        {
+          "name": "Check primary and backup draft transfer on the exact Portable executables",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32
+        },
+        {
+          "name": "Check explicitly selected historical versions on the exact Portable executables",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33
+        },
+        {
+          "name": "Reopen saved archives on the exact Portable executables",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34
+        },
+        {
+          "name": "Verify a separate archive profile and detached reopen on the exact Portable binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35
+        },
+        {
+          "name": "Recover unapplied note, selection and track edits after owned crashes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36
+        },
+        {
+          "name": "Check system contrast roles on real Home Studio and Source frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37
+        },
+        {
+          "name": "Check accessible group selection and track editing on exact Portable executables",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 38
+        },
+        {
+          "name": "Check actual text scale reflow and persisted appearance settings",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 39
+        },
+        {
+          "name": "Check explicit MIDI output ownership pause cue and stop",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40
+        },
+        {
+          "name": "Check saved attempt details after restart and preserve existing scores",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41
+        },
+        {
+          "name": "Check persisted update modes and exact unconfigured channel refusals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 42
+        },
+        {
+          "name": "Package the exact tested portable binary",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 43
+        },
+        {
+          "name": "Verify the actual extracted Portable and its private fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 44
+        },
+        {
+          "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 45
+        },
+        {
+          "name": "Save the receipts, etude stems and owned window frames",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 46
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 92
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 93
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17371422961,
+      "name": "windows-piano-proof-50637236368-1",
+      "size_in_bytes": 72929597,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17371422961",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17371422961/zip",
+      "expired": false,
+      "created_at": "2026-12-20T14:51:58Z",
+      "expires_at": "2027-01-03T14:51:53Z",
+      "updated_at": "2026-12-20T14:51:58Z",
+      "digest": "sha256:a6e5cbad1abf90d6dfacddad65f13aecbae182a58bbd85efd6ba5aa8e9b1534d",
+      "workflow_run": {
+        "id": 50637236368,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4"
+      }
+    }
+  ]
+}

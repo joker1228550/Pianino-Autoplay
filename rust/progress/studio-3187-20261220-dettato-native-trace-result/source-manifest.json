@@ -1,0 +1,99 @@
+{
+  "schema": "pianino-native-trace-readback-source-v1",
+  "source_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "reader_sources": [
+    {
+      "path": "rust/baseline/tools/dettato_build_comparison.py",
+      "bytes": 19107,
+      "sha256": "17b99d1ebbf24c70a36f438536335e9c80e9dea3f55d9b78bc37b2772db7fd34"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_corpus.py",
+      "bytes": 43310,
+      "sha256": "1d04c415e0c55d22d014109680a5cc7fe4c84d2d77f02ff781e767e2308b8fec"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cpu_admission.py",
+      "bytes": 15561,
+      "sha256": "4dd3953b7139e962b419417eb23782bb2f178bed23057de929d103d8707405af"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cpu_preflight.py",
+      "bytes": 6969,
+      "sha256": "9310cdad36d8eaf6083b544c760134ef4744b890603dab9f715da3113cc3c9f3"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cross_platform.py",
+      "bytes": 22954,
+      "sha256": "2148fcc1c7c5763abd8aa456b2ef1fa76ac77ec0507c504155c6ca52d500d6f7"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_eval.py",
+      "bytes": 238192,
+      "sha256": "870353e4edd25226df8888949ac9293e63b7a6be51eb9d5163450f40dc52e0d3"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_musicnet_verified.py",
+      "bytes": 7224,
+      "sha256": "083e93a27067560bba27ad0d7fc943c410801cee7f9f94914b371ec899a45118"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_policy_audit.py",
+      "bytes": 12192,
+      "sha256": "c138eaff73b9ba214ce9fb39daedf754220495669ff3fc1c009d3c72464caab8"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_queue_acceptance.py",
+      "bytes": 18893,
+      "sha256": "6ddf7ba4a765baa62195138f8324e17bbb69b4022b56045c5f4a6da5905c2afe"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_recording_summary.py",
+      "bytes": 7777,
+      "sha256": "dc414bd4a70e745178acc888ae582ae42c925ff146dac3210cc30121b5fe088b"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_segment_trace.py",
+      "bytes": 5482,
+      "sha256": "3364b908514aae302d831f6b5d1f57606778e6d4b02dff5b3469cc3475139545"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_specialized_queue.py",
+      "bytes": 8923,
+      "sha256": "158f2644c6a3f4d8c4ca726428aac1f0448aca4e124f72402b4da62902f95516"
+    }
+  ],
+  "native_sources_at_run": [
+    {
+      "path": ".github/workflows/pianino-dettato-queue.yml",
+      "bytes": 10715,
+      "sha256": "30e59b22bcabcfc172ed35f6e727f8dc938eee4b147af0bb29ca488d86f3b89f"
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-acoustic-clock-avx2.yml",
+      "bytes": 5812,
+      "sha256": "6e90bb04279c6c47257037ee1989d9165f758b8908a533a795a4f250dbcfe6e4"
+    },
+    {
+      "path": "rust/crates/recognition/src/frontend_research_main.rs",
+      "bytes": 8645,
+      "sha256": "15f2f37d31e25026830461ecf875b83a13cbb5ba68d4d482a6767943124d42fe"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/engine.rs",
+      "bytes": 29805,
+      "sha256": "35427bc561d4e99805657b4b3dba498c6085ba5b6f2b3b04a65822f6d1438952"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/frontend.rs",
+      "bytes": 18360,
+      "sha256": "6da3c7c1cd0bbdbc7d30e90df29523e189ba02a478d62feacab4798508ab4c1b"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/diagnostics.rs",
+      "bytes": 6284,
+      "sha256": "1b36e2e5d33db49be656ba1b22e0cd231b7387fe8e5567811787c62c964be18c"
+    }
+  ],
+  "production_source_changes": false
+}

@@ -1,0 +1,171 @@
+{
+  "schema": "pianino.portable-packager-readback.v1",
+  "commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "pinned_source_only": true,
+  "executed_windows_pe": false,
+  "reader_functions": [
+    "verify_p09_receipt",
+    "verify_notifications_receipt",
+    "verify_catalog_receipt",
+    "verify_material_receipt",
+    "verify_virtual_receipt",
+    "verify_download_receipt",
+    "verify_virtual_download_receipt",
+    "verify_data_receipt",
+    "verify_browser_receipt",
+    "verify_loading_receipt",
+    "verify_legacy_receipt",
+    "verify_desktop_receipt",
+    "verify_preparation_receipt",
+    "verify_midi_import_receipt",
+    "verify_keyboard_timing_receipt",
+    "verify_accessibility_receipt",
+    "verify_accessibility_versions_receipt",
+    "verify_accessibility_text_receipt",
+    "verify_settings_search_receipt",
+    "verify_draft_recovery_receipt",
+    "verify_acapella_transfer_receipt",
+    "verify_native_checkboxes_receipt",
+    "verify_playback_repeat_receipt",
+    "verify_legacy_timing_receipt",
+    "verify_legacy_timing_oracle",
+    "verify_catalog_transfer_receipt",
+    "verify_draft_transfer_receipt",
+    "verify_history_transfer_receipt",
+    "verify_saved_draft_receipt",
+    "verify_draft_profile_receipt",
+    "verify_pending_recovery_receipt",
+    "verify_appearance_receipt",
+    "verify_selection_tracks_receipt",
+    "verify_text_scale_receipt",
+    "verify_midi_output_receipt",
+    "verify_attempt_review_receipt",
+    "verify_update_settings_receipt",
+    "verify_recognition_studio_receipt"
+  ],
+  "reader_function_count": 38,
+  "success": true,
+  "members": [
+    {
+      "file": "Pianino_Studio.exe",
+      "equal_bytes": true,
+      "original_sha256": "50b97e09d30cf8fae0943f6edccb04511801961fb4deddb3ce176fd4c9e2c11d",
+      "reconstructed_sha256": "50b97e09d30cf8fae0943f6edccb04511801961fb4deddb3ce176fd4c9e2c11d"
+    },
+    {
+      "file": "pianino-profile.exe",
+      "equal_bytes": true,
+      "original_sha256": "daedd13f58374def5b1e80040181a84726f865180f6518c1945f0277d81db25b",
+      "reconstructed_sha256": "daedd13f58374def5b1e80040181a84726f865180f6518c1945f0277d81db25b"
+    },
+    {
+      "file": "bank.bin",
+      "equal_bytes": true,
+      "original_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "reconstructed_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    {
+      "file": "WebView2Loader.dll",
+      "equal_bytes": true,
+      "original_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "reconstructed_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "README_RU.txt",
+      "equal_bytes": true,
+      "original_sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c",
+      "reconstructed_sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c"
+    },
+    {
+      "file": "build.json",
+      "equal_bytes": false,
+      "original_sha256": "8dc7aa48c3774076ab38af4b539fba3a2095b1f1781fa1a39e3ad63d296503d5",
+      "reconstructed_sha256": "92e6f5f3e56bc2ba0a37f716054448773c5a0777f67288ddaa4579739b4a8085"
+    },
+    {
+      "file": "THIRD_PARTY_NOTICES.txt",
+      "equal_bytes": true,
+      "original_sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21",
+      "reconstructed_sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+    },
+    {
+      "file": "fonts/Manrope-Bold.ttf",
+      "equal_bytes": true,
+      "original_sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+      "reconstructed_sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "file": "fonts/Manrope-OFL.txt",
+      "equal_bytes": true,
+      "original_sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "reconstructed_sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "file": "fonts/Manrope-Regular.ttf",
+      "equal_bytes": true,
+      "original_sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+      "reconstructed_sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "file": "fonts/Manrope-SemiBold.ttf",
+      "equal_bytes": true,
+      "original_sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+      "reconstructed_sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "file": "fonts/Unbounded-Medium.ttf",
+      "equal_bytes": true,
+      "original_sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+      "reconstructed_sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "file": "fonts/Unbounded-OFL.txt",
+      "equal_bytes": true,
+      "original_sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+      "reconstructed_sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "file": "fonts/font-provenance.json",
+      "equal_bytes": true,
+      "original_sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+      "reconstructed_sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "equal_bytes": false,
+      "original_sha256": "304994b3e22b1f7c8a96678f7169bd363bec17299f53c860a34f87de621fdafd",
+      "reconstructed_sha256": "172bbeaf64ef2a9f61984849905b9899497d37d583b4a24b0b90579ceec7c4f0"
+    }
+  ],
+  "byte_identical_members": 13,
+  "build_values_identical": true,
+  "build_object_order_differences": [
+    {
+      "path": "$.selection_tracks.projects",
+      "original_keys": [
+        "batch-applied.pianino",
+        "batch-undone.pianino",
+        "tiny-base.pianino",
+        "tracks-cancelled.pianino",
+        "tracks-applied.pianino",
+        "tracks-undone.pianino"
+      ],
+      "reconstructed_keys": [
+        "tracks-cancelled.pianino",
+        "batch-applied.pianino",
+        "tiny-base.pianino",
+        "batch-undone.pianino",
+        "tracks-applied.pianino",
+        "tracks-undone.pianino"
+      ]
+    }
+  ],
+  "checksum_differences": [
+    "build.json"
+  ],
+  "original_zip_sha256": "6f222570674300ac4d3e7259278ca51240b70a70ca0b43c2afe62e60b4acac32",
+  "reconstructed_zip_sha256": "209b751f11ad9d6bc12d6bad0e957109774ac1fae39bd95449c8864c4efaf951",
+  "bit_reproducible_claimed": false,
+  "temporary_empty_directory_restoration": "empty-directory-restoration.json",
+  "both_build_serializations_exact_compact_json_with_lf": true
+}

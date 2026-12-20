@@ -2,6 +2,8 @@
 //! existing checked manifest and ZIP codecs, never activate or follow Source.
 #[path = "metadata.rs"]
 mod metadata;
+#[path = "music_transfer.rs"]
+mod music_export;
 use super::{Budget, Plan, hex, probe};
 use crate::{Roots, State, profile_manifest as manifest, profile_zip as zip, state};
 use manifest::{Manifest, disk};
@@ -14,6 +16,10 @@ use std::{
 
 type Read<T> = Result<T, &'static str>;
 type Files = BTreeMap<String, Vec<u8>>;
+
+pub(super) fn music_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    music_export::command(args)
+}
 
 fn required(path: &Path, budget: &mut Budget) -> Read<Vec<u8>> {
     budget.read(&probe(path.to_owned(), "legacy-library-attachment"))
@@ -328,6 +334,9 @@ pub(super) fn prepare(
                 evidence.automatic,
                 hex(&evidence.digest())
             ));
+            for notice in evidence.notices() {
+                plan.add(notice);
+            }
             if let Some(payload) = &mut plan.payload {
                 payload.library = Some(bytes);
             }
@@ -569,11 +578,15 @@ mod tests {
         let changed = run().unwrap();
         assert_eq!(changed.bytes, result.bytes);
         assert_ne!(changed.evidence.digest(), result.evidence.digest());
-        // A different profile's cache cannot satisfy a missing attachment.
+        // A different profile's cache cannot satisfy the selected cache.
+        // Missing automatic images are optional and are explicitly reported.
         let wrong = roots.app.join("Cache/profiles/wrong/covers");
         fs::create_dir_all(&wrong).unwrap();
         fs::rename(cache.join(&name), wrong.join(&name)).unwrap();
-        assert!(run().is_err());
+        let missing = run().unwrap();
+        assert_eq!((missing.covers, missing.evidence.automatic), (0, 0));
+        assert_eq!(missing.evidence.missing_automatic.len(), 1);
+        assert_ne!(missing.evidence.digest(), changed.evidence.digest());
         // A committed hide supersedes the old record and requires no cache.
         let stable = format!("entry:{A}");
         let stable_key = hex(&sha256(stable.as_bytes()));

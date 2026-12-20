@@ -145,7 +145,7 @@ def verify(native, frame_root, exe_sha, worker_sha, bank_sha):
     dpi = geometry.get("layout_dpi")
     if (type(dpi) is not int or not 1 <= dpi <= 768
             or any(not _equal(geometry.get(key), value) for key, value in
-                   dict(controls=29, overlaps=0, labels_fitted=21, fonts_checked=29,
+                   dict(controls=34, overlaps=0, labels_fitted=24, fonts_checked=34,
                         preview_only=False, client=[764 * dpi // 96, 570 * dpi // 96]).items())):
         raise ValueError("recognition Studio controls are missing or clipped")
     captures = proof.get("captures")
@@ -218,8 +218,8 @@ def self_test():
         proof = dict(FIXED, neon_sha256="b" * 64, worker_sha256="c" * 64, bank_sha256="d" * 64,
                      result_sha256=RESULT, source_files={name: digest(data) for name, data in source.items()},
                      project_files={name: digest(data) for name, data in projects.items()},
-                     geometry=dict(layout_dpi=96, controls=29, overlaps=0, labels_fitted=21,
-                                   fonts_checked=29, preview_only=False, client=[764, 570]),
+                     geometry=dict(layout_dpi=96, controls=34, overlaps=0, labels_fitted=24,
+                                   fonts_checked=34, preview_only=False, client=[764, 570]),
                      working_midi_sha256=[RESULT] * 4, snapshots=[snapshot(n) for n in (1, 2, 3)],
                      captures=captures, session=session)
         native = dict(studio_result=proof, result_sha256=RESULT, source_sha256=source_hash, notes=53, attempts=3)

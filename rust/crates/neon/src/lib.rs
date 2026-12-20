@@ -14,4 +14,5 @@ pub mod maintenance;
 pub mod manual;
 pub mod migration_diagnostics;
 pub mod notifications;
+pub mod recognition_selection;
 pub mod saved_draft;

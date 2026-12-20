@@ -1,0 +1,84 @@
+{
+  "schema": "pianino-cover-roles-local-v1",
+  "date": "2026-12-20",
+  "parent_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "source_scope": "11 frozen cover source files; shared checkout contains other concurrent blocks",
+  "checks": [
+    {
+      "name": "cover storage/import/export",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "bundle::covers",
+        "--",
+        "--test-threads=1"
+      ],
+      "log": "cover-tests.log",
+      "exit_code": 0,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "offline network picture semantics",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "network::tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "log": "network-tests.log",
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "initial Windows cross-Clippy attempt",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "--tests",
+        "--target",
+        "x86_64-pc-windows-gnu",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "log": "initial-windows-clippy.log",
+      "exit_code": 101,
+      "passed": false,
+      "reason": "Concurrent profile/recognition_queue.rs:534 print_with_newline; root corrected it; this log is not final strict validation"
+    },
+    {
+      "name": "own git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "frozen_t18_sources_unchanged": 9,
+  "independent_review": "acceptance_audit reviewed migration/display boundary and found hidden retained image case; fixed and included in final core14",
+  "pending": [
+    "one combined GNU Clippy after all blocks freeze",
+    "PowerShell parser on Windows",
+    "two additional native cover processes and six new rendered frames on published source"
+  ],
+  "full_acceptance": false,
+  "physical_input": false
+}

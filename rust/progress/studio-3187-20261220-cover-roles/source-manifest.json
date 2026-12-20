@@ -1,0 +1,94 @@
+{
+  "schema": "pianino-cover-role-source-v1",
+  "parent_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "files": [
+    {
+      "path": "rust/baseline/tools/library_covers.ps1",
+      "bytes": 21127,
+      "sha256": "6f41a559dbf1c134beb2b42ed45d88a9b691397ae77ce3f69e72ebfad2b23f89"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/manifest.rs",
+      "bytes": 18810,
+      "sha256": "5b1ecf241dd81c219ef2c6cb455e216675800397460015e724a6752fbf7aba32"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/covers.rs",
+      "bytes": 12973,
+      "sha256": "20dd4c78f1e5abaf5e0a1aba8b2b17f9fb2b10d925df75945191ff57e9c286c9"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/covers/tests.rs",
+      "bytes": 17348,
+      "sha256": "8e0c58a3aed7c725bb20ebbe09e3672149e83e6f90b705d87d83e9df6d0fac66"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/covers/roles.rs",
+      "bytes": 6550,
+      "sha256": "d62e7c0a05a49538368322a5592c32fb797f94257ceb3ddfb0c650e5f6d26135"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/covers.rs",
+      "bytes": 10328,
+      "sha256": "fcaafc65099949ce04985db7236afcbf40c57410d2288424f5436c2969076aaa"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/covers/online.rs",
+      "bytes": 20390,
+      "sha256": "10d6dee2aab2e80a984b682240b866c70a8d0049431a4c83f31fbc010c4bd8e4"
+    },
+    {
+      "path": "rust/crates/neon/src/network.rs",
+      "bytes": 10491,
+      "sha256": "f05d3c1e7394430d5f198c88fecb476bd95ba10de4881702289d3163399846d4"
+    },
+    {
+      "path": "rust/crates/neon/src/network/tests.rs",
+      "bytes": 6067,
+      "sha256": "78928364b0f304490ddf219d916733e2f61f94dd745a21b3cb9f9385cc58db5d"
+    },
+    {
+      "path": "rust/crates/neon/src/win/music/covers.rs",
+      "bytes": 23180,
+      "sha256": "00856695fdaa9c7ef14575d4714f37956c5d2653d476bfc97c4582e2f8e802a1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/music/covers/online.rs",
+      "bytes": 13132,
+      "sha256": "328863fb420b0aa7532e31e53eb54f997c1f2cdd274548b82e4221c5caff3df0"
+    }
+  ],
+  "frozen_t18_sources_unchanged": 9,
+  "checks": {
+    "core_cover_tests": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "network_tests": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    "windows_clippy": "pending one combined run after shared source freeze; initial attempt failed outside cover scope at profile/recognition_queue.rs:534",
+    "native_windows_ui": "pending published source",
+    "powershell_parser": "pending Windows CI"
+  },
+  "required_native_runs": [
+    {
+      "scope": "existing Windows Portable check_window route",
+      "script": "rust/baseline/tools/library_covers.ps1",
+      "new_processes": 2,
+      "assertions": [
+        "unverified attached image is retained but not shown by default",
+        "archive preview manual draft has image and honest origin",
+        "Cancel writes no cover override",
+        "Apply selects and saves manual cover",
+        "clean reopen retains selected image and origin",
+        "Auto reset hides unverified attachment without changing original ZIP/index",
+        "existing manual/file/clipboard/page/direct-link routes remain supported",
+        "existing manual archived images still show by default; hidden archived images require explicit Apply (core checked)"
+      ]
+    }
+  ]
+}

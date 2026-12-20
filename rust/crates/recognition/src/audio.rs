@@ -99,13 +99,17 @@ impl Format {
         self.channels * self.sample_bytes
     }
 
-    fn frames(self, length: usize) -> Result<usize, String> {
+    fn frames(self, length: usize, seconds: usize) -> Result<usize, String> {
         if length == 0 || length % self.stride() != 0 {
             return Err(INVALID.into());
         }
         let frames = length / self.stride();
-        if frames > SECONDS * self.rate {
-            return Err(LENGTH.into());
+        if frames > seconds * self.rate {
+            return Err(if seconds == SECONDS {
+                LENGTH.into()
+            } else {
+                "Исходная запись длиннее трёх часов".into()
+            });
         }
         Ok(frames)
     }
@@ -158,6 +162,24 @@ fn directory_kind(
     native: bool,
     cancel: &AtomicBool,
 ) -> Result<(Format, usize), String> {
+    let directory = directory_bounded(input, size, native, SECONDS, cancel)?;
+    Ok((directory.format, directory.frames))
+}
+
+struct Directory {
+    format: Format,
+    frames: usize,
+    format_bytes: Range<usize>,
+    data_bytes: Range<usize>,
+}
+
+fn directory_bounded(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    native: bool,
+    seconds: usize,
+    cancel: &AtomicBool,
+) -> Result<Directory, String> {
     check(cancel)?;
     if size > LIMIT {
         return Err("Размер WAV превышает 512 МиБ".into());
@@ -171,6 +193,7 @@ fn directory_kind(
     }
     let mut offset = 12;
     let mut format = None;
+    let mut format_bytes = None;
     let mut data = None;
     let mut fact = None;
     // Bound metadata work even on a file containing only empty chunks.
@@ -202,6 +225,7 @@ fn directory_kind(
                 } else {
                     Format::parse(buf)?
                 });
+                format_bytes = Some(offset as usize..end as usize);
             }
             b"data" => {
                 if data.is_some() || format.is_none() {
@@ -228,12 +252,46 @@ fn directory_kind(
     }
     let format = format.ok_or(INVALID)?;
     let (start, length) = data.ok_or(INVALID)?;
-    let frames = format.frames(length)?;
+    let frames = format.frames(length, seconds)?;
     if fact.is_some_and(|n| n != frames) {
         return Err(INVALID.into());
     }
     input.seek(SeekFrom::Start(start)).map_err(|_| READ)?;
-    Ok((format, frames))
+    Ok(Directory {
+        format,
+        frames,
+        format_bytes: format_bytes.ok_or(INVALID)?,
+        data_bytes: start as usize..start as usize + length,
+    })
+}
+
+/// Structural source layout for a bounded excerpt. This shares every RIFF and
+/// format rule with the decoders, including chunks after the selected audio.
+/// Only the source duration differs: up to three hours; selected audio must
+/// still pass the ordinary 30-minute decoder. This does not decode PCM.
+pub struct SelectionLayout {
+    pub rate: u32,
+    pub frames: u64,
+    pub frame_bytes: usize,
+    pub format: Range<usize>,
+    pub data: Range<usize>,
+}
+
+pub fn selection_layout(bytes: &[u8], cancel: &AtomicBool) -> Result<SelectionLayout, String> {
+    let directory = directory_bounded(
+        &mut std::io::Cursor::new(bytes),
+        bytes.len() as u64,
+        true,
+        10_800,
+        cancel,
+    )?;
+    Ok(SelectionLayout {
+        rate: directory.format.rate as u32,
+        frames: directory.frames as u64,
+        frame_bytes: directory.format.stride(),
+        format: directory.format_bytes,
+        data: directory.data_bytes,
+    })
 }
 
 // The legacy 2:1 converter has a Kaiser-windowed sinc response. For
@@ -806,8 +864,8 @@ mod tests {
         for rate in [22050, 44100] {
             let format = Format::parse(&fmt(1, 2, rate)).unwrap();
             let count = SECONDS * format.rate;
-            assert_eq!(format.frames(4 * count).unwrap(), count);
-            assert_eq!(format.frames(4 * (count + 1)).unwrap_err(), LENGTH);
+            assert_eq!(format.frames(4 * count, SECONDS).unwrap(), count);
+            assert_eq!(format.frames(4 * (count + 1), SECONDS).unwrap_err(), LENGTH);
             struct Abort<'a>(&'a AtomicBool);
             impl Read for Abort<'_> {
                 fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {

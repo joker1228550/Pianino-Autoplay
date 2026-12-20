@@ -11,7 +11,7 @@
 pub mod capture;
 pub mod media;
 
-use super::{DeviceClock, Sink};
+use super::{DeviceClock, Sink, latency::BufferProfile};
 use std::ffi::c_void;
 use std::marker::PhantomData;
 use std::ptr::{self, NonNull};
@@ -394,17 +394,23 @@ pub struct Wasapi {
     source_channels: usize,
     description: String,
     endpoint_id: String,
+    profile: BufferProfile,
+    shared_period: i64,
     running: bool,
     _apartment: Apartment,
 }
 
 impl Wasapi {
     pub fn open() -> Result<Self, String> {
-        Self::open_selected(None, 1)
+        Self::open_selected(None, 1, BufferProfile::Stable)
     }
 
     pub fn open_stereo() -> Result<Self, String> {
-        Self::open_selected(None, 2)
+        Self::open_stereo_profile(BufferProfile::Stable)
+    }
+
+    pub fn open_stereo_profile(profile: BufferProfile) -> Result<Self, String> {
+        Self::open_selected(None, 2, profile)
     }
 
     /// Enumerate on a control worker only. Keep IDs local to device settings.
@@ -435,18 +441,26 @@ impl Wasapi {
 
     /// Exact renderer selection. Never reopen on the default if it disappeared.
     pub fn open_endpoint(id: &str) -> Result<Self, String> {
-        Self::open_endpoint_channels(id, 1)
+        Self::open_endpoint_channels(id, 1, BufferProfile::Stable)
     }
 
     pub fn open_endpoint_stereo(id: &str) -> Result<Self, String> {
-        Self::open_endpoint_channels(id, 2)
+        Self::open_endpoint_stereo_profile(id, BufferProfile::Stable)
     }
 
-    fn open_endpoint_channels(id: &str, channels: u16) -> Result<Self, String> {
+    pub fn open_endpoint_stereo_profile(id: &str, profile: BufferProfile) -> Result<Self, String> {
+        Self::open_endpoint_channels(id, 2, profile)
+    }
+
+    fn open_endpoint_channels(
+        id: &str,
+        channels: u16,
+        profile: BufferProfile,
+    ) -> Result<Self, String> {
         if id.is_empty() || id.contains('\0') || id.encode_utf16().take(4096).count() >= 4096 {
             return Err("WASAPI · неверный идентификатор выхода".into());
         }
-        Self::open_selected(Some(id), channels)
+        Self::open_selected(Some(id), channels, profile)
     }
 
     pub fn endpoint_id(&self) -> &str {
@@ -491,7 +505,11 @@ impl Wasapi {
         Ok((client, id))
     }
 
-    fn open_selected(selected: Option<&str>, source_channels: u16) -> Result<Self, String> {
+    fn open_selected(
+        selected: Option<&str>,
+        source_channels: u16,
+        profile: BufferProfile,
+    ) -> Result<Self, String> {
         let apartment = Apartment::enter()?;
         let (client, endpoint_id) = Self::activate(selected)?;
         let v = client.table();
@@ -511,20 +529,22 @@ impl Wasapi {
         };
 
         let mut period = 0;
-        let mut minimum = 0;
+        let mut exclusive_minimum = 0;
         // SAFETY: both outputs point to full-sized REFERENCE_TIME values.
         unsafe {
             check(
-                (v.periods)(this, &mut period, &mut minimum),
+                (v.periods)(this, &mut period, &mut exclusive_minimum),
                 "GetDevicePeriod",
             )?;
         }
         if period <= 0 || rate == 0 || channels == 0 {
             return Err("WASAPI · неверный период или формат устройства".into());
         }
-        // REFERENCE_TIME units are 100 ns. Request four engine periods
-        // within 40..100 ms. The endpoint controls the actual buffer length.
-        let duration = period.saturating_mul(4).clamp(400_000, 1_000_000);
+        // GetDevicePeriod reports a shared period and an exclusive minimum.
+        // Only the shared period participates in this shared-mode policy.
+        let duration = profile
+            .shared_duration(period)
+            .ok_or("WASAPI · неверный общий период")?;
         let mut frames = 0;
         let source = Wave {
             channels: source_channels,
@@ -578,6 +598,8 @@ impl Wasapi {
             source_channels: usize::from(source_channels),
             description,
             endpoint_id,
+            profile,
+            shared_period: period,
             running: false,
             _apartment: apartment,
         })
@@ -586,13 +608,25 @@ impl Wasapi {
     /// Stable endpoint and negotiated stream parameters for local profile matching.
     pub fn profile_key(&self) -> (String, u32) {
         (
-            format!("{} | {}", self.endpoint_id, self.description),
+            self.profile.identity(&self.endpoint_id, &self.description),
             self.capacity as u32,
         )
     }
 
     pub fn description(&self) -> String {
         self.description.clone()
+    }
+
+    /// Actual initialized stream values, with no endpoint identifier and no
+    /// implication that software buffering measures physical latency.
+    pub fn buffer_summary(&self) -> String {
+        format!(
+            "{} · буфер {} кадров / {:.2} мс · период {:.2} мс",
+            self.profile.label(),
+            self.capacity,
+            self.capacity as f64 * 1000.0 / f64::from(RATE),
+            self.shared_period as f64 / 10_000.0
+        )
     }
 }
 
@@ -603,6 +637,11 @@ impl Sink for Wasapi {
 
     fn capacity(&self) -> usize {
         self.capacity
+    }
+
+    fn poll_interval(&self) -> std::time::Duration {
+        self.profile
+            .poll_interval(self.shared_period, self.capacity as u32, RATE)
     }
 
     fn padding(&self) -> Result<usize, String> {

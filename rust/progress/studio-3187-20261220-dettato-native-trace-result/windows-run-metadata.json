@@ -1,0 +1,121 @@
+{
+  "commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "run_id": 50640617191,
+  "artifact_id": 17373850379,
+  "artifact_bytes": 33335,
+  "artifact_sha256": "0935edad4bc827fe3016fa6fe239289ac0419a7c75de17d617026d7d62b4a406",
+  "jobs": [
+    {
+      "id": 156259763160,
+      "name": "windows-original-checkpoint",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 50640617191,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Check AVX2 capability with the portable executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Download exact previously measured MusicNet proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Reproduce exact real source proof before expensive inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Build exact native queue and direct release hosts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Acquire the eight original pinned model files and bounded two-segment source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Verify real interrupted inference, recovery, exact export, source clock and musical seam",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Prepare specialized internal workers without altering the portable build",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify actual dual-worker CPU route inventory and tamper refusal",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Refuse cross-target checkpoint restore and preserve the verified generic queue",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Verify actual specialized checkpoint route interruption resume and export",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Replicate whole-host AVX2 comparison on Windows with existing queue weights",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 13
+        },
+        {
+          "name": "Record exact build identity",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Save only diagnostic receipts and synthetic result MIDI",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31
+        }
+      ]
+    }
+  ]
+}

@@ -122,7 +122,7 @@ enum Reply {
     Error(String),
 }
 struct Worker {
-    endpoint: Option<String>,
+    route: crate::runtime::Route,
     request: Sender<()>,
     result: Receiver<Reply>,
     cancelled: Arc<AtomicBool>,
@@ -134,8 +134,8 @@ impl Drop for Worker {
 }
 impl Worker {
     fn new(pulses: bool, volume: u8) -> Result<Self, String> {
-        Self::with_output(pulses, volume, |endpoint| {
-            let stream = crate::runtime::output_route::open_stereo(endpoint.as_deref())?;
+        Self::with_output(pulses, volume, |route| {
+            let stream = crate::runtime::output_route::open_stereo(&route)?;
             let key = stream.profile_key();
             Ok((stream, key))
         })
@@ -144,12 +144,12 @@ impl Worker {
     fn with_output<S: Sink + 'static>(
         pulses: bool,
         volume: u8,
-        open: impl FnOnce(Option<String>) -> Result<(S, OutputKey), String> + Send + 'static,
+        open: impl FnOnce(crate::runtime::Route) -> Result<(S, OutputKey), String> + Send + 'static,
     ) -> Result<Self, String> {
-        // SESSION_OUTPUT is owner-thread state. Reading it after spawn would
-        // always choose the worker's unrelated default-device selection.
-        let endpoint = crate::runtime::selected_output();
-        let captured = endpoint.clone();
+        // Capture endpoint and profile together. Worker-local session state
+        // would incorrectly select the worker's unrelated default route.
+        let route = crate::runtime::selected_route();
+        let captured = route.clone();
         let (tx, result) = mpsc::channel();
         let (request, rx) = mpsc::channel();
         let cancelled = Arc::new(AtomicBool::new(false));
@@ -178,7 +178,7 @@ impl Worker {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
-            endpoint,
+            route,
             request,
             result,
             cancelled,
@@ -186,7 +186,7 @@ impl Worker {
     }
 
     fn is_current(&self) -> bool {
-        self.endpoint == crate::runtime::selected_output()
+        self.route == crate::runtime::selected_route()
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -531,7 +531,7 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     let mut redraw = false;
     if let Some(w) = &app.calibration.worker {
         if !w.is_current() {
-            return Err("Изменился аудиовыход. Пройдите тест ещё раз.".into());
+            return Err("Изменился аудиовыход или профиль буфера. Пройдите тест ещё раз.".into());
         }
         match w.result.try_recv() {
             Ok(Reply::Output(key)) => {

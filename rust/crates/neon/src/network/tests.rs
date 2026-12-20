@@ -116,7 +116,7 @@ fn only_composition_pages_can_supply_art() {
         for prefix in ["", "www."] {
             let (bytes, origin) = download(&format!("https://{prefix}{name}/{slug}")).unwrap();
             assert_eq!(bytes, std::fs::read(&path).unwrap());
-            assert_eq!(origin, format!("Страница · {prefix}{name}"));
+            assert_eq!(origin, format!("Изображение страницы · {prefix}{name}"));
         }
     }
     for invalid in [
@@ -156,7 +156,7 @@ fn public_page_reference() {
                 let png = crate::win::music::codec::normalize(&bytes)?;
                 let image = crate::win::music::codec::thumbnail(&png)?;
                 let (w, h, _) = image.data();
-                assert_eq!(origin, format!("Страница · {host}"));
+                assert_eq!(origin, format!("Изображение страницы · {host}"));
                 Ok((bytes.len(), png.len(), w, h))
             },
         );

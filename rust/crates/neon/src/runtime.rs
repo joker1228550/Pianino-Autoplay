@@ -15,10 +15,10 @@ use std::sync::{
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 mod midi;
-#[cfg(any(windows, test))]
 pub(crate) mod output_route;
 #[cfg(windows)]
 pub use midi::MidiTarget;
+pub use output_route::Route;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[repr(u8)]
@@ -57,6 +57,7 @@ struct Run {
     toggles: AtomicU64,
     applied: AtomicU64,
     output: OnceLock<(String, u32)>,
+    output_summary: OnceLock<String>,
     error: OnceLock<String>,
     #[cfg(any(windows, test))]
     trace: OnceLock<Arc<midi::Trace>>,
@@ -77,6 +78,7 @@ impl Run {
             toggles: AtomicU64::new(0),
             applied: AtomicU64::new(0),
             output: OnceLock::new(),
+            output_summary: OnceLock::new(),
             error: OnceLock::new(),
             #[cfg(any(windows, test))]
             trace: OnceLock::new(),
@@ -158,22 +160,28 @@ impl Default for Sound {
     }
 }
 
-// Commands capture the selected endpoint on the owner thread. An explicit
+// Commands capture the selected endpoint and buffer policy on the owner thread. An explicit
 // (possibly disconnected) endpoint must never silently resolve to default.
 thread_local! {
-    static SESSION_OUTPUT: RefCell<Option<String>> = const { RefCell::new(None) };
+    static SESSION_OUTPUT: RefCell<Route> = const { RefCell::new(Route {
+        endpoint: None, profile: pianino_output::latency::BufferProfile::Stable,
+    }) };
 }
 
 pub fn selected_output() -> Option<String> {
+    SESSION_OUTPUT.with_borrow(|route| route.endpoint.clone())
+}
+
+pub fn selected_route() -> Route {
     SESSION_OUTPUT.with_borrow(Clone::clone)
 }
 
-pub fn select_output(endpoint: Option<String>) {
-    SESSION_OUTPUT.set(endpoint);
+pub fn select_route(route: Route) {
+    SESSION_OUTPUT.set(route);
 }
 
 struct Job {
-    endpoint: Option<String>,
+    route: Route,
     #[cfg(windows)]
     midi_output: Option<MidiTarget>,
     sound: Sound,
@@ -208,7 +216,7 @@ impl Mailbox {
 }
 
 pub struct Player {
-    pub audition_output: Option<Option<String>>,
+    pub audition_output: Option<Route>,
     #[cfg(windows)]
     midi_output: Option<MidiTarget>,
     #[cfg(windows)]
@@ -258,7 +266,7 @@ impl Player {
             .spawn(move || {
                 while !requests.closing.load(Acquire) {
                     let Some(Job {
-                        endpoint,
+                        route,
                         #[cfg(windows)]
                         midi_output,
                         sound,
@@ -343,7 +351,7 @@ impl Player {
                             } else {
                                 #[cfg(windows)]
                                 {
-                                    let opened = output_route::open_stereo(endpoint.as_deref());
+                                    let opened = output_route::open_stereo(&route);
                                     if !check.is_current(run.id) {
                                         return Ok(());
                                     }
@@ -351,11 +359,12 @@ impl Player {
                                     // Publish from the actual stream before Playing. A
                                     // different device never inherits an old correction.
                                     let _ = run.output.set(stream.profile_key());
+                                    let _ = run.output_summary.set(stream.buffer_summary());
                                     drive(preview, sound.anchor, stream, &run, &check, &level)
                                 }
                                 #[cfg(not(windows))]
                                 {
-                                    let _ = endpoint;
+                                    let _ = route;
                                     Err("Native audio output requires Windows".into())
                                 }
                             }
@@ -401,6 +410,10 @@ impl Player {
 
     pub fn output_key(&self) -> Option<&(String, u32)> {
         self.run.as_ref()?.output.get()
+    }
+
+    pub fn output_summary(&self) -> Option<&str> {
+        self.run.as_ref()?.output_summary.get().map(String::as_str)
     }
 
     pub fn error(&self) -> Option<&str> {
@@ -784,7 +797,7 @@ impl Player {
         let (input, monitor) = mask.map(live::channel).unzip();
         self.input = input;
         self.mailbox.request(Job {
-            endpoint: self.audition_output.clone().unwrap_or_else(selected_output),
+            route: self.audition_output.clone().unwrap_or_else(selected_route),
             #[cfg(windows)]
             midi_output: self.midi_output.clone(),
             sound,
@@ -906,11 +919,12 @@ fn drive<S: Sink>(
     gate: &StartGate,
     volume: &AtomicU8,
 ) -> Result<(), String> {
+    let interval = sink.poll_interval();
     drive_wait(preview, anchor, sink, run, gate, volume, |paused| {
         if paused {
             thread::park();
         } else {
-            thread::park_timeout(Duration::from_millis(3));
+            thread::park_timeout(interval);
         }
     })
 }
@@ -1150,17 +1164,26 @@ mod tests {
 
     #[test]
     fn endpoint_selection_is_captured_before_open_and_audition_is_private() {
-        select_output(Some("A".into()));
+        use pianino_output::latency::BufferProfile;
+        let first = Route {
+            endpoint: Some("A".into()),
+            profile: BufferProfile::LowLatency,
+        };
+        select_route(first.clone());
         let mut p = fixture();
         p.action(0);
-        select_output(Some("B".into()));
-        assert_eq!(p.mailbox.take().unwrap().endpoint.as_deref(), Some("A"));
+        let later = Route {
+            endpoint: Some("B".into()),
+            profile: BufferProfile::Stable,
+        };
+        select_route(later.clone());
+        assert_eq!(p.mailbox.take().unwrap().route, first);
         let mut preview = fixture();
-        preview.audition_output = Some(None);
+        preview.audition_output = Some(Route::default());
         preview.action(0);
-        assert_eq!(preview.mailbox.take().unwrap().endpoint, None);
-        assert_eq!(selected_output().as_deref(), Some("B"));
-        select_output(None);
+        assert_eq!(preview.mailbox.take().unwrap().route, Route::default());
+        assert_eq!(selected_route(), later);
+        select_route(Route::default());
     }
 
     #[test]

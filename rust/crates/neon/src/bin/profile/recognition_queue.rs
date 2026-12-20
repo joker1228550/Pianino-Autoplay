@@ -8,6 +8,7 @@ use super::{
 };
 use crate::{State, bundle, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
+use pianino_neon::recognition_selection::{self as selection, Selection, Span};
 use pianino_recognition::{CANCELLED, Model, PIN, SAMPLE_RATE, audio, writer};
 use std::{
     ffi::OsString,
@@ -229,21 +230,91 @@ fn init_kind(path: &Path, engine: EngineKind) -> Result<()> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+struct SelectedSource {
+    bytes: u64,
+    hash: Digest,
+    request: Selection,
+    span: Span,
+}
+
+impl SelectedSource {
+    fn encode(&self) -> String {
+        let [start, end] = self.request.arguments();
+        format!(
+            "selection=wav-frames\nsource.bytes={}\nsource.sha256={}\nsource.rate={}\nsource.frames={}\nselection.start-us={start}\nselection.end-us={end}\nselection.first-frame={}\nselection.end-frame={}\n",
+            self.bytes,
+            hex(&self.hash),
+            self.span.rate,
+            self.span.source_frames,
+            self.span.first,
+            self.span.end
+        )
+    }
+
+    fn decode<'a>(lines: &mut impl Iterator<Item = &'a str>) -> Result<Self> {
+        if field(lines, "selection=")? != "wav-frames" {
+            return Err(BAD.into());
+        }
+        let bytes = number(field(lines, "source.bytes=")?, MAX_WAV)?;
+        let hash = revision_check::hash(field(lines, "source.sha256=")?)?;
+        let rate = number(field(lines, "source.rate=")?, 192_000)? as u32;
+        let source_frames = number(field(lines, "source.frames=")?, 10_800 * 192_000)?;
+        let request = Selection::arguments_read(
+            field(lines, "selection.start-us=")?,
+            field(lines, "selection.end-us=")?,
+        )?;
+        let first = number(field(lines, "selection.first-frame=")?, source_frames)?;
+        let end = number(field(lines, "selection.end-frame=")?, source_frames)?;
+        if bytes < 44
+            || rate < 8000
+            || source_frames > 10_800 * u64::from(rate)
+            || first >= end
+            || end - first > 1800 * u64::from(rate)
+            || request.frames(rate, source_frames)? != (first..end)
+        {
+            return Err(BAD.into());
+        }
+        Ok(Self {
+            bytes,
+            hash,
+            request,
+            span: Span {
+                rate,
+                source_frames,
+                first,
+                end,
+            },
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Spec {
     id: String,
     bytes: u64,
     input: Digest,
     engine: EngineKind,
+    source: Option<SelectedSource>,
 }
 impl Spec {
     fn encode(&self) -> Vec<u8> {
-        format!("PIANINO-RECOGNITION-JOB-1\nid={}\ninput.bytes={}\ninput.sha256={}\nengine={}\nmodel.sha256={}\nselection=whole-wav\n",
+        let version = if self.source.is_some() { 2 } else { 1 };
+        let selection = self
+            .source
+            .as_ref()
+            .map_or_else(|| "selection=whole-wav\n".into(), SelectedSource::encode);
+        format!("PIANINO-RECOGNITION-JOB-{version}\nid={}\ninput.bytes={}\ninput.sha256={}\nengine={}\nmodel.sha256={}\n{selection}",
             self.id, self.bytes, hex(&self.input), self.engine.name(), self.engine.model()).into_bytes()
     }
 
     fn decode(bytes: &[u8], id: &str) -> Result<Self> {
         let mut lines = std::str::from_utf8(bytes).map_err(|_| BAD)?.lines();
-        if lines.next() != Some("PIANINO-RECOGNITION-JOB-1") || field(&mut lines, "id=")? != id {
+        let version = lines.next().ok_or(BAD)?;
+        if !matches!(
+            version,
+            "PIANINO-RECOGNITION-JOB-1" | "PIANINO-RECOGNITION-JOB-2"
+        ) || field(&mut lines, "id=")? != id
+        {
             return Err(BAD.into());
         }
         let size = number(field(&mut lines, "input.bytes=")?, MAX_WAV)?;
@@ -253,11 +324,20 @@ impl Spec {
             "dettato-native" => EngineKind::Dettato,
             _ => return Err(BAD.into()),
         };
+        if field(&mut lines, "model.sha256=")? != engine.model() {
+            return Err(BAD.into());
+        }
+        let source = if version == "PIANINO-RECOGNITION-JOB-2" {
+            Some(SelectedSource::decode(&mut lines)?)
+        } else {
+            None
+        };
         let spec = Self {
             id: id.to_owned(),
             bytes: size,
             input,
             engine,
+            source,
         };
         if spec.bytes < 44 || spec.encode() != bytes {
             return Err(BAD.into());
@@ -304,6 +384,16 @@ impl Job {
         let bytes = read(&self.path.join("input.wav"), MAX_WAV)?;
         if bytes.len() as u64 != self.spec.bytes || sha256(&bytes) != self.spec.input {
             return Err("Сохранённый WAV изменён; анализ не запущен.".into());
+        }
+        if let Some(source) = &self.spec.source {
+            let original = read(&self.path.join("source.wav"), MAX_WAV)?;
+            if original.len() as u64 != source.bytes || sha256(&original) != source.hash {
+                return Err("Сохранённый исходник фрагмента изменён; анализ не запущен.".into());
+            }
+            let selected = selection::prepare(&original, source.request)?;
+            if selected.span != source.span || selected.bytes != bytes {
+                return Err(BAD.into());
+            }
         }
         Ok(bytes)
     }
@@ -436,10 +526,106 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
         bytes: bytes.len() as u64,
         input: hash,
         engine: queue.engine,
+        source: None,
     };
     queue.check()?;
     publication::ready(&guard, &path, "job.manifest", &spec.encode())?;
     let job = queue.job(id)?;
+    job.new_attempt(1)?;
+    println!("job={id}\nattempt=1\nstatus=queued\nactivation=none");
+    Ok(())
+}
+
+struct RangePlan {
+    source: Vec<u8>,
+    prepared: selection::Prepared,
+    spec: Spec,
+    receipt: String,
+    digest: Digest,
+}
+
+fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan> {
+    outside_file(&queue.path, wav)?;
+    let source = read(wav, MAX_WAV)?;
+    let prepared = selection::prepare(&source, request)?;
+    let samples = queue.engine.validate(&prepared.bytes)?;
+    let spec = Spec {
+        // Plan identity excludes an eventual job ID, but includes every input
+        // and selection field. Publication binds it to the chosen ID later.
+        id: "00000000000000000000000000000000".into(),
+        bytes: prepared.bytes.len() as u64,
+        input: sha256(&prepared.bytes),
+        engine: queue.engine,
+        source: Some(SelectedSource {
+            bytes: source.len() as u64,
+            hash: sha256(&source),
+            request,
+            span: prepared.span,
+        }),
+    };
+    let receipt = format!(
+        "PIANINO-RECOGNITION-ADD-PLAN-2\ninput.bytes={}\ninput.sha256={}\nsamples={samples}\nengine={}\n{}writes=none\n",
+        spec.bytes,
+        hex(&spec.input),
+        spec.engine.name(),
+        spec.source.as_ref().ok_or(BAD)?.encode()
+    );
+    let digest = sha256(receipt.as_bytes());
+    queue.check()?;
+    Ok(RangePlan {
+        source,
+        prepared,
+        spec,
+        receipt,
+        digest,
+    })
+}
+
+fn plan_range(root: &Path, wav: &Path, request: Selection) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let plan = range_plan(&queue, wav, request)?;
+    println!("{}plan.sha256={}", plan.receipt, hex(&plan.digest));
+    Ok(())
+}
+
+fn add_range(root: &Path, id: &str, wav: &Path, expected: &str, request: Selection) -> Result<()> {
+    id_ok(id)?;
+    let queue = Queue::open(root)?;
+    let _lock = queue.lock()?;
+    let mut plan = range_plan(&queue, wav, request)?;
+    if revision_check::hash(expected)? != plan.digest {
+        return Err("Исходник или фрагмент изменился; повторите предварительную проверку.".into());
+    }
+    let ids = queue.ids()?;
+    if ids.len() >= MAX_JOBS || ids.iter().any(|old| old == id) {
+        return Err("Идентификатор занят или очередь заполнена.".into());
+    }
+    for old in ids {
+        let path = queue.path.join("jobs").join(&old);
+        if state(&path.join("job.manifest")) != State::Missing
+            && queue.job(&old)?.spec.input == plan.spec.input
+        {
+            return Err("Точный WAV уже представлен в очереди; используйте повтор задачи.".into());
+        }
+    }
+    let path = queue.path.join("jobs").join(id);
+    fs::create_dir(&path).map_err(|_| BAD)?;
+    let guard = Directory::acquire(&path)?;
+    fs::create_dir(path.join("attempts")).map_err(|_| BAD)?;
+    // The complete original remains available for an independent derivation
+    // of the saved range, even after the source outside the queue is moved.
+    bundle::create(&path.join("source.wav"), &plan.source)?;
+    bundle::create(&path.join("input.wav"), &plan.prepared.bytes)?;
+    if read(&path.join("source.wav"), MAX_WAV)? != plan.source
+        || read(&path.join("input.wav"), MAX_WAV)? != plan.prepared.bytes
+    {
+        return Err(BAD.into());
+    }
+    plan.spec.id = id.to_owned();
+    queue.check()?;
+    publication::ready(&guard, &path, "job.manifest", &plan.spec.encode())?;
+    let job = queue.job(id)?;
+    job.input()?;
     job.new_attempt(1)?;
     println!("job={id}\nattempt=1\nstatus=queued\nactivation=none");
     Ok(())
@@ -1154,6 +1340,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     let count = match command {
         "--recognition-init" | "--recognition-dettato-init" | "--recognition-list" => 2,
         "--recognition-plan" => 3,
+        "--recognition-range-plan" => 5,
+        "--recognition-range-add" => 7,
         "--recognition-add"
         | "--recognition-run"
         | "--recognition-run-checkpoint"
@@ -1191,6 +1379,18 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-list" => list(root),
         "--recognition-plan" => plan(root, Path::new(&args[2])),
         "--recognition-add" => add(root, text(2)?, Path::new(&args[3]), text(4)?),
+        "--recognition-range-plan" => plan_range(
+            root,
+            Path::new(&args[2]),
+            Selection::arguments_read(text(3)?, text(4)?)?,
+        ),
+        "--recognition-range-add" => add_range(
+            root,
+            text(2)?,
+            Path::new(&args[3]),
+            text(4)?,
+            Selection::arguments_read(text(5)?, text(6)?)?,
+        ),
         "--recognition-run" => run(root, text(2)?, n()?, Path::new(&args[4])),
         "--recognition-run-checkpoint" | "--recognition-resume" => run_checkpoint(
             root,

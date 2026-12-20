@@ -1,0 +1,39 @@
+Rust 1.88.0, Linux x86_64, CARGO_INCREMENTAL=0
+command: cargo test --offline --locked -p pianino-neon --bin pianino-profile plan::legacy_library
+running 25 tests
+test plan::legacy_library::diagnostics_tests::absent_unselected_and_invalid_index_have_distinct_receipts ... ok
+test plan::legacy_library::diagnostics_tests::exhausted_budget_reports_every_remaining_object_as_unchecked ... ok
+test plan::legacy_library::metadata::cache_tests::hidden_manual_cover_keeps_exact_attachment_and_hidden_state ... ok
+test plan::legacy_library::diagnostics_tests::malformed_workspace_does_not_hide_independent_active_object_failures ... ok
+test plan::legacy_library::metadata::cache_tests::appearing_auto_cache_changes_the_bound_proposal_and_is_preserved_exactly ... ok
+test plan::legacy_library::metadata::cache_tests::missing_auto_cache_preserves_music_metadata_and_explicit_absence_evidence ... ok
+test plan::legacy_library::diagnostics_tests::all_active_objects_and_independent_missing_attachments_are_reported_without_publication ... ok
+test plan::legacy_library::metadata::cache_tests::missing_manual_cover_is_required_even_when_hidden ... ok
+test plan::legacy_library::metadata::tests::old_path_keys_are_lexical_and_fail_closed ... ok
+test plan::legacy_library::metadata::tests::portable_scope_is_independent_of_install_location ... ok
+test plan::legacy_library::metadata::tests::url_keys_preserve_case_and_do_not_accept_ambiguous_forms ... ok
+test plan::legacy_library::metadata::cache_tests::redirected_auto_cache_is_not_mistaken_for_absence ... ok
+test plan::legacy_library::metadata::cache_tests::appearance_after_capture_cannot_publish_the_old_stage_as_complete ... ok
+test plan::legacy_library::metadata::cache_tests::missing_auto_does_not_hide_malformed_names_wrong_bindings_or_corrupt_assets ... ok
+test plan::legacy_library::tests::archived_unpaired_source_original_is_preserved_but_not_played ... ok
+test plan::legacy_library::music_export::tests::independent_selected_source_roots_cannot_receive_the_export ... ok
+test plan::legacy_library::tests::disk_order_attachments_and_empty_groups_round_trip_without_source_paths ... ok
+test plan::legacy_library::tests::invalid_links_paths_duplicate_scores_and_incompatible_tags_are_rejected ... ok
+test plan::legacy_library::tests::fallback_automatic_cover_is_scoped_and_stable_record_wins ... ok
+test plan::legacy_library::music_export::tests::changed_preview_nested_and_occupied_destinations_never_publish_or_replace ... ok
+test plan::legacy_library::music_export::tests::manual_cover_is_required_in_the_portable_and_raw_metadata_snapshots ... ok
+test plan::legacy_library::music_export::tests::replacement_after_restore_preview_cannot_commit_a_live_index ... ok
+test plan::legacy_library::music_export::tests::working_origin_rejects_missing_package_assets_mixed_seals_and_changed_receipts ... ok
+test plan::legacy_library::music_export::tests::raw_backup_cover_references_are_preserved_and_reported_outside_the_active_library ... ok
+test plan::legacy_library::music_export::tests::music_only_handoff_round_trips_without_settings_and_restores_through_real_panel_backend ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 535 filtered out; finished in 0.37s
+
+
+Shared contract tests, selected from the separately observed music_ filter:
+test music_transfer::tests::source_member_names_do_not_follow_paths_or_confuse_cover_roles ... ok
+test music_transfer::tests::metadata_identity_uses_the_production_json_reader ... ok
+test music_transfer::tests::working_receipt_has_a_distinct_scope_and_canonical_pins ... ok
+test music_transfer::tests::manifest_is_canonical_bounded_and_rejects_unknown_members ... ok
+
+Combined GNU Clippy/format logs: ../studio-3187-20261220-music-audio-block/validation.json

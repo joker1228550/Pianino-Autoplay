@@ -1,0 +1,162 @@
+{
+  "schema": "PIANINO-PRIVATE-MUSIC-TRANSFER-RESULT-1",
+  "date": "2026-12-20",
+  "base_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "actual_production_cli": {
+    "scope": "music-only",
+    "active_source": 65,
+    "trash_source": 90,
+    "settings_migrated": false,
+    "native_migration_accepted": false,
+    "gui_accepted": false,
+    "physical_playback_accepted": false,
+    "autoplay": false,
+    "steps": {
+      "preview_source": {
+        "exit": 0,
+        "seconds": 37.367
+      },
+      "export_package": {
+        "exit": 0,
+        "seconds": 105.659
+      },
+      "preview_package": {
+        "exit": 0,
+        "seconds": 41.836
+      },
+      "import_working": {
+        "exit": 0,
+        "seconds": 122.917
+      },
+      "list_initial_trash": {
+        "exit": 0,
+        "seconds": 43.477
+      },
+      "restore_selected": {
+        "exit": 0,
+        "seconds": 55.272
+      },
+      "retry_selected": {
+        "exit": 0,
+        "seconds": 55.977
+      },
+      "restore_all": {
+        "exit": 0,
+        "seconds": 71.302
+      },
+      "retry_all": {
+        "exit": 0,
+        "seconds": 84.127
+      },
+      "list_restarted_trash": {
+        "exit": 0,
+        "seconds": 46.338
+      },
+      "reverse_export": {
+        "exit": 0,
+        "seconds": 40.95
+      }
+    },
+    "package_manifest_sha256": "848b8c744bee80de17b3f8dc78dd6a905c8838908879a3da9bd861722a126cf7",
+    "package_files": 1244,
+    "package_bytes": 56922222,
+    "raw_originals_exact": 24,
+    "raw_metadata_files_exact": 1214,
+    "active_scores_exact": 65,
+    "trash_scores_exact": 90,
+    "source_indices_exact": 2,
+    "active_zip_members": 74,
+    "preservation_zip_members": 94,
+    "optional_active_auto_missing": 6,
+    "raw_metadata_auto_refs": 618,
+    "raw_metadata_auto_missing_unique": 551,
+    "real_cached_images_preserved": 1,
+    "selected_restored": 8,
+    "selected_retry_added": 0,
+    "all_restored_distinct_ids": 90,
+    "all_retry_added": 0,
+    "working_final_active": 155,
+    "trash_raw_unique": 88,
+    "selected_legacy_versions": 3,
+    "duplicate_raw_groups": 2,
+    "pending_links_preserved_inactive": 1,
+    "reverse_export_exact_scores": 155,
+    "reverse_export_exact_indices": 2,
+    "source_files_unchanged": 1406,
+    "pass": true
+  },
+  "whole_profile_plan": {
+    "exit": 3,
+    "elapsed_ms": 38442,
+    "target_exists": false,
+    "library_issues": {},
+    "missing_selected_settings": true,
+    "optional_auto_missing": 6,
+    "safe_summary": [
+      "Библиотека ZIP: tracks=65; collections=0; covers=1; originals=7; trash_deferred=90; bytes=24684927; SHA-256=bf7e498985a8d1fc8f9a7892ba3fb097ffc573c96aebe730114f61c4be536561",
+      "Автоматический кэш изображений: отсутствует 6; музыка и сведения сохранены. Пользовательские обложки остаются обязательными вложениями.",
+      "Архив сохранения: active=65; trash=90; pending_queue=1; unavailable_queue=1; bytes=31015490; SHA-256=c63d6262566e5411b907168cee8a0cee41d2754cf8234b344ffa6a45146644cd. Корзина и очередь сохранены без активации; report.txt содержит состояние каждой ссылки.",
+      "Песни: candidates=155; valid=155; unique=153; duplicates=2; refused=0; notes=262898; ignored=7",
+      "Состояние: Нужно проверить. Ни один файл не записан. План не разрешает активацию."
+    ]
+  },
+  "whole_profile_stage": {
+    "exit": 3,
+    "seconds": 48.143,
+    "target_exists": false,
+    "settings_source_missing": true,
+    "missing_selected_settings": true,
+    "same_plan_pin": true,
+    "active_library_ready": true,
+    "music_scores_155_valid": true,
+    "optional_active_auto_missing": 6,
+    "settings_migration_accepted": false,
+    "native_activation_accepted": false
+  },
+  "source_preservation": {
+    "archives_unchanged": [
+      true,
+      true,
+      true
+    ],
+    "old_source_files_exact": 167,
+    "old_source_files_expected": 167,
+    "new_archive_members_exact": 1238,
+    "new_archive_members_expected": 1238,
+    "helper_unchanged": true,
+    "helper_sha256": "6eb5d3b6333beeff0ce70f92ebb4fc21871bc631ed26e1752486a417acb1320d",
+    "settings_source_present": false,
+    "images_synthesized": 0,
+    "metadata_synthesized": 0
+  },
+  "tests": {
+    "legacy_library_and_music_export": {
+      "passed": 25,
+      "failed": 0
+    },
+    "shared_contract": {
+      "passed": 4,
+      "failed": 0
+    },
+    "combined_windows_gnu_clippy": "See ../studio-3187-20261220-music-audio-block/validation.json"
+  },
+  "source_scope": {
+    "playlist_selected_scores": 155,
+    "playlist_selected_indices": 2,
+    "playlist_other_backup_or_service_files_retained_only_in_original_archive": 10,
+    "manual_cover_references": 0,
+    "raw_primary_metadata": 698,
+    "raw_backup_metadata": 516,
+    "originals_source_smf_valid": 24,
+    "originals_strict_playable": 21,
+    "originals_archival_only": 3
+  },
+  "scope_limits": {
+    "full_old_settings_migration": false,
+    "gui_entry_implemented_in_this_block": false,
+    "native_gui_actual_corpus": false,
+    "main_stamp_accepted": false,
+    "physical_playback": false,
+    "full_project_acceptance": false
+  }
+}

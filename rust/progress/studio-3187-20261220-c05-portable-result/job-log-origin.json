@@ -1,0 +1,8 @@
+{
+  "job_id": 156249137274,
+  "source": "GitHub connector fetch_workflow_job_logs decoded UTF-8 content",
+  "original_raw_runner_download_claimed": false,
+  "uncompressed_bytes": 636755,
+  "uncompressed_sha256": "ea52f88504b737701d136a784dc05cc7d8517578e151c2ebd8e13d2404af91a5",
+  "compressed_file": "windows-main.log.gz"
+}

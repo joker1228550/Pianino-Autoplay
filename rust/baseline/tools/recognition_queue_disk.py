@@ -32,6 +32,68 @@ def command(exe, *args, code=0):
     return proc.stdout
 
 
+def selected_input_probe(exe, neon, queue, folder):
+    from recognition_window import Window
+    import recognition_window as rw
+    from recognition_selection_receipt import verify, fields
+    proof = folder / "recognition-selection"
+    proof.mkdir()
+    root = queue.with_name("Native-selected-wav")
+    wav = root.with_name("Native-selected-source.wav")
+    pcm = b"".join(struct.pack("<hh", n % 30000, -(n % 20000)) for n in range(96000))
+    with wave.open(str(wav), "wb") as out:
+        out.setnchannels(2)
+        out.setsampwidth(2)
+        out.setframerate(48000)
+        out.writeframes(pcm)
+    original = wav.read_bytes()
+    captures = []
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.set(rw.WAV, wav)
+        ui.click(rw.INIT_DETTATO)
+        ui.wait(lambda: ui.enabled(rw.PLAN), "selected WAV queue")
+        ui.set(rw.RANGE_START, "0.5")
+        ui.set(rw.RANGE_END, "1.25")
+        plan = command(exe, "--recognition-range-plan", root, wav, "500000", "1250000")
+        approval = fields(plan.encode("ascii"), "PIANINO-RECOGNITION-ADD-PLAN-2")["plan.sha256"]
+        job_id = approval[:32]
+        ui.click(rw.PLAN)
+        ui.wait(lambda: ui.enabled(rw.ADD) and approval in ui.text(rw.STATUS), "selected WAV approval")
+        ui.set(rw.RANGE_END, "1.5")
+        ui.wait(lambda: not ui.enabled(rw.ADD), "changed range revoked approval")
+        require(not (root / "jobs" / job_id).exists(), "Range preview published a job")
+        ui.set(rw.RANGE_END, "1.25")
+        ui.click(rw.PLAN)
+        ui.wait(lambda: ui.enabled(rw.ADD) and approval in ui.text(rw.STATUS), "rechecked selected WAV")
+        geometry = ui.geometry()
+        captures.append(ui.capture(proof / "range-preview.png"))
+        ui.click(rw.ADD)
+        ui.expect_row(job_id, 1, "Ожидает запуска")
+        captures.append(ui.capture(proof / "range-queued.png"))
+        require(wav.read_bytes() == original, "Native selection changed original source")
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.click(rw.CONNECT)
+        ui.expect_row(job_id, 1, "Ожидает запуска")
+        require(not ui.enabled(rw.ADD), "Restart retained stale add approval")
+    job = root / "jobs" / job_id
+    for name in ("source.wav", "input.wav", "job.manifest"):
+        shutil.copyfile(job / name, proof / name)
+    require((proof / "source.wav").read_bytes() == original, "Queue omitted exact full source")
+    (proof / "plan.txt").write_bytes(plan.encode("ascii"))
+    report = dict(schema="pianino.recognition-selection.native.v1", passed=True,
+                  neon_sha256=digest(neon.read_bytes()), worker_sha256=digest(exe.read_bytes()),
+                  stale_range_disabled=True, reopened_queued=True, clean_exits=2,
+                  source_preserved=True, additional_inference=0, activation=False,
+                  captures=captures, geometry=geometry)
+    (proof / "check.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    result = verify(proof, report["neon_sha256"], report["worker_sha256"])
+    (proof / "readback.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print("M1_RECOGNITION_SELECTION_PASS exact frames 24000..60000, retained original, stale approval refusal, restart without inference")
+    return result
+
+
 def checkpoint_probe(exe, model, queue, neon):
     # The previous direct P06 test already evaluated this exact duration of
     # silence. Run it here once through the actual queue and then restore
@@ -763,6 +825,7 @@ if __name__ == "__main__":
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
         result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
         result["dettato_ui_probe"] = dettato_ui_probe(exe, queue, neon, proof.parent)
+        result["selected_input_probe"] = selected_input_probe(exe, neon, queue, proof.parent)
     else:
         result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:

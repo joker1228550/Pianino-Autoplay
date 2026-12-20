@@ -75,7 +75,10 @@ jobs:
       matrix:
         os: [windows-2022, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # The 35d Windows job completed tests, Clippy and upload at the 15-minute
+    # job deadline and was marked cancelled. This is build/runner headroom;
+    # individual runtime and acceptance budgets remain unchanged.
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: rust

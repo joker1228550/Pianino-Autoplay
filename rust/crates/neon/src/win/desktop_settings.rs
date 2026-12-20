@@ -166,6 +166,17 @@ pub(super) fn metric(app: &App, key: usize, part: isize) -> isize {
                     u32::from_le_bytes(digest[p * 4..p * 4 + 4].try_into().unwrap()) as isize
                 })
         }),
+        724 => {
+            (crate::runtime::selected_route().profile
+                == pianino_output::latency::BufferProfile::LowLatency) as isize
+        }
+        725 => {
+            (app.sound
+                .picker
+                .as_ref()
+                .map_or(app.sound.buffer_profile, |p| p.buffer_profile)
+                == pianino_output::latency::BufferProfile::LowLatency) as isize
+        }
         _ => -1,
     }
 }

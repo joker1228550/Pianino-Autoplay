@@ -463,7 +463,10 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     }
     let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
     let desktop = desktop_settings::State::new(ci);
-    crate::runtime::select_output(desktop.initial.preview.endpoint.clone());
+    crate::runtime::select_route(crate::runtime::Route {
+        endpoint: desktop.initial.preview.endpoint.clone(),
+        profile: desktop.initial.preview.buffer_profile,
+    });
     let mut player = Player::new(song, bank.clone(), ci, duration, mask)?;
     player.set_volume(desktop.initial.preview.volume);
     let duration = match practice.as_mut() {
@@ -1198,7 +1201,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             760..=779 => return Some(legacy_timing::editor_metric(app, wp, lp)),
             740..=759 => return Some(playback::metric(app, wp, lp)),
             730..=737 => return Some(accessibility::ci_callback_metric(wp)),
-            710..=723 => return Some(desktop_settings::metric(app, wp, lp)),
+            710..=725 => return Some(desktop_settings::metric(app, wp, lp)),
             0 => return Some(app.player.read().1 as isize),
             410..=412 => return Some(app.practice.as_ref()?.clear_times[wp - 410] as isize),
             400..=405 => return Some(calibrate::exercise::metric(app, wp)),

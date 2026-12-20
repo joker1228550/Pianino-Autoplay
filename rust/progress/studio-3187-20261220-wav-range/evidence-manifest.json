@@ -1,0 +1,34 @@
+{
+  "files": [
+    {
+      "path": "audio-regression.log",
+      "bytes": 2332,
+      "sha256": "a1dddbb096f53530f205b3ba07b86a16e017aadc085c68efae473e96be4e4c28"
+    },
+    {
+      "path": "checks.json",
+      "bytes": 898,
+      "sha256": "aaf41227ee695534890b0a093e3ec350992a37f6adfd803e727b541c3b50d93c"
+    },
+    {
+      "path": "core-tests.log",
+      "bytes": 14953,
+      "sha256": "ecd30c5c7458cf7d6022316d45a0b6b2cd3a05f9f7de3d027a2df5be04b7ea47"
+    },
+    {
+      "path": "plan-tests.log",
+      "bytes": 13309,
+      "sha256": "bb3695580d29dbdeeba1354c8cfd64b9b182762a5495c2cd1da421be2587354f"
+    },
+    {
+      "path": "queue-tests.log",
+      "bytes": 29440,
+      "sha256": "2b83177bbbe6cd017a1cbbb9d006f8c93c69e7ceec7b6f97a6e074505668bfc8"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 2787,
+      "sha256": "71c21a8b8259463dab4526013f0119b6e68a00ad3be98892769c299710020825"
+    }
+  ]
+}

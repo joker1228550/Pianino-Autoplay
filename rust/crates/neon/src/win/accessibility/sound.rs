@@ -1,7 +1,7 @@
 //! Sound controls use their actual canvas rectangles. Output/channel choices
 //! are drafts, and every retained action belongs to one panel revision.
 use super::*;
-use crate::win::sound::{OUTPUT, REMEMBER, midi};
+use crate::win::sound::{BUFFER_PROFILE, OUTPUT, REMEMBER, midi};
 
 impl Builder<'_> {
     pub(super) fn sound(&mut self) {
@@ -17,8 +17,9 @@ impl Builder<'_> {
                     0x27 => ("next".into(), "Следующий выход".into()),
                     REMEMBER => (
                         "remember".into(),
-                        "Запомнить аудиовыход и громкость при применении".into(),
+                        "Запомнить аудиовыход, профиль и громкость при применении".into(),
                     ),
+                    BUFFER_PROFILE => ("low-latency".into(), "Малая задержка".into()),
                     midi::SOURCE_PREVIOUS => (
                         "source-previous".into(),
                         "Предыдущий исходный MIDI-порт".into(),
@@ -39,7 +40,14 @@ impl Builder<'_> {
                 node.enabled = picker.enabled(key);
                 node.focused = picker.focus == key;
                 node.identity = format!("{revision}:{key}");
-                if key == REMEMBER {
+                if key == BUFFER_PROFILE {
+                    node.role = Role::CheckBox;
+                    node.invoke = false;
+                    node.toggle = Some(
+                        picker.buffer_profile == pianino_output::latency::BufferProfile::LowLatency,
+                    );
+                    node.help = "Выключено: устойчивый профиль. Включено: меньший программный буфер, если его поддерживает выход. При прерываниях выберите устойчивый профиль. Применяется вместе с выходом; результат зависит от устройства.".into();
+                } else if key == REMEMBER {
                     node.role = Role::CheckBox;
                     node.invoke = false;
                     node.toggle = Some(picker.remember);
@@ -181,6 +189,8 @@ impl Builder<'_> {
         self.status(if panel.status.is_empty() {
             if picker.is_some() {
                 "Выбор выхода: Tab — следующий элемент, Enter — выбрать, Escape — назад"
+            } else if let Some(summary) = &panel.output_summary {
+                summary
             } else {
                 "Звучание и выход применяются только по явной команде"
             }

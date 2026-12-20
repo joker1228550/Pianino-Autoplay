@@ -1,0 +1,111 @@
+{
+  "run_id": 50640617200,
+  "head_sha": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "conclusion": "success",
+  "status": "completed",
+  "run_attempt": 1,
+  "workflow": ".github/workflows/pianino-dettato-acoustic-clock-avx2.yml",
+  "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50640617200",
+  "created_at": "2026-12-20T14:58:04Z",
+  "updated_at": "2026-12-20T15:14:48Z",
+  "artifact": {
+    "id": 17372497530,
+    "name": "dettato-acoustic-clock-avx2-50640617200-1",
+    "size_in_bytes": 15061,
+    "digest": "sha256:b5060763a40c2ae56e683cb2baec7acd4a9db4bdcaaa967cc06cda943de6453d",
+    "expired": false
+  },
+  "job_id": 156259763117,
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2
+    },
+    {
+      "name": "Prepare pinned numeric diagnostic environment",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3
+    },
+    {
+      "name": "Verify independent audio and host comparison fixtures",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 4
+    },
+    {
+      "name": "Download exact prior measured MusicNet receipts",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 5
+    },
+    {
+      "name": "Reproduce original pairs and all staged PCM excerpts once",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6
+    },
+    {
+      "name": "Inspect harmonic activity independently of neural inference",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 7
+    },
+    {
+      "name": "Check AVX2 support with a generic executable before any specialized execution",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 8
+    },
+    {
+      "name": "Acquire exact model assets for a new controlled host-build A/B",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 9
+    },
+    {
+      "name": "Compile isolated generic and AVX2 no-FMA research hosts",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 10
+    },
+    {
+      "name": "Compare exact native SMF and trace on one short and one real input",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 11
+    },
+    {
+      "name": "Record build identity",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 12
+    },
+    {
+      "name": "Retain aggregate diagnostic receipts only",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 13
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 26
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 27
+    }
+  ]
+}

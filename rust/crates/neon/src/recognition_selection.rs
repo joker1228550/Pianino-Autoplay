@@ -1,0 +1,393 @@
+//! Exact sample selection before recognition. The existing whole-WAV path is
+//! unchanged; a range copies encoded frames without resampling or quantizing.
+use std::ops::Range;
+
+const BAD: &str = "Нужен корректный WAV PCM16/float32 с одним блоком звука.";
+const RANGE: &str = "Выберите непустой фрагмент внутри записи, не длиннее 30 минут.";
+pub const SOURCE_LIMIT: usize = 512 * 1024 * 1024;
+const SOURCE_SECONDS: u64 = 10_800;
+const ANALYSIS_SECONDS: u64 = 1800;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Selection {
+    pub start_us: u64,
+    pub end_us: Option<u64>,
+}
+
+impl Selection {
+    /// Empty fields preserve the original, byte-identical whole-WAV route.
+    pub fn fields(start: &str, end: &str) -> Result<Option<Self>, &'static str> {
+        let start_us = if start.trim().is_empty() {
+            0
+        } else {
+            seconds(start)?
+        };
+        let end_us = if end.trim().is_empty() {
+            None
+        } else {
+            Some(seconds(end)?)
+        };
+        if end_us.is_some_and(|end| end <= start_us) {
+            return Err(RANGE);
+        }
+        Ok((start_us != 0 || end_us.is_some()).then_some(Self { start_us, end_us }))
+    }
+
+    pub fn arguments(self) -> [String; 2] {
+        [
+            self.start_us.to_string(),
+            self.end_us.map_or_else(|| "end".into(), |n| n.to_string()),
+        ]
+    }
+
+    pub fn arguments_read(start: &str, end: &str) -> Result<Self, &'static str> {
+        let read = |raw: &str| -> Result<u64, &'static str> {
+            let n: u64 = raw.parse().map_err(|_| RANGE)?;
+            if n > SOURCE_SECONDS * 1_000_000 || n.to_string() != raw {
+                return Err(RANGE);
+            }
+            Ok(n)
+        };
+        let value = Self {
+            start_us: read(start)?,
+            end_us: if end == "end" { None } else { Some(read(end)?) },
+        };
+        if value.end_us.is_some_and(|end| end <= value.start_us) {
+            return Err(RANGE);
+        }
+        Ok(value)
+    }
+
+    pub fn frames(self, rate: u32, total: u64) -> Result<Range<u64>, &'static str> {
+        // Include precisely the source samples whose timestamps lie in the
+        // half-open interval. Integer arithmetic cannot move a boundary by ULP.
+        if !(8000..=192_000).contains(&rate)
+            || total == 0
+            || total > SOURCE_SECONDS * u64::from(rate)
+        {
+            return Err(RANGE);
+        }
+        let frame = |us: u64| (u128::from(us) * u128::from(rate)).div_ceil(1_000_000) as u64;
+        let start = frame(self.start_us);
+        let end = self.end_us.map_or(total, frame);
+        if self.start_us > SOURCE_SECONDS * 1_000_000
+            || self
+                .end_us
+                .is_some_and(|end| end > SOURCE_SECONDS * 1_000_000)
+            || start >= end
+            || end > total
+            || end - start > ANALYSIS_SECONDS * u64::from(rate)
+        {
+            return Err(RANGE);
+        }
+        Ok(start..end)
+    }
+}
+
+fn seconds(text: &str) -> Result<u64, &'static str> {
+    let text = text.trim();
+    if text.is_empty() || text.len() > 20 {
+        return Err(RANGE);
+    }
+    let normalized = text.replace(',', ".");
+    let mut parts = normalized.split('.');
+    let whole = parts.next().ok_or(RANGE)?;
+    let fraction = parts.next().unwrap_or("");
+    if whole.is_empty()
+        || !whole.bytes().all(|b| b.is_ascii_digit())
+        || fraction.len() > 6
+        || !fraction.bytes().all(|b| b.is_ascii_digit())
+        || parts.next().is_some()
+    {
+        return Err(RANGE);
+    }
+    let digits = fraction.len() as u32;
+    let whole: u64 = whole.parse().map_err(|_| RANGE)?;
+    let fraction: u64 = if fraction.is_empty() {
+        0
+    } else {
+        fraction.parse().map_err(|_| RANGE)?
+    };
+    let value = whole
+        .checked_mul(1_000_000)
+        .and_then(|n| n.checked_add(fraction * 10u64.pow(6 - digits)))
+        .ok_or(RANGE)?;
+    if value > SOURCE_SECONDS * 1_000_000 {
+        return Err(RANGE);
+    }
+    Ok(value)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Span {
+    pub rate: u32,
+    pub source_frames: u64,
+    pub first: u64,
+    pub end: u64,
+}
+
+pub struct Prepared {
+    pub bytes: Vec<u8>,
+    pub span: Span,
+}
+
+pub fn prepare(source: &[u8], selection: Selection) -> Result<Prepared, &'static str> {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let layout = pianino_recognition::audio::selection_layout(source, &stop).map_err(|_| BAD)?;
+    let format = &source[layout.format];
+    let data = layout.data;
+    let rate = layout.rate;
+    let stride = layout.frame_bytes;
+    let source_frames = layout.frames;
+    let chosen = selection.frames(rate, source_frames)?;
+    let first = data.start + chosen.start as usize * stride;
+    let end = data.start + chosen.end as usize * stride;
+    let pcm = &source[first..end];
+    let size = 12usize
+        .checked_add(8 + format.len())
+        .and_then(|n| n.checked_add(8 + pcm.len()))
+        .ok_or(BAD)?;
+    if size > SOURCE_LIMIT {
+        return Err(BAD);
+    }
+    let mut bytes = Vec::with_capacity(size);
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&((size - 8) as u32).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    bytes.extend_from_slice(&(format.len() as u32).to_le_bytes());
+    bytes.extend_from_slice(format);
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&(pcm.len() as u32).to_le_bytes());
+    bytes.extend_from_slice(pcm);
+    // The established native decoder owns the supported format/subtype
+    // contract and finite PCM validation. This module only chooses frames.
+    let mut checked =
+        pianino_recognition::audio::SourceBytes::open(&bytes, &stop).map_err(|_| BAD)?;
+    checked.validate(&stop).map_err(|_| BAD)?;
+    Ok(Prepared {
+        bytes,
+        span: Span {
+            rate,
+            source_frames,
+            first: chosen.start,
+            end: chosen.end,
+        },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wav(rate: u32, pcm: &[i16]) -> Vec<u8> {
+        let mut bytes = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0".to_vec();
+        bytes.extend_from_slice(&rate.to_le_bytes());
+        bytes.extend_from_slice(&(rate * 2).to_le_bytes());
+        bytes.extend_from_slice(&[2, 0, 16, 0]);
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&((pcm.len() * 2) as u32).to_le_bytes());
+        for x in pcm {
+            bytes.extend_from_slice(&x.to_le_bytes());
+        }
+        let size = (bytes.len() - 8) as u32;
+        bytes[4..8].copy_from_slice(&size.to_le_bytes());
+        bytes
+    }
+
+    #[test]
+    fn human_fields_are_exact_bounded_and_preserve_whole() {
+        assert_eq!(Selection::fields("", "").unwrap(), None);
+        assert_eq!(Selection::fields("0", "").unwrap(), None);
+        let value = Selection::fields("1,000001", "2.5").unwrap().unwrap();
+        assert_eq!((value.start_us, value.end_us), (1_000_001, Some(2_500_000)));
+        let args = value.arguments();
+        assert_eq!(
+            Selection::arguments_read(&args[0], &args[1]).unwrap(),
+            value
+        );
+        for (a, b) in [
+            ("-1", "2"),
+            ("1e2", "3"),
+            ("1", "1"),
+            ("0", "10800.000001"),
+            ("0", "NaN"),
+            ("0.0000001", "1"),
+        ] {
+            assert!(Selection::fields(a, b).is_err());
+        }
+        assert!(Selection::arguments_read("01", "end").is_err());
+    }
+
+    #[test]
+    fn range_preserves_encoded_samples_and_original() {
+        let samples: Vec<_> = (0..16000).map(|n| (n % 30001) as i16).collect();
+        let source = wav(8000, &samples);
+        let original = source.clone();
+        let prepared = prepare(
+            &source,
+            Selection {
+                start_us: 500_000,
+                end_us: Some(1_000_001),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            prepared.span,
+            Span {
+                rate: 8000,
+                source_frames: 16000,
+                first: 4000,
+                end: 8001
+            }
+        );
+        assert_eq!(&prepared.bytes[44..], &source[44 + 4000 * 2..44 + 8001 * 2]);
+        assert_eq!(source, original);
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let mut a = pianino_recognition::audio::SourceBytes::open(&source, &stop).unwrap();
+        let mut b = pianino_recognition::audio::SourceBytes::open(&prepared.bytes, &stop).unwrap();
+        assert_eq!(b.frames(), 4001);
+        assert_eq!(a.rate(), b.rate());
+        a.validate(&stop).unwrap();
+        b.validate(&stop).unwrap();
+    }
+
+    #[test]
+    fn stereo_float_range_preserves_sample_bits_without_quantization() {
+        let bits = [
+            0x8000_0000u32,
+            0x0000_0001,
+            0x3f00_0001,
+            0xbf00_0001,
+            0x3f7f_ffff,
+            0x0080_0000,
+            0x7f7f_ffff,
+            0xff7f_ffff,
+        ];
+        let mut source = wav(48_000, &[]);
+        source[20..24].copy_from_slice(&[3, 0, 2, 0]);
+        source[28..32].copy_from_slice(&(48_000u32 * 8).to_le_bytes());
+        source[32..36].copy_from_slice(&[8, 0, 32, 0]);
+        for bit in bits.into_iter().cycle().take(960) {
+            source.extend_from_slice(&bit.to_le_bytes());
+        }
+        source[40..44].copy_from_slice(&(960u32 * 4).to_le_bytes());
+        let size = (source.len() - 8) as u32;
+        source[4..8].copy_from_slice(&size.to_le_bytes());
+        let selected = prepare(
+            &source,
+            Selection {
+                start_us: 500,
+                end_us: Some(1501),
+            },
+        )
+        .unwrap();
+        assert_eq!((selected.span.first, selected.span.end), (24, 73));
+        assert_eq!(&selected.bytes[20..36], &source[20..36]);
+        assert_eq!(&selected.bytes[44..], &source[44 + 24 * 8..44 + 73 * 8]);
+    }
+
+    #[test]
+    fn source_directory_has_the_same_structural_contract_as_whole_wav() {
+        fn append(source: &mut Vec<u8>, name: &[u8; 4], body: &[u8]) {
+            source.extend_from_slice(name);
+            source.extend_from_slice(&(body.len() as u32).to_le_bytes());
+            source.extend_from_slice(body);
+            if body.len() & 1 != 0 {
+                source.push(0);
+            }
+            let size = (source.len() - 8) as u32;
+            source[4..8].copy_from_slice(&size.to_le_bytes());
+        }
+        let selection = Selection {
+            start_us: 1000,
+            end_us: Some(2000),
+        };
+        let source = wav(8000, &[1; 8000]);
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let mut valid = source.clone();
+        append(&mut valid, b"fact", &8000u32.to_le_bytes());
+        append(&mut valid, b"LIST", b"INFOtitle");
+        assert!(pianino_recognition::audio::SourceBytes::open(&valid, &stop).is_ok());
+        assert!(prepare(&valid, selection).is_ok());
+        let mut invalid = Vec::new();
+        for (name, body) in [
+            (b"fact", &0u32.to_le_bytes()[..]),
+            (b"fact", b"bad"),
+            (b"LIST", b"wavl"),
+            (b"LIST", b"bad"),
+            (b"RIFF", b""),
+            (b"RF64", b""),
+            (b"\0BAD", b""),
+            (b"fmt ", &source[20..36]),
+            (b"data", b""),
+        ] {
+            let mut changed = source.clone();
+            append(&mut changed, name, body);
+            invalid.push(changed);
+        }
+        append(&mut valid, b"fact", &8000u32.to_le_bytes());
+        invalid.push(valid);
+        let mut changed = source[..12].to_vec();
+        append(&mut changed, b"data", &source[44..]);
+        append(&mut changed, b"fmt ", &source[20..36]);
+        invalid.push(changed);
+        let mut changed = source;
+        for _ in 0..65_535 {
+            append(&mut changed, b"JUNK", b"");
+        }
+        invalid.push(changed);
+        for changed in invalid {
+            assert!(pianino_recognition::audio::SourceBytes::open(&changed, &stop).is_err());
+            assert!(prepare(&changed, selection).is_err());
+        }
+    }
+
+    #[test]
+    fn source_and_analysis_limits_are_separate() {
+        let short = Selection {
+            start_us: 10_000_000_000,
+            end_us: None,
+        };
+        assert_eq!(
+            short.frames(8000, 10_800 * 8000).unwrap(),
+            80_000_000..86_400_000
+        );
+        assert!(
+            Selection {
+                start_us: 0,
+                end_us: None
+            }
+            .frames(8000, 1801 * 8000)
+            .is_err()
+        );
+        assert!(short.frames(8000, 9999 * 8000).is_err());
+        assert!(
+            Selection {
+                start_us: 0,
+                end_us: Some(2_000_000)
+            }
+            .frames(8000, 8000)
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn malformed_directory_and_unselected_tail_are_not_silently_truncated() {
+        let source = wav(8000, &[1; 8000]);
+        let selection = Selection {
+            start_us: 1000,
+            end_us: Some(2000),
+        };
+        for bytes in [&source[..43], &source[..source.len() - 1]] {
+            assert!(prepare(bytes, selection).is_err());
+        }
+        let mut changed = source.clone();
+        changed.extend_from_slice(b"broken");
+        let size = (changed.len() - 8) as u32;
+        changed[4..8].copy_from_slice(&size.to_le_bytes());
+        assert!(prepare(&changed, selection).is_err());
+        let mut changed = source;
+        changed[20] = 7;
+        assert!(prepare(&changed, selection).is_err());
+    }
+}

@@ -121,6 +121,9 @@ pub(crate) fn preserved(music: &Path, files: &mut ReadSet) -> Result<Preserved, 
 
 fn preserved_inner(music: &Path, files: &mut ReadSet) -> Result<Preserved, String> {
     use crate::legacy_restore::archive;
+    if let Some(source) = crate::music_transfer::working::read(music, files)? {
+        return Ok(source);
+    }
     if !named(music, "Music") {
         return Err(NO_MAP.into());
     }

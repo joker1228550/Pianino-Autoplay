@@ -73,6 +73,12 @@ impl Track {
         self.extra.cover_hidden
     }
 
+    /// An attached image alone does not establish that it is song artwork.
+    /// Legacy automatic caches also contain previews from notation websites.
+    pub(super) fn cover_was_chosen(&self) -> bool {
+        self.extra.user_cover
+    }
+
     // Local overrides apply only to the exported copy, never to the
     // imported sidecar or the archived MIDI reference.
     pub(super) fn set_cover_override(&mut self, digest: Option<Digest>) {

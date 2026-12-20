@@ -1,0 +1,78 @@
+{
+  "schema": "PIANINO-MUSIC-TRANSFER-SOURCE-PINS-1",
+  "date": "2026-12-20",
+  "base_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "actual_helper": {
+    "binary_sha256": "6eb5d3b6333beeff0ce70f92ebb4fc21871bc631ed26e1752486a417acb1320d",
+    "bytes": 74364328
+  },
+  "actual_helper_timing": "Built and held unchanged throughout all 11 real-corpus commands, before the documented const-to-static, needless-borrow, cross-binary constructor dead-code and module-order lint/format edits. Current source hashes below describe the final reviewed files; they are not a full-tree build attestation for the pre-lint helper.",
+  "current_source_files": {
+    "rust/crates/neon/src/bin/pianino-profile.rs": {
+      "bytes": 31507,
+      "sha256": "6594155077c22cea79d308adac0fc5e8acee2e4143345db6b7f5d970b6f80039"
+    },
+    "rust/crates/neon/src/bin/profile/legacy_library.rs": {
+      "bytes": 24922,
+      "sha256": "c1bd85d22e61e4397dcb9ab41ee0dd21656d118fafaf906d9692a2960d0be6ff"
+    },
+    "rust/crates/neon/src/bin/profile/metadata.rs": {
+      "bytes": 15914,
+      "sha256": "217994538fc43b6d9a64b6d88328f20ea8a1038ad0137c5bc263896204d4765b"
+    },
+    "rust/crates/neon/src/bin/profile/metadata_cache_tests.rs": {
+      "bytes": 9765,
+      "sha256": "afa8163ae214e297b4f782f37b1bfb78c9307f3e24ed76a08671d7b41c612c1e"
+    },
+    "rust/crates/neon/src/bin/profile/music_transfer.rs": {
+      "bytes": 24156,
+      "sha256": "5630420bdc09d0786aee05cafc714cbee08fc66da092dbde5ff673d7be7857a1"
+    },
+    "rust/crates/neon/src/bin/profile/music_transfer_tests.rs": {
+      "bytes": 16211,
+      "sha256": "1638ddae5f0a0a20d853692744e01269ba596d8664b2d2f185a89608b976457e"
+    },
+    "rust/crates/neon/src/bin/profile/plan.rs": {
+      "bytes": 39324,
+      "sha256": "525de893430b3b39e4e44f71db7b0a71af91db7ba838513cdf636f3de72a62ff"
+    },
+    "rust/crates/neon/src/music_transfer.rs": {
+      "bytes": 17334,
+      "sha256": "1401dfa926c69455179c1ebae51cb759d7f8d203e92266535774a657f8aab748"
+    },
+    "rust/crates/neon/src/music_transfer/working.rs": {
+      "bytes": 6843,
+      "sha256": "c00f7c8e3483be103e59fb1702057c4dffbf93be1ada545d1e57353823e97053"
+    },
+    "rust/crates/neon/src/music_transfer/tests.rs": {
+      "bytes": 3192,
+      "sha256": "96c3ad3f9f28303dbb82f03f31d0009407e2acdb879d5986ed03ff178f8f794e"
+    },
+    "rust/crates/neon/src/catalog_destination.rs": {
+      "bytes": 11980,
+      "sha256": "92a9c0d6f6b8c846e78ab7a27cd74ff2b2b82ba866c9ff365f786d5de23f6b3d"
+    },
+    "rust/crates/neon/src/main.rs": {
+      "bytes": 5009,
+      "sha256": "a37c953e59014de4934508e26e2d7d575e21a12b6115137bdfdac924bc7be9e4"
+    },
+    "rust/baseline/tools/music_transfer_readback.py": {
+      "bytes": 12041,
+      "sha256": "ca928b8c9da2ff6a0f25c42c583797525acda615423916114b3cd5a31697fa03"
+    }
+  },
+  "source_archives": [
+    {
+      "role": "playlist",
+      "sha256": "27596b25842e1406963d5da12a59341a9a9cf54ab0af870fa74044bbace0ebec"
+    },
+    {
+      "role": "current65",
+      "sha256": "056ab550d4337c899ea6c5e357083dfed023b52c1488c842c8d1e604ab2f0322"
+    },
+    {
+      "role": "originals-and-metadata",
+      "sha256": "88737e0921c70f9486b3d456ddaa9cee5a82570ecf7841a12be86bd835f23d9a"
+    }
+  ]
+}

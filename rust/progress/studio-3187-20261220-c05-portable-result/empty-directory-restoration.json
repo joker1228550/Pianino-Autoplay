@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.portable-c05.empty-directory-restore.v1",
+  "original_artifact_unchanged": true,
+  "restored_only_in_temporary_evidence_copy": true,
+  "restored_directories": [
+    "window/draft-profile/parents/before",
+    "window/draft-profile/parents/after"
+  ],
+  "basis_file": "window/draft-profile/check.json",
+  "basis_sha256": "388ffea760ff6857eb98fdc97ebff665b1c4873f51422fcddd2e754b3804d83a",
+  "parent_before": {},
+  "parent_after": {},
+  "source_zip_directory_entries": 0,
+  "reason": "Actions ZIP retained files only; the bound native receipt declares these inventories empty"
+}

@@ -2,7 +2,7 @@
 //! pointer input. The blind view never derives text or colour from a voice.
 use super::*;
 use crate::desk::time;
-use crate::win::sound::{OUTPUT, REMEMBER, midi};
+use crate::win::sound::{BUFFER_PROFILE, OUTPUT, REMEMBER, midi};
 
 const A: usize = 0x41;
 const B: usize = 0x42;
@@ -50,7 +50,7 @@ impl Area {
         let y = if midi {
             self.top + 26
         } else {
-            self.row(48) - 22
+            self.row(36) - 22
         };
         let mut buttons = vec![
             Button(LEFT, 58, y, 54, 44),
@@ -74,6 +74,13 @@ impl Area {
                 ));
             }
         } else {
+            buttons.push(Button(
+                BUFFER_PROFILE,
+                132,
+                self.row(63) - 18,
+                self.w - 264,
+                36,
+            ));
             buttons.push(Button(REMEMBER, 202, self.foot - 21, self.w - 466, 42));
         }
         buttons
@@ -179,7 +186,7 @@ impl Layout {
             if midi {
                 self.accessible_rect(132, a.top + 26, self.w - 264, 44)
             } else {
-                self.accessible_rect(132, a.row(48) - 22, self.w - 264, 44)
+                self.accessible_rect(132, a.row(36) - 22, self.w - 264, 44)
             }
         } else {
             self.accessible_rect(36, a.top, self.w - 72, (a.row(44) - a.top).max(44))
@@ -277,6 +284,8 @@ impl Canvas<'_> {
             "Имена скрыты. Сравните A и B на слух, затем выберите «Показать имена», чтобы узнать результат."
         } else if s.midi_output.is_some() {
             "Примените выход, затем нажмите «Слушать» в студии. Порт откроется только при запуске."
+        } else if let Some(summary) = &s.output_summary {
+            summary
         } else {
             "Выберите A или B, чтобы послушать с общей точки. Стрелки ← и → сдвигают её на 5 с."
         };
@@ -363,7 +372,7 @@ impl Canvas<'_> {
         self.panel(36, a.top, w - 72, a.height, PURPLE);
         let count = format!("{} / {}", picker.cursor + 1, picker.rows.len());
         self.label(
-            (132, if midi { a.top + 13 } else { a.row(20) }, w - 264),
+            (132, if midi { a.top + 13 } else { a.row(12) }, w - 264),
             &count,
             15,
             600,
@@ -371,7 +380,7 @@ impl Canvas<'_> {
             1,
         );
         self.label(
-            (132, if midi { a.top + 48 } else { a.row(48) }, w - 264),
+            (132, if midi { a.top + 48 } else { a.row(36) }, w - 264),
             &picker.row().label,
             19,
             600,
@@ -397,7 +406,7 @@ impl Canvas<'_> {
             );
         } else {
             self.label(
-                (58, a.row(76), w - 116),
+                (58, a.row(85), w - 116),
                 "Если выбранный выход отключится, звук остановится.",
                 15,
                 500,
@@ -407,7 +416,7 @@ impl Canvas<'_> {
         }
         self.label(
             (36, a.foot - 49, w - 72),
-            if !status.is_empty() { status } else if !picker.row().available { "Выход недоступен. Подключите устройство и заново откройте список выходов." } else if midi { "MIDI-выход выбирается для текущего проигрывателя. Tab — следующий элемент, Enter — выбрать." } else { "Выход и громкость сохранятся только после «Применить» в разделе «Звучание»." },
+            if !status.is_empty() { status } else if !picker.row().available { "Выход недоступен. Подключите устройство и заново откройте список выходов." } else if midi { "MIDI-выход выбирается для текущего проигрывателя. Tab — следующий элемент, Enter — выбрать." } else { "Выход, профиль и громкость сохранятся после «Применить» в разделе «Звучание»." },
             14,
             500,
             MUTED,
@@ -450,6 +459,13 @@ impl Canvas<'_> {
                 APPLY => "Выбрать   Enter",
                 REMEMBER if remember => "Запомнить при применении: да  R",
                 REMEMBER => "Запомнить при применении: нет  R",
+                BUFFER_PROFILE
+                    if picker.buffer_profile
+                        == pianino_output::latency::BufferProfile::LowLatency =>
+                {
+                    "Профиль: малая задержка  L"
+                }
+                BUFFER_PROFILE => "Профиль: устойчивый  L",
                 LEFT | midi::SOURCE_PREVIOUS => "←",
                 _ => "→",
             };

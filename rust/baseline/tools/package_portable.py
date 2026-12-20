@@ -458,10 +458,10 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or ui.get("external_recovery") is not True
                 or not 1 <= ui.get("inference_windows", 0) <= 1100
                 or native.get("attempts") != 3
-                or ui.get("geometry", {}).get("controls") != 29
+                or ui.get("geometry", {}).get("controls") != 34
                 or ui.get("geometry", {}).get("overlaps") != 0
-                or ui.get("geometry", {}).get("labels_fitted") != 21
-                or ui.get("geometry", {}).get("fonts_checked") != 29
+                or ui.get("geometry", {}).get("labels_fitted") != 24
+                or ui.get("geometry", {}).get("fonts_checked") != 34
                 or ui.get("clicks", 0) < 14
                 or ui.get("neon_sha256") != digest(exe)
                 or ui.get("worker_sha256") != digest(worker)):
@@ -480,14 +480,18 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             raise ValueError("missing exact interrupted musical checkpoint evidence")
         previews = ui.get("layout_previews", [])
         if ([p.get("layout_dpi") for p in previews] != [96, 120, 144]
-                or any(p.get("preview_only") is not True or p.get("controls") != 29
-                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 21
-                       or p.get("fonts_checked") != 29
+                or any(p.get("preview_only") is not True or p.get("controls") != 34
+                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 24
+                       or p.get("fonts_checked") != 34
                        or p.get("client") != [764 * p["layout_dpi"] // 96,
                                                570 * p["layout_dpi"] // 96]
                        for p in previews)):
             raise ValueError("missing recognition layout preview evidence")
         dettato = native.get("dettato_ui_probe", {})
+        from recognition_selection_receipt import verify as verify_selection
+        selected_input = verify_selection(worker_receipt.parent / "recognition-selection", digest(exe), digest(worker))
+        if native.get("selected_input_probe") != selected_input:
+            raise ValueError("missing independently verified native source-range preparation")
         geometry = dettato.get("geometry", {})
         if (dettato.get("passed") is not True or dettato.get("native_rate") != 48000
                 or dettato.get("synthetic_receipt") is not True
@@ -498,8 +502,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or dettato.get("closed_cleanly") is not True
                 or dettato.get("neon_sha256") != digest(exe)
                 or dettato.get("worker_sha256") != digest(worker)
-                or geometry.get("controls") != 29 or geometry.get("overlaps") != 0
-                or geometry.get("labels_fitted") != 21 or geometry.get("fonts_checked") != 29
+                or geometry.get("controls") != 34 or geometry.get("overlaps") != 0
+                or geometry.get("labels_fitted") != 24 or geometry.get("fonts_checked") != 34
                 or not re.fullmatch(r"[0-9a-f]{64}", dettato.get("source_sha256", ""))
                 or not re.fullmatch(r"[0-9a-f]{64}", dettato.get("checkpoint_sha256", ""))):
             raise ValueError("missing exact experimental Dettato window and refusal evidence")

@@ -23,7 +23,7 @@ impl Layout {
             b: self.px(top + 37),
         }
     }
-    fn cover_controls(&self) -> [Control; 8] {
+    fn cover_controls(&self) -> [Control; 9] {
         let x = 326;
         let width = ((self.w - x - 78) / 2).min(280);
         let right = x + width + 14;
@@ -32,7 +32,8 @@ impl Layout {
             (File, x, 190, width, "Выбрать файл"),
             (Clipboard, right, 190, width, "Из буфера обмена"),
             (Hide, x, 248, width, "Скрыть обложку"),
-            (Auto, right, 248, width, "Авто из архива"),
+            (Auto, right, 248, width, "Авто"),
+            (Archive, 66, 338, 202, "Из архива"),
             (Search, x, 300, width, "Поиск обложки"),
             (Link, right, 300, width, "По ссылке"),
             (Cancel, 36, bottom, 145, "Отмена"),
@@ -134,16 +135,16 @@ impl Canvas<'_> {
         }
         let (w, h) = (self.layout.w, self.layout.h);
         self.label((298, 32, w - 334), "Обложка композиции", 18, 700, WHITE, 0);
-        self.panel(36, 88, w - 72, 280, PURPLE);
+        self.panel(36, 88, w - 72, 300, PURPLE);
         self.round(66, 112, 202, 202, 12, BORDER);
         self.cover_picture(70, 116, 194, e.image());
         let mode = match e.mode() {
             Mode::Manual => "Выбрана вручную",
             Mode::Hidden => "Обложка скрыта",
-            Mode::Auto if e.image().is_some() => "Из архива",
-            Mode::Auto => "Нет обложки в архиве",
+            Mode::Auto if e.image().is_some() => "Выбрана в архиве",
+            Mode::Auto => "Обложка не выбрана",
         };
-        self.label((48, 338, 238), mode, 14, 600, CYAN, 1);
+        self.label((48, 374, 238), mode, 14, 600, CYAN, 1);
         self.label((326, 119, w - 390), e.title(), 21, 700, WHITE, 0);
         self.label(
             (326, 146, w - 390),
@@ -156,7 +157,11 @@ impl Canvas<'_> {
         self.label(
             (326, 341, w - 390),
             e.origin()
-                .unwrap_or("«Авто» вернёт обложку из архива, если она есть."),
+                .unwrap_or(if e.mode() == Mode::Auto && e.image().is_none() {
+                    "Авто не выбирает картинки без подтверждения."
+                } else {
+                    "Из архива — просмотр без сохранения."
+                }),
             14,
             500,
             if e.origin().is_some() { CYAN } else { MUTED },

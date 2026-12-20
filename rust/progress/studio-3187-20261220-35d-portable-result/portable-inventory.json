@@ -1,0 +1,80 @@
+{
+  "schema": "pianino-rust-portable-15-v1",
+  "files": [
+    {
+      "file": "Pianino_Studio.exe",
+      "bytes": 10633728,
+      "sha256": "50b97e09d30cf8fae0943f6edccb04511801961fb4deddb3ce176fd4c9e2c11d"
+    },
+    {
+      "file": "pianino-profile.exe",
+      "bytes": 5232128,
+      "sha256": "daedd13f58374def5b1e80040181a84726f865180f6518c1945f0277d81db25b"
+    },
+    {
+      "file": "bank.bin",
+      "bytes": 28681288,
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    {
+      "file": "WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "README_RU.txt",
+      "bytes": 21439,
+      "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c"
+    },
+    {
+      "file": "build.json",
+      "bytes": 48266,
+      "sha256": "8dc7aa48c3774076ab38af4b539fba3a2095b1f1781fa1a39e3ad63d296503d5"
+    },
+    {
+      "file": "THIRD_PARTY_NOTICES.txt",
+      "bytes": 49292,
+      "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+    },
+    {
+      "file": "fonts/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "file": "fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "file": "fonts/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "file": "fonts/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "file": "fonts/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "file": "fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "file": "fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 1216,
+      "sha256": "304994b3e22b1f7c8a96678f7169bd363bec17299f53c860a34f87de621fdafd"
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "schema": "pianino.wasapi-buffer-profiles.local-v1",
+  "base_commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "source_files": [
+    {
+      "file": ".github/scripts/calibration_route_check.py",
+      "bytes": 6435,
+      "sha256": "7cd96aad81259a799d218ddf3c313980eea8475ec639b27441019544acd44734"
+    },
+    {
+      "file": ".github/workflows/pianino-calibration-focused.yml",
+      "bytes": 6044,
+      "sha256": "90b803802f08ded3c831e164e175abc2e01214e2c49957485a0181c2ed21d864"
+    },
+    {
+      "file": "rust/crates/output/src/latency.rs",
+      "bytes": 4387,
+      "sha256": "0740a2b6ac8cb96face219dd6ac1549a6aea45dab75bb7b729417c511e8ddf00"
+    },
+    {
+      "file": "rust/crates/output/src/lib.rs",
+      "bytes": 31297,
+      "sha256": "5b27b239fee007cced5bd4eeecbe4ddec00f81d480b019000353c6fc83059108"
+    },
+    {
+      "file": "rust/crates/output/src/wasapi.rs",
+      "bytes": 30303,
+      "sha256": "84fa52c18dcba6c3d39d191685fb2575bf01134a9dd21e9e9f19d19f869c03e9"
+    },
+    {
+      "file": "rust/crates/neon/src/runtime.rs",
+      "bytes": 54746,
+      "sha256": "ee49f367562cc6e7bcf8b6ad7614f0b79b9f607baca0a65b79902d5ab7e354f0"
+    },
+    {
+      "file": "rust/crates/neon/src/runtime/output_route.rs",
+      "bytes": 4331,
+      "sha256": "ebe15368c380c3f706166c2e0608837787a101557015997c35e7f5b6bd330a50"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings.rs",
+      "bytes": 7351,
+      "sha256": "77cd714b9a88885bb24548010a12aa2cd670661f0b9f79587e70a9ce9a13efcb"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings/tests.rs",
+      "bytes": 8888,
+      "sha256": "823325aa70c5e330cc3a944cf714387bc078e9af6ba3c322b0dd0a249cfef9ec"
+    },
+    {
+      "file": "rust/crates/neon/src/calibration/tests.rs",
+      "bytes": 8176,
+      "sha256": "151dfb43f8574e9175e6f19abfd97c38f3919ce916e283d15418976258130c76"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate.rs",
+      "bytes": 22111,
+      "sha256": "b3e11fb70786a3d1d8ac002e05aa42d17bf894e365e276dadb669674593be079"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+      "bytes": 5976,
+      "sha256": "8b7349db49260d7fd0be618bde5818d7e2b13dc8bcb1228caa9097d9daaed795"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound.rs",
+      "bytes": 36732,
+      "sha256": "9d82dbc3fd3a1d99f00c6a330e918de3a0574d9e9fadc7d18b47e5e13cdaf48d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound/midi.rs",
+      "bytes": 13123,
+      "sha256": "b525ceb54c674f1689ec00edaf953e1231a3e990957ea1baecab7caf530bd2a1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/desktop_settings.rs",
+      "bytes": 6479,
+      "sha256": "a1d69fae5235d5597cbc73ab42987b5a09894d2a03871548c3c1d3eba10950cd"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 77996,
+      "sha256": "bde0c79d91e4512c3215df60336259e99bd2b0e0799dcb4ccb2f6b597790572b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/sound.rs",
+      "bytes": 24520,
+      "sha256": "70e64f2587958b7ca5ac12c794e8fe3ba722a55e00fcd4a2e2b9c1e29954f801"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/sound.rs",
+      "bytes": 10638,
+      "sha256": "b55f21f587f54138959955f242f69b5588d6f710d811fbf30d613e3632095425"
+    },
+    {
+      "file": "rust/crates/neon/src/midi_import_settings/tests.rs",
+      "bytes": 16107,
+      "sha256": "dcec015d06e473a92e965e1c8892e49efa543e7d6f33470e0e77a5c2efedd2d8"
+    },
+    {
+      "file": "rust/crates/neon/src/preparation_settings/tests.rs",
+      "bytes": 9257,
+      "sha256": "df2977897bbc018ead33d43a660cda482eb0a9f8358548ae910f148e18c6a5bd"
+    },
+    {
+      "file": "rust/baseline/tools/audio_profiles_window.py",
+      "bytes": 12644,
+      "sha256": "4e10aa2e62eb3cf3df2a3687614a2d34e8bdf7c16c791a4ba9d137a652151605"
+    },
+    {
+      "file": "rust/baseline/tools/audio_profiles_receipt.py",
+      "bytes": 16360,
+      "sha256": "5abe4a45cae4b77e391499671d55b9813f8bd40ed3eda2ae68b50e3c778ed32e"
+    }
+  ],
+  "local_tests": {
+    "output": 20,
+    "runtime": 36,
+    "desktop": 10,
+    "calibration": 12,
+    "settings-inheritance": 2
+  },
+  "windows_metadata": {
+    "target": "x86_64-pc-windows-gnu",
+    "production_and_test_configuration": true,
+    "exit_code": 0,
+    "executed_pe": false
+  },
+  "native_workflow": ".github/workflows/pianino-calibration-focused.yml",
+  "native_pending": true,
+  "physical_audio_executed": false,
+  "physical_latency_measured": false,
+  "native_scenario": {
+    "exact_native_tests": 18,
+    "uia_actions": 23,
+    "states": 14,
+    "captures": 5,
+    "processes": 3,
+    "damaged_evidence_controls": 9
+  },
+  "logs": [
+    {
+      "file": "output.log.gz",
+      "bytes": 1079,
+      "sha256": "23617b99ed58fd048cc2cc6cb1602ee41039116563d807f13897de05dc67f4f9",
+      "uncompressed_bytes": 2490,
+      "uncompressed_sha256": "e54dc847e2847999853d9ea0a6d932097974f184b4621312cb3c4a75de78c152"
+    },
+    {
+      "file": "runtime.log.gz",
+      "bytes": 2904,
+      "sha256": "4d93fda4336ffd5bfb45dd47188d069a2cbd6116010c785aab567978290c029b",
+      "uncompressed_bytes": 16728,
+      "uncompressed_sha256": "8454ffabe9b8b3b0d1796373ac421f43b6b4b66f290e928a1f3e0049a1617aa9"
+    },
+    {
+      "file": "desktop.log.gz",
+      "bytes": 2068,
+      "sha256": "44d5914c4490c4266464de22525c151a5880669e39f40a40b022713a441759d4",
+      "uncompressed_bytes": 14098,
+      "uncompressed_sha256": "aa64ce05d91a005fb0fe8c45f531a313135b76db0853093348a1c40f60816fd3"
+    },
+    {
+      "file": "calibration.log.gz",
+      "bytes": 2136,
+      "sha256": "de5550524e7202b63f55f63bacdf6a00909c40ea0b8bd02d584d05aa94782261",
+      "uncompressed_bytes": 14234,
+      "uncompressed_sha256": "f206d4095a63a6b24a1f2cbe7b697e2bf8f3f073c2543ec5ffeddfb138a734c3"
+    },
+    {
+      "file": "settings-inheritance.log.gz",
+      "bytes": 1772,
+      "sha256": "3b6398e83d68957c2e5b7c0ecf9dbfd04a86be760f9bb10a648a5713ae8d20c0",
+      "uncompressed_bytes": 13345,
+      "uncompressed_sha256": "9e513c98ec25dfd152bc98eb4e29a98804863265dbb4b0730c3ceacd4d8f82ca"
+    },
+    {
+      "file": "windows-metadata.log.gz",
+      "bytes": 1720,
+      "sha256": "a36eca79d186fac7dba6ccaff767bb4032414aad6928e6e753ceb79bc353d48c",
+      "uncompressed_bytes": 13337,
+      "uncompressed_sha256": "ddc43ea46e23fdbe62c60d93055ac39ee957377e1ef806abd5af693908ef522c"
+    }
+  ]
+}

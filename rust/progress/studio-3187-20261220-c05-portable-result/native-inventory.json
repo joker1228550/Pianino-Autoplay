@@ -1,0 +1,108 @@
+{
+  "members": 20,
+  "files": [
+    {
+      "file": "inputs.json",
+      "bytes": 1508,
+      "sha256": "97e1aa164f0f5183ea52b91cf58be6ccaebd6d540145c0f7bde926fc0d30d933"
+    },
+    {
+      "file": "logs/portable-zip.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "logs/portable-zip.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "logs/portable-zip.stdout.log",
+      "bytes": 8453,
+      "sha256": "f2a4d19ce12febbb4d3a91fa7500d43b0457ee50afba11aed8f595d0d12db8a6"
+    },
+    {
+      "file": "native-recognition.json",
+      "bytes": 10249,
+      "sha256": "0391ba6100a38ed3ea36dca595e51eed227743ab33b73c6d857c1f8fee7a1ddd"
+    },
+    {
+      "file": "portable-stock.json",
+      "bytes": 1129,
+      "sha256": "533508c30f1064ab015f975f3633e5a73ef77749e261a696ccef7e984b9bb525"
+    },
+    {
+      "file": "portable-zip/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "portable-zip/accessibility-client-transcript.jsonl",
+      "bytes": 69470,
+      "sha256": "468655f923282508e3cb573e48fea335d30bb6f53d1970e960cd638de63de9d7"
+    },
+    {
+      "file": "portable-zip/appearance-settings.v1",
+      "bytes": 9,
+      "sha256": "4c1ccf9bc63dcb06cd3d85b7316ef82169281f8f12b80f9f258778112613b7f3"
+    },
+    {
+      "file": "portable-zip/check.json",
+      "bytes": 151748,
+      "sha256": "b1227412d5dfcc2a66af22e96bc5ee7ad7299f63353e87ad84ec0917f9f17012"
+    },
+    {
+      "file": "portable-zip/fixture.mid",
+      "bytes": 140,
+      "sha256": "3a14d5abc136001179d13a233920f6c2e47de050563a942b4ba6829f77dc1b29"
+    },
+    {
+      "file": "portable-zip/home_125.layout.json",
+      "bytes": 1468,
+      "sha256": "2a1ca7f5187f0794861cfcf94d1962c9e40015a2959a9bb680b458c61f5a468f"
+    },
+    {
+      "file": "portable-zip/home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452"
+    },
+    {
+      "file": "portable-zip/readback.json",
+      "bytes": 18652,
+      "sha256": "8e6c0e7cdcf3f14ded09394e772542a55942594cfb5d90b8481aaa97ba25116f"
+    },
+    {
+      "file": "portable-zip/source_125.layout.json",
+      "bytes": 4093,
+      "sha256": "bb86f13338bfc394548bcbd310ab7125657b0541f530dc83d83d151e60f20192"
+    },
+    {
+      "file": "portable-zip/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d"
+    },
+    {
+      "file": "portable-zip/studio_125.layout.json",
+      "bytes": 3695,
+      "sha256": "7379745099521bb06270bb6c1fddcd33e3f23f50c28006893f9c67dfb26fb7fc"
+    },
+    {
+      "file": "portable-zip/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b"
+    },
+    {
+      "file": "receipt.json",
+      "bytes": 6115,
+      "sha256": "6c9b86ad81b916b569e4245cf3078c3f16b208a47a7531c17371ff8e360d38d5"
+    },
+    {
+      "file": "window/window-check.json",
+      "bytes": 1039267,
+      "sha256": "3c4504d60c463fc30d21d58fb9caf46f64655628794b29356013bc07f3fa1fbb"
+    }
+  ],
+  "original_bytes_unchanged": true,
+  "large_pe_bank_fonts_audio_and_original_zips_not_duplicated": true,
+  "full_original_artifact_required_for_complete_packager_readback": true
+}

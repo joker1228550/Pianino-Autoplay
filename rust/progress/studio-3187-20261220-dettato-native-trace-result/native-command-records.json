@@ -1,0 +1,41 @@
+{
+  "schema": "pianino-native-trace-command-records-v1",
+  "records": [
+    {
+      "platform": "linux",
+      "run_id": 50640617200,
+      "job_id": 156259763117,
+      "representation": "UTF-8 decoded GitHub job-log text; not raw transport bytes",
+      "decoded_log_bytes": 52391,
+      "decoded_log_sha256": "2ec7df9b331a848aa190492eb8cc048b037808cff048891a9d94194560c389ec",
+      "selected_lines": [
+        "2026-12-20T14:58:42.2567251Z ##[group]Run unset CARGO_ENCODED_RUSTFLAGS",
+        "2026-12-20T14:58:42.2567619Z unset CARGO_ENCODED_RUSTFLAGS",
+        "2026-12-20T14:58:42.2568140Z RUSTFLAGS='' cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir \"$RUNNER_TEMP/host-generic\"",
+        "2026-12-20T14:58:42.2568878Z RUSTFLAGS='-C target-feature=+avx2,-fma' cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir \"$RUNNER_TEMP/host-avx2\"",
+        "2026-12-20T14:58:42.2569769Z RUSTFLAGS='' cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir \"$RUNNER_TEMP/trace-generic\"",
+        "2026-12-20T14:58:42.2570667Z RUSTFLAGS='-C target-feature=+avx2,-fma' cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir \"$RUNNER_TEMP/trace-avx2\"",
+        "2026-12-20T14:59:39.3451821Z ##[group]Run \"$RUNNER_TEMP/research-venv/bin/python\" -B rust/baseline/tools/dettato_build_comparison.py --work \"$RUNNER_TEMP/musicnet-eval\" --generic \"$RUNNER_TEMP/host-generic/release/pianino-recognize\" --avx2 \"$RUNNER_TEMP/host-avx2/release/pianino-recognize\" --generic-trace \"$RUNNER_TEMP/trace-generic/release/pianino-frontend-research\" --avx2-trace \"$RUNNER_TEMP/trace-avx2/release/pianino-frontend-research\" --output \"$RUNNER_TEMP/research-report/avx2-comparison.json\"",
+        "2026-12-20T14:59:39.3454073Z \"$RUNNER_TEMP/research-venv/bin/python\" -B rust/baseline/tools/dettato_build_comparison.py --work \"$RUNNER_TEMP/musicnet-eval\" --generic \"$RUNNER_TEMP/host-generic/release/pianino-recognize\" --avx2 \"$RUNNER_TEMP/host-avx2/release/pianino-recognize\" --generic-trace \"$RUNNER_TEMP/trace-generic/release/pianino-frontend-research\" --avx2-trace \"$RUNNER_TEMP/trace-avx2/release/pianino-frontend-research\" --output \"$RUNNER_TEMP/research-report/avx2-comparison.json\""
+      ]
+    },
+    {
+      "platform": "windows",
+      "run_id": 50640617191,
+      "job_id": 156259763160,
+      "representation": "UTF-8 decoded GitHub job-log text; not raw transport bytes",
+      "decoded_log_bytes": 111376,
+      "decoded_log_sha256": "92bc8c307764fb24f12071d46d96e22ba02187524a53be20d5af85ac43a1cced",
+      "selected_lines": [
+        "2026-12-20T14:58:49.3517910Z cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir \"$env:RUNNER_TEMP/trace-generic\"",
+        "2026-12-20T15:07:58.0552322Z ##[group]Run Remove-Item Env:CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue",
+        "2026-12-20T15:07:58.0553846Z Remove-Item Env:CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue",
+        "2026-12-20T15:07:58.0554381Z $env:RUSTFLAGS = '-C target-feature=+avx2,-fma'",
+        "2026-12-20T15:07:58.0557868Z cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research --target-dir \"$env:RUNNER_TEMP/trace-avx2\"",
+        "2026-12-20T15:13:50.3715991Z ##[group]Run & \"$env:RUNNER_TEMP/research-venv/Scripts/python.exe\" -B rust/baseline/tools/dettato_build_comparison.py --work \"$env:RUNNER_TEMP/musicnet-eval\" --models \"$env:RUNNER_TEMP/dettato-queue-eval/models\" --generic rust/target/release/pianino-recognize.exe --avx2 \"$env:RUNNER_TEMP/host-avx2/release/pianino-recognize.exe\" --generic-trace \"$env:RUNNER_TEMP/trace-generic/release/pianino-frontend-research.exe\" --avx2-trace \"$env:RUNNER_TEMP/trace-avx2/release/pianino-frontend-research.exe\" --output \"$env:RUNNER_TEMP/cpu-research/avx2-comparison.json\"",
+        "2026-12-20T15:13:50.3720263Z & \"$env:RUNNER_TEMP/research-venv/Scripts/python.exe\" -B rust/baseline/tools/dettato_build_comparison.py --work \"$env:RUNNER_TEMP/musicnet-eval\" --models \"$env:RUNNER_TEMP/dettato-queue-eval/models\" --generic rust/target/release/pianino-recognize.exe --avx2 \"$env:RUNNER_TEMP/host-avx2/release/pianino-recognize.exe\" --generic-trace \"$env:RUNNER_TEMP/trace-generic/release/pianino-frontend-research.exe\" --avx2-trace \"$env:RUNNER_TEMP/trace-avx2/release/pianino-frontend-research.exe\" --output \"$env:RUNNER_TEMP/cpu-research/avx2-comparison.json\"",
+        "2026-12-20T15:32:20.5069545Z ##[error]Process completed with exit code 1."
+      ]
+    }
+  ]
+}

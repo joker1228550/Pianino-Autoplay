@@ -1,0 +1,60 @@
+{
+  "commit": "35d693bb8835039b59ce1269c576ac3f4bd619fb",
+  "passed": true,
+  "reviewed_pngs": 3,
+  "frames": [
+    {
+      "file": "home_125.png",
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452",
+      "bytes": 31793,
+      "step": "home_125",
+      "command": 17,
+      "pid": 3632,
+      "hwnd": 10158602,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "text_scale": 125,
+      "original_individually_viewed": true,
+      "blocking_overlap": false,
+      "critical_clipping": false,
+      "finding": "Заголовок, описание и все семь действий читаемы при 125%; длинное «Распознавание локального WAV» помещается. Наложений и обрезки критичного текста нет."
+    },
+    {
+      "file": "studio_125.png",
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+      "bytes": 38557,
+      "step": "studio_125",
+      "command": 19,
+      "pid": 5844,
+      "hwnd": 5570672,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "text_scale": 125,
+      "original_individually_viewed": true,
+      "blocking_overlap": false,
+      "critical_clipping": false,
+      "finding": "Документ fixture с десятью нотами, временная шкала, клавиатура, основные действия и transport читаемы. Вторичная строка метаданных использует явное многоточие; это не наложение."
+    },
+    {
+      "file": "source_125.png",
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "bytes": 49027,
+      "step": "source_125",
+      "command": 21,
+      "pid": 5844,
+      "hwnd": 5570672,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "text_scale": 125,
+      "original_individually_viewed": true,
+      "blocking_overlap": false,
+      "critical_clipping": false,
+      "finding": "Выбрана первая нота C4 из десяти, видны дорожка, время, сила 96, длина 480 тиков и темп. Таблица и детали разделены; кириллические действия и нижние подсказки не обрезаны."
+    }
+  ],
+  "scope": "Only three retained original Portable paints, at 880x520, 96 DPI, text scale125%; same-paint GDI Cyrillic measurements verified by exact35d reader",
+  "other_monitor_dpi_or_physical_devices_claimed": false
+}

@@ -3,11 +3,13 @@
 //! choices (and vice versa); unknown versions are retained without overwrite.
 #[path = "desktop_settings/disk.rs"]
 pub(crate) mod disk;
+use pianino_output::latency::BufferProfile;
 #[cfg(test)]
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"PNDESK1\0";
+const PROFILE_MAGIC: &[u8; 8] = b"PNDESK2\0";
 const LIMIT: usize = 4096;
 const BAD: &str =
     "Файл desktop-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -44,12 +46,14 @@ impl Hud {
 pub struct Preview {
     pub endpoint: Option<String>,
     pub volume: u8,
+    pub buffer_profile: BufferProfile,
 }
 impl Default for Preview {
     fn default() -> Self {
         Self {
             endpoint: None,
             volume: 65,
+            buffer_profile: BufferProfile::Stable,
         }
     }
 }
@@ -73,8 +77,12 @@ impl Settings {
             return Err(BAD);
         }
         let endpoint = self.preview.endpoint.as_deref().unwrap_or("").as_bytes();
-        let mut bytes = Vec::with_capacity(16 + endpoint.len());
-        bytes.extend_from_slice(MAGIC);
+        let low = self.preview.buffer_profile == BufferProfile::LowLatency;
+        let mut bytes = Vec::with_capacity(16 + usize::from(low) + endpoint.len());
+        // A Stable setting keeps the exact previous on-disk representation.
+        // Older applications refuse the explicit v2 instead of silently
+        // changing a saved LowLatency policy into their Stable default.
+        bytes.extend_from_slice(if low { PROFILE_MAGIC } else { MAGIC });
         bytes.extend_from_slice(&[
             self.hud.x,
             self.hud.y,
@@ -84,18 +92,28 @@ impl Settings {
             self.preview.volume,
         ]);
         bytes.extend_from_slice(&(endpoint.len() as u16).to_le_bytes());
+        if low {
+            bytes.push(1);
+        }
         bytes.extend_from_slice(endpoint);
         Ok(bytes)
     }
     fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
-        if bytes.len() < 16 || bytes.len() > LIMIT || &bytes[..8] != MAGIC || bytes[12] > 1 {
+        if bytes.len() < 16 || bytes.len() > LIMIT || bytes[12] > 1 {
             return Err(BAD);
         }
+        let (offset, buffer_profile) = if &bytes[..8] == MAGIC {
+            (16, BufferProfile::Stable)
+        } else if &bytes[..8] == PROFILE_MAGIC && bytes.get(16) == Some(&1) {
+            (17, BufferProfile::LowLatency)
+        } else {
+            return Err(BAD);
+        };
         let len = usize::from(u16::from_le_bytes([bytes[14], bytes[15]]));
-        if bytes.len() != 16 + len {
+        if bytes.len() != offset + len {
             return Err(BAD);
         }
-        let endpoint = std::str::from_utf8(&bytes[16..]).map_err(|_| BAD)?;
+        let endpoint = std::str::from_utf8(&bytes[offset..]).map_err(|_| BAD)?;
         let value = Self {
             hud: Hud {
                 x: bytes[8],
@@ -107,6 +125,7 @@ impl Settings {
             preview: Preview {
                 endpoint: (!endpoint.is_empty()).then(|| endpoint.to_owned()),
                 volume: bytes[13],
+                buffer_profile,
             },
         };
         if !value.hud.valid() || !value.preview.valid() {

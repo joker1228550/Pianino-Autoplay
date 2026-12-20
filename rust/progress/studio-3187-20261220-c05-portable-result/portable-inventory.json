@@ -1,0 +1,132 @@
+{
+  "commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+  "portable": {
+    "source_commit": "c05e4a8e4c835b0dd1003132f49ee7ef9afb87c4",
+    "portable_sha256": "e316586dbb194aaeb4d3b5427c911ec41fdaad7f8a11aa47f1bb42fc24aa6433",
+    "portable_bytes": 28736774,
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "7ef56fcb8f97b6b1e3821b955da56482045da9fc6157570f4c19c51fae72b746"
+  },
+  "files": [
+    {
+      "path": "Pianino_Studio.exe",
+      "bytes": 10633728,
+      "sha256": "3ba6061e881496debc32ed598e6d3ccb6cccaf994a5dd1cba09ae6d029fc2873",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "pianino-profile.exe",
+      "bytes": 5236736,
+      "sha256": "bc86fdfdb6183791e8d779a5933775b1039de12b372c0cf596bf4078b8aa5064",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "bank.bin",
+      "bytes": 28681288,
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "README_RU.txt",
+      "bytes": 21439,
+      "sha256": "30fa310f9bd6d9f9768a65304f1191985b50b0ab29ab2a808cd7bbb2e753012c",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "build.json",
+      "bytes": 48265,
+      "sha256": "4ee23c51b91b3c2ebcae94186f73061799129f1c582906834b37f6ee7d888d00",
+      "reconstruction_byte_identical": false
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.txt",
+      "bytes": 49292,
+      "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "fonts/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "fonts/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "fonts/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "fonts/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+      "reconstruction_byte_identical": true
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "bytes": 1216,
+      "sha256": "d593f6cb394043fe905af7e0f19f368aa606a6789de7eb541661f0e4e4e4c778",
+      "reconstruction_byte_identical": false
+    }
+  ],
+  "font_assets": {
+    "fonts/Manrope-Bold.ttf": {
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    "fonts/Manrope-OFL.txt": {
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    "fonts/Manrope-Regular.ttf": {
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    "fonts/Manrope-SemiBold.ttf": {
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    "fonts/Unbounded-Medium.ttf": {
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    "fonts/Unbounded-OFL.txt": {
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    "fonts/font-provenance.json": {
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    }
+  }
+}
