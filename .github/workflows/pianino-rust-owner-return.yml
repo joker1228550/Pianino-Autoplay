@@ -6,7 +6,7 @@ name: Pianino Rust prepared owner return and rollback
 # Native Updates-page abandonment before Grant remains an unproved timing case.
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/owner-return-*']
     paths:
       - '.github/workflows/pianino-rust-owner-return.yml'
       - '.github/scripts/rust_owner_return_*.py'
@@ -65,6 +65,8 @@ jobs:
           persist-credentials: false
       - name: Check the independent prepared-return reader controls
         run: |
+          python -B rust/baseline/tools/update_settings_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded native update observation controls failed' }
           python -B .github/scripts/rust_owner_return_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Prepared return reader controls failed' }
       - name: Fetch the exact successful native artifact with read-only GitHub APIs

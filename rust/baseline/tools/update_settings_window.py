@@ -29,7 +29,7 @@ import recognition_window as native
 from update_settings_receipt import (
     APPLY, CANCEL, CHECK, CI, CLASS, CONTROL_IDS, FILES, FLAGS, FRAMES, MAIN_KEYS,
     MODE, MODES, ROOT, SCHEMA, SIZE, STAGE_MAP, SUBDIR, UNKNOWN, digest, metrics,
-    negative_controls, panel_contract, settings, sources, verify,
+    logfont_face, negative_controls, panel_contract, settings, sources, verify,
 )
 
 get_window = native.api("GetWindow", W.HWND, W.HWND, W.UINT)
@@ -129,7 +129,7 @@ class Panel(native.Window):
             controls[str(ident)] = dict(hwnd=int(hwnd), pid=self.process.pid, **{"class": klass.value},
                 visible=bool(ui.visible(hwnd)), enabled=bool(ui.enabled(hwnd)), text=label,
                 rect=rect, measured=measured, font=dict(height=struct.unpack_from("<i", logfont.raw)[0],
-                face=logfont.raw[28:92].decode("utf-16le").split("\0", 1)[0]))
+                face=logfont_face(logfont.raw)))
         klass = C.create_unicode_buffer(128)
         require(ui.class_name(self.hwnd, klass, len(klass)), "update panel class missing")
         return dict(hwnd=int(self.hwnd), pid=self.process.pid,

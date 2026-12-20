@@ -27,6 +27,21 @@ CURRENT, HELP, CHANNEL, OWNER, STATUS = range(1011, 1016)
 CONTROL_IDS = (*range(201, 205), *range(1001, 1008), *range(1011, 1016))
 
 
+def logfont_face(raw):
+    """Read only LOGFONTW's bounded, NUL-terminated WCHAR face name.
+
+    GetObjectW copies the complete structure, including unused array suffix
+    bytes. They are not part of the string and need not be valid UTF-16.
+    The actual name remains strictly decoded; no replacement or ignored error
+    can turn an invalid visible font name into accepted evidence.
+    """
+    require(isinstance(raw, bytes) and len(raw) == 92, "exact LOGFONTW bytes required")
+    face = raw[28:92]
+    end = next((i for i in range(0, 64, 2) if face[i:i + 2] == b"\0\0"), None)
+    require(end is not None, "LOGFONTW face lacks its bounded terminator")
+    return face[:end].decode("utf-16le")
+
+
 def native_update_png(raw):
     """The Updates dialog has native controls, not the Setup wizard layout.
 
@@ -483,6 +498,22 @@ def negative_controls(path, exe, bank, commit):
 def self_test():
     """Parser contracts only; synthetic records never count as native evidence."""
     tests = []
+    for name in ("Manrope", "Шрифт", "Face \U0001d11e", "A" * 31, ""):
+        field = name.encode("utf-16le") + b"\0\0"
+        # An unpaired surrogate deliberately follows the string terminator.
+        suffix = (b"\x00\xd8" * 32)[:64 - len(field)]
+        require(logfont_face(bytes(28) + field + suffix) == name,
+                "LOGFONTW terminated name or unused suffix differs")
+        tests.append("logfont_terminated_" + repr(name))
+    for label, raw in (
+        ("short_structure", bytes(91)),
+        ("long_structure", bytes(93)),
+        ("wrong_type", "0" * 92),
+        ("missing_terminator", bytes(28) + b"A\0" * 32),
+        ("invalid_prefix", bytes(28) + b"\x00\xd8\0\0" + bytes(60)),
+    ):
+        rejected(lambda: logfont_face(raw), "logfont_" + label)
+        tests.append("reject_logfont_" + label)
     for mode in range(3):
         require(settings(mode) == b"PNUPREF1" + bytes((mode,)), "update codec fixture")
         revision = mode + 1
