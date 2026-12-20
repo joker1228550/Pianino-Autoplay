@@ -59,6 +59,8 @@ unsafe extern "system" {
     fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn GetWindowLongW(hwnd: Handle, index: i32) -> i32;
+    #[cfg(test)]
+    fn GetWindow(hwnd: Handle, command: u32) -> Handle;
     fn MonitorFromWindow(hwnd: Handle, flags: u32) -> Handle;
     fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
     fn GetWindowRect(hwnd: Handle, rect: *mut Rect) -> i32;
@@ -1506,6 +1508,28 @@ fn scale(v: i32, dpi: u32) -> i32 {
 const WINDOW_STYLE: u32 = 0x00ca0000;
 const WINDOW_EX: u32 = 0x10000;
 
+fn native_window(owner: Handle, module: Handle, class: &[u16], title: &[u16]) -> Handle {
+    // Both callers supply live NUL-terminated wide strings. Hosted panels
+    // have the same real Win32 owner as their transfer route; standalone
+    // launch deliberately retains owner 0.
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX,
+            class.as_ptr(),
+            title.as_ptr(),
+            WINDOW_STYLE,
+            i32::MIN,
+            i32::MIN,
+            780,
+            580,
+            owner,
+            0,
+            module,
+            0,
+        )
+    }
+}
+
 #[repr(C)]
 struct MonitorInfo {
     size: u32,
@@ -1889,24 +1913,15 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
             }
             REGISTERED.set(true);
         }
-        let hwnd = CreateWindowExW(
-            WINDOW_EX,
-            class.as_ptr(),
-            wide(if PREVIEW_DPI.get().is_some() {
+        let hwnd = native_window(
+            owner,
+            module,
+            &class,
+            &wide(if PREVIEW_DPI.get().is_some() {
                 "Pianino Studio · Стенд масштаба"
             } else {
                 "Pianino Studio · Распознавание"
-            })
-            .as_ptr(),
-            WINDOW_STYLE,
-            i32::MIN,
-            i32::MIN,
-            780,
-            580,
-            0,
-            0,
-            module,
-            0,
+            }),
         );
         if hwnd == 0 {
             PANEL.with(|slot| slot.take());
@@ -2206,28 +2221,15 @@ mod tests {
             std::fs::create_dir(&root).unwrap();
             unsafe {
                 let module = GetModuleHandleW(null());
-                let make = || {
-                    CreateWindowExW(
-                        0,
-                        wide("STATIC").as_ptr(),
-                        wide("handoff unit").as_ptr(),
-                        0,
-                        0,
-                        0,
-                        800,
-                        600,
-                        0,
-                        0,
-                        module,
-                        0,
-                    )
-                };
+                let owner = native_window(0, module, &wide("STATIC"), &wide("handoff owner"));
                 let window = Self {
-                    owner: make(),
-                    panel: make(),
+                    owner,
+                    panel: native_window(owner, module, &wide("STATIC"), &wide("handoff panel")),
                     root,
                 };
                 assert!(window.owner != 0 && window.panel != 0);
+                assert_eq!(GetWindow(window.owner, 4), 0); // GW_OWNER: standalone
+                assert_eq!(GetWindow(window.panel, 4), window.owner);
                 for control in controls() {
                     assert_ne!(
                         CreateWindowExW(
