@@ -1145,6 +1145,26 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
     }
 }
 
+pub(super) fn busy(owner: Handle) -> bool {
+    WINDOWS.with(|slot| {
+        slot.try_borrow().map_or(true, |windows| {
+            windows.iter().any(|window| {
+                window.try_borrow().map_or(true, |window| {
+                    window.owner == owner
+                        && (window.parsing.is_some()
+                            || window.sequence.is_some()
+                            || window.html_request.is_some()
+                            || window.host.as_ref().is_some_and(|host| host.busy()))
+                })
+            })
+        })
+    }) || TRANSFERS.with(|slot| {
+        slot.try_borrow().map_or(true, |transfers| {
+            transfers.iter().any(|transfer| transfer.owner == owner)
+        })
+    }) || RETIRING.with(|slot| slot.try_borrow().map_or(true, |work| !work.is_empty()))
+}
+
 pub(super) fn translate(message: &mut Msg) -> bool {
     if message.msg != 0x100 && message.msg != 0x104 {
         return false;

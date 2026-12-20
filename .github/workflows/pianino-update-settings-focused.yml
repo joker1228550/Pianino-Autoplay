@@ -1,0 +1,98 @@
+name: Pianino update policy settings focused Windows proof
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - .github/workflows/pianino-update-settings-focused.yml
+      - rust/baseline/tools/update_settings_*.py
+      - rust/baseline/tools/draft_transfer_inputs.py
+      - rust/baseline/tools/accessibility_client.*
+      - rust/crates/neon/src/updates.rs
+      - rust/crates/neon/src/updates/**
+      - rust/crates/neon/src/main.rs
+      - rust/crates/neon/src/win.rs
+      - rust/crates/neon/src/win/updates.rs
+      - rust/crates/neon/src/win/updates/**
+      - rust/crates/neon/src/shortcuts.rs
+      - rust/crates/neon/src/win/shortcuts.rs
+      - rust/crates/neon/src/win/notice_bridge.rs
+      - rust/crates/neon/src/win/accessibility/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-update-settings-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover verified piano and fonts for the short owned fixture
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $updatesRoot = Join-Path $env:RUNNER_TEMP 'updates3187'
+          python -B Release3187/native.py prepare --root $updatesRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned updates assets unavailable' }
+      - name: Build the exact UI and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind actual executables and verified assets
+        id: assets
+        shell: pwsh
+        run: |
+          $updatesRoot = Join-Path $env:RUNNER_TEMP 'updates3187'
+          $updatesBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $updatesBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned updates loader readback failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $updatesRoot $updatesBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Updates exact input binding failed' }
+      - name: Check persisted update modes manual refusal and settings conflicts
+        id: update_settings
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $updatesRoot = Join-Path $env:RUNNER_TEMP 'updates3187'
+          $updatesLogs = Join-Path $updatesRoot 'proof/logs'
+          $updatesBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/update_settings_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Update settings reader controls failed' }
+          python -B rust/baseline/tools/update_settings_window.py "$updatesBinary/pianino-neon.exe" "$updatesRoot/piano.bin" "$updatesRoot/proof/window" $env:GITHUB_SHA --standalone 1> "$updatesLogs/update-settings.stdout.log" 2> "$updatesLogs/update-settings.stderr.log"
+          $updatesCode = $LASTEXITCODE
+          "exit_code=$updatesCode" | Set-Content -Encoding utf8 "$updatesLogs/update-settings.exit.txt"
+          Get-Content -LiteralPath "$updatesLogs/update-settings.stdout.log", "$updatesLogs/update-settings.stderr.log"
+          if ($updatesCode -ne 0) { throw 'Update settings native route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/update_settings_receipt.py "$updatesRoot/proof/window/update-settings" "$updatesBinary/pianino-neon.exe" "$updatesRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Update settings independent readback failed' }
+      - name: Retain exact update settings evidence and tested binaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-update-settings-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: ${{ runner.temp }}/updates3187/proof/**

@@ -45,6 +45,7 @@ from selection_tracks_receipt import verify as verify_selection_tracks_receipt
 from text_scale_receipt import verify as verify_text_scale_receipt
 from midi_output_receipt import verify as verify_midi_output_receipt
 from attempt_review_receipt import verify as verify_attempt_review_receipt
+from update_settings_receipt import verify as verify_update_settings_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -379,6 +380,12 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             attempt_review[key] != digest(raw) for key, raw in (
                 ("exe_sha256", exe), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact saved attempt review proof")
+    update_settings = verify_update_settings_receipt(
+        receipt.parent / "update-settings", exe_path, bank_path, commit, require_main_window=True)
+    if update_settings.get("main_window_bound") is not True or any(
+            update_settings[key] != digest(raw) for key, raw in (
+                ("exe_sha256", exe), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact update settings proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -421,6 +428,7 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "text_scale": text_scale,
             "midi_output": midi_output,
             "attempt_review": attempt_review,
+            "update_settings": update_settings,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,

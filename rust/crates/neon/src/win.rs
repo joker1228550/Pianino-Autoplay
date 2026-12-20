@@ -32,6 +32,7 @@ pub(crate) mod rehearsal;
 mod shortcuts;
 pub(crate) mod sound;
 mod source;
+mod updates;
 pub(crate) mod versions;
 mod writing;
 use super::{
@@ -184,6 +185,7 @@ pub fn report(s: &str) {
 pub struct App {
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
+    updates_warning: Option<String>,
     pub player: Player,
     pub calibration: calibrate::Panel,
     pub midi: rehearsal::Panel,
@@ -310,6 +312,9 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     if ci {
         args.next();
     }
+    // Read the saved choice without scheduling any work. The ordinary channel
+    // has no trusted source or setup owner; the page reloads this same profile.
+    let updates_warning = updates::defaults(ci).err();
     let stored = sc::location()
         .ok_or("Папка настроек Windows недоступна")
         .and_then(|path| sc::load(&path));
@@ -482,6 +487,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             },
             notifications: notifications::Service::new(ci),
             notice_observer: notice_bridge::Observer::default(),
+            updates_warning,
             calibration: calibrate::Panel::default(),
             sound: sound::Panel::new(midi_path.clone()),
             game: game::Panel::new(midi_path.clone()),
@@ -645,6 +651,77 @@ impl App {
         self.pending.is_some()
     }
 }
+
+fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
+    let busy = notice_bridge::performing(app)
+        || app.loading.active()
+        || app.staged()
+        || app.pressed.is_some()
+        || app.calibration.active()
+        || app.game.loading()
+        || app.game.acapella.as_ref().is_some_and(|panel| panel.busy())
+        || app.sound.exporting
+        || app.import.as_ref().is_some_and(|panel| panel.busy())
+        || recognition::busy(owner)
+        || browser_window::busy(owner)
+        || app.history.busy()
+        || app
+            .practice
+            .as_ref()
+            .is_some_and(|training| training.active || training.history_busy())
+        || app.data.as_ref().is_some_and(|panel| panel.busy())
+        || app.music.as_ref().is_some_and(|panel| {
+            panel.busy()
+                || panel.accessibility_writing()
+                || panel.legacy.as_ref().is_some_and(|legacy| legacy.busy())
+        })
+        || app
+            .catalog
+            .as_ref()
+            .is_some_and(|panel| panel.polls() || panel.writing() || !panel.queue_idle())
+        || app
+            .catalog_download
+            .as_ref()
+            .is_some_and(|runner| runner.polls())
+        || catalog::transfer::busy(owner);
+    if busy {
+        crate::updates::Activity::Busy
+    } else {
+        crate::updates::Activity::Idle
+    }
+}
+
+fn open_updates(owner: Handle, app: &App) -> Result<(), String> {
+    if app
+        .preferences
+        .as_ref()
+        .is_some_and(|panel| panel.draft != app.keys)
+    {
+        return Err("Сначала сохраните или отмените изменения клавиш".into());
+    }
+    updates::open(
+        owner,
+        app.ci,
+        app.appearance.applied.text_scale,
+        updates_activity(owner, app),
+        crate::updates::OwnerState::Absent,
+    )
+}
+
+fn sync_updates(owner: Handle) {
+    // Do not keep an APP borrow while a native page updates its child controls.
+    // This also runs after child-window messages, not only playback refreshes.
+    let activity = APP.with(|slot| {
+        slot.try_borrow()
+            .ok()?
+            .as_ref()
+            .map(|app| updates_activity(owner, app))
+    });
+    if let Some(activity) = activity {
+        updates::sync(activity, crate::updates::OwnerState::Absent);
+    }
+}
+
 fn window_title(app: &App) -> Vec<u16> {
     if app.ci {
         wide(&format!("Pianino Studio | M1 | {:?}", app.state))
@@ -1850,6 +1927,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             reply
         }
     });
+    sync_updates(hwnd);
     if let Some(frame) = accessible_frame {
         accessibility::publish(hwnd, frame);
     }
@@ -1902,6 +1980,7 @@ pub fn launch() -> Result<(), String> {
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
             playback_settings::close_all();
+            updates::close_all();
             legacy_timing::close_all();
             catalog::transfer::close_all();
             recognition::close_all();
@@ -2000,6 +2079,7 @@ pub fn launch() -> Result<(), String> {
                 _ => {
                     if !catalog::transfer::dialog_message(&mut m)
                         && !legacy_timing::dialog_message(&mut m)
+                        && !updates::dialog_message(&mut m)
                         && !playback_settings::dialog_message(&mut m)
                         && !keyboard_timing_settings::dialog_message(&mut m)
                         && !midi_import_settings::dialog_message(&mut m)
@@ -2012,6 +2092,7 @@ pub fn launch() -> Result<(), String> {
                     }
                 }
             }
+            sync_updates(hwnd);
         }
         finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }

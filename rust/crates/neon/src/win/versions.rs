@@ -98,6 +98,9 @@ impl History {
         self.idle = None;
         self.warning = None;
     }
+    pub(super) fn busy(&self) -> bool {
+        self.worker.is_some() || self.idle.is_some()
+    }
     pub(super) fn metric(&self, k: usize) -> isize {
         let p = self.panel.as_ref();
         match k {

@@ -357,6 +357,11 @@ pub(crate) struct Journal {
 }
 
 impl Journal {
+    pub fn busy(&self) -> bool {
+        // Completed replies still belong to the UI until poll accepts them.
+        self.pending != 0
+    }
+
     pub fn open(dir: PathBuf, notify: impl Fn() + Send + 'static) -> Option<Self> {
         if !dir.is_absolute() {
             return None;
@@ -592,8 +597,10 @@ mod tests {
             last_id: 0,
             preview_id: 0,
         };
+        assert!(!journal.busy());
         journal.request_clear(None).unwrap();
         journal.request_clear(None).unwrap();
+        assert!(journal.busy());
         let Job::Preview(first) = jobs.recv().unwrap() else {
             panic!();
         };
@@ -603,12 +610,16 @@ mod tests {
         assert_ne!(first, second);
         done.send(Ok(Update::Confirm(first, Err(BAD), Instant::now())))
             .unwrap();
+        assert!(journal.busy());
         let (pending, reply) = journal.poll();
         assert!(pending && reply.is_none());
+        assert!(journal.busy());
         done.send(Ok(Update::Confirm(second, Err(IO), Instant::now())))
             .unwrap();
+        assert!(journal.busy());
         let (pending, reply) = journal.poll();
         assert!(!pending && matches!(reply, Some(Ok(Update::Confirm(_, Err(IO), _)))));
+        assert!(!journal.busy());
         journal.close();
     }
 

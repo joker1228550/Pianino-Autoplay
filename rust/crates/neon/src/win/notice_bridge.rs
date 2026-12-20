@@ -87,6 +87,9 @@ pub(super) fn observe(hwnd: Handle, app: &mut App) {
     if let Some(error) = app.desktop.warning.take() {
         pending.push(Event::new(Category::Errors, "Настройки HUD и звука", error));
     }
+    if let Some(error) = app.updates_warning.take() {
+        pending.push(Event::new(Category::Warnings, "Обновления", error));
+    }
     let music = app.music.as_ref();
     let p09 = app.game.acapella.as_ref();
     let candidates = [
@@ -207,10 +210,17 @@ fn action(hwnd: Handle, app: &mut App, intent: Intent) {
         Intent::OpenSettings => open(hwnd, app, true),
         Intent::OpenLibrary if app.data.is_none() && !performing(app) => music::open(hwnd, app),
         Intent::OpenPerformance if app.data.is_none() && !performing(app) => game::open(hwnd, app),
-        // Update/diagnostic producers do not currently publish these intents
-        // from this shell. Preserve their details instead of inventing an
-        // installer, opening an untrusted path or starting an operation.
-        Intent::OpenUpdates | Intent::OpenDiagnostics => open(hwnd, app, false),
+        Intent::OpenUpdates => {
+            if let Err(reason) = super::open_updates(hwnd, app) {
+                emit(
+                    hwnd,
+                    app,
+                    Event::new(Category::Warnings, "Обновления", reason),
+                );
+            }
+        }
+        // The diagnostics page is not connected in this shell yet.
+        Intent::OpenDiagnostics => open(hwnd, app, false),
         _ => emit(
             hwnd,
             app,

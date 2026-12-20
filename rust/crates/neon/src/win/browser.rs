@@ -480,6 +480,15 @@ impl Host {
             );
         }
     }
+    pub(super) fn busy(&self) -> bool {
+        // Unlike snapshot(), this observation must not poll browser work or
+        // publish a startup completion while another settings page is open.
+        self.state.try_borrow().map_or(true, |state| {
+            state.view.phase == Phase::Starting
+                || state.view.navigating
+                || state.view.capture_pending
+        })
+    }
     pub fn snapshot(&self) -> View {
         self.poll();
         self.state.borrow().view.clone()

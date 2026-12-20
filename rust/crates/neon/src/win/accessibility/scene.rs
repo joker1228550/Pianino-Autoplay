@@ -800,6 +800,7 @@ impl Builder<'_> {
                         C::OpenKeyboardTiming => ("open-keyboard-timing", "Тайминги клавиш"),
                         C::OpenPlayback => ("open-playback", "Повтор прослушивания"),
                         C::OpenAppearance => ("open-appearance", "Масштаб текста"),
+                        C::OpenUpdates => ("open-updates", "Обновления"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())

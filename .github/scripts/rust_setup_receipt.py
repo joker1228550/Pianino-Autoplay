@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import tempfile
 from types import SimpleNamespace
 import zlib
 
@@ -30,6 +31,8 @@ SOURCE_FILES = tuple(dict.fromkeys((
     *("Release3187Upgrade/Current/setup/" + name + ".rs" for name in ("model", "archive", "store", "ui", "tests", "download", "download_file", "download_http", "download_policy")),
     *("Release3187Upgrade/Current/setup/ui/" + name + ".rs" for name in ("theme", "layout", "tests")),
     "rust/crates/neon/src/bundle/zip.rs", "rust/crates/neon/src/bundle/zip/tests.rs",
+    "rust/fixtures/attempt-review-short.pnreview",
+    "rust/crates/neon/src/updates.rs", "rust/crates/neon/src/updates/preferences.rs",
     "rust/crates/midi/src/deflate.rs", *common.SOURCE_FILES,
 )))
 TRIALS = (
@@ -40,6 +43,13 @@ TRIALS = (
     ("interrupted-A", "interrupted", "A", "first", "Interrupted"),
     ("retry-A", "interrupted", "A", "manual-retry", "Accepted"),
 )
+PROFILE_STAGES = ("initial", *(row[0] for row in TRIALS), "final")
+REVIEW_FIXTURE = "rust/fixtures/attempt-review-short.pnreview"
+REVIEW_SHA256 = "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+REVIEW_ID = 1
+REVIEW_FILE = common.PROFILE + f"/Practice/AttemptReviews/{REVIEW_ID:032x}.pnreview"
+UPDATES_FILE = common.PROFILE + "/update-settings.v1"
+UPDATES_OFF = b"PNUPREF1\x02"
 CLAIMS = dict(schema="pianino.rust-setup.native.v1", passed=True,
               synthetic_profile=True, profile_songs=1, user_playlist_used=False,
               physical_input=False, physical_audio=False, inference=False,
@@ -150,10 +160,97 @@ def helper_test_log(name, raw):
 
 
 def fixture_files():
-    """Retain listening and legacy-tempo preferences through A → B → A exactly."""
+    """Retain preferences and one real saved detail through A → B → A exactly."""
+    # This Rust-generated golden detail is independently decoded and scored by
+    # attempt_review_receipt.py. Pin its whole payload, then bind the filename
+    # to the nonzero ID required by attempt_review::Store::list/load.
+    review = (ROOT / REVIEW_FIXTURE).read_bytes()
+    exact((len(review), digest(review)), (948, REVIEW_SHA256), "saved review golden fixture")
+    exact(review[:9], b"PNREVIEW1", "saved review format")
+    exact(int.from_bytes(review[9:25], "little"), REVIEW_ID, "saved review filename identity")
+    exact(review[-32:].hex(), digest(review[:-32]), "saved review payload checksum")
     return {**common.fixture_files(),
             common.PROFILE + "/playback-settings.v1": b"PNPLAY1\0\x01",
-            common.PROFILE + "/legacy-timing-settings.v1": b"PNTIME1\0\x01"}
+            common.PROFILE + "/legacy-timing-settings.v1": b"PNTIME1\0\x01",
+            REVIEW_FILE: review, UPDATES_FILE: UPDATES_OFF}
+
+
+def profile_evidence(folder, snapshots):
+    exact([row["stage"] for row in snapshots], list(PROFILE_STAGES), "profile readback coverage")
+    fixture = fixture_files()
+    exact(len(fixture), 9, "nine-file synthetic setup profile")
+    for snapshot in snapshots:
+        stage, rows = snapshot["stage"], snapshot["files"]
+        exact(len(rows), 9, "exact profile file count " + stage)
+        exact(sorted(row["path"] for row in rows), sorted(fixture), "exact profile paths " + stage)
+        files = {row["path"]: common.load_file(folder, row) for row in rows}
+        exact(files, fixture, "unchanged selected profile " + stage)
+    return fixture
+
+
+def profile_self_test():
+    fixture = fixture_files()
+    # Keep the changed archive structurally valid, including its footer. A
+    # self-consistent replacement and freshly computed evidence hashes must
+    # still fail the byte-preservation contract after update or rollback.
+    changed = bytearray(fixture[REVIEW_FILE])
+    struct.pack_into("<Q", changed, 25, struct.unpack_from("<Q", changed, 25)[0] + 1)
+    changed[-32:] = bytes.fromhex(digest(changed[:-32]))
+    changed = bytes(changed)
+    rejected = []
+    with tempfile.TemporaryDirectory(prefix="pianino-setup-review-") as temporary:
+        folder = Path(temporary)
+
+        def retain(name, raw):
+            path = folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            return dict(file=name, bytes=len(raw), sha256=digest(raw))
+
+        snapshots = [dict(stage=stage, files=[dict(path=name,
+            **retain(f"profiles/{stage}/{name}", raw)) for name, raw in sorted(fixture.items())])
+            for stage in PROFILE_STAGES]
+        profile_evidence(folder, snapshots)
+        replacement = retain("mutations/changed-review.pnreview", changed)
+        for stage in ("update-B", "rollback-A"):
+            for case in ("missing-review", "changed-review", "renamed-review", "missing-stage"):
+                bad = copy.deepcopy(snapshots)
+                snapshot = next(row for row in bad if row["stage"] == stage)
+                review = next(row for row in snapshot["files"] if row["path"] == REVIEW_FILE)
+                if case == "missing-review":
+                    snapshot["files"].remove(review)
+                elif case == "changed-review":
+                    review.update(replacement)
+                elif case == "renamed-review":
+                    review["path"] = REVIEW_FILE.replace(f"{REVIEW_ID:032x}", f"{REVIEW_ID + 1:032x}")
+                else:
+                    bad.remove(snapshot)
+                try:
+                    profile_evidence(folder, bad)
+                except ValueError:
+                    rejected.append(stage + ":" + case)
+                else:
+                    raise AssertionError("changed saved review accepted: " + stage + ":" + case)
+        automatic = retain("mutations/update-settings.v1", b"PNUPREF1\x00")
+        for stage in ("update-B", "rollback-A"):
+            for case in ("missing-updates-mode", "changed-updates-mode", "renamed-updates-mode"):
+                bad = copy.deepcopy(snapshots)
+                snapshot = next(row for row in bad if row["stage"] == stage)
+                preference = next(row for row in snapshot["files"] if row["path"] == UPDATES_FILE)
+                if case == "missing-updates-mode":
+                    snapshot["files"].remove(preference)
+                elif case == "changed-updates-mode":
+                    preference.update(automatic)
+                else:
+                    preference["path"] += ".bak"
+                try:
+                    profile_evidence(folder, bad)
+                except ValueError:
+                    rejected.append(stage + ":" + case)
+                else:
+                    raise AssertionError("changed update policy accepted: " + stage + ":" + case)
+    exact(len(rejected), 14, "saved review and update mode preservation refusal coverage")
+    return rejected
 
 
 def flags(value):
@@ -796,13 +893,7 @@ def verify(path, commit):
     for row, (step, label, slot, library) in zip(value["observations"], expected_observations):
         exact(row["step"], step, "observed phase")
         observation(row, slot, trial_rows[label]["pid"], library)
-    expected_profiles = ["initial"] + [r[0] for r in TRIALS] + ["final"]
-    exact([r["stage"] for r in value["profile_inventories"]], expected_profiles, "profile readback coverage")
-    fixture = fixture_files()
-    for snapshot in value["profile_inventories"]:
-        exact(len(snapshot["files"]), len(fixture), "exact profile file count " + snapshot["stage"])
-        files = {row["path"]: common.load_file(folder, row) for row in snapshot["files"]}
-        exact(files, fixture, "unchanged selected profile " + snapshot["stage"])
+    fixture = profile_evidence(folder, value["profile_inventories"])
     ui = {row["label"]: row for row in value["ui"]}
     exact(set(ui), {"ordinary-refused", "initial-plan", "confirmation-cancelled", "edited-plan-invalidated", "update-plan", "rollback-cancelled", "after-rollback", "interrupted-recovery", "retry-plan"}, "native wizard page coverage")
     for row in ui.values():
@@ -836,8 +927,12 @@ def verify(path, commit):
     exact({k: image[k] for k in pixels}, pixels, "real updated app scene")
     return dict(passed=True, setup_commit=commit, application_commits=value["application_commits"],
                 native_launches=6, native_helper_commands=11, actual_ready_frames=3, durable_snapshots=len(states),
-                profile_snapshots=len(expected_profiles), profile_files=len(fixture),
+                profile_snapshots=len(PROFILE_STAGES), profile_files=len(fixture),
                 playback_setting_preserved=True, legacy_timing_setting_preserved=True,
+                saved_review_preserved=True, saved_review_id=f"{REVIEW_ID:032x}",
+                saved_review_bytes=len(fixture[REVIEW_FILE]), saved_review_sha256=REVIEW_SHA256,
+                update_mode_preserved=True, update_mode="Off",
+                update_mode_bytes=len(UPDATES_OFF), update_mode_sha256=digest(UPDATES_OFF),
                 native_pngs=8,
                 tests=sum(len(names) - len(HELPER_IGNORED.get(name, ()))
                           for name, names in HELPER_TESTS.items()), neon=appearance,
@@ -861,9 +956,11 @@ def self_test():
               (contract.FONT_ASSETS[name]["bytes"], contract.FONT_ASSETS[name]["sha256"]),
               "compiled font source bytes " + name)
     fixture = fixture_files()
-    exact(len(fixture), 7, "seven-file synthetic profile")
+    exact(len(fixture), 9, "nine-file synthetic profile")
+    require(REVIEW_FIXTURE in SOURCE_FILES, "saved review fixture source binding missing")
     exact(fixture[common.PROFILE + "/legacy-timing-settings.v1"], b"PNTIME1\0\x01",
           "explicit legacy-tempo setting fixture")
+    review_controls = profile_self_test()
     pins = {s: dict(sequence=i, commit=s.lower()*40, portable_sha256=s.lower()*64,
                     run_id=i, run_attempt=1) for i, s in enumerate("AB", 1)}
     packages = {s: SimpleNamespace(raw=b"fixture-only", inventory_sha256="f"*64) for s in "AB"}
@@ -941,7 +1038,11 @@ def self_test():
         try: run()
         except (ValueError, UnicodeError): pass
         else: raise AssertionError("false setup claim accepted: " + str(index))
-    return dict(passed=True, negative_controls=len(controls), scope="bounded-reader-only-no-native-claim")
+    return dict(passed=True, negative_controls=len(controls) + len(review_controls),
+                synthetic_profile_files=9,
+                saved_review_negative_controls=[case for case in review_controls if "updates-mode" not in case],
+                update_mode_negative_controls=[case for case in review_controls if "updates-mode" in case],
+                scope="bounded-reader-only-no-native-claim")
 
 
 def main():

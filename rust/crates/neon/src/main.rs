@@ -137,6 +137,9 @@ mod training;
 #[cfg(any(windows, test))]
 mod trial_receipt;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod updates;
+#[cfg(any(windows, test))]
 #[path = "keys/score.rs"]
 mod virtual_score;
 #[cfg(windows)]

@@ -84,6 +84,7 @@ pub enum Control {
     OpenKeyboardTiming,
     OpenPlayback,
     OpenAppearance,
+    OpenUpdates,
 }
 
 /// Explicit destinations already exposed by the Data section. A search match
@@ -104,6 +105,7 @@ impl SettingDestination {
             Control::OpenData => 4,
             Control::OpenPlayback => 5,
             Control::OpenAppearance => 6,
+            Control::OpenUpdates => 7,
             _ => 0,
         }
     }
@@ -144,6 +146,12 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         title: "Повтор прослушивания…",
         description: "Повтор композиции или выбранного фрагмента в студии.",
         aliases: "настройки повтор прослушивание композиция фрагмент воспроизведение loopenabled",
+    },
+    SettingDestination {
+        control: Control::OpenUpdates,
+        title: "Обновления…",
+        description: "Режим проверки и получения новых версий приложения.",
+        aliases: "настройки обновления обновление версия загрузка автоматически уведомлять проверять updates",
     },
 ];
 pub struct Editor {
@@ -379,6 +387,9 @@ mod tests {
             ("LoopEnabled", Control::OpenPlayback, 5),
             ("масштаб текст", Control::OpenAppearance, 6),
             ("125 шрифт", Control::OpenAppearance, 6),
+            ("обновления", Control::OpenUpdates, 7),
+            ("UPDATES", Control::OpenUpdates, 7),
+            ("автоматически уведомлять", Control::OpenUpdates, 7),
         ] {
             let mut editor = Editor::new(Bindings::extended());
             let before = editor.draft;

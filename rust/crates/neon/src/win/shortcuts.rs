@@ -205,6 +205,13 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error.into();
             }
         }
+        C::OpenUpdates => {
+            if let Err(error) = super::open_updates(hwnd, app)
+                && let Some(panel) = app.preferences.as_mut()
+            {
+                panel.notice = error;
+            }
+        }
         C::OpenPlayback => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();

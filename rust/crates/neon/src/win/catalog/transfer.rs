@@ -852,6 +852,16 @@ pub(in crate::win) fn dialog_message(message: &mut Msg) -> bool {
     }
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
+pub(in crate::win) fn busy(owner: Handle) -> bool {
+    PANEL.with(|slot| {
+        slot.try_borrow().map_or(true, |panel| {
+            panel
+                .as_ref()
+                .is_some_and(|panel| panel.owner == owner && panel.work.is_some())
+        })
+    })
+}
+
 pub(in crate::win) fn close_all() {
     if let Some(hwnd) = PANEL.with(|slot| slot.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe { DestroyWindow(hwnd) };

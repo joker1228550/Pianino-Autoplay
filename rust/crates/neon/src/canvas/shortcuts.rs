@@ -45,6 +45,7 @@ impl Layout {
             v.push(Area(C::OpenData, 275, 118 + 2 * step, 210, 38));
             v.push(Area(C::OpenAppearance, 497, 118 + 2 * step, w - 541, 38));
             v.push(Area(C::OpenPlayback, 275, 118 + 3 * step, 280, 38));
+            v.push(Area(C::OpenUpdates, 567, 118 + 3 * step, w - 611, 38));
             v.push(Area(C::OpenPreparation, 275, 118 + 4 * step, 280, 38));
             v.push(Area(C::OpenMidiImport, 275, 118 + 5 * step, 280, 38));
             v.push(Area(C::OpenKeyboardTiming, 275, 118 + 6 * step, 280, 38));
@@ -304,6 +305,11 @@ impl Canvas<'_> {
                     fill = 0x15303d;
                     "Повтор прослушивания…".into()
                 }
+                C::OpenUpdates => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    "Обновления…".into()
+                }
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),
                 C::Empty => {
@@ -480,6 +486,7 @@ mod tests {
                 "ручные интервалы",
                 "надежный темп",
                 "явный выбор кэша",
+                "обновления",
             ] {
                 panel.find();
                 for c in query.chars() {

@@ -767,6 +767,10 @@ impl Training {
         });
     }
 
+    pub fn history_busy(&self) -> bool {
+        self.journal.as_ref().is_some_and(|journal| journal.busy()) || self.reviews.busy()
+    }
+
     pub fn poll_history(&mut self) -> bool {
         let Some(log) = &mut self.journal else {
             return false;
