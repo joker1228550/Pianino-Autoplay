@@ -1,5 +1,6 @@
 //! The row, checkbox and action rectangles are shared by paint and hit tests.
 use super::*;
+use crate::accessibility::{Bounds, Scroll};
 use crate::notes::selection::*;
 use pianino_midi::Bookmarks;
 
@@ -10,15 +11,140 @@ fn selection_time(s: &Selection, empty: &str) -> String {
     )
 }
 
+#[cfg(test)]
+mod accessibility_tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn selection_scroll_checkboxes_and_buttons_share_painted_hit_rectangles() {
+        let mut book = Book::read(
+            Path::new("selection.mid"),
+            include_bytes!("../../../../../fixtures/neon-etude.mid"),
+        )
+        .unwrap();
+        book.pick();
+        let total = book.project.ids().len();
+        for (width, height) in [(850, 500), (880, 520), (1024, 640), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::new(width, height, dpi);
+                let count = layout.accessible_selection_scroll(&book).visible;
+                book.scroll_to(usize::MAX, count);
+                let scroll = layout.accessible_selection_scroll(&book);
+                let list = layout.accessible_selection_list(&book);
+                assert_eq!(scroll.first, total.saturating_sub(count));
+                assert!(
+                    list.x >= 0.
+                        && list.y >= 0.
+                        && list.x + list.width <= width as f64
+                        && list.y + list.height <= height as f64
+                );
+                for index in scroll.first..total {
+                    let row = layout.accessible_selection_row(&book, index);
+                    let check = layout.accessible_selection_check(&book, index);
+                    assert!(
+                        row.x >= list.x
+                            && row.y >= list.y
+                            && row.x + row.width <= list.x + list.width
+                            && row.y + row.height <= list.y + list.height
+                    );
+                    assert!(
+                        check.x >= row.x
+                            && check.y >= row.y
+                            && check.x + check.width <= row.x + row.width
+                            && check.y + check.height <= row.y + row.height
+                    );
+                    let (x, y) = layout.logical_point(
+                        (check.x + check.width / 2.) as i32,
+                        (check.y + check.height / 2.) as i32,
+                    );
+                    assert_eq!(layout.pick_hit(&book, x, y), Some(CHECK + index));
+                    let (x, y) = layout.logical_point(
+                        (row.x + row.width / 2.) as i32,
+                        (row.y + row.height / 2.) as i32,
+                    );
+                    assert_eq!(layout.pick_hit(&book, x, y), Some(SELECT + index));
+                }
+                for marks in [false, true] {
+                    book.selection.as_mut().unwrap().marks = marks;
+                    for (key, bounds, _) in layout.accessible_selection(&book) {
+                        let (x, y) = layout.logical_point(
+                            (bounds.x + bounds.width / 2.) as i32,
+                            (bounds.y + bounds.height / 2.) as i32,
+                        );
+                        assert_eq!(layout.pick_hit(&book, x, y), Some(key));
+                    }
+                }
+                assert_eq!(book.cursor, 0);
+                assert_eq!(book.selection.as_ref().unwrap().rows.len(), 1);
+                assert!(!book.dirty());
+            }
+        }
+    }
+}
+
 impl Layout {
     fn page(&self, b: &Book) -> (usize, usize, i32) {
         let rows = ((self.h - 234) / 44).clamp(5, 16) as usize;
-        let first = b.cursor / rows * rows;
+        let first = b.selection_first_row(rows);
         (
             first,
             (first + rows).min(b.project.ids().len()),
             ((self.h - 234) / rows as i32).clamp(44, 60),
         )
+    }
+    pub fn accessible_selection_scroll(&self, b: &Book) -> Scroll {
+        let rows = ((self.h - 234) / 44).clamp(5, 16) as usize;
+        Scroll::new(b.selection_first_row(rows), rows, b.project.ids().len())
+    }
+    pub fn accessible_selection_list(&self, b: &Book) -> Bounds {
+        let (_, _, stride) = self.page(b);
+        self.accessible_rect(
+            42,
+            136,
+            self.w - 350,
+            self.accessible_selection_scroll(b).visible as i32 * stride,
+        )
+    }
+    pub fn accessible_selection_row(&self, b: &Book, index: usize) -> Bounds {
+        let (first, end, stride) = self.page(b);
+        if !(first..end).contains(&index) {
+            return Bounds::default();
+        }
+        self.accessible_rect(
+            42,
+            138 + (index - first) as i32 * stride,
+            self.w - 350,
+            stride - 4,
+        )
+    }
+    pub fn accessible_selection_check(&self, b: &Book, index: usize) -> Bounds {
+        let (first, end, stride) = self.page(b);
+        if !(first..end).contains(&index) {
+            return Bounds::default();
+        }
+        self.accessible_rect(
+            54,
+            127 + (index - first) as i32 * stride + stride / 2,
+            18,
+            18,
+        )
+    }
+    pub fn accessible_selection(&self, b: &Book) -> Vec<(usize, Bounds, String)> {
+        self.pick_buttons(b)
+            .into_iter()
+            .map(|Button(key, x, y, w, label)| {
+                let half = self.source_button_half(y, w);
+                (
+                    key,
+                    self.accessible_rect(x, y - half, w, half * 2),
+                    label.into(),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_selection_slot(&self) -> Bounds {
+        self.accessible_rect(self.w - 221, 140, 120, 36)
     }
     pub fn selection_page(&self, b: &Book, back: bool) -> usize {
         let (start, end, _) = self.page(b);

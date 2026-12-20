@@ -549,6 +549,7 @@ impl Painter {
             layout: &layout,
             bitmap: &mut surface.bitmap,
             letters: &mut surface.letters,
+            palette: pianino_neon::appearance::system::current(),
         };
         c.bar(0, 0, geometry.w, geometry.h, BG);
         match model {
@@ -587,6 +588,7 @@ impl Painter {
             layout: &layout,
             bitmap: &mut surface.bitmap,
             letters: &mut surface.letters,
+            palette: pianino_neon::appearance::system::current(),
         };
         c.bar(0, 0, geometry.w, geometry.h, BG);
         c.round(1, 1, geometry.w - 2, geometry.h - 2, 12, SURFACE);

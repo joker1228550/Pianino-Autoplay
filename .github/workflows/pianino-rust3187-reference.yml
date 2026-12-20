@@ -498,8 +498,44 @@ jobs:
           if ($pendingCode -ne 0) { throw 'Pending edit native crash/recovery route failed; retained transcript is authoritative' }
           python -B rust/baseline/tools/pending_recovery_receipt.py "$pendingRoot/proof/window/pending-recovery/check.json" "$pendingBinary/pianino-neon.exe" "$pendingBinary/pianino-profile.exe" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Pending edit independent native readback failed' }
+      - name: Check system contrast roles on real Home Studio and Source frames
+        id: appearance
+        if: ${{ !cancelled() && steps.window.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $editorLogs = Join-Path $editorRoot 'proof/logs'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/appearance_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" "$editorRoot/proof/window" $env:GITHUB_SHA 1> "$editorLogs/appearance.stdout.log" 2> "$editorLogs/appearance.stderr.log"
+          $editorCode = $LASTEXITCODE
+          "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/appearance.exit.txt"
+          Get-Content -LiteralPath "$editorLogs/appearance.stdout.log", "$editorLogs/appearance.stderr.log"
+          if ($editorCode -ne 0) { throw 'Portable native palette proof failed' }
+          python -B rust/baseline/tools/appearance_receipt.py "$editorRoot/proof/window/appearance" "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Portable independent palette readback failed' }
+      - name: Check accessible group selection and track editing on exact Portable executables
+        id: selection_tracks
+        if: ${{ !cancelled() && steps.window.outcome == 'success' && steps.draft_transfer.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $editorLogs = Join-Path $editorRoot 'proof/logs'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/selection_tracks_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Independent editor decoder controls failed' }
+          python -B rust/baseline/tools/selection_tracks_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" rust/fixtures/neon-etude.mid "$editorRoot/proof/window" $env:GITHUB_SHA 1> "$editorLogs/selection-tracks.stdout.log" 2> "$editorLogs/selection-tracks.stderr.log"
+          $editorCode = $LASTEXITCODE
+          "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/selection-tracks.exit.txt"
+          Get-Content -LiteralPath "$editorLogs/selection-tracks.stdout.log", "$editorLogs/selection-tracks.stderr.log"
+          if ($editorCode -ne 0) { throw 'Portable native selection and tracks route failed' }
+          python -B rust/baseline/tools/selection_tracks_receipt.py "$editorRoot/proof/window/selection-tracks/check.json" "$editorBinary/pianino-neon.exe" "$editorBinary/pianino-profile.exe" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Portable independent selection and tracks readback failed' }
       - name: Package the exact tested portable binary
-        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.pending_recovery.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        if: ${{ success() && steps.window.outcome == 'success' && steps.desktop.outcome == 'success' && steps.preparation.outcome == 'success' && steps.midi_import.outcome == 'success' && steps.keyboard_timing.outcome == 'success' && steps.accessibility.outcome == 'success' && steps.accessibility_versions.outcome == 'success' && steps.accessibility_text.outcome == 'success' && steps.settings_search.outcome == 'success' && steps.browser.outcome == 'success' && steps.draft_recovery.outcome == 'success' && steps.acapella_transfer.outcome == 'success' && steps.native_checkboxes.outcome == 'success' && steps.playback_repeat.outcome == 'success' && steps.legacy_timing.outcome == 'success' && steps.legacy_timing_oracle.outcome == 'success' && steps.catalog_transfer.outcome == 'success' && steps.draft_transfer.outcome == 'success' && steps.history_transfer.outcome == 'success' && steps.saved_draft.outcome == 'success' && steps.draft_profile.outcome == 'success' && steps.pending_recovery.outcome == 'success' && steps.appearance.outcome == 'success' && steps.selection_tracks.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -553,12 +589,16 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/saved-draft/**
             ${{ runner.temp }}/reference3187/proof/window/draft-profile/**
             ${{ runner.temp }}/reference3187/proof/window/pending-recovery/**
+            ${{ runner.temp }}/reference3187/proof/window/appearance/**
+            ${{ runner.temp }}/reference3187/proof/window/selection-tracks/**
             ${{ runner.temp }}/reference3187/proof/bin/**
             ${{ runner.temp }}/reference3187/proof/logs/draft-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/history-transfer*
             ${{ runner.temp }}/reference3187/proof/logs/saved-draft*
             ${{ runner.temp }}/reference3187/proof/logs/draft-profile*
             ${{ runner.temp }}/reference3187/proof/logs/pending-recovery*
+            ${{ runner.temp }}/reference3187/proof/logs/appearance*
+            ${{ runner.temp }}/reference3187/proof/logs/selection-tracks*
             ${{ runner.temp }}/reference3187/proof/window/acapella-transfer/**
             ${{ runner.temp }}/reference3187/proof/window/native-checkboxes/**
             ${{ runner.temp }}/reference3187/proof/window/playback-repeat/**

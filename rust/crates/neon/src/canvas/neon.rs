@@ -90,6 +90,9 @@ impl Lights {
         }
     }
     pub(super) fn draw(&mut self, c: &Canvas<'_>, studio: bool) {
+        if !c.palette.decoration() {
+            return;
+        }
         let l = c.layout;
         let h = l.px(if l.h < 680 { 149 } else { 170 }).min(l.height);
         let key = (l.width, h, l.scale.to_bits(), studio);
@@ -126,6 +129,10 @@ impl Canvas<'_> {
             return;
         }
         let r = radius.min(w / 2).min(h / 3);
+        if !self.palette.decoration() {
+            self.round_as(Role::Surface, (x, y, w, h), r, a);
+            return;
+        }
         self.round(x, y, w, h, r, b);
         // Short vertical gradient with constant-colour caps leaves the
         // rounded outline intact, also under fractional scaling.
@@ -138,6 +145,10 @@ impl Canvas<'_> {
         }
     }
     pub(super) fn panel(&self, x: i32, y: i32, w: i32, h: i32, accent: u32) {
+        if !self.palette.decoration() {
+            self.round_as(Role::Surface, (x, y, w, h), 16, SURFACE);
+            return;
+        }
         self.round(x, y, w, h, 16, mix(BORDER, accent, 12, 100));
         self.wash(
             (x + 1, y + 1, w - 2, h - 2),
@@ -147,6 +158,19 @@ impl Canvas<'_> {
         );
     }
     pub(super) fn cta(&self, x: i32, y: i32, w: i32, h: i32, active: bool) {
+        if self.palette.high_contrast() {
+            self.round_as(
+                if active {
+                    Role::Selection
+                } else {
+                    Role::Button
+                },
+                (x, y, w, h),
+                11,
+                SURFACE,
+            );
+            return;
+        }
         if active {
             self.round(x, y, w, h, 11, 0x96ffe9);
             self.wash((x + 1, y + 1, w - 2, h - 2), 10, 0x63ffe4, 0x27e1e7);
@@ -157,6 +181,10 @@ impl Canvas<'_> {
     }
     pub(super) fn beam(&self, x: i32, y: i32, w: i32, h: i32, accent: u32) {
         if w <= 0 || h <= 0 {
+            return;
+        }
+        if !self.palette.decoration() {
+            self.round_as(Role::Accent, (x, y, w, h), 2, accent);
             return;
         }
         for r in (1..=5).rev() {
@@ -172,6 +200,10 @@ impl Canvas<'_> {
         self.round(x, y, w, h, 2, accent);
     }
     pub(super) fn led(&self, x: i32, y: i32, r: i32, accent: u32) {
+        if !self.palette.decoration() {
+            self.circle(x, y, r, CYAN);
+            return;
+        }
         for i in (1..=4).rev() {
             self.circle(x, y, r + i * 2, mix(SURFACE, accent, (5 - i) * (5 - i), 54));
         }

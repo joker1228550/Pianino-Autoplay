@@ -64,8 +64,15 @@ impl Canvas<'_> {
         for (i, (x, y, bw, bh, name)) in self.layout.home_buttons().into_iter().enumerate() {
             let active = app.focus == Some(i) || app.hover == Some(i);
             self.round(x, y, bw, bh, 12, if active { CYAN } else { BORDER });
-            self.round(x + 1, y + 1, bw - 2, bh - 2, 11, 0x20253b);
-            self.label((x + 8, y + bh / 2, bw - 16), name, 16, 700, WHITE, 1);
+            self.round_as(Role::Button, (x + 1, y + 1, bw - 2, bh - 2), 11, 0x20253b);
+            self.label_as(
+                Role::ButtonText,
+                (x + 8, y + bh / 2, bw - 16),
+                name,
+                (16, 700),
+                WHITE,
+                1,
+            );
         }
         self.label(
             (left, top + 187, width),

@@ -558,6 +558,7 @@ mod tests {
                     layout: &layout,
                     bitmap: &mut surface.bitmap,
                     letters: &mut surface.letters,
+                    palette: Palette::Neon,
                 };
                 canvas.bar(0, 0, layout.w, layout.h, BG);
                 canvas.legacy(&pane);

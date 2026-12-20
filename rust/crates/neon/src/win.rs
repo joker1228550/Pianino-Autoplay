@@ -1,6 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod accessibility;
+mod appearance;
 mod browser;
 mod browser_window;
 pub(crate) mod calibrate;
@@ -999,6 +1000,9 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
     canvas::Layout::new(rect.r, rect.b, dpi)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if let Some(result) = appearance::route(hwnd, app, msg, wp, lp) {
+        return Some(result);
+    }
     if let Some(result) = accessibility::route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }

@@ -104,6 +104,13 @@ impl Selection {
     pub fn action(&self) -> usize {
         self.actions()[self.focus]
     }
+    /// UIA focus follows the same action order as Tab without invoking it or
+    /// clearing a pending Store/Erase confirmation.
+    pub fn focus_action(&mut self, key: usize) {
+        if let Some(index) = self.actions().iter().position(|&action| action == key) {
+            self.focus = index;
+        }
+    }
 }
 
 impl Book {

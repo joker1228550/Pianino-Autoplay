@@ -398,14 +398,39 @@ impl Canvas<'_> {
     // Context actions share one keycap treatment in the editor, exercise
     // and review. The suffix is separate from the action's text alignment.
     pub(super) fn action_label(&mut self, (x, y, w): (i32, i32, i32), line: &str, ink: u32) {
+        self.action_label_as(
+            if ink == BG {
+                Role::SelectionText
+            } else {
+                Role::ButtonText
+            },
+            (x, y, w),
+            line,
+            ink,
+        );
+    }
+    pub(super) fn action_label_as(
+        &mut self,
+        role: Role,
+        (x, y, w): (i32, i32, i32),
+        line: &str,
+        ink: u32,
+    ) {
         let Some((name, key)) = line.rsplit_once("  ") else {
-            self.label((x, y, w), line, if w < 50 { 18 } else { 14 }, 700, ink, 1);
+            self.label_as(
+                role,
+                (x, y, w),
+                line,
+                (if w < 50 { 18 } else { 14 }, 700),
+                ink,
+                1,
+            );
             return;
         };
         let primary = ink == BG;
         let width = cap_width(key, w - 12 - (name.trim_end().chars().count() as i32 * 8));
         if width == 0 {
-            self.label((x, y, w), name.trim_end(), 14, 700, ink, 1);
+            self.label_as(role, (x, y, w), name.trim_end(), (14, 700), ink, 1);
             return;
         }
         let left = x + w - width - 7;
@@ -414,9 +439,27 @@ impl Canvas<'_> {
         } else {
             mix(SURFACE, ink, 1, 9)
         };
-        self.round(left, y - 10, width, 20, 6, fill);
-        self.label((left, y, width), key, 12, 700, ink, 1);
-        self.label((x + 3, y, left - x - 6), name.trim_end(), 14, 700, ink, 1);
+        self.round_as(Role::Button, (left, y - 10, width, 20), 6, fill);
+        self.label_as(
+            if role == Role::DisabledText {
+                role
+            } else {
+                Role::ButtonText
+            },
+            (left, y, width),
+            key,
+            (12, 700),
+            ink,
+            1,
+        );
+        self.label_as(
+            role,
+            (x + 3, y, left - x - 6),
+            name.trim_end(),
+            (14, 700),
+            ink,
+            1,
+        );
     }
 
     pub(super) fn source(&mut self, app: &App) {
@@ -627,7 +670,12 @@ impl Canvas<'_> {
                 );
             }
             if disabled {
-                self.round(x, y - half, width, 2 * half, 11, mix(BG, SURFACE, 1, 2));
+                self.round_as(
+                    Role::Button,
+                    (x, y - half, width, 2 * half),
+                    11,
+                    mix(BG, SURFACE, 1, 2),
+                );
             } else {
                 self.cta(x, y - half, width, 2 * half, strong);
             }
@@ -649,7 +697,18 @@ impl Canvas<'_> {
                 app.keys
                     .caption(if draft { sc::EDIT } else { sc::NOTES }, k, name)
             };
-            self.action_label((x + pad, y, width - pad), &caption, ink);
+            self.action_label_as(
+                if disabled {
+                    Role::DisabledText
+                } else if strong {
+                    Role::SelectionText
+                } else {
+                    Role::ButtonText
+                },
+                (x + pad, y, width - pad),
+                &caption,
+                ink,
+            );
         }
     }
     fn source_detail(&mut self, app: &App) {
@@ -680,11 +739,9 @@ impl Canvas<'_> {
                 WHITE
             };
             if on || app.hover == Some(SELECT + i + 4) {
-                self.round(
-                    43,
-                    mid - stride / 2 + 2,
-                    x - 62,
-                    stride - 5,
+                self.round_as(
+                    if on { Role::Selection } else { Role::Surface },
+                    (43, mid - stride / 2 + 2, x - 62, stride - 5),
                     10,
                     mix(SURFACE, color, if on { 2 } else { 1 }, 14),
                 );

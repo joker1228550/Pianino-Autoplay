@@ -84,6 +84,8 @@ pub struct Rack {
     pub cue: usize,
     pub until: Option<u64>,
     pub anchor: u64,
+    // A view position only. Recovery and saved mixer formats never contain it.
+    viewport: Option<(usize, usize)>,
 }
 
 pub fn workspace(b: &Book) -> Option<&MusicWorkspace> {
@@ -148,7 +150,24 @@ impl Rack {
             cue: 0,
             until: None,
             anchor: 0,
+            viewport: None,
         })
+    }
+    pub fn first_row(&self, visible: usize) -> usize {
+        let visible = visible.max(1);
+        self.viewport
+            .filter(|(cursor, _)| *cursor == self.cursor)
+            .map_or(self.cursor / visible * visible, |(_, first)| first)
+            .min(self.voices.len().saturating_sub(visible))
+    }
+    pub fn scroll_to(&mut self, first: usize, visible: usize) {
+        self.viewport = Some((
+            self.cursor,
+            first.min(self.voices.len().saturating_sub(visible.max(1))),
+        ));
+    }
+    pub fn follow_cursor(&mut self) {
+        self.viewport = None;
     }
     pub fn enabled(&self) -> usize {
         self.voices
@@ -428,6 +447,9 @@ impl Book {
         Ok(())
     }
     pub fn rack_action(&mut self, k: usize, page: usize) -> Result<(), &'static str> {
+        if let Some(rack) = &mut self.rack {
+            rack.follow_cursor();
+        }
         let r = self.rack.as_ref().ok_or("Откройте дорожки")?;
         match k {
             WORKSPACE..=NEXT_CUE => return self.file_action(k),
@@ -653,6 +675,37 @@ mod tests {
     }
     fn rack(b: &mut Book, action: usize) {
         b.rack_action(action, 4).unwrap();
+    }
+
+    #[test]
+    fn rack_viewport_is_not_a_mixer_edit_or_recovery_field() {
+        let mut b = Book::read(
+            Path::new("voices.mid"),
+            include_bytes!("../../../../fixtures/neon-etude.mid"),
+        )
+        .unwrap();
+        b.open_rack().unwrap();
+        assert!(b.rack.as_ref().unwrap().voices.len() > 1);
+        let voice = b.rack.as_ref().unwrap().voices[0].id;
+        let before = b.recovery_bytes().unwrap();
+        for visible in [1, 2, 5, usize::MAX] {
+            let r = b.rack.as_mut().unwrap();
+            r.scroll_to(usize::MAX, visible);
+            assert_eq!(r.first_row(visible), r.voices.len().saturating_sub(visible));
+            assert_eq!(r.cursor, 0);
+            assert!(!r.dirty());
+            assert!(!b.dirty() && !b.can_undo() && !b.can_redo());
+            assert_eq!(b.recovery_bytes().unwrap(), before);
+        }
+        rack(&mut b, UP);
+        let pending = b.recovery_bytes().unwrap();
+        b.rack.as_mut().unwrap().scroll_to(usize::MAX, 1);
+        assert_eq!(b.recovery_bytes().unwrap(), pending);
+        rack(&mut b, ROW);
+        assert_eq!(b.rack.as_ref().unwrap().first_row(1), 0);
+        assert_eq!(b.rack.as_ref().unwrap().plan.current.octave(voice), 1);
+        rack(&mut b, 27);
+        assert!(!b.dirty() && !b.can_undo());
     }
 
     #[test]

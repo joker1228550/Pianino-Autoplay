@@ -498,7 +498,14 @@ impl Canvas<'_> {
                     .as_ref()
                     .is_some_and(|m| m.start < bytes.end && m.end > bytes.start);
                 if marked {
-                    self.bar(px, y, span, ch, if error { 0x793852 } else { 0x395797 });
+                    self.bar_as(
+                        Role::Selection,
+                        px,
+                        y,
+                        span,
+                        ch,
+                        if error { 0x793852 } else { 0x395797 },
+                    );
                     ink = WHITE;
                 } else if error || hit {
                     let (fill, accent) = if error {
@@ -506,11 +513,11 @@ impl Canvas<'_> {
                     } else {
                         (0x493c34, GOLD)
                     };
-                    self.bar(px, y + 1, span, ch - 2, fill);
+                    self.bar_as(Role::Selection, px, y + 1, span, ch - 2, fill);
                     ink = accent;
                 }
                 if error {
-                    self.bar(px, y + ch - 3, span, 2, ROSE);
+                    self.bar_as(Role::Text, px, y + ch - 3, span, 2, ROSE);
                 }
                 if !matches!(glyph, " " | "\t") {
                     HudFace {
@@ -519,6 +526,8 @@ impl Canvas<'_> {
                         height: self.layout.height,
                         scale: self.layout.scale,
                         letters: self.letters,
+                        palette: self.palette,
+                        text_role: Role::Text,
                     }
                     .cell((px, middle, span), glyph, size, ink);
                 }
@@ -530,13 +539,13 @@ impl Canvas<'_> {
             };
             let last = x + end_col as i32 * cw;
             if line.end < selection.end && selection.start <= line.end && end_col < cols {
-                self.bar(last, y, cw / 2, ch, 0x395797);
+                self.bar_as(Role::Selection, last, y, cw / 2, ch, 0x395797);
             }
             if e.error
                 .as_ref()
                 .is_some_and(|m| m.start == line.end && m.end == m.start)
             {
-                self.bar(last - 2, y + ch - 3, cw, 2, ROSE);
+                self.bar_as(Role::Text, last - 2, y + ch - 3, cw, 2, ROSE);
             }
             if focused && !e.find && e.focused == 0 {
                 self.bar(x + col as i32 * cw - 1, y + 2, 2, ch - 4, CYAN);

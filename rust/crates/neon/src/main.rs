@@ -3,6 +3,10 @@
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod accessibility;
+// Text scale is staged behind its geometry gate; it cannot change an ordinary
+// window until the corresponding settings and reflow route is connected.
+#[cfg(test)]
+mod appearance_settings;
 #[cfg(any(windows, test))]
 mod audit;
 #[cfg(any(windows, test))]

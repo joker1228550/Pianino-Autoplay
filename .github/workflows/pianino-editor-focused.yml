@@ -1,0 +1,118 @@
+name: Pianino contrast palette and accessible editor Windows proof
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - .github/workflows/pianino-editor-focused.yml
+      - .github/workflows/pianino-rust3187-reference.yml
+      - rust/baseline/tools/appearance_*.py
+      - rust/baseline/tools/selection_tracks_*.py
+      - rust/baseline/tools/accessibility_client.*
+      - rust/baseline/tools/package_portable.py
+      - rust/crates/neon/src/appearance*
+      - rust/crates/neon/src/appearance/**
+      - rust/crates/neon/src/appearance_settings/**
+      - rust/crates/neon/src/canvas*
+      - rust/crates/neon/src/canvas/**
+      - rust/crates/neon/src/notes.rs
+      - rust/crates/neon/src/notes/selection.rs
+      - rust/crates/neon/src/notes/tracks.rs
+      - rust/crates/neon/src/win.rs
+      - rust/crates/neon/src/win/appearance.rs
+      - rust/crates/neon/src/win/accessibility/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-editor-focused-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts for the owned editor fixtures
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
+          python -B Release3187/native.py prepare --root $editorRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned editor assets unavailable' }
+      - name: Build exact UI and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind the actual executables and verified input assets
+        id: assets
+        shell: pwsh
+        run: |
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $editorBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned editor loader readback failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $editorRoot $editorBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Editor exact input binding failed' }
+      - name: Check real Home Studio and Source contrast palettes
+        id: appearance
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
+          $editorLogs = Join-Path $editorRoot 'proof/logs'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/appearance_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" "$editorRoot/proof/window" $env:GITHUB_SHA --standalone 1> "$editorLogs/appearance.stdout.log" 2> "$editorLogs/appearance.stderr.log"
+          $editorCode = $LASTEXITCODE
+          "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/appearance.exit.txt"
+          Get-Content -LiteralPath "$editorLogs/appearance.stdout.log", "$editorLogs/appearance.stderr.log"
+          if ($editorCode -ne 0) { throw 'Native palette proof failed; retained pixels and UIA transcript are authoritative' }
+          python -B rust/baseline/tools/appearance_receipt.py "$editorRoot/proof/window/appearance" "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Independent palette readback failed' }
+      - name: Check real selection bookmark and track rack UI Automation
+        id: selection_tracks
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
+          $editorLogs = Join-Path $editorRoot 'proof/logs'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/selection_tracks_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Independent editor decoder controls failed' }
+          python -B rust/baseline/tools/selection_tracks_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" rust/fixtures/neon-etude.mid "$editorRoot/proof/window" $env:GITHUB_SHA 1> "$editorLogs/selection-tracks.stdout.log" 2> "$editorLogs/selection-tracks.stderr.log"
+          $editorCode = $LASTEXITCODE
+          "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/selection-tracks.exit.txt"
+          Get-Content -LiteralPath "$editorLogs/selection-tracks.stdout.log", "$editorLogs/selection-tracks.stderr.log"
+          if ($editorCode -ne 0) { throw 'Native selection and tracks route failed; retained transcript is authoritative' }
+          python -B rust/baseline/tools/selection_tracks_receipt.py "$editorRoot/proof/window/selection-tracks/check.json" "$editorBinary/pianino-neon.exe" "$editorBinary/pianino-profile.exe" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Independent selection and tracks readback failed' }
+      - name: Retain both independent editor results and tested binaries
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-editor-focused-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: ${{ runner.temp }}/editor3187/proof/**

@@ -227,7 +227,9 @@ pub(crate) fn paint_tiles(target: H, l: &Layout, app: &App, r: Rect) -> bool {
         return false;
     }
     let mut cache = app.cache.0.borrow_mut();
-    let Some(s) = cache.as_mut().filter(|s| s.size == (l.width, l.height)) else {
+    let Some(s) = cache.as_mut().filter(|s| {
+        s.size == (l.width, l.height) && s.palette == pianino_neon::appearance::system::current()
+    }) else {
         return false;
     };
     let mut c = Canvas {
@@ -235,6 +237,7 @@ pub(crate) fn paint_tiles(target: H, l: &Layout, app: &App, r: Rect) -> bool {
         layout: l,
         bitmap: &mut s.bitmap,
         letters: &mut s.letters,
+        palette: pianino_neon::appearance::system::current(),
     };
     for offset in 0..count {
         let tile = l.cover_region(offset);

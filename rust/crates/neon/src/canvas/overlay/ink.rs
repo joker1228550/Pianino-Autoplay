@@ -9,6 +9,8 @@ pub(in crate::canvas) struct HudFace<'a> {
     pub height: i32,
     pub scale: f32,
     pub letters: &'a mut Letters,
+    pub palette: Palette,
+    pub text_role: Role,
 }
 pub(super) const WHITE_INK: u32 = 0xf5faff;
 pub(super) const DIM: u32 = 0xb8c9df;
@@ -164,7 +166,8 @@ impl HudFace<'_> {
                     && clip.is_none_or(|(lo, _, hi, _)| xx >= lo && xx < hi)
                 {
                     let i = (yy * self.width + xx) as usize;
-                    self.pixels[i] = over(self.pixels[i], color, u32::from(a));
+                    let ink = self.palette.text_on(self.text_role, color, self.pixels[i]);
+                    self.pixels[i] = over(self.pixels[i], ink, u32::from(a));
                 }
             }
         }
@@ -340,6 +343,8 @@ mod tests {
                 height: 160,
                 scale,
                 letters: &mut letters,
+                palette: Palette::Neon,
+                text_role: Role::Text,
             };
             face.bounded_text(
                 (12, 32, 120),
@@ -382,6 +387,8 @@ mod tests {
                     height: 160,
                     scale,
                     letters: &mut letters,
+                    palette: Palette::Neon,
+                    text_role: Role::Text,
                 }
                 .text(pos, text, size, weight, 0xffffff, 0);
                 let height = size + 4;
@@ -392,6 +399,8 @@ mod tests {
                     height: 160,
                     scale,
                     letters: &mut letters,
+                    palette: Palette::Neon,
+                    text_role: Role::Text,
                 }
                 .bounded_text(
                     pos,

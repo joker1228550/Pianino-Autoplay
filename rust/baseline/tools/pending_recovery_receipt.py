@@ -174,14 +174,18 @@ def verify(path, exe, worker, commit):
     retired_stages = {"late-cancel"} | {k + "-cancel" for k in KINDS}
     require(len(retired) == 4 and {r.get("stage") for r in retired} == retired_stages,
             "pending retired-session coverage")
-    require(set(packages) == {k + suffix for k in KINDS for suffix in ("-initial", "-final")} | retired_stages,
+    require(set(packages) == {k + suffix for k in KINDS for suffix in ("-initial", "-final")},
             "pending package snapshot coverage")
     for row in retired:
         stage = row["stage"]
-        directory = root / "packages" / stage
-        require(inventory(directory) == packages[stage], "retired package bytes differ: " + stage)
-        inspect_package(directory, expected_inputs, initial=False)
-        session = directory / "Working/PianinoStudio/NeonPreview/Music/studio.pns"
+        directory = root / "retired" / stage
+        observed = inventory(directory)
+        require(observed == row.get("files"), "retired Music bytes differ: " + stage)
+        kind = "note" if stage == "late-cancel" else stage.removesuffix("-cancel")
+        initial_music = root / "packages" / (kind + "-initial") / "Working/PianinoStudio/NeonPreview/Music"
+        require({k: v for k, v in observed.items() if k != "studio.pns"} == inventory(initial_music),
+                "retirement changed the owned library or added a writer")
+        session = directory / "studio.pns"
         require(type(row.get("present")) is bool and row["present"] == session.exists(),
                 "retired session presence differs: " + stage)
         if session.exists():
@@ -306,7 +310,7 @@ def verify(path, exe, worker, commit):
         for action, control in (("restore", "session.draft"), ("apply_restore", "versions.action.restore"),
                                 ("undo", "source.action.undo"), ("save_undone", "source.action.save")):
             label = kind + "_" + action
-            require(any(c["label"] == label and c["request"] == dict(op="invoke", id=control)
+            require(any(c["label"] == label and c["request"] == dict(op="invoke", id=control, text="", number=0)
                         for c in commands), "pending production action absent: " + label)
     require(report.get("read_only_epoch") == [report["read_only_epoch"][0]] * 3,
             "pending UIA reads changed generation")

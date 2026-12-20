@@ -38,6 +38,8 @@ from history_transfer_receipt import verify as verify_history_transfer_receipt
 from saved_draft_receipt import verify as verify_saved_draft_receipt
 from draft_profile_native_receipt import verify as verify_draft_profile_receipt
 from pending_recovery_receipt import verify as verify_pending_recovery_receipt
+from appearance_receipt import verify as verify_appearance_receipt
+from selection_tracks_receipt import verify as verify_selection_tracks_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -302,6 +304,15 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     if any(pending_recovery[key] != digest(raw) for key, raw in (
             ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact pending edit recovery proof")
+    appearance = verify_appearance_receipt(
+        receipt.parent / "appearance/check.json", exe_path, bank_path, commit)
+    if appearance.get("main_window_bound") is not True:
+        raise ValueError("Portable appearance proof is not bound to the main native run")
+    selection_tracks = verify_selection_tracks_receipt(
+        receipt.parent / "selection-tracks/check.json", exe_path, worker_path, commit)
+    if any(selection_tracks[key] != digest(raw) for key, raw in (
+            ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact selection and tracks proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -337,6 +348,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "saved_draft": saved_draft,
             "draft_profile": draft_profile,
             "pending_recovery": pending_recovery,
+            "appearance": appearance,
+            "selection_tracks": selection_tracks,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,

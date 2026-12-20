@@ -291,7 +291,16 @@ impl Canvas<'_> {
             self.cta(x, y, w, h, primary);
             if primary { BG } else { WHITE }
         };
-        self.action_label((x + 3, y + h / 2, w - 6), label, color);
+        self.action_label_as(
+            if enabled {
+                Role::Text
+            } else {
+                Role::DisabledText
+            },
+            (x + 3, y + h / 2, w - 6),
+            label,
+            color,
+        );
     }
 
     fn p09_label(&mut self, slot: Slot, text: &str, weight: i32, color: u32, align: i32) {
@@ -303,6 +312,8 @@ impl Canvas<'_> {
             height: self.layout.height,
             scale: self.layout.scale,
             letters: self.letters,
+            palette: self.palette,
+            text_role: Role::Text,
         }
         .bounded_text(pos, text, (size, weight), color, align, (top, top + height));
     }

@@ -74,6 +74,7 @@ fn native_data_renderer_covers_long_paths_review_partial_and_error_without_overl
                 layout: &layout,
                 bitmap: &mut surface.bitmap,
                 letters: &mut surface.letters,
+                palette: Palette::Neon,
             };
             canvas.bar(0, 0, layout.w, layout.h, BG);
             canvas.data(&panel);

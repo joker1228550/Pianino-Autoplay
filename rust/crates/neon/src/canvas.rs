@@ -1,5 +1,6 @@
 //! Double-buffered GDI for the M1 native window. The same layout drives hit
 //! testing and painting. Display time comes from played frames, never a timer.
+mod appearance;
 mod archive;
 mod audit;
 mod calibrate;
@@ -37,6 +38,7 @@ use crate::{
     win::{App, Rect, wide},
 };
 use overlay::ink::{HudFace, Letters};
+use pianino_neon::appearance::{Palette, Role};
 use pianino_preview::RATE;
 use std::collections::BTreeMap;
 
@@ -312,6 +314,7 @@ struct Canvas<'a> {
     layout: &'a Layout,
     bitmap: &'a mut Dib,
     letters: &'a mut Letters,
+    palette: Palette,
 }
 impl Canvas<'_> {
     fn rect(&self, x: i32, y: i32, w: i32, h: i32) -> Rect {
@@ -326,38 +329,80 @@ impl Canvas<'_> {
     // SAFETY for drawing operations: the offscreen DC and its selected stock
     // brush remain alive for the whole synchronous paint. No handles escape.
     fn bar(&self, x: i32, y: i32, w: i32, h: i32, color: u32) {
+        self.bar_as(self.base_role(color), x, y, w, h, color);
+    }
+    fn bar_as(&self, role: Role, x: i32, y: i32, w: i32, h: i32, color: u32) {
         if w <= 0 || h <= 0 {
             return;
         }
         let r = self.rect(x, y, w, h);
         unsafe {
-            SetDCBrushColor(self.dc, bgr(color));
+            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
             FillRect(self.dc, &r, GetStockObject(18));
         }
     }
     fn round(&self, x: i32, y: i32, w: i32, h: i32, radius: i32, color: u32) {
+        self.round_as(self.base_role(color), (x, y, w, h), radius, color);
+    }
+    fn round_as(&self, role: Role, (x, y, w, h): (i32, i32, i32, i32), radius: i32, color: u32) {
         if w <= 0 || h <= 0 {
             return;
         }
         let r = self.rect(x, y, w, h);
         let k = self.layout.px(radius * 2);
         unsafe {
-            SetDCBrushColor(self.dc, bgr(color));
+            if self.palette.high_contrast() && matches!(role, Role::Surface | Role::Button) {
+                // Forced-colour panels retain a visible edge even where Neon
+                // previously distinguished two low-contrast surface shades.
+                SetDCBrushColor(self.dc, bgr(self.palette.color(Role::Border, BORDER)));
+                RoundRect(self.dc, r.l, r.t, r.r + 1, r.b + 1, k, k);
+                SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
+                if r.r - r.l > 2 && r.b - r.t > 2 {
+                    RoundRect(
+                        self.dc,
+                        r.l + 1,
+                        r.t + 1,
+                        r.r,
+                        r.b,
+                        (k - 2).max(0),
+                        (k - 2).max(0),
+                    );
+                }
+                return;
+            }
+            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
             RoundRect(self.dc, r.l, r.t, r.r + 1, r.b + 1, k, k);
         }
     }
     fn circle(&self, x: i32, y: i32, radius: i32, color: u32) {
         let r = self.rect(x - radius, y - radius, 2 * radius, 2 * radius);
         unsafe {
-            SetDCBrushColor(self.dc, bgr(color));
+            let role = match color {
+                BG | SURFACE => Role::Background,
+                WHITE => Role::Text,
+                _ => Role::Accent,
+            };
+            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
             Ellipse(self.dc, r.l, r.t, r.r + 1, r.b + 1);
         }
     }
     fn triangle(&self, x: i32, y: i32, color: u32) {
+        self.triangle_as(
+            if color == BG {
+                Role::SelectionText
+            } else {
+                Role::Text
+            },
+            x,
+            y,
+            color,
+        );
+    }
+    fn triangle_as(&self, role: Role, x: i32, y: i32, color: u32) {
         let p = |n| self.layout.px(n);
         let pts = [[p(x), p(y - 8)], [p(x + 13), p(y)], [p(x), p(y + 8)]];
         unsafe {
-            SetDCBrushColor(self.dc, bgr(color));
+            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
             Polygon(self.dc, pts.as_ptr(), 3);
         }
     }
@@ -371,6 +416,17 @@ impl Canvas<'_> {
         color: u32,
         align: u32,
     ) {
+        self.label_as(Role::Text, pos, s, (size, weight), color, align);
+    }
+    fn label_as(
+        &mut self,
+        role: Role,
+        pos: (i32, i32, i32),
+        s: &str,
+        (size, weight): (i32, i32),
+        color: u32,
+        align: u32,
+    ) {
         // Use the same coverage on all screens, even on Windows hosts
         // without font smoothing. Keep the existing logical hit boxes.
         HudFace {
@@ -379,6 +435,8 @@ impl Canvas<'_> {
             height: self.layout.height,
             scale: self.layout.scale,
             letters: self.letters,
+            palette: self.palette,
+            text_role: role,
         }
         .text(pos, s, size, weight, color, align as i32);
     }
@@ -393,9 +451,10 @@ impl Cache {
     // of the last successful BitBlt. Never draw a replacement on request.
     pub(crate) fn submitted(&self, layout: &Layout) -> Option<()> {
         let cache = self.0.try_borrow().ok()?;
-        let surface = cache
-            .as_ref()
-            .filter(|s| s.size == (layout.width, layout.height))?;
+        let surface = cache.as_ref().filter(|s| {
+            s.size == (layout.width, layout.height)
+                && s.palette == pianino_neon::appearance::system::current()
+        })?;
         surface.bitmap.write_frame("PIANINO_CLIENT_FRAME")
     }
 }
@@ -405,6 +464,7 @@ struct Surface {
     bitmap: Dib,
     size: (i32, i32),
     letters: Letters,
+    palette: Palette,
 }
 
 impl Surface {
@@ -423,6 +483,7 @@ impl Surface {
             bitmap,
             size,
             letters: Letters::default(),
+            palette: pianino_neon::appearance::system::current(),
         })
     }
 }
@@ -432,8 +493,12 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
         return;
     }
     let size = (layout.width, layout.height);
+    let palette = pianino_neon::appearance::system::current();
     let mut cache = app.cache.0.borrow_mut();
-    if cache.as_ref().is_none_or(|s| s.size != size) {
+    if cache
+        .as_ref()
+        .is_none_or(|s| s.size != size || s.palette != palette)
+    {
         *cache = Surface::new(size);
     }
     let Some(surface) = cache.as_mut() else {
@@ -444,6 +509,7 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
         layout,
         bitmap: &mut surface.bitmap,
         letters: &mut surface.letters,
+        palette,
     };
     c.draw(app, &mut surface.lights);
     c.notification_bell(app);
@@ -963,7 +1029,7 @@ impl Canvas<'_> {
             );
         }
         let xplay = xp(app.frame);
-        for step in 1..=14 {
+        for step in 1..=if self.palette.decoration() { 14 } else { 0 } {
             if xplay - step >= x0 {
                 self.bar(
                     xplay - step,
@@ -994,16 +1060,23 @@ impl Canvas<'_> {
             } else {
                 mix(SURFACE, color, 79 + i32::from(n.velocity) / 6, 100)
             };
-            self.round(
-                x - 2,
-                y - 2,
-                ww + 4,
-                height + 4,
-                6,
-                mix(0x0a0c1c, color, if live { 62 } else { 17 }, 100),
+            if self.palette.decoration() {
+                self.round(
+                    x - 2,
+                    y - 2,
+                    ww + 4,
+                    height + 4,
+                    6,
+                    mix(0x0a0c1c, color, if live { 62 } else { 17 }, 100),
+                );
+            }
+            self.round_as(
+                if live { Role::Text } else { Role::Accent },
+                (x, y, ww, height),
+                4,
+                fill,
             );
-            self.round(x, y, ww, height, 4, fill);
-            if ww >= 10 && height >= 6 {
+            if self.palette.decoration() && ww >= 10 && height >= 6 {
                 self.bar(x + 3, y + 1, ww - 6, 1, mix(fill, WHITE, 3, 9));
             }
             if app.practice.is_some() && n.voice == 0 {
@@ -1072,6 +1145,28 @@ impl Canvas<'_> {
                 }
                 let (x, width) = (k.x, k.width);
                 let c = lit[usize::from(pitch)];
+                if self.palette.high_contrast() {
+                    let height = if black { h * 3 / 5 } else { h };
+                    self.round_as(
+                        if black { Role::LightKey } else { Role::DarkKey },
+                        (x - 1, y - 1, width + 2, height + 2),
+                        4,
+                        BG,
+                    );
+                    self.round_as(
+                        if c != 0 {
+                            Role::Selection
+                        } else if black {
+                            Role::DarkKey
+                        } else {
+                            Role::LightKey
+                        },
+                        (x, y, width, height),
+                        3,
+                        c,
+                    );
+                    continue;
+                }
                 if black {
                     self.round(x - 1, y - 1, width + 2, h * 3 / 5 + 2, 4, 0x080917);
                     self.round(
@@ -1158,6 +1253,13 @@ impl Canvas<'_> {
             } else {
                 0x9099b9
             };
+            let ink_role = if main {
+                Role::SelectionText
+            } else if enabled {
+                Role::ButtonText
+            } else {
+                Role::DisabledText
+            };
             if app.focus == Some(index) || hot {
                 self.round(
                     x - 2,
@@ -1173,47 +1275,54 @@ impl Canvas<'_> {
                 );
             }
             if app.pressed == Some(index) && enabled {
-                self.round(
-                    x,
-                    y - 23,
-                    bw,
-                    46,
+                self.round_as(
+                    if main { Role::Selection } else { Role::Button },
+                    (x, y - 23, bw, 46),
                     11,
                     if main { 0x38c1bb } else { 0x344361 },
                 );
             } else if enabled {
                 self.cta(x, y - 23, bw, 46, main);
             } else {
-                self.round(x, y - 23, bw, 46, 11, 0x16182d);
+                self.round_as(Role::Button, (x, y - 23, bw, 46), 11, 0x16182d);
             }
             if index == 0 || (index == 1 && paused) {
-                self.triangle(x + 17, y, ink);
+                self.triangle_as(ink_role, x + 17, y, ink);
             } else if index == 1 {
-                self.round(x + 18, y - 7, 4, 15, 1, ink);
-                self.round(x + 26, y - 7, 4, 15, 1, ink);
+                self.round_as(ink_role, (x + 18, y - 7, 4, 15), 1, ink);
+                self.round_as(ink_role, (x + 26, y - 7, 4, 15), 1, ink);
             } else {
-                self.round(x + 17, y - 6, 13, 13, 3, ink);
+                self.round_as(ink_role, (x + 17, y - 6, 13, 13), 3, ink);
             }
             let k = sc::name(app.keys.0[index]);
             let kw = cap_width(&k, if index == 1 && paused { 38 } else { 65 });
-            self.label(
+            self.label_as(
+                ink_role,
                 (x + 33, y, bw - 43 - kw),
                 words,
-                if index == 1 && paused { 13 } else { 15 },
-                700,
+                (if index == 1 && paused { 13 } else { 15 }, 700),
                 ink,
                 1,
             );
             if kw > 0 {
-                self.round(
-                    x + bw - kw - 8,
-                    y - 12,
-                    kw,
-                    24,
+                self.round_as(
+                    Role::Button,
+                    (x + bw - kw - 8, y - 12, kw, 24),
                     5,
                     if main { 0x7affee } else { 0x262a46 },
                 );
-                self.label((x + bw - kw - 8, y, kw), &k, 12, 700, ink, 1);
+                self.label_as(
+                    if enabled {
+                        Role::ButtonText
+                    } else {
+                        Role::DisabledText
+                    },
+                    (x + bw - kw - 8, y, kw),
+                    &k,
+                    (12, 700),
+                    ink,
+                    1,
+                );
             }
         }
         let (a, b) = self.layout.slider();

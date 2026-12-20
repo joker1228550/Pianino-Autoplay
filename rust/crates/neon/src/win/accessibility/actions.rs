@@ -23,7 +23,10 @@ pub(super) enum Operation {
         bool,
     ),
 }
-fn scroll_target(scroll: crate::accessibility::Scroll, op: &Operation) -> Result<usize, i32> {
+pub(super) fn scroll_target(
+    scroll: crate::accessibility::Scroll,
+    op: &Operation,
+) -> Result<usize, i32> {
     let result = match op {
         Operation::ScrollAmount(horizontal, vertical) => scroll.by_amount(*horizontal, *vertical),
         Operation::ScrollPercent(horizontal, vertical) => scroll.by_percent(*horizontal, *vertical),
@@ -121,6 +124,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         && app.data.is_none()
         && app.import.is_none();
     match (command, op) {
+        (Command::Editor(command), operation) => {
+            let result = scene::selection_tracks::execute(hwnd, app, command, operation);
+            if result != ffi::OK {
+                return result;
+            }
+        }
         (Command::Import { key, revision }, operation) => {
             let guard = import_permission(app.import.as_ref(), *key, *revision, operation);
             if guard != ffi::OK {
@@ -380,6 +389,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Editor(command) => return scene::selection_tracks::focus(&mut app.book, command),
         Command::Import { key, revision } => {
             let guard = import_permission(app.import.as_ref(), *key, *revision, &Operation::Focus);
             if guard != ffi::OK {

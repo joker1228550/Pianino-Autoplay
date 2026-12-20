@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 mod catalog_scene;
 #[path = "import.rs"]
 mod import_scene;
+#[path = "selection_tracks.rs"]
+pub(super) mod selection_tracks;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
@@ -34,6 +36,7 @@ pub(super) enum Command {
     Catalog(catalog::Hit),
     CatalogValue,
     Import { key: usize, revision: u64 },
+    Editor(selection_tracks::EditorCommand),
 }
 pub struct Frame {
     pub(super) scene: Scene,
@@ -522,7 +525,15 @@ impl Builder<'_> {
             self.text();
             return;
         }
-        if b.rack.is_some() || b.selecting() || b.streams {
+        if b.rack.is_some() {
+            self.tracks();
+            return;
+        }
+        if b.selecting() {
+            self.selection();
+            return;
+        }
+        if b.streams {
             self.status("Дополнительный редактор. Escape возвращает к разбору нот.");
             return;
         }
@@ -855,6 +866,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         // A retained confirmation must never become a later proposal. The
         // panel advances this owner revision when its request or result changes.
         identity.push_str(&format!(":{}", panel.accessibility_revision()));
+    }
+    if context == "source"
+        && let Some(editor) = selection_tracks::context(&app.book)
+    {
+        identity.push_str(&format!(":{editor}"));
     }
     let frame = Frame {
         scene: Scene {

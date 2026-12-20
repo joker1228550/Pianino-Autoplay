@@ -10,6 +10,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import time
 
@@ -159,17 +160,22 @@ class Proof(ProfileProof):
         self.retired_session("late-cancel", require_absent=True)
 
     def retired_session(self, stage, require_absent=False):
-        # An empty production session has no file. Retain a complete package
-        # snapshot so the independent reader can check absence as well as a
-        # surviving opened cue; never manufacture an empty PNSTUD record.
+        # An empty production session has no file. Read back the Music store;
+        # the active production launcher exclusively holds package/session.lock.
+        # Do not copy, release or fabricate that lock for this observation.
         session = self.profile / "Music/studio.pns"
         present = session.exists()
         require(not require_absent or not present, "late rejected write published a session")
         if present:
             no_pin(session.read_bytes())
             self.retain(session, stage + "-session.pns")
-        self.package_snapshot(self.profile.parents[2], stage)
-        self.evidence.setdefault("retired_sessions", []).append(dict(stage=stage, present=present))
+        music = self.profile / "Music"
+        before = inventory(music)
+        target = self.output / "retired" / stage
+        require(not target.exists(), "duplicate retired music snapshot")
+        shutil.copytree(music, target)
+        require(inventory(target) == before == inventory(music), "retired Music store changed during capture")
+        self.evidence.setdefault("retired_sessions", []).append(dict(stage=stage, present=present, files=before))
 
     def offer(self, kind):
         self.invoke(kind + "_recovery_music", "home.music")

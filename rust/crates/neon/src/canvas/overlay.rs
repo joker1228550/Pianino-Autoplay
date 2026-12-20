@@ -134,6 +134,8 @@ pub fn paint(_dc: H, buf: &mut [u32], bounds: [i32; 4], app: &App) {
         height,
         scale: width as f32 / WIDTH as f32,
         letters,
+        palette: Palette::Neon,
+        text_role: Role::Text,
     };
     if pixels.is_empty() {
         c.backdrop(keys, app.keyboard);

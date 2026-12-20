@@ -406,14 +406,21 @@ impl Book {
     /// The inspector can scroll without moving the editable note cursor. Normal
     /// navigation or another source layer resumes the centered cursor viewport.
     pub fn first_row(&self, visible: usize) -> usize {
+        self.visible_first(visible, self.cursor.saturating_sub(visible.max(1) / 2))
+    }
+    /// The group picker keeps its paged keyboard layout, while UIA scrolling
+    /// can move only the viewport. Neither route changes the marked note IDs.
+    pub fn selection_first_row(&self, visible: usize) -> usize {
+        let visible = visible.max(1);
+        self.visible_first(visible, self.cursor / visible * visible)
+    }
+    fn visible_first(&self, visible: usize, fallback: usize) -> usize {
         let visible = visible.max(1);
         self.viewport
             .filter(|(cursor, document, _)| {
                 *cursor == self.cursor && *document == self.project.bytes().as_ptr() as usize
             })
-            .map_or(self.cursor.saturating_sub(visible / 2), |(_, _, first)| {
-                first
-            })
+            .map_or(fallback, |(_, _, first)| first)
             .min(self.project.ids().len().saturating_sub(visible))
     }
     pub fn scroll_to(&mut self, first: usize, visible: usize) {
@@ -726,6 +733,36 @@ mod tests {
         b.scroll_to(total - 3, 3);
         b.begin();
         assert_eq!(b.first_row(3), b.cursor - 1);
+        assert!(!b.dirty());
+    }
+    #[test]
+    fn selection_viewport_preserves_group_recovery_and_history() {
+        let mut b = opened();
+        b.pick();
+        b.select(selection::CHECK + 2).unwrap();
+        let cursor = b.cursor;
+        let rows = b.selection.as_ref().unwrap().rows.clone();
+        let before = b.recovery_bytes().unwrap();
+        for visible in [1, 3, 6, usize::MAX] {
+            b.scroll_to(usize::MAX, visible);
+            assert_eq!(
+                b.selection_first_row(visible),
+                b.project.ids().len().saturating_sub(visible)
+            );
+            assert_eq!(b.cursor, cursor);
+            assert_eq!(b.selection.as_ref().unwrap().rows, rows);
+            assert!(!b.dirty() && !b.can_undo() && !b.can_redo());
+            assert_eq!(b.recovery_bytes().unwrap(), before);
+        }
+        b.select(selection::APPLY).unwrap();
+        b.adjust(FIELD + 5);
+        let pending = b.recovery_bytes().unwrap();
+        b.scroll_to(usize::MAX, 3);
+        assert_eq!(b.recovery_bytes().unwrap(), pending);
+        b.discard_draft();
+        b.follow_cursor();
+        assert_eq!(b.selection_first_row(3), cursor / 3 * 3);
+        assert_eq!(b.selection.as_ref().unwrap().rows, rows);
         assert!(!b.dirty());
     }
     #[test]

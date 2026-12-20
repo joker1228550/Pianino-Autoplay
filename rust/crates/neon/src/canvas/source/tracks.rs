@@ -1,5 +1,6 @@
 //! Track controls use the same logical rectangles for drawing and pointer input.
 use super::*;
+use crate::accessibility::{Bounds, Scroll};
 use crate::notes::tracks as t;
 use pianino_midi::legacy::MusicWorkspace;
 use pianino_midi::mix::SLOTS;
@@ -59,8 +60,77 @@ impl Layout {
     }
     fn track_rows(&self, r: &t::Rack) -> std::ops::Range<usize> {
         let n = self.track_page();
-        let start = r.cursor / n * n;
+        let start = r.first_row(n);
         start..(start + n).min(r.voices.len())
+    }
+    pub fn accessible_track_scroll(&self, r: &t::Rack) -> Scroll {
+        Scroll::new(
+            r.first_row(self.track_page()),
+            self.track_page(),
+            r.voices.len(),
+        )
+    }
+    pub fn accessible_track_list(&self) -> Bounds {
+        self.accessible_rect(
+            42,
+            FIRST - STRIDE / 2,
+            self.w - SIDE - 48,
+            self.track_page() as i32 * STRIDE,
+        )
+    }
+    pub fn accessible_track_row(&self, r: &t::Rack, index: usize) -> Bounds {
+        let rows = self.track_rows(r);
+        if !rows.contains(&index) {
+            return Bounds::default();
+        }
+        self.accessible_rect(
+            42,
+            FIRST - 22 + (index - rows.start) as i32 * STRIDE,
+            self.w - SIDE - 48,
+            44,
+        )
+    }
+    pub fn accessible_track_check(&self, r: &t::Rack, index: usize) -> Bounds {
+        let rows = self.track_rows(r);
+        if !rows.contains(&index) {
+            return Bounds::default();
+        }
+        self.accessible_rect(54, FIRST - 9 + (index - rows.start) as i32 * STRIDE, 18, 18)
+    }
+    pub fn accessible_track_octave(&self, r: &t::Rack, index: usize) -> Bounds {
+        let rows = self.track_rows(r);
+        if !rows.contains(&index) {
+            return Bounds::default();
+        }
+        self.accessible_rect(
+            self.w - 470,
+            FIRST - 14 + (index - rows.start) as i32 * STRIDE,
+            66,
+            28,
+        )
+    }
+    pub fn accessible_tracks(&self, app: &App, r: &t::Rack) -> Vec<(usize, Bounds, String, bool)> {
+        self.track_buttons(app, r)
+            .into_iter()
+            .map(|Button(key, x, y, w, label)| {
+                let half = self.source_button_half(y, w);
+                (
+                    key,
+                    self.accessible_rect(x, y - half, w, half * 2),
+                    label.into(),
+                    !unavailable(app, r, key),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_track_slot(&self) -> Bounds {
+        self.accessible_rect(self.w - 260, 238, 160, 36)
+    }
+    pub fn accessible_track_preset(&self) -> Bounds {
+        self.accessible_rect(self.w - 257, 231, 154, 36)
+    }
+    pub fn accessible_track_cue(&self) -> Bounds {
+        self.accessible_rect(self.w - 257, 319, 154, 36)
     }
     fn track_buttons(&self, app: &App, r: &t::Rack) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
@@ -760,6 +830,53 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rack_scroll_places_visible_voice_fields_inside_the_painted_rows() {
+        let mut book = Book::read(
+            std::path::Path::new("tracks.mid"),
+            include_bytes!("../../../../../fixtures/neon-etude.mid"),
+        )
+        .unwrap();
+        book.open_rack().unwrap();
+        for (width, height) in [(850, 500), (880, 520), (1024, 640), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::new(width, height, dpi);
+                let rack = book.rack.as_mut().unwrap();
+                rack.scroll_to(usize::MAX, layout.track_page());
+                let scroll = layout.accessible_track_scroll(rack);
+                let list = layout.accessible_track_list();
+                assert!(
+                    list.x >= 0.
+                        && list.y >= 0.
+                        && list.x + list.width <= width as f64
+                        && list.y + list.height <= height as f64
+                );
+                for index in scroll.first..scroll.total {
+                    let row = layout.accessible_track_row(rack, index);
+                    assert!(
+                        row.x >= list.x
+                            && row.y >= list.y
+                            && row.x + row.width <= list.x + list.width
+                            && row.y + row.height <= list.y + list.height
+                    );
+                    for field in [
+                        layout.accessible_track_check(rack, index),
+                        layout.accessible_track_octave(rack, index),
+                    ] {
+                        assert!(
+                            field.x >= row.x
+                                && field.y >= row.y
+                                && field.x + field.width <= row.x + row.width
+                                && field.y + field.height <= row.y + row.height
+                        );
+                    }
+                }
+                assert_eq!(rack.cursor, 0);
+                assert!(!rack.dirty() && !book.dirty());
+            }
+        }
+    }
 
     #[test]
     fn file_labels_are_single_line_and_bounded() {
