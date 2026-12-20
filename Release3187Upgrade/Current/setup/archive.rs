@@ -63,7 +63,7 @@ pub fn read(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn open(path: &Path, limit: u64) -> io::Result<File> {
+pub(super) fn open(path: &Path, limit: u64) -> io::Result<File> {
     let file = File::options()
         .read(true)
         .share_mode(1)

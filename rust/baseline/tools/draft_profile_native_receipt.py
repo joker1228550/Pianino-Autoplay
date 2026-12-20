@@ -15,13 +15,14 @@ from accessibility_receipt import parse_json, require, tree
 from accessibility_versions_fixture import decode_version
 from browser_receipt import png_pixels
 from draft_profile_receipt import inspect_package, read_tree
+from draft_profile_snapshots import compare as compare_parent_snapshot
 from draft_transfer_receipt import decode, checked_geometry
 from history_transfer_fixture import FIRST, SECOND, inputs as history_inputs
 from history_transfer_receipt import archive as read_archive
 from legacy_recovery_fixture import source_files, one_hash
 
 ROOT = Path(__file__).resolve().parents[3]
-SCHEMA = "pianino.draft-profile.native.v1"
+SCHEMA = "pianino.draft-profile.native.v2"
 SUBDIR = "draft-profile"
 METRICS = (0, 43, 180, 181, 184, 315, 690, 692, 695, 697, 850,
            880, 881, 882, 883, 884, 885, 886, 887, 888, 889, 890)
@@ -50,6 +51,7 @@ def sources():
              "accessibility_receipt.py", "accessibility_versions_fixture.py", "browser_window.py",
              "desktop_settings_window.py", "draft_transfer_window.py", "draft_profile_fixture.py",
              "draft_profile_receipt.py", "draft_profile_window.py", "draft_profile_native_receipt.py",
+             "draft_profile_snapshots.py",
              "legacy_recovery_fixture.py", "history_transfer_fixture.py", "history_transfer_receipt.py",
              "draft_bridge_v2.py", "draft_transfer_receipt.py", "browser_receipt.py",
              "profile_plan.py", "legacy_timing_receipt.py", "desktop_settings_receipt.py"]
@@ -391,7 +393,14 @@ def verify(path, exe, worker, commit):
             and report.get("duplicate_open_refused") is True and report.get("cancel_wrote_nothing") is True,
             "draft profile lifecycle incomplete")
     before = report.get("parent_before")
-    require(before == report.get("parent_after") == inventory(root / "parents/before") == inventory(root / "parents/after"),
+    snapshots = []
+    for stage in ("before", "after"):
+        row = report.get("parent_snapshot_" + stage)
+        require(isinstance(row, dict) and row.get("file") == "parent-" + stage + ".snapshot.zip",
+                "explicit retained parent snapshot is missing")
+        snapshots.append(compare_parent_snapshot(root / "parents" / stage, checked(root, row),
+                                                  report.get("parent_" + stage)))
+    require(before == report.get("parent_after") == snapshots[0] == snapshots[1],
             "profile creation changed the running parent")
     return dict(schema="pianino.draft-profile.native.readback.v1", commit=commit,
                 exe_sha256=report["exe_sha256"], worker_sha256=report["worker_sha256"], bank_sha256=report["bank_sha256"],

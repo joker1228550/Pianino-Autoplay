@@ -9,6 +9,7 @@ on:
       - rust/baseline/tools/history_transfer_*.py
       - rust/baseline/tools/saved_draft_*.py
       - rust/baseline/tools/draft_profile_*.py
+      - rust/baseline/tools/test_draft_profile_snapshots.py
       - rust/baseline/tools/pending_recovery_*.py
       - rust/crates/neon/src/notes/pending*
       - rust/crates/neon/src/notes/pending/**
@@ -83,6 +84,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Independent history-transfer reader controls failed' }
           python -B rust/baseline/tools/saved_draft_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Independent saved-archive reader controls failed' }
+          python -B -m unittest discover -s rust/baseline/tools -p test_draft_profile_snapshots.py
+          if ($LASTEXITCODE -ne 0) { throw 'Explicit parent snapshot retention controls failed' }
       - name: Build the exact UI and companion for the bounded route
         id: build
         working-directory: rust

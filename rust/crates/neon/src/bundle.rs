@@ -687,12 +687,33 @@ pub(crate) fn import_verified(
 // canonical ID remapping. No local report, export or index is written here.
 #[allow(dead_code)]
 pub(crate) fn verify_migrated(lib: &Library, data: &[u8], stop: &AtomicBool) -> Result<(), String> {
+    verify_imported(lib, data, stop, false)
+}
+
+// Current collections can originate in old portable libraries whose cached
+// duration/note counters were absent. The importer recomputes only these
+// derived values from the exact score; this verifier uses that same rule.
+// Source bytes and every musical/appearance/group field remain compared.
+#[allow(dead_code)]
+pub(crate) fn verify_initial(lib: &Library, data: &[u8], stop: &AtomicBool) -> Result<(), String> {
+    verify_imported(lib, data, stop, true)
+}
+
+fn verify_imported(
+    lib: &Library,
+    data: &[u8],
+    stop: &AtomicBool,
+    derived: bool,
+) -> Result<(), String> {
     let mut source = zip::read(data)?;
     let mut doc = manifest::parse(&source.remove("library.json").ok_or(BAD)?)?;
     let mut remapped = Files::new();
     let mut ids = HashMap::new();
     for track in &mut doc.tracks {
         let song = source.remove(&song_key(track)).ok_or(BAD)?;
+        if derived {
+            validate_track(Path::new(&song_key(track)), &song, track)?;
+        }
         let cover = if track.cover.is_some() {
             Some(source.remove(&cover_key(track)).ok_or(BAD)?)
         } else {

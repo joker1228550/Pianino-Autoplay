@@ -99,6 +99,7 @@ struct Window {
     popups: u64,
     parses: u64,
     restarts: u64,
+    cache_confirming: bool,
 }
 
 #[repr(C)]
@@ -334,6 +335,7 @@ pub(super) fn open(
         (6, "В каталог"),
         (9, "Внешний браузер"),
         (8, "Перейти"),
+        (11, "Кэш…"),
     ];
     let mut controls = Vec::new();
     for (id, label) in labels {
@@ -393,6 +395,7 @@ pub(super) fn open(
         popups: 0,
         parses: 0,
         restarts: 0,
+        cache_confirming: false,
     }));
     WINDOWS.with(|windows| windows.borrow_mut().push(window.clone()));
     let host = window.borrow().create_host(url);
@@ -484,6 +487,9 @@ impl Window {
         }
     }
     fn navigate(&mut self, url: &str) -> Result<(), String> {
+        if self.cache_blocked() {
+            return Err("Дождитесь завершения просмотра или очистки кэша сайта.".into());
+        }
         if self
             .host
             .as_ref()
@@ -541,7 +547,10 @@ impl Window {
         {
             self.cancel_parse();
         }
-        if view.navigating {
+        if view.cache.pending || self.cache_confirming {
+            // Keep the maintenance status while the selected page remains
+            // visible. A background site event cannot claim completion.
+        } else if view.navigating {
             self.error = false;
             self.note = "Загрузка страницы…".into();
         } else if view.phase == Phase::Ready && view.canonical_url.is_none() && view.error.is_none()
@@ -561,6 +570,17 @@ impl Window {
         for event in events {
             match event {
                 browser::Event::Changed => {}
+                browser::Event::CacheFinished(result) => {
+                    self.error = result.is_err();
+                    self.note = match result {
+                        Ok(()) => "WebView2 подтвердил очистку дискового кэша этого сайта. Число файлов и освобождённые байты API не сообщает; открытая страница может снова наполнить кэш.".into(),
+                        Err(error) => error,
+                    };
+                }
+                browser::Event::CacheWaiting => {
+                    self.error = false;
+                    self.note = "WebView2 всё ещё очищает кэш. Операция не отменяется этим API; дождитесь результата перед закрытием окна.".into();
+                }
                 browser::Event::Failed(error) => self.fail(error),
                 browser::Event::Recovering(message) => {
                     self.note = message;
@@ -700,6 +720,8 @@ impl Window {
             && self.parsing.is_none()
             && self.sequence.is_none()
             && !view.capture_pending
+            && !view.cache.pending
+            && !self.cache_confirming
             && let Some(identity) = Self::identity(&view, self.provider)
             && self.provider.page_url(&identity.url).is_ok()
             && self.attempted != Some((identity.generation, identity.navigation))
@@ -714,6 +736,7 @@ impl Window {
         if view.phase == Phase::Starting
             || view.navigating
             || view.capture_pending
+            || view.cache.pending
             || self.parsing.is_some()
             || self.sequence.is_some()
         {
@@ -755,6 +778,9 @@ impl Window {
         }
     }
     fn command(&mut self, command: usize) -> Result<(), String> {
+        if self.cache_blocked() {
+            return Err("Дождитесь завершения просмотра или очистки кэша сайта.".into());
+        }
         match command {
             3 if self.host.as_ref().is_none_or(|host| {
                 matches!(host.snapshot().phase, Phase::Failed | Phase::Stopped)
@@ -845,8 +871,40 @@ impl Window {
         invalidate(self.hwnd);
         Ok(())
     }
+    fn cache_blocked(&self) -> bool {
+        self.cache_confirming
+            || self
+                .host
+                .as_ref()
+                .is_some_and(|host| host.snapshot().cache.pending)
+    }
+    fn cache_idle(&self) -> bool {
+        !self.cache_blocked()
+            && self.parsing.is_none()
+            && self.sequence.is_none()
+            && self.html_request.is_none()
+            && self.host.as_ref().is_some_and(|host| {
+                let view = host.snapshot();
+                view.phase == Phase::Ready && !view.navigating && !view.capture_pending
+            })
+            && TRANSFERS.with(|queue| {
+                queue
+                    .try_borrow()
+                    .is_ok_and(|queue| !queue.iter().any(|transfer| transfer.window == self.hwnd))
+            })
+            && !retiring_busy()
+    }
+    fn command_error(&mut self, error: String) {
+        if self.cache_blocked() {
+            self.note = error;
+            self.error = true;
+        } else {
+            self.fail(error);
+        }
+    }
     fn controls(&self) {
         let view = self.host.as_ref().map(Host::snapshot);
+        let blocked = self.cache_confirming || view.as_ref().is_some_and(|v| v.cache.pending);
         for (id, control) in &self.controls {
             if *id == 3 {
                 let label = if view
@@ -887,11 +945,15 @@ impl Window {
                     view.as_ref().is_some_and(|v| identity.matches(v))
                 }),
                 9 => !self.ci,
+                11 => self.cache_idle(),
                 _ => true,
             };
             unsafe {
-                EnableWindow(*control, i32::from(enabled));
+                EnableWindow(*control, i32::from(enabled && !blocked));
             }
+        }
+        unsafe {
+            EnableWindow(self.address, i32::from(!blocked));
         }
     }
     fn layout(&mut self) {
@@ -948,15 +1010,15 @@ impl Window {
                 9 => 150,
                 _ => 84,
             });
-            let (left, top) = if *id == 8 {
-                (rect.r - px(96), px(48))
+            let (left, top) = if matches!(*id, 8 | 11) {
+                (rect.r - px(if *id == 8 { 96 } else { 186 }), px(48))
             } else {
                 (x, px(10))
             };
             unsafe {
                 SetWindowPos(*control, 0, left, top, width, px(28), 0x14);
             }
-            if *id != 8 {
+            if !matches!(*id, 8 | 11) {
                 x += width + px(6);
             }
         }
@@ -966,7 +1028,7 @@ impl Window {
                 0,
                 px(12),
                 px(48),
-                (rect.r - px(120)).max(px(100)),
+                (rect.r - px(210)).max(px(100)),
                 px(28),
                 0x14,
             );
@@ -1104,6 +1166,15 @@ impl Window {
                 .and_then(|v| v.last_process_failure)
                 .map_or(-1, |v| v as isize),
             42 => view.as_ref().map_or(0, |v| v.automatic_recoveries as isize),
+            43 => isize::from(view.as_ref().is_some_and(|v| v.cache.pending)),
+            44 => view.as_ref().map_or(0, |v| v.cache.requests as isize),
+            45 => view.as_ref().map_or(0, |v| v.cache.succeeded as isize),
+            46 => view.as_ref().map_or(0, |v| v.cache.failed as isize),
+            47 => view
+                .as_ref()
+                .and_then(|v| v.cache.last_hresult)
+                .map_or(-1, |hr| hr as isize),
+            48 => isize::from(self.cache_confirming),
             _ => -1,
         }
     }
@@ -1145,13 +1216,22 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
     }
 }
 
+fn retiring_busy() -> bool {
+    RETIRING.with(|slot| {
+        slot.try_borrow().map_or(true, |work| {
+            work.iter().any(|work| !work.handle.is_finished())
+        })
+    })
+}
+
 pub(super) fn busy(owner: Handle) -> bool {
     WINDOWS.with(|slot| {
         slot.try_borrow().map_or(true, |windows| {
             windows.iter().any(|window| {
                 window.try_borrow().map_or(true, |window| {
                     window.owner == owner
-                        && (window.parsing.is_some()
+                        && (window.cache_confirming
+                            || window.parsing.is_some()
                             || window.sequence.is_some()
                             || window.html_request.is_some()
                             || window.host.as_ref().is_some_and(|host| host.busy()))
@@ -1162,7 +1242,106 @@ pub(super) fn busy(owner: Handle) -> bool {
         slot.try_borrow().map_or(true, |transfers| {
             transfers.iter().any(|transfer| transfer.owner == owner)
         })
-    }) || RETIRING.with(|slot| slot.try_borrow().map_or(true, |work| !work.is_empty()))
+    }) || retiring_busy()
+}
+
+/// Normal application/window close waits for the real completion. WebView2
+/// documents that destroying a WebView early may drop its callback. This guard
+/// never pumps COM or waits synchronously while App is mutably borrowed.
+pub(super) fn close_guard(owner: Handle) -> bool {
+    WINDOWS.with(|slot| {
+        let Ok(windows) = slot.try_borrow() else { return false; };
+        let mut allowed = true;
+        for window in windows.iter() {
+            let Ok(mut window) = window.try_borrow_mut() else {
+                allowed = false;
+                continue;
+            };
+            if window.owner == owner && window.cache_blocked() {
+                window.note = "Дождитесь результата очистки кэша или закройте её подтверждение, затем повторите закрытие Studio.".into();
+                invalidate(window.hwnd);
+                allowed = false;
+            }
+        }
+        allowed
+    })
+}
+
+fn confirm_cache(hwnd: Handle) -> isize {
+    let plan = {
+        let Some(window) = window(hwnd) else {
+            return 0;
+        };
+        let Ok(mut window) = window.try_borrow_mut() else {
+            return 0;
+        };
+        if !window.cache_idle() {
+            window.note =
+                "Дождитесь завершения загрузки, чтения и передачи этого сайта перед очисткой кэша."
+                    .into();
+            window.error = true;
+            invalidate(hwnd);
+            return 0;
+        }
+        match window.host.as_ref().unwrap().cache_plan() {
+            Ok(plan) => {
+                window.cache_confirming = true;
+                window.controls();
+                plan
+            }
+            Err(error) => {
+                window.note = error;
+                window.error = true;
+                invalidate(hwnd);
+                return 0;
+            }
+        }
+    };
+    // Native modal loop runs with no App, Window or Host RefCell borrow. The
+    // exact profile lease stays in this local plan; Cancel is the default.
+    let accepted = unsafe {
+        MessageBoxW(
+            hwnd,
+            wide(&plan.preview).as_ptr(),
+            wide("Очистка кэша сайта — Pianino Studio").as_ptr(),
+            0x121,
+        )
+    } == 1;
+    let Some(window) = window(hwnd) else {
+        return 0;
+    };
+    let Ok(mut window) = window.try_borrow_mut() else {
+        return 0;
+    };
+    window.cache_confirming = false;
+    let result = if !accepted {
+        window.note = "Очистка кэша отменена до запуска. Данные сайта сохранены.".into();
+        window.error = false;
+        0
+    } else if !window.cache_idle() {
+        window.note = "Сайт начал другую операцию. Очистка не запущена; повторите просмотр после её завершения.".into();
+        window.error = true;
+        0
+    } else {
+        match window.host.as_ref().unwrap().clear_cache(plan) {
+            Ok(()) => {
+                window.note = "WebView2 очищает дисковый кэш выбранного сайта. Дождитесь подтверждения Runtime…".into();
+                window.error = false;
+                unsafe {
+                    SetTimer(hwnd, TIMER, 100, 0);
+                }
+                1
+            }
+            Err(error) => {
+                window.note = error;
+                window.error = true;
+                0
+            }
+        }
+    };
+    window.controls();
+    invalidate(hwnd);
+    result
 }
 
 pub(super) fn translate(message: &mut Msg) -> bool {
@@ -1197,7 +1376,7 @@ pub(super) fn translate(message: &mut Msg) -> bool {
     };
     if let Some(command) = command {
         if let Err(error) = window.command(command) {
-            window.fail(error);
+            window.command_error(error);
         }
         return true;
     }
@@ -1267,6 +1446,30 @@ pub(super) fn close_all() {
 
 extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -> isize {
     if message == 0x10 {
+        let allowed = WINDOWS.with(|slot| {
+            let Ok(windows) = slot.try_borrow() else {
+                return false;
+            };
+            for candidate in windows.iter() {
+                // A reentrant close while a COM caller owns Window must also
+                // defer. A failed lookup must not become permission to destroy
+                // the controller before its asynchronous completion.
+                let Ok(mut window) = candidate.try_borrow_mut() else {
+                    return false;
+                };
+                if window.hwnd == hwnd && window.cache_blocked() {
+                    window.note =
+                        "Дождитесь ответа WebView2 об очистке кэша, затем повторите закрытие окна."
+                            .into();
+                    invalidate(hwnd);
+                    return false;
+                }
+            }
+            true
+        });
+        if !allowed {
+            return 0;
+        }
         unsafe {
             DestroyWindow(hwnd);
         }
@@ -1288,11 +1491,17 @@ extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -
     let Ok(mut window) = window.try_borrow_mut() else {
         return unsafe { DefWindowProcW(hwnd, message, wp, lp) };
     };
+    if (message == CI_ACTION && window.ci && wp == 11)
+        || (message == 0x111 && wp >> 16 == 0 && wp & 0xffff == 11)
+    {
+        drop(window);
+        return confirm_cache(hwnd);
+    }
     match message {
         CI_ACTION if window.ci => match window.command(wp) {
             Ok(()) => 1,
             Err(error) => {
-                window.fail(error);
+                window.command_error(error);
                 invalidate(hwnd);
                 0
             }
@@ -1364,7 +1573,7 @@ extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -
                     }
                 }
             } else if let Err(error) = window.command(command) {
-                window.fail(error);
+                window.command_error(error);
                 invalidate(hwnd);
             }
             0
@@ -1434,5 +1643,42 @@ extern "system" fn procedure(hwnd: Handle, message: u32, wp: usize, lp: isize) -
             drop(window);
             unsafe { DefWindowProcW(hwnd, message, wp, lp) }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retired_parser_blocks_maintenance_only_until_actual_thread_exit() {
+        let (finish, wait) = std::sync::mpsc::channel();
+        let handle = std::thread::spawn(move || {
+            wait.recv().unwrap();
+            Err("cancelled synthetic parse".into())
+        });
+        RETIRING.with(|slot| {
+            slot.borrow_mut().push(Parsing {
+                identity: Identity {
+                    provider: SourceId::OnlineSequencer,
+                    generation: 1,
+                    navigation: 1,
+                    url: "https://onlinesequencer.net/1".into(),
+                },
+                cancel: Arc::new(AtomicBool::new(true)),
+                handle,
+            })
+        });
+        assert!(retiring_busy());
+        assert!(busy(0));
+        finish.send(()).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while retiring_busy() && std::time::Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+        assert!(!retiring_busy());
+        assert!(!busy(0));
+        let work = RETIRING.with(|slot| slot.borrow_mut().pop().unwrap());
+        assert!(work.handle.join().unwrap().is_err());
     }
 }

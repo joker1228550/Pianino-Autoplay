@@ -30,7 +30,10 @@ pub const UNKNOWN: Guid = guid(0x00000000_0000_0000_c000_000000000046);
 pub const ENVIRONMENT7: Guid = guid(0x43c22296_3bbd_43a4_9c00_5c0df6dd29a2);
 pub const WEBVIEW2: Guid = guid(0x9e8f0cf8_e670_4b5e_b2bc_73e061e3184c);
 pub const WEBVIEW4: Guid = guid(0x20d02d59_6df2_42dc_bd06_f98a694b1302);
+pub const WEBVIEW13: Guid = guid(0xf75f09a8_667e_4983_88d6_c8773f315e84);
 pub const WEBVIEW18: Guid = guid(0x7a626017_28be_49b2_b865_3ba2b3522d90);
+pub const PROFILE2: Guid = guid(0xfa740d4b_5eae_4344_a8ad_74be31925397);
+pub const CLEAR_DATA_COMPLETED: Guid = guid(0xe9710a06_1d1d_49b2_8234_226f35846ae5);
 pub const COMPLETED2: Guid = guid(0xfdf8b738_ee1e_4db2_a329_8d7d7b74d792);
 pub const OPTIONS: Guid = guid(0x2fde08a8_1e9a_4766_8c05_95a9ceb9d1c5);
 pub const OPTIONS7: Guid = guid(0xc48d539f_e39f_441c_ae68_1f66e570bdc5);
@@ -138,6 +141,24 @@ pub struct WebView4 {
     pub _prefix: [usize; 75],
     pub add_download: AddEvent,
     pub remove_download: RemoveEvent,
+}
+#[repr(C)]
+pub struct WebView13 {
+    pub _prefix: [usize; 105],
+    pub profile: unsafe extern "system" fn(Raw, *mut Raw) -> Hr,
+}
+#[repr(C)]
+pub struct Profile {
+    pub base: Unknown,
+    pub name: unsafe extern "system" fn(Raw, *mut *mut u16) -> Hr,
+    pub private: unsafe extern "system" fn(Raw, *mut i32) -> Hr,
+    pub path: unsafe extern "system" fn(Raw, *mut *mut u16) -> Hr,
+    pub _download_folder_and_colors: [usize; 4],
+}
+#[repr(C)]
+pub struct Profile2 {
+    pub base: Profile,
+    pub clear_data: unsafe extern "system" fn(Raw, i32, Raw) -> Hr,
 }
 #[repr(C)]
 pub struct WebView18 {
@@ -273,7 +294,10 @@ const _: () = {
     assert!(offset_of!(WebView, title) == 48 * SLOT);
     assert!(offset_of!(WebView2, add_response) == 61 * SLOT);
     assert!(offset_of!(WebView4, add_download) == 75 * SLOT);
+    assert!(offset_of!(WebView13, profile) == 105 * SLOT);
     assert!(offset_of!(WebView18, add_external_scheme) == 117 * SLOT);
+    assert!(offset_of!(Profile, path) == 5 * SLOT);
+    assert!(offset_of!(Profile2, clear_data) == 10 * SLOT);
     assert!(offset_of!(Settings, host_objects) == 16 * SLOT);
     assert!(offset_of!(Starting, cancel) == 8 * SLOT);
     assert!(offset_of!(Starting, navigation_id) == 9 * SLOT);

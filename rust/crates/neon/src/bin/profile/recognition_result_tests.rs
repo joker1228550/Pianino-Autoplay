@@ -3,6 +3,9 @@
 use super::super::payload::StudioMode;
 use super::*;
 
+#[path = "recognition_result_source_tests.rs"]
+mod source_specs;
+
 fn note(start: f64, end: f64, pitch: u8, velocity: u8) -> pianino_recognition::Note {
     pianino_recognition::Note {
         start: start / 9600.,

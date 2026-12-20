@@ -750,7 +750,7 @@ impl Window {
             (
                 310,
                 "STATIC",
-                "Подписанный &Portable ZIP: локальный путь или прямая HTTPS-ссылка",
+                "Пакет &Full (.pnfull) или подписанный Portable ZIP: путь либо HTTPS-ссылка",
                 0,
             ),
             (SOURCE, "EDIT", "", 0x10000 | 0x80),
@@ -825,8 +825,8 @@ impl Window {
 
 fn choose(owner: Handle) -> Option<PathBuf> {
     let mut name = vec![0_u16; 32768];
-    let filter = wide("Portable ZIP\0*.zip\0\0");
-    let title = wide("Выберите исходный подписанный Portable");
+    let filter = wide("Пакеты Pianino\0*.pnfull;*.zip\0Full\0*.pnfull\0Portable ZIP\0*.zip\0\0");
+    let title = wide("Выберите Full или исходный подписанный Portable");
     let mut file: OpenFile = unsafe { std::mem::zeroed() };
     file.size = std::mem::size_of::<OpenFile>() as u32;
     file.owner = owner;
@@ -987,6 +987,9 @@ pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
         .parent()
         .ok_or_else(|| archive::bad("Нет каталога мастера."))?;
     let automatic = chosen.is_none() && parent.join("setup.identity").is_file();
+    let full_source = (!automatic && chosen.is_none())
+        .then(|| parent.join(super::initial_contract::SELECTOR))
+        .filter(|path| path.is_file());
     let root = chosen.unwrap_or_else(|| {
         if automatic {
             parent.to_path_buf()
@@ -1062,6 +1065,9 @@ pub fn run(chosen: Option<PathBuf>) -> io::Result<()> {
         SetWindowLongPtrW(hwnd, -21, (&*state as *const RefCell<Window>) as isize);
     }
     state.borrow_mut().controls(&root)?;
+    if let Some(source) = full_source {
+        state.borrow().set(SOURCE, &source.to_string_lossy());
+    }
     if unsafe { SetTimer(hwnd, 1, 50, 0) } == 0 {
         return Err(io::Error::last_os_error());
     }

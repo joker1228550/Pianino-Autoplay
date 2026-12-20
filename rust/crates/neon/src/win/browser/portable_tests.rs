@@ -2,6 +2,8 @@
 //! contains no COM/runtime substitute and makes no claim about browser output.
 #![allow(dead_code)]
 
+#[path = "cache_policy.rs"]
+mod cache_policy;
 #[path = "capture.rs"]
 mod capture;
 #[path = "policy.rs"]

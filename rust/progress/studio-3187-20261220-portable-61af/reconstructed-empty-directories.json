@@ -1,0 +1,16 @@
+[
+  {
+    "path": "window/draft-profile/parents/before",
+    "bound_report": "window/draft-profile/check.json",
+    "report_key": "parent_before",
+    "retained_inventory": {},
+    "reason": "GitHub artifact omitted an explicitly empty directory; no file content invented or changed."
+  },
+  {
+    "path": "window/draft-profile/parents/after",
+    "bound_report": "window/draft-profile/check.json",
+    "report_key": "parent_after",
+    "retained_inventory": {},
+    "reason": "GitHub artifact omitted an explicitly empty directory; no file content invented or changed."
+  }
+]

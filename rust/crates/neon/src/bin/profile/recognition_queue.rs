@@ -108,6 +108,13 @@ const MAX_RUNTIME: Duration = Duration::from_secs(1800);
 type Digest = [u8; 32];
 type Result<T> = std::result::Result<T, String>;
 
+#[path = "recognition_diagnostics.rs"]
+mod diagnostics;
+
+pub(super) fn diagnostic_summary(root: &Path) -> Result<recognition_status::Inspection> {
+    diagnostics::inspect(root)
+}
+
 #[path = "recognition_payload.rs"]
 mod payload;
 use payload::{ResultFiles, STUDIO_MIDI, Studio, TRANSCRIPTION};

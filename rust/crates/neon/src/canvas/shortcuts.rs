@@ -320,6 +320,11 @@ impl Canvas<'_> {
                     fill = 0x15303d;
                     "Обновления…".into()
                 }
+                C::OpenDiagnostics => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    "Диагностика и отчёт…".into()
+                }
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),
                 C::Empty => {

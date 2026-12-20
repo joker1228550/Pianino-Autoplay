@@ -85,6 +85,7 @@ pub enum Control {
     OpenPlayback,
     OpenAppearance,
     OpenUpdates,
+    OpenDiagnostics,
 }
 
 /// Explicit destinations already exposed by the Data section. A search match
@@ -106,6 +107,7 @@ impl SettingDestination {
             Control::OpenPlayback => 5,
             Control::OpenAppearance => 6,
             Control::OpenUpdates => 7,
+            Control::OpenDiagnostics => 8,
             _ => 0,
         }
     }
@@ -152,6 +154,12 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         title: "Обновления…",
         description: "Режим проверки и получения новых версий приложения.",
         aliases: "настройки обновления обновление версия загрузка автоматически уведомлять проверять updates",
+    },
+    SettingDestination {
+        control: Control::OpenDiagnostics,
+        title: "Диагностика и отчёт…",
+        description: "Просмотр состава и сохранение локального отчёта без отправки данных.",
+        aliases: "настройки диагностика отчет журнал ошибки поддержка экспорт очередь распознавание diagnostics",
     },
 ];
 pub struct Editor {
@@ -390,6 +398,8 @@ mod tests {
             ("обновления", Control::OpenUpdates, 7),
             ("UPDATES", Control::OpenUpdates, 7),
             ("автоматически уведомлять", Control::OpenUpdates, 7),
+            ("диагностика отчёт", Control::OpenDiagnostics, 8),
+            ("очередь распознавание", Control::OpenDiagnostics, 8),
         ] {
             let mut editor = Editor::new(Bindings::extended());
             let before = editor.draft;

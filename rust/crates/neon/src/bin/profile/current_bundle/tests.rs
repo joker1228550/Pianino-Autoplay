@@ -9,9 +9,9 @@ const MIDI: &[u8] = include_bytes!(concat!(
     "/../../fixtures/neon-etude.mid"
 ));
 
-struct Fixture(PathBuf);
+pub(super) struct Fixture(pub(super) PathBuf);
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
             "pianino-current-bundle-{}-{}",
@@ -43,7 +43,7 @@ impl Fixture {
         fs::write(&path, bundle::zip::write(&files).unwrap()).unwrap();
         path
     }
-    fn delivery(&self) -> (PathBuf, PathBuf, Pin) {
+    pub(super) fn delivery(&self) -> (PathBuf, PathBuf, Pin) {
         let source = self.source();
         let prepared = self.0.join("Prepared");
         let (pin, _) = prepare(&source, &prepared).unwrap();

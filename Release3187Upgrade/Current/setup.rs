@@ -12,6 +12,10 @@ mod download_http;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod download_policy;
 #[cfg_attr(not(windows), allow(dead_code))]
+mod initial_contract;
+#[cfg(windows)]
+mod initial_music;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod model;
 #[cfg(windows)]
 pub(crate) mod store;

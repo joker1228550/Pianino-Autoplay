@@ -338,7 +338,9 @@ def write_portable_zip(destination, files):
 
 
 def package(exe_path, bank_path, receipt, commit, output, worker_path=None, worker_receipt=None,
-            current_bundle_path=None):
+            current_bundle_path=None, current_bundle_fixture=False):
+    if current_bundle_fixture and current_bundle_path is None:
+        raise ValueError("public fixture scope requires its actual current bundle")
     exe = exe_path.read_bytes()
     bank = bank_path.read_bytes()
     fonts = packaged_fonts(exe_path)
@@ -642,6 +644,15 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             raise ValueError("current bundle requires the verified packaged companion")
         files["build.json"] = pin_current_bundle(
             files["build.json"], current_bundle_path, files["pianino-profile.exe"])
+        if current_bundle_fixture:
+            build = json.loads(files["build.json"])
+            build["current_bundle_scope"] = "public-one-song-native-proof-fixture"
+            files["build.json"] = build_metadata(build)
+            files["README_RU.txt"] += (
+                "\nНачальный комплект этой CI-сборки — одна искусственная учебная партия для "
+                "проверки установки Full. Это не личная библиотека владельца и не подтверждение "
+                "переноса его активных и удалённых записей. Личные данные не входят в CI.\n"
+            ).encode("utf-8")
         files["README_RU.txt"] += (
             "\nВ этой сборке закреплён актуальный комплект нот. Поставка Full содержит его отдельно "
             "от программного кандидата; Update включает только программу. "
@@ -705,6 +716,7 @@ if __name__ == "__main__":
     p.add_argument("--recognition-worker", type=Path)
     p.add_argument("--recognition-proof", type=Path)
     p.add_argument("--current-bundle", type=Path, help="semantically verified prepared current bundle directory")
+    p.add_argument("--current-bundle-fixture", action="store_true", help="label the public one-song native proof; not a personal Full")
     a = p.parse_args()
     package(a.exe, a.bank, a.receipt, a.commit, a.output,
-            a.recognition_worker, a.recognition_proof, a.current_bundle)
+            a.recognition_worker, a.recognition_proof, a.current_bundle, a.current_bundle_fixture)

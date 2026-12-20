@@ -63,6 +63,9 @@ on:
       - "rust/baseline/tools/portable_zip_*.py"
       - ".github/scripts/test_portable_consumers.py"
       - "Release3187Package/rust_contract.py"
+      - "Release3187Package/full_fixture.py"
+      - "Release3187Package/current_delivery.py"
+      - "Release3187Package/test_current_delivery.py"
       - "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**"
       - "rust/baseline/tools/browser_*.py"
       - "rust/baseline/tools/webview2_loader.py"
@@ -642,7 +645,10 @@ jobs:
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
-          python -B rust/baseline/tools/package_portable.py rust/target/release/pianino-neon.exe "$root/piano.bin" "$root/proof/window/window-check.json" $env:GITHUB_SHA "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" --recognition-worker rust/target/release/pianino-profile.exe --recognition-proof "$root/proof/native-recognition.json"
+          $null = New-Item -ItemType Directory -Path "$root/proof/resources"
+          python -B Release3187Package/full_fixture.py rust/target/release/pianino-profile.exe "$root/proof/resources/current-bundle" "$root/proof/full-fixture.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual public one-song Full fixture preparation failed' }
+          python -B rust/baseline/tools/package_portable.py rust/target/release/pianino-neon.exe "$root/piano.bin" "$root/proof/window/window-check.json" $env:GITHUB_SHA "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" --recognition-worker rust/target/release/pianino-profile.exe --recognition-proof "$root/proof/native-recognition.json" --current-bundle "$root/proof/resources/current-bundle" --current-bundle-fixture
           if ($LASTEXITCODE -ne 0) { throw "Portable package verification failed" }
           python -B rust/baseline/tools/portable_stock.py "$root/playlist.zip" "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/profile-corpus.json" $env:GITHUB_SHA "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Offline stock import failed" }
@@ -686,6 +692,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/*.mid
             ${{ runner.temp }}/reference3187/proof/*.zip
+            ${{ runner.temp }}/reference3187/proof/resources/current-bundle/**
             ${{ runner.temp }}/reference3187/proof/portable-zip/**
             ${{ runner.temp }}/reference3187/proof/catalog-sequence-*.sequence
             ${{ runner.temp }}/reference3187/proof/catalog-virtual-oracle-cases.tsv

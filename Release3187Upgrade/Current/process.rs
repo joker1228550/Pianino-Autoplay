@@ -515,6 +515,32 @@ pub struct Process {
 }
 
 impl Process {
+    /// The initial Full importer is the exact companion from an already
+    /// authenticated release. It receives no owner channel or Ready token.
+    #[cfg(current_setup)]
+    pub fn companion(
+        exe: &Path,
+        profile: &Path,
+        args: &[String],
+        package: &str,
+        nonce: u128,
+    ) -> io::Result<Self> {
+        let args: Vec<OsString> = args.iter().map(OsString::from).collect();
+        let mut process = Self::create(
+            exe,
+            profile,
+            None,
+            package,
+            nonce,
+            &args,
+            0x0800_0000,
+            None,
+            None,
+        )?;
+        process.observe_job = true;
+        Ok(process)
+    }
+
     pub fn suspended(
         exe: &Path,
         profile: &Path,

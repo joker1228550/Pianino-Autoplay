@@ -26,6 +26,7 @@ from browser_receipt import png_bytes
 from browser_window import MAIN_CLASS, Win32
 from draft_profile_fixture import create_inputs
 from draft_profile_receipt import inspect_package
+from draft_profile_snapshots import retain as retain_parent_snapshot
 from draft_profile_native_receipt import (FLAGS, FRAMES, METRICS, NAMED_VERSION,
                                           ROOT, SCHEMA, SUBDIR, inventory, resized_geometry,
                                           sources, verify, wide_render_extent)
@@ -270,6 +271,8 @@ class Proof(DraftProof):
         shutil.copytree(self.work, target)
         require(inventory(target) == observed, "running parent changed during snapshot")
         self.evidence["parent_" + stage] = observed
+        self.evidence["parent_snapshot_" + stage] = retain_parent_snapshot(
+            target, self.output / ("parent-" + stage + ".snapshot.zip"))
 
     def fixture_snapshot(self, fixture):
         target = self.output / "fixture"

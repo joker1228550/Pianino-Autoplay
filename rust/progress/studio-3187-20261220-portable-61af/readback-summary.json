@@ -1,0 +1,100 @@
+{
+  "schema": "pianino.portable.native-readback.v1",
+  "commit": "61af43a32343b18578508e10c5e759f6a58f57eb",
+  "run_id": 50665154422,
+  "run_attempt": 1,
+  "artifact_id": 17383325786,
+  "artifact_bytes": 75268924,
+  "artifact_sha256": "1f779e87e16c24c498ebec1001dad731dd0ec60a0c9bb1f59fa74ebf9bc1d61a",
+  "primary_steps_passed": 46,
+  "original_portable": {
+    "source_commit": "61af43a32343b18578508e10c5e759f6a58f57eb",
+    "portable_sha256": "96897ae73035258469a64014efd3d8f54d6b30b171faa039ee97abbc48107263",
+    "portable_bytes": 29214122,
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "f7c20cfbf81fd39912c38d69740fb76bd401d730776b6ea3890c0aa8c7270207"
+  },
+  "independent_package_passed": true,
+  "whole_zip_equal": true,
+  "native_processes": 2,
+  "clean_exits": 2,
+  "commands": 22,
+  "negative_controls": [
+    {
+      "case": "missing_font",
+      "rejected": true
+    },
+    {
+      "case": "replaced_font",
+      "rejected": true
+    },
+    {
+      "case": "extra_font",
+      "rejected": true
+    },
+    {
+      "case": "wrong_zip",
+      "rejected": true
+    },
+    {
+      "case": "wrong_owner",
+      "rejected": true
+    },
+    {
+      "case": "wrong_image_path",
+      "rejected": true
+    },
+    {
+      "case": "changed_after_inventory",
+      "rejected": true
+    },
+    {
+      "case": "profile_in_bundle",
+      "rejected": true
+    },
+    {
+      "case": "unbound_glyphs",
+      "rejected": true
+    }
+  ],
+  "frames": [
+    {
+      "file": "home_125.png",
+      "bytes": 31618,
+      "sha256": "16c0b7017100bb7350994f438f51977c3a8758e69a680707486eeb4b583de0c3",
+      "reviewed": true,
+      "finding": "No clipping or overlap observed in the captured 880×520 client at 96 DPI with 125% application text scale. Hardware DPI, Narrator and user visual acceptance remain separate."
+    },
+    {
+      "file": "studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+      "reviewed": true,
+      "finding": "No clipping or overlap observed in the captured 880×520 client at 96 DPI with 125% application text scale. Hardware DPI, Narrator and user visual acceptance remain separate."
+    },
+    {
+      "file": "source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "reviewed": true,
+      "finding": "No clipping or overlap observed in the captured 880×520 client at 96 DPI with 125% application text scale. Hardware DPI, Narrator and user visual acceptance remain separate."
+    }
+  ],
+  "empty_directories": [
+    {
+      "path": "window/draft-profile/parents/before",
+      "bound_report": "window/draft-profile/check.json",
+      "report_key": "parent_before",
+      "retained_inventory": {},
+      "reason": "GitHub artifact omitted an explicitly empty directory; no file content invented or changed."
+    },
+    {
+      "path": "window/draft-profile/parents/after",
+      "bound_report": "window/draft-profile/check.json",
+      "report_key": "parent_after",
+      "retained_inventory": {},
+      "reason": "GitHub artifact omitted an explicitly empty directory; no file content invented or changed."
+    }
+  ],
+  "full_acceptance": false
+}

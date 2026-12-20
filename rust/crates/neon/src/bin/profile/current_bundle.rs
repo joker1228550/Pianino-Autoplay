@@ -18,6 +18,10 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+#[path = "current_bundle/initial.rs"]
+mod initial;
+#[path = "current_bundle/native_full.rs"]
+mod native_full;
 #[cfg(test)]
 #[path = "current_bundle/tests.rs"]
 mod tests;
@@ -83,31 +87,32 @@ fn full(source: &Path, expected: Pin) -> Result<Current, String> {
         Directory::acquire(&resources)?,
         Directory::acquire(&folder)?,
     ];
-    members(
-        &source,
-        &[
-            (DELIVERY_NAME, false),
-            (SOFTWARE_NAME, false),
-            ("resources", true),
-        ],
-    )?;
     members(&resources, &[("current-bundle", true)])?;
     members(&folder, &[(MANIFEST_NAME, false), (ARCHIVE_NAME, false)])?;
-    let delivery = Delivery::parse(&read(&source.join(DELIVERY_NAME), 4_096)?)?;
-    if delivery.kind != Kind::Full || delivery.current != Some(expected) {
-        return Err(BAD.into());
-    }
-    // The Full writer validates the software candidate with its existing
-    // independent reader. Import copies data only, but the selected folder
-    // must still contain the exact software bytes recorded by that delivery.
-    let software = read(&source.join(SOFTWARE_NAME), MAX_SOFTWARE)?;
-    if FilePin::of(&software) != delivery.software {
-        return Err(BAD.into());
-    }
-    drop(software);
     let manifest = read(&folder.join(MANIFEST_NAME), MAX_MANIFEST)?;
     let archive = read(&folder.join(ARCHIVE_NAME), MAX_ARCHIVE)?;
     let summary = contract::verify(&manifest, &archive, expected)?;
+    if state(&source.join(native_full::SELECTOR)) == State::Missing {
+        members(
+            &source,
+            &[
+                (DELIVERY_NAME, false),
+                (SOFTWARE_NAME, false),
+                ("resources", true),
+            ],
+        )?;
+        let delivery = Delivery::parse(&read(&source.join(DELIVERY_NAME), 4_096)?)?;
+        if delivery.kind != Kind::Full || delivery.current != Some(expected) {
+            return Err(BAD.into());
+        }
+        // The legacy data-only delivery retains its exact original contract.
+        let software = read(&source.join(SOFTWARE_NAME), MAX_SOFTWARE)?;
+        if FilePin::of(&software) != delivery.software {
+            return Err(BAD.into());
+        }
+    } else {
+        native_full::verify(&source, expected, &summary, &manifest, &archive)?;
+    }
     for guard in &guards {
         guard.check()?;
     }
@@ -358,6 +363,7 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<(), String>> {
             | "--verify-current-bundle"
             | "--preview-current-bundle"
             | "--import-current-bundle"
+            | "--install-initial-library"
     ) {
         return None;
     }
@@ -388,6 +394,22 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<(), String>> {
             .parent()
             .ok_or(BAD)?
             .join("build.json");
+        if command == "--install-initial-library" {
+            let [_, resources, target, preview] = args else {
+                return Err(
+                    "--install-initial-library <ресурсы Full> <новая Music> <идентичность плана>"
+                        .into(),
+                );
+            };
+            let (expected, summary) = initial::install(
+                &build,
+                Path::new(resources),
+                Path::new(target),
+                preview.to_str().ok_or(BAD)?,
+            )?;
+            report(expected, &summary, true);
+            return Ok(());
+        }
         if command == "--preview-current-bundle" {
             let [_, source] = args else {
                 return Err("--preview-current-bundle <папка Full>".into());

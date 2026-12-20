@@ -1,0 +1,12 @@
+test_cancel_busy_and_close_guard_cannot_disappear (__main__.ReaderTests.test_cancel_busy_and_close_guard_cannot_disappear) ... ok
+test_contract_fixture_is_only_a_reader_test (__main__.ReaderTests.test_contract_fixture_is_only_a_reader_test) ... ok
+test_cookies_dom_workers_history_and_sources_preserved (__main__.ReaderTests.test_cookies_dom_workers_history_and_sources_preserved) ... ok
+test_exact_native_inputs_stages_and_restart (__main__.ReaderTests.test_exact_native_inputs_stages_and_restart) ... ok
+test_missing_or_foreign_native_completion (__main__.ReaderTests.test_missing_or_foreign_native_completion) ... ok
+test_other_kinds_or_fabricated_accounting (__main__.ReaderTests.test_other_kinds_or_fabricated_accounting) ... ok
+test_real_http_cache_change_and_other_profile_required (__main__.ReaderTests.test_real_http_cache_change_and_other_profile_required) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.033s
+
+OK

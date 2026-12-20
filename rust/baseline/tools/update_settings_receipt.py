@@ -25,6 +25,27 @@ SIZE = (720, 568)
 MODE, CHECK, APPLY, CANCEL, MANAGER, INSTALL, RESTART = range(1001, 1008)
 CURRENT, HELP, CHANNEL, OWNER, STATUS = range(1011, 1016)
 CONTROL_IDS = (*range(201, 205), *range(1001, 1008), *range(1011, 1016))
+
+
+def native_update_png(raw):
+    """The Updates dialog has native controls, not the Setup wizard layout.
+
+    Selection highlights replace part of a combo's surface. Require the actual
+    four dialog palette roles and a nonblank raster; wizard area ratios do not
+    describe this different window. Ownership/text/geometry are checked apart.
+    """
+    require(len(raw) <= 4 << 20, "update captured PNG exceeds its bound")
+    width, height, rgb = png_pixels(raw, SIZE)
+    colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+    require(colors[(8, 9, 20)] > 1000 and colors[(20, 22, 43)] > 1000
+            and colors[(43, 48, 75)] > 30 and colors[(68, 255, 223)] > 20
+            and len(colors) >= 16 and colors.most_common(1)[0][1] < width * height * .97,
+            "update native palette absent from pixels")
+    return dict(width=width, height=height, colors=len(colors),
+                background_pixels=colors[(8, 9, 20)], surface_pixels=colors[(20, 22, 43)],
+                border_pixels=colors[(43, 48, 75)], accent_pixels=colors[(68, 255, 223)])
+
+
 MODES = ("Загружать автоматически", "Только уведомлять", "Не проверять")
 DESCRIPTIONS = (
     "При настроенном канале загружать обновления в фоне и устанавливать проверенный пакет при следующем запуске.",
@@ -396,9 +417,7 @@ def verify_report(root, report, exe, bank, commit, require_main_window=False):
                 "update capture is not bound to the observed native page")
         require(capture.get("theme") in ("neon", "system-high-contrast"), "update unknown captured theme")
         if capture["theme"] == "neon":
-            require(colors[(8, 9, 20)] > 1000 and colors[(20, 22, 43)] > 1000
-                    and colors[(43, 48, 75)] > 30 and colors[(68, 255, 223)] > 20 and len(colors) >= 16,
-                    "update native palette absent from pixels")
+            native_update_png(raw)
     return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"],
                 bank_sha256=report["bank_sha256"],
                 observations=len(STAGES), native_actions=len(NATIVE_ACTIONS), mode_restarts=3,

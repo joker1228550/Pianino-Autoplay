@@ -1,0 +1,108 @@
+{
+  "schema": "pianino.browser-cache.local-validation.v1",
+  "date": "2026-12-20",
+  "base_commit": "61af43a32343b18578508e10c5e759f6a58f57eb",
+  "uncommitted_implementation": true,
+  "native_execution": false,
+  "source_files_sha256": {
+    "rust/crates/neon/src/win/browser.rs": "a74f83817e89318213d0fde79635a5272b7bc41be1ecc2e2c734e885aee98e6d",
+    "rust/crates/neon/src/win/browser/cache.rs": "0d8ba38390aa0eada6f7d96f96f281066b625aebc774d9ad99647671b8c886d7",
+    "rust/crates/neon/src/win/browser/cache_policy.rs": "c3e2d6ba8ac07add0f88210db03c06161da87a2fe73a0c197d6b874f7512bad1",
+    "rust/crates/neon/src/win/browser/ffi.rs": "388781ddac7e0c887a303b4d5e00014cba2e360593f3584052eb44f89bf12203",
+    "rust/crates/neon/src/win/browser/handlers.rs": "0bb18bc7c61d3fafd841740b44eb56dadf4b9459862b23ed444df7cf27918c6a",
+    "rust/crates/neon/src/win/browser/portable_tests.rs": "4ad8171eeb7b5462aed443c1357dccba256f53817a92181093b80780792b13c6",
+    "rust/crates/neon/src/win/browser/runtime.rs": "66b0f0fe4cd14ae166a89d2e8151453549d66b3cf6ad14c189f0689d6345168a",
+    "rust/crates/neon/src/win/browser_window.rs": "6dd124a6bf200663983f7dffb4b134d418c4fae06fa9bee9808c4f72915d1816",
+    "rust/baseline/tools/browser_cache_window.py": "9ff604e41c971f8e8ea4889d16f8f0f2b5772ec8473eccbde026b7bbc3f187bd",
+    "rust/baseline/tools/browser_cache_receipt.py": "1e6968f03f35d2df664f72496e7af00b4bb7524328afa54c1f63066232a7a1d1",
+    "rust/baseline/tools/browser_cache_tests.py": "f280f5c37c17716cb02daffa29ef930e5d5bc810e01e63dc534dc97723aaf46d",
+    ".github/workflows/pianino-browser-cache.yml": "1fdb31720ac541f698da5c8725035e491e383a6e5ac7440648577caa554e47ab"
+  },
+  "shared_close_guard_hook": {
+    "path": "rust/crates/neon/src/win.rs",
+    "present": true
+  },
+  "cargo_environment": {
+    "CARGO_TARGET_DIR": "/workspace/scratch/768dc7f4b159/cargo-target",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0"
+  },
+  "gnu_toolchain": "/workspace/scratch/b91960ba6cb9/toolchain/rustup/toolchains/1.88.0-x86_64-unknown-linux-gnu/bin",
+  "checks": [
+    {
+      "command": "cargo test --frozen -p pianino-neon --bin pianino-neon browser_portable::cache_policy",
+      "cwd": "rust",
+      "exit_code": 0,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "log": "core-tests.log"
+    },
+    {
+      "command": "cargo clippy --frozen -p pianino-neon --bin pianino-neon --tests --target x86_64-pc-windows-gnu -- -D warnings",
+      "cwd": "rust",
+      "exit_code": 0,
+      "elapsed_seconds": 36.6,
+      "execution": "cross-target compilation, not Windows execution",
+      "log": "windows-clippy.log"
+    },
+    {
+      "command": "python -B rust/baseline/tools/browser_cache_tests.py",
+      "cwd": ".",
+      "exit_code": 0,
+      "groups": 7,
+      "negative_variants": 37,
+      "log": "reader-tests.log"
+    },
+    {
+      "command": "python -B rust/baseline/tools/browser_cache_window.py --self-test",
+      "cwd": ".",
+      "exit_code": 0,
+      "scope": "loopback fixture plumbing only",
+      "log": "fixture-self-test.log"
+    },
+    {
+      "command": "rustfmt --edition 2024 --check crates/neon/src/win/browser.rs crates/neon/src/win/browser_window.rs crates/neon/src/win/browser/portable_tests.rs",
+      "cwd": "rust",
+      "exit_code": 0
+    },
+    {
+      "command": "Python AST of browser_cache_*.py; YAML parse of focused workflow; git diff --check for owned Rust files",
+      "exit_code": 0
+    }
+  ],
+  "earlier_environment_refusal": {
+    "target": "x86_64-pc-windows-gnu",
+    "error": "E0463 in /home/agent/.rustup toolchain without Windows std",
+    "resolved_by": "existing GNU target in /workspace/scratch/b91960ba6cb9/toolchain/rustup; no download"
+  },
+  "windows_only_regressions": {
+    "status": "compiled, not executed locally",
+    "count": 4,
+    "cases": [
+      "profile bounds, case, rename pinning, missing/file/depth refusal",
+      "busy DELETE directory lease and explicit retry after release",
+      "junction to other profile with source preservation",
+      "real retired parser thread completion releases busy guard"
+    ]
+  },
+  "native_gate": {
+    "workflow": ".github/workflows/pianino-browser-cache.yml",
+    "branch": "verification/browser-cache-*",
+    "required": true,
+    "status": "NOT_RUN",
+    "expected_snapshots": 14,
+    "expected_clean_exits": 2,
+    "expected_pngs": 2,
+    "real_receipt_negative_controls": 12,
+    "claimed_freed_bytes": null
+  },
+  "evidence_sha256": {
+    "core-tests.log": "33e8559d1b179d10b68ce9445c136340ffa41dfead764774ed95208935574324",
+    "windows-clippy.log": "9444d426f40318a2d7469c024258943d1ebbde8ec527101570c284b1c38a6120",
+    "reader-tests.log": "e0c77b3e3865906d22e6e3bf725546eaf1b13743455ca70bb148d6d8f1113a7a",
+    "fixture-self-test.log": "7eb8475a932d6ee0c42d413a8d162e17df3082a9c8186892771dc99174666576",
+    "sdk-abi.json": "05c05a5391da797645501440aaf10da80314626e5cd7a836569cd1f2c09ff27b"
+  }
+}

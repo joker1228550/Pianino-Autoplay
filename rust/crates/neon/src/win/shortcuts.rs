@@ -212,6 +212,20 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 panel.notice = error;
             }
         }
+        C::OpenDiagnostics => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else if app.player.read().0.busy()
+                || app
+                    .audition
+                    .as_ref()
+                    .is_some_and(|(_, player)| player.read().0.busy())
+            {
+                p.notice = "Сначала остановите прослушивание".into();
+            } else if let Err(error) = diagnostic_export::open(hwnd, app.ci) {
+                p.notice = error;
+            }
+        }
         C::OpenPlayback => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();

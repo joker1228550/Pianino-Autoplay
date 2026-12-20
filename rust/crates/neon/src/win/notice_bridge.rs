@@ -34,7 +34,10 @@ pub(super) fn performing(app: &App) -> bool {
             .is_some_and(|p| p.live_active() || p.preview_active() || p.cable_test_active())
 }
 
-pub(super) fn emit(hwnd: Handle, app: &mut App, event: Event) {
+pub(super) fn emit(hwnd: Handle, app: &mut App, mut event: Event) {
+    if event.category == Category::Errors && event.action.is_none() {
+        event.action = Some(Intent::OpenDiagnostics);
+    }
     let busy = performing(app);
     app.notifications.record(hwnd, event, busy);
 }
@@ -219,8 +222,15 @@ fn action(hwnd: Handle, app: &mut App, intent: Intent) {
                 );
             }
         }
-        // The diagnostics page is not connected in this shell yet.
-        Intent::OpenDiagnostics => open(hwnd, app, false),
+        Intent::OpenDiagnostics if !performing(app) => {
+            if let Err(reason) = diagnostic_export::open(hwnd, app.ci) {
+                emit(
+                    hwnd,
+                    app,
+                    Event::new(Category::Warnings, "Диагностика", reason),
+                );
+            }
+        }
         _ => emit(
             hwnd,
             app,

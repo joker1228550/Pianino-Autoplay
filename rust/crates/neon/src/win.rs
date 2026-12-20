@@ -9,6 +9,7 @@ pub(crate) mod catalog;
 mod clipboard;
 pub(crate) mod data;
 mod desktop_settings;
+mod diagnostic_export;
 mod document;
 pub(crate) mod game;
 mod home;
@@ -675,6 +676,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || app.import.as_ref().is_some_and(|panel| panel.busy())
         || recognition::busy(owner)
         || model_manager::busy()
+        || diagnostic_export::busy()
         || browser_window::busy(owner)
         || app.history.busy()
         || app
@@ -1184,7 +1186,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if msg == 0x10
         && (!data::close_guard(hwnd, app)
             || !recognition::close_guard(hwnd)
-            || !model_manager::close_guard())
+            || !model_manager::close_guard()
+            || !diagnostic_export::close_guard()
+            || !browser_window::close_guard(hwnd))
     {
         return Some(0);
     }
@@ -2088,6 +2092,7 @@ pub fn launch() -> Result<(), String> {
             updates::close_all();
             legacy_timing::close_all();
             catalog::transfer::close_all();
+            diagnostic_export::close_all();
             model_manager::close_all();
             recognition::close_all();
             browser_window::close_all();
@@ -2204,6 +2209,7 @@ pub fn launch() -> Result<(), String> {
                         && !midi_import_settings::dialog_message(&mut m)
                         && !preparation_settings::dialog_message(&mut m)
                         && !model_manager::dialog_message(&mut m)
+                        && !diagnostic_export::dialog_message(&mut m)
                         && !recognition::translate(&mut m)
                         && !browser_window::translate(&mut m)
                     {

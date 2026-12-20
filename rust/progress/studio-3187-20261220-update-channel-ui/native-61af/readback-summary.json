@@ -1,0 +1,53 @@
+{
+  "schema": "pianino.update-settings.local-readback.v1",
+  "commit": "61af43a32343b18578508e10c5e759f6a58f57eb",
+  "run_id": 50665154421,
+  "attempt": 1,
+  "artifact_id": 17382176194,
+  "artifact_sha256": "66590c08ec0f85f6ba89d37ba1431e694f92f885f108684a0de90d420603c887",
+  "artifact_bytes": 7604007,
+  "independent_reader_passed": true,
+  "negative_controls_rejected": 19,
+  "frames": [
+    {
+      "file": "updates-initial.png",
+      "sha256": "dd4060c0350d71708d1d261e510772be70f93a64d6f0df62f4ae4eb3bfb48b75",
+      "bytes": 16444,
+      "reviewed": true,
+      "finding": "No clipping or overlapping controls observed in the captured 720×568 client at CI scale; disabled actions and saved/conflict/unknown state are legible."
+    },
+    {
+      "file": "updates-notify-saved.png",
+      "sha256": "96763ae40c246fef2abd102850ef34d5dab0e95d6e3b19ecf6a1b04a6b96f7ac",
+      "bytes": 15669,
+      "reviewed": true,
+      "finding": "No clipping or overlapping controls observed in the captured 720×568 client at CI scale; disabled actions and saved/conflict/unknown state are legible."
+    },
+    {
+      "file": "updates-off-manual.png",
+      "sha256": "a1c1ee909d7bc334d84df917139fdb7313cff9306573dbc353c03866e12417f3",
+      "bytes": 15225,
+      "reviewed": true,
+      "finding": "No clipping or overlapping controls observed in the captured 720×568 client at CI scale; disabled actions and saved/conflict/unknown state are legible."
+    },
+    {
+      "file": "updates-source-conflict.png",
+      "sha256": "698b98384b8a6a882f44c96580c9ae10e21cbbc3896ff9138edb1004c721a056",
+      "bytes": 16309,
+      "reviewed": true,
+      "finding": "No clipping or overlapping controls observed in the captured 720×568 client at CI scale; disabled actions and saved/conflict/unknown state are legible."
+    },
+    {
+      "file": "updates-unknown.png",
+      "sha256": "4e27cad81d63d5a573604a488e18d97656233856813f2f6f7f325ca8c22741ba",
+      "bytes": 17263,
+      "reviewed": true,
+      "finding": "No clipping or overlapping controls observed in the captured 720×568 client at CI scale; disabled actions and saved/conflict/unknown state are legible."
+    }
+  ],
+  "limitations": [
+    "Owned-window Windows CI capture; physical Windows 10/11, Narrator, monitor DPI and user hardware are not established.",
+    "This settings workflow is not proof of the configured A/B download channel."
+  ],
+  "source_snapshot": "Frozen exact commit 61af43a32343b18578508e10c5e759f6a58f57eb; independent readback was not run against concurrent worktree changes."
+}

@@ -13,9 +13,10 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
     let guard = Directory::acquire(output)?;
     let spec_bytes = read(&output.join("job.manifest"), 4096)?;
     let mut lines = std::str::from_utf8(&spec_bytes).map_err(|_| BAD)?.lines();
-    if lines.next() != Some("PIANINO-RECOGNITION-JOB-1") {
-        return Err(BAD.into());
-    }
+    // The canonical decoder below owns the version allowlist, including
+    // selected WAV (V2) and decoded-source (V3) provenance. Do not narrow
+    // detached results to whole-WAV jobs before that validation runs.
+    lines.next().ok_or(BAD)?;
     let id = field(&mut lines, "id=")?;
     id_ok(id)?;
     let spec = Spec::decode(&spec_bytes, id)?;

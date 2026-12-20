@@ -1,0 +1,820 @@
+//! Explicit local diagnostics: review, confirmed export, independent readback.
+//! The companion owns all filesystem access; UI output is a typed receipt.
+use super::playback_settings::theme;
+use super::*;
+use pianino_neon::diagnostic_report::{self as report, Plan, Review, Selection};
+use std::{
+    cell::Cell,
+    ffi::OsString,
+    os::windows::ffi::OsStringExt,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+const PROFILE: usize = 101;
+const PICK_PROFILE: usize = 102;
+const RECOGNITION_ON: usize = 103;
+const RECOGNITION: usize = 104;
+const PICK_RECOGNITION: usize = 105;
+const ATTEMPT_ON: usize = 106;
+const ATTEMPT: usize = 107;
+const PICK_ATTEMPT: usize = 108;
+const OUTPUT: usize = 109;
+const PICK_OUTPUT: usize = 110;
+const PREVIEW: usize = 111;
+const EXPORT: usize = 112;
+const CANCEL: usize = 113;
+const CLOSE: usize = 114;
+const CONTENTS: usize = 115;
+const STATUS: usize = 116;
+const CI_METRIC: u32 = 0x8185;
+const STYLE: u32 = 0x00ca0000;
+const EX: u32 = 0x00010000;
+const WIDTH: i32 = 760;
+const HEIGHT: i32 = 560;
+const PALETTE: theme::Style = theme::Style {
+    primary: &[PREVIEW, EXPORT],
+    text: &[201, 202, RECOGNITION_ON, ATTEMPT_ON, CONTENTS],
+    status: STATUS,
+    source: STATUS,
+};
+const CHANGED: &str = "Выбор изменился. Просмотрите состав отчёта заново.";
+const CANCELLED: &str = "Операция отменена. Готовность отчёта не подтверждена. Если новая папка уже создана, она сохранена для проверки.";
+const REFUSED: &str = "Отчёт не подтверждён: выбранные данные недоступны, повреждены или изменились. Повторите просмотр. Исходники сохранены.";
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
+    fn EnableWindow(hwnd: Handle, enabled: i32) -> i32;
+    fn IsWindow(hwnd: Handle) -> i32;
+    fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn DestroyWindow(hwnd: Handle) -> i32;
+    fn SetForegroundWindow(hwnd: Handle) -> i32;
+    fn SetFocus(hwnd: Handle) -> Handle;
+    fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
+    fn IsDialogMessageW(hwnd: Handle, msg: *mut Msg) -> i32;
+    fn GetWindowTextLengthW(hwnd: Handle) -> i32;
+    fn GetWindowTextW(hwnd: Handle, text: *mut u16, length: i32) -> i32;
+    fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
+    fn AdjustWindowRectExForDpi(rect: *mut Rect, style: u32, menu: i32, ex: u32, dpi: u32) -> i32;
+}
+#[link(name = "gdi32")]
+unsafe extern "system" {
+    fn CreateFontW(
+        h: i32,
+        w: i32,
+        escape: i32,
+        orientation: i32,
+        weight: i32,
+        italic: u32,
+        underline: u32,
+        strike: u32,
+        charset: u32,
+        out: u32,
+        clip: u32,
+        quality: u32,
+        family: u32,
+        face: *const u16,
+    ) -> Handle;
+    fn DeleteObject(object: Handle) -> i32;
+    fn GetStockObject(kind: i32) -> Handle;
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Action {
+    Preview,
+    Export,
+    Check,
+}
+
+struct Pending {
+    action: Action,
+    selection: Selection,
+    revision: u64,
+    work: recognition::Work,
+    cancel: recognition::command::Cancel,
+}
+
+struct Panel {
+    hwnd: Handle,
+    owner: Handle,
+    font: Handle,
+    exe: PathBuf,
+    ci: bool,
+    review: Review,
+    pending: Option<Pending>,
+    closing: bool,
+    stage: isize,
+}
+
+impl Drop for Panel {
+    fn drop(&mut self) {
+        // Forced owner destruction also closes the supervisor's private job
+        // and drains its readers. Ordinary Close is asynchronous below.
+        if let Some(task) = self.pending.take() {
+            task.cancel.request();
+            let _ = task.work.join();
+        }
+        if self.font != 0 {
+            unsafe {
+                DeleteObject(self.font);
+            }
+        }
+    }
+}
+
+thread_local! {
+    static PANEL:RefCell<Option<Panel>>=const{RefCell::new(None)};
+    static REGISTERED:Cell<bool>=const{Cell::new(false)};
+}
+
+fn child(hwnd: Handle, id: usize) -> Handle {
+    unsafe { GetDlgItem(hwnd, id as i32) }
+}
+fn put(hwnd: Handle, id: usize, text: &str) {
+    unsafe {
+        SetWindowTextW(child(hwnd, id), wide(text).as_ptr());
+    }
+}
+fn checked(hwnd: Handle, id: usize) -> bool {
+    unsafe { SendMessageW(child(hwnd, id), 0xf0, 0, 0) == 1 }
+}
+fn path(hwnd: Handle, id: usize) -> Result<PathBuf, String> {
+    let window = child(hwnd, id);
+    let n = unsafe { GetWindowTextLengthW(window) };
+    if !(1..=32768).contains(&n) {
+        return Err("Выберите полный локальный путь.".into());
+    }
+    let mut text = vec![0u16; n as usize + 1];
+    if unsafe { GetWindowTextW(window, text.as_mut_ptr(), n + 1) } != n {
+        return Err("Путь изменился во время чтения.".into());
+    }
+    let value = PathBuf::from(OsString::from_wide(&text[..n as usize]));
+    if !value.is_absolute()
+        || value
+            .to_str()
+            .is_none_or(|v| v.chars().any(char::is_control))
+    {
+        return Err("Укажите полный локальный путь.".into());
+    }
+    Ok(value)
+}
+
+impl Panel {
+    fn selection(&self) -> Result<Selection, String> {
+        Ok(Selection {
+            profile: path(self.hwnd, PROFILE)?,
+            attempt: checked(self.hwnd, ATTEMPT_ON)
+                .then(|| path(self.hwnd, ATTEMPT))
+                .transpose()?,
+            recognition: checked(self.hwnd, RECOGNITION_ON)
+                .then(|| path(self.hwnd, RECOGNITION))
+                .transpose()?,
+            output: path(self.hwnd, OUTPUT)?,
+        })
+    }
+
+    fn update(&self) {
+        let idle = self.pending.is_none() && !self.closing;
+        for (id, enabled) in [
+            (PROFILE, idle),
+            (PICK_PROFILE, idle),
+            (RECOGNITION_ON, idle),
+            (RECOGNITION, idle && checked(self.hwnd, RECOGNITION_ON)),
+            (PICK_RECOGNITION, idle && checked(self.hwnd, RECOGNITION_ON)),
+            (ATTEMPT_ON, idle),
+            (ATTEMPT, idle && checked(self.hwnd, ATTEMPT_ON)),
+            (PICK_ATTEMPT, idle && checked(self.hwnd, ATTEMPT_ON)),
+            (OUTPUT, idle),
+            (PICK_OUTPUT, idle),
+            (PREVIEW, idle),
+            (EXPORT, idle && self.review.available()),
+            (CANCEL, self.pending.is_some() && !self.closing),
+        ] {
+            unsafe {
+                EnableWindow(child(self.hwnd, id), i32::from(enabled));
+            }
+        }
+    }
+
+    fn invalidate(&mut self) {
+        self.review.invalidate();
+        put(self.hwnd, CONTENTS, CHANGED);
+        if let Some(task) = &self.pending {
+            task.cancel.request();
+            self.stage = 7;
+        } else {
+            self.stage = 0;
+        }
+        put(self.hwnd, STATUS, CHANGED);
+        self.update();
+    }
+
+    fn spawn(
+        &mut self,
+        action: Action,
+        selection: Selection,
+        args: Vec<OsString>,
+    ) -> Result<(), String> {
+        let (work, cancel) =
+            recognition::command::spawn(self.exe.clone(), args, Duration::from_secs(60))?;
+        self.pending = Some(Pending {
+            action,
+            selection,
+            revision: self.review.revision(),
+            work,
+            cancel,
+        });
+        self.stage = match action {
+            Action::Preview => 1,
+            Action::Export => 3,
+            Action::Check => 4,
+        };
+        put(
+            self.hwnd,
+            STATUS,
+            match action {
+                Action::Preview => "Читаю только разрешённые сведения выбранных источников…",
+                Action::Export => "Повторно проверяю выбор и сохраняю отчёт в новую папку…",
+                Action::Check => "Независимо проверяю состав и целостность сохранённого архива…",
+            },
+        );
+        self.update();
+        Ok(())
+    }
+
+    fn begin(&mut self, action: Action) -> Result<(), String> {
+        if self.pending.is_some() {
+            return Err("Дождитесь завершения текущей операции.".into());
+        }
+        let selected = self.selection()?;
+        let args = match action {
+            Action::Preview => {
+                self.review.invalidate();
+                put(self.hwnd, CONTENTS, "Просмотр ещё не подтверждён.");
+                selected.plan_args()
+            }
+            Action::Export => {
+                let plan = self.review.take(&selected).map_err(str::to_owned)?;
+                selected.export_args(&plan)
+            }
+            Action::Check => unreachable!(),
+        };
+        self.spawn(action, selected, args)
+    }
+
+    fn cancel(&mut self) {
+        self.review.invalidate();
+        if let Some(task) = &self.pending {
+            task.cancel.request();
+            self.stage = 7;
+            put(
+                self.hwnd,
+                STATUS,
+                "Останавливаю операцию и ожидаю завершения локального процесса…",
+            );
+        }
+        self.update();
+    }
+
+    fn poll(&mut self) -> bool {
+        if !self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
+            return false;
+        }
+        let task = self.pending.take().unwrap();
+        let cancelled =
+            task.cancel.requested() || task.revision != self.review.revision() || self.closing;
+        let response = task
+            .work
+            .join()
+            .map_err(|_| REFUSED)
+            .and_then(|r| r.map_err(|_| REFUSED));
+        let result = (|| {
+            if cancelled {
+                return Err(CANCELLED.to_owned());
+            }
+            if self.selection().as_ref() != Ok(&task.selection) {
+                return Err(CHANGED.to_owned());
+            }
+            let response = response.map_err(str::to_owned)?;
+            match task.action {
+                Action::Preview => {
+                    let plan = Plan::parse(&response, &task.selection.sections())
+                        .map_err(str::to_owned)?;
+                    let preview = plan.preview();
+                    if !self.review.accept(task.revision, task.selection, plan) {
+                        return Err(CHANGED.into());
+                    }
+                    put(self.hwnd, CONTENTS, &preview);
+                    put(
+                        self.hwnd,
+                        STATUS,
+                        "Состав просмотрен. Нажмите «Сохранить отчёт», чтобы создать новый локальный архив.",
+                    );
+                    self.stage = 2;
+                }
+                Action::Export => {
+                    let receipt = report::export_receipt(&response).map_err(str::to_owned)?;
+                    let args = vec![
+                        "--check-diagnostics".into(),
+                        task.selection.output.clone().into_os_string(),
+                        receipt.into(),
+                    ];
+                    self.spawn(Action::Check, task.selection, args)?;
+                }
+                Action::Check => {
+                    if !report::checked(&response) {
+                        return Err(REFUSED.into());
+                    }
+                    self.stage = 5;
+                    put(
+                        self.hwnd,
+                        STATUS,
+                        "Отчёт сохранён и независимо проверен в указанной новой папке: diagnostics.zip. Отправки не было.",
+                    );
+                }
+            }
+            Ok::<(), String>(())
+        })();
+        if let Err(error) = result {
+            self.review.invalidate();
+            self.stage = if cancelled { 8 } else { 6 };
+            put(self.hwnd, STATUS, &error);
+        }
+        self.update();
+        self.closing && self.pending.is_none()
+    }
+
+    fn command(&mut self, id: usize, notification: usize) -> bool {
+        // Even a programmatic change to a disabled edit revokes in-flight
+        // work. The worker's own source binding remains a separate check.
+        if notification == 0x300 && matches!(id, PROFILE | RECOGNITION | ATTEMPT | OUTPUT) {
+            self.invalidate();
+            return false;
+        }
+        if notification != 0 {
+            return false;
+        }
+        if id == CLOSE {
+            if self.pending.is_some() {
+                self.closing = true;
+                self.cancel();
+                return false;
+            }
+            return true;
+        }
+        if id == CANCEL {
+            self.cancel();
+            return false;
+        }
+        if self.pending.is_some() || unsafe { IsWindowEnabled(child(self.hwnd, id)) } == 0 {
+            return false;
+        }
+        let result = match id {
+            RECOGNITION_ON | ATTEMPT_ON => {
+                self.invalidate();
+                Ok(())
+            }
+            PICK_PROFILE | PICK_RECOGNITION | PICK_ATTEMPT | PICK_OUTPUT => {
+                document::pick_folder(self.hwnd, false).and_then(|mut folders| {
+                    if let Some(mut folder) = folders.pop() {
+                        let target = match id {
+                            PICK_PROFILE => PROFILE,
+                            PICK_RECOGNITION => RECOGNITION,
+                            PICK_ATTEMPT => ATTEMPT,
+                            _ => OUTPUT,
+                        };
+                        if target == OUTPUT {
+                            // Suggest a separate name without enumerating or
+                            // probing filesystem paths on the UI thread.
+                            // Only the companion authorizes create-new.
+                            let stamp = SystemTime::now()
+                                .duration_since(UNIX_EPOCH)
+                                .map_err(|_| "Введите полный путь новой папки отчёта.")?
+                                .as_millis();
+                            folder = folder.join(format!("Pianino-diagnostics-{stamp}"));
+                        }
+                        put(self.hwnd, target, &folder.to_string_lossy());
+                        self.invalidate();
+                    }
+                    Ok(())
+                })
+            }
+            PREVIEW => self.begin(Action::Preview),
+            EXPORT => self.begin(Action::Export),
+            _ => Ok(()),
+        };
+        if let Err(error) = result {
+            self.stage = 6;
+            put(self.hwnd, STATUS, &error);
+            self.update();
+        }
+        false
+    }
+}
+
+struct Control {
+    id: usize,
+    class: &'static str,
+    text: &'static str,
+    style: u32,
+    rect: [i32; 4],
+}
+fn controls() -> [Control; 18] {
+    let label = |id, text, y| Control {
+        id,
+        class: "STATIC",
+        text,
+        style: 0,
+        rect: [18, y, 724, 20],
+    };
+    let edit = |id, y| Control {
+        id,
+        class: "EDIT",
+        text: "",
+        style: 0x00810080,
+        rect: [18, y, 606, 26],
+    };
+    let button = |id, text, x, y, w, h| Control {
+        id,
+        class: "BUTTON",
+        text,
+        style: 0x1000b,
+        rect: [x, y, w, h],
+    };
+    let check = |id, text, y| Control {
+        id,
+        class: "BUTTON",
+        text,
+        style: 0x10003,
+        rect: [18, y, 724, 26],
+    };
+    [
+        label(
+            201,
+            "Профиль: версия, очередь, технические журналы, акапелла и объём данных",
+            12,
+        ),
+        edit(PROFILE, 36),
+        button(PICK_PROFILE, "Выбрать…", 636, 34, 106, 30),
+        check(
+            RECOGNITION_ON,
+            "Добавить очередь распознавания — выбрать её корневую папку",
+            72,
+        ),
+        edit(RECOGNITION, 102),
+        button(PICK_RECOGNITION, "Выбрать…", 636, 100, 106, 30),
+        check(
+            ATTEMPT_ON,
+            "Добавить состояние выбранной попытки переноса",
+            136,
+        ),
+        edit(ATTEMPT, 166),
+        button(PICK_ATTEMPT, "Выбрать…", 636, 164, 106, 30),
+        label(
+            202,
+            "Новая папка для отчёта: выберите родительскую папку или введите полный путь",
+            202,
+        ),
+        edit(OUTPUT, 226),
+        button(PICK_OUTPUT, "Выбрать…", 636, 224, 106, 30),
+        button(PREVIEW, "Просмотреть состав", 18, 266, 220, 32),
+        button(EXPORT, "Сохранить отчёт", 250, 266, 220, 32),
+        button(CANCEL, "Отмена", 482, 266, 124, 32),
+        button(CLOSE, "Закрыть", 618, 266, 124, 32),
+        Control {
+            id: CONTENTS,
+            class: "EDIT",
+            text: "",
+            style: 0x00a10844,
+            rect: [18, 312, 724, 164],
+        },
+        Control {
+            id: STATUS,
+            class: "STATIC",
+            text: "",
+            style: 0,
+            rect: [18, 490, 724, 54],
+        },
+    ]
+}
+
+fn layout(hwnd: Handle) {
+    let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
+    let scale = |n: i32| ((i64::from(n) * i64::from(dpi) + 48) / 96) as i32;
+    let mut rect = Rect {
+        l: 0,
+        t: 0,
+        r: scale(WIDTH),
+        b: scale(HEIGHT),
+    };
+    unsafe {
+        AdjustWindowRectExForDpi(&mut rect, STYLE, 0, EX, dpi);
+        SetWindowPos(hwnd, 0, 0, 0, rect.r - rect.l, rect.b - rect.t, 0x16);
+    }
+    let font = unsafe {
+        CreateFontW(
+            -scale(15),
+            0,
+            0,
+            0,
+            400,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            5,
+            0,
+            wide("Segoe UI").as_ptr(),
+        )
+    };
+    for control in controls() {
+        let [x, y, w, h] = control.rect;
+        unsafe {
+            MoveWindow(
+                child(hwnd, control.id),
+                scale(x),
+                scale(y),
+                scale(w),
+                scale(h),
+                1,
+            );
+            SendMessageW(
+                child(hwnd, control.id),
+                0x30,
+                if font == 0 { GetStockObject(17) } else { font },
+                1,
+            );
+        }
+    }
+    let old = PANEL.with(|s| {
+        s.borrow_mut()
+            .as_mut()
+            .map_or(0, |p| std::mem::replace(&mut p.font, font))
+    });
+    if old != 0 {
+        unsafe {
+            DeleteObject(old);
+        }
+    }
+}
+
+extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if let Some(value) = theme::message(hwnd, msg, wp, lp, PALETTE) {
+        return value;
+    }
+    match msg {
+        CI_METRIC => PANEL.with(|s| {
+            s.try_borrow()
+                .ok()
+                .and_then(|s| {
+                    s.as_ref().filter(|p| p.ci).map(|p| match wp {
+                        1 => p.stage,
+                        2 => isize::from(p.pending.is_some()),
+                        3 => isize::from(p.review.available()),
+                        4 => isize::from(p.closing),
+                        _ => -1,
+                    })
+                })
+                .unwrap_or(-1)
+        }),
+        0x111 | 0x113 | 0x10 => {
+            let close = PANEL.with(|s| {
+                let Ok(mut s) = s.try_borrow_mut() else {
+                    return false;
+                };
+                let Some(p) = s.as_mut() else {
+                    return false;
+                };
+                if msg == 0x113 {
+                    p.poll()
+                } else {
+                    p.command(
+                        if msg == 0x10 { CLOSE } else { wp & 0xffff },
+                        if msg == 0x10 { 0 } else { wp >> 16 },
+                    )
+                }
+            });
+            if close {
+                unsafe {
+                    DestroyWindow(hwnd);
+                }
+            }
+            0
+        }
+        0x82 => {
+            unsafe {
+                KillTimer(hwnd, 1);
+            }
+            let panel = PANEL.with(|s| s.borrow_mut().take());
+            let owner = panel.as_ref().map(|p| p.owner);
+            drop(panel);
+            if let Some(owner) = owner {
+                unsafe {
+                    if IsWindow(owner) != 0 {
+                        EnableWindow(owner, 1);
+                        SetForegroundWindow(owner);
+                        SetFocus(owner);
+                    }
+                }
+            }
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
+        0x2e0 => {
+            layout(hwnd);
+            0
+        }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
+    }
+}
+
+pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
+    if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
+        unsafe {
+            SetForegroundWindow(hwnd);
+        }
+        return Ok(());
+    }
+    if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
+        return Err("Сначала закройте другое окно настроек.".into());
+    }
+    let exe = recognition::companion()?;
+    let name = wide("Pianino.Neon.Diagnostics");
+    let module = unsafe { GetModuleHandleW(null()) };
+    if !REGISTERED.get() {
+        let class = Class {
+            size: size_of::<Class>() as u32,
+            style: 3,
+            proc,
+            cls: 0,
+            extra: 0,
+            module,
+            icon: 0,
+            cursor: unsafe { LoadCursorW(0, 32512) },
+            background: 0,
+            menu: null(),
+            name: name.as_ptr(),
+            small: 0,
+        };
+        if unsafe { RegisterClassExW(&class) } == 0 {
+            return Err("Не удалось создать окно диагностики.".into());
+        }
+        REGISTERED.set(true);
+    }
+    let hwnd = unsafe {
+        CreateWindowExW(
+            EX,
+            name.as_ptr(),
+            wide("Pianino Studio · Диагностика и отчёт").as_ptr(),
+            STYLE,
+            i32::MIN,
+            i32::MIN,
+            WIDTH,
+            HEIGHT,
+            owner,
+            0,
+            module,
+            0,
+        )
+    };
+    if hwnd == 0 {
+        return Err("Не удалось открыть окно диагностики.".into());
+    }
+    PANEL.with(|s| {
+        s.replace(Some(Panel {
+            hwnd,
+            owner,
+            font: 0,
+            exe,
+            ci,
+            review: Review::default(),
+            pending: None,
+            closing: false,
+            stage: 0,
+        }))
+    });
+    for control in controls() {
+        if unsafe {
+            CreateWindowExW(
+                0,
+                wide(control.class).as_ptr(),
+                wide(control.text).as_ptr(),
+                0x50000000 | control.style,
+                0,
+                0,
+                0,
+                0,
+                hwnd,
+                control.id,
+                module,
+                0,
+            )
+        } == 0
+        {
+            unsafe {
+                DestroyWindow(hwnd);
+            }
+            return Err("Не удалось создать элементы окна диагностики.".into());
+        }
+        if control.class == "EDIT" {
+            unsafe {
+                SendMessageW(
+                    child(hwnd, control.id),
+                    0xc5,
+                    if control.id == CONTENTS { 8192 } else { 32768 },
+                    0,
+                );
+            }
+        }
+    }
+    if let Some(profile) = sc::location().and_then(|p| p.parent().map(Path::to_owned)) {
+        put(hwnd, PROFILE, &profile.to_string_lossy());
+    }
+    layout(hwnd);
+    theme::refresh(hwnd);
+    put(
+        hwnd,
+        CONTENTS,
+        "Выберите профиль и новую папку отчёта. Дополнительные источники включаются только флажками выше.\r\nПросмотр не записывает файлы и не отправляет данные.",
+    );
+    put(
+        hwnd,
+        STATUS,
+        "Очередь распознавания и попытка переноса не выбираются автоматически.",
+    );
+    PANEL.with(|s| s.borrow().as_ref().unwrap().update());
+    unsafe {
+        EnableWindow(owner, 0);
+        ShowWindow(hwnd, 5);
+        SetForegroundWindow(hwnd);
+        SetFocus(child(hwnd, PROFILE));
+        SetTimer(hwnd, 1, 80, 0);
+    }
+    Ok(())
+}
+
+pub(super) fn busy() -> bool {
+    PANEL.with(|s| s.borrow().as_ref().is_some_and(|p| p.pending.is_some()))
+}
+pub(super) fn close_guard() -> bool {
+    PANEL.with(|s| {
+        let mut s = s.borrow_mut();
+        let Some(p) = s.as_mut() else {
+            return true;
+        };
+        if p.pending.is_none() {
+            true
+        } else {
+            p.closing = true;
+            p.cancel();
+            false
+        }
+    })
+}
+pub(super) fn close_all() {
+    // Called after the main pump unwinds. Drop owns the final cancel+join,
+    // including unexpected owner destruction and GetMessage failure.
+    if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+    }
+}
+pub(super) fn dialog_message(message: &mut Msg) -> bool {
+    let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) else {
+        return false;
+    };
+    if unsafe { GetAncestor(message.hwnd, 2) } != hwnd {
+        return false;
+    }
+    if message.msg == 0x100 && message.wp == 27 && message.lp & (1 << 30) == 0 {
+        unsafe {
+            SendMessageW(hwnd, 0x10, 0, 0);
+        }
+        return true;
+    }
+    unsafe { IsDialogMessageW(hwnd, message) != 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn diagnostics_native_controls_fit_without_overlap() {
+        let controls = controls();
+        for (i, c) in controls.iter().enumerate() {
+            let [x, y, w, h] = c.rect;
+            assert!(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= WIDTH && y + h <= HEIGHT);
+            for d in &controls[..i] {
+                let [a, b, v, u] = d.rect;
+                assert!(
+                    x + w <= a || a + v <= x || y + h <= b || b + u <= y,
+                    "{} overlaps {}",
+                    c.id,
+                    d.id
+                );
+            }
+        }
+    }
+}

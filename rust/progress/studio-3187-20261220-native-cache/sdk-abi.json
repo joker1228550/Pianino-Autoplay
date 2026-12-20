@@ -1,0 +1,32 @@
+{
+  "schema": "pianino.browser-cache.sdk-abi.v1",
+  "package": "Microsoft.Web.WebView2",
+  "version": "1.0.4402.50",
+  "source": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4402.50/microsoft.web.webview2.1.0.4402.50.nupkg",
+  "package_sha256": "ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b",
+  "header_sha256": "048394849ecbb20f1c60f1f6adfe08d0b78bf9ab17d22193f8876d911db2b17d",
+  "disk_cache_mask": 256,
+  "interfaces": {
+    "ICoreWebView2_13": {
+      "method": "get_Profile",
+      "slot": 105,
+      "iid": "f75f09a8-667e-4983-88d6-c8773f315e84"
+    },
+    "ICoreWebView2Profile": {
+      "method": "get_ProfilePath",
+      "slot": 5,
+      "iid": "79110ad3-cd5d-4373-8bc3-c60658f17a5f"
+    },
+    "ICoreWebView2Profile2": {
+      "method": "ClearBrowsingData",
+      "slot": 10,
+      "iid": "fa740d4b-5eae-4344-a8ad-74be31925397"
+    },
+    "ICoreWebView2ClearBrowsingDataCompletedHandler": {
+      "method": "Invoke",
+      "slot": 3,
+      "iid": "e9710a06-1d1d-49b2-8234-226f35846ae5"
+    }
+  },
+  "native_execution": false
+}

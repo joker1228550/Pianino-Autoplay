@@ -220,7 +220,7 @@ pub(super) fn same_profile(a: &Path, b: &Path) -> bool {
 /// Rust canonicalize() adds the verbatim namespace prefix, even to short paths.
 /// Convert only representable disk/UNC prefixes; never rewrite path contents or
 /// turn an arbitrary device/volume namespace into a different directory.
-fn sdk_profile_path(canonical: &Path) -> Result<PathBuf, String> {
+pub(super) fn sdk_profile_path(canonical: &Path) -> Result<PathBuf, String> {
     let mut parts = canonical.components();
     let Some(Component::Prefix(prefix)) = parts.next() else {
         return Err(PROFILE_ERROR.into());

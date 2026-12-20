@@ -673,10 +673,12 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     let count = match command {
         "--inspect-session" | "--inspect-saved-draft" => 2,
         "--prepare-session" | "--resume-session" => 4,
+        "--plan-diagnostics" if args.len() == 5 => 5,
         "--inspect-preparation" | "--plan-diagnostics" | "--plan-audio-evidence" => 4,
         "--export-audio-evidence" => 6,
         "--check-audio-evidence" => 3,
         "--inspect-audio-take" | "--inspect-recognition" => 2,
+        "--export-diagnostics" if args.len() == 7 => 7,
         "--export-diagnostics" => 6,
         "--check-diagnostics" => 3,
         "--storage-usage" | "--plan-cache-cleanup" => 3,
@@ -723,10 +725,25 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--plan-diagnostics" | "--export-diagnostics" => {
             let attempt = (args[3] != "-").then(|| Path::new(&args[3]));
             let selection = text(2)?;
+            let extended = args.len()
+                == if command == "--plan-diagnostics" {
+                    5
+                } else {
+                    7
+                };
+            let recognition = (extended && args[4] != "-").then(|| Path::new(&args[4]));
             if command == "--plan-diagnostics" {
-                diagnostic_export::plan(path, selection, attempt)
+                diagnostic_export::plan(path, selection, attempt, recognition)
             } else {
-                diagnostic_export::export(path, selection, attempt, text(4)?, Path::new(&args[5]))
+                let index = if extended { 5 } else { 4 };
+                diagnostic_export::export(
+                    path,
+                    selection,
+                    attempt,
+                    recognition,
+                    text(index)?,
+                    Path::new(&args[index + 1]),
+                )
             }
         }
         "--check-diagnostics" => diagnostic_export::check(path, text(2)?),

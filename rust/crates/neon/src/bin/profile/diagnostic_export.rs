@@ -2,7 +2,8 @@
 //! Raw legacy logs, documents, credentials, browser data, WAV/MIDI and
 //! model/worker inputs are never selected implicitly.
 use super::{
-    destination, first_start, hex, preparation_status, probe, publication, revision_check, storage,
+    destination, first_start, hex, preparation_status, probe, publication, recognition_queue,
+    revision_check, storage,
 };
 use crate::{State, bundle, checked_path, diagnostics, state, verify};
 use pianino_midi::project_file::sha256;
@@ -227,10 +228,13 @@ fn sections(selection: &str) -> Result<BTreeSet<&str>> {
     for name in selection.split(',') {
         if !matches!(
             name,
-            "system" | "queue" | "runtime" | "p09" | "storage" | "attempts"
+            "system" | "queue" | "runtime" | "p09" | "storage" | "attempts" | "recognition"
         ) || !result.insert(name)
         {
-            return Err("Выберите system,queue,runtime,p09,storage,attempts без повторов.".into());
+            return Err(
+                "Выберите system,queue,runtime,p09,storage,attempts,recognition без повторов."
+                    .into(),
+            );
         }
     }
     Ok(result)
@@ -260,7 +264,17 @@ struct Plan {
 }
 
 impl Plan {
+    #[cfg(test)]
     fn build(profile: &Path, selection: &str, attempt: Option<&Path>) -> Result<Self> {
+        Self::build_selected(profile, selection, attempt, None)
+    }
+
+    fn build_selected(
+        profile: &Path,
+        selection: &str,
+        attempt: Option<&Path>,
+        recognition: Option<&Path>,
+    ) -> Result<Self> {
         checked_path(profile)?;
         let root = destination::Directory::acquire(profile)?;
         let selected = sections(selection)?;
@@ -269,7 +283,11 @@ impl Plan {
                 "Для attempts нужен отдельно указанный каталог попытки; иначе укажите -.".into(),
             );
         }
+        if selected.contains("recognition") != recognition.is_some() {
+            return Err("Для recognition нужен отдельно выбранный корень нативной очереди; иначе укажите -.".into());
+        }
         let mut files = Files::new();
+        let mut recognition_binding = None;
         for name in selected {
             let data = match name {
                 "system" => {
@@ -286,6 +304,11 @@ impl Plan {
                 "p09" => p09(profile)?,
                 "storage" => storage::report_text(profile, "native")?,
                 "attempts" => preparation_status::diagnostic_summary(attempt.ok_or(BAD)?)?,
+                "recognition" => {
+                    let inspected = recognition_queue::diagnostic_summary(recognition.ok_or(BAD)?)?;
+                    recognition_binding = Some(inspected.binding);
+                    inspected.text
+                }
                 _ => unreachable!(),
             };
             files.insert(format!("{name}.txt"), data.into_bytes());
@@ -298,13 +321,17 @@ impl Plan {
         // The confirmation is local and binds the actual selected profile
         // and attempt paths. Path-derived bytes are NOT in the exported ZIP.
         let mut frame = b"pianino-diagnostics-confirm-v1\0".to_vec();
-        for path in std::iter::once(profile).chain(attempt) {
+        for path in std::iter::once(profile).chain(attempt).chain(recognition) {
             let canonical = super::comparable(super::directory_identity(path)?);
             let path = canonical.to_str().ok_or(BAD)?.as_bytes();
             frame.extend_from_slice(&(path.len() as u64).to_le_bytes());
             frame.extend_from_slice(path);
         }
         frame.extend_from_slice(&sha256(&archive));
+        if let Some(binding) = recognition_binding {
+            frame.extend_from_slice(b"native-recognition\0");
+            frame.extend_from_slice(&binding);
+        }
         root.check()?;
         Ok(Self {
             files,
@@ -325,8 +352,13 @@ impl Plan {
     }
 }
 
-pub(super) fn plan(profile: &Path, selection: &str, attempt: Option<&Path>) -> Result<()> {
-    Plan::build(profile, selection, attempt)?.print();
+pub(super) fn plan(
+    profile: &Path,
+    selection: &str,
+    attempt: Option<&Path>,
+    recognition: Option<&Path>,
+) -> Result<()> {
+    Plan::build_selected(profile, selection, attempt, recognition)?.print();
     Ok(())
 }
 
@@ -366,6 +398,7 @@ pub(super) fn export(
     profile: &Path,
     selection: &str,
     attempt: Option<&Path>,
+    recognition: Option<&Path>,
     expected: &str,
     output: &Path,
 ) -> Result<()> {
@@ -374,11 +407,14 @@ pub(super) fn export(
     if let Some(path) = attempt {
         first_start::outside_lab(path, output)?;
     }
+    if let Some(path) = recognition {
+        first_start::outside_lab(path, output)?;
+    }
     if state(output) != State::Missing {
         return Err("Для отчёта нужен новый отдельный каталог.".into());
     }
     let source = destination::Directory::acquire(profile)?;
-    let planned = Plan::build(profile, selection, attempt)?;
+    let planned = Plan::build_selected(profile, selection, attempt, recognition)?;
     if planned.confirmation != revision_check::hash(expected)? {
         return Err("Состав отчёта изменился. Повторите просмотр.".into());
     }
@@ -388,7 +424,9 @@ pub(super) fn export(
     bundle::create(&output.join(ARCHIVE), &planned.archive)?;
     let marker = receipt(&planned.archive);
     verify_archive(output, false, Some(&marker))?;
-    if Plan::build(profile, selection, attempt)?.archive != planned.archive {
+    if Plan::build_selected(profile, selection, attempt, recognition)?.confirmation
+        != planned.confirmation
+    {
         return Err("Источники отчёта изменились. Готовность не опубликована.".into());
     }
     source.check()?;
@@ -410,6 +448,10 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
     println!("Диагностический архив проверен без записи.");
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "diagnostic_recognition_tests.rs"]
+mod recognition_tests;
 
 #[cfg(test)]
 mod tests {

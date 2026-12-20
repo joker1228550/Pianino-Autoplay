@@ -1,6 +1,8 @@
 //! Native WebView2 host for the two explicitly approved provider sites.
 //! COM lives on the owning STA; callbacks only update this host and post a wake
 //! message. They never borrow App, enter a modal loop or expose host objects.
+mod cache;
+mod cache_policy;
 mod capture;
 mod com;
 mod ffi;
@@ -58,6 +60,7 @@ pub struct View {
     pub stale_startup_completions: u32,
     pub last_process_failure: Option<i32>,
     pub automatic_recoveries: u32,
+    pub cache: cache_policy::Status,
 }
 #[derive(Debug)]
 pub struct Capture {
@@ -94,6 +97,8 @@ pub enum Event {
     PopupBlocked(String),
     Captured(Capture),
     SequenceCaptured(SequenceCapture),
+    CacheFinished(Result<(), String>),
+    CacheWaiting,
 }
 
 #[derive(Clone)]
@@ -158,6 +163,10 @@ struct State {
     pending: Option<Pending>,
     request: u64,
     startup_deadline: Instant,
+    cache: cache_policy::Tracker,
+    cache_target: Option<cache::Plan>,
+    cache_started: Option<Instant>,
+    cache_wait_reported: bool,
 }
 impl State {
     fn emit(&mut self, event: Event) {
@@ -208,6 +217,7 @@ impl State {
         self.changed();
     }
     fn fail(&mut self, error: String) {
+        self.interrupt_cache();
         self.invalidate();
         self.view.generation += 1;
         self.view.phase = Phase::Failed;
@@ -241,6 +251,7 @@ impl State {
         if self.view.phase == Phase::Closed {
             return;
         }
+        self.interrupt_cache();
         self.invalidate();
         self.view.phase = Phase::Closed;
         self.view.capture_ready = false;
@@ -269,6 +280,7 @@ impl State {
             || self.view.navigating
             || !self.view.capture_ready
             || self.pending.is_some()
+            || self.cache.status().pending
         {
             return Err("Дождитесь завершения проверенной страницы и предыдущего чтения.".into());
         }
@@ -432,6 +444,7 @@ impl Host {
                 stale_startup_completions: 0,
                 last_process_failure: None,
                 automatic_recoveries: 0,
+                cache: cache_policy::Status::default(),
             },
             runtime: runtime.clone(),
             initial_url,
@@ -444,6 +457,10 @@ impl Host {
             pending: None,
             request: 0,
             startup_deadline: Instant::now() + Duration::from_secs(30),
+            cache: cache_policy::Tracker::default(),
+            cache_target: None,
+            cache_started: None,
+            cache_wait_reported: false,
         }));
         let callback = handlers::Callback::create(&state, handlers::Kind::Environment);
         let profile = runtime::path_wide(&runtime.profile)?;
@@ -464,6 +481,14 @@ impl Host {
         let mut state = self.state.borrow_mut();
         if !state.runtime.apartment.check() {
             return;
+        }
+        if !state.cache_wait_reported
+            && state
+                .cache_started
+                .is_some_and(|start| start.elapsed() >= Duration::from_secs(30))
+        {
+            state.cache_wait_reported = true;
+            state.emit(Event::CacheWaiting);
         }
         if state.view.phase == Phase::Starting && Instant::now() >= state.startup_deadline {
             state.fail(
@@ -487,6 +512,7 @@ impl Host {
             state.view.phase == Phase::Starting
                 || state.view.navigating
                 || state.view.capture_pending
+                || state.view.cache.pending
         })
     }
     pub fn snapshot(&self) -> View {
@@ -501,6 +527,9 @@ impl Host {
         let state = self.state.borrow();
         if !state.runtime.apartment.check() || state.view.phase != Phase::Ready {
             return Err("Окно сайта ещё не готово.".into());
+        }
+        if state.cache.status().pending {
+            return Err("Дождитесь ответа WebView2 об очистке кэша этого сайта.".into());
         }
         state
             .core

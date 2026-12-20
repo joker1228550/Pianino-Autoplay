@@ -1,0 +1,94 @@
+{
+  "schema": "pianino.update-settings.native.v1",
+  "commit": "61af43a32343b18578508e10c5e759f6a58f57eb",
+  "exe_sha256": "1831d1e34a39ffa690356d401db4f14817777976027fe5c7b903cdcb7e78cd75",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "observations": 16,
+  "native_actions": 16,
+  "mode_restarts": 3,
+  "captures": 5,
+  "retained_preferences": 12,
+  "clean_exits": 4,
+  "transient_snapshot_reads": 0,
+  "main_window_bound": false,
+  "passed": true,
+  "receipt_sha256": "e1c71c725c97cfa37757f45d30e65895bc2b203ba2cc99d0b269efaff3e6690e",
+  "negative_controls": [
+    {
+      "case": "wrong_destination",
+      "rejected": true
+    },
+    {
+      "case": "wrong_child_owner",
+      "rejected": true
+    },
+    {
+      "case": "wrong_panel_owner",
+      "rejected": true
+    },
+    {
+      "case": "automatic_not_restarted",
+      "rejected": true
+    },
+    {
+      "case": "save_retained_legacy_revision",
+      "rejected": true
+    },
+    {
+      "case": "save_reused_old_revision",
+      "rejected": true
+    },
+    {
+      "case": "off_draft_scheduled_too_early",
+      "rejected": true
+    },
+    {
+      "case": "manual_off_skipped",
+      "rejected": true
+    },
+    {
+      "case": "manual_false_success",
+      "rejected": true
+    },
+    {
+      "case": "cancel_overwrote_auto",
+      "rejected": true
+    },
+    {
+      "case": "stale_apply_overwrote_foreign",
+      "rejected": true
+    },
+    {
+      "case": "unknown_became_editable",
+      "rejected": true
+    },
+    {
+      "case": "unknown_replaced",
+      "rejected": true
+    },
+    {
+      "case": "manager_enabled",
+      "rejected": true
+    },
+    {
+      "case": "synthetic_selection",
+      "rejected": true
+    },
+    {
+      "case": "wrong_source",
+      "rejected": true
+    },
+    {
+      "case": "capture_wrong_window",
+      "rejected": true
+    },
+    {
+      "case": "missing_restart",
+      "rejected": true
+    },
+    {
+      "case": "network_claim",
+      "rejected": true
+    }
+  ]
+}

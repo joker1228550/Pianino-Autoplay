@@ -1,0 +1,167 @@
+name: Pianino native Full initial library handoff
+
+# The owner publishes actual successful A/B pins after the integrated main
+# Portable run. Missing pins fail; ordinary development pushes do not invent
+# an input or repackage metadata in place of that exact tested Portable.
+on:
+  push:
+    branches: ['verification/full-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify deterministic package and independent refusal controls
+        run: |
+          python -B -m unittest Release3187Package.test_full_distribution -v
+          if ($LASTEXITCODE -ne 0) { throw 'Full packaging contract tests failed' }
+          python -B .github/scripts/rust_full_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Independent Full reader controls failed' }
+      - name: Fetch two exact successful artifacts and retain their API provenance
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const crypto = require('crypto');
+            const fail = message => { throw new Error(message); };
+            const file = 'Release3187Package/rust_full_inputs.json';
+            if (!fs.existsSync(file)) fail('Actual successful previous A and integrated Full B Portable pins are required.');
+            const raw = fs.readFileSync(file);
+            if (raw.length > 8192) fail('Oversized Full pins.');
+            const document = JSON.parse(raw.toString('utf8'));
+            if (Object.keys(document).sort().join(',') !== 'schema,slots' ||
+                document.schema !== 'pianino.rust-full.inputs.v1' || !document.slots ||
+                Object.keys(document.slots).sort().join(',') !== 'A,B') fail('Exactly two actual Portable inputs required.');
+            for (const slot of ['A', 'B']) {
+              const pin = document.slots[slot];
+              if (Object.keys(pin).sort().join(',') !== 'commit,portable_sha256,run_attempt,run_id,sequence' ||
+                  !/^[0-9a-f]{40}$/.test(pin.commit) || !/^[0-9a-f]{64}$/.test(pin.portable_sha256) ||
+                  !['run_id', 'run_attempt', 'sequence'].every(key => Number.isSafeInteger(pin[key]) && pin[key] > 0)) {
+                fail('Incomplete actual Full identity: ' + slot);
+              }
+            }
+            const {A, B} = document.slots;
+            if (A.sequence >= B.sequence || ['commit', 'portable_sha256', 'run_id'].some(key => A[key] === B[key])) {
+              fail('A real prior Portable and a distinct integrated B with increasing sequence are required.');
+            }
+            const {owner, repo} = context.repo;
+            const repository = `${owner}/${repo}`;
+            const root = path.join(process.env.RUNNER_TEMP, 'rust-full');
+            fs.mkdirSync(root);
+            fs.mkdirSync(path.join(root, 'input'));
+            for (const slot of ['A', 'B']) {
+              const pin = document.slots[slot];
+              const {data: run} = await github.request('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}', {
+                owner, repo, run_id: pin.run_id, attempt_number: pin.run_attempt
+              });
+              if (run.id !== pin.run_id || run.run_attempt !== pin.run_attempt || run.head_sha !== pin.commit ||
+                  run.status !== 'completed' || run.conclusion !== 'success' ||
+                  run.path !== '.github/workflows/pianino-rust3187-reference.yml' ||
+                  run.repository?.full_name !== repository || run.head_repository?.full_name !== repository) {
+                fail('Source run, attempt, repository or successful main workflow differs: ' + slot);
+              }
+              const {data: listing} = await github.rest.actions.listWorkflowRunArtifacts({owner, repo, run_id: pin.run_id, per_page: 100});
+              if (listing.total_count > 100 || listing.artifacts.length > 100) fail('Unbounded source artifact inventory.');
+              const name = `windows-piano-proof-${pin.run_id}-${pin.run_attempt}`;
+              const found = listing.artifacts.filter(item => item.name === name);
+              if (found.length !== 1) fail('Exact source artifact is missing or ambiguous: ' + slot);
+              const artifact = found[0];
+              if (artifact.expired !== false || artifact.workflow_run?.id !== pin.run_id ||
+                  artifact.workflow_run?.head_sha !== pin.commit || !Number.isSafeInteger(artifact.size_in_bytes) ||
+                  artifact.size_in_bytes <= 0 || artifact.size_in_bytes > 1073741824 ||
+                  !/^sha256:[0-9a-f]{64}$/.test(artifact.digest)) fail('Unbound, expired or oversized source artifact.');
+              const download = await github.rest.actions.downloadArtifact({owner, repo, artifact_id: artifact.id, archive_format: 'zip'});
+              const bytes = Buffer.from(download.data);
+              const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+              if (bytes.length !== artifact.size_in_bytes || `sha256:${sha256}` !== artifact.digest) fail('Source archive differs from API digest.');
+              fs.writeFileSync(path.join(root, 'input', `source-${slot}.zip`), bytes, {flag: 'wx'});
+              const receipt = {
+                schema: 'pianino.rust-full.artifact.v1', proof_commit: context.sha, repository,
+                source_commit: run.head_sha, run_id: run.id, run_attempt: run.run_attempt,
+                workflow_path: run.path, source_status: run.status, source_conclusion: run.conclusion,
+                artifact: {id: artifact.id, name, source_run_id: artifact.workflow_run.id,
+                  source_commit: artifact.workflow_run.head_sha, bytes: bytes.length, sha256,
+                  api_digest: artifact.digest, expired: false}
+              };
+              fs.writeFileSync(path.join(root, 'input', `artifact-${slot}.json`), JSON.stringify(receipt, null, 2) + '\n', {flag: 'wx'});
+              core.info(`Retained unchanged source ${slot}: artifact ${artifact.id}.`);
+            }
+      - name: Extract exact Portable and fixture resources before established signing
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-full'
+          python -B .github/scripts/rust_full_receipt.py --extract-artifacts "$root/input" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Original Portable or source resource identity differs' }
+          python -B .github/scripts/rust_full_receipt.py --signature-inputs --pins Release3187Package/rust_full_inputs.json `
+            --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+            --commit $env:GITHUB_SHA --output "$root/signature-inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Unchanged exact input signing scope differs' }
+          ./.github/scripts/rust_setup_signatures.ps1 -Inputs "$root/signature-inputs.json" `
+            -OutputDir "$root/signatures" -ProofCommit $env:GITHUB_SHA
+      - name: Run actual Full consent, first profile, preservation, update and failure paths
+        timeout-minutes: 15
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-full'
+          python -B .github/scripts/rust_full_trial.py --pins Release3187Package/rust_full_inputs.json `
+            --a-zip "$root/input/portable-A.zip" --b-zip "$root/input/portable-B.zip" `
+            --input "$root/input" --signatures "$root/signatures" --output "$root/proof" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual Full handoff failed; retained failure evidence must be inspected' }
+      - name: Independently read real profile, archive, UI, signatures and accepted journal
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'rust-full'
+          python -B .github/scripts/rust_full_receipt.py --proof "$root/proof/rust-full-native.json" `
+            --commit $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Independent native Full readback refused evidence' }
+      - name: Retain unconfigured fixture Full and actual bounded evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rust-full/proof/
+            ${{ runner.temp }}/rust-full/signatures/
+            ${{ runner.temp }}/rust-full/input/artifact-A.json
+            ${{ runner.temp }}/rust-full/input/artifact-B.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rust-full
+      - name: Read retained Windows bytes with independent Linux negative controls
+        run: |
+          python -B .github/scripts/rust_full_receipt.py --self-test
+          python -B .github/scripts/rust_full_receipt.py \
+            --proof "$RUNNER_TEMP/rust-full/proof/rust-full-native.json" --commit "$GITHUB_SHA" --negative-controls

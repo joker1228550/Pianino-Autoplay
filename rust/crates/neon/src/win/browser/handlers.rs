@@ -27,6 +27,7 @@ pub(super) enum Kind {
     Message,
     Html(u64),
     SequenceStarted(u64),
+    CacheCleared(cache_policy::Request),
 }
 impl Kind {
     fn iid(self) -> Guid {
@@ -46,6 +47,7 @@ impl Kind {
             Self::Response => ffi::RESPONSE_RECEIVED,
             Self::Message => ffi::MESSAGE_RECEIVED,
             Self::Html(_) | Self::SequenceStarted(_) => ffi::SCRIPT_COMPLETED,
+            Self::CacheCleared(_) => ffi::CLEAR_DATA_COMPLETED,
         }
     }
 }
@@ -73,6 +75,11 @@ struct ScriptMethods {
     base: Unknown,
     invoke: unsafe extern "system" fn(Raw, Hr, *const u16) -> Hr,
 }
+#[repr(C)]
+struct ClearedMethods {
+    base: Unknown,
+    invoke: unsafe extern "system" fn(Raw, Hr) -> Hr,
+}
 impl Callback {
     pub fn create(state: &Rc<RefCell<State>>, kind: Kind) -> Com<Unknown> {
         Self::parts(Rc::downgrade(state), state.borrow().runtime.clone(), kind)
@@ -85,6 +92,7 @@ impl Callback {
         let table = match kind {
             Kind::Environment | Kind::Controller => &CREATED_METHODS.base,
             Kind::Html(_) | Kind::SequenceStarted(_) => &SCRIPT_METHODS.base,
+            Kind::CacheCleared(_) => &CLEARED_METHODS.base,
             _ => &EVENT_METHODS.base,
         };
         let raw = Box::into_raw(Box::new(Self {
@@ -152,6 +160,19 @@ static SCRIPT_METHODS: ScriptMethods = ScriptMethods {
     base: unknown(),
     invoke: script,
 };
+static CLEARED_METHODS: ClearedMethods = ClearedMethods {
+    base: unknown(),
+    invoke: cleared,
+};
+
+unsafe extern "system" fn cleared(raw: Raw, hr: Hr) -> Hr {
+    guarded(raw, |handler, _owner, state| {
+        if let Kind::CacheCleared(request) = handler.kind {
+            state.finish_cache(request, hr);
+        }
+        Ok(())
+    })
+}
 
 fn guarded(
     raw: Raw,
@@ -560,6 +581,15 @@ unsafe extern "system" fn event(raw: Raw, _sender: Raw, args: Raw) -> Hr {
 }
 fn starting(state: &mut State, raw: Raw) -> Result<(), String> {
     let args = unsafe { Com::<ffi::Starting>::retain(raw) }.ok_or("Нет параметров навигации.")?;
+    if state.cache.status().pending {
+        // The page itself can request navigation while native controls are
+        // disabled. Keep the selected host alive and its epoch stable until
+        // the real cleanup callback; cancellation does not invalidate it.
+        return com::checked(
+            unsafe { (args.table().cancel)(args.raw(), 1) },
+            "Не удалось отложить переход до окончания очистки кэша",
+        );
+    }
     let url = com::string(policy::URL_LIMIT, |out| unsafe {
         (args.table().uri)(args.raw(), out)
     });

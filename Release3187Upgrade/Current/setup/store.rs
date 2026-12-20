@@ -73,6 +73,7 @@ pub struct Plan {
     pub package: Arc<archive::Package>,
     pub before: Snapshot,
     pub action: Action,
+    pub(super) initial: Option<super::initial_music::Initial>,
     pub(super) channel: Option<super::update_channel::Authority>,
     // Declared after Package: its deny-delete pins release before stage cleanup.
     pub(super) download: Option<super::download::Stage>,
@@ -365,7 +366,29 @@ fn profile_ready(root: &Path, profile: &Path) -> io::Result<()> {
 }
 
 pub fn plan(root: &Path, profile: &Path, source: &Path) -> io::Result<Plan> {
-    plan_verified(root, profile, Arc::new(archive::inspect(source)?))
+    let full = super::initial_music::selected(source);
+    let portable = if full {
+        super::initial_music::portable(source)?
+    } else {
+        source.to_path_buf()
+    };
+    let mut plan = plan_verified(root, profile, Arc::new(archive::inspect(&portable)?))?;
+    if full {
+        if !matches!(
+            plan.action,
+            Action::First | Action::RetryFirst | Action::Initialize
+        ) {
+            return Err(bad(
+                "Full предназначен для первой установки. Для обновления выберите подписанный Portable ZIP; библиотека останется прежней.",
+            ));
+        }
+        plan.initial = Some(super::initial_music::inspect(
+            source,
+            &plan.package,
+            &plan.profile,
+        )?);
+    }
+    Ok(plan)
 }
 
 pub(super) fn plan_verified(
@@ -399,6 +422,7 @@ pub(super) fn plan_verified(
         package,
         before,
         action,
+        initial: None,
         channel: None,
         download: None,
     })
@@ -421,8 +445,12 @@ impl Plan {
         let origin = self.download.as_ref().map_or_else(String::new, |stage| {
             format!("\r\nИсточник пакета: {}\r\nПолучение завершено. Подтверждение установки требуется отдельно.\r\n", stage.source)
         });
+        let initial = self
+            .initial
+            .as_ref()
+            .map_or_else(String::new, |value| value.describe());
         format!(
-            "Шаг 2 из 3 — проверенный план\r\n\r\n{}\r\nТекущая версия: {current}\r\nВыбранная версия: {} · номер {}\r\nSHA-256 Portable: {}\r\n\r\nКаталог приложения: {}\r\nПрофиль: {}\r\n\r\nПодпись внутреннего канала, исходный архив и полный комплект из {} файлов проверены. Профиль остаётся в выбранном каталоге. Предыдущая принятая версия сохраняется для явного возврата.\r\n\r\nПри первом запуске откройте «Моя музыка» в Pianino Studio, затем штатно закройте приложение: только настоящий ответ готовности разрешит завершение. Автоматического воспроизведения нет.\r\n\r\nДля начала нажмите «Подтвердить план…». Изменение полей отменяет этот план.",
+            "Шаг 2 из 3 — проверенный план\r\n\r\n{}\r\n{initial}Текущая версия: {current}\r\nВыбранная версия: {} · номер {}\r\nSHA-256 Portable: {}\r\n\r\nКаталог приложения: {}\r\nПрофиль: {}\r\n\r\nПодпись внутреннего канала, исходный архив и полный комплект из {} файлов проверены. Профиль остаётся в выбранном каталоге. Предыдущая принятая версия сохраняется для явного возврата.\r\n\r\nПри первом запуске откройте «Моя музыка» в Pianino Studio, затем штатно закройте приложение: только настоящий ответ готовности разрешит завершение. Автоматического воспроизведения нет.\r\n\r\nДля начала нажмите «Подтвердить план…». Изменение полей отменяет этот план.",
             self.action.label(),
             version.build,
             version.sequence,
@@ -445,7 +473,7 @@ struct Lease {
     _pins: Vec<File>,
 }
 
-fn mkdir(path: &Path) -> io::Result<Vec<File>> {
+pub(super) fn mkdir(path: &Path) -> io::Result<Vec<File>> {
     let parent = path
         .parent()
         .ok_or_else(|| bad("Нет родителя создаваемого каталога."))?;
@@ -489,7 +517,7 @@ fn lease(root: &Path) -> io::Result<Lease> {
     })
 }
 
-fn put(target: &Path, bytes: &[u8], work: &Path) -> io::Result<()> {
+pub(super) fn put(target: &Path, bytes: &[u8], work: &Path) -> io::Result<()> {
     if let Some(existing) = optional(target, bytes.len() as u64)? {
         if existing != bytes {
             return Err(bad(format!(
@@ -959,6 +987,10 @@ fn apply_inner(
     );
     let _pins = prepare(&plan)?;
     cancelled(cancel)?;
+    if let Some(initial) = &plan.initial {
+        initial.apply(&plan.root, &plan.profile, &plan.package, events, cancel)?;
+        cancelled(cancel)?;
+    }
     let package = &plan.package.verified.package;
     match plan.action {
         Action::First | Action::RetryFirst => {

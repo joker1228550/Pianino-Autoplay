@@ -127,6 +127,7 @@ impl Format {
                 }
                 "runtime.txt" => Ok(32 * MIB),
                 "p09.txt" => Ok(8192),
+                "recognition.txt" => Ok(8192),
                 _ => Err(NAME),
             },
             Self::AudioEvidence => match name {

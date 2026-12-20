@@ -1,0 +1,76 @@
+{
+  "schema": "pianino.update-channel.first-failure.v1",
+  "run_id": 50667850129,
+  "commit": "48a3cea958ce76301bb3df1499f0482e7cf01f32",
+  "result": "FAIL",
+  "reason": "The bounded reader applied the Setup wizard surface-area ratio to an actual native Updates dialog.",
+  "artifact_sha256": "f3bb1f7db03c5ef853d480d0a8a69130581425a073a766180ad14c8729db7b43",
+  "artifact_bytes": 302201247,
+  "frames": [
+    {
+      "frame": "next-launch-next-staged.png",
+      "sha256": "232e1e5a798c2c511daacc3b48fdd90944137120c9c0686fe87f7f895f882080",
+      "actual_palette": {
+        "width": 720,
+        "height": 568,
+        "colors": 337,
+        "background_pixels": 332941,
+        "surface_pixels": 49948,
+        "border_pixels": 2224,
+        "accent_pixels": 697
+      },
+      "old_wizard_surface_threshold": 51120,
+      "own_update_palette_pass": true
+    },
+    {
+      "frame": "policy-return-manual-off.png",
+      "sha256": "3fa55bddef7991114fe456c0b544f79e9cba7e5bcc3d5124b7d7df93e52ba5d8",
+      "actual_palette": {
+        "width": 720,
+        "height": 568,
+        "colors": 315,
+        "background_pixels": 334180,
+        "surface_pixels": 50473,
+        "border_pixels": 2224,
+        "accent_pixels": 805
+      },
+      "old_wizard_surface_threshold": 51120,
+      "own_update_palette_pass": true
+    },
+    {
+      "frame": "policy-return-notify.png",
+      "sha256": "0e4d2e0b4cf99d5203a5e20ff79356c802a3fad11436f69f485a72d1cfbbdb2b",
+      "actual_palette": {
+        "width": 720,
+        "height": 568,
+        "colors": 367,
+        "background_pixels": 332030,
+        "surface_pixels": 37116,
+        "border_pixels": 1856,
+        "accent_pixels": 1255
+      },
+      "old_wizard_surface_threshold": 51120,
+      "own_update_palette_pass": true
+    },
+    {
+      "frame": "policy-return-staged.png",
+      "sha256": "232e1e5a798c2c511daacc3b48fdd90944137120c9c0686fe87f7f895f882080",
+      "actual_palette": {
+        "width": 720,
+        "height": 568,
+        "colors": 337,
+        "background_pixels": 332941,
+        "surface_pixels": 49948,
+        "border_pixels": 2224,
+        "accent_pixels": 697
+      },
+      "old_wizard_surface_threshold": 51120,
+      "own_update_palette_pass": true
+    }
+  ],
+  "targeted_retry_commit": "33535e9f73144d6504b910d6306054a1a95dc4ec",
+  "reader_tests": 22,
+  "native_gate_passed": false,
+  "application_binaries_changed": false,
+  "original_failure_retained": true
+}

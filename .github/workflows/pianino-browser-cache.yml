@@ -1,0 +1,115 @@
+name: Pianino native browser disk cache cleanup
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207, 'verification/browser-cache-*']
+    paths:
+      - .github/workflows/pianino-browser-cache.yml
+      - rust/crates/neon/src/win/browser.rs
+      - rust/crates/neon/src/win/browser/**
+      - rust/crates/neon/src/win/browser_window.rs
+      - rust/crates/neon/src/win.rs
+      - rust/baseline/tools/browser_cache_*.py
+      - rust/baseline/tools/browser_window.py
+      - rust/baseline/tools/browser_receipt.py
+      - rust/baseline/tools/webview2_loader.py
+      - rust/vendor/webview2-loader/**
+      - rust/rust-toolchain.toml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-browser-cache-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 26
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned input assets without starting legacy binaries
+        timeout-minutes: 8
+        run: |
+          $cacheRoot = Join-Path $env:RUNNER_TEMP 'browser-cache3187'
+          python -B Release3187/native.py prepare --root $cacheRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned browser-cache assets unavailable' }
+      - name: Build the exact native application and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Test completion failures and Windows profile boundaries including junctions
+        working-directory: rust
+        timeout-minutes: 5
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::browser
+      - name: Bind the actual executable loader fonts and piano
+        run: |
+          $cacheRoot = Join-Path $env:RUNNER_TEMP 'browser-cache3187'
+          $cacheBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $cacheBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned browser-cache loader differs' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $cacheRoot $cacheBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Browser-cache input binding failed' }
+      - name: Observe real cache clearing and preservation in the owned browser windows
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $cacheRoot = Join-Path $env:RUNNER_TEMP 'browser-cache3187'
+          $cacheBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/browser_cache_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Independent cache reader controls failed' }
+          python -B rust/baseline/tools/browser_cache_window.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded cache fixture plumbing failed' }
+          python -B rust/baseline/tools/browser_cache_window.py "$cacheBinary/pianino-neon.exe" "$cacheRoot/piano.bin" rust/fixtures/neon-etude.mid "$cacheRoot/proof/window/browser-cache" $env:GITHUB_SHA 1> "$cacheRoot/proof/logs/browser-cache.stdout.log" 2> "$cacheRoot/proof/logs/browser-cache.stderr.log"
+          $cacheCode = $LASTEXITCODE
+          "exit_code=$cacheCode" | Set-Content -Encoding utf8 "$cacheRoot/proof/logs/browser-cache.exit.txt"
+          Get-Content -LiteralPath "$cacheRoot/proof/logs/browser-cache.stdout.log", "$cacheRoot/proof/logs/browser-cache.stderr.log"
+          if ($cacheCode -ne 0) { throw 'Actual WebView2 disk-cache proof failed' }
+          python -B rust/baseline/tools/browser_cache_receipt.py "$cacheRoot/proof/window/browser-cache" "$cacheBinary/pianino-neon.exe" "$cacheRoot/piano.bin" rust/fixtures/neon-etude.mid $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Independent browser-cache readback failed' }
+      - name: Retain actual inputs observations and failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-browser-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/browser-cache3187/proof/**
+            ${{ runner.temp }}/browser-cache3187/piano.bin
+  readback:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-browser-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: cache-evidence
+      - name: Independently read native completion storage HTTP and image evidence
+        run: python -B rust/baseline/tools/browser_cache_receipt.py cache-evidence/proof/window/browser-cache cache-evidence/proof/bin/pianino-neon.exe cache-evidence/piano.bin rust/fixtures/neon-etude.mid ${{ github.sha }} --negative-controls

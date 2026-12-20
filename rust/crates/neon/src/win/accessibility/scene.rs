@@ -873,6 +873,7 @@ impl Builder<'_> {
                         C::OpenPlayback => ("open-playback", "Повтор прослушивания"),
                         C::OpenAppearance => ("open-appearance", "Масштаб текста"),
                         C::OpenUpdates => ("open-updates", "Обновления"),
+                        C::OpenDiagnostics => ("open-diagnostics", "Диагностика и отчёт"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())
