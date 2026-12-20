@@ -40,6 +40,8 @@ from draft_profile_native_receipt import verify as verify_draft_profile_receipt
 from pending_recovery_receipt import verify as verify_pending_recovery_receipt
 from appearance_receipt import verify as verify_appearance_receipt
 from selection_tracks_receipt import verify as verify_selection_tracks_receipt
+from text_scale_receipt import verify as verify_text_scale_receipt
+from midi_output_receipt import verify as verify_midi_output_receipt
 from acapella_transfer_receipt import verify as verify_acapella_transfer_receipt
 from native_checkboxes_receipt import verify as verify_native_checkboxes_receipt
 from playback_repeat_receipt import verify as verify_playback_repeat_receipt
@@ -313,6 +315,17 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
     if any(selection_tracks[key] != digest(raw) for key, raw in (
             ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
         raise ValueError("Portable bytes differ from the exact selection and tracks proof")
+    text_scale = verify_text_scale_receipt(
+        receipt.parent / "text-scale", exe_path, bank_path, commit, require_main_window=True)
+    if text_scale.get("main_window_bound") is not True or any(
+            text_scale[key] != digest(raw) for key, raw in (("exe_sha256", exe), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact text scale proof")
+    midi_output = verify_midi_output_receipt(
+        receipt.parent / "midi-output", exe_path, bank_path, commit, require_main_window=True)
+    if midi_output.get("main_window_bound") is not True or any(
+            midi_output[key] != digest(raw) for key, raw in (
+                ("exe_sha256", exe), ("worker_sha256", worker), ("bank_sha256", bank))):
+        raise ValueError("Portable bytes differ from the exact MIDI output proof")
     files = {
         "Pianino_Studio.exe": exe,
         "bank.bin": bank,
@@ -350,6 +363,8 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             "pending_recovery": pending_recovery,
             "appearance": appearance,
             "selection_tracks": selection_tracks,
+            "text_scale": text_scale,
+            "midi_output": midi_output,
             "acapella_transfer": acapella_transfer,
             "native_checkboxes": native_checkboxes,
             "playback_repeat": playback_repeat,

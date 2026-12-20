@@ -8,6 +8,10 @@ mod catalog_scene;
 mod import_scene;
 #[path = "selection_tracks.rs"]
 pub(super) mod selection_tracks;
+#[path = "sound.rs"]
+mod sound_scene;
+#[path = "text_scale.rs"]
+mod text_scale_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
@@ -33,10 +37,22 @@ pub(super) enum Command {
     Velocity,
     Shortcut(sc::Control),
     ShortcutValue,
+    Appearance {
+        action: crate::appearance_settings::Action,
+        revision: u64,
+    },
     Catalog(catalog::Hit),
     CatalogValue,
-    Import { key: usize, revision: u64 },
+    Import {
+        key: usize,
+        revision: u64,
+    },
     Editor(selection_tracks::EditorCommand),
+    SoundOpen,
+    Sound {
+        key: usize,
+        revision: u64,
+    },
 }
 pub struct Frame {
     pub(super) scene: Scene,
@@ -112,6 +128,16 @@ impl Builder<'_> {
         );
     }
     fn studio(&mut self) {
+        let mut sound = Node::button(
+            "studio.sound",
+            "Звучание",
+            self.layout.accessible_sound_open(),
+        );
+        sound.enabled = source::available(self.app)
+            && !self.app.book.open
+            && self.app.pressed.is_none()
+            && !self.app.calibration.active();
+        self.add(sound, Some(Command::SoundOpen));
         for (index, bounds, mut name) in self.layout.accessible_transport() {
             if index == 3 {
                 let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
@@ -759,6 +785,7 @@ impl Builder<'_> {
                         C::OpenMidiImport => ("open-midi-import", "Импорт MIDI"),
                         C::OpenKeyboardTiming => ("open-keyboard-timing", "Тайминги клавиш"),
                         C::OpenPlayback => ("open-playback", "Повтор прослушивания"),
+                        C::OpenAppearance => ("open-appearance", "Масштаб текста"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())
@@ -804,7 +831,7 @@ impl Builder<'_> {
 }
 
 pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
-    let layout = client_layout(hwnd);
+    let layout = app_layout(hwnd, app);
     let mut origin = [0, 0];
     // SAFETY: local POINT; this capture runs on the owning UI thread.
     unsafe {
@@ -816,6 +843,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "catalog"
     } else if app.music.is_some() {
         "music"
+    } else if app.appearance.panel.is_some() {
+        "appearance"
     } else if app.preferences.is_some() {
         "controls"
     } else if app.history.panel.is_some() {
@@ -872,6 +901,17 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     {
         identity.push_str(&format!(":{editor}"));
     }
+    if let Some(panel) = app
+        .appearance
+        .panel
+        .as_ref()
+        .filter(|_| context == "appearance")
+    {
+        identity.push_str(&format!(":{}", panel.revision));
+    }
+    if context == "sound" {
+        identity.push_str(&format!(":{}", app.sound.accessibility_revision()));
+    }
     let frame = Frame {
         scene: Scene {
             context: identity,
@@ -899,7 +939,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "music" => b.music(),
         "catalog" => b.catalog(),
         "source" => b.source(),
+        "sound" => b.sound(),
         "controls" => b.controls(),
+        "appearance" => b.appearance(),
         "versions" | "versions-name" => b.versions(),
         "game" if app.game.acapella.is_some() => {
             b.status(&app.game.acapella.as_ref().unwrap().status);

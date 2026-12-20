@@ -121,6 +121,7 @@ fn merge(note: &mut Note, next: &Note) {
         note.end_tick = next.end_tick;
         note.end_us = next.end_us;
         note.release_order = next.release_order;
+        note.release_event_order = next.release_event_order;
         note.release_velocity = next.release_velocity;
     }
 }

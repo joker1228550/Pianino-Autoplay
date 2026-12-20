@@ -91,6 +91,10 @@ fn matched(song: &Song, take: &Take) -> usize {
 }
 
 impl Panel {
+    pub(super) fn input_active(&self) -> bool {
+        self.input.is_some()
+    }
+
     fn scan(&mut self) {
         self.port = 0;
         self.ports.clear();
@@ -412,6 +416,11 @@ pub(super) fn guard_close(hwnd: Handle, app: &mut App) -> bool {
 }
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
+    if app.player.midi_output().is_some() && app.player.read().0.busy() {
+        app.hud_error = Some("Остановите MIDI-выход перед приёмом с клавиатуры".into());
+        invalidate(hwnd);
+        return;
+    }
     if !source::available(app) || app.book.open || app.calibration.active() || app.pressed.is_some()
     {
         return;
@@ -483,6 +492,15 @@ fn command_inner(
     Ok(())
 }
 pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
+    if app.midi.step == 1
+        && key == 13
+        && app.player.midi_output().is_some()
+        && app.player.read().0.busy()
+    {
+        app.midi.notice = "Остановите MIDI-выход перед открытием MIDI-входа".into();
+        invalidate(hwnd);
+        return;
+    }
     let p = &mut app.midi;
     let song = app.book.project.original();
     if let Err(e) = command_inner(p, key, song, &app.bank, app.player.volume()) {

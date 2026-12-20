@@ -73,9 +73,18 @@ pub struct Note {
     pub pitch: u8,
     pub velocity: u8,
     pub release_velocity: u8,
+    /// Zero-based attack order in the merged source, preserved across edits
+    /// and stem splits. Orders same-tick program changes and pedal captures.
+    pub attack_order: u32,
+    /// Exact ordinal among retained merged source events. Together with the
+    /// tick this orders attacks, releases and all channel messages without
+    /// imposing an artificial note-off-before-note-on rule.
+    pub attack_event_order: u32,
     /// Number of earlier note-offs in the merged source. Preserved across
     /// edits and stem splits to order same-tick pedal changes and releases.
     pub release_order: u32,
+    /// Matching release's ordinal in the same stream as attack_event_order.
+    pub release_event_order: u32,
     /// Zero-based channel and track of the attack.
     pub channel: u8,
     pub track: u16,
@@ -86,13 +95,18 @@ pub struct Note {
     pub end_us: u64,
 }
 
-/// Piano automation, in source order within each tick. Both the SMF port
+/// Channel automation, in source order within each tick. Both the SMF port
 /// number and the channel are part of the route, independently of track.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Control {
     pub tick: u64,
+    /// Exact ordinal in the same merged stream as each note endpoint.
+    pub event_order: u32,
     pub port: u8,
     pub channel: u8,
+    /// Apply before an attack at this tick when this value is less than or
+    /// equal to that note's zero-based attack order.
+    pub prior_attacks: u32,
     /// Apply this event before a note-off at this tick if this value
     /// is less than or equal to that note's zero-based release order.
     pub prior_releases: u32,
@@ -103,6 +117,9 @@ pub struct Control {
 pub enum ControlMessage {
     Change(u8, u8),
     PitchBend(u16),
+    Program(u8),
+    ChannelPressure(u8),
+    PolyPressure(u8, u8),
 }
 
 impl Song {
@@ -233,6 +250,7 @@ enum Message {
 // Byte positions and note indices are bounded before collection.
 const _: () = assert!(MAX_FILE_BYTES <= u32::MAX as usize);
 const _: () = assert!(MAX_NOTES <= u32::MAX as usize);
+const _: () = assert!(MAX_EVENTS <= u32::MAX as usize);
 
 struct Event {
     tick: u64,
@@ -279,7 +297,8 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
     let mut releases = 0;
     let mut active: BTreeMap<Key, Active> = BTreeMap::new();
 
-    for event in input.events {
+    for (event_order, event) in input.events.into_iter().enumerate() {
+        let event_order = event_order as u32;
         let offset = event.offset as usize;
         let at = tempo_map
             .tick_to_us(event.tick)
@@ -287,6 +306,8 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
         match event.message {
             Message::Control(port, channel, message) => controls.push(Control {
                 tick: event.tick,
+                event_order,
+                prior_attacks: notes.len() as u32,
                 prior_releases: releases,
                 port,
                 channel,
@@ -326,7 +347,10 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
                     pitch: key.pitch,
                     velocity,
                     release_velocity: 0,
+                    attack_order: pending.index,
+                    attack_event_order: event_order,
                     release_order: 0,
+                    release_event_order: 0,
                     channel: key.channel,
                     track: event.id.track,
                     port: key.port,
@@ -355,6 +379,7 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
                 }
                 notes[index].release_velocity = velocity;
                 notes[index].release_order = releases;
+                notes[index].release_event_order = event_order;
                 releases += 1;
                 notes[index].end_tick = event.tick;
                 notes[index].end_us = at;

@@ -1,4 +1,4 @@
-name: Pianino contrast palette and accessible editor Windows proof
+name: Pianino editor appearance and MIDI output Windows proof
 
 on:
   push:
@@ -7,6 +7,15 @@ on:
       - .github/workflows/pianino-editor-focused.yml
       - .github/workflows/pianino-rust3187-reference.yml
       - rust/baseline/tools/appearance_*.py
+      - rust/baseline/tools/text_scale_*.py
+      - rust/baseline/tools/midi_output_*.py
+      - rust/crates/output/**
+      - rust/crates/preview/**
+      - rust/crates/midi/**
+      - rust/crates/neon/src/runtime*
+      - rust/crates/neon/src/runtime/**
+      - rust/crates/neon/src/win/sound*
+      - rust/crates/neon/src/win/sound/**
       - rust/baseline/tools/selection_tracks_*.py
       - rust/baseline/tools/accessibility_client.*
       - rust/baseline/tools/package_portable.py
@@ -33,7 +42,7 @@ concurrency:
 jobs:
   focused:
     runs-on: windows-2022
-    timeout-minutes: 18
+    timeout-minutes: 36
     env:
       GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -108,7 +117,41 @@ jobs:
           if ($editorCode -ne 0) { throw 'Native selection and tracks route failed; retained transcript is authoritative' }
           python -B rust/baseline/tools/selection_tracks_receipt.py "$editorRoot/proof/window/selection-tracks/check.json" "$editorBinary/pianino-neon.exe" "$editorBinary/pianino-profile.exe" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Independent selection and tracks readback failed' }
-      - name: Retain both independent editor results and tested binaries
+      - name: Check actual text scale reflow and persisted appearance settings
+        id: text_scale
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
+          $editorLogs = Join-Path $editorRoot 'proof/logs'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/text_scale_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" "$editorRoot/proof/window" $env:GITHUB_SHA --standalone 1> "$editorLogs/text-scale.stdout.log" 2> "$editorLogs/text-scale.stderr.log"
+          $editorCode = $LASTEXITCODE
+          "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/text-scale.exit.txt"
+          Get-Content -LiteralPath "$editorLogs/text-scale.stdout.log", "$editorLogs/text-scale.stderr.log"
+          if ($editorCode -ne 0) { throw 'Native text-scale proof failed; retained observation is authoritative' }
+          python -B rust/baseline/tools/text_scale_receipt.py "$editorRoot/proof/window/text-scale" "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Independent text-scale readback failed' }
+      - name: Check explicit MIDI output ownership pause cue and stop
+        id: midi_output
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $editorRoot = Join-Path $env:RUNNER_TEMP 'editor3187'
+          $editorLogs = Join-Path $editorRoot 'proof/logs'
+          $editorBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/midi_output_window.py "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" "$editorRoot/proof/window" $env:GITHUB_SHA --standalone 1> "$editorLogs/midi-output.stdout.log" 2> "$editorLogs/midi-output.stderr.log"
+          $editorCode = $LASTEXITCODE
+          "exit_code=$editorCode" | Set-Content -Encoding utf8 "$editorLogs/midi-output.exit.txt"
+          Get-Content -LiteralPath "$editorLogs/midi-output.stdout.log", "$editorLogs/midi-output.stderr.log"
+          if ($editorCode -ne 0) { throw 'Native midi-output proof failed; retained observation is authoritative' }
+          python -B rust/baseline/tools/midi_output_receipt.py "$editorRoot/proof/window/midi-output" "$editorBinary/pianino-neon.exe" "$editorRoot/piano.bin" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Independent midi-output readback failed' }
+      - name: Retain independent editor results and tested binaries
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

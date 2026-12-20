@@ -30,7 +30,8 @@ impl Layout {
             .collect()
     }
     pub fn accessible_transport(&self) -> Vec<Area<usize>> {
-        let mut v: Vec<_> = BUTTONS
+        let mut v: Vec<_> = self
+            .transport_buttons()
             .into_iter()
             .enumerate()
             .map(|(i, (x, w))| {
@@ -227,7 +228,7 @@ impl Layout {
                     index,
                     self.accessible_rect(
                         36,
-                        self.source_top() + 41 + (index - start) as i32 * stride,
+                        self.source_top() + self.source_heading() + (index - start) as i32 * stride,
                         self.source_column() - 48,
                         stride,
                     ),
@@ -244,7 +245,7 @@ impl Layout {
         let (_, _, stride) = self.source_list(b);
         self.accessible_rect(
             36,
-            self.source_top() + 41,
+            self.source_top() + self.source_heading(),
             self.source_column() - 48,
             self.source_row_count() as i32 * stride,
         )
@@ -289,7 +290,9 @@ impl Layout {
             .collect()
     }
     pub fn accessible_status(&self, app: &App) -> Bounds {
-        if app.history.panel.is_some() || app.music.is_some() {
+        if app.appearance.panel.is_some() {
+            self.accessible_rect(48, self.h - 112, self.w - 96, 28)
+        } else if app.history.panel.is_some() || app.music.is_some() {
             self.accessible_rect(36, self.h - 105, self.w - 72, 28)
         } else if app.preferences.is_some() {
             self.accessible_rect(36, self.h - 102, self.w - 72, 28)
@@ -300,6 +303,10 @@ impl Layout {
         } else if app.book.open {
             self.accessible_rect(37, self.h - 97, self.w - 74, 26)
         } else if app.book.is_home() {
+            if let Some(g) = &self.home_reflow {
+                let r = g.status;
+                return self.accessible_rect(r.x, r.y, r.width, r.height);
+            }
             let width = (self.w - 80).min(720);
             self.accessible_rect((self.w - width) / 2, self.h / 2 + 170, width, 26)
         } else {

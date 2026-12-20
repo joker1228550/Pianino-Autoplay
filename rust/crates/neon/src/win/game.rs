@@ -392,6 +392,13 @@ pub(super) fn make(app: &App, song: &Song, from: u64) -> Result<(Player, u64), &
     Ok((player, duration))
 }
 fn activate(app: &mut App, selection: Option<Arc<Review>>) -> Result<(), &'static str> {
+    if selection.is_none() && app.practice.is_none() {
+        let take = source::Take::for_document(app, &app.book.project)?;
+        take.activate(app);
+        app.game.active = None;
+        app.sound.play_version = true;
+        return Ok(());
+    }
     let song = selection
         .as_ref()
         .map_or_else(|| app.book.project.song(), |r| &r.song);

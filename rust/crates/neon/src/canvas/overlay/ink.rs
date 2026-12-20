@@ -210,6 +210,17 @@ pub(in crate::canvas) struct Letters {
     stored: usize,
     fonts: BTreeMap<(i32, i32), H>,
     tiles: BTreeMap<(i32, i32), Dib>,
+    measures: BTreeMap<(i32, i32, String), (i32, i32)>,
+    measuring: Option<Dib>,
+    audit: Vec<TextMeasurement>,
+    auditing: bool,
+}
+
+pub(in crate::canvas) struct TextMeasurement {
+    pub text: String,
+    pub position: [i32; 3],
+    pub font: [i32; 2],
+    pub natural: Option<(i32, i32)>,
 }
 impl Drop for Letters {
     fn drop(&mut self) {
@@ -222,6 +233,108 @@ impl Drop for Letters {
     }
 }
 impl Letters {
+    fn font(&mut self, px: i32, weight: i32) -> H {
+        *self.fonts.entry((px, weight)).or_insert_with(|| {
+            let face = if weight == 500 {
+                "Unbounded"
+            } else {
+                "Manrope"
+            };
+            // SAFETY: the terminated family name is consumed synchronously.
+            unsafe {
+                CreateFontW(
+                    -px,
+                    0,
+                    0,
+                    0,
+                    weight,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    3,
+                    0,
+                    wide(face).as_ptr(),
+                )
+            }
+        })
+    }
+
+    /// Natural advances from the same private font, 4x raster height and
+    /// DrawText flags as get(). CALCRECT does not render or fit an ellipsis.
+    pub(in crate::canvas) fn measure(
+        &mut self,
+        text: &str,
+        size: i32,
+        weight: i32,
+        scale: f32,
+    ) -> Option<(i32, i32)> {
+        let px = (size as f32 * scale * 4.).round().max(16.) as i32;
+        let key = (px, weight, text.to_owned());
+        if let Some(&value) = self.measures.get(&key) {
+            return Some(value);
+        }
+        let font = self.font(px, weight);
+        if font == 0 {
+            return None;
+        }
+        if self.measuring.is_none() {
+            self.measuring = Dib::new([1, 1]).ok();
+        }
+        let tile = self.measuring.as_mut()?;
+        let text = wide(text);
+        let mut rect = Rect::default();
+        let mut ok = 0;
+        tile.draw_mask(|dc| {
+            // SAFETY: only this private DC is selected; the old font is
+            // restored before returning, just as in the drawing path.
+            unsafe {
+                let old = SelectObject(dc, font);
+                ok = DrawTextW(dc, text.as_ptr(), -1, &mut rect, 0x20 | 0x800 | 0x400);
+                SelectObject(dc, old);
+            }
+        });
+        if ok == 0 && text.len() > 1 {
+            return None;
+        }
+        let value = ((rect.r + 3) / 4, (rect.b + 3) / 4);
+        if self.measures.len() >= 512 {
+            self.measures.clear();
+        }
+        self.measures.insert(key, value);
+        Some(value)
+    }
+
+    pub(in crate::canvas) fn begin_audit(&mut self, enabled: bool) {
+        self.audit.clear();
+        self.auditing = enabled;
+    }
+    pub(in crate::canvas) fn record(
+        &mut self,
+        position: (i32, i32, i32),
+        text: &str,
+        size: i32,
+        weight: i32,
+        scale: f32,
+    ) {
+        if !self.auditing || self.audit.len() >= 256 || text.is_empty() {
+            return;
+        }
+        let natural = self.measure(text, size, weight, scale);
+        self.audit.push(TextMeasurement {
+            text: text.to_owned(),
+            position: [position.0, position.1, position.2]
+                .map(|n| (n as f32 * scale).round() as i32),
+            font: [size, weight],
+            natural,
+        });
+    }
+    pub(in crate::canvas) fn audit(&self) -> &[TextMeasurement] {
+        &self.audit
+    }
+
     fn get(
         &mut self,
         label: &str,
@@ -235,34 +348,9 @@ impl Letters {
             self.masks.clear();
             self.stored = 0;
         }
+        let font = self.font(px, weight);
         let entries = self.masks.entry((px, weight, max_width, cell)).or_default();
         if !entries.contains_key(label) {
-            let face = if weight == 500 {
-                "Unbounded"
-            } else {
-                "Manrope"
-            };
-            let font = *self.fonts.entry((px, weight)).or_insert_with(|| {
-                // SAFETY: name is terminated and consumed synchronously.
-                unsafe {
-                    CreateFontW(
-                        -px,
-                        0,
-                        0,
-                        0,
-                        weight,
-                        0,
-                        0,
-                        0,
-                        1,
-                        0,
-                        0,
-                        3,
-                        0,
-                        wide(face).as_ptr(),
-                    )
-                }
-            });
             if font == 0 {
                 return None;
             }

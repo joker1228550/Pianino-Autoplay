@@ -41,6 +41,9 @@ fn fill(mut song: Song, rows: &[(u64, u64, u8, u8)]) -> Song {
             channel: 0,
             release_order: song.notes.len() as u32,
             release_velocity: 0,
+            attack_order: song.notes.len() as u32,
+            attack_event_order: 2 * song.notes.len() as u32,
+            release_event_order: 2 * song.notes.len() as u32 + 1,
         });
         song.duration_ticks = song.duration_ticks.max(start + len);
     }

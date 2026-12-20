@@ -16,6 +16,9 @@ use std::sync::{
 };
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
+mod midi;
+#[cfg(windows)]
+pub use midi::MidiTarget;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[repr(u8)]
@@ -54,6 +57,9 @@ struct Run {
     toggles: AtomicU64,
     applied: AtomicU64,
     output: OnceLock<(String, u32)>,
+    error: OnceLock<String>,
+    #[cfg(any(windows, test))]
+    trace: OnceLock<Arc<midi::Trace>>,
     manual_end: Option<Arc<live::ManualEnd>>,
     repeat: bool,
     bounds: Range<u64>,
@@ -71,6 +77,9 @@ impl Run {
             toggles: AtomicU64::new(0),
             applied: AtomicU64::new(0),
             output: OnceLock::new(),
+            error: OnceLock::new(),
+            #[cfg(any(windows, test))]
+            trace: OnceLock::new(),
             manual_end: None,
             repeat: false,
             bounds: 0..0,
@@ -165,6 +174,8 @@ pub fn select_output(endpoint: Option<String>) {
 
 struct Job {
     endpoint: Option<String>,
+    #[cfg(windows)]
+    midi_output: Option<MidiTarget>,
     sound: Sound,
     length: u64,
     run: Arc<Run>,
@@ -198,6 +209,10 @@ impl Mailbox {
 
 pub struct Player {
     pub audition_output: Option<Option<String>>,
+    #[cfg(windows)]
+    midi_output: Option<MidiTarget>,
+    #[cfg(windows)]
+    simulation: bool,
     sound: Sound,
     studio_cue: u64,
     pub rehearse: bool,
@@ -244,6 +259,8 @@ impl Player {
                 while !requests.closing.load(Acquire) {
                     let Some(Job {
                         endpoint,
+                        #[cfg(windows)]
+                        midi_output,
                         sound,
                         length,
                         run,
@@ -259,6 +276,27 @@ impl Player {
                     if !check.is_current(run.id) {
                         run.disarm();
                         run.publish(Phase::Stopped, 0);
+                        continue;
+                    }
+                    #[cfg(windows)]
+                    if let Some(target) = midi_output {
+                        let result = midi::play(
+                            &song,
+                            &target,
+                            speed,
+                            sound.anchor,
+                            &run,
+                            &check,
+                            &level,
+                            simulation,
+                        );
+                        run.disarm();
+                        if let Err(error) = result {
+                            let _ = run.error.set(error);
+                            run.publish(Phase::Error, 0);
+                        } else if !check.is_current(run.id) {
+                            run.publish(Phase::Stopped, 0);
+                        }
                         continue;
                     }
                     let full = range.is_none();
@@ -282,48 +320,54 @@ impl Player {
                             Ok(preview)
                         })
                     };
-                    let result = prepared.map_err(String::from).and_then(|mut preview| {
-                        preview.set_gain(sound.gain);
-                        preview.protect_peaks();
-                        if !check.is_current(run.id) {
-                            return Ok(());
-                        }
-                        if simulation {
-                            drive(
-                                preview,
-                                sound.anchor,
-                                TimedSink::new(),
-                                &run,
-                                &check,
-                                &level,
-                            )
-                        } else {
-                            #[cfg(windows)]
-                            {
-                                let opened = match endpoint.as_deref() {
-                                    Some(id) => Wasapi::open_endpoint(id),
-                                    None => Wasapi::open(),
-                                };
-                                if !check.is_current(run.id) {
-                                    return Ok(());
+                    let result = prepared
+                        .map_err(|error| {
+                            pianino_preview::bank_issue(&song)
+                                .map_or_else(|| error.to_string(), |issue| issue.to_string())
+                        })
+                        .and_then(|mut preview| {
+                            preview.set_gain(sound.gain);
+                            preview.protect_peaks();
+                            if !check.is_current(run.id) {
+                                return Ok(());
+                            }
+                            if simulation {
+                                drive(
+                                    preview,
+                                    sound.anchor,
+                                    TimedSink::new(),
+                                    &run,
+                                    &check,
+                                    &level,
+                                )
+                            } else {
+                                #[cfg(windows)]
+                                {
+                                    let opened = match endpoint.as_deref() {
+                                        Some(id) => Wasapi::open_endpoint_stereo(id),
+                                        None => Wasapi::open_stereo(),
+                                    };
+                                    if !check.is_current(run.id) {
+                                        return Ok(());
+                                    }
+                                    let stream = opened?;
+                                    // Publish from the actual stream before Playing. A
+                                    // different device never inherits an old correction.
+                                    let _ = run.output.set(stream.profile_key());
+                                    drive(preview, sound.anchor, stream, &run, &check, &level)
                                 }
-                                let stream = opened?;
-                                // Publish from the actual stream before Playing. A
-                                // different device never inherits an old correction.
-                                let _ = run.output.set(stream.profile_key());
-                                drive(preview, sound.anchor, stream, &run, &check, &level)
+                                #[cfg(not(windows))]
+                                {
+                                    let _ = endpoint;
+                                    Err("Native audio output requires Windows".into())
+                                }
                             }
-                            #[cfg(not(windows))]
-                            {
-                                let _ = endpoint;
-                                Err("Native audio output requires Windows".into())
-                            }
-                        }
-                    });
+                        });
                     // A failure to flush an active stream is observable even
                     // after cancellation. A previous run never owns the new UI.
                     run.disarm();
-                    if result.is_err() {
+                    if let Err(error) = result {
+                        let _ = run.error.set(error);
                         run.publish(Phase::Error, 0);
                     } else if !check.is_current(run.id) {
                         run.publish(Phase::Stopped, 0);
@@ -333,6 +377,10 @@ impl Player {
             .map_err(|e| e.to_string())?;
         Ok(Self {
             audition_output: None,
+            #[cfg(windows)]
+            midi_output: None,
+            #[cfg(windows)]
+            simulation,
             sound: Sound::default(),
             studio_cue: 0,
             assigned,
@@ -356,6 +404,51 @@ impl Player {
 
     pub fn output_key(&self) -> Option<&(String, u32)> {
         self.run.as_ref()?.output.get()
+    }
+
+    pub fn error(&self) -> Option<&str> {
+        self.run.as_ref()?.error.get().map(String::as_str)
+    }
+
+    #[cfg(windows)]
+    pub fn midi_output(&self) -> Option<&MidiTarget> {
+        self.midi_output.as_ref()
+    }
+
+    #[cfg(windows)]
+    pub fn set_midi_output(&mut self, target: Option<MidiTarget>) -> Result<(), &'static str> {
+        if self.read().0.busy()
+            || self.assigned.is_some()
+            || self.manual
+            || self.queue
+            || self.range.is_some()
+            || self.rehearse
+            || self.audition_output.is_some()
+        {
+            return Err("Остановите обычное воспроизведение перед выбором MIDI-выхода");
+        }
+        if let Some(value) = &target {
+            if value.source_port > 127
+                || !value.port.stable_identity()
+                || value.channels.mask() & !value.port.available_channels() != 0
+                || value.port.is_diagnostic() != self.simulation
+            {
+                return Err("Выбранный MIDI-выход или его каналы недоступны");
+            }
+        }
+        self.midi_output = target;
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn midi_probe(&self, command: usize, index: usize) -> isize {
+        if !self.simulation {
+            return -1;
+        }
+        self.run
+            .as_ref()
+            .and_then(|run| run.trace.get())
+            .map_or(-1, |trace| trace.metric(command, index))
     }
 
     /// Repeat ordinary local listening, including a captured audition range.
@@ -695,6 +788,8 @@ impl Player {
         self.input = input;
         self.mailbox.request(Job {
             endpoint: self.audition_output.clone().unwrap_or_else(selected_output),
+            #[cfg(windows)]
+            midi_output: self.midi_output.clone(),
             sound,
             length: self.duration,
             run: run.clone(),
@@ -1026,6 +1121,10 @@ mod tests {
     pub(super) fn fixture() -> Player {
         Player {
             audition_output: None,
+            #[cfg(windows)]
+            midi_output: None,
+            #[cfg(windows)]
+            simulation: true,
             sound: Sound::default(),
             studio_cue: 0,
             assigned: None,

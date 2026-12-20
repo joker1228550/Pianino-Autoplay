@@ -2,6 +2,7 @@
 //! transport. The bounded fixture message is available only in an owned --ci
 //! window; it cannot set or save an operating-system preference.
 use super::*;
+use crate::appearance_settings::Action;
 use pianino_neon::appearance::{Palette, Role, SystemColors, system};
 use std::cell::Cell;
 
@@ -39,6 +40,73 @@ fn color(colors: SystemColors, index: usize) -> isize {
     ][index] as isize
 }
 
+pub(super) fn select(hwnd: Handle, app: &mut App, action: Action) {
+    match app.appearance.choose(action) {
+        Ok(saved) => {
+            if saved {
+                app.cache = canvas::Cache::default();
+                if let Some(panel) = &mut app.preferences {
+                    panel.notice = format!(
+                        "Масштаб текста {} сохранён",
+                        app.appearance.applied.text_scale.label()
+                    );
+                }
+            }
+        }
+        Err(error) => {
+            if let Some(panel) = &mut app.appearance.panel {
+                panel.notice = error.into();
+            }
+        }
+    }
+    invalidate(hwnd);
+}
+
+fn input(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
+    app.appearance.panel.as_ref()?;
+    match msg {
+        0x100 => {
+            accessibility::product_focus();
+            match wp {
+                0x1b => select(hwnd, app, Action::Cancel),
+                9 => {
+                    // SAFETY: modifier state of this focused window's event.
+                    app.appearance.advance(unsafe { GetKeyState(16) < 0 });
+                    invalidate(hwnd);
+                }
+                13 | 32 => {
+                    let action = app.appearance.panel.as_ref()?.focus;
+                    select(hwnd, app, action);
+                }
+                0x25 | 0x27 => {
+                    if let Action::Scale(current) = app.appearance.panel.as_ref()?.focus {
+                        let scales = pianino_neon::appearance::TextScale::ALL;
+                        let i = scales.iter().position(|&s| s == current).unwrap_or(0);
+                        select(
+                            hwnd,
+                            app,
+                            Action::Scale(scales[(i + if wp == 0x25 { 2 } else { 1 }) % 3]),
+                        );
+                    }
+                }
+                _ => {}
+            }
+            Some(0)
+        }
+        0x201 => {
+            accessibility::product_focus();
+            let x = (lp as u16) as i16 as i32;
+            let y = ((lp >> 16) as u16) as i16 as i32;
+            if let Some(action) = client_layout(hwnd).appearance_hit(x, y) {
+                select(hwnd, app, action);
+            }
+            Some(0)
+        }
+        0x101..=0x103 | 0x200 | 0x202..=0x20e => Some(0),
+        _ => None,
+    }
+}
+
 pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
     if matches!(msg, 0x15 | 0x1a | 0x31a) {
         FIXTURE.set(0);
@@ -50,7 +118,7 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
         return None;
     }
     if msg != CI || !app.ci {
-        return None;
+        return input(hwnd, app, msg, wp, lp);
     }
     Some(match wp {
         0 => 1,
@@ -93,6 +161,26 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
         }
         20 => system::read().high_contrast.map_or(-1, isize::from),
         21..=27 => color(system::read().colors, wp - 21),
+        31 => isize::from(app.appearance.applied.text_scale.percent()),
+        32 => isize::from(app_layout(hwnd, app).text_percent()),
+        33 => isize::from(app_layout(hwnd, app).text_scope()),
+        34 => app
+            .appearance
+            .panel
+            .as_ref()
+            .map_or(0, |p| isize::from(p.editor.draft.text_scale.percent())),
+        35 => isize::from(app.appearance.panel.is_some()),
+        36 => isize::from(
+            app.appearance
+                .panel
+                .as_ref()
+                .is_some_and(|p| p.editor.dirty()),
+        ),
+        40 => isize::from(
+            app.cache
+                .write_text_layout(&app_layout(hwnd, app))
+                .is_some(),
+        ),
         _ => -1,
     })
 }

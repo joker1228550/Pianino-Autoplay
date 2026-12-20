@@ -5,6 +5,11 @@ use crate::notes::{selection as sel, tracks as t};
 use pianino_midi::{Project, project_file};
 use pianino_preview::RATE;
 use std::sync::Arc;
+mod audition;
+use audition::range as batch_range;
+
+#[cfg(test)]
+mod preparation_tests;
 
 pub(super) struct Take {
     player: Player,
@@ -13,8 +18,8 @@ pub(super) struct Take {
     duration: u64,
 }
 
-/// Pure document preparation may run on a reader thread. It compiles the
-/// existing preview checks and chart, but owns no player or audio endpoint.
+/// Pure document preparation may run on a reader thread. Missing instrument
+/// banks prevent local audition, not source editing. No endpoint is opened.
 pub(super) struct PreparedDocument {
     song: pianino_midi::Song,
     chart: Chart,
@@ -51,11 +56,14 @@ impl PreparedDocument {
         tone: pianino_preview::Tone,
         training: Option<StartupTraining>,
     ) -> Result<Self, &'static str> {
-        let song = game::piano(project.song());
-        let duration = Preview::prepare_tone(&song, &bank, 100, None, None, tone)
+        let song = if training.is_some() {
+            game::piano(project.song())
+        } else {
+            std::borrow::Cow::Borrowed(project.song())
+        };
+        let duration = pianino_preview::document_timing(&song, &bank, tone)
             .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
-            .status()
-            .duration;
+            .frames;
         let chart = Chart::new(&song);
         let training_layout = training.as_ref().map(|options| options.keyboard);
         let practice = training
@@ -158,6 +166,35 @@ impl Take {
         } else {
             project.song()
         };
+        if let Some(target) = app.player.midi_output().cloned() {
+            if app.player.read().0.busy() || app.practice.is_some() {
+                return Err("Остановите MIDI-выход перед изменением партии");
+            }
+            let plan = pianino_output::midi_output::plan::Plan::prepare(
+                song, target.source_port, target.channels, 100,
+            ).map_err(|_| "Новая партия недоступна на выбранном порту и каналах MIDI. Выберите другой выход перед изменением.")?;
+            let duration = u64::try_from(
+                (u128::from(plan.duration_us()) * u128::from(RATE)).div_ceil(1_000_000),
+            )
+            .ok()
+            .filter(|&frames| frames <= u64::MAX >> 8)
+            .ok_or("Слишком длинная шкала MIDI-выхода")?
+            .max(1);
+            let mut player = Player::new(song.clone(), app.bank.clone(), app.ci, duration, None)
+                .map_err(|_| "Не удалось открыть проигрыватель")?;
+            player.set_sound(app.sound.applied, 1., 0, duration);
+            player.set_midi_output(Some(target))?;
+            let cue = app.player.read().1;
+            if cue < duration {
+                player.cue(cue)?;
+            }
+            return Ok(Self {
+                player,
+                practice: None,
+                chart: Chart::new(song),
+                duration,
+            });
+        }
         Self::from_song(app, song)
     }
     /// A newly installed sound panel starts on the edited version.
@@ -184,12 +221,15 @@ impl Take {
         })
     }
     fn from_song(app: &App, song: &pianino_midi::Song) -> Result<Self, &'static str> {
-        let playable = game::piano(song);
+        let playable = if app.practice.is_some() {
+            game::piano(song)
+        } else {
+            std::borrow::Cow::Borrowed(song)
+        };
         let song = &*playable;
-        let duration = Preview::prepare_tone(song, &app.bank, 100, None, None, app.sound.applied)
+        let duration = pianino_preview::document_timing(song, &app.bank, app.sound.applied)
             .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
-            .status()
-            .duration;
+            .frames;
         let mut chart = Chart::new(song);
         let mut practice = app
             .practice
@@ -254,85 +294,29 @@ pub(super) fn stop(app: &mut App) {
         player.action(2)
     }
 }
-// Source IDs remain stable across reordering and exclusions. Use the union of
-// both projections so a note muted on one side still locates the passage.
-fn batch_range(
-    before: &Project,
-    after: &Project,
-    ids: &[pianino_midi::NoteId],
-    duration: u64,
-) -> Result<std::ops::Range<u64>, &'static str> {
-    let (mut first, mut last) = (u64::MAX, 0);
-    for project in [before, after] {
-        for &id in ids {
-            let info = project.info(id).ok_or("Выбранная нота не найдена")?;
-            if info.index.is_some() && info.edited.channel != 9 {
-                first = first.min(info.edited.start_tick);
-                last = last.max(info.edited.end_tick);
-            }
-        }
+/// Private source audition uses the full arrangement outside training. It
+/// never inherits an external MIDI target or opens an endpoint during setup.
+pub(super) fn audition(
+    app: &App,
+    song: &pianino_midi::Song,
+    from: u64,
+) -> Result<(Player, u64), String> {
+    let (song, duration) =
+        audition::prepare(song, &app.bank, app.sound.applied, app.practice.is_some())?;
+    let start = song
+        .tempo_map
+        .tick_to_frame(from, RATE)
+        .ok_or("Слишком длинный фрагмент")?;
+    if start >= duration {
+        return Err("Выберите более раннюю позицию".into());
     }
-    if first >= last {
-        return Err("В выделении нет звучащих фортепианных нот");
-    }
-    let frame = |tick| {
-        before
-            .song()
-            .tempo_map
-            .tick_to_frame(tick, RATE)
-            .ok_or("Слишком длинный фрагмент")
-    };
-    let start = frame(first)?.saturating_sub(u64::from(RATE) / 3);
-    let end = frame(last)?
-        .saturating_add(pianino_preview::RELEASE)
-        .min(duration);
-    if start >= end {
-        return Err("Фрагмент выходит за границы звучания этой версии");
-    }
-    Ok(start..end)
+    let mut player = Player::new(song.into_owned(), app.bank.clone(), app.ci, duration, None)?;
+    player.set_sound(app.sound.applied, 1., start, duration);
+    player.set_volume(app.player.volume());
+    Ok((player, duration))
 }
 
-#[test]
-fn batch_range_tracks_both_edits_and_clamps_to_the_playable_side() {
-    use pianino_midi::{Edit, NoteId};
-    // 96 PPQ, 22,050 frames per beat. Three keys followed by a drum.
-    let mut a = Project::new(
-        b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x24\
-        \0\x90\x3c\x40\x30\x80\x3c\0\x30\x90\x41\x40\x60\x80\x41\0\
-        \x60\x90\x43\x40\x30\x80\x43\0\x60\x99\x24\x40\x30\x89\x24\0\0\xff\x2f\0",
-    )
-    .unwrap();
-    let [c, f, g, drum] = *a.ids() else {
-        panic!("unexpected MIDI fixture");
-    };
-    assert_eq!(batch_range(&a, &a, &[c], 200_000), Ok(0..37_485));
-    let shift = |offset, length, excluded| Edit {
-        offset,
-        length: Some(length),
-        excluded,
-        ..Edit::default()
-    };
-    a.set(&[(c, shift(288, 288, false)), (g, shift(-288, 960, true))])
-        .unwrap();
-    let mut b = a.clone();
-    b.set(&[(c, shift(288, 288, true)), (f, shift(96, 480, false))])
-        .unwrap();
-    // First audible onset in A at beat 1, last release in B at beat 7.
-    let ids = [g, c, f, drum];
-    assert_eq!(batch_range(&a, &b, &ids, 200_000), Ok(7_350..180_810));
-    assert_eq!(batch_range(&b, &a, &ids, 158_760), Ok(7_350..158_760));
-    assert_eq!(batch_range(&a, &b, &[c], 200_000), Ok(51_450..158_760));
-    assert!(batch_range(&a, &b, &[g, drum], 200_000).is_err());
-    assert!(batch_range(&a, &b, &ids, 7_350).is_err());
-    assert!(batch_range(&a, &b, &[], 200_000).is_err());
-    let missing = NoteId {
-        track: 1,
-        ordinal: 0,
-    };
-    assert!(batch_range(&a, &b, &[c, missing], 200_000).is_err());
-}
-
-fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
+fn listen(app: &mut App, k: usize) -> Result<(), String> {
     let b = &app.book;
     if let Some(r) = &b.rack {
         let p = if k == t::A {
@@ -340,10 +324,10 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         } else {
             r.draft()?
         };
-        let (mut player, duration) = game::make(app, p.song(), 0)?;
+        let (mut player, duration) = audition(app, p.song(), 0)?;
         let end = r.until.unwrap_or(duration).min(duration);
         if r.anchor >= end {
-            return Err("Выберите более раннее начало фрагмента");
+            return Err("Выберите более раннее начало фрагмента".into());
         }
         player.audition(r.anchor..end)?;
         playback::configure(app.ci, &mut player)?;
@@ -354,17 +338,23 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
     if k == sel::HEAR {
         let s = b.selection.as_ref().ok_or("Выделите ноты")?;
         if s.rows.is_empty() {
-            return Err("Для прослушивания отметьте хотя бы одну ноту");
+            return Err("Для прослушивания отметьте хотя бы одну ноту".into());
         }
         let ids = s
             .rows
             .iter()
             .map(|&i| b.project.ids()[i])
             .collect::<Vec<_>>();
-        let (mut player, duration) = game::make(app, b.project.song(), 0)?;
+        let (mut player, duration) = audition(app, b.project.song(), 0)?;
         // Listen to the passage in context. Unchecked notes between the
         // first and last sounding attacks are not edited or silenced.
-        player.audition(batch_range(&b.project, &b.project, &ids, duration)?)?;
+        player.audition(batch_range(
+            &b.project,
+            &b.project,
+            &ids,
+            duration,
+            app.practice.is_some(),
+        )?)?;
         playback::configure(app.ci, &mut player)?;
         player.action(0);
         app.audition = Some((5, player));
@@ -381,16 +371,15 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         0x41 => p.original(),
         _ => p.song(),
     };
-    let song = game::piano(song);
-    if song.notes.is_empty() {
-        return Err("В этой версии нет звучащих фортепианных нот");
-    }
-    let duration = Preview::prepare_tone(&song, &app.bank, 100, None, None, app.sound.applied)
-        .map_err(|_| "Эту версию нельзя воспроизвести. Проверьте состав партии")?
-        .status()
-        .duration;
+    let (mut player, duration) = audition(app, song, 0)?;
     let range = if batch {
-        batch_range(&b.project, &p, b.selected_ids(), duration)?
+        batch_range(
+            &b.project,
+            &p,
+            b.selected_ids(),
+            duration,
+            app.practice.is_some(),
+        )?
     } else {
         let original = b.original().start_tick;
         let edited = b.edit().position(original)?;
@@ -402,15 +391,6 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
             .min(duration);
         b.audition_start()?..end
     };
-    let mut player = Player::new(
-        song.into_owned(),
-        Arc::clone(&app.bank),
-        app.ci,
-        duration,
-        None,
-    )
-    .map_err(|_| "Ошибка запуска прослушивания")?;
-    player.set_sound(app.sound.applied, 1., 0, duration);
     // This is a fixed passage audition, not an assigned training session.
     player.audition(range)?;
     player.set_volume(app.player.volume());
@@ -441,7 +421,12 @@ pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
         .into();
     }
     if phase == Phase::Error {
-        app.book.message = Some("Проверьте устройство Windows. Прослушивание прервано");
+        app.book.export_note = Some(
+            player
+                .error()
+                .unwrap_or("Прослушивание прервано. Проверьте устройство Windows.")
+                .to_string(),
+        );
         app.book.error = true;
     }
     stop(app);
@@ -486,10 +471,7 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
     let bytes = legacy_stream::encode(app.book.root(), which)?;
     let project =
         Project::new(&bytes).map_err(|_| "Не удалось прочитать MIDI для прослушивания")?;
-    if project.song().notes.iter().all(|n| n.channel == 9) {
-        return Err("Нет мелодических нот для фортепиано. MIDI можно сохранить.".into());
-    }
-    let (mut player, _) = game::make(app, project.song(), 0)?;
+    let (mut player, _) = audition(app, project.song(), 0)?;
     playback::configure(app.ci, &mut player)?;
     stop(app);
     player.action(0);
@@ -497,7 +479,7 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
+fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
     let b = &mut app.book;
     b.follow_cursor();
     b.message = None;
@@ -513,9 +495,11 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     if b.rack.is_some() {
         return match k {
             t::A | t::B => listen(app, k),
-            t::APPLY => apply(app, k),
+            t::APPLY => apply(app, k).map_err(str::to_string),
             sc::STOP => Ok(()),
-            _ => b.rack_action(k, client_layout(hwnd).track_page()),
+            _ => b
+                .rack_action(k, client_layout(hwnd).track_page())
+                .map_err(str::to_string),
         };
     }
     if b.streams {
@@ -543,7 +527,7 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             }
             _ => k,
         };
-        return b.select(k);
+        return b.select(k).map_err(str::to_string);
     }
     if b.draft.is_none() {
         if k == FOCUS || (k == 9 && b.links().len() < 2) {
@@ -579,7 +563,7 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         b.pick_focus = false;
         b.track_focus = false;
         if tracks {
-            return b.open_rack();
+            return b.open_rack().map_err(str::to_string);
         }
         if pick {
             b.pick();
@@ -619,8 +603,8 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
                 b.export_edits();
                 return Ok(());
             }
-            0x53 => return b.save(),
-            0x49 => return b.export(),
+            0x53 => return b.save().map_err(str::to_string),
+            0x49 => return b.export().map_err(str::to_string),
             0x5a | 0x59 | 0x52 => (),
             _ => {
                 b.jump(k);
@@ -628,7 +612,7 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             }
         }
     }
-    apply(app, k)
+    apply(app, k).map_err(str::to_string)
 }
 
 fn apply(app: &mut App, k: usize) -> Result<(), &'static str> {
@@ -650,7 +634,7 @@ fn apply(app: &mut App, k: usize) -> Result<(), &'static str> {
             app.book.message = Some("Проект изменён. Звучание осталось прежним");
             return Ok(());
         }
-        if update.next.song().notes.iter().all(|n| n.channel == 9) {
+        if app.practice.is_some() && update.next.song().notes.iter().all(|n| n.channel == 9) {
             return Err("Оставьте в партии хотя бы одну мелодическую ноту");
         }
         let take = Take::prepare(app, &update.next)?;
@@ -699,7 +683,7 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     }
     let pending = app.book.pending_kind().is_some();
     if let Err(reason) = command(hwnd, app, k) {
-        app.book.message = Some(reason);
+        app.book.export_note = Some(reason);
         app.book.error = true;
     } else if k == 27 && pending && app.book.pending_kind().is_none() {
         versions::cancel_pending(app);

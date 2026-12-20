@@ -43,6 +43,7 @@ impl Layout {
         }
         if p.group == sc::DATA_GROUP {
             v.push(Area(C::OpenData, 275, 118 + 2 * step, 210, 38));
+            v.push(Area(C::OpenAppearance, 497, 118 + 2 * step, w - 541, 38));
             v.push(Area(C::OpenPlayback, 275, 118 + 3 * step, 280, 38));
             v.push(Area(C::OpenPreparation, 275, 118 + 4 * step, 280, 38));
             v.push(Area(C::OpenMidiImport, 275, 118 + 5 * step, 280, 38));
@@ -293,6 +294,11 @@ impl Canvas<'_> {
                     fill = 0x15303d;
                     "Тайминги клавиш…".into()
                 }
+                C::OpenAppearance => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    "Масштаб текста…".into()
+                }
                 C::OpenPlayback => {
                     ink = CYAN;
                     fill = 0x15303d;
@@ -469,6 +475,7 @@ mod tests {
             let layout = Layout::new(w, h, dpi);
             let mut panel = Editor::new(sc::Bindings::default());
             for query in [
+                "масштаб текст",
                 "импорт октава",
                 "ручные интервалы",
                 "надежный темп",

@@ -105,6 +105,7 @@ impl Geometry {
             w: WIDTH,
             h: self.logical_height,
             scale: self.scale,
+            ..Layout::new(self.width, self.height, 96)
         }
     }
 

@@ -3,6 +3,12 @@ use super::*;
 
 impl Layout {
     pub(super) fn home_buttons(&self) -> [(i32, i32, i32, i32, &'static str); 7] {
+        if let Some(g) = &self.home_reflow {
+            return std::array::from_fn(|i| {
+                let r = g.actions[i];
+                (r.x, r.y, r.width, r.height, reflow::HOME_LABELS[i])
+            });
+        }
         let width = (self.w - 80).min(720);
         let left = (self.w - width) / 2;
         let top = self.h / 2 - 4;
@@ -40,27 +46,39 @@ impl Canvas<'_> {
         let width = (w - 80).min(720);
         let left = (w - width) / 2;
         let top = h / 2 - 4;
-        self.round(left - 16, top - 116, width + 32, 286, 20, SURFACE);
-        self.label(
-            (left + 18, top - 80, width - 36),
-            if app.loading.active() {
-                "Открываем композицию…"
-            } else {
-                "Нет открытой композиции"
-            },
-            26,
-            700,
-            WHITE,
-            0,
-        );
-        self.label(
-            (left + 18, top - 42, width - 36),
-            "Выберите MIDI, проект или текст нот. Можно перетащить файл в окно.",
-            15,
-            500,
-            MUTED,
-            0,
-        );
+        let title = if app.loading.active() {
+            "Открываем композицию…"
+        } else {
+            "Нет открытой композиции"
+        };
+        let status = if let Some(g) = self.layout.home_reflow.clone() {
+            let r = g.panel;
+            self.round(r.x, r.y, r.width, r.height, 20, SURFACE);
+            self.label(
+                (g.title.x, g.title.center_y(), g.title.width),
+                title,
+                26,
+                700,
+                WHITE,
+                0,
+            );
+            for (r, line) in g.help {
+                self.label((r.x, r.center_y(), r.width), &line, 15, 500, MUTED, 0);
+            }
+            (g.status.x, g.status.center_y(), g.status.width)
+        } else {
+            self.round(left - 16, top - 116, width + 32, 286, 20, SURFACE);
+            self.label((left + 18, top - 80, width - 36), title, 26, 700, WHITE, 0);
+            self.label(
+                (left + 18, top - 42, width - 36),
+                reflow::HOME_HELP,
+                15,
+                500,
+                MUTED,
+                0,
+            );
+            (left, top + 187, width)
+        };
         for (i, (x, y, bw, bh, name)) in self.layout.home_buttons().into_iter().enumerate() {
             let active = app.focus == Some(i) || app.hover == Some(i);
             self.round(x, y, bw, bh, 12, if active { CYAN } else { BORDER });
@@ -75,7 +93,7 @@ impl Canvas<'_> {
             );
         }
         self.label(
-            (left, top + 187, width),
+            status,
             app.hud_error
                 .as_deref()
                 .or_else(|| app.loading.status())

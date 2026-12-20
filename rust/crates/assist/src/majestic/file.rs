@@ -224,6 +224,7 @@ pub(super) fn recover_sheet(
         first.end_tick = end.end_tick;
         first.end_us = end.end_us;
         first.release_order = end.release_order;
+        first.release_event_order = end.release_event_order;
         first.release_velocity = end.release_velocity;
     }
     let mut links = Vec::new();
@@ -326,6 +327,7 @@ pub(super) fn recover(project: &Project, flags: &[u8]) -> Option<(Song, Vec<Vec<
             src.end_tick = n.end_tick;
             src.end_us = n.end_us;
             src.release_order = n.release_order;
+            src.release_event_order = n.release_event_order;
             src.release_velocity = n.release_velocity;
             links[index].push(row);
         } else {

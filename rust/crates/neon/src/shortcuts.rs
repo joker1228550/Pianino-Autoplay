@@ -83,6 +83,7 @@ pub enum Control {
     OpenMidiImport,
     OpenKeyboardTiming,
     OpenPlayback,
+    OpenAppearance,
 }
 
 /// Explicit destinations already exposed by the Data section. A search match
@@ -94,6 +95,12 @@ pub struct SettingDestination {
     aliases: &'static str,
 }
 pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
+    SettingDestination {
+        control: Control::OpenAppearance,
+        title: "Масштаб текста…",
+        description: "100, 110 или 125% для основных экранов; применяется после сохранения.",
+        aliases: "настройки оформление масштаб текст шрифт крупный размер 100 110 125 доступность",
+    },
     SettingDestination {
         control: Control::OpenPreparation,
         title: "Параметры подготовки…",
@@ -356,6 +363,8 @@ mod tests {
             ("явный выбор кэша", Control::OpenData),
             ("повтор фрагмент", Control::OpenPlayback),
             ("LoopEnabled", Control::OpenPlayback),
+            ("масштаб текст", Control::OpenAppearance),
+            ("125 шрифт", Control::OpenAppearance),
         ] {
             let mut editor = Editor::new(Bindings::extended());
             let before = editor.draft;

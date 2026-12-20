@@ -18,6 +18,8 @@ public static class PianinoUiaClient
     static readonly Dictionary<string, AutomationElement> retained = new Dictionary<string, AutomationElement>();
     static readonly Dictionary<string, ScrollItemPattern> retainedScrollItems = new Dictionary<string, ScrollItemPattern>();
     static readonly Dictionary<string, SelectionItemPattern> retainedSelections = new Dictionary<string, SelectionItemPattern>();
+    static readonly Dictionary<string, InvokePattern> retainedInvokes = new Dictionary<string, InvokePattern>();
+    static readonly Dictionary<string, TogglePattern> retainedToggles = new Dictionary<string, TogglePattern>();
     static bool overflow;
     static bool watching;
     static AutomationFocusChangedEventHandler focusHandler;
@@ -31,7 +33,7 @@ public static class PianinoUiaClient
 
     static bool Ours(string id)
     {
-        string[] prefixes = { "home.", "studio.", "library.", "source.", "selection.", "tracks.", "catalog.", "import.", "hud.", "controls.", "session.", "screen.", "versions." };
+        string[] prefixes = { "home.", "studio.", "library.", "source.", "selection.", "tracks.", "sound.", "appearance.", "catalog.", "import.", "hud.", "controls.", "session.", "screen.", "versions." };
         if (id == "pianino.studio") return true;
         foreach (string prefix in prefixes)
             if (id.StartsWith(prefix, StringComparison.Ordinal)) return true;
@@ -275,10 +277,38 @@ public static class PianinoUiaClient
         bool selectionItem = element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out pattern);
         if (selectionItem)
             retainedSelections.Add(key, (SelectionItemPattern)pattern);
+        bool invoke = element.TryGetCurrentPattern(InvokePattern.Pattern, out pattern);
+        if (invoke)
+            retainedInvokes.Add(key, (InvokePattern)pattern);
+        bool toggle = element.TryGetCurrentPattern(TogglePattern.Pattern, out pattern);
+        if (toggle)
+            retainedToggles.Add(key, (TogglePattern)pattern);
         retained.Add(key, element);
         row["retained_scroll_item"] = scrollItem;
         row["retained_selection_item"] = selectionItem;
+        row["retained_invoke"] = invoke;
+        row["retained_toggle"] = toggle;
         return row;
+    }
+
+    public static object RetainedInvoke(string key)
+    {
+        // Exercise the exact pattern captured while live, including after the
+        // panel has changed. A fresh lookup could hide a stale action defect.
+        InvokePattern pattern;
+        if (!retainedInvokes.TryGetValue(key, out pattern))
+            throw new InvalidOperationException("No Invoke pattern was retained while the element was live.");
+        pattern.Invoke();
+        return true;
+    }
+
+    public static object RetainedToggle(string key)
+    {
+        TogglePattern pattern;
+        if (!retainedToggles.TryGetValue(key, out pattern))
+            throw new InvalidOperationException("No Toggle pattern was retained while the element was live.");
+        pattern.Toggle();
+        return true;
     }
 
     public static object Retained(string key)

@@ -190,7 +190,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 return Ok(());
             };
             if k == PLAY {
-                let (mut player, _) = game::make(app, project.song(), 0)?;
+                let (mut player, _) = source::audition(app, project.song(), 0)?;
                 playback::configure(app.ci, &mut player)?;
                 unchanged(app, expected)?;
                 player.action(0);

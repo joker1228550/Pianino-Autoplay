@@ -71,6 +71,26 @@ fn import_permission(
         _ => ffi::NOT_SUPPORTED,
     }
 }
+
+fn sound_permission(panel: &sound::Panel, key: usize, revision: u64, operation: &Operation) -> i32 {
+    if !panel.open || panel.accessibility_revision() != revision {
+        return ffi::UNAVAILABLE;
+    }
+    if !panel.enabled(key) {
+        return ffi::NOT_ENABLED;
+    }
+    let toggle = if panel.picker.is_some() {
+        key == sound::REMEMBER || (sound::midi::CHANNEL..sound::midi::CHANNEL + 16).contains(&key)
+    } else {
+        key == 0x48
+    };
+    match operation {
+        Operation::Focus => ffi::OK,
+        Operation::Toggle if toggle => ffi::OK,
+        Operation::Invoke if !toggle => ffi::OK,
+        _ => ffi::NOT_SUPPORTED,
+    }
+}
 pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 {
     if !node.enabled {
         return ffi::NOT_ENABLED;
@@ -122,8 +142,48 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         && app.music.is_none()
         && app.catalog.is_none()
         && app.data.is_none()
-        && app.import.is_none();
+        && app.import.is_none()
+        && app.appearance.panel.is_none();
     match (command, op) {
+        (Command::Appearance { action, revision }, operation) => {
+            let Some(panel) = app
+                .appearance
+                .panel
+                .as_ref()
+                .filter(|p| p.revision == *revision)
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            match operation {
+                Operation::Invoke => {}
+                Operation::Select(mode)
+                    if matches!(action, crate::appearance_settings::Action::Scale(_)) =>
+                {
+                    if *mode > 2 {
+                        return ffi::NOT_SUPPORTED;
+                    }
+                    if *mode == 2
+                        || *mode == 1
+                            && *action
+                                != crate::appearance_settings::Action::Scale(
+                                    panel.editor.draft.text_scale,
+                                )
+                    {
+                        return ffi::INVALID_OPERATION;
+                    }
+                }
+                _ => return ffi::NOT_SUPPORTED,
+            }
+            appearance::select(hwnd, app, *action);
+        }
+        (Command::SoundOpen, Operation::Invoke) => sound::open(hwnd, app),
+        (Command::Sound { key, revision }, operation) => {
+            let guard = sound_permission(&app.sound, *key, *revision, operation);
+            if guard != ffi::OK {
+                return guard;
+            }
+            sound::command(hwnd, app, *key);
+        }
         (Command::Editor(command), operation) => {
             let result = scene::selection_tracks::execute(hwnd, app, command, operation);
             if result != ffi::OK {
@@ -333,7 +393,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             p.view.scroll_to(scroll.reveal(index), count);
         }
         (Command::SourceScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
-            let scroll = client_layout(hwnd).accessible_source_scroll(&app.book);
+            let scroll = app_layout(hwnd, app).accessible_source_scroll(&app.book);
             let first = match scroll_target(scroll, op) {
                 Ok(first) => first,
                 Err(error) => return error,
@@ -345,7 +405,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             if index >= app.book.project.ids().len() {
                 return ffi::UNAVAILABLE;
             }
-            let scroll = client_layout(hwnd).accessible_source_scroll(&app.book);
+            let scroll = app_layout(hwnd, app).accessible_source_scroll(&app.book);
             app.book.scroll_to(scroll.reveal(index), scroll.visible);
         }
         (Command::Source(key), Operation::Invoke | Operation::Select(0)) => {
@@ -389,6 +449,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::SoundOpen => app.focus = None,
+        Command::Sound { key, revision } => {
+            let guard = sound_permission(&app.sound, *key, *revision, &Operation::Focus);
+            if guard != ffi::OK {
+                return guard;
+            }
+            if let Some(picker) = &mut app.sound.picker {
+                picker.focus = *key;
+            } else {
+                app.sound.focus = *key;
+            }
+        }
         Command::Editor(command) => return scene::selection_tracks::focus(&mut app.book, command),
         Command::Import { key, revision } => {
             let guard = import_permission(app.import.as_ref(), *key, *revision, &Operation::Focus);
@@ -505,6 +577,17 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             if p.focus != sc::Control::Find && *key != sc::Control::Find {
                 p.focus = *key;
             }
+        }
+        Command::Appearance { action, revision } => {
+            let Some(panel) = app
+                .appearance
+                .panel
+                .as_mut()
+                .filter(|p| p.revision == *revision)
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            panel.focus = *action;
         }
         Command::ShortcutValue => {}
         Command::MusicScroll | Command::SourceScroll | Command::VersionScroll => {

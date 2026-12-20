@@ -32,16 +32,21 @@ struct Level {
     ceiling: f64,
 }
 
-fn measure(mut preview: Preview<'_>, cancel: &AtomicBool) -> Result<Level, String> {
+fn measure(mut preview: Preview<'_>, cancel: &AtomicBool, stereo: bool) -> Result<Level, String> {
     let frames = length(&preview)?;
-    let mut block = [0; BLOCK];
+    let mut block = [0; BLOCK * 2];
     let (mut energy, mut peak) = (0.0, 0.0);
     // Measure the floating point mix even if unity gain would clip PCM16.
     preview.set_gain(1.0);
     preview.play();
     while preview.status().position < frames {
         check(cancel)?;
-        if preview.render_measure(&mut block, &mut energy, &mut peak) == 0 {
+        let count = if stereo {
+            preview.render_measure_stereo(&mut block, &mut energy, &mut peak)
+        } else {
+            preview.render_measure(&mut block[..BLOCK], &mut energy, &mut peak)
+        };
+        if count == 0 {
             return Err("Расчёт громкости прерван".into());
         }
     }
@@ -49,7 +54,7 @@ fn measure(mut preview: Preview<'_>, cancel: &AtomicBool) -> Result<Level, Strin
         return Err("Не удалось измерить громкость".into());
     }
     Ok(Level {
-        rms: (energy / frames as f64).sqrt(),
+        rms: (energy / (frames * if stereo { 2 } else { 1 }) as f64).sqrt(),
         ceiling: PEAK_LIMIT / f64::from(peak).max(PEAK_LIMIT),
     })
 }
@@ -62,8 +67,27 @@ pub fn match_levels(
     expressive: Preview<'_>,
     cancel: &AtomicBool,
 ) -> Result<[f32; 2], String> {
-    let a = measure(classic, cancel)?;
-    let b = measure(expressive, cancel)?;
+    matched(classic, expressive, cancel, false)
+}
+
+/// The same bounded measurement over both rendered channels. Use with
+/// stereo audition/export so channel balance participates in the comparison.
+pub fn match_levels_stereo(
+    classic: Preview<'_>,
+    expressive: Preview<'_>,
+    cancel: &AtomicBool,
+) -> Result<[f32; 2], String> {
+    matched(classic, expressive, cancel, true)
+}
+
+fn matched(
+    classic: Preview<'_>,
+    expressive: Preview<'_>,
+    cancel: &AtomicBool,
+    stereo: bool,
+) -> Result<[f32; 2], String> {
+    let a = measure(classic, cancel, stereo)?;
+    let b = measure(expressive, cancel, stereo)?;
     check(cancel)?;
     let target = (a.rms * a.ceiling).min(b.rms * b.ceiling);
     Ok([a, b].map(|level| {
@@ -77,17 +101,27 @@ pub fn match_levels(
 
 /// Canonical mono PCM16 RIFF header shared by the desktop and offline probe.
 pub fn header(out: &mut impl Write, frames: u64) -> io::Result<()> {
+    header_channels(out, frames, 1)
+}
+
+pub fn header_stereo(out: &mut impl Write, frames: u64) -> io::Result<()> {
+    header_channels(out, frames, 2)
+}
+
+fn header_channels(out: &mut impl Write, frames: u64, channels: u16) -> io::Result<()> {
     let size = frames
-        .checked_mul(2)
+        .checked_mul(u64::from(channels) * 2)
         .and_then(|n| u32::try_from(n).ok())
         .filter(|&n| n <= u32::MAX - 36)
         .ok_or(io::ErrorKind::InvalidInput)?;
     out.write_all(b"RIFF")?;
     out.write_all(&(36 + size).to_le_bytes())?;
-    out.write_all(b"WAVEfmt \x10\0\0\0\x01\0\x01\0")?;
+    out.write_all(b"WAVEfmt \x10\0\0\0\x01\0")?;
+    out.write_all(&channels.to_le_bytes())?;
     out.write_all(&RATE.to_le_bytes())?;
-    out.write_all(&(2 * RATE).to_le_bytes())?;
-    out.write_all(b"\x02\0\x10\0data")?;
+    out.write_all(&(2 * u32::from(channels) * RATE).to_le_bytes())?;
+    out.write_all(&(2 * channels).to_le_bytes())?;
+    out.write_all(b"\x10\0data")?;
     out.write_all(&size.to_le_bytes())
 }
 
@@ -99,29 +133,43 @@ fn explain(error: io::Error) -> String {
     }
 }
 
-fn render(
+fn render(out: &mut impl Write, preview: Preview<'_>, cancel: &AtomicBool) -> Result<(), String> {
+    render_channels(out, preview, cancel, false)
+}
+
+fn render_channels(
     out: &mut impl Write,
     mut preview: Preview<'_>,
     cancel: &AtomicBool,
+    stereo: bool,
 ) -> Result<(), String> {
     let frames = length(&preview)?;
-    header(out, frames).map_err(explain)?;
-    let mut samples = [0; BLOCK];
-    let mut bytes = [0; BLOCK * 2];
+    let channels = if stereo { 2 } else { 1 };
+    header_channels(out, frames, channels as u16).map_err(explain)?;
+    let mut samples = [0; BLOCK * 2];
+    let mut bytes = [0; BLOCK * 4];
     preview.play();
     while preview.status().position < frames {
         check(cancel)?;
-        let count = preview.render(&mut samples);
+        let count = if stereo {
+            preview.render_stereo(&mut samples)?
+        } else {
+            preview.render(&mut samples[..BLOCK])
+        };
         if count == 0 {
             return Err("Рендер WAV прерван".into());
         }
         if preview.clipped() != 0 {
             return Err("Перегрузка звука. Снизьте уровень рендера".into());
         }
-        for (sample, pair) in samples[..count].iter().zip(bytes.chunks_exact_mut(2)) {
+        for (sample, pair) in samples[..count * channels]
+            .iter()
+            .zip(bytes.chunks_exact_mut(2))
+        {
             pair.copy_from_slice(&sample.to_le_bytes());
         }
-        out.write_all(&bytes[..count * 2]).map_err(explain)?;
+        out.write_all(&bytes[..count * channels * 2])
+            .map_err(explain)?;
     }
     out.flush().map_err(explain)
 }
@@ -166,6 +214,14 @@ fn publish(
 pub fn export(path: &Path, preview: Preview<'_>, cancel: &AtomicBool) -> Result<(), String> {
     publish(path, cancel, |file| {
         render(&mut BufWriter::new(file), preview, cancel)
+    })
+}
+
+/// Explicit stereo export. Publication/cancellation and the rendered plan
+/// are identical to the mono writer; channel balance is retained in the PCM.
+pub fn export_stereo(path: &Path, preview: Preview<'_>, cancel: &AtomicBool) -> Result<(), String> {
+    publish(path, cancel, |file| {
+        render_channels(&mut BufWriter::new(file), preview, cancel, true)
     })
 }
 

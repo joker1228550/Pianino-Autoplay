@@ -77,8 +77,8 @@ impl Sources {
             return None;
         }
         let song = match input {
-            Input::Score(book) => game::piano(book.project.song()).into_owned(),
-            Input::Draft(mut editor) => game::piano(editor.check()?.song()).into_owned(),
+            Input::Score(book) => book.project.song().clone(),
+            Input::Draft(mut editor) => editor.check()?.song().clone(),
         };
         let duration = |rate| {
             Preview::prepare_queue(&song, &self.bank, rate, self.tone)

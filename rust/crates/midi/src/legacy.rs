@@ -319,7 +319,10 @@ impl Parsed {
                 pitch: a.pitch,
                 velocity: a.velocity,
                 release_velocity: 0,
+                attack_order: i as u32,
+                attack_event_order: 0,
                 release_order: i as u32,
+                release_event_order: 0,
                 channel: 0,
                 track: 0,
                 port: 0,
@@ -340,6 +343,22 @@ impl Parsed {
         order.sort_unstable_by_key(|&i| (notes[i].end_tick, i));
         for (release, i) in order.into_iter().enumerate() {
             notes[i].release_order = release as u32;
+        }
+        // Keyboard-only documents have no archived channel event stream.
+        // Their positive-duration endpoints use chronological order, then
+        // releases before new attacks, then their stable source-note index.
+        let mut endpoints = Vec::with_capacity(notes.len() * 2);
+        for (i, n) in notes.iter().enumerate() {
+            endpoints.push((n.start_tick, true, i));
+            endpoints.push((n.end_tick, false, i));
+        }
+        endpoints.sort_unstable();
+        for (ordinal, (_, attack, i)) in endpoints.into_iter().enumerate() {
+            if attack {
+                notes[i].attack_event_order = ordinal as u32;
+            } else {
+                notes[i].release_event_order = ordinal as u32;
+            }
         }
         Ok(Song {
             format: 0,

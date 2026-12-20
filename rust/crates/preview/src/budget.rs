@@ -1,6 +1,9 @@
 //! Bound the automatic piano part before rendering. The source note-off,
 //! including an expressive pedal lift, remains the envelope reference.
-use crate::{Event, MAX_VOICES, RATE, RELEASE};
+#[cfg(test)]
+use crate::RELEASE;
+use crate::{Event, MAX_VOICES, RATE};
+use std::collections::BTreeMap;
 
 const FADE: u64 = RATE as u64 / 200; // up to 5 ms before the forced end
 const OVERFULL: &str = "more than 96 simultaneous voices";
@@ -8,8 +11,13 @@ const OVERFULL: &str = "more than 96 simultaneous voices";
 impl Event<'_> {
     #[inline]
     pub(super) fn envelope(&self, t: u64) -> f32 {
-        let env = (RELEASE - t.saturating_sub(self.off)) as f32 / RELEASE as f32;
-        if self.end == self.off + RELEASE || self.end - t >= FADE || t == self.start {
+        let env = if self.release == 0 {
+            1.
+        } else {
+            (self.release - t.saturating_sub(self.off).min(self.release)) as f32
+                / self.release as f32
+        };
+        if self.end == self.natural_end || self.end - t >= FADE || t == self.start {
             return env;
         }
         // The existing mixer squares this factor. Both endpoints of the
@@ -44,10 +52,10 @@ pub(super) fn fit(
         active.retain(|&i| plan[i].end > at);
         let excess = (active.len() + incoming).saturating_sub(MAX_VOICES);
         if excess > 0 {
-            let mut latest = [0; 128];
+            let mut latest = BTreeMap::<_, u64>::new();
             for i in active.iter().copied().chain(first..next) {
                 let e = &plan[i];
-                let last = &mut latest[e.pitch as usize];
+                let last = latest.entry((e.route, e.pitch)).or_default();
                 *last = e.start.max(*last);
             }
             // Oldest released first. Only when no releases remain may a
@@ -57,7 +65,7 @@ pub(super) fn fit(
                 let e = &plan[i];
                 if e.off <= at {
                     (0, e.off, i)
-                } else if !e.pedalled && e.start < latest[e.pitch as usize] {
+                } else if !e.pedalled && e.start < latest[&(e.route, e.pitch)] {
                     (1, e.start, i)
                 } else {
                     (2, 0, i)
@@ -67,7 +75,7 @@ pub(super) fn fit(
                 let e = &mut plan[i];
                 if e.off <= at {
                     counts.0 += 1;
-                } else if !e.pedalled && e.start < latest[e.pitch as usize] {
+                } else if !e.pedalled && e.start < latest[&(e.route, e.pitch)] {
                     counts.1 += 1;
                 } else {
                     return Err(OVERFULL);
@@ -172,6 +180,24 @@ mod tests {
         }
         rows[96].2 = 98;
         assert!(Preview::prepare(&fixture(&rows), &bank).is_err());
+    }
+
+    #[test]
+    fn an_equal_pitch_on_another_midi_route_cannot_steal_a_held_voice() {
+        let bank = test_bank();
+        let mut rows: Vec<_> = (0..96).map(|pitch| (0, 3000, pitch)).collect();
+        rows.push((500, 2500, 60));
+        let original = fixture(&rows);
+        assert_eq!(
+            Preview::prepare(&original, &bank).unwrap().shortened(),
+            (0, 1)
+        );
+        for (port, channel) in [(1, 0), (0, 1)] {
+            let mut distinct = original.clone();
+            distinct.notes[96].port = port;
+            distinct.notes[96].channel = channel;
+            assert!(Preview::prepare(&distinct, &bank).is_err());
+        }
     }
 
     #[test]

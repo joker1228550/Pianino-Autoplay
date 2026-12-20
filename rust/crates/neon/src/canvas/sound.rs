@@ -2,7 +2,7 @@
 //! pointer input. The blind view never derives text or colour from a voice.
 use super::*;
 use crate::desk::time;
-use crate::win::sound::{OUTPUT, REMEMBER};
+use crate::win::sound::{OUTPUT, REMEMBER, midi};
 
 const A: usize = 0x41;
 const B: usize = 0x42;
@@ -46,15 +46,37 @@ impl Area {
     fn heading(self) -> i32 {
         (64 + self.top) / 2
     }
-    fn picker(self) -> [Button; 5] {
-        let y = self.row(48) - 22;
-        [
+    fn picker(self, midi: bool) -> Vec<Button> {
+        let y = if midi {
+            self.top + 26
+        } else {
+            self.row(48) - 22
+        };
+        let mut buttons = vec![
             Button(LEFT, 58, y, 54, 44),
             Button(RIGHT, self.w - 112, y, 54, 44),
             Button(BACK, 36, self.foot - 21, 154, 42),
-            Button(REMEMBER, 202, self.foot - 21, self.w - 466, 42),
             Button(APPLY, self.w - 252, self.foot - 21, 216, 42),
-        ]
+        ];
+        if midi {
+            buttons.extend([
+                Button(midi::SOURCE_PREVIOUS, 58, self.top + 78, 54, 34),
+                Button(midi::SOURCE_NEXT, self.w - 112, self.top + 78, 54, 34),
+            ]);
+            let width = (self.w - 128 - 7 * 8) / 8;
+            for channel in 0..16 {
+                buttons.push(Button(
+                    midi::CHANNEL + channel,
+                    64 + (channel as i32 % 8) * (width + 8),
+                    self.top + 149 + (channel as i32 / 8) * 42,
+                    width,
+                    34,
+                ));
+            }
+        } else {
+            buttons.push(Button(REMEMBER, 202, self.foot - 21, self.w - 466, 42));
+        }
+        buttons
     }
     fn buttons(self) -> [Button; 14] {
         let w = self.w;
@@ -90,26 +112,10 @@ enum State {
 fn state(key: usize, app: &App) -> State {
     use State::*;
     let s = &app.sound;
-    if key == BACK {
-        return Enabled;
-    }
-    if s.exporting || (s.confirm && key != APPLY) {
+    if !s.visible(key) {
         return Hidden;
     }
-    if s.duration == 0 && !s.matching && key != SOURCE {
-        return Disabled;
-    }
-    let available = match key {
-        OUTPUT => !s.blind && !s.matching && !s.phase.busy(),
-        APPLY | WAV => !s.blind && !s.matching,
-        PAUSE => matches!(s.phase, Phase::Playing | Phase::Paused),
-        STOP => s.phase.busy() && s.phase != Phase::Stopping,
-        DOWN => s.volume > 0,
-        UP => s.volume < 100,
-        LEFT => !s.matching && s.anchor > 0,
-        RIGHT => !s.matching && s.anchor < s.last_anchor(),
-        _ => !s.matching,
-    };
+    let available = s.enabled(key);
     if available { Enabled } else { Disabled }
 }
 
@@ -119,12 +125,15 @@ impl Layout {
             return None;
         }
         let area = Area::new(self.w, self.h);
-        if app.sound.picker.is_some() {
-            return area.picker().into_iter().find_map(|Button(k, l, t, w, h)| {
-                ((self.px(l)..self.px(l + w)).contains(&x)
-                    && (self.px(t)..self.px(t + h)).contains(&y))
-                .then_some(k)
-            });
+        if let Some(picker) = &app.sound.picker {
+            return area.picker(picker.midi().is_some()).into_iter().find_map(
+                |Button(k, l, t, w, h)| {
+                    (picker.enabled(k)
+                        && (self.px(l)..self.px(l + w)).contains(&x)
+                        && (self.px(t)..self.px(t + h)).contains(&y))
+                    .then_some(k)
+                },
+            );
         }
         area.buttons()
             .into_iter()
@@ -134,6 +143,56 @@ impl Layout {
                     && state(key, app) == State::Enabled)
                     .then_some(key)
             })
+    }
+
+    pub fn accessible_sound_open(&self) -> crate::accessibility::Bounds {
+        let action = self.header_actions()[1];
+        self.accessible_rect(action.left, 13, action.right - action.left, 38)
+    }
+
+    pub fn accessible_sound(&self, app: &App) -> Vec<(usize, crate::accessibility::Bounds)> {
+        let a = Area::new(self.w, self.h);
+        let buttons = if let Some(picker) = &app.sound.picker {
+            a.picker(picker.midi().is_some())
+        } else {
+            a.buttons()
+                .into_iter()
+                .filter(|Button(key, ..)| {
+                    app.sound.visible(*key)
+                        && !(app.sound.midi_output.is_some() && matches!(*key, A | B))
+                })
+                .collect()
+        };
+        buttons
+            .into_iter()
+            .map(|Button(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
+            .collect()
+    }
+
+    pub fn accessible_sound_summary(
+        &self,
+        picker: bool,
+        midi: bool,
+    ) -> crate::accessibility::Bounds {
+        let a = Area::new(self.w, self.h);
+        if picker {
+            if midi {
+                self.accessible_rect(132, a.top + 26, self.w - 264, 44)
+            } else {
+                self.accessible_rect(132, a.row(48) - 22, self.w - 264, 44)
+            }
+        } else {
+            self.accessible_rect(36, a.top, self.w - 72, (a.row(44) - a.top).max(44))
+        }
+    }
+
+    pub fn accessible_sound_source(&self) -> crate::accessibility::Bounds {
+        let a = Area::new(self.w, self.h);
+        self.accessible_rect(132, a.top + 78, self.w - 264, 34)
+    }
+    pub fn accessible_sound_position(&self) -> crate::accessibility::Bounds {
+        let a = Area::new(self.w, self.h);
+        self.accessible_rect(263, a.row(56) - 12, self.w - 526, 24)
     }
 }
 
@@ -161,20 +220,48 @@ impl Canvas<'_> {
         self.label((298, 32, 235), title, 16, 700, WHITE, 0);
         self.label(
             (w - 315, 32, 279),
-            "Штатный банк   ·   Фортепиано",
+            if s.midi_output.is_some() {
+                "MIDI-выход   ·   запуск из студии"
+            } else {
+                "Штатный банк   ·   стерео"
+            },
             14,
             600,
             MUTED,
             2,
         );
         if let Some(p) = &s.picker {
-            self.output_picker(a, p, p.remember);
+            self.output_picker(a, p, p.remember, &s.status);
             return;
         }
         let room = if summary { w - 72 } else { w - 448 };
         self.label((36, a.heading(), room), &app.title, 23, 500, WHITE, 0);
         if summary {
             self.wav_summary(a, app);
+        } else if let Some(target) = &s.midi_output {
+            self.panel(36, a.top, w - 72, a.row(44) - a.top, PURPLE);
+            self.label(
+                (58, a.top + 28, w - 116),
+                &target.port.name,
+                20,
+                600,
+                WHITE,
+                0,
+            );
+            let channels = (0..16)
+                .filter(|&channel| target.channels.contains(channel))
+                .map(|channel| (channel + 1).to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
+            self.label(
+                (58, a.top + 59, w - 116),
+                &format!("Исходный порт {} · каналы {channels}", target.source_port),
+                15,
+                500,
+                MUTED,
+                0,
+            );
+            self.sound_transport(a, app);
         } else {
             self.sound_transport(a, app);
         }
@@ -188,6 +275,8 @@ impl Canvas<'_> {
             "Выравниваем громкость для сравнения…"
         } else if s.blind {
             "Имена скрыты. Сравните A и B на слух, затем выберите «Показать имена», чтобы узнать результат."
+        } else if s.midi_output.is_some() {
+            "Примените выход, затем нажмите «Слушать» в студии. Порт откроется только при запуске."
         } else {
             "Выберите A или B, чтобы послушать с общей точки. Стрелки ← и → сдвигают её на 5 с."
         };
@@ -208,7 +297,9 @@ impl Canvas<'_> {
                 State::Enabled => true,
             };
             if matches!(key, A | B) {
-                self.sound_choice(b, app, enabled);
+                if s.midi_output.is_none() {
+                    self.sound_choice(b, app, enabled);
+                }
                 continue;
             }
             let source;
@@ -224,6 +315,7 @@ impl Canvas<'_> {
                 STOP => "Стоп",
                 BACK if s.confirm && !s.exporting => "Назад  Esc",
                 BACK => "Отмена  Esc",
+                OUTPUT if s.midi_output.is_some() => "MIDI-выход",
                 OUTPUT if s.endpoint.is_some() => "Выход выбран",
                 OUTPUT => "Аудиовыход",
                 WAV => "Экспорт WAV",
@@ -252,51 +344,137 @@ impl Canvas<'_> {
                 &app.keys.caption(sc::SOUND, key, label),
                 color,
             );
+            if enabled && s.focus == key {
+                self.beam(x + 12, y + bh - 4, (bw - 24).max(1), 2, CYAN);
+            }
         }
     }
 
-    fn output_picker(&mut self, a: Area, picker: &crate::win::sound::Picker, remember: bool) {
+    fn output_picker(
+        &mut self,
+        a: Area,
+        picker: &crate::win::sound::Picker,
+        remember: bool,
+        status: &str,
+    ) {
         let w = a.w;
-        self.label((36, a.heading(), w - 72), "Аудиовыход", 23, 600, WHITE, 0);
+        let midi = picker.midi().is_some();
+        self.label((36, a.heading(), w - 72), "Выход звука", 23, 600, WHITE, 0);
         self.panel(36, a.top, w - 72, a.height, PURPLE);
         let count = format!("{} / {}", picker.cursor + 1, picker.rows.len());
-        self.label((132, a.row(20), w - 264), &count, 15, 600, CYAN, 1);
         self.label(
-            (132, a.row(48), w - 264),
-            &picker.rows[picker.cursor].1,
+            (132, if midi { a.top + 13 } else { a.row(20) }, w - 264),
+            &count,
+            15,
+            600,
+            CYAN,
+            1,
+        );
+        self.label(
+            (132, if midi { a.top + 48 } else { a.row(48) }, w - 264),
+            &picker.row().label,
             19,
             600,
             WHITE,
             1,
         );
-        self.label(
-            (58, a.row(76), w - 116),
-            "Если выбранный выход отключится, звук остановится.",
-            15,
-            500,
-            MUTED,
-            1,
-        );
+        if midi {
+            self.label(
+                (132, a.top + 95, w - 264),
+                &picker.source_label(),
+                16,
+                600,
+                WHITE,
+                1,
+            );
+            self.label(
+                (58, a.top + 132, w - 116),
+                "Каналы только для Pianino · отметьте свободные каналы",
+                14,
+                500,
+                MUTED,
+                1,
+            );
+        } else {
+            self.label(
+                (58, a.row(76), w - 116),
+                "Если выбранный выход отключится, звук остановится.",
+                15,
+                500,
+                MUTED,
+                1,
+            );
+        }
         self.label(
             (36, a.foot - 49, w - 72),
-            "Выберите выход. Выход и громкость сохранятся только после «Применить» в разделе «Звучание».",
+            if !status.is_empty() { status } else if !picker.row().available { "Выход недоступен. Подключите устройство и заново откройте список выходов." } else if midi { "MIDI-выход выбирается для текущего проигрывателя. Tab — следующий элемент, Enter — выбрать." } else { "Выход и громкость сохранятся только после «Применить» в разделе «Звучание»." },
             14,
             500,
             MUTED,
             0,
         );
-        for Button(key, x, y, width, height) in a.picker() {
+        for Button(key, x, y, width, height) in a.picker(midi) {
+            let enabled = picker.enabled(key);
+            if (midi::CHANNEL..midi::CHANNEL + 16).contains(&key) {
+                let channel = key - midi::CHANNEL;
+                let selected = picker.channels & (1 << channel) != 0;
+                self.cta(x, y, width, height, false);
+                let accent = if !enabled {
+                    MUTED
+                } else if selected {
+                    CYAN
+                } else {
+                    WHITE
+                };
+                self.round(x + 9, y + 8, 18, 18, 5, accent);
+                if selected {
+                    self.label((x + 9, y + 17, 18), "✓", 14, 700, BG, 1);
+                } else {
+                    self.round(x + 10, y + 9, 16, 16, 4, SURFACE);
+                }
+                self.label(
+                    (x + 32, y + height / 2, width - 38),
+                    &(channel + 1).to_string(),
+                    15,
+                    600,
+                    accent,
+                    1,
+                );
+                if enabled && picker.focus == key {
+                    self.beam(x + 6, y + height - 3, width - 12, 2, CYAN);
+                }
+                continue;
+            }
             let label = match key {
                 BACK => "Назад   Esc",
                 APPLY => "Выбрать   Enter",
                 REMEMBER if remember => "Запомнить при применении: да  R",
                 REMEMBER => "Запомнить при применении: нет  R",
-                LEFT => "←",
+                LEFT | midi::SOURCE_PREVIOUS => "←",
                 _ => "→",
             };
-            self.cta(x, y, width, height, key == APPLY);
-            let color = if key == APPLY { BG } else { WHITE };
+            if enabled {
+                self.cta(x, y, width, height, key == APPLY);
+            } else {
+                self.round(x, y, width, height, 10, SURFACE);
+            }
+            let color = if !enabled {
+                MUTED
+            } else if key == APPLY {
+                BG
+            } else {
+                WHITE
+            };
             self.action_label((x, y + height / 2, width), label, color);
+            if enabled && picker.focus == key {
+                self.beam(
+                    x + 8,
+                    y + height - 4,
+                    (width - 16).max(1),
+                    2,
+                    if key == APPLY { BG } else { CYAN },
+                );
+            }
         }
     }
 
@@ -354,6 +532,7 @@ impl Canvas<'_> {
         let w = a.w;
         let y = a.row(56);
         let v = a.row(84);
+        let midi = s.midi_output.is_some();
         let letter = if s.second { "B" } else { "A" };
         let (name, color) = match s.phase {
             _ if s.matching => ("Расчёт громкости", MUTED),
@@ -364,7 +543,9 @@ impl Canvas<'_> {
             Phase::Stopping => ("Остановка", MUTED),
             _ => ("Выбрано", WHITE),
         };
-        let phase = if s.matching || s.phase == Phase::Error {
+        let phase = if midi && !s.matching && s.phase != Phase::Error {
+            format!("MIDI · {} нот", s.midi_notes)
+        } else if s.matching || s.phase == Phase::Error {
             name.to_owned()
         } else {
             format!("{name}  {letter}")
@@ -372,7 +553,15 @@ impl Canvas<'_> {
         self.label((36, y, 224), &phase, 16, 700, color, 0);
         self.label(
             (263, y, w - 526),
-            &format!("Старт A/B    {}", time(s.anchor)),
+            &format!(
+                "{}    {}",
+                if midi {
+                    "Старт MIDI"
+                } else {
+                    "Старт A/B"
+                },
+                time(s.anchor)
+            ),
             14,
             700,
             PURPLE,
@@ -421,7 +610,7 @@ impl Canvas<'_> {
                 split + 22,
                 50,
                 "Формат",
-                "WAV   ·   44,1 кГц   ·   16 бит   ·   моно",
+                "WAV   ·   44,1 кГц   ·   16 бит   ·   стерео",
             ),
         ];
         for (x, percent, label, value) in rows {
@@ -460,7 +649,11 @@ mod tests {
             for dpi in [96, 120, 144, 168, 192] {
                 let l = Layout::new(width, height, dpi);
                 let area = Area::new(l.w, l.h);
-                for buttons in [area.buttons().to_vec(), area.picker().to_vec()] {
+                for buttons in [
+                    area.buttons().to_vec(),
+                    area.picker(false),
+                    area.picker(true),
+                ] {
                     for (i, &Button(key, x, y, w, h)) in buttons.iter().enumerate() {
                         let (left, top, right, bottom) =
                             (l.px(x), l.px(y), l.px(x + w), l.px(y + h));

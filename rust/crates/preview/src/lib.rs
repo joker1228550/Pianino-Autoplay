@@ -1,16 +1,26 @@
 #![forbid(unsafe_code)]
-//! Deterministic, piano-only preview. The plan borrows the decoded bank.
+//! Deterministic source preview. The piano plan borrows the decoded bank.
 //! No device access, input hooks, network, or file operations in the mixer.
 
 pub mod bank;
 mod budget;
 pub mod compare;
+mod document;
 mod expression;
+mod instrument;
 pub mod live;
 pub mod practice;
 pub mod wav;
 mod window;
+pub use document::{DocumentTiming, document_timing};
+pub use instrument::BankIssue;
 pub use window::range_duration;
+
+/// Inspect only sounding source routes before showing an audition/export
+/// error. Import and immutable source storage remain unaffected.
+pub fn bank_issue(song: &pianino_midi::Song) -> Option<BankIssue> {
+    instrument::bank_issue(song)
+}
 
 use bank::{Bank, Voice};
 use pianino_midi::Song;
@@ -30,6 +40,8 @@ fn bounded_peak(level: f32) -> f32 {
 }
 
 const SONG_LIMIT: u64 = RATE as u64 * 60 * 60 * 4;
+/// Upper bound for an internally rendered one-shot percussion voice.
+pub const MAX_TAIL: u64 = RATE as u64 * 650 / 1000;
 
 /// A rendering choice only. Existing entry points always select Classic.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,9 +67,12 @@ struct Event<'a> {
     start: u64,
     off: u64,
     end: u64,
+    natural_end: u64,
+    release: u64,
     pitch: u8,
+    route: u16,
     pedalled: bool,
-    voice: Voice<'a>,
+    voice: instrument::Voice<'a>,
     curve: usize,
 }
 
@@ -162,41 +177,46 @@ impl<'a> Preview<'a> {
             return Err("invalid note count");
         }
         let mut plan = Vec::with_capacity(song.notes.len());
+        let mut instruments = instrument::Builder::new(song);
         let automation = (tone == Tone::Expressive)
             .then(|| expression::Builder::prepare(song, frame))
             .transpose()?;
         let mut previous = 0;
         for n in &song.notes {
-            if n.channel == 9 {
-                return Err("percussion is not supported by the piano preview");
+            if n.pitch > 127 || !(1..=127).contains(&n.velocity) || n.channel > 15 || n.port > 127 {
+                return Err("invalid MIDI voice");
             }
             let start = frame(n.start_tick)?;
             let key_up = frame(n.end_tick)?;
-            if key_up <= start || start < previous || n.end_tick > song.duration_ticks {
+            if key_up < start
+                || key_up == start && n.channel != 9
+                || start < previous
+                || n.end_tick > song.duration_ticks
+            {
                 return Err("invalid or sub-frame note");
             }
             let (curve, release) = automation
                 .as_ref()
                 .map_or((0, n.end_tick), |a| a.resolve(n));
-            let off = if release == n.end_tick {
+            let off = if release == n.end_tick || n.channel == 9 {
                 key_up
             } else {
                 frame(release)?
             };
             previous = start;
-            duration = duration.max(off + RELEASE);
-            let mut voice = bank
-                .voice(n.pitch, n.velocity)
-                .ok_or("invalid piano note")?;
-            if tone == Tone::Expressive {
-                voice.shape_velocity(n.velocity);
-            }
+            let voice = instruments.voice(n, bank, tone)?;
+            let end = voice.end(start, off);
+            duration = duration.max(end);
+            let release = voice.release();
             plan.push(Event {
                 start,
                 off,
-                end: off + RELEASE,
+                end,
+                natural_end: end,
+                release,
                 pitch: n.pitch,
-                pedalled: off > key_up,
+                route: u16::from(n.port) * 16 + u16::from(n.channel),
+                pedalled: n.channel != 9 && off > key_up,
                 voice,
                 curve,
             });
@@ -225,7 +245,7 @@ impl<'a> Preview<'a> {
     /// Preserve the time line (including the last release) when practising
     /// only one part of a preflighted song.
     pub fn pad_to(&mut self, frames: u64) -> Result<(), &'static str> {
-        if frames > SONG_LIMIT + RELEASE || self.state != State::Ready || self.window.limited {
+        if frames > SONG_LIMIT + MAX_TAIL || self.state != State::Ready || self.window.limited {
             return Err("invalid practice length");
         }
         self.duration = self.duration.max(frames);
@@ -277,6 +297,12 @@ impl<'a> Preview<'a> {
         }
         if matches!(self.state, State::Ready | State::Stopped) {
             self.active.extend_from_slice(&self.window.held);
+            for &i in &self.active {
+                let event = &mut self.plan[i];
+                event
+                    .voice
+                    .seek(self.window.origin + self.position - event.start);
+            }
         }
         self.state = State::Playing;
     }
@@ -334,6 +360,10 @@ impl<'a> Preview<'a> {
                 }
             }
         }
+        for &i in &self.active {
+            let event = &mut self.plan[i];
+            event.voice.seek(absolute - event.start);
+        }
         if self.state != State::Playing {
             self.state = State::Paused;
         }
@@ -343,7 +373,16 @@ impl<'a> Preview<'a> {
     /// Fill mono PCM and return the number of advancing song frames.
     /// Pending attacks and post-release voices are half-open intervals.
     pub fn render(&mut self, output: &mut [i16]) -> usize {
-        self.render_with(output, |_| {})
+        self.render_with(output, false, |_| {})
+    }
+
+    /// Interleaved left/right PCM from the same immutable plan. Return song
+    /// frames, not sample count. An odd destination is rejected unchanged.
+    pub fn render_stereo(&mut self, output: &mut [i16]) -> Result<usize, &'static str> {
+        if !output.len().is_multiple_of(2) {
+            return Err("stereo output requires complete frames");
+        }
+        Ok(self.render_with(output, true, |_| {}))
     }
 
     /// Keep offline peak/RMS analysis on the exact pre-quantization path.
@@ -353,24 +392,45 @@ impl<'a> Preview<'a> {
         sum_sq: &mut f64,
         peak: &mut f32,
     ) -> usize {
-        self.render_with(output, |level| {
+        self.render_with(output, false, |level| {
             *sum_sq += f64::from(level) * f64::from(level);
             *peak = peak.max(level.abs());
         })
     }
 
-    fn render_with(&mut self, output: &mut [i16], mut measure: impl FnMut(f32)) -> usize {
+    pub(crate) fn render_measure_stereo(
+        &mut self,
+        output: &mut [i16],
+        sum_sq: &mut f64,
+        peak: &mut f32,
+    ) -> usize {
+        assert!(output.len().is_multiple_of(2));
+        self.render_with(output, true, |level| {
+            *sum_sq += f64::from(level) * f64::from(level);
+            *peak = peak.max(level.abs());
+        })
+    }
+
+    fn render_with(
+        &mut self,
+        output: &mut [i16],
+        stereo: bool,
+        mut measure: impl FnMut(f32),
+    ) -> usize {
         if self.state != State::Playing {
             output.fill(0);
             return 0;
         }
-        let n = (self.duration - self.position).min(output.len() as u64) as usize;
+        let channels = if stereo { 2 } else { 1 };
+        let n = (self.duration - self.position).min((output.len() / channels) as u64) as usize;
         if let Some(monitor) = &mut self.monitor {
             monitor.begin_block(self.position, self.position + n as u64);
         }
         // Keep voice order stable and update the active set only at boundaries.
         // No allocation or per-frame scan of the pending event queue.
         let mut scratch = [0.0f32; 512];
+        let mut right = [0.0f32; 512];
+        let mut monitor_samples = [0.0f32; 512];
         let mut offset = 0;
         while offset < n {
             let at = self.window.origin + self.position;
@@ -391,45 +451,67 @@ impl<'a> Preview<'a> {
             let count = (end - at) as usize;
             let samples = &mut scratch[..count];
             samples.fill(0.0);
+            if stereo {
+                right[..count].fill(0.);
+            }
             for &id in &self.active {
-                let e = &self.plan[id];
+                let e = &mut self.plan[id];
                 if let Some(curve) = self.curves.get(e.curve) {
-                    curve.mix(e, at, samples);
+                    curve.mix(e, at, samples, stereo.then_some(&mut right[..count]));
                     continue;
                 }
                 for (i, sum) in samples.iter_mut().enumerate() {
                     let t = at + i as u64;
                     let env = e.envelope(t);
-                    *sum += e.voice.sample(t - e.start) * env * env;
+                    let value = e.voice.sample((t - e.start) as f64, t - e.start) * env * env;
+                    *sum += value;
+                    if stereo {
+                        right[i] += value;
+                    }
                 }
             }
             if let Some(monitor) = &mut self.monitor {
-                monitor.mix(self.position, samples);
+                if stereo {
+                    monitor_samples[..count].fill(0.);
+                    monitor.mix(self.position, &mut monitor_samples[..count]);
+                    for i in 0..count {
+                        samples[i] += monitor_samples[i];
+                        right[i] += monitor_samples[i];
+                    }
+                } else {
+                    monitor.mix(self.position, samples);
+                }
             }
             if self.window.limited {
                 window::fade(samples, self.position, self.duration);
-            }
-            for (dst, &sum) in output[offset..offset + count]
-                .iter_mut()
-                .zip(samples.iter())
-            {
-                let level = sum * 0.65 * self.gain;
-                let level = if self.guard_peaks {
-                    bounded_peak(level)
-                } else {
-                    level
-                };
-                measure(level);
-                let pcm = (level * 32767.0).round();
-                if !(-32768.0..=32767.0).contains(&pcm) {
-                    self.clipped += 1;
+                if stereo {
+                    window::fade(&mut right[..count], self.position, self.duration);
                 }
-                *dst = pcm as i16;
+            }
+            for i in 0..count {
+                for (channel, sum) in [samples[i], right[i]]
+                    .into_iter()
+                    .take(channels)
+                    .enumerate()
+                {
+                    let level = sum * 0.65 * self.gain;
+                    let level = if self.guard_peaks {
+                        bounded_peak(level)
+                    } else {
+                        level
+                    };
+                    measure(level);
+                    let pcm = (level * 32767.0).round();
+                    if !(-32768.0..=32767.0).contains(&pcm) {
+                        self.clipped += 1;
+                    }
+                    output[(offset + i) * channels + channel] = pcm as i16;
+                }
             }
             self.position = end - self.window.origin;
             offset += count;
         }
-        output[n..].fill(0);
+        output[n * channels..].fill(0);
         if self.position == self.duration {
             if let Some(monitor) = &mut self.monitor {
                 monitor.clear();
@@ -471,7 +553,7 @@ mod tests {
         assert!(Preview::prepare_queue(&song, &bank, 150, Tone::Expressive).is_err());
         song.notes.truncate(1);
         song.notes[0].channel = 9;
-        assert!(Preview::prepare_queue(&song, &bank, 125, Tone::Classic).is_err());
+        assert!(Preview::prepare_queue(&song, &bank, 125, Tone::Classic).is_ok());
     }
 
     #[test]
@@ -484,7 +566,11 @@ mod tests {
         assert_eq!(preview.render(&mut full), full.len());
         assert_eq!(preview.status().state, State::Finished);
         assert!(full[..22_215].iter().all(|&n| n == 0));
-        assert_ne!(full[22_215], 0);
+        // This fixture names oboe and selects program 68. Its legacy synth
+        // begins at zero phase with an attack ramp, unlike a piano sample.
+        assert!(matches!(preview.plan[0].voice, instrument::Voice::Synth(_)));
+        assert_eq!(full[22_215], 0);
+        assert!(full[22_216..22_247].iter().any(|&n| n != 0));
         let mut block = [9; 123];
         assert_eq!(preview.render(&mut block), 0);
         assert_eq!(block, [0; 123]);
@@ -558,7 +644,7 @@ mod tests {
         assert!(Preview::prepare(&song, &bank).is_err());
         song.notes.truncate(1);
         song.notes[0].channel = 9;
-        assert!(Preview::prepare(&song, &bank).is_err());
+        assert!(Preview::prepare(&song, &bank).is_ok());
         song.notes[0].channel = 0;
         song.notes[0].end_tick = song.notes[0].start_tick;
         assert!(Preview::prepare(&song, &bank).is_err());

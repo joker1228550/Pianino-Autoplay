@@ -1,7 +1,9 @@
 //! A/B settings are a draft. No edit is applied to the MIDI or to the
 //! playing setup until Enter. Export uses a separate cancellable worker.
 use super::*;
+use crate::runtime::MidiTarget;
 use pianino_midi::{Project, Song};
+use pianino_output::midi_output::{plan::Plan as MidiPlan, winmm};
 use pianino_preview::{
     RATE, Tone,
     compare::{self, Levels},
@@ -24,35 +26,27 @@ const BUSY: &str = "Не удалось запустить обработку з
 pub(crate) const OUTPUT: usize = 0x701;
 pub(crate) const REMEMBER: usize = 0x702;
 
-pub(crate) struct Picker {
-    pub rows: Vec<(Option<String>, String)>,
-    pub cursor: usize,
-    pub remember: bool,
-}
+pub(crate) mod midi;
+pub(crate) use midi::Picker;
 
-impl Picker {
-    fn new(items: Vec<(String, String)>, selected: &Option<String>) -> Self {
-        let mut rows = vec![(None, "По умолчанию в Windows".to_owned())];
-        rows.extend(items.into_iter().map(|(id, label)| (Some(id), label)));
-        let cursor = rows
-            .iter()
-            .position(|(id, _)| id == selected)
-            .unwrap_or_else(|| {
-                rows.push((selected.clone(), "Выбранный выход недоступен".into()));
-                rows.len() - 1
-            });
-        Self {
-            rows,
-            cursor,
-            remember: false,
-        }
-    }
+struct Outputs {
+    audio: Vec<(String, String)>,
+    midi: Vec<winmm::Port>,
+    sources: Vec<midi::SourcePort>,
+    warning: String,
 }
 
 enum Done {
-    Outputs(Vec<(String, String)>),
+    Outputs(Outputs),
     Measured(Levels),
+    MidiReady { frames: u64, notes: usize },
     Saved,
+}
+
+fn midi_frames(plan: &MidiPlan) -> Result<u64, String> {
+    u64::try_from((u128::from(plan.duration_us()) * u128::from(RATE)).div_ceil(1_000_000))
+        .map(|frames| frames.max(1))
+        .map_err(|_| "Слишком длинная композиция для MIDI-выхода".into())
 }
 struct Job {
     cancel: Arc<AtomicBool>,
@@ -84,6 +78,10 @@ pub struct Panel {
     pub(crate) picker: Option<Picker>,
     pub(crate) endpoint: Option<String>,
     pub(crate) remember: bool,
+    pub(crate) midi_output: Option<MidiTarget>,
+    pub(crate) midi_notes: usize,
+    revision: u64,
+    pub(crate) focus: usize,
     settings_snapshot: Option<crate::desktop_settings::Snapshot>,
     pub(crate) play_version: bool,
     game: Option<Arc<pianino_assist::majestic::Review>>,
@@ -101,6 +99,10 @@ impl Panel {
         Self {
             picker: None,
             endpoint: None,
+            midi_output: None,
+            midi_notes: 0,
+            revision: 1,
+            focus: 13,
             open: false,
             confirm: false,
             exporting: false,
@@ -139,18 +141,27 @@ impl Panel {
         }
     }
     fn song<'a>(&'a self, project: &'a Project) -> std::borrow::Cow<'a, Song> {
-        game::piano(if self.edited {
+        let song = if self.edited {
             self.game
                 .as_ref()
                 .map_or_else(|| project.song(), |v| &v.song)
         } else {
             project.original()
-        })
+        };
+        if self.edited && self.game.is_some() {
+            game::piano(song)
+        } else {
+            std::borrow::Cow::Borrowed(song)
+        }
     }
-    fn restore(&mut self, volume: u8) {
+    fn restore(&mut self, volume: u8, midi: Option<MidiTarget>, anchor: u64) {
+        self.advance();
         self.open = true;
         self.picker = None;
         self.endpoint = crate::runtime::selected_output();
+        self.midi_output = midi;
+        self.midi_notes = 0;
+        self.focus = 13;
         self.error = false;
         self.blind = false;
         self.swapped = false;
@@ -161,9 +172,47 @@ impl Panel {
         self.remember = false;
         self.settings_snapshot = None;
         self.phase = Phase::Ready;
-        self.anchor = 0;
-        self.frame = 0;
+        self.anchor = anchor;
+        self.frame = anchor;
         self.status.clear();
+    }
+    fn advance(&mut self) {
+        self.revision = self.revision.wrapping_add(1).max(1);
+    }
+    pub(crate) fn accessibility_revision(&self) -> u64 {
+        self.revision
+    }
+    pub(crate) fn visible(&self, key: usize) -> bool {
+        key == 27 || !self.exporting && (!self.confirm || key == 13)
+    }
+    pub(crate) fn enabled(&self, key: usize) -> bool {
+        if let Some(picker) = &self.picker {
+            return picker.enabled(key);
+        }
+        if key == 27 {
+            return true;
+        }
+        if !self.visible(key) || self.matching {
+            return false;
+        }
+        let midi = self.midi_output.is_some();
+        match key {
+            OUTPUT => !self.blind && !self.phase.busy(),
+            0x53 => true,
+            13 => {
+                !self.blind
+                    && (self.levels.is_some() || midi && self.duration > 0 && self.midi_notes > 0)
+            }
+            0x26 => self.volume < 100 && (self.levels.is_some() || midi),
+            0x28 => self.volume > 0 && (self.levels.is_some() || midi),
+            0x25 | 0x24 => self.anchor > 0,
+            0x27 | 0x23 => self.anchor < self.last_anchor(),
+            _ if midi || self.levels.is_none() => false,
+            0x57 => !self.blind,
+            0x72 => matches!(self.phase, Phase::Playing | Phase::Paused),
+            0x73 => self.phase.busy() && self.phase != Phase::Stopping,
+            _ => true,
+        }
     }
     fn fail(&mut self, msg: String) {
         self.error = true;
@@ -177,6 +226,9 @@ impl Panel {
         self.frame = self.anchor;
     }
     pub fn last_anchor(&self) -> u64 {
+        if self.midi_output.is_some() {
+            return self.duration.saturating_sub(1);
+        }
         self.levels
             .map_or(0, |l| l.frames[0].min(l.frames[1]).saturating_sub(1))
     }
@@ -200,13 +252,23 @@ impl Panel {
         }
         .into();
         self.levels = None;
+        self.midi_notes = 0;
         self.duration = 0;
         let song = self.song(project).into_owned();
+        let midi = self.midi_output.clone();
         let bank = bank.clone();
         self.start(move |cancel| {
-            compare::analyze(&song, &bank, cancel)
-                .map(Done::Measured)
-                .map_err(|_| AGAIN.into())
+            if let Some(target) = midi {
+                let plan = MidiPlan::prepare(&song, target.source_port, target.channels, 100)?;
+                if cancel.load(Ordering::Acquire) {
+                    return Err(wav::CANCELLED.into());
+                }
+                return Ok(Done::MidiReady {
+                    frames: midi_frames(&plan)?,
+                    notes: plan.note_count(),
+                });
+            }
+            compare::analyze_stereo(&song, &bank, cancel).map(Done::Measured)
         })?;
         self.matching = true;
         Ok(())
@@ -294,8 +356,8 @@ impl Panel {
         let bank = bank.clone();
         let path = self.path.clone();
         self.start(move |cancel| {
-            let preview = compare::plan(&song, &bank, levels, tone).map_err(|_| AGAIN)?;
-            wav::export(&path, preview, cancel)?;
+            let preview = compare::plan(&song, &bank, levels, tone)?;
+            wav::export_stereo(&path, preview, cancel)?;
             Ok(Done::Saved)
         })?;
         self.confirm = false;
@@ -324,6 +386,7 @@ impl Panel {
     }
     fn poll(&mut self) {
         if self.job.as_ref().is_some_and(|j| j.thread.is_finished()) {
+            self.advance();
             let job = self.job.take().unwrap();
             self.matching = false;
             self.exporting = false;
@@ -334,10 +397,27 @@ impl Panel {
                     self.length();
                     self.phase = Phase::Ready;
                 }
+                Ok(Done::MidiReady { frames, notes }) => {
+                    self.duration = frames;
+                    self.midi_notes = notes;
+                    self.anchor = self.anchor.min(frames.saturating_sub(1));
+                    self.frame = self.anchor;
+                    self.phase = Phase::Ready;
+                    self.status =
+                        "Выход и позиция подготовлены. «Применить», затем «Слушать» в студии"
+                            .into();
+                }
                 Ok(Done::Outputs(items)) => {
-                    let mut picker = Picker::new(items, &self.endpoint);
+                    let mut picker = Picker::new(
+                        items.audio,
+                        &self.endpoint,
+                        items.midi,
+                        self.midi_output.as_ref(),
+                        items.sources,
+                    );
                     picker.remember = self.remember;
                     self.picker = Some(picker);
+                    self.status = items.warning;
                 }
                 Ok(Done::Saved) => {
                     self.exports += 1;
@@ -351,6 +431,9 @@ impl Panel {
         }
         if let Some(player) = &self.player {
             let (phase, frame) = player.read();
+            if self.phase != phase {
+                self.advance();
+            }
             self.phase = phase;
             self.frame = (self.anchor + frame).min(self.duration);
             if !phase.busy() {
@@ -381,6 +464,11 @@ impl Panel {
             95 => self.picker.as_ref().map_or(-1, |p| p.cursor as isize),
             96 => self.endpoint.is_some() as isize,
             97 => crate::runtime::selected_output().is_some() as isize,
+            98 => self
+                .midi_output
+                .as_ref()
+                .map_or(0, |target| target.channels.mask() as isize),
+            99 => self.midi_notes as isize,
             _ => -1,
         }
     }
@@ -422,9 +510,16 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.hover = None;
     app.shifts = 0;
     let settings = app.desktop.snapshot();
+    let midi = app.player.midi_output().cloned();
+    let (phase, position) = app.player.read();
+    let anchor = if midi.is_some() && phase == Phase::Ready {
+        position
+    } else {
+        0
+    };
     let s = &mut app.sound;
     s.game = app.game.active.clone();
-    s.restore(app.player.volume());
+    s.restore(app.player.volume(), midi, anchor);
     if let Err(e) = s.choose(&app.book.project, &app.bank) {
         s.fail(e);
     }
@@ -454,6 +549,7 @@ pub(super) fn closing(hwnd: Handle, app: &mut App) -> bool {
 }
 fn close(hwnd: Handle, app: &mut App) {
     let s = &mut app.sound;
+    s.advance();
     if let Some(job) = s.job.take() {
         job.stop();
     }
@@ -471,6 +567,51 @@ fn close(hwnd: Handle, app: &mut App) {
 // Switching sound must not erase a review or silently accept a pending edit.
 fn apply(app: &mut App) -> Result<(), String> {
     let s = &app.sound;
+    if let Some(target) = &s.midi_output {
+        if app.practice.is_some() || app.manual.is_some() || app.midi.input_active() {
+            return Err("Завершите игру и приём MIDI перед выбором MIDI-выхода".into());
+        }
+        let song = s.song(&app.book.project);
+        let plan = MidiPlan::prepare(&song, target.source_port, target.channels, 100)?;
+        let frames = midi_frames(&plan)?;
+        if s.anchor >= frames {
+            return Err("Позиция за пределами выбранной MIDI-композиции".into());
+        }
+        let position_us = u64::try_from(u128::from(s.anchor) * 1_000_000 / u128::from(RATE))
+            .map_err(|_| "Позиция MIDI слишком велика")?;
+        let _prepared_state = plan.seed(position_us)?;
+        let mut next = Player::new(
+            song.clone().into_owned(),
+            app.bank.clone(),
+            app.ci,
+            frames,
+            None,
+        )
+        .map_err(|_| BUSY)?;
+        next.set_sound(s.tone(), 1., 0, frames);
+        next.rehearse = app.player.rehearse;
+        next.set_midi_output(Some(target.clone()))?;
+        if s.anchor != 0 {
+            next.cue(s.anchor)?;
+        }
+        next.set_volume(s.volume);
+        let chart = Chart::new(&song);
+        // This commits a prepared route, not an opened device. The usual
+        // Studio Start creates the only worker generation permitted to send.
+        app.chart = chart;
+        app.player = next;
+        app.duration = frames;
+        app.frame = s.anchor;
+        app.state = Phase::Ready;
+        app.overlay = canvas::overlay::Storage::default();
+        let s = &mut app.sound;
+        s.applied = s.tone();
+        s.play_version = s.edited;
+        if !s.edited {
+            app.game.active = None;
+        }
+        return Ok(());
+    }
     let levels = s.levels.ok_or(AGAIN)?;
     let tone = s.tone();
     let i = usize::from(tone == Tone::Expressive);
@@ -583,21 +724,42 @@ fn apply(app: &mut App) -> Result<(), String> {
 fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     let s = &mut app.sound;
     if let Some(p) = &mut s.picker {
+        if key == 9 {
+            p.next_focus();
+            return Ok(());
+        }
         match key {
             27 => s.picker = None,
-            REMEMBER | 0x52 => p.remember = !p.remember,
-            0x25 | 0x26 => p.cursor = p.cursor.saturating_sub(1),
-            0x27 | 0x28 => p.cursor = (p.cursor + 1).min(p.rows.len() - 1),
+            REMEMBER | 0x52 if p.midi().is_none() => p.remember = !p.remember,
+            0x25 | 0x26 => p.select_row(p.cursor.saturating_sub(1)),
+            0x27 | 0x28 => p.select_row(p.cursor + 1),
+            midi::SOURCE_PREVIOUS => p.move_source(false),
+            midi::SOURCE_NEXT => p.move_source(true),
+            midi::CHANNEL..=0x71f => p.toggle_channel((key - midi::CHANNEL) as u8)?,
             13 => {
-                let (id, label) = &p.rows[p.cursor];
-                s.endpoint = id.clone();
-                s.remember = p.remember;
-                s.status = if s.remember {
+                let target = p.target()?;
+                let refresh = s.midi_output.is_some() || target.is_some();
+                let label = &p.row().label;
+                if let midi::Destination::Audio(endpoint) = &p.row().destination {
+                    s.endpoint = endpoint.clone();
+                }
+                s.remember = target.is_none() && p.remember;
+                s.status = if let Some(target) = &target {
+                    format!(
+                        "Черновик · {label} · порт {} · {} нот · «Применить», затем «Слушать»",
+                        target.source_port,
+                        p.note_count(),
+                    )
+                } else if s.remember {
                     format!("Черновик · {label} · «Применить» сохранит выход и громкость")
                 } else {
                     format!("Черновик · {label} · «Применить» для этого сеанса")
                 };
+                s.midi_output = target;
                 s.picker = None;
+                if refresh {
+                    s.choose(&app.book.project, &app.bank)?;
+                }
             }
             _ => {}
         }
@@ -623,14 +785,25 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
         }
         return Ok(());
     }
+    if key == 9 {
+        let mut order = vec![
+            0x53, 0x48, 0x41, 0x42, 0x72, 0x73, 0x25, 0x27, 0x28, 0x26, 27, 0x57, OUTPUT, 13,
+        ];
+        order.retain(|&key| s.enabled(key));
+        if !order.is_empty() {
+            let next = order
+                .iter()
+                .position(|&key| key == s.focus)
+                .map_or(0, |index| (index + 1) % order.len());
+            s.focus = order[next];
+        }
+        return Ok(());
+    }
     if key == 27 {
         close(hwnd, app);
         return Ok(());
     }
-    if s.matching {
-        return Ok(());
-    }
-    if s.levels.is_none() && key != 0x53 {
+    if !s.enabled(key) {
         return Ok(());
     }
     s.error = false;
@@ -638,14 +811,45 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     match key {
         OUTPUT if !s.phase.busy() => {
             let ci = app.ci;
-            s.start(move |_| {
+            let sources = midi::sources(&s.song(&app.book.project));
+            s.start(move |cancel| {
                 if ci {
-                    return Ok(Done::Outputs(vec![
-                        ("fixture-a".into(), "Наушники · USB".into()),
-                        ("fixture-b".into(), "Мониторы · USB".into()),
-                    ]));
+                    return Ok(Done::Outputs(Outputs {
+                        audio: vec![
+                            ("fixture-a".into(), "Наушники · USB".into()),
+                            ("fixture-b".into(), "Мониторы · USB".into()),
+                        ],
+                        midi: vec![
+                            winmm::Port::diagnostic(0, 0xffff)?,
+                            winmm::Port::diagnostic(1, 0x00ff)?,
+                        ],
+                        sources,
+                        warning: "CI: диагностические выходы. Физический MIDI-порт не открывается"
+                            .into(),
+                    }));
                 }
-                pianino_output::wasapi::Wasapi::active_endpoints().map(Done::Outputs)
+                let audio = pianino_output::wasapi::Wasapi::active_endpoints();
+                if cancel.load(Ordering::Acquire) {
+                    return Err(wav::CANCELLED.into());
+                }
+                let midi = winmm::ports();
+                let mut warning = [audio.as_ref().err(), midi.as_ref().err()]
+                    .into_iter()
+                    .flatten()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(". ");
+                if warning.is_empty() && midi.as_ref().is_ok_and(Vec::is_empty) {
+                    warning =
+                        "MIDI-выходы не найдены. Подключите устройство и заново откройте список"
+                            .into();
+                }
+                Ok(Done::Outputs(Outputs {
+                    audio: audio.unwrap_or_default(),
+                    midi: midi.unwrap_or_default(),
+                    sources,
+                    warning,
+                }))
             })?;
             s.matching = true;
             s.status = "Ищем доступные выходы Windows…".into();
@@ -703,6 +907,9 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     Ok(())
 }
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
+    if k != 9 {
+        app.sound.advance();
+    }
     if let Err(e) = key(hwnd, app, k) {
         app.sound.fail(e);
     }
@@ -710,16 +917,55 @@ pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
     invalidate(hwnd);
 }
 
+pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize) {
+    if let Some(picker) = &mut app.sound.picker
+        && (midi::CHANNEL..midi::CHANNEL + 16).contains(&picker.focus)
+        && matches!(key, 0x25..=0x28)
+    {
+        let channel = (picker.focus - midi::CHANNEL) as i32;
+        let step = match key {
+            0x25 => -1,
+            0x26 => -8,
+            0x27 => 1,
+            _ => 8,
+        };
+        let next = channel + step;
+        if (0..16).contains(&next) && picker.available_channel(next as u8) {
+            picker.focus = midi::CHANNEL + next as usize;
+        }
+        invalidate(hwnd);
+        return;
+    }
+    let key = if key == 13 && !app.sound.confirm && !app.sound.exporting {
+        app.sound
+            .picker
+            .as_ref()
+            .map_or(app.sound.focus, |p| p.focus)
+    } else {
+        key
+    };
+    command(hwnd, app, key);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn missing_output_is_kept_until_explicit_replacement() {
-        let selected = Some("absent".to_owned());
-        let p = Picker::new(vec![("other".into(), "USB".into())], &selected);
-        assert_eq!(p.cursor, 2);
-        assert_eq!(p.rows[p.cursor].0, selected);
-        assert!(p.rows[0].0.is_none());
+    fn instantaneous_midi_still_has_a_startable_player_frame() {
+        let bytes =
+            b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\0\x80\x3c\0\0\xff\x2f\0";
+        let song = pianino_midi::parse(bytes).unwrap();
+        let plan = MidiPlan::prepare(
+            &song,
+            0,
+            pianino_output::midi_output::Channels::new(1).unwrap(),
+            100,
+        )
+        .unwrap();
+        assert_eq!(plan.duration_us(), 0);
+        assert_eq!(plan.note_count(), 1);
+        assert_eq!(midi_frames(&plan).unwrap(), 1);
+        assert!(plan.seed(0).is_ok());
     }
 
     #[test]

@@ -31,7 +31,8 @@ fn profile() -> ExecutionProfile {
 
 fn score(rows: &[(u64, u64, u8)]) -> Vec<Note> {
     rows.iter()
-        .map(|&(start, length, pitch)| Note {
+        .enumerate()
+        .map(|(index, &(start, length, pitch))| Note {
             start_tick: start,
             end_tick: start + length,
             start_us: start * 1000,
@@ -40,6 +41,9 @@ fn score(rows: &[(u64, u64, u8)]) -> Vec<Note> {
             velocity: 80,
             release_order: 0,
             release_velocity: 0,
+            attack_order: index as u32,
+            attack_event_order: 2 * index as u32,
+            release_event_order: 2 * index as u32 + 1,
             channel: 0,
             track: 0,
             port: 0,

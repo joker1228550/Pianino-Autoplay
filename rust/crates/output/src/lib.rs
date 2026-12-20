@@ -1,4 +1,4 @@
-//! Bounded, single-owner worker for the 44.1 kHz mono preview. A device
+//! Bounded, single-owner worker for 44.1 kHz mono/stereo preview. A device
 //! padding count is a queue estimate, not an acoustic latency measurement.
 
 use pianino_preview::{Preview, RATE};
@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 pub mod loopback;
+pub mod midi_output;
 #[cfg(windows)]
 pub mod wasapi;
 
@@ -16,6 +17,11 @@ const RAMP: usize = RATE as usize / 200;
 /// Each count is in source frames. Successful submit accepts the entire
 /// slice. Pause retains queued PCM; reset stops and flushes all pending PCM.
 pub trait Sink {
+    /// Immutable stream width. PCM slices are interleaved; all capacities,
+    /// padding, clocks and submit results continue to count frames.
+    fn channels(&self) -> usize {
+        1
+    }
     fn capacity(&self) -> usize;
     fn padding(&self) -> Result<usize, String>;
 
@@ -31,10 +37,13 @@ pub trait Sink {
     /// permitted. The endpoint can only drain. Implementations must still
     /// honor the capacity and propagate a failed device acquisition.
     fn submit_observed(&mut self, pcm: &[i16], queued: usize) -> Result<(), String> {
-        if self
-            .capacity()
-            .checked_sub(queued)
-            .is_none_or(|room| pcm.len() > room)
+        let channels = self.channels();
+        if !matches!(channels, 1 | 2)
+            || !pcm.len().is_multiple_of(channels)
+            || self
+                .capacity()
+                .checked_sub(queued)
+                .is_none_or(|room| pcm.len() / channels > room)
         {
             return Err("invalid observed output padding".into());
         }
@@ -183,6 +192,27 @@ pub trait Source {
     fn try_fill(&mut self, dst: &mut [i16]) -> Result<usize, String> {
         Ok(self.fill(dst))
     }
+
+    /// Optional two-channel source path. Existing mono sources are duplicated
+    /// once into both sides in place, without allocations or extra advances.
+    /// Return frames, not interleaved sample count.
+    fn try_fill_stereo(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        if !dst.len().is_multiple_of(2) {
+            return Err("stereo output requires complete frames".into());
+        }
+        let frames = dst.len() / 2;
+        let count = self.try_fill(&mut dst[..frames])?;
+        if count > frames {
+            return Err("source returned too many frames".into());
+        }
+        for i in (0..count).rev() {
+            let sample = dst[i];
+            dst[i * 2] = sample;
+            dst[i * 2 + 1] = sample;
+        }
+        dst[count * 2..].fill(0);
+        Ok(count)
+    }
 }
 
 /// Optional, nonterminal repositioning for sources with an absolute frame
@@ -209,6 +239,10 @@ impl Source for Preview<'_> {
     fn fill(&mut self, dst: &mut [i16]) -> usize {
         self.render(dst)
     }
+
+    fn try_fill_stereo(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        self.render_stereo(dst).map_err(String::from)
+    }
 }
 
 pub type Output<'a, S> = Engine<Preview<'a>, S>;
@@ -217,12 +251,13 @@ pub struct Engine<R: Source, S: Sink> {
     source: R,
     sink: S,
     capacity: usize,
+    channels: usize,
     status: Status,
     submitted: u64,
     fence: u64,
     seeking: bool,
     clock: ClockGuard,
-    samples: [i16; CHUNK],
+    samples: [i16; CHUNK * 2],
     gain: f32,
     target: f32,
     ramp: usize,
@@ -231,7 +266,12 @@ pub struct Engine<R: Source, S: Sink> {
 impl<R: Source, S: Sink> Engine<R, S> {
     pub fn new(mut source: R, sink: S) -> Result<Self, String> {
         let capacity = sink.capacity();
-        if capacity == 0 || capacity > RATE as usize * 2 || sink.padding()? != 0 {
+        let channels = sink.channels();
+        if !matches!(channels, 1 | 2)
+            || capacity == 0
+            || capacity > RATE as usize * 2
+            || sink.padding()? != 0
+        {
             return Err("invalid output capacity or non-empty initial queue".into());
         }
         source.rewind();
@@ -243,6 +283,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             source,
             sink,
             capacity,
+            channels,
             status: Status {
                 state: State::Ready,
                 position: 0,
@@ -253,7 +294,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             fence: duration,
             seeking: false,
             clock: ClockGuard::default(),
-            samples: [0; CHUNK],
+            samples: [0; CHUNK * 2],
             gain: 1.0,
             target: 1.0,
             ramp: 0,
@@ -332,12 +373,14 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if self.ramp == 0 && self.gain == 1.0 {
             return;
         }
-        for sample in &mut self.samples[..n] {
+        for frame in self.samples[..n * self.channels].chunks_exact_mut(self.channels) {
             if self.ramp != 0 {
                 self.gain += (self.target - self.gain) / self.ramp as f32;
                 self.ramp -= 1;
             }
-            *sample = (f32::from(*sample) * self.gain).round() as i16;
+            for sample in frame {
+                *sample = (f32::from(*sample) * self.gain).round() as i16;
+            }
         }
     }
 
@@ -414,7 +457,13 @@ impl<R: Source, S: Sink> Engine<R, S> {
         while room != 0 && self.submitted < self.fence && allowed() {
             let remaining = self.fence - self.submitted;
             let count = (room.min(CHUNK) as u64).min(remaining) as usize;
-            if self.source.try_fill(&mut self.samples[..count])? != count {
+            let samples = &mut self.samples[..count * self.channels];
+            let produced = if self.channels == 2 {
+                self.source.try_fill_stereo(samples)?
+            } else {
+                self.source.try_fill(samples)?
+            };
+            if produced != count {
                 return Err("source stopped before the declared end".into());
             }
             self.scale(count);
@@ -423,7 +472,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             if !allowed() {
                 break;
             }
-            self.sink.submit(&self.samples[..count])?;
+            self.sink.submit(&self.samples[..count * self.channels])?;
             self.status.queued += count;
             self.submitted += count as u64;
             room -= count;
@@ -804,6 +853,9 @@ impl<R: Source, S: Sink> Drop for Engine<R, S> {
         }
     }
 }
+
+#[cfg(test)]
+mod stereo_tests;
 
 #[cfg(test)]
 mod clock_tests {

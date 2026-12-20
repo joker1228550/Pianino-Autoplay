@@ -20,12 +20,30 @@ impl Levels {
 }
 
 fn prepare<'a>(song: &Song, bank: &'a Bank, tone: Tone) -> Result<Preview<'a>, String> {
+    if let Some(issue) = crate::bank_issue(song) {
+        return Err(issue.to_string());
+    }
     Preview::prepare_tone(song, bank, 100, None, None, tone).map_err(String::from)
 }
 
 /// Worker thread only. Measure both complete performances over the same
 /// number of frames so the longer pedal tail contributes to matched RMS.
 pub fn analyze(song: &Song, bank: &Bank, cancel: &AtomicBool) -> Result<Levels, String> {
+    analyze_channels(song, bank, cancel, false)
+}
+
+/// Measure both actual output channels, retaining the mono API for stored
+/// offline comparisons. Native stereo audition/export uses this entry point.
+pub fn analyze_stereo(song: &Song, bank: &Bank, cancel: &AtomicBool) -> Result<Levels, String> {
+    analyze_channels(song, bank, cancel, true)
+}
+
+fn analyze_channels(
+    song: &Song,
+    bank: &Bank,
+    cancel: &AtomicBool,
+    stereo: bool,
+) -> Result<Levels, String> {
     let build = |tone| {
         if cancel.load(Ordering::Acquire) {
             return Err(wav::CANCELLED.into());
@@ -38,7 +56,11 @@ pub fn analyze(song: &Song, bank: &Bank, cancel: &AtomicBool) -> Result<Levels, 
     let longest = frames[0].max(frames[1]);
     classic.pad_to(longest)?;
     expressive.pad_to(longest)?;
-    let gains = wav::match_levels(classic, expressive, cancel)?;
+    let gains = if stereo {
+        wav::match_levels_stereo(classic, expressive, cancel)?
+    } else {
+        wav::match_levels(classic, expressive, cancel)?
+    };
     Ok(Levels { gains, frames })
 }
 

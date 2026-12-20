@@ -296,10 +296,19 @@ fn read_track<'a, const COLLECT: bool>(
                         Message::Attack(key, data2)
                     }
                     0x80 | 0x90 => Message::Release(key, data2),
-                    // Data Entry, volume, expression, pedal, NRPN/RPN
-                    // selectors and Reset All Controllers.
-                    0xb0 if matches!(data1, 6 | 7 | 11 | 38 | 64 | 98..=101 | 121) => {
+                    // Retain all channel controllers for explicit MIDI
+                    // output. Each PCM renderer supports its own subset.
+                    0xb0 => {
                         Message::Control(port, key.channel, ControlMessage::Change(data1, data2))
+                    }
+                    0xa0 => Message::Control(
+                        port,
+                        key.channel,
+                        ControlMessage::PolyPressure(data1, data2),
+                    ),
+                    0xc0 => Message::Control(port, key.channel, ControlMessage::Program(data1)),
+                    0xd0 => {
+                        Message::Control(port, key.channel, ControlMessage::ChannelPressure(data1))
                     }
                     0xe0 => Message::Control(
                         port,

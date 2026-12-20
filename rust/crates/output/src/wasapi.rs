@@ -391,6 +391,7 @@ pub struct Wasapi {
     clock: Com<Clock>,
     client: Com<Client>,
     capacity: usize,
+    source_channels: usize,
     description: String,
     endpoint_id: String,
     running: bool,
@@ -399,7 +400,11 @@ pub struct Wasapi {
 
 impl Wasapi {
     pub fn open() -> Result<Self, String> {
-        Self::open_selected(None)
+        Self::open_selected(None, 1)
+    }
+
+    pub fn open_stereo() -> Result<Self, String> {
+        Self::open_selected(None, 2)
     }
 
     /// Enumerate on a control worker only. Keep IDs local to device settings.
@@ -430,10 +435,18 @@ impl Wasapi {
 
     /// Exact renderer selection. Never reopen on the default if it disappeared.
     pub fn open_endpoint(id: &str) -> Result<Self, String> {
+        Self::open_endpoint_channels(id, 1)
+    }
+
+    pub fn open_endpoint_stereo(id: &str) -> Result<Self, String> {
+        Self::open_endpoint_channels(id, 2)
+    }
+
+    fn open_endpoint_channels(id: &str, channels: u16) -> Result<Self, String> {
         if id.is_empty() || id.contains('\0') || id.encode_utf16().take(4096).count() >= 4096 {
             return Err("WASAPI · неверный идентификатор выхода".into());
         }
-        Self::open_selected(Some(id))
+        Self::open_selected(Some(id), channels)
     }
 
     pub fn endpoint_id(&self) -> &str {
@@ -478,7 +491,7 @@ impl Wasapi {
         Ok((client, id))
     }
 
-    fn open_selected(selected: Option<&str>) -> Result<Self, String> {
+    fn open_selected(selected: Option<&str>, source_channels: u16) -> Result<Self, String> {
         let apartment = Apartment::enter()?;
         let (client, endpoint_id) = Self::activate(selected)?;
         let v = client.table();
@@ -513,7 +526,13 @@ impl Wasapi {
         // within 40..100 ms. The endpoint controls the actual buffer length.
         let duration = period.saturating_mul(4).clamp(400_000, 1_000_000);
         let mut frames = 0;
-        // SAFETY: input is mono PCM16 with valid block alignment and no extra
+        let source = Wave {
+            channels: source_channels,
+            bytes_per_second: RATE * 2 * u32::from(source_channels),
+            block_align: 2 * source_channels,
+            ..SOURCE
+        };
+        // SAFETY: input is PCM16 with valid channel/block alignment and no extra
         // bytes. Periodicity must be zero in shared mode. No session override.
         unsafe {
             check(
@@ -523,7 +542,7 @@ impl Wasapi {
                     AUTO_CONVERT_PCM | SRC_DEFAULT_QUALITY,
                     duration,
                     0,
-                    &SOURCE,
+                    &source,
                     ptr::null(),
                 ),
                 "Initialize",
@@ -544,15 +563,19 @@ impl Wasapi {
                 (v.service)(this, &CLOCK_IID, out)
             })?
         };
-        let description = format!(
+        let mut description = format!(
             "WASAPI · {rate} Гц · {channels} кан. · {bits} бит · буфер {frames} кадров при {RATE} Гц · период {:.2} мс",
             period as f64 / 10_000.0
         );
+        if source_channels == 2 {
+            description.push_str(" · источник 2 кан.");
+        }
         Ok(Self {
             render,
             clock,
             client,
             capacity: frames as usize,
+            source_channels: usize::from(source_channels),
             description,
             endpoint_id,
             running: false,
@@ -574,6 +597,10 @@ impl Wasapi {
 }
 
 impl Sink for Wasapi {
+    fn channels(&self) -> usize {
+        self.source_channels
+    }
+
     fn capacity(&self) -> usize {
         self.capacity
     }
@@ -625,24 +652,25 @@ impl Sink for Wasapi {
     }
 
     fn submit_observed(&mut self, pcm: &[i16], queued: usize) -> Result<(), String> {
-        if self
-            .capacity
-            .checked_sub(queued)
-            .is_none_or(|room| pcm.len() > room)
+        if !pcm.len().is_multiple_of(self.source_channels)
+            || self
+                .capacity
+                .checked_sub(queued)
+                .is_none_or(|room| pcm.len() / self.source_channels > room)
         {
             return Err("WASAPI · недостаточно места в буфере".into());
         }
         if pcm.is_empty() {
             return Ok(());
         }
-        let frames = pcm.len() as u32;
+        let frames = (pcm.len() / self.source_channels) as u32;
         let mut dst = ptr::null_mut();
         let v = self.render.table();
         let this = self.render.raw();
         // SAFETY: the sole producer runs on this thread. The queue can
         // only drain between observed padding and GetBuffer. GetBuffer
         // itself must succeed before any write. Successful acquisition
-        // grants exclusive access to frames * 2 bytes until ReleaseBuffer.
+        // grants exclusive access to frames * channels * 2 bytes until ReleaseBuffer.
         // The input slice is separate Rust memory, and a byte copy does not
         // require endpoint alignment. No fallible work or user code occurs
         // between acquisition and the corresponding release.

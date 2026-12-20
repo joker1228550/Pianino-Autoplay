@@ -3,9 +3,8 @@
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod accessibility;
-// Text scale is staged behind its geometry gate; it cannot change an ordinary
-// window until the corresponding settings and reflow route is connected.
-#[cfg(test)]
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod appearance_settings;
 #[cfg(any(windows, test))]
 mod audit;
@@ -16,6 +15,9 @@ mod bundle;
 mod calibration;
 #[cfg(windows)]
 mod canvas;
+#[cfg(all(test, not(windows)))]
+#[path = "win/source/audition.rs"]
+mod source_audition;
 #[cfg(any(windows, test))]
 use pianino_neon::catalog;
 #[cfg(any(windows, test))]

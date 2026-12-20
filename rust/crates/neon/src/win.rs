@@ -214,6 +214,7 @@ pub struct App {
     pub keys: sc::Bindings,
     pub preferences: Option<sc::Editor>,
     desktop: desktop_settings::State,
+    pub appearance: crate::appearance_settings::State,
     pub binding_error: Option<String>,
     trial: Option<crate::trial_receipt::Challenge>,
     pub history: versions::History,
@@ -421,12 +422,16 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
         demo,
     )?;
     let title = document::title(&midi_path, &book);
-    let song = game::piano(book.project.song()).into_owned();
+    let song = if part.is_some() && startup.is_none() {
+        game::piano(book.project.song()).into_owned()
+    } else {
+        book.project.song().clone()
+    };
     let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);
     let duration = if book.is_home() {
         0
     } else {
-        Preview::prepare(&song, &bank)?.status().duration
+        pianino_preview::document_timing(&song, &bank, pianino_preview::Tone::Classic)?.frames
     };
     let mut chart = Chart::new(&song);
     let mut practice = part
@@ -504,6 +509,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             keys,
             preferences: None,
             desktop,
+            appearance: crate::appearance_settings::State::new(),
             trial: std::env::var("PIANINO_TRIAL")
                 .ok()
                 .and_then(|input| crate::trial_receipt::Challenge::parse(&input)),
@@ -642,6 +648,10 @@ fn window_title(app: &App) -> Vec<u16> {
         wide("Pianino Studio · Отдельный профиль · Закройте окно для возврата")
     } else if std::env::var_os("PIANINO_COPY").is_some() {
         wide("Pianino Studio · Отдельная копия · Закройте окно для возврата")
+    } else if app.state == Phase::Error
+        && let Some(error) = app.player.error()
+    {
+        wide(&format!("Pianino Studio · {error}"))
     } else if app.state == Phase::Error && crate::runtime::selected_output().is_some() {
         wide("Pianino Studio · Проверьте аудиовыход в разделе «Звучание»")
     } else {
@@ -868,6 +878,11 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
         return;
     }
     refresh(hwnd, app);
+    if k == 0 && app.player.midi_output().is_some() && app.midi.input_active() {
+        app.hud_error = Some("Завершите приём MIDI перед запуском MIDI-выхода".into());
+        invalidate(hwnd);
+        return;
+    }
     if let Some(v) = &mut app.manual {
         match k {
             0 if !app.state.busy() || app.state == Phase::Stopping => v.guide.restart(),
@@ -999,7 +1014,17 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
     };
     canvas::Layout::new(rect.r, rect.b, dpi)
 }
+fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
+    client_layout(hwnd).with_app(app)
+}
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if msg == 0x8169 {
+        return Some(if app.ci && lp >= 0 {
+            app.player.midi_probe(wp, lp as usize)
+        } else {
+            -1
+        });
+    }
     if let Some(result) = appearance::route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }
@@ -1017,7 +1042,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if let Some(result) = document::loading_route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }
-    let layout = client_layout(hwnd);
+    let layout = app_layout(hwnd, app);
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
     }
@@ -1196,10 +1221,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     if msg == 0x100 && app.sound.open && app.sound.picker.is_some() {
-        if matches!(wp, 13 | 27 | 0x25..=0x28 | 0x52)
+        if matches!(wp, 9 | 13 | 27 | 0x25..=0x28 | 0x52)
             && (!matches!(wp, 13 | 0x52) || lp & (1 << 30) == 0)
         {
-            sound::command(hwnd, app, wp);
+            accessibility::product_focus();
+            sound::keyboard(hwnd, app, wp);
         }
         return Some(0);
     }
@@ -1263,6 +1289,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     && let Some(key) =
                         layout.sound_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
                 {
+                    accessibility::product_focus();
                     sound::command(hwnd, app, key);
                 }
                 return Some(0);
@@ -1714,10 +1741,10 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
     // while still inside the owner-thread request. A second cross-process
     // query can run after an animation timer has repainted the cache.
     target.write_frame("PIANINO_DIRECT_CLIENT_FRAME")?;
-    let layout = client_layout(hwnd);
     APP.with(|slot| {
-        let app = slot.try_borrow().ok()?;
-        app.as_ref()?.cache.submitted(&layout)
+        let borrowed = slot.try_borrow().ok()?;
+        let app = borrowed.as_ref()?;
+        app.cache.submitted(&app_layout(hwnd, app))
     })
 }
 

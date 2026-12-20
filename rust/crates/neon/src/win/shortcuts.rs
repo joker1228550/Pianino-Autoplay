@@ -198,6 +198,13 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error;
             }
         }
+        C::OpenAppearance => {
+            if p.draft != app.keys {
+                p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+            } else if let Err(error) = app.appearance.open() {
+                p.notice = error.into();
+            }
+        }
         C::OpenPlayback => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();
@@ -634,7 +641,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     }
     match view {
         sc::GAME => game::command(hwnd, app, command),
-        sc::SOUND => sound::command(hwnd, app, command),
+        sc::SOUND => sound::keyboard(hwnd, app, command),
         sc::MIDI => rehearsal::command(hwnd, app, command),
         sc::CAL => calibrate::command(hwnd, app, command),
         sc::NOTES | sc::EDIT | sc::ARCHIVE => {

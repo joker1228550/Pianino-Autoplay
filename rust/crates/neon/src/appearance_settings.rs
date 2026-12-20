@@ -144,6 +144,114 @@ pub struct Editor {
     pub current: Snapshot,
     pub draft: Settings,
 }
+
+pub fn location() -> Option<PathBuf> {
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+    root.is_absolute()
+        .then(|| root.join("PianinoStudio/NeonPreview").join(NAME))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Scale(TextScale),
+    Reset,
+    Cancel,
+    Save,
+}
+impl Action {
+    pub const ALL: [Self; 6] = [
+        Self::Scale(TextScale::Normal),
+        Self::Scale(TextScale::Large),
+        Self::Scale(TextScale::Larger),
+        Self::Reset,
+        Self::Cancel,
+        Self::Save,
+    ];
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Scale(TextScale::Normal) => "appearance.scale.100",
+            Self::Scale(TextScale::Large) => "appearance.scale.110",
+            Self::Scale(TextScale::Larger) => "appearance.scale.125",
+            Self::Reset => "appearance.reset",
+            Self::Cancel => "appearance.cancel",
+            Self::Save => "appearance.save",
+        }
+    }
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Scale(scale) => scale.label(),
+            Self::Reset => "По умолчанию",
+            Self::Cancel => "Отмена",
+            Self::Save => "Сохранить",
+        }
+    }
+}
+
+pub struct Panel {
+    pub editor: Editor,
+    pub focus: Action,
+    pub notice: String,
+    pub revision: u64,
+}
+
+/// A draft changes the sample only. The live layout changes after an explicit
+/// successful save, and every ordinary restart reads the same validated file.
+pub struct State {
+    pub applied: Settings,
+    pub panel: Option<Panel>,
+    revision: u64,
+}
+impl State {
+    pub fn new() -> Self {
+        let applied = location()
+            .and_then(|path| Store::new(path).load().ok())
+            .map(|snapshot| snapshot.settings)
+            .unwrap_or_default();
+        Self {
+            applied,
+            panel: None,
+            revision: 0,
+        }
+    }
+    pub fn open(&mut self) -> Result<(), &'static str> {
+        let editor = Editor::new(Store::new(location().ok_or(IO)?))?;
+        let focus = Action::Scale(editor.draft.text_scale);
+        self.revision = self.revision.wrapping_add(1).max(1);
+        self.panel = Some(Panel {
+            editor,
+            focus,
+            notice: String::new(),
+            revision: self.revision,
+        });
+        Ok(())
+    }
+    pub fn choose(&mut self, action: Action) -> Result<bool, &'static str> {
+        let Some(panel) = self.panel.as_mut() else {
+            return Ok(false);
+        };
+        panel.focus = action;
+        match action {
+            Action::Scale(scale) => panel.editor.set_text_scale(scale),
+            Action::Reset => panel.editor.reset(),
+            Action::Cancel => self.panel = None,
+            Action::Save => {
+                self.applied = panel.editor.save(&location().ok_or(IO)?)?;
+                self.panel = None;
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    pub fn advance(&mut self, backwards: bool) {
+        if let Some(panel) = &mut self.panel {
+            let index = Action::ALL
+                .iter()
+                .position(|&a| a == panel.focus)
+                .unwrap_or(0);
+            panel.focus = Action::ALL[(index + if backwards { 5 } else { 1 }) % 6];
+        }
+    }
+}
 impl Editor {
     pub fn new(store: Store) -> Result<Self, &'static str> {
         let current = store.load()?;

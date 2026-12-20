@@ -27,6 +27,8 @@ mod sets;
 mod shortcuts;
 mod sound;
 mod source;
+mod text_layout;
+mod text_scale;
 mod transfer;
 mod versions;
 use crate::layer::Dib;
@@ -38,7 +40,7 @@ use crate::{
     win::{App, Rect, wide},
 };
 use overlay::ink::{HudFace, Letters};
-use pianino_neon::appearance::{Palette, Role};
+use pianino_neon::appearance::{Palette, Role, TextScale, reflow};
 use pianino_preview::RATE;
 use std::collections::BTreeMap;
 
@@ -124,6 +126,11 @@ pub struct Layout {
     w: i32,
     h: i32,
     scale: f32,
+    text_scale: TextScale,
+    text_scope: u8,
+    home_reflow: Option<reflow::Home>,
+    transport_reflow: Option<reflow::Transport>,
+    source_reflow: Option<reflow::Source>,
 }
 mod accessibility;
 
@@ -173,6 +180,11 @@ impl Layout {
             w: (w as f32 / scale).round() as i32,
             h: (h as f32 / scale).round() as i32,
             scale,
+            text_scale: TextScale::Normal,
+            text_scope: 0,
+            home_reflow: None,
+            transport_reflow: None,
+            source_reflow: None,
         }
     }
     pub fn logical_point(&self, x: i32, y: i32) -> (i32, i32) {
@@ -221,7 +233,11 @@ impl Layout {
         self.header_actions()[0].hit(self, x, y)
     }
     fn slider(&self) -> (i32, i32) {
-        (self.w - 225, self.w - 93)
+        self.transport_reflow
+            .as_ref()
+            .map_or((self.w - 225, self.w - 93), |g| {
+                (g.slider.x, g.slider.right())
+            })
     }
     pub fn volume_at(&self, x: i32) -> u8 {
         let (l, r) = self.slider();
@@ -244,7 +260,9 @@ impl Layout {
         if x >= l - 8 && x <= r + 8 {
             return Some(3);
         }
-        BUTTONS.iter().position(|&(a, w)| x >= a && x < a + w)
+        self.transport_buttons()
+            .iter()
+            .position(|&(a, w)| x >= a && x < a + w)
     }
 }
 
@@ -427,8 +445,9 @@ impl Canvas<'_> {
         color: u32,
         align: u32,
     ) {
-        // Use the same coverage on all screens, even on Windows hosts
-        // without font smoothing. Keep the existing logical hit boxes.
+        let size = self.layout.font_at(pos.1, size);
+        self.letters.record(pos, s, size, weight, self.layout.scale);
+        // The same natural advances feed reflow and the submitted glyphs.
         HudFace {
             pixels: self.bitmap.pixels_mut(),
             width: self.layout.width,
@@ -454,8 +473,16 @@ impl Cache {
         let surface = cache.as_ref().filter(|s| {
             s.size == (layout.width, layout.height)
                 && s.palette == pianino_neon::appearance::system::current()
+                && s.text_scale == layout.text_scale
+                && s.text_scope == layout.text_scope
         })?;
-        surface.bitmap.write_frame("PIANINO_CLIENT_FRAME")
+        surface.bitmap.write_frame("PIANINO_CLIENT_FRAME")?;
+        if layout.text_scope != 0 && std::env::var_os("PIANINO_TEXT_LAYOUT").is_some() {
+            // The geometry/font receipt and both pixel buffers belong to this
+            // same synchronous owner-thread capture, before another timer.
+            self.write_text_layout(layout)?;
+        }
+        Some(())
     }
 }
 
@@ -465,6 +492,8 @@ struct Surface {
     size: (i32, i32),
     letters: Letters,
     palette: Palette,
+    text_scale: TextScale,
+    text_scope: u8,
 }
 
 impl Surface {
@@ -484,6 +513,8 @@ impl Surface {
             size,
             letters: Letters::default(),
             palette: pianino_neon::appearance::system::current(),
+            text_scale: TextScale::Normal,
+            text_scope: 0,
         })
     }
 }
@@ -497,13 +528,18 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     let mut cache = app.cache.0.borrow_mut();
     if cache
         .as_ref()
-        .is_none_or(|s| s.size != size || s.palette != palette)
+        .is_none_or(|s| s.size != size || s.palette != palette || s.text_scale != layout.text_scale)
     {
         *cache = Surface::new(size);
     }
     let Some(surface) = cache.as_mut() else {
         return;
     };
+    surface.text_scale = layout.text_scale;
+    surface.text_scope = layout.text_scope;
+    surface
+        .letters
+        .begin_audit(app.ci && layout.text_scope != 0);
     let mut c = Canvas {
         dc: surface.bitmap.context(),
         layout,
@@ -617,6 +653,10 @@ impl Canvas<'_> {
         }
         if let Some(m) = &app.manual {
             self.manual(app, &m.guide);
+            return;
+        }
+        if let Some(panel) = &app.appearance.panel {
+            self.appearance_panel(panel);
             return;
         }
         if let Some(p) = &app.preferences {
@@ -1212,7 +1252,7 @@ impl Canvas<'_> {
         self.round(100, h - 119, xend - 100, 5, 2, CYAN);
         self.led(xend, h - 117, 6, CYAN);
         self.circle(xend, h - 117, 3, WHITE);
-        for (index, (x, bw)) in BUTTONS.into_iter().enumerate() {
+        for (index, (x, bw)) in self.layout.transport_buttons().into_iter().enumerate() {
             let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
             let enabled = match index {
                 0 => !app.state.busy() || app.state == Phase::Stopping,
@@ -1295,7 +1335,10 @@ impl Canvas<'_> {
                 self.round_as(ink_role, (x + 17, y - 6, 13, 13), 3, ink);
             }
             let k = sc::name(app.keys.0[index]);
-            let kw = cap_width(&k, if index == 1 && paused { 38 } else { 65 });
+            let kw = self.layout.transport_reflow.as_ref().map_or_else(
+                || cap_width(&k, if index == 1 && paused { 38 } else { 65 }),
+                |g| g.captions[index].key_width,
+            );
             self.label_as(
                 ink_role,
                 (x + 33, y, bw - 43 - kw),

@@ -26,7 +26,11 @@ pub(super) struct Button(pub usize, pub i32, pub i32, pub i32, pub &'static str)
 
 impl Layout {
     pub(super) fn source_top(&self) -> i32 {
-        if self.h < 600 { 129 } else { 155 }
+        self.source_reflow
+            .map_or(if self.h < 600 { 129 } else { 155 }, |g| g.top)
+    }
+    pub(super) fn source_heading(&self) -> i32 {
+        self.source_reflow.map_or(41, |g| g.heading)
     }
     pub(super) fn source_button_half(&self, y: i32, width: i32) -> i32 {
         if y == self.h - 49 {
@@ -44,14 +48,19 @@ impl Layout {
         (
             first,
             (first + rows).min(b.project.ids().len()),
-            ((height - 43) / rows as i32).min(64),
+            self.source_reflow
+                .map_or(((height - 43) / rows as i32).min(64), |g| g.stride),
         )
     }
     pub(super) fn source_row_count(&self) -> usize {
-        ((self.h - 150 - self.source_top() - 43) / 42).clamp(3, 8) as usize
+        self.source_reflow.map_or(
+            ((self.h - 150 - self.source_top() - 43) / 42).clamp(3, 8) as usize,
+            |g| g.rows,
+        )
     }
     pub(super) fn source_column(&self) -> i32 {
-        (self.w * 29 / 100).clamp(267, 395)
+        self.source_reflow
+            .map_or((self.w * 29 / 100).clamp(267, 395), |g| g.column)
     }
     fn tracks_left(&self) -> i32 {
         (self.w - 660).clamp(214, 430)
@@ -315,7 +324,7 @@ impl Layout {
             }
             if b.draft.is_none() && (36..self.source_column() - 12).contains(&x) {
                 let (first, end, stride) = self.source_list(b);
-                let dy = y - self.source_top() - 41;
+                let dy = y - self.source_top() - self.source_heading();
                 let i = first + dy.max(0) as usize / stride as usize;
                 if dy >= 0 && i < end {
                     return Some(SELECT + i);
@@ -340,7 +349,7 @@ impl Layout {
                     .notes
                     .iter()
                     .enumerate()
-                    .filter(|(_, n)| n.channel != 9)
+                    .filter(|(_, n)| app.practice.is_none() || n.channel != 9)
                     .nth(idx)
                     .map(|v| v.0);
             } else {
@@ -349,7 +358,7 @@ impl Layout {
                     .notes
                     .iter()
                     .enumerate()
-                    .filter(|(_, n)| n.channel != 9)
+                    .filter(|(_, n)| app.practice.is_none() || n.channel != 9)
                     .nth(idx)?
                     .0
             };
@@ -428,7 +437,13 @@ impl Canvas<'_> {
             return;
         };
         let primary = ink == BG;
-        let width = cap_width(key, w - 12 - (name.trim_end().chars().count() as i32 * 8));
+        let width = if self.layout.text_scale == TextScale::Normal {
+            cap_width(key, w - 12 - (name.trim_end().chars().count() as i32 * 8))
+        } else {
+            let name_width = self.measured(name.trim_end(), 14, 700, y);
+            let key_width = self.measured(key, 12, 700, y) + 10;
+            reflow::caption(w, name_width, Some(key_width), 0).key_width
+        };
         if width == 0 {
             self.label_as(role, (x, y, w), name.trim_end(), (14, 700), ink, 1);
             return;
@@ -574,6 +589,8 @@ impl Canvas<'_> {
             }
         } else if let Some(warning) = b.project.export_warning() {
             warning.into()
+        } else if self.layout.text_scale != TextScale::Normal {
+            "← → Нота · Shift+Tab Действия · Копия сохраняет исходник".into()
         } else if tracks {
             "← →  Выбрать ноту     ·     Shift + Tab  Выбрать действие     ·     Копия сохраняет исходный файл".into()
         } else {
@@ -729,7 +746,7 @@ impl Canvas<'_> {
         for i in first..end {
             let id = b.project.ids()[i];
             let n = &b.project.original().notes[i];
-            let mid = top + 41 + stride * (i - first) as i32 + stride / 2;
+            let mid = top + self.layout.source_heading() + stride * (i - first) as i32 + stride / 2;
             let on = i == b.cursor;
             let color = if b.project.edit(id).excluded {
                 ROSE
@@ -749,9 +766,13 @@ impl Canvas<'_> {
             if on {
                 self.beam(45, mid - 9, 2, 18, color);
             }
-            self.label((57, mid, 44), &pitch(n.pitch), 15, 700, color, 0);
+            let pitch_width = reflow::font(self.layout.text_scale, 44);
+            let time_width = reflow::font(self.layout.text_scale, 85);
+            let track_left = 58 + pitch_width;
+            let time_left = x - time_width - 31;
+            self.label((57, mid, pitch_width), &pitch(n.pitch), 15, 700, color, 0);
             self.label(
-                (102, mid, x - 220),
+                (track_left, mid, time_left - track_left - 2),
                 &match Book::voice(&b.project, i) {
                     v @ 10000.. => format!("К. {}", v - 9999),
                     v => format!("Тр. {}", v + 1),
@@ -761,7 +782,14 @@ impl Canvas<'_> {
                 MUTED,
                 0,
             );
-            self.label((x - 116, mid, 85), &millis(n.start_us), 14, 700, color, 2);
+            self.label(
+                (time_left, mid, time_width),
+                &millis(n.start_us),
+                14,
+                700,
+                color,
+                2,
+            );
         }
         self.panel(x, top, w - x - 36, height, CYAN);
         let (n, info) = (b.original(), b.info());
@@ -859,6 +887,60 @@ impl Canvas<'_> {
             details[1][2] = format!("№ {}", b.cursor + 1);
             details[2][1] = format!("{:.3} мс", a.duration_ms);
             details[2][2] = "Длина".to_owned();
+        }
+        if self.layout.text_scale != TextScale::Normal {
+            // A narrow enlarged detail pane uses complete descriptive lines
+            // instead of squeezing the former three-column table.
+            let line_step = (height - 57) / 7;
+            let lines = [
+                format!("{} · {}", details[0][0], details[0][1]),
+                format!("{} · {}", details[0][2], details[1][2]),
+                format!("{} · {}", details[1][0], details[1][1]),
+                if b.project.sheet().is_some() {
+                    format!("Сила {} · Длина {}", n.velocity, details[2][1])
+                } else {
+                    format!(
+                        "Сила {} · Длина {} тик. · {} BPM",
+                        n.velocity,
+                        n.end_tick - n.start_tick,
+                        tempo
+                    )
+                },
+                result_note,
+                b.project.sheet().map_or_else(
+                    || format!("Карта темпа · PPQ {}", b.project.original().ppq),
+                    |s| format!("Исходник сохранён · Событий MIDI {}", s.events.len()),
+                ),
+                b.project.sheet().map_or_else(
+                    || {
+                        let (tick, us) = map
+                            .changes()
+                            .take_while(|&(tick, _)| tick <= n.start_tick)
+                            .last()
+                            .unwrap_or((0, 500_000));
+                        format!("{} · {} BPM", tick, bpm(us))
+                    },
+                    |_| "Время из файла · 1 тик = 20 мкс".into(),
+                ),
+            ];
+            for (i, line) in lines.into_iter().enumerate() {
+                let mid = top + 53 + line_step * i as i32 + line_step / 2;
+                self.label(
+                    (left, mid, width),
+                    &line,
+                    14,
+                    if i == 4 { 700 } else { 600 },
+                    if i == 4 || i == 6 {
+                        CYAN
+                    } else if i == 0 {
+                        WHITE
+                    } else {
+                        MUTED
+                    },
+                    0,
+                );
+            }
+            return;
         }
         let edges = [0, width * 39 / 100, width * 72 / 100, width];
         let size = if width < 610 || height < 280 { 14 } else { 16 };
