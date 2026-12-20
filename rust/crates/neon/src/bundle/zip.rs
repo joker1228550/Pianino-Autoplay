@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod tests;
 
 #[path = "../music_transfer/paths.rs"]
-mod music_paths;
+pub(crate) mod music_paths;
 
 const MIB: usize = 1024 * 1024;
 const MAX_TOTAL: usize = 1024 * MIB;

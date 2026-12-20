@@ -22,9 +22,7 @@ pub(crate) mod working;
 
 pub(crate) type Files = BTreeMap<String, Vec<u8>>;
 pub(crate) type Digest = [u8; 32];
-#[path = "music_transfer/paths.rs"]
-mod paths;
-pub(crate) use paths::{
+pub(crate) use crate::bundle::zip::music_paths::{
     LIBRARY, MANIFEST, MAX_FILES, MAX_MANIFEST, MAX_TOTAL, RECEIPT, image_name, limit,
 };
 pub(crate) const BAD: &str = "Музыкальный комплект неполон, изменён или имеет неизвестный формат.";
