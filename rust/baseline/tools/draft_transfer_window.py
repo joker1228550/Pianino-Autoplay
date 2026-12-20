@@ -103,7 +103,7 @@ class Proof(NativeProof):
         self.resize(); self.ui.foreground(self.hwnd)
         self.evidence["processes"].append(dict(label=label, pid=self.process.pid, hwnd=int(self.hwnd)))
         if self.client is None:
-            self.client = Client(self.output, self.evidence)
+            self.client = Client(self.output, self.evidence, startup_timeout=45)
         self.call(label + "_bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
 
     def call(self, label, op, **kwargs):

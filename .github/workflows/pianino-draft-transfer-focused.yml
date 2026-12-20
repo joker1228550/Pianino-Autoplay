@@ -2,7 +2,7 @@ name: Pianino draft archives and independent profile focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, 'verification/draft-bootstrap-*']
     paths:
       - .github/workflows/pianino-draft-transfer-focused.yml
       - rust/baseline/tools/draft_transfer_*.py
