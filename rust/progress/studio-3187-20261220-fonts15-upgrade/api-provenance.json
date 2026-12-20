@@ -1,0 +1,745 @@
+{
+  "schema": "pianino.setup-fonts15.api-provenance.v1",
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "setup": {
+    "run": {
+      "id": 50615684339,
+      "name": "Pianino Rust local setup and retained launcher",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "69d6383245a256201604f4cf366a566170e8d400",
+      "path": ".github/workflows/pianino-rust-setup.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "created_at": "2026-12-20T10:51:54Z",
+      "updated_at": "2026-12-20T10:53:43Z",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50615684339",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50615684339"
+    },
+    "jobs": [
+      {
+        "id": 156181825781,
+        "name": "windows",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50615684339,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Resolve two real tested Portable inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Download the exact previously tested Portable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Download the exact newer tested Portable without rebuilding it",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Authenticate exact input identities before preparing CI signatures",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Create an ephemeral internal-test authority solely for the native proof",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Build the unconfigured user kit and separately instrumented internal proof",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Exercise native confirmation, installation, update, rollback and wizard crash recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Read back actual journals, retained bytes, signatures, profile and frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Complete the separate ordinary setup kit with honest channel metadata",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Keep the separately reviewable unconfigured user kit",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Preserve exact native evidence and helpers including failed attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          }
+        ]
+      },
+      {
+        "id": 156182296032,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50615684339,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Download the exact Windows proof without executing the native kit",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Recompute signatures, durable decisions, retained profile, exact sources and PNGs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          }
+        ]
+      }
+    ],
+    "artifact": {
+      "id": 17361922633,
+      "name": "pianino-rust-setup-proof-50615684339-1",
+      "size_in_bytes": 122738610,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17361922633",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17361922633/zip",
+      "expired": false,
+      "created_at": "2026-12-20T10:53:24Z",
+      "expires_at": "2027-01-03T10:53:19Z",
+      "updated_at": "2026-12-20T10:53:24Z",
+      "digest": "sha256:fd8b5b815972b64df2447309402774f22fee9f6c69380a7a450654d03fdbb06f",
+      "workflow_run": {
+        "id": 50615684339,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/neon-studio-20261207",
+        "head_sha": "69d6383245a256201604f4cf366a566170e8d400"
+      }
+    }
+  },
+  "candidate": {
+    "run": {
+      "id": 50615684290,
+      "name": "Pianino Rust Full Update candidate and native recovery",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "69d6383245a256201604f4cf366a566170e8d400",
+      "path": ".github/workflows/pianino-rust-candidate.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "created_at": "2026-12-20T10:51:54Z",
+      "updated_at": "2026-12-20T10:54:38Z",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50615684290",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50615684290"
+    },
+    "jobs": [
+      {
+        "id": 156181825560,
+        "name": "contract",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50615684290,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Check bounded package and readback refusal cases",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          }
+        ]
+      },
+      {
+        "id": 156181897785,
+        "name": "windows",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50615684290,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Parse the native signing controller before execution",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Resolve the exact tested Portable inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Download the exact previous Windows Portable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Download the exact tested candidate without rebuilding the application",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Assemble distinct unsigned Full and Update software candidates",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Create ephemeral internal PNUP4 controls without exporting the private key",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Compile and check the native verifier and supervised launcher",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Exercise actual startup acknowledgements, interrupted helpers and rollback",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Independently validate the exact native receipt and packet contents",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Retain packets separately from test helpers and test authority",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Retain native evidence and exact helper bytes, including failed attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          }
+        ]
+      },
+      {
+        "id": 156182538023,
+        "name": "delivery",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50615684290,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Download exactly the packets just verified on Windows",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Download the matching native proof without executing its binaries",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Verify delivered ZIPs, signatures, nonce replies, profiles and PNG bytes offline",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          }
+        ]
+      }
+    ]
+  },
+  "deployment": {
+    "run": {
+      "id": 50615684291,
+      "name": "Pianino Rust successive updates and rollback",
+      "head_branch": "implementation/neon-studio-20261207",
+      "head_sha": "69d6383245a256201604f4cf366a566170e8d400",
+      "path": ".github/workflows/pianino-rust-deployment.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "created_at": "2026-12-20T10:51:54Z",
+      "updated_at": "2026-12-20T10:53:41Z",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50615684291",
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/50615684291"
+    },
+    "jobs": [
+      {
+        "id": 156181825484,
+        "name": "windows",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50615684291,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Resolve the exact three tested Portable inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Check bounded refusal cases in the independent journal reader",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Download the exact first accepted Portable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Download the exact second accepted Portable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Download the exact current candidate without rebuilding it",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Verify Portable identities and prepare native signature inputs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Sign only the internal test channel with an ephemeral authority",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Compile the current native supervisor and check its deployment state machine",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Exercise two real upgrades, rollback and retained version limits",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Independently verify retained bytes and native evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Keep exact evidence and helpers including failed attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          }
+        ]
+      },
+      {
+        "id": 156182276103,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 50615684291,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Download the exact completed Windows evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Recompute source, package, journal and PNG checks without executing PE",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          }
+        ]
+      }
+    ]
+  },
+  "failed_download": {
+    "run_id": 50615684317,
+    "jobs": [
+      {
+        "id": 156181825721,
+        "name": "windows",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 50615684317,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Bind the already successful C/D setup fixture to its immutable artifact",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Download exact earlier signed fixtures without rebuilding or resigning them",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Verify C/D hashes and existing signatures before compiling the new helper",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 5
+          },
+          {
+            "name": "Build separate unconfigured and compile-time loopback test executables",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6
+          },
+          {
+            "name": "Exercise real WinHTTP, signature-before-ZIP, cancellation, deadline and explicit native confirmation",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Independently read back requests, signatures, sources, owned exits, journal and native frames",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 8
+          },
+          {
+            "name": "Retain source-bound evidence including failed attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          }
+        ]
+      },
+      {
+        "id": 156181973465,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "skipped",
+        "run_id": 50615684317,
+        "logs_url": null,
+        "steps": null
+      }
+    ]
+  },
+  "failed_resume": {
+    "run_id": 50615684452,
+    "jobs": [
+      {
+        "id": 156181825964,
+        "name": "windows",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 50615684452,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Bind the already successful D/E setup fixture to its immutable artifact",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Download exact earlier signed fixtures without rebuilding or resigning them",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Verify D/E hashes and existing signatures before compiling the new helper",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 5
+          },
+          {
+            "name": "Build separate unconfigured and compile-time loopback test executables",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6
+          },
+          {
+            "name": "Exercise owned partial resume, exact Range, 200 restart, Stop and explicit native confirmation",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Independently read back resumed bytes, source identity, exclusive ownership and actual Ready",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 8
+          },
+          {
+            "name": "Retain source-bound evidence including failed attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          }
+        ]
+      },
+      {
+        "id": 156181984386,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "skipped",
+        "run_id": 50615684452,
+        "logs_url": null,
+        "steps": null
+      }
+    ]
+  },
+  "artifact_downloads": 1,
+  "whole_artifact_verified": true,
+  "source_artifact": "../setup-69d6383.zip",
+  "pe_executed_locally": false
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.portable-c.second-inspection.v1",
+  "reviewer": "/root",
+  "method": "Repeated inspect_portable of actual fixed C ZIP; reported after independent reader completed.",
+  "passed": true,
+  "source_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "portable_bytes": 28604645,
+  "portable_sha256": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+  "exact_files": 15,
+  "exe_sha256": "22b998c06816568b508a369853a51db731e44af245a94ed7d196c1649e964752",
+  "owner_handshake_proven": false
+}

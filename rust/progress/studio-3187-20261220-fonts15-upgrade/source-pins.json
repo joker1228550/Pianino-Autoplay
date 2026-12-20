@@ -1,0 +1,81 @@
+{
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "files": {
+    "rust_inputs.json": {
+      "schema": "pianino.rust-candidate.inputs.v1",
+      "purpose": "bounded internal Full/Update packaging and native recovery verification",
+      "previous": {
+        "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+        "workflow_run": 50586012727,
+        "artifact_id": 17350014020,
+        "artifact_name": "windows-piano-proof-50586012727-1",
+        "artifact_bytes": 66171375,
+        "artifact_sha256": "f5fb8d6e4006f91e2303c375b2d8b1f962a4f8b15c9e355a287287e8ddd1ee09",
+        "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+        "portable_bytes": 27891458,
+        "release_sequence": 16
+      },
+      "candidate": {
+        "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+        "workflow_run": 50612689036,
+        "artifact_id": 17360919531,
+        "artifact_name": "windows-piano-proof-50612689036-1",
+        "artifact_bytes": 72620596,
+        "artifact_sha256": "91dce77379022664497cbb632d44dbcf43befbde0fd898068b254cf67e92b104",
+        "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+        "portable_bytes": 28583714,
+        "release_sequence": 17
+      },
+      "real_user_playlist_used": false,
+      "publisher_signature": false,
+      "release_accepted": false,
+      "application_recompiled_by_packaging": false,
+      "models_executed_by_candidate_workflow": false
+    },
+    "rust_setup_inputs.json": {
+      "schema": "pianino.rust-setup.inputs.v1",
+      "slots": {
+        "A": {
+          "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+          "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+          "run_id": 50586012727,
+          "run_attempt": 1,
+          "sequence": 16
+        },
+        "B": {
+          "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+          "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+          "run_id": 50612689036,
+          "run_attempt": 1,
+          "sequence": 17
+        }
+      }
+    },
+    "rust_deployment_inputs.json": {
+      "schema": "pianino.rust-deployment.inputs.v1",
+      "slots": {
+        "A": {
+          "commit": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+          "portable_sha256": "e45893d2e1a70cb84bcd1656550caaad8dc4ea789f2f7663d4e7dbadf936a64f",
+          "run_id": 50580052730,
+          "run_attempt": 1,
+          "sequence": 15
+        },
+        "B": {
+          "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+          "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+          "run_id": 50586012727,
+          "run_attempt": 1,
+          "sequence": 16
+        },
+        "C": {
+          "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+          "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+          "run_id": 50612689036,
+          "run_attempt": 1,
+          "sequence": 17
+        }
+      }
+    }
+  }
+}

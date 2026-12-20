@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.review-next-result.second-visual.v1",
+  "reviewer": "/root",
+  "reviewed_at_utc": "2026-12-20T11:01:07.653137+00:00",
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50615684270,
+  "method": "Independent view_image inspection of all nine original PNG in three batches; reported to /root/text_scale_fix.",
+  "result": "PASS for observed main action geometry",
+  "scope": "880x520 at 96 DPI, these nine retained frames only; not full application, other widths/DPI or physical input/sound acceptance.",
+  "observations": [
+    "Return and HUD are separate in Finished.",
+    "Setup actions and returned saved review fit; no other blocking overlap of primary buttons observed.",
+    "Setup saved-only hint uses ellipsis; action captions are readable.",
+    "Saved DeleteDetails caption uses the existing shortened label with ellipsis; it is not a geometric overlap."
+  ],
+  "frames": [
+    {
+      "file": "review-live.png",
+      "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677",
+      "bytes": 43390
+    },
+    {
+      "file": "review-saved.png",
+      "sha256": "28478d4902e6a92c8aa5954997824bbfcd7429d54d896cd2e1d588624c15e2b4",
+      "bytes": 47920
+    },
+    {
+      "file": "review-completed-return.png",
+      "sha256": "28478d4902e6a92c8aa5954997824bbfcd7429d54d896cd2e1d588624c15e2b4",
+      "bytes": 47920
+    },
+    {
+      "file": "review-reopened.png",
+      "sha256": "35f80660bb947320770fd647cd89a4b2608795978b58dd760caf231f7c4a2804",
+      "bytes": 47401
+    },
+    {
+      "file": "review-exercise-setup.png",
+      "sha256": "bf930483cb564a7663aa1f5eabc6e235f5e4a3af495a88a2c9a49e34e1e70c72",
+      "bytes": 41327
+    },
+    {
+      "file": "review-exercise-finished.png",
+      "sha256": "791f77bf866720c1eab061721cced28766473b157adef50e582cf908f677a352",
+      "bytes": 38501
+    },
+    {
+      "file": "review-exercise-returned.png",
+      "sha256": "ea35f42ce2a1ac0a794bfa12b58c3c654d255b351d4f29f497f3f97e13bf8c27",
+      "bytes": 47420
+    },
+    {
+      "file": "review-mismatch.png",
+      "sha256": "fd6701d54cc92e71c8100c9d13f804507b7084e97db32378f6d8e0537954ff9d",
+      "bytes": 48267
+    },
+    {
+      "file": "review-delete.png",
+      "sha256": "10c511e70f62ef388a569afda0baa1d01ab4ef9dbed6ab1e8368546acd995447",
+      "bytes": 39395
+    }
+  ]
+}

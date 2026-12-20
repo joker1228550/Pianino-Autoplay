@@ -1,0 +1,145 @@
+{
+  "schema": "pianino.independent-review-readback.v1",
+  "reviewed_at_utc": "2026-12-20T11:00:02.219062+00:00",
+  "agent": "/root/text_scale_fix",
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50615684270,
+  "artifact_id": 17361647701,
+  "artifact_name": "pianino-attempt-review-50615684270-1",
+  "artifact_zip": {
+    "path": "/workspace/scratch/7814bd836ff3/evidence/review-69d6383.zip",
+    "bytes": 7313802,
+    "sha256": "1c7522e312c9c358d025a33b23be0de15cd2117bda079c6448ae81fb2ef1d8d0"
+  },
+  "source_checkpoint": "/workspace/scratch/7814bd836ff3/checkpoints/69d6383",
+  "source_bindings": 680,
+  "source_files_including_imports": 681,
+  "reader_self_test_negatives": 55,
+  "actual_artifact_negatives": 22,
+  "reader_exit": 0,
+  "uploaded_readback_exactly_reproduced": true,
+  "focused_main_window_claim_refused": true,
+  "functional_readback": "PASS",
+  "visual_review": "PASS for all nine observed frames; original Return/HUD overlap absent",
+  "all_nine_png_visually_inspected": true,
+  "observations": 30,
+  "commands": 66,
+  "frames": 9,
+  "clean_exits": [
+    {
+      "label": "record",
+      "pid": 7492,
+      "code": 0
+    },
+    {
+      "label": "reopen",
+      "pid": 1468,
+      "code": 0
+    },
+    {
+      "label": "changed",
+      "pid": 6160,
+      "code": 0
+    }
+  ],
+  "event_count": 8,
+  "source_note_count": 9,
+  "synthetic_key_pairs": 6,
+  "retained_detail_sha256": "13b7b885c485cf67a65e62ab886ee9c09214f881a8badc8572556c029885da49",
+  "detail_name": "000000000000000018f2f0ee34b43aec.pnreview",
+  "original_summary_sha256": "403819d1756276d2bfc6d2fb09602c681229891c682c68516fcfc6532547e6c7",
+  "exercise_summary_sha256": "bb560e2cb6ef7e477ccd654fde28956ea1ad425f9ae5bc4dc41d8c51f4f7ea76",
+  "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18",
+  "local_exercise_records": 1,
+  "exercise_prepared_without_autoplay": true,
+  "original_event_cursor_restored": true,
+  "remaining_details": [],
+  "geometry_observations_passed": 30,
+  "finished_saved_exercise": {
+    "step": "exercise_finished",
+    "command": 45,
+    "root_bounds": [
+      28,
+      51,
+      880,
+      520
+    ],
+    "screen_bounds": {
+      "studio.controls": [
+        411,
+        139,
+        128,
+        36
+      ],
+      "studio.hud": [
+        547,
+        139,
+        68,
+        36
+      ],
+      "review.return": [
+        628,
+        140,
+        244,
+        35
+      ]
+    },
+    "client_bounds": {
+      "studio.controls": [
+        383,
+        88,
+        128,
+        36
+      ],
+      "studio.hud": [
+        519,
+        88,
+        68,
+        36
+      ],
+      "review.return": [
+        600,
+        89,
+        244,
+        35
+      ]
+    },
+    "hud_to_return_gap_px": 13,
+    "controls_to_hud_gap_px": 8,
+    "intersection_area_px": 0,
+    "all_three_visible": true,
+    "all_three_enabled": {
+      "studio.controls": true,
+      "studio.hud": true,
+      "review.return": true
+    }
+  },
+  "preservation": "All five retained original PNREVIEW payloads match across save, reopen, exercise, changed context and cancelled deletion. Only an explicitly played local two-note exercise adds one summary row; original summary and ranking/backup are preserved. Confirmed detail deletion leaves both summary rows and ranking intact.",
+  "scope": {
+    "main_window_bound": false,
+    "origin": "focused-inputs",
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "narrator_manual": false,
+    "production_acceptance": false,
+    "full_corpus": false,
+    "portable_accepted": false,
+    "owner_handoff_accepted": false
+  },
+  "limitations": [
+    "Focused Windows fixture only; --require-main-window is deliberately refused.",
+    "Nine synthetic source notes/eight scored events, owned WM_KEYDOWN/WM_KEYUP and the real clocked test sink; no physical input or sound acceptance.",
+    "Native frames cover 880x520 at 96 DPI. Earlier local layout checks cover additional widths/phases, but this artifact does not add wider native or high-DPI frames.",
+    "Offline readback executes no PE and does not rerun the Windows UI.",
+    "Owner handoff sources are present in this commit but their runtime acceptance is outside this saved-review scenario.",
+    "Historical 8e evidence remains a functional PASS with visual overlap FAIL."
+  ],
+  "independent_second_visual_review": {
+    "reviewer": "/root",
+    "frames": 9,
+    "passed": true,
+    "record": "second-visual-review.json",
+    "scope": "Observed main action geometry at 880x520, 96 DPI only"
+  }
+}

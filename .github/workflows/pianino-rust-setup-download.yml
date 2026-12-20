@@ -49,14 +49,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Bind the already successful C/D setup fixture to its immutable artifact
+      - name: Bind the already successful N16/fonts15-17 setup fixture to its immutable artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'rust-setup-download'
           $null = New-Item -ItemType Directory -Path $root
-          gh api 'repos/${{ github.repository }}/actions/artifacts/17279691478' |
+          gh api 'repos/${{ github.repository }}/actions/artifacts/17361922633' |
             Set-Content -Encoding utf8 "$root/artifact.json"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned setup artifact metadata unavailable' }
           python -B .github/scripts/rust_setup_download_receipt.py --self-test
@@ -65,10 +65,10 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 50416536651
-          name: pianino-rust-setup-proof-50416536651-1
+          run-id: 50615684339
+          name: pianino-rust-setup-proof-50615684339-1
           path: ${{ runner.temp }}/rust-setup-download/upstream
-      - name: Verify C/D hashes and existing signatures before compiling the new helper
+      - name: Verify N16/fonts15-17 hashes and existing signatures before compiling the new helper
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'rust-setup-download'
           python -B .github/scripts/rust_setup_download_receipt.py --prepare `

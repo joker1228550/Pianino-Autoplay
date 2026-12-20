@@ -121,7 +121,7 @@
   "production_acceptance": false,
   "pending": {
     "actual_portable_roundtrip": "N16 -> 8e0a05c/N17 -> N16",
-    "actual_deployment": "N15 -> N16 -> N17"
+    "actual_deployment": "M15 -> N16 -> fonts15-17"
   },
   "portable_zip_copied": false,
   "exe_copied": false,

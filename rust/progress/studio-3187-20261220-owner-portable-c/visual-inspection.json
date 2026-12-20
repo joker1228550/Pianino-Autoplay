@@ -1,0 +1,40 @@
+{
+  "schema": "pianino.portable-c.visual.v1",
+  "source_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50615684351,
+  "reviewer": "/root/text_scale_fix",
+  "method": "view_image on all three original PNG from exact artifact",
+  "client": [
+    880,
+    520
+  ],
+  "dpi": 96,
+  "text_scale": 125,
+  "frames": [
+    {
+      "file": "portable-zip/home_125.png",
+      "bytes": 31793,
+      "sha256": "a1e4f0ef0f94d8952a16fed40f28f5bcd105b0b53a4166a3465bbfdd6f32f452",
+      "visually_inspected": true,
+      "observed_result": "PASS in captured state",
+      "observation": "Стартовая страница без открытой композиции: русские подписи и все основные действия читаемы при 125%; кнопки разделены."
+    },
+    {
+      "file": "portable-zip/studio_125.png",
+      "bytes": 38557,
+      "sha256": "96bba44dc776e504fc79c90dbc7a676552710ab73f12645a6cb365cf0f8e9a9b",
+      "visually_inspected": true,
+      "observed_result": "PASS in captured state",
+      "observation": "Десятинотная fixture открыта из извлечённого Portable: основные команды и HUD читаемы и разделены, ноты и клавиатура видимы; второстепенная строка формата использует многоточие."
+    },
+    {
+      "file": "portable-zip/source_125.png",
+      "bytes": 49027,
+      "sha256": "a3d2d17c1a9346c283f320e063137ced4b797bd59206ead44da291351ca8c11d",
+      "visually_inspected": true,
+      "observed_result": "PASS in captured state",
+      "observation": "Страница исходника: список нот, свойства и нижние действия читаемы при 125%; подтверждённого блокирующего перекрытия не видно."
+    }
+  ],
+  "scope": "Only these three actual submitted paints; no claim about all DPI, physical display or owner handshake."
+}

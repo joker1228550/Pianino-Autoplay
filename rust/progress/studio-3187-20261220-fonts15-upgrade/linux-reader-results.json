@@ -1,0 +1,82 @@
+[
+  {
+    "negative_controls": 78,
+    "passed": true,
+    "passive_owner_negative_controls": 35,
+    "saved_review_negative_controls": [
+      "update-B:missing-review",
+      "update-B:changed-review",
+      "update-B:renamed-review",
+      "update-B:missing-stage",
+      "rollback-A:missing-review",
+      "rollback-A:changed-review",
+      "rollback-A:renamed-review",
+      "rollback-A:missing-stage"
+    ],
+    "scope": "bounded-reader-only-no-native-claim",
+    "synthetic_profile_files": 9,
+    "update_mode_negative_controls": [
+      "update-B:missing-updates-mode",
+      "update-B:changed-updates-mode",
+      "update-B:renamed-updates-mode",
+      "rollback-A:missing-updates-mode",
+      "rollback-A:changed-updates-mode",
+      "rollback-A:renamed-updates-mode"
+    ]
+  },
+  {
+    "actual_ready_frames": 3,
+    "application_commits": {
+      "A": "b256717b56b2148da06ae710f828b6b07e898fd0",
+      "B": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33"
+    },
+    "durable_snapshots": 20,
+    "explicit_confirmation": true,
+    "full_owner_handoff": false,
+    "legacy_timing_setting_preserved": true,
+    "local_wizard": true,
+    "native_helper_commands": 11,
+    "native_launches": 6,
+    "native_pngs": 8,
+    "neon": {
+      "actual_dpi": 96,
+      "captures": 7,
+      "disabled_invoke_refusals": 1,
+      "font_fixture_scales": [
+        100,
+        125,
+        150,
+        200
+      ],
+      "keyboard_routes": 6,
+      "monitor_dpi_changed": false,
+      "native_button_provider": true,
+      "os_high_contrast_changed": false,
+      "states": 7,
+      "uia_commands": 49
+    },
+    "ordinary_channel_configured": false,
+    "owned_wizard_crash_recovered": true,
+    "owner_client_attached_claimed": false,
+    "owner_commands": 0,
+    "passed": true,
+    "passive_owner_traces": 2,
+    "playback_setting_preserved": true,
+    "profile_files": 9,
+    "profile_snapshots": 8,
+    "publisher_trust": false,
+    "release_accepted": false,
+    "retained_launcher": true,
+    "rollback_preserves_high_water": true,
+    "saved_review_bytes": 948,
+    "saved_review_id": "00000000000000000000000000000001",
+    "saved_review_preserved": true,
+    "saved_review_sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+    "setup_commit": "69d6383245a256201604f4cf366a566170e8d400",
+    "tests": 72,
+    "update_mode": "Off",
+    "update_mode_bytes": 9,
+    "update_mode_preserved": true,
+    "update_mode_sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+  }
+]

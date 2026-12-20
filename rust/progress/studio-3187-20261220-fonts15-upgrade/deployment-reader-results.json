@@ -1,0 +1,32 @@
+[
+  {
+    "negative_controls": 30,
+    "passed": true,
+    "release_negative_controls": 19,
+    "scope": "independent-journal-and-release-readers-only-no-native-claim"
+  },
+  {
+    "commands": 20,
+    "commit": "69d6383245a256201604f4cf366a566170e8d400",
+    "durable_snapshots": 40,
+    "native_launches": 9,
+    "native_pngs": 2,
+    "owned_work_removed": true,
+    "passed": true,
+    "production_installer": false,
+    "profile_snapshots": 10,
+    "publisher_trust": false,
+    "real_releases": 3,
+    "release_accepted": false,
+    "release_checkpoints": 4,
+    "release_schemas": {
+      "A": "pianino-rust-portable-8-v1",
+      "B": "pianino-rust-portable-8-v1",
+      "C": "pianino-rust-portable-15-v1"
+    },
+    "retained_font_assets": 7,
+    "retained_release_files": 31,
+    "rollback_preserves_high_water": true,
+    "sequential_updates": 2
+  }
+]

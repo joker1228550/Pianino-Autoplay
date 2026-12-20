@@ -16,19 +16,19 @@ import rust_setup_receipt as setup
 
 common, contract, ROOT = setup.common, setup.contract, setup.ROOT
 require, exact, digest = setup.require, setup.exact, setup.digest
-UPSTREAM = dict(commit="b5f16d59a3ded3bd78ae61d8d6823df5403e21ee", run_id=50416536651,
-                run_attempt=1, artifact_id=17279691478, artifact_bytes=116454672,
-                artifact_sha256="9e4decba72e85dd3998d9dcf5718f3b4554b7c5a6c243d58e21fa0fb066df941")
-FIXTURE_ANCHOR = "718698c06b79fb8000724b6c36fc65aad1af8bb8e725a65f6a1a37237c6c6f16"
-PRIOR_PROOF = dict(file="upstream-proof.json", bytes=93827,
-                   sha256="45b00ad872743ef393a061ef97e7179c2f25aab042e984e0ead165b9a2d96407")
+UPSTREAM = dict(commit="69d6383245a256201604f4cf366a566170e8d400", run_id=50615684339,
+                run_attempt=1, artifact_id=17361922633, artifact_bytes=122738610,
+                artifact_sha256="fd8b5b815972b64df2447309402774f22fee9f6c69380a7a450654d03fdbb06f")
+FIXTURE_ANCHOR = "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b"
+PRIOR_PROOF = dict(file="upstream-proof.json", bytes=208199,
+                   sha256="b8ac4ce14d68ef5e500d25c7184f19cf12060e0eee8ad4485b7dc61a7c3d3082")
 PINS = {
-    "A": dict(commit="3f3ffe42dcd9685fcd07be2ac3df97b46487ec2a", sequence=3,
-              portable_sha256="19ef8bd840caab5eacf501df6e6a8740519947e5fed30ea639f9439c2d3c8d1d",
-              run_id=50404046599, run_attempt=1),
-    "B": dict(commit="c0d7a458badfa3b931dd12dd1e96a89c8f16c04a", sequence=4,
-              portable_sha256="f293a358eaebabb30a577981e6b369d3d3c198658b9376c0fb8be18cc74de888",
-              run_id=50414293492, run_attempt=1),
+    "A": dict(commit="b256717b56b2148da06ae710f828b6b07e898fd0", sequence=16,
+              portable_sha256="9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+              run_id=50586012727, run_attempt=1),
+    "B": dict(commit="8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33", sequence=17,
+              portable_sha256="c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+              run_id=50612689036, run_attempt=1),
 }
 SOURCE_FILES = tuple(dict.fromkeys((*setup.SOURCE_FILES,
     ".github/scripts/rust_setup_download_receipt.py", ".github/scripts/rust_setup_download_trial.py",
@@ -38,6 +38,7 @@ CLAIMS = dict(schema="pianino.rust-setup-download.native.v1", passed=True,
               physical_audio=False, inference=False, publisher_signature_verified=False,
               ordinary_channel_configured=False, production_download_channel=False,
               automatic_update=False, runtime_trust_override=False, release_accepted=False,
+              target_slot="B", portable_schema=contract.CURRENT_SCHEMA,
               transport_fixture="literal-loopback-http-compile-time-test-only")
 NEGATIVE = ("bad-key", "bad-signature", "oversized-manifest", "redirect", "auth", "encoded",
             "wrong-length", "truncated", "wrong-hash", "cancel", "deadline", "invalid-url")
@@ -55,12 +56,19 @@ def artifact(value):
     exact(value["workflow_run"]["head_sha"], UPSTREAM["commit"], "upstream setup source")
 
 
+def download_target(packages):
+    target = packages["B"]
+    exact(target.schema, contract.CURRENT_SCHEMA, "download target B must be the fonts15 Portable")
+    return target
+
+
 def fixture(folder):
     info = common.parse_json(contract.bounded_file(folder / "fixture.json", 8192))
     exact(info["upstream"], UPSTREAM, "immutable successful setup input")
     artifact(common.parse_json(contract.bounded_file(folder / "artifact.json", 16384)))
     pins, packages = setup.inputs(folder / "pins.json", {s: folder / ("portable-" + s + ".zip") for s in "AB"})
-    exact(pins, dict(schema="pianino.rust-setup.inputs.v1", slots=PINS), "fixed old C/D payloads")
+    download_target(packages)
+    exact(pins, dict(schema="pianino.rust-setup.inputs.v1", slots=PINS), "fixed source A/B payloads")
     signatures = setup.signatures(folder / "signatures", pins, packages, UPSTREAM["commit"])
     exact(signatures["public"]["sha256"], FIXTURE_ANCHOR, "fixed pre-existing CI public key")
     exact(info["anchor"], signatures["public"]["sha256"], "compiled fixture anchor")
@@ -88,6 +96,7 @@ def prepare(source, metadata, output):
     exact(pins, dict(schema="pianino.rust-setup.inputs.v1", slots=PINS), "fixed fixture pins")
     packages = {s: contract.inspect_portable(common.load_file(prior, receipt["inputs"][s], contract.MAX_ZIP),
                  PINS[s]["portable_sha256"], PINS[s]["commit"]) for s in "AB"}
+    download_target(packages)
     signed = setup.signatures(prior / "signatures", pins, packages, UPSTREAM["commit"])
     exact(signed["public"]["sha256"], FIXTURE_ANCHOR, "pre-existing signed fixture key")
     output.mkdir(parents=True)
@@ -144,12 +153,12 @@ def stage_evidence(rows, files):
 
 def requests(rows, packages, signed, folder, port):
     require(type(rows) is list and len(rows) < 64, "unbounded HTTP log")
-    envelope = next(r for r in signed["envelopes"] if r["name"] == "A")
+    envelope = next(r for r in signed["envelopes"] if r["name"] == "B")
     original = {
         ".key": common.load_file(folder / "fixtures/signatures", signed["public"], 384),
         ".pnup4": common.load_file(folder / "fixtures/signatures", envelope["manifest"], 1024),
         ".sig": common.load_file(folder / "fixtures/signatures", envelope["signature"], 384),
-        "": packages["A"].raw,
+        "": download_target(packages).raw,
     }
     grouped = {name: [] for name in CASES}
     for index, row in enumerate(rows):
@@ -195,7 +204,7 @@ def verify(path, commit):
     exact(value["setup_commit"], common.identity(commit, 40), "new download source identity")
     require(not value.get("process_failures"), "native process cleanup failed")
     info, pins, packages, signed = fixture(folder / "fixtures")
-    exact(value["application_commits"], {s: PINS[s]["commit"] for s in "AB"}, "old payloads remain explicitly distinct")
+    exact(value["application_commits"], {s: PINS[s]["commit"] for s in "AB"}, "source payloads remain explicitly distinct")
     exact([r["path"] for r in value["source_manifest"]], list(SOURCE_FILES), "transitive download source binding")
     for row in value["source_manifest"]:
         exact(row["file"], "source/" + row["path"], "source path binding")
@@ -245,16 +254,16 @@ def verify(path, commit):
         if name == "ordinary": require("Доверенный издатель не задан" in body, "ordinary guard was replaced by transport rejection")
         elif name in NEGATIVE: require("План не разрешён" in body, "failed acquisition exposed executable plan")
         else:
-            require(PINS["A"]["commit"] in body and PINS["A"]["portable_sha256"] in body
+            require(PINS["B"]["commit"] in body and PINS["B"]["portable_sha256"] in body
                     and "Источник пакета:" in body, "displayed downloaded identity missing")
             exact([r["path"] for r in outcome["stage_files"]], ["portable.zip", "portable.zip.key", "portable.zip.pnup4", "portable.zip.sig"], "complete staged envelope only")
             if name == "review":
                 require(outcome["confirmation_cancelled"] is True and outcome["edit_invalidates"] is True, "download auto-installed or stale plan remained")
             else:
                 exact(outcome["confirmation_accepted"], True, "downloaded application launched without separate consent")
-            envelope = next(r for r in signed["envelopes"] if r["name"] == "A")
+            envelope = next(r for r in signed["envelopes"] if r["name"] == "B")
             expected = {
-                "portable.zip": packages["A"].raw,
+                "portable.zip": packages["B"].raw,
                 "portable.zip.key": common.load_file(folder / "fixtures/signatures", signed["public"], 384),
                 "portable.zip.pnup4": common.load_file(folder / "fixtures/signatures", envelope["manifest"], 1024),
                 "portable.zip.sig": common.load_file(folder / "fixtures/signatures", envelope["signature"], 384),
@@ -278,53 +287,54 @@ def verify(path, commit):
     # only after a separate native confirmation. Reconstruct its durable state.
     exact(len(value["trials"]), 1, "one actual downloaded launch")
     trial = value["trials"][0]
-    exact((trial["label"], trial["slot"], trial["mode"], trial["terminal"]), ("download-A", "A", "first", "Accepted"), "downloaded application route")
+    exact((trial["label"], trial["slot"], trial["mode"], trial["terminal"]), ("download-B", "B", "first", "Accepted"), "downloaded application route")
     process, helper = common.pid(trial["pid"]), common.pid(trial["helper_pid"])
     exact(common.pid(trial["manager_pid"]), ui["apply"]["pid"], "download plan and launch wizard ownership")
     require(len({process, helper, trial["manager_pid"]}) == 3, "manager/helper/application process identities overlap")
     exact((trial["helper_exit_code"], trial["child_exit_code"], trial["manager_exit_code"]), (0, 0, None), "real app/helper completion")
-    exact(trial["image_sha256"], digest(packages["A"].files["Pianino_Studio.exe"]), "executed pinned application")
+    exact(trial["image_sha256"], digest(packages["B"].files["Pianino_Studio.exe"]), "executed pinned application")
     states, raw_states = {}, {}
-    exact([r["stage"] for r in value["states"]], ["download-A-waiting", "download-A-ready", "download-A-finished"], "ordered durable checkpoints")
+    exact([r["stage"] for r in value["states"]], ["download-B-waiting", "download-B-ready", "download-B-finished"], "ordered durable checkpoints")
     for row in value["states"]:
         require(len({r["path"] for r in row["files"]}) == len(row["files"]), "duplicate durable file evidence")
         files = {r["path"]: common.load_file(folder, r, 1024) for r in row["files"]}
         raw_states[row["stage"]], states[row["stage"]] = files, setup.replay(files, PINS, packages)
-    exact(set(states), {"download-A-waiting", "download-A-ready", "download-A-finished"}, "actual durable checkpoints")
-    waiting, ready, finished = [states["download-A-" + n] for n in ("waiting", "ready", "finished")]
-    require(waiting["active"] is None and ready["active"] is None and finished["active"] == "A", "application ready and close boundary violated")
+    exact(set(states), {"download-B-waiting", "download-B-ready", "download-B-finished"}, "actual durable checkpoints")
+    waiting, ready, finished = [states["download-B-" + n] for n in ("waiting", "ready", "finished")]
+    require(waiting["active"] is None and ready["active"] is None and finished["active"] == "B", "application ready and close boundary violated")
     exact((finished["events"], finished["previous"], finished["pending"], finished["floor"]),
-          ([("Initialize", "A")], None, None, PINS["A"]["sequence"]), "exact first-install durable selection")
-    require("launch.pending" not in raw_states["download-A-finished"], "completed download install retained a pending launch")
-    attempt = waiting["trials"]["A"][-1]
+          ([("Initialize", "B")], None, None, PINS["B"]["sequence"]), "exact first-install durable selection")
+    require("launch.pending" not in raw_states["download-B-finished"], "completed download install retained a pending launch")
+    attempt = waiting["trials"]["B"][-1]
     exact(attempt[1::2], (process, "Started"), "owned trial PID")
     frame = common.load_file(folder, trial["ready"], 160)
-    common.ready_frame(frame, PINS["A"]["portable_sha256"], process, attempt[2])
-    exact(ready["trials"]["A"][-1][1:], (process, attempt[2], "Ready"), "durable reply identity")
+    common.ready_frame(frame, PINS["B"]["portable_sha256"], process, attempt[2])
+    exact(ready["trials"]["B"][-1][1:], (process, attempt[2], "Ready"), "durable reply identity")
     lines = common.load_file(folder, trial["log"], 16384).decode("ascii").splitlines()
-    exact(lines, [f"PNSETUP-COMMAND1 first {helper}", f"VERIFIED {PINS['A']['sequence']} {PINS['A']['commit']} {PINS['A']['portable_sha256']}",
+    exact(lines, [f"PNSETUP-COMMAND1 first {helper}", f"VERIFIED {PINS['B']['sequence']} {PINS['B']['commit']} {PINS['B']['portable_sha256']}",
                   f"STARTED {process}", frame.decode().rstrip("\n"), "ACCEPTED", "EXIT 0"], "actual downloaded app transcript")
     for row, library in zip(value["observations"], (False, True)):
-        setup.observation(row, "A", process, library)
+        setup.observation(row, "B", process, library)
     exact(len(value["observations"]), 2, "home and explicit library observations")
-    exact([r["step"] for r in value["observations"]], ["download-A-home", "download-A-library"], "observed application phases")
-    exact(value["clean_exits"], [dict(label="download-A", slot="A", pid=process, code=0)], "actual app clean close")
+    exact([r["step"] for r in value["observations"]], ["download-B-home", "download-B-library"], "observed application phases")
+    exact(value["clean_exits"], [dict(label="download-B", slot="B", pid=process, code=0)], "actual app clean close")
     fixture_files = common.fixture_files()
     for row in value["profile_inventories"]:
         require(len({r["path"] for r in row["files"]}) == len(row["files"]), "duplicate profile file evidence")
         exact({r["path"]: common.load_file(folder, r) for r in row["files"]}, fixture_files, "unchanged five-file synthetic profile")
-    exact([r["stage"] for r in value["profile_inventories"]], ["initial", "download-A", "final"], "profile evidence coverage")
+    exact([r["stage"] for r in value["profile_inventories"]], ["initial", "download-B", "final"], "profile evidence coverage")
     retained = value["retained"]
-    exact([r["path"] for r in retained["files"]], sorted(common.payload_order(packages["A"].files, packages["A"].schema)),
+    exact([r["path"] for r in retained["files"]], sorted(common.payload_order(packages["B"].files, packages["B"].schema)),
           "downloaded exact versioned install")
     for row in retained["files"]:
-        exact(common.load_file(folder, row, 128 << 20), packages["A"].files[row["path"]], "retained downloaded payload")
+        exact(common.load_file(folder, row, 128 << 20), packages["B"].files[row["path"]], "retained downloaded payload")
     identity = common.load_file(folder, retained["identity"], 131400)
     exact(common.load_file(folder, retained["launcher"], 16 << 20), helpers["internal"], "retained current source launcher")
     exact(identity, common.load_file(folder, retained["intent"], 131400), "completed setup identity")
-    bound = setup.setup_identity(identity, info["anchor"], PINS["A"]["portable_sha256"], digest(helpers["internal"]))
-    exact(raw_states["download-A-finished"]["profile.identity"], bound, "selected profile remains bound")
+    bound = setup.setup_identity(identity, info["anchor"], PINS["B"]["portable_sha256"], digest(helpers["internal"]))
+    exact(raw_states["download-B-finished"]["profile.identity"], bound, "selected profile remains bound")
     return dict(passed=True, setup_commit=commit, application_commits=value["application_commits"],
+        target_slot="B", portable_schema=packages["B"].schema,
         upstream_setup_commit=UPSTREAM["commit"], native_download_cases=len(CASES), actual_http_requests=len(rows),
         policy_tests=6, actual_ready_frames=1, native_pngs=2, explicit_confirmation=True,
         cancellation_owned_job=True, bounded_deadline=True, signature_before_archive=True,
@@ -333,6 +343,14 @@ def verify(path, commit):
 
 def self_test():
     controls = []
+    for field, changed_value in (("target_slot", "A"), ("target_slot", None),
+                                 ("portable_schema", contract.LEGACY_SCHEMA)):
+        changed = dict(CLAIMS, **{field: changed_value})
+        controls.append(lambda changed=changed: flags(changed))
+    target = SimpleNamespace(schema=contract.CURRENT_SCHEMA, raw=b"fonts15 B")
+    other = SimpleNamespace(schema=contract.LEGACY_SCHEMA, raw=b"legacy8 A")
+    exact(download_target({"A": other, "B": target}), target, "B target selection")
+    controls.append(lambda: download_target({"A": target, "B": other}))
     for field in ("publisher_signature_verified", "ordinary_channel_configured", "production_download_channel", "automatic_update", "runtime_trust_override", "release_accepted"):
         changed = dict(CLAIMS, **{field: True})
         controls.append(lambda changed=changed: flags(changed))
@@ -370,9 +388,10 @@ def self_test():
         def save(name, raw):
             (signing / name).write_bytes(raw)
             return dict(file=name, bytes=len(raw), sha256=digest(raw))
-        signed = dict(public=save("public.bin", files["portable.zip.key"]), envelopes=[dict(name="A",
-            manifest=save("a.pnup4", files["portable.zip.pnup4"]), signature=save("a.sig", files["portable.zip.sig"]))])
-        packages = {"A": SimpleNamespace(raw=files["portable.zip"])}
+        signed = dict(public=save("public.bin", files["portable.zip.key"]), envelopes=[dict(name="B",
+            manifest=save("b.pnup4", files["portable.zip.pnup4"]), signature=save("b.sig", files["portable.zip.sig"]))])
+        packages = {"A": SimpleNamespace(schema=contract.LEGACY_SCHEMA, raw=b"OLD"),
+                    "B": SimpleNamespace(schema=contract.CURRENT_SCHEMA, raw=files["portable.zip"])}
         rows = []
         for name in CASES:
             wanted = [] if name in ("ordinary", "ordinary-helper", "invalid-url") else list(SUFFIXES)
@@ -392,6 +411,13 @@ def self_test():
                         proxy_authorization=None, cookie=None, accept_encoding="identity", host="127.0.0.1:8123")))
         requests(rows, packages, signed, folder, 8123)
         mutations = []
+        # The observed body must belong to B even when A remains a valid,
+        # independently signed member of the same fixed source artifact.
+        changed = copy.deepcopy(rows)
+        wrong = packages["A"].raw
+        next(r for r in changed if r["case"] == "review" and not r["suffix"]).update(
+            body_bytes=len(wrong), body_sha256=digest(wrong), content_length=len(wrong))
+        mutations.append(changed)
         for header in ("authorization", "proxy_authorization", "cookie"):
             changed = copy.deepcopy(rows); changed[0]["request_headers"][header] = "ambient-secret"
             mutations.append(changed)
@@ -416,7 +442,7 @@ def self_test():
         except (ValueError, UnicodeError): pass
         else: raise AssertionError("false download claim accepted: " + str(index))
     return dict(passed=True, negative_controls=len(controls) + request_controls,
-                scope="flags-artifact-request-worker-stage-validators-only-no-native-claim")
+                scope="target-flags-artifact-request-worker-stage-validators-only-no-native-claim")
 
 
 def main():

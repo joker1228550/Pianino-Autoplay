@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "files": 680,
+  "source_list_exact": true,
+  "all_size_and_sha256_exact": true,
+  "extra_reader_imports": [
+    "Release3187Package/rust_contract.py"
+  ]
+}

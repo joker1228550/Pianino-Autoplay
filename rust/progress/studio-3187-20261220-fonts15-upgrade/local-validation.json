@@ -1,0 +1,9 @@
+{
+  "download_negative_controls": 41,
+  "resume_negative_controls": 22,
+  "both_passed": true,
+  "actual_upstream_fixture_prepare": "fixture-prepare-readback.json",
+  "python_ast_files": 3,
+  "native_download_resume_pending": true,
+  "windows_pe_executed_locally": false
+}

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "scope": "bounded-parser-only-no-native-claim",
+  "negative_controls": 16,
+  "exact_fifteen": true,
+  "tiny_zip_roundtrip": true,
+  "pinned_font_assets": 7,
+  "processes": 2,
+  "fixture_notes": 10
+}

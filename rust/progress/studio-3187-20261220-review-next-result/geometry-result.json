@@ -1,0 +1,245 @@
+{
+  "passed": true,
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "observations": [
+    {
+      "step": "record_ready",
+      "command": 2,
+      "geometry_passed": true,
+      "visible_controls": 7
+    },
+    {
+      "step": "record_finished",
+      "command": 4,
+      "geometry_passed": true,
+      "visible_controls": 7
+    },
+    {
+      "step": "live_review",
+      "command": 6,
+      "geometry_passed": true,
+      "visible_controls": 10
+    },
+    {
+      "step": "record_list",
+      "command": 9,
+      "geometry_passed": true,
+      "visible_controls": 5
+    },
+    {
+      "step": "saved_detail",
+      "command": 11,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "completed_exercise_setup",
+      "command": 13,
+      "geometry_passed": true,
+      "visible_controls": 12
+    },
+    {
+      "step": "completed_exercise_returned",
+      "command": 15,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_ready",
+      "command": 17,
+      "geometry_passed": true,
+      "visible_controls": 7
+    },
+    {
+      "step": "reopen_list",
+      "command": 21,
+      "geometry_passed": true,
+      "visible_controls": 5
+    },
+    {
+      "step": "reopen_detail",
+      "command": 23,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_event_1",
+      "command": 25,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_event_2",
+      "command": 27,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_event_3",
+      "command": 29,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_event_4",
+      "command": 31,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_event_5",
+      "command": 33,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_event_6",
+      "command": 35,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "reopen_event_7",
+      "command": 37,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "exercise_setup",
+      "command": 39,
+      "geometry_passed": true,
+      "visible_controls": 12
+    },
+    {
+      "step": "exercise_returned",
+      "command": 41,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "exercise_play_setup",
+      "command": 43,
+      "geometry_passed": true,
+      "visible_controls": 12
+    },
+    {
+      "step": "exercise_finished",
+      "command": 45,
+      "geometry_passed": true,
+      "visible_controls": 7
+    },
+    {
+      "step": "exercise_play_returned",
+      "command": 47,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "changed_ready",
+      "command": 49,
+      "geometry_passed": true,
+      "visible_controls": 7
+    },
+    {
+      "step": "changed_list",
+      "command": 53,
+      "geometry_passed": true,
+      "visible_controls": 5
+    },
+    {
+      "step": "changed_detail",
+      "command": 55,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "changed_repeat_refused",
+      "command": 57,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "delete_confirm",
+      "command": 59,
+      "geometry_passed": true,
+      "visible_controls": 3
+    },
+    {
+      "step": "delete_cancelled",
+      "command": 61,
+      "geometry_passed": true,
+      "visible_controls": 8
+    },
+    {
+      "step": "delete_confirm_again",
+      "command": 63,
+      "geometry_passed": true,
+      "visible_controls": 3
+    },
+    {
+      "step": "deleted_list",
+      "command": 65,
+      "geometry_passed": true,
+      "visible_controls": 4
+    }
+  ],
+  "finished_saved_exercise": {
+    "step": "exercise_finished",
+    "command": 45,
+    "root_bounds": [
+      28,
+      51,
+      880,
+      520
+    ],
+    "screen_bounds": {
+      "studio.controls": [
+        411,
+        139,
+        128,
+        36
+      ],
+      "studio.hud": [
+        547,
+        139,
+        68,
+        36
+      ],
+      "review.return": [
+        628,
+        140,
+        244,
+        35
+      ]
+    },
+    "client_bounds": {
+      "studio.controls": [
+        383,
+        88,
+        128,
+        36
+      ],
+      "studio.hud": [
+        519,
+        88,
+        68,
+        36
+      ],
+      "review.return": [
+        600,
+        89,
+        244,
+        35
+      ]
+    },
+    "hud_to_return_gap_px": 13,
+    "controls_to_hud_gap_px": 8,
+    "intersection_area_px": 0,
+    "all_three_visible": true,
+    "all_three_enabled": {
+      "studio.controls": true,
+      "studio.hud": true,
+      "review.return": true
+    }
+  }
+}

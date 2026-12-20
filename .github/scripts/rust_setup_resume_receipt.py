@@ -1,6 +1,6 @@
 """Independent readback of manual resume using an exclusively held ZIP object.
 
-Uses the already signed D/E from setup3411971. No publisher key, network
+Uses the already signed N16/fonts15-17 from setup69d6383. No publisher key, network
 access, PE execution, auto-update or production channel is provided here.
 """
 import argparse
@@ -13,19 +13,19 @@ import rust_setup_receipt as setup
 
 common, contract, ROOT = setup.common, setup.contract, setup.ROOT
 require, exact, digest = setup.require, setup.exact, setup.digest
-UPSTREAM = dict(commit="341197116a2422b93f6ddc388b7e0c64ae90d399", run_id=50453350758,
-                run_attempt=1, artifact_id=17296055737, artifact_bytes=116945014,
-                artifact_sha256="e53bed3d49f6d925615231f104308a1811d3ebb73f1188cedc9fc26c8ec45a5e")
-FIXTURE_ANCHOR = "de25cf9ed501ede084d74dbe22b8d09e6005d941e3197bd89910a82122377ab8"
-PRIOR_PROOF = dict(file="upstream-proof.json", bytes=94599,
-                   sha256="e4e38da93f4f2e15a959e6d7aa97520014cd0f2e81d8d308242ed387b5260462")
+UPSTREAM = dict(commit="69d6383245a256201604f4cf366a566170e8d400", run_id=50615684339,
+                run_attempt=1, artifact_id=17361922633, artifact_bytes=122738610,
+                artifact_sha256="fd8b5b815972b64df2447309402774f22fee9f6c69380a7a450654d03fdbb06f")
+FIXTURE_ANCHOR = "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b"
+PRIOR_PROOF = dict(file="upstream-proof.json", bytes=208199,
+                   sha256="b8ac4ce14d68ef5e500d25c7184f19cf12060e0eee8ad4485b7dc61a7c3d3082")
 PINS = {
-    "A": dict(commit="c0d7a458badfa3b931dd12dd1e96a89c8f16c04a", sequence=4,
-              portable_sha256="f293a358eaebabb30a577981e6b369d3d3c198658b9376c0fb8be18cc74de888",
-              run_id=50414293492, run_attempt=1),
-    "B": dict(commit="b673a959112da6bc5ee7326a6aeb94fdb7f608f6", sequence=5,
-              portable_sha256="a7e7e1a39dd4a1a2d1825202e90f35a90ef076d7b33c81ba0171531757884a7c",
-              run_id=50451979294, run_attempt=1),
+    "A": dict(commit="b256717b56b2148da06ae710f828b6b07e898fd0", sequence=16,
+              portable_sha256="9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+              run_id=50586012727, run_attempt=1),
+    "B": dict(commit="8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33", sequence=17,
+              portable_sha256="c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+              run_id=50612689036, run_attempt=1),
 }
 SOURCE_FILES = tuple(dict.fromkeys((*setup.SOURCE_FILES,
     ".github/scripts/rust_setup_resume_receipt.py", ".github/scripts/rust_setup_resume_trial.py",
@@ -59,7 +59,7 @@ def fixture(folder):
     exact(info["upstream"], UPSTREAM, "immutable successful setup input")
     artifact(common.parse_json(contract.bounded_file(folder / "artifact.json", 16384)))
     pins, packages = setup.inputs(folder / "pins.json", {s: folder / ("portable-" + s + ".zip") for s in "AB"})
-    exact(pins, dict(schema="pianino.rust-setup.inputs.v1", slots=PINS), "fixed tested D/E payloads")
+    exact(pins, dict(schema="pianino.rust-setup.inputs.v1", slots=PINS), "fixed tested N16/fonts15-17 payloads")
     signatures = setup.signatures(folder / "signatures", pins, packages, UPSTREAM["commit"])
     exact(signatures["public"]["sha256"], FIXTURE_ANCHOR, "fixed pre-existing CI public key")
     exact(info["anchor"], signatures["public"]["sha256"], "compiled fixture anchor")

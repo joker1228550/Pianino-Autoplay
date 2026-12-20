@@ -1,7 +1,8 @@
 """Actual native manual download -> reviewed plan -> explicit install proof.
 
 All HTTP requests go to a fixed, recorded 127.0.0.1 fixture. The isolated child
-is the new source-built setup EXE; the C/D application payloads are unchanged.
+is the new source-built setup EXE; signed A/B payloads keep their original order.
+The explicit download target is the existing fonts15 package B.
 """
 import argparse
 import hashlib
@@ -262,7 +263,7 @@ class DownloadProof(local.SetupProof):
             before_logs = self.logs("main", "first")
             view.confirm(203, "Подтверждение плана")
             outcome["confirmation_accepted"] = True
-            self.trial("download-A", "main", "A", "first", "Accepted", view, before_logs)
+            self.trial("download-B", "main", "B", "first", "Accepted", view, before_logs)
         proof.exact(native.inventory(self.profile), before, "download route changed protected profile")
         proof.exact(self.stages(), [], "completed or invalidated plan retained temporary files")
         outcome.update(profile_after=native.inventory(self.profile), stage_after=[p.name for p in self.stages()])
@@ -271,24 +272,24 @@ class DownloadProof(local.SetupProof):
 
     def retained_download(self):
         root = self.roots["main"]
-        release = root / "releases" / self.pins["A"]["portable_sha256"]
+        release = root / "releases" / self.pins["B"]["portable_sha256"]
         rows = []
-        payload = self.packages["A"]
+        payload = self.packages["B"]
         actual = proof.common.retained_files(release, payload.files, payload.schema)
         for name in sorted(proof.common.payload_order(payload.files, payload.schema)):
             raw = actual[name]
             rows.append(dict(path=name, **self.file("retained/" + name, raw)))
-        retained = root / "packages" / self.pins["A"]["portable_sha256"] / "portable.zip"
-        proof.exact(retained.read_bytes(), self.packages["A"].raw, "retained exact downloaded archive")
+        retained = root / "packages" / self.pins["B"]["portable_sha256"] / "portable.zip"
+        proof.exact(retained.read_bytes(), self.packages["B"].raw, "retained exact downloaded archive")
         self.record["retained"] = dict(files=rows,
             identity=self.file("retained/setup.identity", (root / "setup.identity").read_bytes()),
             intent=self.file("retained/setup.intent", (root / "setup.intent").read_bytes()),
             launcher=self.file("retained/Pianino_Studio_Setup.exe", (root / "Pianino_Studio_Setup.exe").read_bytes()))
 
     def run(self):
-        envelope = next(row for row in self.signatures["envelopes"] if row["name"] == "A")
+        envelope = next(row for row in self.signatures["envelopes"] if row["name"] == "B")
         base = self.args.fixture / "signatures"
-        files = {"": self.packages["A"].raw,
+        files = {"": self.packages["B"].raw,
                  ".key": proof.common.load_file(base, self.signatures["public"], 384),
                  ".pnup4": proof.common.load_file(base, envelope["manifest"], 1024),
                  ".sig": proof.common.load_file(base, envelope["signature"], 384)}

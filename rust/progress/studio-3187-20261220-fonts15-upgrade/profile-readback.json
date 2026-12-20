@@ -1,0 +1,614 @@
+{
+  "schema": "pianino.setup-fonts15.independent-profile-readback.v1",
+  "setup_commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "artifact": {
+    "id": 17361922633,
+    "run_id": 50615684339,
+    "run_attempt": 1,
+    "bytes": 122738610,
+    "sha256": "fd8b5b815972b64df2447309402774f22fee9f6c69380a7a450654d03fdbb06f",
+    "whole_zip_hash_verified": true
+  },
+  "upstream_receipt": {
+    "file": "upstream-proof.json",
+    "bytes": 208199,
+    "sha256": "b8ac4ce14d68ef5e500d25c7184f19cf12060e0eee8ad4485b7dc61a7c3d3082"
+  },
+  "pins": {
+    "schema": "pianino.rust-setup.inputs.v1",
+    "slots": {
+      "A": {
+        "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+        "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+        "run_id": 50586012727,
+        "run_attempt": 1,
+        "sequence": 16
+      },
+      "B": {
+        "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+        "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+        "run_id": 50612689036,
+        "run_attempt": 1,
+        "sequence": 17
+      }
+    }
+  },
+  "packages": {
+    "A": {
+      "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+      "portable_sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f",
+      "portable_bytes": 27891458,
+      "portable_schema": "pianino-rust-portable-8-v1",
+      "inventory_sha256": "1bb970b805cc291e51923f90e3fa5910f6b33f583746ac808e0c610b8b6bf489",
+      "files": 8,
+      "inventory_header": "PNFILES2\n"
+    },
+    "B": {
+      "source_commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+      "portable_sha256": "c0b0b7853c541b1977c119bea8731684c376ba79eed0dd4f3c89a66f0ed471da",
+      "portable_bytes": 28583714,
+      "portable_schema": "pianino-rust-portable-15-v1",
+      "inventory_sha256": "2e69a20620649ab0b52ea761a5d40190b8837573ef50b35950d1a4a3eed20e13",
+      "files": 15,
+      "inventory_header": "PNFILES3\n"
+    }
+  },
+  "signature_anchor": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+  "original_signatures_verified": true,
+  "source_flags_verified": true,
+  "profile_file_count": 9,
+  "profile_stage_count": 8,
+  "profile_checks": 72,
+  "expected_profile": {
+    "PianinoStudio/NeonPreview/Music/music.pnlib": {
+      "bytes": 264,
+      "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+    },
+    "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay": {
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview": {
+      "bytes": 948,
+      "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+    },
+    "PianinoStudio/NeonPreview/legacy-timing-settings.v1": {
+      "bytes": 9,
+      "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+    },
+    "PianinoStudio/NeonPreview/playback-settings.v1": {
+      "bytes": 9,
+      "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+    },
+    "PianinoStudio/NeonPreview/shortcuts.v1": {
+      "bytes": 146,
+      "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+    },
+    "PianinoStudio/NeonPreview/update-settings.v1": {
+      "bytes": 9,
+      "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+    },
+    "User-preserved/opaque-new-format.json": {
+      "bytes": 51,
+      "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+    },
+    "User-preserved/original.txt": {
+      "bytes": 88,
+      "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+    }
+  },
+  "stages": [
+    {
+      "stage": "initial",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/initial/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/initial/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "first-A",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/first-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/first-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/first-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/first-A/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/first-A/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/first-A/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/first-A/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/first-A/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/first-A/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "launcher-A",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/launcher-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/launcher-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/launcher-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/launcher-A/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/launcher-A/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/launcher-A/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/launcher-A/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/launcher-A/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/launcher-A/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "update-B",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/update-B/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/update-B/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/update-B/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/update-B/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/update-B/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/update-B/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/update-B/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/update-B/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/update-B/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "rollback-A",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/rollback-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/rollback-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/rollback-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/rollback-A/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/rollback-A/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/rollback-A/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/rollback-A/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/rollback-A/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/rollback-A/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "interrupted-A",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/interrupted-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/interrupted-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/interrupted-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/interrupted-A/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/interrupted-A/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/interrupted-A/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/interrupted-A/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/interrupted-A/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/interrupted-A/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "retry-A",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/retry-A/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/retry-A/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/retry-A/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/retry-A/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/retry-A/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/retry-A/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/retry-A/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/retry-A/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/retry-A/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    },
+    {
+      "stage": "final",
+      "exact_original_bytes": true,
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/final/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/final/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/final/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/final/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "file": "profiles/final/PianinoStudio/NeonPreview/Practice/AttemptReviews/00000000000000000000000000000001.pnreview",
+          "bytes": 948,
+          "sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/final/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/update-settings.v1",
+          "file": "profiles/final/PianinoStudio/NeonPreview/update-settings.v1",
+          "bytes": 9,
+          "sha256": "37a536d185b4b501f369ea8cd923384dfbff2b9b64b6da564a0915cd0d9d46fa"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/final/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/final/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    }
+  ],
+  "passive_owner_traces": [
+    {
+      "label": "launcher-A",
+      "file": "owner-traces/main/00000000-launch-installed.pnowner",
+      "owner_pid": 5788,
+      "supervisor_pid": 6912,
+      "studio_pid": 1536,
+      "owner_hwnd": 852404,
+      "requests": 0,
+      "initial_status_queued": true,
+      "client_attached_claimed": false,
+      "update_applied": false
+    },
+    {
+      "label": "rollback-A",
+      "file": "owner-traces/main/00000001-launch-installed.pnowner",
+      "owner_pid": 3608,
+      "supervisor_pid": 7972,
+      "studio_pid": 7020,
+      "owner_hwnd": 917730,
+      "requests": 0,
+      "initial_status_queued": true,
+      "client_attached_claimed": false,
+      "update_applied": false
+    }
+  ],
+  "owner_client_attached_claimed": false,
+  "full_linux_reader_rerun_locally": false,
+  "windows_pe_executed_locally": false,
+  "publisher_signature_verified": false,
+  "full_owner_handoff": false,
+  "release_accepted": false
+}

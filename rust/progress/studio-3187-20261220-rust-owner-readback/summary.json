@@ -1,0 +1,91 @@
+{
+  "schema": "pianino.rust-owner.readback-summary.v1",
+  "run_id": 50615684450,
+  "run_attempt": 1,
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "result": "PASS",
+  "jobs": {
+    "linux": 156181826018,
+    "windows": 156181826244,
+    "format": 156181826306,
+    "numeric": 156185746708
+  },
+  "all_jobs_conclusion": "success",
+  "workspace": {
+    "linux": {
+      "debug": {
+        "harnesses": 50,
+        "declared_tests": 2073,
+        "passed": 2043,
+        "failed": 0,
+        "ignored": 30,
+        "measured": 0,
+        "filtered": 0,
+        "all_individual_result_counts_match": true
+      },
+      "release": {
+        "harnesses": 50,
+        "declared_tests": 2073,
+        "passed": 2043,
+        "failed": 0,
+        "ignored": 30,
+        "measured": 0,
+        "filtered": 0,
+        "all_individual_result_counts_match": true
+      }
+    },
+    "windows": {
+      "debug": {
+        "harnesses": 50,
+        "declared_tests": 2339,
+        "passed": 2305,
+        "failed": 0,
+        "ignored": 34,
+        "measured": 0,
+        "filtered": 0,
+        "all_individual_result_counts_match": true
+      },
+      "release": {
+        "harnesses": 50,
+        "declared_tests": 2339,
+        "passed": 2305,
+        "failed": 0,
+        "ignored": 34,
+        "measured": 0,
+        "filtered": 0,
+        "all_individual_result_counts_match": true
+      }
+    }
+  },
+  "excluded_focused_passed": {
+    "linux": 6,
+    "windows": 13
+  },
+  "numeric": {
+    "markers": [
+      "M1_NUMERIC_REVIEW",
+      "M1_FRONTEND_MATH_REVIEW",
+      "M1_TUNING_REVIEW",
+      "M1_ARITHMETIC_REVIEW"
+    ],
+    "same_commit": true,
+    "release_accepted": false,
+    "native_cross_os_differences_preserved": true,
+    "production_math_promoted": false
+  },
+  "workflow": {
+    "path": ".github/workflows/pianino-rust3187.yml",
+    "source": "exact git object at source commit",
+    "sha256": "e825beee4925c2e516be314ab22281ebadc39dd496779842100552ebec28de02"
+  },
+  "scope": {
+    "new_test_execution": false,
+    "artifact_download": false,
+    "unique_logical_test_count_claimed": false,
+    "format_log_fetched": false,
+    "native_owner_handoff_proven": false,
+    "full_upgrade_proven": false,
+    "full_ui_acceptance_proven": false,
+    "t18_closed": false
+  }
+}

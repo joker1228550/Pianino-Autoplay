@@ -1,0 +1,52 @@
+[
+  {
+    "reader": "download",
+    "prepared": true,
+    "anchor": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "source_run_id": 50615684339,
+    "package_schemas": {
+      "A": "pianino-rust-portable-8-v1",
+      "B": "pianino-rust-portable-15-v1"
+    },
+    "package_bytes": {
+      "A": 27891458,
+      "B": 28583714
+    },
+    "original_signatures_unchanged": true,
+    "slot_order": [
+      "A",
+      "B"
+    ],
+    "sequences": [
+      16,
+      17
+    ],
+    "target_slot": "B",
+    "native_execution": false
+  },
+  {
+    "reader": "resume",
+    "prepared": true,
+    "anchor": "473a6f5fddadccca77d7e7b5407bfb178ef27852513226361e002425f09b650b",
+    "source_run_id": 50615684339,
+    "package_schemas": {
+      "A": "pianino-rust-portable-8-v1",
+      "B": "pianino-rust-portable-15-v1"
+    },
+    "package_bytes": {
+      "A": 27891458,
+      "B": 28583714
+    },
+    "original_signatures_unchanged": true,
+    "slot_order": [
+      "A",
+      "B"
+    ],
+    "sequences": [
+      16,
+      17
+    ],
+    "target_slot": "B",
+    "native_execution": false
+  }
+]

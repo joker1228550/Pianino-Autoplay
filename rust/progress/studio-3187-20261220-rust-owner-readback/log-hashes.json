@@ -1,0 +1,32 @@
+{
+  "meaning": "Hashes of original UTF8 connector-decoded job log text and deterministic gzip storage. Original line endings retained; not workflow artifact ZIP digests.",
+  "logs": [
+    {
+      "file": "linux-job.log.gz",
+      "compressed_bytes": 177251,
+      "compressed_sha256": "a7c002b12fdd5fe81044fc3bce54cbf32cca9dedcca1a8741f3672559c61669d",
+      "decoded_utf8_bytes": 776297,
+      "decoded_utf8_sha256": "22b372ab5b9b5fc88576feb09cda1f68b42fbf0d5ae9ba2674074df0d2756d10",
+      "lines": 7278,
+      "crlf": 0
+    },
+    {
+      "file": "windows-job.log.gz",
+      "compressed_bytes": 200201,
+      "compressed_sha256": "7eeeaf40eb91683eedd97c36351273fa4f258220423d9335d78edca4f9a84b9d",
+      "decoded_utf8_bytes": 887437,
+      "decoded_utf8_sha256": "a376a46a1ca360881fd4bf93b0bbbd2f32b5b50bf3b80f8381621e1cf2d42b0e",
+      "lines": 8304,
+      "crlf": 8302
+    },
+    {
+      "file": "numeric-job.log.gz",
+      "compressed_bytes": 8071,
+      "compressed_sha256": "278389de8102219fea2738a0ca17af08402cdb6896f524ee481d40dcc0515a44",
+      "decoded_utf8_bytes": 39889,
+      "decoded_utf8_sha256": "f77047d3936bf233c33042f9391129629520a1602777358881c7072941672222",
+      "lines": 261,
+      "crlf": 0
+    }
+  ]
+}

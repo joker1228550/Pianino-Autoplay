@@ -1,0 +1,67 @@
+{
+  "schema": "pianino.retained-rust-readback.manifest.v1",
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "run_id": 50615684450,
+  "run_attempt": 1,
+  "files": [
+    {
+      "path": "api-provenance.json",
+      "bytes": 15310,
+      "sha256": "2a610620db6c4607fbb2d265ce318d18a622e59742c00a9a6464db7ef3baeb03"
+    },
+    {
+      "path": "linux-job.log.gz",
+      "bytes": 177251,
+      "sha256": "a7c002b12fdd5fe81044fc3bce54cbf32cca9dedcca1a8741f3672559c61669d"
+    },
+    {
+      "path": "log-hashes.json",
+      "bytes": 1230,
+      "sha256": "789187f95ceee08fcbb32905e8a725f67d9ec79337fae92c24ef8299c5e79a51"
+    },
+    {
+      "path": "numeric-job.log.gz",
+      "bytes": 8071,
+      "sha256": "278389de8102219fea2738a0ca17af08402cdb6896f524ee481d40dcc0515a44"
+    },
+    {
+      "path": "numeric-results.json",
+      "bytes": 30279,
+      "sha256": "5a44c9fb6ecd2519ef68728a4e01c14a1a175db3ccb3dd1010c6e9289416c0a1"
+    },
+    {
+      "path": "pianino-rust3187.yml",
+      "bytes": 13742,
+      "sha256": "e825beee4925c2e516be314ab22281ebadc39dd496779842100552ebec28de02"
+    },
+    {
+      "path": "read_workspace_logs.py",
+      "bytes": 9382,
+      "sha256": "c940198dc7f30aaa999611a397ff0acb7be3d3e40e7a8edb0d9af2bd70a551e1"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2289,
+      "sha256": "0222c8ea810e0d7112b9358ae0f6f32233528122794ada25269174dc8da92234"
+    },
+    {
+      "path": "windows-job.log.gz",
+      "bytes": 200201,
+      "sha256": "7eeeaf40eb91683eedd97c36351273fa4f258220423d9335d78edca4f9a84b9d"
+    },
+    {
+      "path": "workspace-totals.json",
+      "bytes": 99364,
+      "sha256": "564d2a7830cde5de717f4d8d7b9ee9aa9c914fedebfdee8d106f1ea695a5b04f"
+    }
+  ],
+  "file_count_excluding_manifest": 10,
+  "bytes_excluding_manifest": 557119,
+  "report": {
+    "path": "Studio-3187-20261220-RUST-OWNER-READBACK.md",
+    "bytes": 9365,
+    "sha256": "4a44e7b8d9e7011699743a81b5c8414b0e2b59f5fbc57d2551f1becf04c5845b"
+  },
+  "contains_application_binary": false,
+  "contains_artifact_zip": false
+}

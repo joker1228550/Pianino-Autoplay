@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/7814bd836ff3/checkpoints/69d6383/rust/baseline/tools/attempt_review_receipt.py", line 1013, in <module>
+    main()
+  File "/workspace/scratch/7814bd836ff3/checkpoints/69d6383/rust/baseline/tools/attempt_review_receipt.py", line 1007, in main
+    result = verify(*args.paths, require_main_window=args.require_main_window)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/7814bd836ff3/checkpoints/69d6383/rust/baseline/tools/attempt_review_receipt.py", line 502, in verify
+    require(not require_main_window or main_bound, "attempt-review Portable requires main-window binding")
+  File "/workspace/scratch/7814bd836ff3/checkpoints/69d6383/rust/baseline/tools/accessibility_receipt.py", line 93, in require
+    raise ValueError(reason)
+ValueError: attempt-review Portable requires main-window binding

@@ -1,0 +1,199 @@
+{
+  "schema": "pianino.review-next-result.visual.v1",
+  "commit": "69d6383245a256201604f4cf366a566170e8d400",
+  "all_nine_png_visually_inspected": true,
+  "scope": "Owned WM_PRINTCLIENT frames at 880x520, 96 DPI; no claims about unobserved widths or DPI.",
+  "frames": [
+    {
+      "file": "review-live.png",
+      "sha256": "c39d8d112020e3c09b3c46419cedc463c28bf15e0d559c7cf4473dbc7a919677",
+      "bytes": 43390,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "live_review",
+      "command": 6,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "Видны 6 из 8 попаданий, 2 пропуска, 75% и участок 4,0–4,8 с; действия разделены."
+    },
+    {
+      "file": "review-saved.png",
+      "sha256": "28478d4902e6a92c8aa5954997824bbfcd7429d54d896cd2e1d588624c15e2b4",
+      "bytes": 47920,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "saved_detail",
+      "command": 11,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "Совпадающий контекст, исходная сводка и первые три события читаемы; доступны повтор участка и возврат."
+    },
+    {
+      "file": "review-completed-return.png",
+      "sha256": "28478d4902e6a92c8aa5954997824bbfcd7429d54d896cd2e1d588624c15e2b4",
+      "bytes": 47920,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "completed_exercise_returned",
+      "command": 15,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "Возврат без старта сохраняет первоначальный завершённый разбор; кадр побайтно совпадает с review-saved.png."
+    },
+    {
+      "file": "review-reopened.png",
+      "sha256": "35f80660bb947320770fd647cd89a4b2608795978b58dd760caf231f7c4a2804",
+      "bytes": 47401,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "reopen_event_7",
+      "command": 37,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "После перезапуска видны последние события, включая оба пропуска; выбран последний event cursor."
+    },
+    {
+      "file": "review-exercise-setup.png",
+      "sha256": "bf930483cb564a7663aa1f5eabc6e235f5e4a3af495a88a2c9a49e34e1e70c72",
+      "bytes": 41327,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "exercise_setup",
+      "command": 39,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "Две ноты, 100%, «Авто выкл.», явная кнопка «Сыграть» и возврат читаемы. Второстепенный нижний статус сокращён многоточием, как и в исходном кадре."
+    },
+    {
+      "file": "review-exercise-finished.png",
+      "sha256": "791f77bf866720c1eab061721cced28766473b157adef50e582cf908f677a352",
+      "bytes": 38501,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "exercise_finished",
+      "command": 45,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "Controls, HUD и «К сохранённому разбору» полностью видны и разделены. Визуальное перекрытие исходного 8e отсутствует."
+    },
+    {
+      "file": "review-exercise-returned.png",
+      "sha256": "ea35f42ce2a1ac0a794bfa12b58c3c654d255b351d4f29f497f3f97e13bf8c27",
+      "bytes": 47420,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "exercise_play_returned",
+      "command": 47,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "После сыгранного участка снова показан исходный результат 6/8 и последние события с двумя пропусками."
+    },
+    {
+      "file": "review-mismatch.png",
+      "sha256": "fd6701d54cc92e71c8100c9d13f804507b7084e97db32378f6d8e0537954ff9d",
+      "bytes": 48267,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "changed_detail",
+      "command": 55,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "Явно показана другая версия партии/профиля и режим просмотра; повтор участка визуально недоступен."
+    },
+    {
+      "file": "review-delete.png",
+      "sha256": "10c511e70f62ef388a569afda0baa1d01ab4ef9dbed6ab1e8368546acd995447",
+      "bytes": 39395,
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "step": "delete_confirm",
+      "command": 59,
+      "visually_inspected": true,
+      "observed_result": "PASS in this captured state",
+      "observation": "Явное подтверждение удаления только подробностей; текст сохранения сводки и рекордов, отдельные «Оставить разбор» и «Удалить подробности»."
+    }
+  ],
+  "finished_saved_exercise": {
+    "step": "exercise_finished",
+    "command": 45,
+    "root_bounds": [
+      28,
+      51,
+      880,
+      520
+    ],
+    "screen_bounds": {
+      "studio.controls": [
+        411,
+        139,
+        128,
+        36
+      ],
+      "studio.hud": [
+        547,
+        139,
+        68,
+        36
+      ],
+      "review.return": [
+        628,
+        140,
+        244,
+        35
+      ]
+    },
+    "client_bounds": {
+      "studio.controls": [
+        383,
+        88,
+        128,
+        36
+      ],
+      "studio.hud": [
+        519,
+        88,
+        68,
+        36
+      ],
+      "review.return": [
+        600,
+        89,
+        244,
+        35
+      ]
+    },
+    "hud_to_return_gap_px": 13,
+    "controls_to_hud_gap_px": 8,
+    "intersection_area_px": 0,
+    "all_three_visible": true,
+    "all_three_enabled": {
+      "studio.controls": true,
+      "studio.hud": true,
+      "review.return": true
+    }
+  },
+  "previous_evidence_unchanged": true,
+  "previous_overlap": {
+    "commit": "8e0a05c98b56e9a619f29ed9d7d14486ffe1bd33",
+    "run_id": 50612689014,
+    "intersection_width_px": 37,
+    "intersection_height_px": 35,
+    "status": "historical FAIL remains recorded"
+  },
+  "independent_second_visual_review": {
+    "reviewer": "/root",
+    "frames": 9,
+    "passed": true,
+    "record": "second-visual-review.json",
+    "scope": "Observed main action geometry at 880x520, 96 DPI only"
+  }
+}
