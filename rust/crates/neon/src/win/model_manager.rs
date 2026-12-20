@@ -1,0 +1,778 @@
+//! Native model management with an owned bounded companion process. Every
+//! path is explicit; Use is a separate recheck and never starts inference.
+use super::playback_settings::theme;
+use super::*;
+use pianino_neon::model_package::{NO_PUBLISHER, Receipt};
+use std::{
+    cell::Cell,
+    ffi::OsString,
+    os::windows::ffi::OsStringExt,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+const SOURCE: usize = 101;
+const PICK_SOURCE: usize = 102;
+const PLAN: usize = 103;
+const DESTINATION: usize = 104;
+const PICK_DESTINATION: usize = 105;
+const INSTALL: usize = 106;
+const CURRENT: usize = 107;
+const PICK_CURRENT: usize = 108;
+const CHECK: usize = 109;
+const REPAIR: usize = 110;
+const USE: usize = 111;
+const CANCEL: usize = 112;
+const STATUS: usize = 113;
+const CLOSE: usize = 114;
+const STYLE: u32 = 0x00ca0000;
+const EX: u32 = 0x00010000;
+const WIDTH: i32 = 760;
+const HEIGHT: i32 = 570;
+const PALETTE: theme::Style = theme::Style {
+    primary: &[PLAN, INSTALL, USE],
+    text: &[201, 202, 203],
+    status: STATUS,
+    source: STATUS,
+};
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
+    fn EnableWindow(hwnd: Handle, enabled: i32) -> i32;
+    fn IsWindow(hwnd: Handle) -> i32;
+    fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn DestroyWindow(hwnd: Handle) -> i32;
+    fn SetForegroundWindow(hwnd: Handle) -> i32;
+    fn SetFocus(hwnd: Handle) -> Handle;
+    fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
+    fn IsDialogMessageW(hwnd: Handle, msg: *mut Msg) -> i32;
+    fn GetWindowTextLengthW(hwnd: Handle) -> i32;
+    fn GetWindowTextW(hwnd: Handle, text: *mut u16, length: i32) -> i32;
+    fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
+    fn AdjustWindowRectExForDpi(rect: *mut Rect, style: u32, menu: i32, ex: u32, dpi: u32) -> i32;
+}
+#[link(name = "gdi32")]
+unsafe extern "system" {
+    fn CreateFontW(
+        h: i32,
+        w: i32,
+        escape: i32,
+        orientation: i32,
+        weight: i32,
+        italic: u32,
+        underline: u32,
+        strike: u32,
+        charset: u32,
+        out: u32,
+        clip: u32,
+        quality: u32,
+        family: u32,
+        face: *const u16,
+    ) -> Handle;
+    fn DeleteObject(object: Handle) -> i32;
+    fn GetStockObject(kind: i32) -> Handle;
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Action {
+    Plan,
+    Check,
+    Install,
+    Repair,
+    Use,
+}
+struct Observed {
+    root: PathBuf,
+    receipt: Receipt,
+}
+struct CancelFolder(PathBuf);
+impl Drop for CancelFolder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(self.0.join("cancel"));
+        let _ = std::fs::remove_dir(&self.0);
+    }
+}
+struct Pending {
+    action: Action,
+    root: PathBuf,
+    work: recognition::Work,
+    cancel: recognition::command::Cancel,
+    cancel_folder: Option<CancelFolder>,
+}
+struct Panel {
+    hwnd: Handle,
+    owner: Handle,
+    font: Handle,
+    exe: PathBuf,
+    plan: Option<Observed>,
+    checked: Option<Observed>,
+    pending: Option<Pending>,
+    closing: bool,
+}
+impl Drop for Panel {
+    fn drop(&mut self) {
+        if self.font != 0 {
+            unsafe {
+                DeleteObject(self.font);
+            }
+        }
+    }
+}
+thread_local! {
+    static PANEL:RefCell<Option<Panel>>=const{RefCell::new(None)};
+    static REGISTERED:Cell<bool>=const{Cell::new(false)};
+}
+
+fn child(hwnd: Handle, id: usize) -> Handle {
+    unsafe { GetDlgItem(hwnd, id as i32) }
+}
+fn put(hwnd: Handle, id: usize, text: &str) {
+    unsafe {
+        SetWindowTextW(child(hwnd, id), wide(text).as_ptr());
+    }
+}
+fn path(hwnd: Handle, id: usize) -> Result<PathBuf, String> {
+    let window = child(hwnd, id);
+    let n = unsafe { GetWindowTextLengthW(window) };
+    if !(1..=32768).contains(&n) {
+        return Err("Выберите полный локальный путь.".into());
+    }
+    let mut text = vec![0u16; n as usize + 1];
+    let count = unsafe { GetWindowTextW(window, text.as_mut_ptr(), n + 1) };
+    if count != n {
+        return Err("Путь изменился во время чтения.".into());
+    }
+    let path = PathBuf::from(OsString::from_wide(&text[..n as usize]));
+    if !path.is_absolute()
+        || path
+            .to_str()
+            .is_none_or(|v| v.chars().any(char::is_control))
+    {
+        return Err("Укажите полный локальный путь.".into());
+    }
+    Ok(path)
+}
+
+impl Panel {
+    fn update(&self) {
+        let idle = self.pending.is_none();
+        for id in [
+            SOURCE,
+            PICK_SOURCE,
+            PLAN,
+            DESTINATION,
+            PICK_DESTINATION,
+            CURRENT,
+            PICK_CURRENT,
+            CHECK,
+        ] {
+            unsafe {
+                EnableWindow(child(self.hwnd, id), i32::from(idle));
+            }
+        }
+        for (id, available) in [
+            (INSTALL, idle && self.plan.is_some()),
+            (REPAIR, idle && self.plan.is_some()),
+            (USE, idle && self.checked.is_some()),
+            (CANCEL, !idle),
+        ] {
+            unsafe {
+                EnableWindow(child(self.hwnd, id), i32::from(available));
+            }
+        }
+    }
+
+    fn begin(&mut self, action: Action) -> Result<(), String> {
+        if self.pending.is_some() {
+            return Err("Дождитесь завершения текущей операции.".into());
+        }
+        let mut args = Vec::<OsString>::new();
+        let root;
+        let mut cancel_folder = None;
+        match action {
+            Action::Plan => {
+                root = path(self.hwnd, SOURCE)?;
+                self.plan = None;
+                args.extend(["--models-plan".into(), root.clone().into_os_string()]);
+            }
+            Action::Check | Action::Use => {
+                root = if action == Action::Use {
+                    self.checked
+                        .as_ref()
+                        .ok_or("Сначала проверьте установленную модель.")?
+                        .root
+                        .clone()
+                } else {
+                    path(self.hwnd, CURRENT)?
+                };
+                self.checked = None;
+                args.extend(["--models-check".into(), root.clone().into_os_string()]);
+            }
+            Action::Install | Action::Repair => {
+                let plan = self
+                    .plan
+                    .as_ref()
+                    .ok_or("Сначала проверьте подписанный пакет.")?;
+                if path(self.hwnd, SOURCE)? != plan.root {
+                    return Err("Выбран другой пакет. Проверьте его заново.".into());
+                }
+                root = path(self.hwnd, DESTINATION)?;
+                let previous = if action == Action::Repair {
+                    Some(path(self.hwnd, CURRENT)?)
+                } else {
+                    None
+                };
+                let stamp = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_err(|_| "Не удалось создать контроль отмены.")?
+                    .as_nanos();
+                let control = std::env::temp_dir().join(format!(
+                    "pianino-model-command-{}-{stamp}",
+                    std::process::id()
+                ));
+                std::fs::create_dir(&control).map_err(|_| "Не удалось создать контроль отмены.")?;
+                let cancel = control.join("cancel");
+                cancel_folder = Some(CancelFolder(control));
+                args.push(
+                    if action == Action::Repair {
+                        "--models-repair"
+                    } else {
+                        "--models-install"
+                    }
+                    .into(),
+                );
+                if let Some(previous) = previous {
+                    args.push(previous.into_os_string());
+                }
+                args.extend([
+                    plan.root.clone().into_os_string(),
+                    root.clone().into_os_string(),
+                    plan.receipt.manifest.clone().into(),
+                    cancel.into_os_string(),
+                ]);
+            }
+        }
+        let (work, cancel) =
+            recognition::command::spawn(self.exe.clone(), args, Duration::from_secs(180))?;
+        self.pending = Some(Pending {
+            action,
+            root,
+            work,
+            cancel,
+            cancel_folder,
+        });
+        put(
+            self.hwnd,
+            STATUS,
+            match action {
+                Action::Plan => "Проверяю подпись, состав и все файлы пакета…",
+                Action::Check | Action::Use => "Проверяю установленную модель и лицензии…",
+                _ => {
+                    "Проверяю пакет и записываю отдельную версию. Прежняя модель остаётся доступной."
+                }
+            },
+        );
+        self.update();
+        Ok(())
+    }
+
+    fn cancel(&mut self) {
+        if let Some(task) = &self.pending {
+            if let Some(folder) = &task.cancel_folder {
+                use std::io::Write;
+                if let Ok(mut f) = std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(folder.0.join("cancel"))
+                {
+                    let _ = f.write_all(b"cancel\n");
+                }
+            }
+            task.cancel.request();
+            put(
+                self.hwnd,
+                STATUS,
+                "Отменяю операцию. Прежняя версия и выбранный путь сохраняются.",
+            );
+        }
+    }
+
+    fn poll(&mut self) -> bool {
+        if !self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
+            return false;
+        }
+        let task = self.pending.take().unwrap();
+        let was_cancelled = task.cancel.requested();
+        let response = task
+            .work
+            .join()
+            .map_err(|_| "Не удалось завершить проверку моделей.".to_owned())
+            .and_then(|r| r);
+        drop(task.cancel_folder);
+        let result = (|| {
+            if was_cancelled {
+                return Err(
+                    "Операция отменена. Неполная новая папка не выбрана; прежняя модель сохранена."
+                        .into(),
+                );
+            }
+            let receipt = Receipt::parse(&response?).map_err(str::to_owned)?;
+            if Path::new(&receipt.model_path) != task.root.join(receipt.engine.model_path())
+                || (task.action != Action::Plan && !receipt.installed)
+            {
+                return Err("Ответ относится к другой установке модели.".into());
+            }
+            let text = format!(
+                "{} · версия {} · файлов: {} · {:.1} МиБ\nWindows x64 · Pianino 3.18.7 · Apache-2.0\nПодпись и все файлы проверены. {}",
+                receipt.engine.name(),
+                receipt.sequence,
+                receipt.files,
+                receipt.bytes as f64 / (1024. * 1024.),
+                if receipt.installed {
+                    "«Использовать» выберет этот путь без запуска распознавания."
+                } else {
+                    "Выберите новую папку и нажмите «Установить»."
+                }
+            );
+            match task.action {
+                Action::Plan => {
+                    self.plan = Some(Observed {
+                        root: task.root,
+                        receipt,
+                    })
+                }
+                Action::Use => {
+                    recognition::use_managed_model(
+                        self.owner,
+                        receipt.engine.name(),
+                        Path::new(&receipt.model_path),
+                    )?;
+                    self.checked = Some(Observed {
+                        root: task.root,
+                        receipt,
+                    });
+                    put(
+                        self.hwnd,
+                        STATUS,
+                        "Проверенная модель выбрана в распознавании. Анализ не запущен.",
+                    );
+                    return Ok(());
+                }
+                _ => {
+                    put(self.hwnd, CURRENT, &task.root.to_string_lossy());
+                    self.checked = Some(Observed {
+                        root: task.root,
+                        receipt,
+                    });
+                }
+            }
+            put(self.hwnd, STATUS, &text);
+            Ok::<(), String>(())
+        })();
+        if let Err(error) = result {
+            put(self.hwnd, STATUS, &error);
+        }
+        self.update();
+        self.closing
+    }
+
+    fn command(&mut self, id: usize, notification: usize) -> bool {
+        if notification == 0x300 && matches!(id, SOURCE | DESTINATION | CURRENT) {
+            if self.pending.is_none() {
+                if id == SOURCE {
+                    self.plan = None;
+                }
+                self.checked = None;
+                self.update();
+            }
+            return false;
+        }
+        if notification != 0 {
+            return false;
+        }
+        if id == CLOSE {
+            if self.pending.is_some() {
+                self.closing = true;
+                self.cancel();
+                return false;
+            }
+            return true;
+        }
+        if id == CANCEL {
+            self.cancel();
+            return false;
+        }
+        if self.pending.is_some() || unsafe { IsWindowEnabled(child(self.hwnd, id)) } == 0 {
+            return false;
+        }
+        let result = match id {
+            PICK_SOURCE | PICK_DESTINATION | PICK_CURRENT => {
+                document::pick_folder(self.hwnd, false).map(|mut paths| {
+                    if let Some(mut picked) = paths.pop() {
+                        let target = match id {
+                            PICK_SOURCE => SOURCE,
+                            PICK_CURRENT => CURRENT,
+                            _ => DESTINATION,
+                        };
+                        if target == DESTINATION {
+                            let identity = self
+                                .plan
+                                .as_ref()
+                                .map_or("new", |p| &p.receipt.manifest[..12]);
+                            let mut n = 1;
+                            while picked
+                                .join(format!("Pianino-models-{identity}-{n}"))
+                                .exists()
+                                && n < 1000
+                            {
+                                n += 1;
+                            }
+                            picked = picked.join(format!("Pianino-models-{identity}-{n}"));
+                        }
+                        if target == SOURCE {
+                            self.plan = None;
+                        }
+                        self.checked = None;
+                        put(self.hwnd, target, &picked.to_string_lossy());
+                        self.update();
+                    }
+                })
+            }
+            PLAN => self.begin(Action::Plan),
+            CHECK => self.begin(Action::Check),
+            INSTALL => self.begin(Action::Install),
+            REPAIR => self.begin(Action::Repair),
+            USE => self.begin(Action::Use),
+            _ => Ok(()),
+        };
+        if let Err(error) = result {
+            put(self.hwnd, STATUS, &error);
+        }
+        false
+    }
+}
+
+struct Control {
+    id: usize,
+    class: &'static str,
+    text: &'static str,
+    style: u32,
+    rect: [i32; 4],
+}
+fn controls() -> [Control; 17] {
+    let label = |id, text, y| Control {
+        id,
+        class: "STATIC",
+        text,
+        style: 0,
+        rect: [18, y, 720, 22],
+    };
+    let edit = |id, y| Control {
+        id,
+        class: "EDIT",
+        text: "",
+        style: 0x00810080,
+        rect: [18, y, 606, 28],
+    };
+    let button = |id, text, x, y, w| Control {
+        id,
+        class: "BUTTON",
+        text,
+        style: 0x1000b,
+        rect: [x, y, w, 32],
+    };
+    [
+        label(201, "Папка подписанного пакета моделей", 16),
+        edit(SOURCE, 42),
+        button(PICK_SOURCE, "Выбрать…", 636, 40, 106),
+        button(PLAN, "Проверить пакет", 18, 82, 224),
+        label(202, "Новая папка установки или восстановления", 130),
+        edit(DESTINATION, 156),
+        button(PICK_DESTINATION, "Выбрать…", 636, 154, 106),
+        button(INSTALL, "Установить", 18, 196, 224),
+        label(203, "Установленная модель", 244),
+        edit(CURRENT, 270),
+        button(PICK_CURRENT, "Выбрать…", 636, 268, 106),
+        button(CHECK, "Проверить", 18, 310, 166),
+        button(REPAIR, "Восстановить", 196, 310, 166),
+        button(USE, "Использовать", 374, 310, 166),
+        button(CANCEL, "Отмена", 552, 310, 190),
+        Control {
+            id: STATUS,
+            class: "STATIC",
+            text: "",
+            style: 0,
+            rect: [18, 360, 724, 144],
+        },
+        button(CLOSE, "Закрыть", 552, 516, 190),
+    ]
+}
+
+fn layout(hwnd: Handle) {
+    let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
+    let scale = |n: i32| ((i64::from(n) * i64::from(dpi) + 48) / 96) as i32;
+    let mut rect = Rect {
+        l: 0,
+        t: 0,
+        r: scale(WIDTH),
+        b: scale(HEIGHT),
+    };
+    unsafe {
+        AdjustWindowRectExForDpi(&mut rect, STYLE, 0, EX, dpi);
+        SetWindowPos(hwnd, 0, 0, 0, rect.r - rect.l, rect.b - rect.t, 0x16);
+    }
+    let font = unsafe {
+        CreateFontW(
+            -scale(15),
+            0,
+            0,
+            0,
+            400,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            5,
+            0,
+            wide("Segoe UI").as_ptr(),
+        )
+    };
+    for c in controls() {
+        let [x, y, w, h] = c.rect;
+        unsafe {
+            MoveWindow(child(hwnd, c.id), scale(x), scale(y), scale(w), scale(h), 1);
+            SendMessageW(
+                child(hwnd, c.id),
+                0x30,
+                if font == 0 { GetStockObject(17) } else { font },
+                1,
+            );
+        }
+    }
+    let old = PANEL.with(|slot| {
+        slot.borrow_mut()
+            .as_mut()
+            .map_or(0, |p| std::mem::replace(&mut p.font, font))
+    });
+    if old != 0 {
+        unsafe {
+            DeleteObject(old);
+        }
+    }
+}
+
+extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if let Some(value) = theme::message(hwnd, msg, wp, lp, PALETTE) {
+        return value;
+    }
+    match msg {
+        0x111 | 0x113 | 0x10 => {
+            let close = PANEL.with(|slot| {
+                let Ok(mut slot) = slot.try_borrow_mut() else {
+                    return false;
+                };
+                let Some(panel) = slot.as_mut() else {
+                    return false;
+                };
+                if msg == 0x113 {
+                    panel.poll()
+                } else {
+                    panel.command(
+                        if msg == 0x10 { CLOSE } else { wp & 0xffff },
+                        if msg == 0x10 { 0 } else { wp >> 16 },
+                    )
+                }
+            });
+            if close {
+                unsafe {
+                    DestroyWindow(hwnd);
+                }
+            }
+            0
+        }
+        0x82 => {
+            unsafe {
+                KillTimer(hwnd, 1);
+            }
+            let panel = PANEL.with(|slot| slot.borrow_mut().take());
+            let owner = panel.as_ref().map(|p| p.owner);
+            drop(panel);
+            if let Some(owner) = owner {
+                unsafe {
+                    if IsWindow(owner) != 0 {
+                        EnableWindow(owner, 1);
+                        SetForegroundWindow(owner);
+                        SetFocus(owner);
+                    }
+                }
+            }
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
+        0x2e0 => {
+            layout(hwnd);
+            0
+        }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
+    }
+}
+
+pub(super) fn open(owner: Handle) -> Result<(), String> {
+    if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
+        unsafe {
+            SetForegroundWindow(hwnd);
+        }
+        return Ok(());
+    }
+    if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
+        return Err("Сначала закройте другое окно настроек.".into());
+    }
+    let exe = recognition::companion()?;
+    let name = wide("Pianino.Neon.Models");
+    let module = unsafe { GetModuleHandleW(null()) };
+    if !REGISTERED.get() {
+        let class = Class {
+            size: size_of::<Class>() as u32,
+            style: 3,
+            proc,
+            cls: 0,
+            extra: 0,
+            module,
+            icon: 0,
+            cursor: unsafe { LoadCursorW(0, 32512) },
+            background: 0,
+            menu: null(),
+            name: name.as_ptr(),
+            small: 0,
+        };
+        if unsafe { RegisterClassExW(&class) } == 0 {
+            return Err("Не удалось создать окно моделей.".into());
+        }
+        REGISTERED.set(true);
+    }
+    let hwnd = unsafe {
+        CreateWindowExW(
+            EX,
+            name.as_ptr(),
+            wide("Pianino Studio · Модели распознавания").as_ptr(),
+            STYLE,
+            i32::MIN,
+            i32::MIN,
+            WIDTH,
+            HEIGHT,
+            owner,
+            0,
+            module,
+            0,
+        )
+    };
+    if hwnd == 0 {
+        return Err("Не удалось открыть окно моделей.".into());
+    }
+    PANEL.with(|s| {
+        s.replace(Some(Panel {
+            hwnd,
+            owner,
+            font: 0,
+            exe,
+            plan: None,
+            checked: None,
+            pending: None,
+            closing: false,
+        }))
+    });
+    for c in controls() {
+        if unsafe {
+            CreateWindowExW(
+                0,
+                wide(c.class).as_ptr(),
+                wide(c.text).as_ptr(),
+                0x50000000 | c.style,
+                0,
+                0,
+                0,
+                0,
+                hwnd,
+                c.id,
+                module,
+                0,
+            )
+        } == 0
+        {
+            unsafe {
+                DestroyWindow(hwnd);
+            }
+            return Err("Не удалось создать элементы окна моделей.".into());
+        }
+        if c.class == "EDIT" {
+            unsafe {
+                SendMessageW(child(hwnd, c.id), 0xc5, 32768, 0);
+            }
+        }
+    }
+    layout(hwnd);
+    theme::refresh(hwnd);
+    put(
+        hwnd,
+        STATUS,
+        if option_env!("PN_MODEL_ANCHOR").is_none() {
+            NO_PUBLISHER
+        } else {
+            "Выберите подписанный пакет или ранее установленную модель. Сеть для проверки и установки локального пакета не требуется."
+        },
+    );
+    PANEL.with(|s| s.borrow().as_ref().unwrap().update());
+    unsafe {
+        EnableWindow(owner, 0);
+        ShowWindow(hwnd, 5);
+        SetForegroundWindow(hwnd);
+        SetFocus(child(hwnd, SOURCE));
+        SetTimer(hwnd, 1, 80, 0);
+    }
+    Ok(())
+}
+
+pub(super) fn busy() -> bool {
+    PANEL.with(|s| s.borrow().as_ref().is_some_and(|p| p.pending.is_some()))
+}
+pub(super) fn close_guard() -> bool {
+    PANEL.with(|s| {
+        let mut s = s.borrow_mut();
+        let Some(p) = s.as_mut() else {
+            return true;
+        };
+        if p.pending.is_none() {
+            true
+        } else {
+            p.closing = true;
+            p.cancel();
+            false
+        }
+    })
+}
+pub(super) fn close_all() {
+    if !close_guard() {
+        return;
+    }
+    if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+    }
+}
+pub(super) fn dialog_message(message: &mut Msg) -> bool {
+    let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) else {
+        return false;
+    };
+    if unsafe { GetAncestor(message.hwnd, 2) } != hwnd {
+        return false;
+    }
+    if message.msg == 0x100 && message.wp == 27 && message.lp & (1 << 30) == 0 {
+        unsafe {
+            SendMessageW(hwnd, 0x10, 0, 0);
+        }
+        return true;
+    }
+    unsafe { IsDialogMessageW(hwnd, message) != 0 }
+}

@@ -1,0 +1,34 @@
+{
+  "base": "39f21e06e0ffd867ddfe46ac9998c5cf31419c35",
+  "native_windows_executed": false,
+  "checks": [
+    {
+      "name": "format",
+      "args": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 5.484
+    },
+    {
+      "name": "windows-clippy",
+      "args": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-gnu",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 101,
+      "elapsed_seconds": 19.952
+    }
+  ]
+}

@@ -19,6 +19,7 @@ mod legacy_timing;
 mod lesson;
 pub(crate) mod manual;
 mod midi_import_settings;
+mod model_manager;
 pub(crate) mod music;
 mod native_checkboxes;
 mod notice_bridge;
@@ -673,6 +674,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || app.sound.exporting
         || app.import.as_ref().is_some_and(|panel| panel.busy())
         || recognition::busy(owner)
+        || model_manager::busy()
         || browser_window::busy(owner)
         || app.history.busy()
         || app
@@ -735,6 +737,8 @@ fn sync_updates(owner: Handle) {
 fn window_title(app: &App) -> Vec<u16> {
     if app.ci {
         wide(&format!("Pianino Studio | M1 | {:?}", app.state))
+    } else if std::env::var_os("PIANINO_MUSIC_PROFILE").is_some() {
+        wide("Pianino Studio · Музыкальная копия · Закройте окно для возврата")
     } else if std::env::var_os("PIANINO_DRAFT_PROFILE").is_some() {
         wide("Pianino Studio · Отдельный профиль · Закройте окно для возврата")
     } else if std::env::var_os("PIANINO_COPY").is_some() {
@@ -1162,7 +1166,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
     }
-    if msg == 0x10 && (!data::close_guard(hwnd, app) || !recognition::close_guard(hwnd)) {
+    if msg == 0x10
+        && (!data::close_guard(hwnd, app)
+            || !recognition::close_guard(hwnd)
+            || !model_manager::close_guard())
+    {
         return Some(0);
     }
     if app.data.is_some() && shortcuts::modal_stop(hwnd, app, msg, wp, lp) {
@@ -2044,6 +2052,7 @@ pub fn launch() -> Result<(), String> {
             updates::close_all();
             legacy_timing::close_all();
             catalog::transfer::close_all();
+            model_manager::close_all();
             recognition::close_all();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
@@ -2158,6 +2167,7 @@ pub fn launch() -> Result<(), String> {
                         && !keyboard_timing_settings::dialog_message(&mut m)
                         && !midi_import_settings::dialog_message(&mut m)
                         && !preparation_settings::dialog_message(&mut m)
+                        && !model_manager::dialog_message(&mut m)
                         && !recognition::translate(&mut m)
                         && !browser_window::translate(&mut m)
                     {

@@ -1,0 +1,179 @@
+{
+  "schema": "pianino.compressed-source.actual-cli.v1",
+  "passed": true,
+  "native_windows": false,
+  "codec": "ogg-vorbis",
+  "model_inference_runs": 0,
+  "seconds": 0.279,
+  "executable_sha256": "dfa0ccf940d567fecfca95c12992b3cbc3c6e08251f154202ea4de3165d2dddc",
+  "command_count": 13,
+  "descriptor": {
+    "codec": "ogg-vorbis",
+    "source_sha256": "495f8bdc26386cf9fac58266274735f96699db04bc5202c3cca4bafeced84a33",
+    "prepared_sha256": "4846164c931ed66a8db74b59e3ab91bafd4cfb15af38e8762b7ea1823ff080ce",
+    "source_rate": 22050,
+    "source_channels": 2,
+    "source_frames": 24255,
+    "first_frame": 221,
+    "end_frame": 662,
+    "selected_frames": 441
+  },
+  "original_unchanged": true,
+  "external_source_removed_before_retry": true,
+  "retained_source_tamper_refused": true,
+  "legacy_root_unchanged_and_refused": true,
+  "malformed_tail_refused": true,
+  "check": "production companion CLI plus independent recognition_audio_receipt.read_case; temporary bytes deleted after validation",
+  "commands": [
+    {
+      "command": [
+        "--recognition-dettato-audio-init",
+        "<temporary-root>/Whole"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "Создана отдельная очередь. Автозапуск выключен.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-dettato-audio-init",
+        "<temporary-root>/Queue"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "Создана отдельная очередь. Автозапуск выключен.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-plan",
+        "<temporary-root>/Whole",
+        "<temporary-root>/music.ogg"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "PIANINO-RECOGNITION-ADD-PLAN-3\ninput.bytes=194084\ninput.sha256=8427dc870295cf61d8a32ce2140caef5dd1a71977ea975dbcaa938db9e0647c6\nsamples=24255\nengine=dettato-native\nselection=decoded-frames\nsource.codec=ogg-vorbis\nsource.decoder=lewton-native-float-v1\nsource.channels=2\nsource.bytes=6073\nsource.sha256=495f8bdc26386cf9fac58266274735f96699db04bc5202c3cca4bafeced84a33\nsource.rate=22050\nsource.frames=24255\nselection.start-us=0\nselection.end-us=end\nselection.first-frame=0\nselection.end-frame=24255\nwrites=none\nplan.sha256=187a5ab9a53fd2972fb1b9c08f4e029ee0fe7a10dfcc4ad4505b2d46afc6dfd2\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-add",
+        "<temporary-root>/Whole",
+        "187a5ab9a53fd2972fb1b9c08f4e029e",
+        "<temporary-root>/music.ogg",
+        "187a5ab9a53fd2972fb1b9c08f4e029ee0fe7a10dfcc4ad4505b2d46afc6dfd2"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "job=187a5ab9a53fd2972fb1b9c08f4e029e\nattempt=1\nstatus=queued\nactivation=none\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-range-plan",
+        "<temporary-root>/Queue",
+        "<temporary-root>/music.ogg",
+        "10001",
+        "30001"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "PIANINO-RECOGNITION-ADD-PLAN-3\ninput.bytes=3572\ninput.sha256=4846164c931ed66a8db74b59e3ab91bafd4cfb15af38e8762b7ea1823ff080ce\nsamples=441\nengine=dettato-native\nselection=decoded-frames\nsource.codec=ogg-vorbis\nsource.decoder=lewton-native-float-v1\nsource.channels=2\nsource.bytes=6073\nsource.sha256=495f8bdc26386cf9fac58266274735f96699db04bc5202c3cca4bafeced84a33\nsource.rate=22050\nsource.frames=24255\nselection.start-us=10001\nselection.end-us=30001\nselection.first-frame=221\nselection.end-frame=662\nwrites=none\nplan.sha256=9d745a381de0e0a9c77e2a4da881bc020bfa80f946a698784f4f3bcaac226d55\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-range-add",
+        "<temporary-root>/Queue",
+        "9d745a381de0e0a9c77e2a4da881bc02",
+        "<temporary-root>/music.ogg",
+        "9d745a381de0e0a9c77e2a4da881bc020bfa80f946a698784f4f3bcaac226d55",
+        "10001",
+        "30001"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "job=9d745a381de0e0a9c77e2a4da881bc02\nattempt=1\nstatus=queued\nactivation=none\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-cancel",
+        "<temporary-root>/Queue",
+        "9d745a381de0e0a9c77e2a4da881bc02",
+        "1"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "status=cancelled\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-retry",
+        "<temporary-root>/Queue",
+        "9d745a381de0e0a9c77e2a4da881bc02",
+        "1"
+      ],
+      "exit_code": 3,
+      "expected_exit": 3,
+      "stdout": "",
+      "stderr": "Стенд переключения: Сохранённый исходник фрагмента изменён; анализ не запущен.\n"
+    },
+    {
+      "command": [
+        "--recognition-retry",
+        "<temporary-root>/Queue",
+        "9d745a381de0e0a9c77e2a4da881bc02",
+        "1"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "job=9d745a381de0e0a9c77e2a4da881bc02\nattempt=2\nstatus=queued\nactivation=none\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-list",
+        "<temporary-root>/Queue"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result\nengine=dettato-native;experimental=true\njob=9d745a381de0e0a9c77e2a4da881bc02;attempt=1;status=cancelled;current=false\njob=9d745a381de0e0a9c77e2a4da881bc02;attempt=2;status=queued;current=true\nwrites=none\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-dettato-init",
+        "<temporary-root>/Legacy"
+      ],
+      "exit_code": 0,
+      "expected_exit": 0,
+      "stdout": "Создана отдельная очередь. Автозапуск выключен.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "--recognition-plan",
+        "<temporary-root>/Legacy",
+        "<temporary-root>/music.ogg"
+      ],
+      "exit_code": 3,
+      "expected_exit": 3,
+      "stdout": "",
+      "stderr": "Стенд переключения: Эта очередь принимает только WAV. Создайте новую локальную аудиоочередь; прежние задачи сохранены.\n"
+    },
+    {
+      "command": [
+        "--recognition-plan",
+        "<temporary-root>/Queue",
+        "<temporary-root>/corrupt.ogg"
+      ],
+      "exit_code": 3,
+      "expected_exit": 3,
+      "stdout": "",
+      "stderr": "Стенд переключения: Не найдена корректная конечная страница OGG.\n"
+    }
+  ]
+}

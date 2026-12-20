@@ -83,6 +83,7 @@ REFRESH, RUN, CANCEL, RECOVER, RETRY, VERIFY, OUTPUT, EXPORT, STATUS, DETAIL, PR
 CHECK_CACHE, SAVE_WINDOWS, RESUME, INIT_DETTATO = range(120, 124)
 OPEN_STUDIO = 124
 RANGE_START, RANGE_END = 125, 126
+MODELS = 127
 
 
 def check(condition, message):
@@ -202,7 +203,7 @@ class Window:
         check(get_client(self.hwnd, C.byref(client)), "Missing client geometry")
         check(client_to_screen(self.hwnd, C.byref(origin)), "Missing client origin")
         rects = []
-        for id in list(range(101, 127)) + list(range(201, 209)):
+        for id in list(range(101, 128)) + list(range(201, 209)):
             rect = W.RECT()
             check(get_rect(self.control(id), C.byref(rect)), f"Missing rectangle {id}")
             x, y = rect.left - origin.x, rect.top - origin.y
@@ -222,7 +223,7 @@ class Window:
         check(len(scales) == 1 and dpi > 0, "Unexpected DPI-aware client area")
         layout_dpi = scales[0]
         labels = {CONNECT, INIT, INIT_DETTATO, PLAN, ADD, REFRESH, RUN, CANCEL, RECOVER,
-                  RETRY, VERIFY, EXPORT, OPEN_STUDIO, CHECK_CACHE, SAVE_WINDOWS, RESUME,
+                  RETRY, VERIFY, EXPORT, OPEN_STUDIO, CHECK_CACHE, SAVE_WINDOWS, RESUME, MODELS,
                   201, 202, 203, 204, 205, 206, 207, 208}
         for id, x, y, r, b in rects:
             hwnd = self.control(id)

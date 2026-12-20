@@ -1,0 +1,9 @@
+
+running 4 tests
+test recognition_source::tests::bounds_and_float_bits_are_checked_without_large_allocations ... ok
+test recognition_source::tests::malformed_crc_truncated_tail_wrong_codec_and_cancel_never_return_prepared_audio ... ok
+test recognition_source::tests::native_vorbis_cancel_clears_the_block_and_poisoned_reader ... ok
+test recognition_source::tests::vorbis_preserves_native_rate_channels_original_and_exact_selected_frames ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 350 filtered out; finished in 0.10s
+

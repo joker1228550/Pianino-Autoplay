@@ -1,0 +1,89 @@
+{
+  "base": "39f21e06e0ffd867ddfe46ac9998c5cf31419c35",
+  "native_windows_executed": false,
+  "earlier_failures": [
+    "validation.json.initial",
+    "validation.json.second"
+  ],
+  "checks": [
+    {
+      "name": "format",
+      "args": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 5.783
+    },
+    {
+      "name": "windows-clippy",
+      "args": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-gnu",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 47.099
+    }
+  ],
+  "source_pins": {
+    "Release3187Upgrade/Current/signed.rs": "382b3c0e947be1ae1a8a0e5063958856ddf57e7c832f01467e034413c03e7c60",
+    "rust/crates/neon/src/acapella/audio.rs": "622d1a00b29dfcf6c53f523d2739d3be5e93819466eea32f6226b74d731d2122",
+    "rust/crates/neon/src/acapella/audio/ogg.rs": "ea9dd62753bffeea135654d5bd25ba28d6bb1bf029ac3a627137c3d9ed7f2666",
+    "rust/crates/neon/src/bin/profile/models.rs": "7fc98d95d33115cbfdaa66d746516f18ac89b0b545f4fd18bef4f92c92d0c1ee",
+    "rust/crates/neon/src/bin/profile/models/tests.rs": "e5e753d611d4f2580ca6b03ebb7a8934e7b97a78bc57f456ce11a05a6fea552a",
+    "rust/crates/neon/src/bin/profile/music_transfer.rs": "61d95edf2afb572587ad0fe7059c22bbde1d7b8cbe8b21f9bbb0e3a558d519fc",
+    "rust/crates/neon/src/bin/profile/music_transfer_session.rs": "a69b42b8f195a04b94c1c416916f3994db698091bcfcc1663c1e13338d2f0a7e",
+    "rust/crates/neon/src/bin/profile/music_transfer_session_tests.rs": "5edf31983140d951870c93f9cde9c468d00f4c5e90393cdf4dc067b73664f993",
+    "rust/crates/neon/src/bin/profile/music_transfer_tests.rs": "4f483023ad1b4b2b0d76931bf290497d841327773d1f0d2f1a62dbc9150f1ba5",
+    "rust/crates/neon/src/bin/profile/plan.rs": "4b31e844641ca949f50bf55c5a138760cf794ff5f9a73be6b5d55452bf66166b",
+    "rust/crates/neon/src/bin/profile/publication.rs": "a9298948eb7dcf8ecb6495d55e350d79ace62a22f6791fc58af53245d1a6d42e",
+    "rust/crates/neon/src/bin/profile/recognition_queue.rs": "6f3a8a985afe4faf317fac607f5fe9fd7bffa86179790e5ed45f9b8fbc598048",
+    "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs": "dccc7a56212e98e09c4d156fcbf042798072c9d6756c6024ba3542822aa315b7",
+    "rust/crates/neon/src/canvas/import.rs": "0b11428bacf55f8952a52c11a51eb5361c4449bde372128d3a3e1cb0c0c15dec",
+    "rust/crates/neon/src/lib.rs": "e74b9a7572ca832b9d371354f4543204b159fe8fba067040bf0d3e1fe5ca3996",
+    "rust/crates/neon/src/model_package.rs": "6beb82b48cde8768b36895f731867a4c1548e8b7910119a84a0d123a5ebf1988",
+    "rust/crates/neon/src/model_package/fixtures/models.manifest": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425",
+    "rust/crates/neon/src/model_package/fixtures/models.sig": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a",
+    "rust/crates/neon/src/model_package/fixtures/publisher.rsa": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd",
+    "rust/crates/neon/src/model_package/manifest.rs": "3a45e37807b7417cc90e69c48473bb4c0d1bef8289c02ceaf5fcd8fa6e15e165",
+    "rust/crates/neon/src/model_package/receipt.rs": "db4ffe689a25c19d3d3080584c105f180b7748a5dd5c28d98f3403eb52123b0d",
+    "rust/crates/neon/src/model_package/tests.rs": "bd84dd60016fd33863cd65e05b7f6330ed9cd3fa188b711bd06d5ba2f73e545e",
+    "rust/crates/neon/src/music_transfer.rs": "987078827bfbbea8b43fabc23cf6a1a065a2b6efd630729ed9c49b24687eb5b6",
+    "rust/crates/neon/src/music_transfer/session.rs": "8303e7a40c701d16ee48e57d23a72c94ccc680b59c0d32e0b59404dc5ab15df7",
+    "rust/crates/neon/src/music_transfer/working.rs": "b9697fbbed70802b05b4ff4c8c2e7bee2e97a5f1972f2019f973576ce208b7c1",
+    "rust/crates/neon/src/recognition_source.rs": "33b50f8501dea498e00a65c8d2a986f32a04ea3890f0071805167822d720fb73",
+    "rust/crates/neon/src/recognition_source/tests.rs": "ef0b25242029b4b067c643b53e608a1a6741486039ff011a8bccde5ebf41e93d",
+    "rust/crates/neon/src/recognition_ui.rs": "fe4e54a17f688caf4ec0ed96a7d0246d3b1eae16e9948c3939b06cf7c48bb43c",
+    "rust/crates/neon/src/win.rs": "9593877f8aa0a0374ed44755bbd12938f490f27fe1b0635efbc85fd2ee85476a",
+    "rust/crates/neon/src/win/accessibility/actions.rs": "37e2301986cf95f9321cfdd1cbd5bfabc891c4921e4b7b8cf6dfd6ea361597bd",
+    "rust/crates/neon/src/win/accessibility/import.rs": "6b690f4a789eca912af8cd751089bbe05e4e79c3e99e03f220766d7969cdea6a",
+    "rust/crates/neon/src/win/data.rs": "4acc4ac911e8f83c77477a822c0bb95655720e0c75393f7e4ae6156cb7b9dcdb",
+    "rust/crates/neon/src/win/data/process.rs": "aa6548f845bbcf58f665694acc90c2b708289d26dbba7bed1116876e164156c0",
+    "rust/crates/neon/src/win/import.rs": "348a4caba70351cd767784b73e4e73f2c53981a8f878c0864ca8769eb650726a",
+    "rust/crates/neon/src/win/import/drafts.rs": "01442b5c9ec2962f14b57d3d750153037c8a88a571ca922dbe5d18580cfe4b88",
+    "rust/crates/neon/src/win/import/history.rs": "5107af917014843a1eb012b0919dbad2a892867ffe0ba449fbbe66b93f0ce76b",
+    "rust/crates/neon/src/win/import/music.rs": "412b975fb35fd66e193bd30c91a3fb5e363ae242ee84174ac26462262bc80f1e",
+    "rust/crates/neon/src/win/import/music_launch.rs": "4d52e7cb553c5aaf689d32ad3522a4c088b352fbb37c9f4bf9764522a077b54f",
+    "rust/crates/neon/src/win/import/profile_launch.rs": "3a30e94fad3ba7e0798558149f0326c7a9c89f3b00a1ee7d41e49ce7c6862c5b",
+    "rust/crates/neon/src/win/model_manager.rs": "abca03c962c9c39dc954fb603ca1188331f2025ddc2a0ad199989c9277311377",
+    "rust/crates/neon/src/win/recognition.rs": "51073c5960deb0865db6c933b0ab8e9edcd165363c9b4a441ea9efa4b1dec816",
+    "rust/crates/neon/src/win/recognition/command.rs": "060f6ea850c646baea6f4a1ae2257a33625506869cf292c198c6d24caa6e96b7",
+    "rust/crates/output/src/wasapi/media.rs": "ce81db2cf22e0e637400095f44fc764afe3e3169ddf7e35735857feb1ad7ef02",
+    "rust/crates/output/src/wasapi/media/native.rs": "081a89b7111510eeb94a101fb08494f28e22b4a898ee20e0ebae12817ee6ff7c",
+    "rust/crates/recognition/src/dettato/assets.rs": "5cea66d471fe7c7d3c52a1e223b69e5c3479d0f0c5c59885b84a57b9e2540a56",
+    "rust/crates/recognition/src/graph.rs": "878e6b9248b1d88965e6d438a70b2d321ac89288887e24555bcc61de557c1abc",
+    "rust/crates/recognition/src/lib.rs": "6512a0ea20162383a938a67e8e9d35e57a675f6f4ef1386f82cb73681e775583"
+  },
+  "source_unchanged": true,
+  "passed": true
+}

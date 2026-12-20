@@ -88,7 +88,9 @@ public static class PianinoUiaClient
             (root.Current.ClassName != "Pianino.Neon.Keyboard.Timing.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Playback.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Legacy.Timing" &&
-             root.Current.ClassName != "Pianino.Neon.Catalog.Transfer"))
+             root.Current.ClassName != "Pianino.Neon.Catalog.Transfer" &&
+             root.Current.ClassName != "Pianino.Neon.Recognition.M1" &&
+             root.Current.ClassName != "Pianino.Neon.Models"))
             throw new InvalidOperationException("The owned HWND is not a supported native settings panel.");
         ownerWindow = new IntPtr(handle);
         return Read(root);

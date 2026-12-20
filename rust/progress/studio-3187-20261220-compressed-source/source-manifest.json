@@ -1,0 +1,127 @@
+{
+  "schema": "pianino.compressed-source.local-inputs.v1",
+  "base": "39f21e06e0ffd867ddfe46ac9998c5cf31419c35",
+  "native_windows": false,
+  "note": "Local focused source snapshot; final shared validation and published Windows run have their own exact source bindings.",
+  "files": [
+    {
+      "path": "rust/crates/neon/src/acapella/audio.rs",
+      "bytes": 22356,
+      "sha256": "622d1a00b29dfcf6c53f523d2739d3be5e93819466eea32f6226b74d731d2122"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/ogg.rs",
+      "bytes": 37947,
+      "sha256": "ea9dd62753bffeea135654d5bd25ba28d6bb1bf029ac3a627137c3d9ed7f2666"
+    },
+    {
+      "path": "rust/crates/neon/src/recognition_source.rs",
+      "bytes": 14660,
+      "sha256": "33b50f8501dea498e00a65c8d2a986f32a04ea3890f0071805167822d720fb73"
+    },
+    {
+      "path": "rust/crates/neon/src/recognition_source/tests.rs",
+      "bytes": 6699,
+      "sha256": "ef0b25242029b4b067c643b53e608a1a6741486039ff011a8bccde5ebf41e93d"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+      "bytes": 56076,
+      "sha256": "6f3a8a985afe4faf317fac607f5fe9fd7bffa86179790e5ed45f9b8fbc598048"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "bytes": 37390,
+      "sha256": "dccc7a56212e98e09c4d156fcbf042798072c9d6756c6024ba3542822aa315b7"
+    },
+    {
+      "path": "rust/crates/neon/src/recognition_ui.rs",
+      "bytes": 52236,
+      "sha256": "fe4e54a17f688caf4ec0ed96a7d0246d3b1eae16e9948c3939b06cf7c48bb43c"
+    },
+    {
+      "path": "rust/crates/output/src/wasapi/media.rs",
+      "bytes": 21070,
+      "sha256": "ce81db2cf22e0e637400095f44fc764afe3e3169ddf7e35735857feb1ad7ef02"
+    },
+    {
+      "path": "rust/crates/output/src/wasapi/media/native.rs",
+      "bytes": 13344,
+      "sha256": "081a89b7111510eeb94a101fb08494f28e22b4a898ee20e0ebae12817ee6ff7c"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_audio_receipt.py",
+      "bytes": 7471,
+      "sha256": "a785d6d49d39276f93fd1e6a0a9a87e41ad334465221fb3b6262abb3b429263f"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_audio_tests.py",
+      "bytes": 10640,
+      "sha256": "2b4816e62e70f4ac60596553ca7f6ee21586b76487438f8d29cd3f04d1852768"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_audio_window.py",
+      "bytes": 5984,
+      "sha256": "e3383ff4f00042577da46351e3d93061eb6cca40e40e8ae0dbe7203f3619a7f7"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_queue_disk.py",
+      "bytes": 47151,
+      "sha256": "2946641c2d0c78a8215db92419ce609dd3918a18822de82920cc3b36d0b0eaab"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_window.py",
+      "bytes": 21794,
+      "sha256": "e786ec170086b09e51fd3394779d2be8954d7ef794d14f9e257c2c3da8414ae8"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_selection_receipt.py",
+      "bytes": 5431,
+      "sha256": "3620c1d4ff160e22f61c9f75ce1c809510a02da297c9db84cb0bbe3b63a81e1a"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_selection_tests.py",
+      "bytes": 7463,
+      "sha256": "33dbe49f2cda7c7b5f9bf6fdea24b0abfdb5d6df4cd305f256cfcce4049c0af2"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_studio_receipt.py",
+      "bytes": 17850,
+      "sha256": "a2382cd5976f979dd5716eda86b59ef144416504866e8c19015263fdbc68e8c6"
+    },
+    {
+      "path": "rust/baseline/tools/package_portable.py",
+      "bytes": 52726,
+      "sha256": "4a6c64e0f4caebc3e88143e8b8a35f56ca40d127480474480e527ba60eaf52c3"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "bytes": 55467,
+      "sha256": "114ffda92670601c48240db30ef1bce470ea9e9ebe82f56bc0128c7256a83ba1"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "rust/fixtures/p09/synthetic.mp3",
+      "bytes": 879,
+      "sha256": "60f905b2ce34f381e0262a6caec599e068b7e65f57b52180608b9c7a167bd639"
+    },
+    {
+      "path": "rust/fixtures/p09/synthetic.flac",
+      "bytes": 647,
+      "sha256": "649dfe6705541e1846163f1bfaf8af6a936935a9905d48e4e043ac0cf4531061"
+    },
+    {
+      "path": "rust/fixtures/p09/synthetic.ogg",
+      "bytes": 2744,
+      "sha256": "efcf0e544ad0e42562a1179b153c76873e0fd9c4b6d6a19b910071e49cf6b9f8"
+    },
+    {
+      "path": "rust/fixtures/p09/stereo-22050.ogg",
+      "bytes": 6073,
+      "sha256": "495f8bdc26386cf9fac58266274735f96699db04bc5202c3cca4bafeced84a33"
+    }
+  ],
+  "python_ast_files": 9,
+  "post_focused_validation_change": "Vorbis decoder variant boxed after shared Windows Clippy large_enum_variant gate; no sample or publication logic changed. Shared final Clippy records the resulting Windows build."
+}

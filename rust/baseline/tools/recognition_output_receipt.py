@@ -38,7 +38,7 @@ OUTCOME_SHA = "415c04e9e7e08e553a188c3ab447c4ceda946ec259deb4c62594d5d110fa8f62"
 DRUMS_SHA = "e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6"
 DRUMS_OUTCOME_SHA = "670a86073c29bf5a132aa5620aa20147f1b0d3048d96928fd47bd25b96a362df"
 STEM = JOB + "-1-" + FULL_SHA
-CONTROL_IDS = tuple(range(101, 125)) + tuple(range(201, 206))
+CONTROL_IDS = tuple(range(101, 128)) + tuple(range(201, 209))
 METRICS = (0, 42, 43, 70, 315, 690, 691, 692, 695, 697)
 FALSE_FLAGS = ("inference", "models_loaded", "physical_input", "physical_sound", "physical_game",
                "ordinary_unsaved_guard", "full_corpus", "production_acceptance", "portable_built")
@@ -404,8 +404,8 @@ def panel_contract(panel, stage, process):
             and panel.get("caption") == "Pianino Studio · Распознавание" and panel.get("visible") is True,
             "recognition actual hosted panel identity")
     geometry = panel.get("geometry", {})
-    require(geometry == dict(dpi=96, layout_dpi=96, client=[764, 570], controls=34,
-                            overlaps=0, labels_fitted=24, fonts_checked=34, preview_only=False),
+    require(geometry == dict(dpi=96, layout_dpi=96, client=[764, 570], controls=35,
+                            overlaps=0, labels_fitted=25, fonts_checked=35, preview_only=False),
             "recognition real control geometry/font measurements")
     controls = panel.get("controls", {})
     require(set(controls) == set(map(str, CONTROL_IDS)) and panel.get("child_inventory") == list(CONTROL_IDS),
@@ -426,9 +426,14 @@ def panel_contract(panel, stage, process):
             require(max(rect[0], previous[0]) >= min(rect[2], previous[2])
                     or max(rect[1], previous[1]) >= min(rect[3], previous[3]), "recognition overlapping controls")
         boxes.append(rect)
-        role = "edit" if ident in (101, 104, 105, 115) else "listbox" if ident == 108 else (
+        role = "edit" if ident in (101, 104, 105, 115, 125, 126) else "listbox" if ident == 108 else (
             "static" if ident in (117, 118, 119) or ident >= 201 else "button")
         require(item.get("class", "").lower() == role, "recognition child native class")
+    require(all(controls[str(ident)]["text"] == "" for ident in (125, 126)),
+            "recognition export-only route changed the source range")
+    require({ident: controls[str(ident)]["text"] for ident in (206, 207, 208)} ==
+            {206: "От, с:", 207: "До, с:", 208: "Пусто — от начала / до конца"},
+            "recognition source range labels differ")
     require(panel.get("list_count") == 1 and panel.get("selection") == 0
             and panel.get("row") == JOB + "  |  №1  |  Готово · нужна проверка",
             "recognition actual selected ready attempt")
@@ -744,16 +749,19 @@ def self_test():
     process = dict(pid=7, hwnd=8)
     controls = {}
     for index, ident in enumerate(CONTROL_IDS):
-        x, y = 10 + index % 3 * 245, 10 + index // 3 * 55
-        role = "Edit" if ident in (101, 104, 105, 115) else "ListBox" if ident == 108 else (
+        x, y = 10 + index % 3 * 245, 10 + index // 3 * 46
+        role = "Edit" if ident in (101, 104, 105, 115, 125, 126) else "ListBox" if ident == 108 else (
             "Static" if ident in (117, 118, 119) or ident >= 201 else "Button")
         controls[str(ident)] = dict(hwnd=1000 + ident, pid=7, visible=True, enabled=True,
-                                   text="x", rect=[x, y, x + 220, y + 45], **{"class": role})
+                                   text="x", rect=[x, y, x + 220, y + 44], **{"class": role})
+    for ident, value in ((125, ""), (126, ""), (206, "От, с:"), (207, "До, с:"),
+                         (208, "Пусто — от начала / до конца")):
+        controls[str(ident)]["text"] = value
     panel = dict(pid=7, hwnd=9, owner_hwnd=0, visible=True, **{"class": CLASS},
                  caption="Pianino Studio · Распознавание", controls=controls,
                  child_inventory=list(CONTROL_IDS), list_count=1, selection=0, row=JOB + "  |  №1  |  Готово · нужна проверка",
-                 geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=34,
-                               overlaps=0, labels_fitted=24, fonts_checked=34, preview_only=False))
+                 geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=35,
+                               overlaps=0, labels_fitted=25, fonts_checked=35, preview_only=False))
     for stage in STAGES:
         item = copy.deepcopy(panel)
         item["controls"]["117"].update(text=STAGE_NOTICE[STAGES.index(stage)], measured=[200, 42])
@@ -767,6 +775,16 @@ def self_test():
             wrong = copy.deepcopy(item)
             wrong["controls"][str(ident)]["enabled"] = not wrong["controls"][str(ident)]["enabled"]
             reject(lambda wrong=wrong, stage=stage: panel_contract(wrong, stage, process))
+    for ident in (125, 126, 206, 207, 208):
+        missing = copy.deepcopy(item)
+        del missing["controls"][str(ident)]
+        reject(lambda missing=missing: panel_contract(missing, "drums_exported", process))
+        wrong = copy.deepcopy(item)
+        wrong["controls"][str(ident)]["class"] = "Button"
+        reject(lambda wrong=wrong: panel_contract(wrong, "drums_exported", process))
+        changed = copy.deepcopy(item)
+        changed["controls"][str(ident)]["text"] = "unexpected"
+        reject(lambda changed=changed: panel_contract(changed, "drums_exported", process))
     bad_panel = copy.deepcopy(item)
     bad_panel["controls"]["117"]["measured"][1] = 999
     reject(lambda: panel_contract(bad_panel, "drums_exported", process))

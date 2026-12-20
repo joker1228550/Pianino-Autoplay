@@ -1,0 +1,168 @@
+name: Pianino signed models focused
+
+on:
+  push:
+    paths:
+      - .github/workflows/pianino-models-focused.yml
+      - Release3187Upgrade/Current/signed.rs
+      - rust/crates/neon/src/model_package*
+      - rust/crates/neon/src/model_package/**
+      - rust/crates/neon/src/bin/profile/models*
+      - rust/crates/neon/src/bin/profile/models/**
+      - rust/crates/neon/src/bin/profile/plan.rs
+      - rust/crates/neon/src/bin/profile/destination.rs
+      - rust/crates/neon/src/bin/profile/publication.rs
+      - rust/crates/neon/src/win/model_manager.rs
+      - rust/crates/neon/src/win/recognition.rs
+      - rust/crates/neon/src/win/recognition/command.rs
+      - rust/crates/neon/src/win/data/process.rs
+      - rust/crates/neon/src/win.rs
+      - rust/crates/recognition/src/lib.rs
+      - rust/crates/recognition/src/graph.rs
+      - rust/crates/recognition/src/dettato/assets.rs
+      - rust/baseline/tools/model_package_*.py
+      - rust/baseline/tools/accessibility_client.*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-models-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned model and ordinary UI assets
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $modelRoot = Join-Path $env:RUNNER_TEMP 'models3187'
+          python -B Release3187/native.py prepare --root $modelRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned model source unavailable' }
+          New-Item -ItemType Directory -Force "$modelRoot/proof/logs", "$modelRoot/proof/ordinary" | Out-Null
+      - name: Test CNG, storage and actual bounded Windows supervisors
+        shell: pwsh
+        working-directory: rust
+        timeout-minutes: 10
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          Remove-Item Env:PN_MODEL_ANCHOR -ErrorAction SilentlyContinue
+          $modelLogs = Join-Path $env:RUNNER_TEMP 'models3187/proof/logs'
+          cargo test --frozen --release -p pianino-neon --lib model_package -- --test-threads=1 1> "$modelLogs/core.stdout.log" 2> "$modelLogs/core.stderr.log"
+          $modelCode = $LASTEXITCODE
+          "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/core.exit.txt"
+          if ($modelCode -ne 0) { throw 'Actual CNG model manifest tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-profile plan::models -- --test-threads=1 1> "$modelLogs/storage.stdout.log" 2> "$modelLogs/storage.stderr.log"
+          $modelCode = $LASTEXITCODE
+          "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/storage.exit.txt"
+          if ($modelCode -ne 0) { throw 'Model atomic install/cancel/repair tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::recognition::command::tests -- --test-threads=1 1> "$modelLogs/supervisor.stdout.log" 2> "$modelLogs/supervisor.stderr.log"
+          $modelCode = $LASTEXITCODE
+          "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/supervisor.exit.txt"
+          if ($modelCode -ne 0) { throw 'Native preparation pipe/cancel/timeout failed' }
+          $modelTests = @(
+            'win::data::process::tests::companion_exit_closes_job_before_joining_output_readers',
+            'win::data::process::tests::hard_parent_exit_ends_child_before_timeout',
+            'win::recognition::tests::owned_worker_progress_preserves_complete_records_and_refuses_truncated_or_oversized_lines'
+          )
+          $modelIndex = 0
+          foreach ($modelTest in $modelTests) {
+            $modelIndex++
+            cargo test --frozen --release -p pianino-neon --bin pianino-neon $modelTest -- --exact --test-threads=1 1> "$modelLogs/owned-$modelIndex.stdout.log" 2> "$modelLogs/owned-$modelIndex.stderr.log"
+            $modelCode = $LASTEXITCODE
+            "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/owned-$modelIndex.exit.txt"
+            if ($modelCode -ne 0) { throw "Owned process test failed: $modelTest" }
+          }
+          python -B baseline/tools/model_package_receipt.py --tests $modelLogs > "$modelLogs/tests.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native selected test names and counts differ' }
+      - name: Retain ordinary companion and build separate fixture trust
+        shell: pwsh
+        working-directory: rust
+        timeout-minutes: 8
+        run: |
+          Remove-Item Env:PN_MODEL_ANCHOR -ErrorAction SilentlyContinue
+          if (Test-Path Env:PN_MODEL_ANCHOR) { throw 'Ordinary model trust configuration was not cleared' }
+          cargo build --frozen --release --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary companion build failed' }
+          $modelRoot = Join-Path $env:RUNNER_TEMP 'models3187'
+          Copy-Item target/release/pianino-profile.exe "$modelRoot/proof/ordinary/pianino-profile.exe"
+          $env:PN_MODEL_ANCHOR = (Get-FileHash -Algorithm SHA256 crates/neon/src/model_package/fixtures/publisher.rsa).Hash.ToLowerInvariant()
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Separately fixture-trusted model build failed' }
+          Remove-Item Env:PN_MODEL_ANCHOR
+      - name: Run actual signed local install repair and UI Automation Use
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $modelRoot = Join-Path $env:RUNNER_TEMP 'models3187'
+          $modelBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $modelBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned model UI loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $modelRoot $modelBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact model UI assets unavailable' }
+          Copy-Item "$modelRoot/piano.bin" "$modelRoot/proof/bin/piano.bin"
+          python -B rust/baseline/tools/model_package_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Model receipt reader controls failed' }
+          $pinnedModel = Join-Path $modelRoot 'CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx'
+          python -B rust/baseline/tools/model_package_window.py "$modelBinary/pianino-neon.exe" "$modelRoot/proof/ordinary/pianino-profile.exe" "$modelRoot/piano.bin" $pinnedModel "$modelRoot/proof/window" $env:GITHUB_SHA 1> "$modelRoot/proof/logs/native.stdout.log" 2> "$modelRoot/proof/logs/native.stderr.log"
+          $modelCode = $LASTEXITCODE
+          "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelRoot/proof/logs/native.exit.txt"
+          Get-Content "$modelRoot/proof/logs/native.stdout.log", "$modelRoot/proof/logs/native.stderr.log"
+          if ($modelCode -ne 0) { throw 'Actual signed model install/repair/UIA route failed' }
+      - name: Retain bounded model proof and both trust identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-models-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/models3187/proof/**
+  readback:
+    needs: focused
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-models-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Verify retained signed bytes and native evidence without executing Windows binaries
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/model_package_receipt.py --self-test
+          python -B rust/baseline/tools/model_package_receipt.py proof/window/models proof/bin proof/ordinary/pianino-profile.exe "$GITHUB_SHA" --negative-controls | tee model-readback.json
+      - name: Retain independent model readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-models-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: model-readback.json

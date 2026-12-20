@@ -1,0 +1,9 @@
+
+running 4 tests
+test model_package::tests::unsigned_runtime_keys_and_changed_repair_engine_cannot_authorize_a_package ... ok
+test model_package::tests::signature_domain_version_purpose_and_canonical_bounds_are_strict ... ok
+test model_package::receipt::tests::exact_receipt_rejects_trailing_or_injected_progress_status_and_paths ... ok
+test model_package::tests::current_native_inventory_is_the_only_accepted_graph_set ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 350 filtered out; finished in 0.01s
+

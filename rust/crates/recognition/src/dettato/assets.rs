@@ -71,6 +71,33 @@ const MODELS: [Pin; 4] = [
     },
 ];
 
+/// The management layer shares the exact loader pins; it cannot authorize
+/// another graph by supplying a different signed distribution manifest.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FilePin {
+    pub path: String,
+    pub bytes: usize,
+    pub sha256: &'static str,
+}
+
+pub fn file_pins() -> Vec<FilePin> {
+    MODELS
+        .iter()
+        .flat_map(|pin| {
+            [
+                ("config.json", pin.config),
+                ("model.safetensors", pin.weights),
+            ]
+            .into_iter()
+            .map(move |(name, (bytes, sha256))| FilePin {
+                path: format!("{}/{name}", pin.id),
+                bytes,
+                sha256,
+            })
+        })
+        .collect()
+}
+
 pub struct Pair {
     pub id: &'static str,
     pub revision: &'static str,

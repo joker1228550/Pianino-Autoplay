@@ -8,6 +8,8 @@ mod current;
 mod diagnostics;
 mod drafts;
 mod history;
+mod music;
+mod music_launch;
 mod profile_launch;
 
 const TIMER: usize = 56;
@@ -25,6 +27,7 @@ pub(crate) struct Panel {
     pub batched: bool,
     pub skill: bool,
     pub current_stock: bool,
+    pub music_only: bool,
     pub focus: usize,
     pub from: Option<PathBuf>,
     pub profile: Option<PathBuf>,
@@ -48,6 +51,7 @@ pub(crate) struct Panel {
     history_state: history::State,
     archive_state: Option<pianino_neon::saved_draft::Archive>,
     batch_state: batch::State,
+    music_state: music::State,
 }
 
 fn digest(text: &str, prefix: &str) -> Result<String, String> {
@@ -66,10 +70,13 @@ impl Panel {
             || self.plan_job.is_some()
             || self.drafts.job.is_some()
             || self.batch_state.job.is_some()
+            || self.music_state.job.is_some()
     }
 
     pub fn ready(&self) -> bool {
-        if self.batch_mode() {
+        if self.music_mode() {
+            self.music_ready()
+        } else if self.batch_mode() {
             self.batch_ready()
         } else if self.draft {
             self.drafts.plan.is_some() && self.drafts.archive.is_none()
@@ -85,8 +92,11 @@ impl Panel {
         if key >= 43 {
             return false;
         }
-        if self.tab == 1 && matches!(key, 13 | 14) {
+        if self.tab == 1 && matches!(key, 13..=15) {
             return true;
+        }
+        if self.music_mode() {
+            return self.music_visible(key);
         }
         if key == 26 {
             return self.tab == 0;
@@ -126,6 +136,7 @@ impl Panel {
         self.epoch = self.epoch.wrapping_add(1);
         self.drafts.clear();
         self.batch_state.clear();
+        self.music_state.clear();
         self.archive_state = None;
         self.selected = None;
         self.diagnostics = None;
@@ -446,6 +457,9 @@ impl Panel {
 // The child itself owns the lease even if the parent is terminated.
 pub(super) fn copy_lease() -> Result<Option<std::fs::File>, String> {
     use std::os::windows::fs::OpenOptionsExt;
+    if std::env::var_os(crate::music_transfer::session::ENV).is_some() {
+        return music_launch::lease().map(Some);
+    }
     if std::env::var_os("PIANINO_DRAFT_PROFILE").is_some() {
         if std::env::var_os("PIANINO_COPY").is_some() {
             return Err("Нельзя открыть два разных типа профиля в одном окне.".into());
@@ -514,6 +528,10 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         invalidate(hwnd);
         return;
     }
+    if music::activate(hwnd, app, key) {
+        invalidate(hwnd);
+        return;
+    }
     let p = app.import.as_mut().unwrap();
     if p.draft && key == 9 && p.busy() {
         p.cancel_draft();
@@ -541,6 +559,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         0..=2 if p.tab != key => {
             p.reset();
             p.tab = key;
+            p.music_only = false;
             p.draft = false;
             p.history = false;
             p.archived = false;
@@ -602,6 +621,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
         }
         13 | 14 if p.tab == 1 => {
             p.reset();
+            p.music_only = false;
             p.current_stock = key == 13;
             p.from = None;
             p.profile = None;
@@ -655,6 +675,19 @@ pub(super) fn route(
     }
     if app.ci && msg == 0x8152 && (880..=890).contains(&wp) {
         return Some(batch::metric(app, wp));
+    }
+    if app.ci && msg == 0x8152 && (892..=895).contains(&wp) {
+        return Some(music::metric(app, wp));
+    }
+    if msg == 0x113
+        && wp == TIMER
+        && app
+            .import
+            .as_ref()
+            .is_some_and(|p| p.music_state.job.is_some())
+    {
+        music::poll(hwnd, app);
+        return Some(0);
     }
     if msg == 0x113
         && wp == TIMER
@@ -712,7 +745,12 @@ pub(super) fn route(
             }
         }
         0x10 if p.busy() => {
-            if p.batch_mode() {
+            if p.music_mode() {
+                p.cancel_music();
+                if !p.enabled(9) {
+                    p.note = "Дождитесь создания копии или закройте её отдельное окно.".into();
+                }
+            } else if p.batch_mode() {
                 p.cancel_batch();
                 if p.busy() && !p.enabled(9) {
                     p.note =

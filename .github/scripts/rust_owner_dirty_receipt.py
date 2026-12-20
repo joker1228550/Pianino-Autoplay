@@ -356,6 +356,20 @@ def guard_capture(value, observed, pid, owner):
     exact(value["paint"], dict(api="RedrawWindow", flags=0x0185, succeeded=True,
           owner_ack_message=0, owner_ack_result=0), "synchronous owned modal/children repaint")
     require(value["print_succeeded"] is True, "actual modal PrintWindow did not succeed")
+    exact(value["capture_flags"], 0, "native modal full-window WM_PRINT capture")
+    crop = value["client_crop"]
+    exact(set(crop), {"window", "offset", "client", "api"}, "actual modal crop fields")
+    exact(crop["api"], "GetWindowRect+ClientToScreen", "actual modal crop origin")
+    exact(crop["client"], observed["client"], "actual modal crop client")
+    for key in ("window", "offset", "client"):
+        require(isinstance(crop[key], list) and len(crop[key]) == 2
+                and all(type(n) is int for n in crop[key]), "modal integer crop geometry")
+    width, height = crop["window"]
+    x, y = crop["offset"]
+    client_width, client_height = crop["client"]
+    require(0 < width <= 2048 and 0 < height <= 1200
+            and 0 <= x <= width - client_width and 0 <= y <= height - client_height,
+            "modal crop exceeds the real full window")
     guard(value["guard_after"], pid, owner)
     exact(value["guard_after"], observed, "modal owner, controls or geometry changed during capture")
 
@@ -609,7 +623,7 @@ def captures(folder, value, processes):
         if row["surface"] == "dirty-dialog":
             observed = next(g for g in value["guards"] if g["stage"] == row["stage"])
             exact((row["hwnd"], [row["width"], row["height"]]), (observed["window"]["hwnd"], observed["client"]), "real modal raster geometry")
-            exact((row["theme"], row["capture_flags"]), ("native-system-dialog", 3), "actual system dialog capture")
+            exact((row["theme"], row["capture_flags"]), ("native-system-dialog", 0), "actual system dialog capture")
             guard_capture(row, observed, processes[role]["pid"], value["studio_hwnd"])
         else:
             size = [720, 568] if row["surface"] == "updates" else [960, 600]
@@ -838,13 +852,20 @@ def self_test():
         altered = copy.deepcopy(modal); mutate(altered)
         reject(label, lambda altered=altered: guard(altered, 103, 301))
     painted = dict(paint=dict(api="RedrawWindow", flags=0x0185, succeeded=True,
-        owner_ack_message=0, owner_ack_result=0), print_succeeded=True, guard_after=copy.deepcopy(modal))
+        owner_ack_message=0, owner_ack_result=0), print_succeeded=True, guard_after=copy.deepcopy(modal),
+        capture_flags=0, client_crop=dict(window=[620, 260], offset=[10, 30], client=modal["client"],
+            api="GetWindowRect+ClientToScreen"))
     guard_capture(painted, modal, 103, 301)
     for label, mutate in (
         ("guard-repaint-skipped-children", lambda v: v["paint"].update(flags=0x0105)),
         ("guard-repaint-asynchronous", lambda v: v["paint"].update(flags=0x0085)),
         ("guard-repaint-failed", lambda v: v["paint"].update(succeeded=False)),
         ("guard-print-failed", lambda v: v.update(print_succeeded=False)),
+        ("guard-client-only-print", lambda v: v.update(capture_flags=1)),
+        ("guard-crop-outside-window", lambda v: v["client_crop"].update(offset=[620, 260])),
+        ("guard-crop-changed-client", lambda v: v["client_crop"].update(client=[1, 1])),
+        ("guard-crop-negative-origin", lambda v: v["client_crop"].update(offset=[-1, 30])),
+        ("guard-crop-noninteger", lambda v: v["client_crop"].update(window=[620.0, 260])),
         ("guard-changed-after-paint", lambda v: v["guard_after"]["window"].update(hwnd=303)),
         ("guard-resized-after-paint", lambda v: v["guard_after"].update(client=[601, 220])),
         ("guard-child-replaced-after-paint", lambda v: v["guard_after"]["buttons"][0].update(hwnd=330))):

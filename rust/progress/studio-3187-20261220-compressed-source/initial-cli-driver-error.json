@@ -1,0 +1,8 @@
+{
+  "schema": "pianino.compressed-source.driver-correction.v1",
+  "command": "--recognition-range-add Queue ID source 10001 30001 APPROVAL",
+  "exit_code": 3,
+  "error": "Выберите непустой фрагмент внутри записи, не длиннее 30 минут.",
+  "cause": "Ad-hoc verification driver passed range before approval. Production CLI and GUI use source APPROVAL start-us end-us. Corrected only the driver; no code change.",
+  "native_windows": false
+}

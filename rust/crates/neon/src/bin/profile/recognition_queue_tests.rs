@@ -790,3 +790,211 @@ fn changed_input_during_inference_never_publishes_a_result() {
     assert!(!f.attempt(2).exists());
     assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
 }
+
+fn compressed_case(f: &Fixture, name: &str) -> (PathBuf, PathBuf, Selection) {
+    let root = f.root.join(name);
+    init_format(&root, EngineKind::Dettato, true).unwrap();
+    let source = f.root.join(format!("{name}.ogg"));
+    fs::write(
+        &source,
+        include_bytes!("../../../../../fixtures/p09/stereo-22050.ogg"),
+    )
+    .unwrap();
+    (
+        root,
+        source,
+        Selection {
+            start_us: 10001,
+            end_us: Some(750001),
+        },
+    )
+}
+
+#[test]
+fn compressed_jobs_preserve_original_and_reopen_without_decoder_or_external_source() {
+    let f = Fixture::new();
+    let (root, source, selected) = compressed_case(&f, "Compressed");
+    let q = Queue::open(&root).unwrap();
+    let plan = range_plan(&q, &source, selected).unwrap();
+    assert!(plan.receipt.starts_with("PIANINO-RECOGNITION-ADD-PLAN-3\n"));
+    let original = plan.source.clone();
+    let input = plan.prepared.bytes.clone();
+    add_range(&root, OTHER, &source, &hex(&plan.digest), selected).unwrap();
+    fs::remove_file(&source).unwrap();
+    let q = Queue::open(&root).unwrap();
+    let job = q.job(OTHER).unwrap();
+    assert_eq!(job.input().unwrap(), input);
+    assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
+    assert_eq!(fs::read(job.path.join("source.ogg")).unwrap(), original);
+    assert!(
+        job.spec
+            .encode()
+            .starts_with(b"PIANINO-RECOGNITION-JOB-3\n")
+    );
+    assert_eq!(job.spec.source.as_ref().unwrap().span.rate, 22050);
+    assert_eq!(
+        job.spec
+            .source
+            .as_ref()
+            .unwrap()
+            .compressed
+            .unwrap()
+            .channels,
+        2
+    );
+    let mut wrong = original.clone();
+    wrong[100] ^= 1;
+    fs::write(job.path.join("source.ogg"), wrong).unwrap();
+    assert!(job.input().is_err());
+    fs::write(job.path.join("source.ogg"), original).unwrap();
+    let mut wrong = input.clone();
+    wrong[44] ^= 1;
+    fs::write(job.path.join("input.wav"), wrong).unwrap();
+    assert!(job.input().is_err());
+    fs::write(job.path.join("input.wav"), input).unwrap();
+    assert!(job.input().is_ok());
+    assert!(!root.join(format!(".pending-audio-{OTHER}-0001")).exists());
+    assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
+}
+
+#[test]
+fn compressed_approval_binds_real_codec_frames_and_original_and_keeps_legacy_queue_exact() {
+    let f = Fixture::new();
+    let (root, source, selected) = compressed_case(&f, "Approval");
+    let queue = Queue::open(&root).unwrap();
+    let plan = range_plan(&queue, &source, selected).unwrap();
+    assert!(range_plan(&Queue::open(&f.queue).unwrap(), &source, selected).is_err());
+    assert_eq!(
+        fs::read(f.queue.join("recognition-queue.manifest")).unwrap(),
+        ROOT
+    );
+    let changed = Selection {
+        start_us: selected.start_us + 1,
+        end_us: selected.end_us,
+    };
+    assert!(add_range(&root, OTHER, &source, &hex(&plan.digest), changed).is_err());
+    assert!(queue.ids().unwrap().is_empty());
+    let canonical = plan.spec.encode();
+    for (old, new) in [
+        (
+            "source.decoder=lewton-native-float-v1",
+            "source.decoder=windows-mf-native-float-v1",
+        ),
+        ("source.channels=2", "source.channels=3"),
+        ("source.codec=ogg-vorbis", "source.codec=mp3"),
+        ("source.rate=22050", "source.rate=44100"),
+        ("selection.first-frame=221", "selection.first-frame=220"),
+    ] {
+        let broken = std::str::from_utf8(&canonical).unwrap().replace(old, new);
+        assert_ne!(broken.as_bytes(), canonical);
+        assert!(Spec::decode(broken.as_bytes(), &plan.spec.id).is_err());
+    }
+    fs::write(
+        &source,
+        include_bytes!("../../../../../fixtures/p09/synthetic.ogg"),
+    )
+    .unwrap();
+    assert!(add_range(&root, OTHER, &source, &hex(&plan.digest), selected).is_err());
+    assert!(queue.ids().unwrap().is_empty());
+}
+
+#[test]
+#[ignore = "launched by atomic publication boundary test"]
+fn compressed_publish_worker() {
+    let root = PathBuf::from(std::env::var_os("PN_AUDIO_TEST_ROOT").unwrap());
+    let source = PathBuf::from(std::env::var_os("PN_AUDIO_TEST_SOURCE").unwrap());
+    if std::env::var("PN_AUDIO_TEST_KIND").as_deref() == Ok("whole-wav") {
+        add(
+            &root,
+            OTHER,
+            &source,
+            &hex(&sha256(&fs::read(&source).unwrap())),
+        )
+        .unwrap();
+        return;
+    }
+    let selected = Selection {
+        start_us: 10001,
+        end_us: Some(750001),
+    };
+    let plan = range_plan(&Queue::open(&root).unwrap(), &source, selected).unwrap();
+    add_range(&root, OTHER, &source, &hex(&plan.digest), selected).unwrap();
+}
+
+#[test]
+fn killed_source_add_has_only_unpublished_stage_or_complete_live_job() {
+    let f = Fixture::with_samples(22050);
+    for kind in ["compressed", "whole-wav", "range-wav"] {
+        for (side, boundary, visible) in [
+            ("BeforeMove", "audio-stage-verified", false),
+            ("AfterMove", "audio-job-published", true),
+        ] {
+            let name = format!("{kind}-{side}");
+            let (root, source, selected) = if kind == "compressed" {
+                compressed_case(&f, &name)
+            } else {
+                let root = f.root.join(&name);
+                init_kind(&root, EngineKind::Dettato).unwrap();
+                (
+                    root,
+                    f.wav.clone(),
+                    Selection {
+                        start_us: 10001,
+                        end_us: Some(750001),
+                    },
+                )
+            };
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "plan::recognition_queue::tests::compressed_publish_worker",
+                    "--ignored",
+                    "--nocapture",
+                ])
+                .env("PN_AUDIO_TEST_ROOT", &root)
+                .env("PN_AUDIO_TEST_SOURCE", &source)
+                .env("PN_AUDIO_TEST_KIND", kind)
+                .env(
+                    "PN_PUBLICATION_TEST_STOP",
+                    format!("job.manifest:{boundary}"),
+                )
+                .output()
+                .unwrap();
+            assert_eq!(
+                output.status.code(),
+                Some(86),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let queue = Queue::open(&root).unwrap();
+            assert_eq!(!queue.ids().unwrap().is_empty(), visible);
+            assert_eq!(
+                root.join(format!(".pending-audio-{OTHER}-0001")).is_dir(),
+                !visible
+            );
+            if visible {
+                let job = queue.job(OTHER).unwrap();
+                assert!(job.input().is_ok());
+                assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
+            } else {
+                // A GUI retry uses the same deterministic ID. It may publish a
+                // fresh preparation but must retain the old diagnostic stage.
+                let stage = root.join(format!(".pending-audio-{OTHER}-0001"));
+                let diagnostic = fs::read(stage.join("job.manifest")).unwrap();
+                if kind == "whole-wav" {
+                    add(&root, OTHER, &source, &hex(&sha256(&f.bytes))).unwrap();
+                } else {
+                    let plan = range_plan(&queue, &source, selected).unwrap();
+                    add_range(&root, OTHER, &source, &hex(&plan.digest), selected).unwrap();
+                }
+                assert_eq!(fs::read(stage.join("job.manifest")).unwrap(), diagnostic);
+                assert!(!root.join(format!(".pending-audio-{OTHER}-0002")).exists());
+                let job = queue.job(OTHER).unwrap();
+                assert!(job.input().is_ok());
+                assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Queued);
+            }
+            list(&root).unwrap();
+        }
+    }
+    assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
+}

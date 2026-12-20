@@ -22,6 +22,8 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+#[path = "music_transfer_session.rs"]
+mod session;
 #[cfg(test)]
 #[path = "music_transfer_tests.rs"]
 mod tests;
@@ -318,17 +320,9 @@ impl Writer {
 }
 
 fn report(manifest: &Manifest, published: bool) -> Result<(), String> {
-    println!("PIANINO-MUSIC-TRANSFER-1");
-    println!(
-        "manifest_sha256={}",
-        contract::hex(&sha256(&manifest.encode()?))
-    );
-    println!(
-        "scope=music-only\nactive={}\ntrash={}\noptional_auto_missing={}\nfiles={}\npublished={published}\nsettings_migrated=false\nautoplay=false",
-        manifest.tracks,
-        manifest.trash,
-        manifest.missing_automatic,
-        manifest.files.len()
+    print!(
+        "{}",
+        contract::session::Preview::of(manifest, published)?.encode()?
     );
     Ok(())
 }
@@ -540,6 +534,9 @@ fn recover(source: &Path, expected: &str, target: &Path) -> Result<usize, String
 }
 
 pub(super) fn command(args: &[OsString]) -> Option<Result<(), String>> {
+    if let Some(result) = session::command(args) {
+        return Some(result);
+    }
     let name = args.first()?.to_str()?;
     if !matches!(
         name,

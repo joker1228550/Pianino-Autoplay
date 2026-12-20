@@ -143,7 +143,7 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
             node.role = Role::CheckBox;
             node.invoke = false;
             node.toggle = Some(panel.chosen(key));
-        } else if panel.tab == 1 && matches!(key, 13 | 14) {
+        } else if panel.tab == 1 && matches!(key, 13..=15 | 27 | 28) {
             node.help = if panel.chosen(key) {
                 "Выбранный комплект. Проверка и создание отдельной копии выполняются следующими командами."
             } else {

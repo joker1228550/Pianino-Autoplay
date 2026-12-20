@@ -1,0 +1,10 @@
+
+running 5 tests
+test music_transfer::session::tests::music_receipts_preserve_exact_scope_and_distinguish_preview_from_ready_profile ... ok
+test music_transfer::tests::manifest_is_canonical_bounded_and_rejects_unknown_members ... ok
+test music_transfer::tests::metadata_identity_uses_the_production_json_reader ... ok
+test music_transfer::tests::source_member_names_do_not_follow_paths_or_confuse_cover_roles ... ok
+test music_transfer::tests::working_receipt_has_a_distinct_scope_and_canonical_pins ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 0.01s
+

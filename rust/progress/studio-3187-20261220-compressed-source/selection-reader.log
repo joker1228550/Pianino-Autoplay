@@ -1,0 +1,11 @@
+test_blank_or_changed_capture_is_refused (__main__.SelectionReader.test_blank_or_changed_capture_is_refused) ... ok
+test_canonical_job_model_and_every_field_are_required (__main__.SelectionReader.test_canonical_job_model_and_every_field_are_required) ... ok
+test_observed_scope_and_control_geometry_cannot_be_relaxed (__main__.SelectionReader.test_observed_scope_and_control_geometry_cannot_be_relaxed) ... ok
+test_plan_approval_rejects_altered_and_extra_fields_even_if_rehashed (__main__.SelectionReader.test_plan_approval_rejects_altered_and_extra_fields_even_if_rehashed) ... ok
+test_reader_baseline_is_not_a_native_run (__main__.SelectionReader.test_reader_baseline_is_not_a_native_run) ... ok
+test_retained_source_and_prepared_pcm_cannot_change (__main__.SelectionReader.test_retained_source_and_prepared_pcm_cannot_change) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.780s
+
+OK

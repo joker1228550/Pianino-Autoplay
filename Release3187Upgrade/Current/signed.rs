@@ -101,7 +101,7 @@ pub(crate) fn hex(data: &[u8]) -> Option<String> {
     Some(hash(data)?.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-fn authentic(modulus: &[u8], payload: &[u8], signature: &[u8]) -> Option<()> {
+pub(crate) fn authentic(modulus: &[u8], payload: &[u8], signature: &[u8]) -> Option<()> {
     if modulus.len() != 384 || modulus[0] < 128 || signature.len() != 384 {
         return None;
     }
@@ -248,7 +248,7 @@ pub(crate) fn pinned(args: &[String], folder: &str) -> Option<(Verified, Vec<Fil
     let mut names = Vec::new();
     let mut fonts_seen = false;
     for (index, entry) in std::fs::read_dir(root).ok()?.enumerate() {
-        if index >= manifest::LEGACY_PAYLOADS.len() + 1 {
+        if index > manifest::LEGACY_PAYLOADS.len() {
             return None;
         }
         let entry = entry.ok()?;

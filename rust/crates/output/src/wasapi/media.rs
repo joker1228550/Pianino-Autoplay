@@ -4,6 +4,8 @@
 //! ABI: Windows SDK mfreadwrite.h, mfobjects.h, mfapi.h, mmreg.h.
 
 use super::{Apartment, Com, Hr, Object, SOURCE, Unknown, Wave};
+
+pub mod native;
 use std::{
     ffi::{CStr, c_char, c_void},
     os::windows::ffi::OsStrExt,
@@ -204,7 +206,7 @@ struct Reader {
     unknown: Unknown,
     _get_selection: *const c_void,
     set_selection: unsafe extern "system" fn(Object, u32, i32) -> Hr,
-    _native_type: *const c_void,
+    native_type: unsafe extern "system" fn(Object, u32, u32, *mut Object) -> Hr,
     get_type: unsafe extern "system" fn(Object, u32, *mut Object) -> Hr,
     set_type: unsafe extern "system" fn(Object, u32, *mut u32, Object) -> Hr,
     _position: *const c_void,
@@ -276,7 +278,11 @@ impl Drop for Locked<'_> {
     }
 }
 
-fn copy_packet(sample: &Com<Sample>, pending: &mut Vec<i16>) -> Result<(), String> {
+fn with_packet<T>(
+    sample: &Com<Sample>,
+    stride: usize,
+    consume: impl FnOnce(&[u8]) -> Result<T, String>,
+) -> Result<T, String> {
     let mut total = 0;
     // SAFETY: sample owns its buffers; total length is queried before any
     // contiguous conversion can allocate another copy.
@@ -284,7 +290,7 @@ fn copy_packet(sample: &Com<Sample>, pending: &mut Vec<i16>) -> Result<(), Strin
         unsafe { (sample.table().total_length)(sample.raw(), &mut total) },
         "GetTotalLength",
     )?;
-    if total == 0 || total as usize > MAX_PACKET || total % 2 != 0 {
+    if total == 0 || total as usize > MAX_PACKET || total as usize % stride != 0 {
         return Err("Media Foundation · недопустимый размер PCM-пакета".into());
     }
     // SAFETY: ConvertToContiguousBuffer returns one owned IMFMediaBuffer.
@@ -308,18 +314,26 @@ fn copy_packet(sample: &Com<Sample>, pending: &mut Vec<i16>) -> Result<(), Strin
     if data.is_null() || current != total || current > capacity {
         return Err("Media Foundation · неверный PCM-буфер".into());
     }
-    pending.clear();
-    pending
-        .try_reserve_exact(current as usize / 2)
-        .map_err(|_| "Недостаточно памяти для PCM-пакета")?;
-    // SAFETY: lock keeps the validated current byte range alive.
+    // SAFETY: the validated lock owns the current byte range until Unlock.
     let bytes = unsafe { std::slice::from_raw_parts(data, current as usize) };
-    pending.extend(
-        bytes
-            .chunks_exact(2)
-            .map(|p| i16::from_le_bytes([p[0], p[1]])),
-    );
-    lock.finish()
+    let result = consume(bytes)?;
+    lock.finish()?;
+    Ok(result)
+}
+
+fn copy_packet(sample: &Com<Sample>, pending: &mut Vec<i16>) -> Result<(), String> {
+    with_packet(sample, 2, |bytes| {
+        pending.clear();
+        pending
+            .try_reserve_exact(bytes.len() / 2)
+            .map_err(|_| "Недостаточно памяти для PCM-пакета")?;
+        pending.extend(
+            bytes
+                .chunks_exact(2)
+                .map(|p| i16::from_le_bytes([p[0], p[1]])),
+        );
+        Ok(())
+    })
 }
 
 /// A sequential decoder, without audio routing. The worker may reopen it

@@ -9,6 +9,7 @@ use super::{
 use crate::{State, bundle, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
 use pianino_neon::recognition_selection::{self as selection, Selection, Span};
+use pianino_neon::recognition_source::{self as compressed, Codec};
 use pianino_recognition::{CANCELLED, Model, PIN, SAMPLE_RATE, audio, writer};
 use std::{
     ffi::OsString,
@@ -28,6 +29,11 @@ const ROOT: &[u8] =
 const DETTATO_ROOT: &[u8] =
     b"PIANINO-RECOGNITION-QUEUE-1\nengine=dettato-native\nsource=local-wav\nstartup=manual\n";
 
+const AUDIO_ROOT: &[u8] =
+    b"PIANINO-RECOGNITION-QUEUE-2\nengine=basic-pitch\nsource=local-audio\nstartup=manual\n";
+const AUDIO_DETTATO_ROOT: &[u8] =
+    b"PIANINO-RECOGNITION-QUEUE-2\nengine=dettato-native\nsource=local-audio\nstartup=manual\n";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum EngineKind {
     BasicPitch,
@@ -46,6 +52,16 @@ impl EngineKind {
         match self {
             Self::BasicPitch => ROOT,
             Self::Dettato => DETTATO_ROOT,
+        }
+    }
+
+    fn root_kind(self, audio: bool) -> &'static [u8] {
+        if !audio {
+            return self.root();
+        }
+        match self {
+            Self::BasicPitch => AUDIO_ROOT,
+            Self::Dettato => AUDIO_DETTATO_ROOT,
         }
     }
 
@@ -140,6 +156,7 @@ struct Queue {
     root: Directory,
     jobs: Directory,
     engine: EngineKind,
+    audio: bool,
 }
 impl Queue {
     fn open(path: &Path) -> Result<Self> {
@@ -147,9 +164,11 @@ impl Queue {
         let root = Directory::acquire(path)?;
         let jobs = Directory::acquire(&path.join("jobs"))?;
         let manifest = read(&path.join("recognition-queue.manifest"), 4096)?;
-        let engine = match manifest.as_slice() {
-            ROOT => EngineKind::BasicPitch,
-            DETTATO_ROOT => EngineKind::Dettato,
+        let (engine, audio) = match manifest.as_slice() {
+            ROOT => (EngineKind::BasicPitch, false),
+            DETTATO_ROOT => (EngineKind::Dettato, false),
+            AUDIO_ROOT => (EngineKind::BasicPitch, true),
+            AUDIO_DETTATO_ROOT => (EngineKind::Dettato, true),
             _ => return Err(BAD.into()),
         };
         let queue = Self {
@@ -157,6 +176,7 @@ impl Queue {
             root,
             jobs,
             engine,
+            audio,
         };
         queue.check()?;
         Ok(queue)
@@ -165,7 +185,9 @@ impl Queue {
     fn check(&self) -> Result<()> {
         self.root.check()?;
         self.jobs.check()?;
-        if read(&self.path.join("recognition-queue.manifest"), 4096)? != self.engine.root() {
+        if read(&self.path.join("recognition-queue.manifest"), 4096)?
+            != self.engine.root_kind(self.audio)
+        {
             return Err(BAD.into());
         }
         Ok(())
@@ -200,7 +222,14 @@ impl Queue {
         id_ok(id)?;
         self.check()?;
         let job = Job::load(&self.path.join("jobs").join(id), id)?;
-        if job.spec.engine != self.engine {
+        if job.spec.engine != self.engine
+            || !self.audio
+                && job
+                    .spec
+                    .source
+                    .as_ref()
+                    .is_some_and(|source| source.compressed.is_some())
+        {
             return Err(BAD.into());
         }
         Ok(job)
@@ -212,6 +241,10 @@ fn init(path: &Path) -> Result<()> {
 }
 
 fn init_kind(path: &Path, engine: EngineKind) -> Result<()> {
+    init_format(path, engine, false)
+}
+
+fn init_format(path: &Path, engine: EngineKind, audio: bool) -> Result<()> {
     first_start::isolated(path)?;
     if state(path) != State::Missing {
         return Err("Очереди нужен новый отдельный каталог.".into());
@@ -223,7 +256,12 @@ fn init_kind(path: &Path, engine: EngineKind) -> Result<()> {
     bundle::create(&path.join("queue.lock"), QUEUE_LOCK)?;
     root.check()?;
     parent.check()?;
-    publication::ready(&root, path, "recognition-queue.manifest", engine.root())?;
+    publication::ready(
+        &root,
+        path,
+        "recognition-queue.manifest",
+        engine.root_kind(audio),
+    )?;
     Queue::open(path)?.check()?;
     println!("Создана отдельная очередь. Автозапуск выключен.");
     Ok(())
@@ -235,13 +273,23 @@ struct SelectedSource {
     hash: Digest,
     request: Selection,
     span: Span,
+    compressed: Option<CompressedFormat>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct CompressedFormat {
+    codec: Codec,
+    channels: u16,
 }
 
 impl SelectedSource {
     fn encode(&self) -> String {
         let [start, end] = self.request.arguments();
+        let kind = self.compressed.map_or_else(|| "selection=wav-frames\n".into(), |source| {
+            format!("selection=decoded-frames\nsource.codec={}\nsource.decoder={}\nsource.channels={}\n", source.codec.name(), source.codec.decoder(), source.channels)
+        });
         format!(
-            "selection=wav-frames\nsource.bytes={}\nsource.sha256={}\nsource.rate={}\nsource.frames={}\nselection.start-us={start}\nselection.end-us={end}\nselection.first-frame={}\nselection.end-frame={}\n",
+            "{kind}source.bytes={}\nsource.sha256={}\nsource.rate={}\nsource.frames={}\nselection.start-us={start}\nselection.end-us={end}\nselection.first-frame={}\nselection.end-frame={}\n",
             self.bytes,
             hex(&self.hash),
             self.span.rate,
@@ -251,10 +299,29 @@ impl SelectedSource {
         )
     }
 
-    fn decode<'a>(lines: &mut impl Iterator<Item = &'a str>) -> Result<Self> {
-        if field(lines, "selection=")? != "wav-frames" {
+    fn decode<'a>(lines: &mut impl Iterator<Item = &'a str>, compressed: bool) -> Result<Self> {
+        if field(lines, "selection=")?
+            != if compressed {
+                "decoded-frames"
+            } else {
+                "wav-frames"
+            }
+        {
             return Err(BAD.into());
         }
+        let compressed = if compressed {
+            let codec = Codec::parse(field(lines, "source.codec=")?).ok_or(BAD)?;
+            if field(lines, "source.decoder=")? != codec.decoder() {
+                return Err(BAD.into());
+            }
+            let channels = number(field(lines, "source.channels=")?, 2)? as u16;
+            if channels == 0 {
+                return Err(BAD.into());
+            }
+            Some(CompressedFormat { codec, channels })
+        } else {
+            None
+        };
         let bytes = number(field(lines, "source.bytes=")?, MAX_WAV)?;
         let hash = revision_check::hash(field(lines, "source.sha256=")?)?;
         let rate = number(field(lines, "source.rate=")?, 192_000)? as u32;
@@ -265,7 +332,7 @@ impl SelectedSource {
         )?;
         let first = number(field(lines, "selection.first-frame=")?, source_frames)?;
         let end = number(field(lines, "selection.end-frame=")?, source_frames)?;
-        if bytes < 44
+        if bytes < if compressed.is_some() { 4 } else { 44 }
             || rate < 8000
             || source_frames > 10_800 * u64::from(rate)
             || first >= end
@@ -284,6 +351,7 @@ impl SelectedSource {
                 first,
                 end,
             },
+            compressed,
         })
     }
 }
@@ -298,7 +366,17 @@ struct Spec {
 }
 impl Spec {
     fn encode(&self) -> Vec<u8> {
-        let version = if self.source.is_some() { 2 } else { 1 };
+        let version = if self
+            .source
+            .as_ref()
+            .is_some_and(|source| source.compressed.is_some())
+        {
+            3
+        } else if self.source.is_some() {
+            2
+        } else {
+            1
+        };
         let selection = self
             .source
             .as_ref()
@@ -312,7 +390,7 @@ impl Spec {
         let version = lines.next().ok_or(BAD)?;
         if !matches!(
             version,
-            "PIANINO-RECOGNITION-JOB-1" | "PIANINO-RECOGNITION-JOB-2"
+            "PIANINO-RECOGNITION-JOB-1" | "PIANINO-RECOGNITION-JOB-2" | "PIANINO-RECOGNITION-JOB-3"
         ) || field(&mut lines, "id=")? != id
         {
             return Err(BAD.into());
@@ -327,8 +405,11 @@ impl Spec {
         if field(&mut lines, "model.sha256=")? != engine.model() {
             return Err(BAD.into());
         }
-        let source = if version == "PIANINO-RECOGNITION-JOB-2" {
-            Some(SelectedSource::decode(&mut lines)?)
+        let source = if version != "PIANINO-RECOGNITION-JOB-1" {
+            Some(SelectedSource::decode(
+                &mut lines,
+                version == "PIANINO-RECOGNITION-JOB-3",
+            )?)
         } else {
             None
         };
@@ -386,13 +467,23 @@ impl Job {
             return Err("Сохранённый WAV изменён; анализ не запущен.".into());
         }
         if let Some(source) = &self.spec.source {
-            let original = read(&self.path.join("source.wav"), MAX_WAV)?;
+            let name = source
+                .compressed
+                .map_or("source.wav", |format| format.codec.filename());
+            let original = read(&self.path.join(name), MAX_WAV)?;
             if original.len() as u64 != source.bytes || sha256(&original) != source.hash {
                 return Err("Сохранённый исходник фрагмента изменён; анализ не запущен.".into());
             }
-            let selected = selection::prepare(&original, source.request)?;
-            if selected.span != source.span || selected.bytes != bytes {
-                return Err(BAD.into());
+            if let Some(format) = source.compressed {
+                // A committed compressed job never asks the operating system to
+                // decode again: native codec updates cannot change a saved job.
+                format.codec.verify_header(&original)?;
+                compressed::validate_prepared(&bytes, format.channels, source.span)?;
+            } else {
+                let selected = selection::prepare(&original, source.request)?;
+                if selected.span != source.span || selected.bytes != bytes {
+                    return Err(BAD.into());
+                }
             }
         }
         Ok(bytes)
@@ -473,6 +564,16 @@ fn marker(job: Digest, n: u32, phase: &str) -> Vec<u8> {
 }
 
 fn plan(root: &Path, wav: &Path) -> Result<()> {
+    if Codec::from_path(wav).is_some() {
+        return plan_range(
+            root,
+            wav,
+            Selection {
+                start_us: 0,
+                end_us: None,
+            },
+        );
+    }
     let queue = Queue::open(root)?;
     outside_file(root, wav)?;
     let bytes = read(wav, MAX_WAV)?;
@@ -489,6 +590,18 @@ fn plan(root: &Path, wav: &Path) -> Result<()> {
 }
 
 fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
+    if Codec::from_path(wav).is_some() {
+        return add_range(
+            root,
+            id,
+            wav,
+            expected,
+            Selection {
+                start_us: 0,
+                end_us: None,
+            },
+        );
+    }
     id_ok(id)?;
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
@@ -513,14 +626,6 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
             return Err("Точный WAV уже представлен в очереди; используйте повтор задачи.".into());
         }
     }
-    let path = queue.path.join("jobs").join(id);
-    fs::create_dir(&path).map_err(|_| BAD)?;
-    let guard = Directory::acquire(&path)?;
-    fs::create_dir(path.join("attempts")).map_err(|_| BAD)?;
-    bundle::create(&path.join("input.wav"), &bytes)?;
-    if read(&path.join("input.wav"), MAX_WAV)? != bytes {
-        return Err(BAD.into());
-    }
     let spec = Spec {
         id: id.to_owned(),
         bytes: bytes.len() as u64,
@@ -528,12 +633,7 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
         engine: queue.engine,
         source: None,
     };
-    queue.check()?;
-    publication::ready(&guard, &path, "job.manifest", &spec.encode())?;
-    let job = queue.job(id)?;
-    job.new_attempt(1)?;
-    println!("job={id}\nattempt=1\nstatus=queued\nactivation=none");
-    Ok(())
+    publish_source(&queue, id, spec, &bytes, None)
 }
 
 struct RangePlan {
@@ -546,8 +646,28 @@ struct RangePlan {
 
 fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan> {
     outside_file(&queue.path, wav)?;
-    let source = read(wav, MAX_WAV)?;
-    let prepared = selection::prepare(&source, request)?;
+    let (source, prepared, compressed) = if Codec::from_path(wav).is_some() {
+        if !queue.audio {
+            return Err("Эта очередь принимает только WAV. Создайте новую локальную аудиоочередь; прежние задачи сохранены.".into());
+        }
+        let result = compressed::prepare(wav, request, &AtomicBool::new(false))?;
+        let format = CompressedFormat {
+            codec: result.codec,
+            channels: result.channels,
+        };
+        (
+            result.original,
+            selection::Prepared {
+                bytes: result.bytes,
+                span: result.span,
+            },
+            Some(format),
+        )
+    } else {
+        let source = read(wav, MAX_WAV)?;
+        let prepared = selection::prepare(&source, request)?;
+        (source, prepared, None)
+    };
     let samples = queue.engine.validate(&prepared.bytes)?;
     let spec = Spec {
         // Plan identity excludes an eventual job ID, but includes every input
@@ -561,10 +681,12 @@ fn range_plan(queue: &Queue, wav: &Path, request: Selection) -> Result<RangePlan
             hash: sha256(&source),
             request,
             span: prepared.span,
+            compressed,
         }),
     };
+    let version = if compressed.is_some() { 3 } else { 2 };
     let receipt = format!(
-        "PIANINO-RECOGNITION-ADD-PLAN-2\ninput.bytes={}\ninput.sha256={}\nsamples={samples}\nengine={}\n{}writes=none\n",
+        "PIANINO-RECOGNITION-ADD-PLAN-{version}\ninput.bytes={}\ninput.sha256={}\nsamples={samples}\nengine={}\n{}writes=none\n",
         spec.bytes,
         hex(&spec.input),
         spec.engine.name(),
@@ -592,7 +714,7 @@ fn add_range(root: &Path, id: &str, wav: &Path, expected: &str, request: Selecti
     id_ok(id)?;
     let queue = Queue::open(root)?;
     let _lock = queue.lock()?;
-    let mut plan = range_plan(&queue, wav, request)?;
+    let plan = range_plan(&queue, wav, request)?;
     if revision_check::hash(expected)? != plan.digest {
         return Err("Исходник или фрагмент изменился; повторите предварительную проверку.".into());
     }
@@ -608,25 +730,73 @@ fn add_range(root: &Path, id: &str, wav: &Path, expected: &str, request: Selecti
             return Err("Точный WAV уже представлен в очереди; используйте повтор задачи.".into());
         }
     }
-    let path = queue.path.join("jobs").join(id);
-    fs::create_dir(&path).map_err(|_| BAD)?;
-    let guard = Directory::acquire(&path)?;
-    fs::create_dir(path.join("attempts")).map_err(|_| BAD)?;
-    // The complete original remains available for an independent derivation
-    // of the saved range, even after the source outside the queue is moved.
-    bundle::create(&path.join("source.wav"), &plan.source)?;
-    bundle::create(&path.join("input.wav"), &plan.prepared.bytes)?;
-    if read(&path.join("source.wav"), MAX_WAV)? != plan.source
-        || read(&path.join("input.wav"), MAX_WAV)? != plan.prepared.bytes
-    {
+    publish_source(
+        &queue,
+        id,
+        plan.spec,
+        &plan.prepared.bytes,
+        Some(&plan.source),
+    )
+}
+
+/// Build outside the live jobs inventory. Forced cancellation has exactly two
+/// outcomes: an unpublished diagnostic stage, or one fully verified queued job.
+fn publish_source(
+    queue: &Queue,
+    id: &str,
+    mut spec: Spec,
+    input: &[u8],
+    original: Option<&[u8]>,
+) -> Result<()> {
+    if original.is_some() != spec.source.is_some() {
         return Err(BAD.into());
     }
-    plan.spec.id = id.to_owned();
+    // The GUI derives the ID from the approval. A cancelled unpublished stage
+    // must not prevent the same source/approval from being prepared again.
+    // Keep old diagnostic bytes, and exclusively create a fresh stage while
+    // the queue lock is held. Never reuse a partial directory.
+    let mut stage = None;
+    for number in 1..=1024 {
+        let path = queue.path.join(format!(".pending-audio-{id}-{number:04}"));
+        match fs::create_dir(&path) {
+            Ok(()) => {
+                stage = Some(path);
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => return Err(BAD.into()),
+        }
+    }
+    let stage = stage.ok_or("Сохранено 1024 неполных подготовки этого источника; перенесите диагностические папки .pending-audio из очереди.")?;
+    {
+        let guard = Directory::acquire(&stage)?;
+        fs::create_dir(stage.join("attempts")).map_err(|_| BAD)?;
+        if let Some(original) = original {
+            let name = spec
+                .source
+                .as_ref()
+                .and_then(|source| source.compressed)
+                .map_or("source.wav", |format| format.codec.filename());
+            bundle::create(&stage.join(name), original)?;
+        }
+        bundle::create(&stage.join("input.wav"), input)?;
+        spec.id = id.to_owned();
+        queue.check()?;
+        publication::ready(&guard, &stage, "job.manifest", &spec.encode())?;
+        let job = Job::load(&stage, id)?;
+        job.input()?;
+        job.new_attempt(1)?;
+        if job.current(1)?.status()? != Phase::Queued {
+            return Err(BAD.into());
+        }
+        publication::sync_dir(&stage)?;
+        publication::boundary("job.manifest", "audio-stage-verified")?;
+    }
     queue.check()?;
-    publication::ready(&guard, &path, "job.manifest", &plan.spec.encode())?;
-    let job = queue.job(id)?;
-    job.input()?;
-    job.new_attempt(1)?;
+    publication::move_new(&stage, &queue.path.join("jobs").join(id))?;
+    publication::sync_dir(&queue.path.join("jobs"))?;
+    publication::boundary("job.manifest", "audio-job-published")?;
+    queue.job(id)?.input()?;
     println!("job={id}\nattempt=1\nstatus=queued\nactivation=none");
     Ok(())
 }
@@ -1338,7 +1508,11 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
 pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     let command = args.first()?.to_str()?;
     let count = match command {
-        "--recognition-init" | "--recognition-dettato-init" | "--recognition-list" => 2,
+        "--recognition-init"
+        | "--recognition-dettato-init"
+        | "--recognition-audio-init"
+        | "--recognition-dettato-audio-init"
+        | "--recognition-list" => 2,
         "--recognition-plan" => 3,
         "--recognition-range-plan" => 5,
         "--recognition-range-add" => 7,
@@ -1376,6 +1550,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     Some((|| match command {
         "--recognition-init" => init(root),
         "--recognition-dettato-init" => init_kind(root, EngineKind::Dettato),
+        "--recognition-audio-init" => init_format(root, EngineKind::BasicPitch, true),
+        "--recognition-dettato-audio-init" => init_format(root, EngineKind::Dettato, true),
         "--recognition-list" => list(root),
         "--recognition-plan" => plan(root, Path::new(&args[2])),
         "--recognition-add" => add(root, text(2)?, Path::new(&args[3]), text(4)?),

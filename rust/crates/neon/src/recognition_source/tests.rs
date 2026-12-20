@@ -1,0 +1,207 @@
+use super::*;
+use std::sync::atomic::AtomicUsize;
+
+struct Folder(PathBuf);
+impl Folder {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let p = std::env::temp_dir().join(format!(
+            "pianino-native-source-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&p).unwrap();
+        Self(p)
+    }
+    fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
+        let p = self.0.join(name);
+        fs::write(&p, bytes).unwrap();
+        p
+    }
+}
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+const MONO: &[u8] = include_bytes!("../../../../fixtures/p09/synthetic.ogg");
+const STEREO: &[u8] = include_bytes!("../../../../fixtures/p09/stereo-22050.ogg");
+fn whole() -> Selection {
+    Selection {
+        start_us: 0,
+        end_us: None,
+    }
+}
+
+#[test]
+fn vorbis_preserves_native_rate_channels_original_and_exact_selected_frames() {
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    for (name, raw, rate, channels, frames) in [
+        ("mono.ogg", MONO, 8000, 1, 640),
+        ("stereo.ogg", STEREO, 22050, 2, 24255),
+    ] {
+        let path = folder.file(name, raw);
+        let full = prepare(&path, whole(), &stop).unwrap();
+        assert_eq!(full.original, raw);
+        assert_eq!(fs::read(&path).unwrap(), raw);
+        assert_eq!(full.channels, channels);
+        assert_eq!(
+            full.span,
+            Span {
+                rate,
+                source_frames: frames,
+                first: 0,
+                end: frames
+            }
+        );
+        let selection = Selection {
+            start_us: 10001,
+            end_us: Some(50001),
+        };
+        let selected = prepare(&path, selection, &stop).unwrap();
+        let range = selection.frames(rate, frames).unwrap();
+        let stride = usize::from(channels) * 4;
+        assert_eq!(
+            &selected.bytes[44..],
+            &full.bytes[44 + range.start as usize * stride..44 + range.end as usize * stride]
+        );
+        if channels == 2 {
+            assert!(full.bytes[44..].chunks_exact(8).any(|x| x[..4] != x[4..]));
+        }
+    }
+}
+
+#[test]
+fn malformed_crc_truncated_tail_wrong_codec_and_cancel_never_return_prepared_audio() {
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    let path = folder.file("source.ogg", MONO);
+    for raw in [MONO[..MONO.len() - 1].to_vec(), [MONO, MONO].concat(), {
+        let mut v = MONO.to_vec();
+        v[100] ^= 1;
+        v
+    }] {
+        fs::write(&path, raw).unwrap();
+        assert!(prepare(&path, whole(), &stop).is_err());
+    }
+    fs::write(&path, MONO).unwrap();
+    stop.store(true, Ordering::Release);
+    assert!(
+        prepare(&path, whole(), &stop)
+            .err()
+            .expect("must refuse")
+            .contains("отменена")
+    );
+    assert!(Codec::Mp3.verify_header(MONO).is_err());
+    assert!(Codec::Flac.verify_header(MONO).is_err());
+    assert_eq!(fs::read(path).unwrap(), MONO);
+}
+
+#[test]
+fn bounds_and_float_bits_are_checked_without_large_allocations() {
+    let request = Selection {
+        start_us: 1,
+        end_us: Some(125),
+    };
+    let samples = [-0.0, 0.125, -0.75, 1.25];
+    // The interval [1us, 125us) contains no sample on the 8 kHz grid.
+    assert!(Collect::new(8000, 2, request).is_err());
+    let mut collector = Collect::new(8000, 2, whole()).unwrap();
+    collector.push(&samples).unwrap();
+    let (wav, span) = collector.finish().unwrap();
+    assert_eq!(span.end, 2);
+    assert_eq!(
+        &wav[44..],
+        &samples
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>()
+    );
+    let mut short = Collect::new(8000, 1, whole()).unwrap();
+    short.frames = 8000 * 1800;
+    assert!(short.push(&[0.]).unwrap_err().contains("30 минут"));
+    let mut long = Collect::new(
+        8000,
+        1,
+        Selection {
+            start_us: 0,
+            end_us: Some(1),
+        },
+    )
+    .unwrap();
+    long.frames = 8000 * 10800;
+    assert!(long.push(&[0.]).unwrap_err().contains("трёх часов"));
+    for sample in [f32::NAN, f32::INFINITY] {
+        assert!(
+            Collect::new(8000, 1, whole())
+                .unwrap()
+                .push(&[sample])
+                .is_err()
+        );
+    }
+    assert!(Collect::new(7999, 1, whole()).is_err());
+    assert!(Collect::new(44100, 3, whole()).is_err());
+}
+
+#[test]
+fn native_vorbis_cancel_clears_the_block_and_poisoned_reader() {
+    let folder = Folder::new();
+    let path = folder.file("source.ogg", STEREO);
+    let stop = AtomicBool::new(false);
+    let mut reader = crate::acapella::audio::ogg::NativeReader::open(&path, &stop).unwrap();
+    let mut block = [99.; 274];
+    assert_eq!(reader.read_frames(&mut block, &stop).unwrap(), 137);
+    stop.store(true, Ordering::Release);
+    assert!(reader.read_frames(&mut block, &stop).is_err());
+    assert_eq!(block, [0.; 274]);
+    stop.store(false, Ordering::Release);
+    assert!(reader.read_frames(&mut block, &stop).is_err());
+}
+
+#[cfg(windows)]
+#[test]
+fn actual_windows_mp3_flac_keep_native_descriptor_and_selected_float_pcm() {
+    let folder = Folder::new();
+    let stop = AtomicBool::new(false);
+    let fixtures: &[(&str, &[u8], u16)] = &[
+        (
+            "source.mp3",
+            include_bytes!("../../../../fixtures/p09/synthetic.mp3"),
+            2,
+        ),
+        (
+            "source.flac",
+            include_bytes!("../../../../fixtures/p09/synthetic.flac"),
+            1,
+        ),
+    ];
+    for &(name, raw, channels) in fixtures {
+        let path = folder.file(name, raw);
+        let full = prepare(&path, whole(), &stop).unwrap();
+        assert_eq!(full.original, raw);
+        assert_eq!(full.span.rate, 44100);
+        assert_eq!(full.channels, channels);
+        assert!(
+            full.bytes[44..]
+                .chunks_exact(4)
+                .any(|p| f32::from_le_bytes(p.try_into().unwrap()) != 0.)
+        );
+        let request = Selection {
+            start_us: 10001,
+            end_us: Some(30001),
+        };
+        let part = prepare(&path, request, &stop).unwrap();
+        let chosen = request.frames(44100, full.span.source_frames).unwrap();
+        let stride = usize::from(channels) * 4;
+        assert_eq!(
+            &part.bytes[44..],
+            &full.bytes[44 + chosen.start as usize * stride..44 + chosen.end as usize * stride]
+        );
+        assert_eq!(fs::read(&path).unwrap(), raw);
+        if name.ends_with("flac") {
+            assert_eq!(full.span.source_frames, 1764);
+        }
+    }
+}

@@ -1,7 +1,7 @@
 //! Explicit storage overview and the existing legacy cache cleanup only.
 //! The main window retains the supervisor until every child has exited.
 mod interaction;
-mod process;
+pub(super) mod process;
 mod worker;
 
 #[cfg(test)]

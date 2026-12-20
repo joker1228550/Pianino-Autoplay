@@ -1,0 +1,45 @@
+{
+  "schema": "pianino.model-manager.local-validation.v1",
+  "date": "2026-12-20",
+  "base_commit": "39f21e06e0ffd867ddfe46ac9998c5cf31419c35",
+  "working_tree": true,
+  "core": {
+    "command": "cargo test --offline -p pianino-neon --lib model_package",
+    "exit_code": 0,
+    "passed": 4,
+    "failed": 0
+  },
+  "storage": {
+    "command": "cargo test --offline -p pianino-neon --bin pianino-profile plan::models",
+    "exit_code": 0,
+    "passed": 6,
+    "failed": 0
+  },
+  "reader_self_test": {
+    "passed": true,
+    "negative_controls": 5,
+    "native": false
+  },
+  "syntax": {
+    "python_ast": true,
+    "workflow_yaml": true
+  },
+  "windows_gnu_metadata": {
+    "passed": true,
+    "runtime_executed": false,
+    "log": "windows-gnu-metadata.log",
+    "source": "shared workspace/all-targets check supplied by acceptance_inventory agent; final root check follows"
+  },
+  "windows_cng_uia": "pending",
+  "production_anchor_configured": false,
+  "production_acceptance": false,
+  "network_acquisition_implemented": false,
+  "model_zip_implemented": false,
+  "inference": false,
+  "fixture_trust_only": true,
+  "native_test_log_reader": {
+    "exact_name_and_count_validation": true,
+    "synthetic_positive_and_zero_selected_controls_passed": true,
+    "native_executed": false
+  }
+}

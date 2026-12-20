@@ -1,0 +1,164 @@
+{
+  "schema": "pianino.music-profile.local-evidence.v1",
+  "baseline_commit": "39f21e06e0ffd867ddfe46ac9998c5cf31419c35",
+  "working_tree_changes": true,
+  "production_core_tests": {
+    "passed": 11,
+    "failed": 0,
+    "command": "cargo test --frozen -p pianino-neon --bin pianino-profile plan::legacy_library::music_export -- --test-threads=1"
+  },
+  "protocol_core_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "windows_metadata": {
+    "passed": true,
+    "command": "cargo check --frozen --workspace --all-targets --target x86_64-pc-windows-gnu",
+    "native_execution": false
+  },
+  "public_cli": {
+    "passed": true,
+    "commands": 12,
+    "independent_package_readback": true
+  },
+  "python_protocol_controls": {
+    "passed": true,
+    "refused": 8
+  },
+  "python_ast": true,
+  "workflow_yaml": true,
+  "native_windows_route": "pending",
+  "physical_acceptance": false,
+  "private_user_payloads_published": false,
+  "files": {
+    "music-tests.log": {
+      "bytes": 14727,
+      "sha256": "ce3708f4767da8f5952fcdcb2a6cbb78f9fe58219559c7d0e4cda5e138e6d8f3"
+    },
+    "private-aggregate.json": {
+      "bytes": 660,
+      "sha256": "1424f1e36ded64c436c47f7e307287fdad11d8d108ba4744330011532a16dc13"
+    },
+    "protocol-tests.log": {
+      "bytes": 605,
+      "sha256": "6fdaec8a852d1d011b5a7fb5acb4f05c5758bb5e770feef94d6e2712b3d1cbfd"
+    },
+    "protocol-controls.json": {
+      "bytes": 37,
+      "sha256": "af6c3a4d4e7bc392e6291ebc2fa4734ccd9579fc8cf8c8d2bea2ae221a3a7eff"
+    },
+    "windows-metadata.log": {
+      "bytes": 12996,
+      "sha256": "e6cd35d4a15712a89e944506a8e5082a98cf0ac82f6eeaf9a34e0ce75151b809"
+    },
+    "cli-contract.json": {
+      "bytes": 4269,
+      "sha256": "70f1c4349585284331b0d857d131f0ef99b2c59f8773432b25889dc5ec529938"
+    },
+    "cli/inspect-legacy-library.stdout.log": {
+      "bytes": 378,
+      "sha256": "583fec7f7357aafc596f325fd277ab5233f6ec8f03bb5e57d7c9359563ad5f97"
+    },
+    "cli/moved-legacy-library.stdout.log": {
+      "bytes": 378,
+      "sha256": "583fec7f7357aafc596f325fd277ab5233f6ec8f03bb5e57d7c9359563ad5f97"
+    },
+    "cli/reject-partial-legacy-library.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/create-music-package.stdout.log": {
+      "bytes": 377,
+      "sha256": "3b0b7c86a927caa2b7efe36c352a4a50de0ecc363c26a83e185ab548da77a861"
+    },
+    "cli/preview.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/inspect-music-package.stdout.log": {
+      "bytes": 377,
+      "sha256": "3b0b7c86a927caa2b7efe36c352a4a50de0ecc363c26a83e185ab548da77a861"
+    },
+    "cli/create-legacy-library.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/reject-partial-music-package.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/reject-missing-index-music-package.stderr.log": {
+      "bytes": 163,
+      "sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    "cli/create-music-package.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/export.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/moved-music-package.stdout.log": {
+      "bytes": 377,
+      "sha256": "3b0b7c86a927caa2b7efe36c352a4a50de0ecc363c26a83e185ab548da77a861"
+    },
+    "cli/create-legacy-library.stdout.log": {
+      "bytes": 378,
+      "sha256": "583fec7f7357aafc596f325fd277ab5233f6ec8f03bb5e57d7c9359563ad5f97"
+    },
+    "cli/preview.stdout.log": {
+      "bytes": 227,
+      "sha256": "e8afd6f5cd85010cd510a16090c038455ce1d49d331bcab9c2544a087420d20c"
+    },
+    "cli/inspect-music-package.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/reject-partial-legacy-library.stderr.log": {
+      "bytes": 163,
+      "sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    "cli/inspect-legacy-library.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/reject-missing-index-music-package.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/reject-missing-index-legacy-library.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/export.stdout.log": {
+      "bytes": 226,
+      "sha256": "5a61510b7caf4f828ec6be7c74c49701a1d3a1c55e1999f8f63d958fc502f30a"
+    },
+    "cli/reject-partial-music-package.stderr.log": {
+      "bytes": 163,
+      "sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    "cli/reject-missing-index-legacy-library.stderr.log": {
+      "bytes": 163,
+      "sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    "cli/moved-music-package.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cli/moved-legacy-library.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "private_backend": {
+    "passed": true,
+    "active": 65,
+    "trash": 90,
+    "optional_auto_missing": 6,
+    "retained_source_files": 1245,
+    "retained_source_byte_exact": true,
+    "private_payloads_published": false
+  }
+}

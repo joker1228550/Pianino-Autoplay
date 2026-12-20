@@ -436,7 +436,10 @@ pub fn input_plan(
     selection: Option<pianino_neon::recognition_selection::Selection>,
 ) -> Result<String, &'static str> {
     let mut lines = text.lines();
-    let header = if selection.is_some() {
+    let compressed = text.starts_with("PIANINO-RECOGNITION-ADD-PLAN-3\n");
+    let header = if compressed {
+        "PIANINO-RECOGNITION-ADD-PLAN-3"
+    } else if selection.is_some() {
         "PIANINO-RECOGNITION-ADD-PLAN-2"
     } else {
         "PIANINO-RECOGNITION-ADD-PLAN-1"
@@ -474,10 +477,20 @@ pub fn input_plan(
         return Err(BAD);
     }
     let input = hash(text, "input.sha256")?;
-    if let Some(selection) = selection {
-        if fields.len() != 15
-            || get("selection")? != "wav-frames"
-            || number("source.bytes", 512 * 1024 * 1024)? < 44
+    if let Some(selection) = selection.or_else(|| {
+        compressed.then_some(pianino_neon::recognition_selection::Selection {
+            start_us: 0,
+            end_us: None,
+        })
+    }) {
+        if fields.len() != if compressed { 18 } else { 15 }
+            || get("selection")?
+                != if compressed {
+                    "decoded-frames"
+                } else {
+                    "wav-frames"
+                }
+            || number("source.bytes", 512 * 1024 * 1024)? < if compressed { 4 } else { 44 }
         {
             return Err(BAD);
         }
@@ -493,6 +506,43 @@ pub fn input_plan(
             || number("selection.end-frame", frames)? != selected.end
         {
             return Err(BAD);
+        }
+        if compressed {
+            let codec =
+                pianino_neon::recognition_source::Codec::parse(get("source.codec")?).ok_or(BAD)?;
+            if get("source.decoder")? != codec.decoder() || number("source.channels", 2)? == 0 {
+                return Err(BAD);
+            }
+            let keys = [
+                "input.bytes",
+                "input.sha256",
+                "samples",
+                "engine",
+                "selection",
+                "source.codec",
+                "source.decoder",
+                "source.channels",
+                "source.bytes",
+                "source.sha256",
+                "source.rate",
+                "source.frames",
+                "selection.start-us",
+                "selection.end-us",
+                "selection.first-frame",
+                "selection.end-frame",
+                "writes",
+                "plan.sha256",
+            ];
+            let canonical = format!(
+                "{header}\n{}",
+                keys.iter()
+                    .map(|key| Ok(format!("{key}={}\n", get(key)?)))
+                    .collect::<Result<Vec<_>, &'static str>>()?
+                    .concat()
+            );
+            if canonical != text {
+                return Err(BAD);
+            }
         }
         let expected = hash(text, "plan.sha256")?;
         let receipt = text
@@ -1230,6 +1280,43 @@ mod tests {
             text.replace('\n', "\r\n"),
         ] {
             assert!(VerifiedResult::parse(&changed, Engine::BasicPitch).is_err());
+        }
+    }
+    #[test]
+    fn compressed_plan_binds_native_layout_canonical_order_and_selected_range() {
+        use pianino_neon::recognition_selection::Selection;
+        let request = Selection {
+            start_us: 10001,
+            end_us: Some(750001),
+        };
+        let receipt = format!(
+            "PIANINO-RECOGNITION-ADD-PLAN-3\ninput.bytes=130580\ninput.sha256={}\nsamples=16317\nengine=dettato-native\nselection=decoded-frames\nsource.codec=ogg-vorbis\nsource.decoder=lewton-native-float-v1\nsource.channels=2\nsource.bytes=6073\nsource.sha256={}\nsource.rate=22050\nsource.frames=24255\nselection.start-us=10001\nselection.end-us=750001\nselection.first-frame=221\nselection.end-frame=16538\nwrites=none\n",
+            "a".repeat(64),
+            "b".repeat(64)
+        );
+        let seal = |receipt: &str| {
+            let digest: String = pianino_midi::project_file::sha256(receipt.as_bytes())
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            format!("{receipt}plan.sha256={digest}\n")
+        };
+        let plan = seal(&receipt);
+        assert!(input_plan(&plan, Engine::Dettato, Some(request)).is_ok());
+        assert!(input_plan(&plan, Engine::Dettato, None).is_err());
+        for changed in [
+            receipt.replace("source.channels=2", "source.channels=0"),
+            receipt.replace("source.codec=ogg-vorbis", "source.codec=opus"),
+            receipt.replace(
+                "source.decoder=lewton-native-float-v1",
+                "source.decoder=other",
+            ),
+            receipt.replace(
+                "source.rate=22050\nsource.frames=24255",
+                "source.frames=24255\nsource.rate=22050",
+            ),
+        ] {
+            assert!(input_plan(&seal(&changed), Engine::Dettato, Some(request)).is_err());
         }
     }
 }

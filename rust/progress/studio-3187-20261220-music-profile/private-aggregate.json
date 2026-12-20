@@ -1,0 +1,32 @@
+{
+  "schema": "pianino.music-profile.private-aggregate.v1",
+  "passed": true,
+  "active": 65,
+  "trash": 90,
+  "optional_auto_missing": 6,
+  "settings_migrated": false,
+  "autoplay": false,
+  "source_bytes": 57143434,
+  "steps": [
+    {
+      "step": "preview",
+      "exit": 0,
+      "seconds": 41.543
+    },
+    {
+      "step": "create",
+      "exit": 0,
+      "seconds": 348.69
+    },
+    {
+      "step": "inspect",
+      "exit": 0,
+      "seconds": 77.909
+    }
+  ],
+  "native_windows_execution": false,
+  "private_payloads_published": false,
+  "retained_source_byte_exact": true,
+  "retained_source_files": 1245,
+  "immutable_receipt_reinspected": true
+}

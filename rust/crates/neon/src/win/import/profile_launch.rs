@@ -21,7 +21,7 @@ fn valid_hash(hash: &str) -> bool {
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
 }
 
-fn guarded_directory(path: &Path) -> Result<PathBuf, String> {
+pub(super) fn guarded_directory(path: &Path) -> Result<PathBuf, String> {
     if !path.is_absolute()
         || path.components().any(|part| {
             matches!(

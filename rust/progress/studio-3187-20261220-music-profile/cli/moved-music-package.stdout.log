@@ -1,0 +1,14 @@
+PIANINO-MUSIC-PROFILE-1
+input=music-package
+origin_sha256=1359e1e1f8c0f88aed6e385d1fe4bf187661709bbc9517c3c15dedb25e2f82fc
+PIANINO-MUSIC-TRANSFER-1
+manifest_sha256=27d403ba42c3969aaeda1163210fa353b19fbccfbdc95b3991874899f430ef50
+scope=music-only
+active=1
+trash=2
+optional_auto_missing=1
+files=8
+published=true
+settings_migrated=false
+autoplay=false
+END-PIANINO-MUSIC-PROFILE-1

@@ -29,6 +29,7 @@ pub(super) fn recognized(marker: &str) -> bool {
                 | "diagnostics.manifest"
                 | "audio-evidence.manifest"
                 | "recognition-queue.manifest"
+                | "models.ready"
                 | "job.manifest"
                 | "queued.manifest"
                 | "started.manifest"

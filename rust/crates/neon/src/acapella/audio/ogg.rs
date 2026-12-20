@@ -1,12 +1,12 @@
 //! Bounded, local Ogg/Vorbis decoding. The vendored Rust Vorbis core
 //! receives one validated packet at a time. No OS codec or player is used.
 //! Single-stream mono/stereo Vorbis; other Ogg codecs/chains are explicit errors.
+#![cfg_attr(not(any(windows, test)), allow(dead_code))]
 #[cfg(windows)]
 use super::analysis::{Report, ScanProgress};
-use super::{
-    BLOCK, VocalRead,
-    stream::{Decoder, ExactStream},
-};
+use super::{BLOCK, stream::Decoder};
+#[cfg(any(windows, test))]
+use super::{VocalRead, stream::ExactStream};
 use lewton::{
     audio::{PreviousWindowRight, read_audio_packet_generic},
     header::{IdentHeader, SetupHeader, read_header_ident, read_header_setup},
@@ -424,6 +424,15 @@ struct CodecPlan {
 
 impl CodecPlan {
     fn new(path: &Path, info: Info, stop: &AtomicBool) -> Result<Rc<Self>, String> {
+        Self::new_kind(path, info, true, stop)
+    }
+
+    fn new_kind(
+        path: &Path,
+        info: Info,
+        resample: bool,
+        stop: &AtomicBool,
+    ) -> Result<Rc<Self>, String> {
         guarded(|| {
             let mut packets = Packets::open(path)?;
             let mut bytes = Vec::new();
@@ -455,7 +464,7 @@ impl CodecPlan {
             )
             .map_err(|_| BAD)?;
             hashes[2] = sha256(&bytes);
-            let rate = if info.rate == RATE {
+            let rate = if !resample || info.rate == RATE {
                 None
             } else {
                 Some(Rc::new(RangeRate::new(info.rate, RATE, info.frames, stop)?))
@@ -481,12 +490,22 @@ struct Native {
     cursor: usize,
     produced: usize,
     delivered: usize,
+    output_channels: usize,
     info: Info,
     eos: bool,
 }
 
 impl Native {
     fn open(path: &Path, plan: Rc<CodecPlan>, stop: &AtomicBool) -> Result<Self, String> {
+        Self::open_channels(path, plan, 1, stop)
+    }
+
+    fn open_channels(
+        path: &Path,
+        plan: Rc<CodecPlan>,
+        output_channels: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         let mut packets = Packets::open(path)?;
         let mut bytes = Vec::new();
         for expected in plan.hashes {
@@ -506,6 +525,7 @@ impl Native {
             cursor: 0,
             produced: 0,
             delivered: 0,
+            output_channels,
             eos: false,
         })
     }
@@ -555,8 +575,15 @@ impl Native {
             if meta.granule.is_some_and(|gp| gp != self.produced as u64) {
                 return Err("OGG: позиция PCM не совпадает с granule.".into());
             }
-            self.pending.try_reserve(count).map_err(|_| BAD)?;
-            if channels.len() == 1 {
+            self.pending
+                .try_reserve(count * self.output_channels)
+                .map_err(|_| BAD)?;
+            if self.output_channels == 2 {
+                for i in 0..count {
+                    self.pending.push(channels[0][i]);
+                    self.pending.push(channels[1][i]);
+                }
+            } else if channels.len() == 1 {
                 self.pending.extend_from_slice(&channels[0][..count]);
             } else {
                 self.pending.extend(
@@ -574,7 +601,9 @@ impl Native {
     }
 
     fn read_exact(&mut self, mut dst: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
-        if dst.len() > self.info.frames.saturating_sub(self.delivered) {
+        if dst.len() % self.output_channels != 0
+            || dst.len() / self.output_channels > self.info.frames.saturating_sub(self.delivered)
+        {
             return Err(BAD.into());
         }
         while !dst.is_empty() {
@@ -585,7 +614,7 @@ impl Native {
             let n = dst.len().min(self.pending.len() - self.cursor);
             dst[..n].copy_from_slice(&self.pending[self.cursor..self.cursor + n]);
             self.cursor += n;
-            self.delivered += n;
+            self.delivered += n / self.output_channels;
             dst = &mut dst[n..];
         }
         check(stop)
@@ -594,8 +623,8 @@ impl Native {
     fn finish(&mut self, stop: &AtomicBool) -> Result<(), String> {
         let mut discard = [0.; BLOCK];
         while self.delivered < self.info.frames {
-            let n = (self.info.frames - self.delivered).min(BLOCK);
-            self.read_exact(&mut discard[..n], stop)?;
+            let n = (self.info.frames - self.delivered).min(BLOCK / self.output_channels);
+            self.read_exact(&mut discard[..n * self.output_channels], stop)?;
         }
         if self.cursor != self.pending.len() {
             return Err(BAD.into());
@@ -609,6 +638,65 @@ impl Native {
             return Err(BAD.into());
         }
         check(stop)
+    }
+}
+
+/// Native-rate interleaved float PCM for recognition. This shares the exact
+/// packet, CRC, granule and finite-sample validation used by P09, while
+/// preserving source channels and bypassing the playback resampler/PCM16 step.
+pub(crate) struct NativeReader {
+    native: Native,
+    failed: bool,
+}
+
+impl NativeReader {
+    pub(crate) fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
+        guarded(|| {
+            let info = inspect_tail(path, stop)?;
+            let plan = CodecPlan::new_kind(path, info, false, stop)?;
+            Ok(Self {
+                native: Native::open_channels(path, plan, usize::from(info.channels), stop)?,
+                failed: false,
+            })
+        })
+    }
+
+    pub(crate) fn rate(&self) -> u32 {
+        self.native.info.rate
+    }
+    pub(crate) fn channels(&self) -> u16 {
+        u16::from(self.native.info.channels)
+    }
+
+    pub(crate) fn read_frames(
+        &mut self,
+        dst: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<usize, String> {
+        dst.fill(0.);
+        let channels = usize::from(self.channels());
+        let result = guarded(|| {
+            check(stop)?;
+            if self.failed
+                || dst.is_empty()
+                || dst.len() % channels != 0
+                || dst.len() / channels > BLOCK
+            {
+                return Err(BAD.into());
+            }
+            let count = (dst.len() / channels).min(self.native.info.frames - self.native.delivered);
+            self.native.read_exact(&mut dst[..count * channels], stop)?;
+            if self.native.delivered == self.native.info.frames {
+                self.native.finish(stop)?;
+            }
+            check(stop)?;
+            Ok(count)
+        });
+        if result.is_err() {
+            self.failed = true;
+            dst.fill(0.);
+        }
+        result
     }
 }
 

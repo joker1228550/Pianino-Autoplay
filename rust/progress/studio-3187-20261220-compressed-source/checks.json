@@ -1,0 +1,174 @@
+{
+  "schema": "pianino.compressed-source.local-checks.v1",
+  "base": "39f21e06e0ffd867ddfe46ac9998c5cf31419c35",
+  "native_windows": false,
+  "model_inference_runs": 0,
+  "checks": [
+    {
+      "name": "source-unit",
+      "command": [
+        "/workspace/scratch/4af734114881/Pianino-Autoplay/rust/target/debug/deps/pianino_neon-7227bc7246e004bc",
+        "recognition_source",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 0.115,
+      "log": "source-unit.log",
+      "sha256": "c4ab0f5ccd53ec048f6def9f48f58dbb04fd1cafa499a6a60934429424575f48",
+      "native_windows": false
+    },
+    {
+      "name": "ogg-playback-regression",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "acapella::audio::ogg",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 0.87,
+      "log": "ogg-playback-regression.log",
+      "sha256": "762056ae33b7124d55bb4e7b21dcb7ced729b7c1d6d69b7fe2e4a0cfc38ca94e",
+      "native_windows": false
+    },
+    {
+      "name": "queue-unit",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-profile",
+        "plan::recognition_queue::tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 31.673,
+      "log": "queue-unit.log",
+      "sha256": "c7240b20f848668d469465e582690564833e5ed4f2cb6777bdc8f303e798fc62",
+      "native_windows": false
+    },
+    {
+      "name": "ui-protocol",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "recognition_ui::tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 31.847,
+      "log": "ui-protocol.log",
+      "sha256": "2652a637c06a317c3e4c085300b9f6e39a227cc18dc53d3e4204920d125d0c04",
+      "native_windows": false
+    },
+    {
+      "name": "profile-cli-build",
+      "command": [
+        "cargo",
+        "build",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-profile"
+      ],
+      "exit_code": 0,
+      "seconds": 13.996,
+      "log": "profile-cli-build.log",
+      "sha256": "2d56162ff5d47eaa2bba72678a54d327a0454a09c1a93530d6cb6f94f3eaaeee",
+      "native_windows": false
+    },
+    {
+      "name": "audio-reader",
+      "command": [
+        "python3",
+        "-B",
+        "baseline/tools/recognition_audio_tests.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.155,
+      "log": "audio-reader.log",
+      "sha256": "394317857b556fd539d470f793e72b5487087cf8e052176c15f94323d2265540",
+      "native_windows": false
+    },
+    {
+      "name": "selection-reader",
+      "command": [
+        "python3",
+        "-B",
+        "baseline/tools/recognition_selection_tests.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.923,
+      "log": "selection-reader.log",
+      "sha256": "5c2832bf3360aae42292be33900a8d01b1ca662deacdbd29145d5f0b627153ba",
+      "native_windows": false
+    },
+    {
+      "name": "studio-reader",
+      "command": [
+        "python3",
+        "-B",
+        "baseline/tools/recognition_studio_receipt.py",
+        "--self-test"
+      ],
+      "exit_code": 0,
+      "seconds": 0.116,
+      "log": "studio-reader.log",
+      "sha256": "04a28c6cfe2ec6aee2369be346aea2abdbe7a9ff724934590f796e91d836dee9",
+      "native_windows": false
+    },
+    {
+      "name": "queue-all-source-atomic-final",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-profile",
+        "plan::recognition_queue::tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 8.012,
+      "log": "queue-all-source-atomic-final.log",
+      "sha256": "de8cc25a70bb08a18c1b4349fc7ee824af27031204f86a69cc42ce6aa53044de",
+      "native_windows": false
+    },
+    {
+      "name": "profile-cli-final-build",
+      "command": [
+        "cargo",
+        "build",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-profile"
+      ],
+      "exit_code": 0,
+      "seconds": 14.037,
+      "log": "profile-cli-final-build.log",
+      "sha256": "0299443c412e1460f0ea75792aae55b2340ca3efdf72caae1659c4b29e1a8d2a",
+      "native_windows": false
+    }
+  ]
+}

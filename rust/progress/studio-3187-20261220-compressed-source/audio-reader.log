@@ -1,0 +1,12 @@
+test_every_original_and_selected_native_pcm_byte_is_bound (__main__.AudioReader.test_every_original_and_selected_native_pcm_byte_is_bound) ... ok
+test_geometry_wrong_theme_and_blank_capture_are_refused (__main__.AudioReader.test_geometry_wrong_theme_and_blank_capture_are_refused) ... ok
+test_job_and_queue_versions_decoder_layout_and_attempt_binding_are_required (__main__.AudioReader.test_job_and_queue_versions_decoder_layout_and_attempt_binding_are_required) ... ok
+test_native_format_rate_channels_finiteness_and_precision_are_exact (__main__.AudioReader.test_native_format_rate_channels_finiteness_and_precision_are_exact) ... ok
+test_native_scope_and_reported_descriptors_cannot_be_relaxed (__main__.AudioReader.test_native_scope_and_reported_descriptors_cannot_be_relaxed) ... ok
+test_plan_rehash_cannot_change_requested_microseconds_or_field_order (__main__.AudioReader.test_plan_rehash_cannot_change_requested_microseconds_or_field_order) ... ok
+test_reader_baseline_is_synthetic_not_native_decoding (__main__.AudioReader.test_reader_baseline_is_synthetic_not_native_decoding) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.005s
+
+OK

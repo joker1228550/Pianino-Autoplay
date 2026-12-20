@@ -53,8 +53,8 @@ def fixture(root):
                   neon_sha256="b" * 64, worker_sha256="c" * 64, stale_range_disabled=True,
                   reopened_queued=True, clean_exits=2, source_preserved=True,
                   additional_inference=0, activation=False, captures=captures,
-                  geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=34,
-                                overlaps=0, labels_fitted=24, fonts_checked=34, preview_only=False))
+                  geometry=dict(dpi=96, layout_dpi=96, client=[764, 570], controls=35,
+                                overlaps=0, labels_fitted=25, fonts_checked=35, preview_only=False))
     (root / "check.json").write_text(json.dumps(report), encoding="utf-8")
     return report
 

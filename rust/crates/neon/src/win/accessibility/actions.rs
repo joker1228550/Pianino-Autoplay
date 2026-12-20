@@ -80,7 +80,8 @@ fn sound_permission(panel: &sound::Panel, key: usize, revision: u64, operation: 
         return ffi::NOT_ENABLED;
     }
     let toggle = if panel.picker.is_some() {
-        key == sound::REMEMBER || (sound::midi::CHANNEL..sound::midi::CHANNEL + 16).contains(&key)
+        matches!(key, sound::REMEMBER | sound::BUFFER_PROFILE)
+            || (sound::midi::CHANNEL..sound::midi::CHANNEL + 16).contains(&key)
     } else {
         key == 0x48
     };
@@ -714,6 +715,44 @@ fn focus(app: &mut App, command: &Command) -> i32 {
 #[cfg(test)]
 mod import_tests {
     use super::*;
+
+    #[test]
+    fn sound_buffer_profile_uses_toggle_and_refuses_retired_or_closed_picker() {
+        let mut panel = sound::Panel::new(std::path::PathBuf::new());
+        panel.open = true;
+        panel.picker = Some(sound::midi::Picker::new(
+            Vec::new(),
+            &None,
+            Vec::new(),
+            None,
+            Vec::new(),
+        ));
+        let revision = panel.accessibility_revision();
+        for key in [sound::BUFFER_PROFILE, sound::REMEMBER] {
+            assert_eq!(
+                sound_permission(&panel, key, revision, &Operation::Toggle),
+                ffi::OK
+            );
+            assert_eq!(
+                sound_permission(&panel, key, revision, &Operation::Invoke),
+                ffi::NOT_SUPPORTED
+            );
+            assert_eq!(
+                sound_permission(&panel, key, revision + 1, &Operation::Toggle),
+                ffi::UNAVAILABLE
+            );
+        }
+        panel.picker = None;
+        assert_ne!(
+            sound_permission(&panel, sound::BUFFER_PROFILE, revision, &Operation::Toggle),
+            ffi::OK
+        );
+        panel.open = false;
+        assert_eq!(
+            sound_permission(&panel, sound::BUFFER_PROFILE, revision, &Operation::Toggle),
+            ffi::UNAVAILABLE
+        );
+    }
 
     #[test]
     fn saved_review_commands_refuse_replaced_training_and_retired_confirmation() {

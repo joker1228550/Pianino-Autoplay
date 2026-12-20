@@ -7,6 +7,7 @@ fn folder_label(panel: &Panel, key: usize) -> String {
     match [&panel.from, &panel.profile, &panel.to][key - 3] {
         Some(path) => path.to_string_lossy().into_owned(),
         None if key == 4 && panel.batch_mode() => "Выбрать основу…".into(),
+        None if key == 4 && panel.music_mode() => "Текущая папка LocalAppData".into(),
         None if key == 4 => "По умолчанию · App\\UserData".into(),
         None => "Выбрать папку…".into(),
     }
@@ -42,13 +43,27 @@ impl Layout {
         let (l, t, w) = self.import_area();
         let third = (w - 20) / 3;
         let bottom = t + if panel.draft { 369 } else { 364 };
+        if panel.music_mode() {
+            return match index {
+                0..=2 => (l + (third + 10) * index as i32, t, third, 40),
+                13..=15 => (l + (third + 10) * (index as i32 - 13), t + 45, third, 30),
+                27 | 28 => (
+                    l + (w + 10) / 2 * (index as i32 - 27),
+                    t + 87,
+                    (w - 10) / 2,
+                    30,
+                ),
+                3..=5 => (l, t + 133 + (index as i32 - 3) * 48, w, 41),
+                9 => (l, bottom, 155, 45),
+                11 => (l + 173, bottom, w - 445, 45),
+                10 => (l + w - 254, bottom, 254, 45),
+                _ => (l, t, 0, 0),
+            };
+        }
         match index {
-            13 | 14 if panel.tab == 1 => (
-                l + (w + 10) / 2 * (index as i32 - 13),
-                t + 45,
-                (w - 10) / 2,
-                30,
-            ),
+            13..=15 if panel.tab == 1 => {
+                (l + (third + 10) * (index as i32 - 13), t + 45, third, 30)
+            }
             0..=2 => (l + (third + 10) * index as i32, t, third, 40),
             5 if panel.draft => (l, t + 135, w, 41),
             3..=5 => (l, t + 87 + (index as i32 - 3) * 48, w, 41),
@@ -275,7 +290,16 @@ impl Canvas<'_> {
                 0,
             );
         }
-        if p.batch_mode() {
+        if p.music_mode() {
+            self.label(
+                (l, t + 289, w),
+                "Музыка и корзина сохраняются отдельно. Старые настройки не нужны.",
+                14,
+                500,
+                MUTED,
+                0,
+            );
+        } else if p.batch_mode() {
             if p.batch_archive_view() {
                 self.label((l, t + 148, w), &p.batch_summary(), 14, 500, WHITE, 0);
                 self.label(
@@ -546,6 +570,56 @@ mod tests {
         let labels = Layout::new(880, 520, 96).accessible_import(&panel);
         let (_, _, label) = labels.iter().find(|(key, _, _)| *key == 3).unwrap();
         assert!(label.ends_with(path.to_str().unwrap()));
+    }
+
+    #[test]
+    fn music_import_actions_paths_and_status_remain_disjoint_at_supported_scales() {
+        for (width, height) in [(850, 500), (880, 520), (1280, 720)] {
+            for dpi in [96, 120, 144, 192] {
+                let layout = Layout::new(width, height, dpi);
+                let mut panel = Panel::default();
+                panel.tab = 1;
+                panel.music_only = true;
+                let controls = layout.accessible_import(&panel);
+                let mut areas: Vec<_> = controls
+                    .iter()
+                    .map(|(key, area, _)| (*key, *area))
+                    .collect();
+                areas.push((100, layout.accessible_import_status(&panel)));
+                assert!(
+                    controls
+                        .iter()
+                        .any(|(key, _, title)| *key == 4 && title.contains("LocalAppData"))
+                );
+                assert!(!controls.iter().any(|(key, _, _)| (6..=8).contains(key)));
+                for (index, (key, area)) in areas.iter().enumerate() {
+                    assert!(area.x >= 0. && area.y >= 0. && area.width > 0. && area.height > 0.);
+                    assert!(
+                        area.x + area.width <= width as f64
+                            && area.y + area.height <= height as f64
+                    );
+                    for (other, rhs) in &areas[index + 1..] {
+                        assert!(
+                            area.x + area.width <= rhs.x
+                                || rhs.x + rhs.width <= area.x
+                                || area.y + area.height <= rhs.y
+                                || rhs.y + rhs.height <= area.y,
+                            "music controls {key}/{other} overlap at {width}x{height} dpi={dpi}"
+                        );
+                    }
+                    if *key != 100 {
+                        assert_eq!(
+                            layout.import_hit(
+                                &panel,
+                                (area.x + area.width / 2.) as i32,
+                                (area.y + area.height / 2.) as i32
+                            ),
+                            Some(*key)
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

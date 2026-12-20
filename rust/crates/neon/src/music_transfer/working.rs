@@ -73,7 +73,14 @@ fn named(path: &Path, name: &str) -> bool {
     path.file_name().is_some_and(|part| part == name)
 }
 
-pub(crate) fn read(music: &Path, proof: &mut ReadSet) -> Result<Option<Preserved>, String> {
+struct Verified {
+    receipt: Receipt,
+    package: Manifest,
+    files: Files,
+    mapping: mapping::Mapping,
+}
+
+fn verified(music: &Path, proof: &mut ReadSet) -> Result<Option<Verified>, String> {
     if !named(music, "Music") {
         return Ok(None);
     }
@@ -119,9 +126,6 @@ pub(crate) fn read(music: &Path, proof: &mut ReadSet) -> Result<Option<Preserved
     if package.tracks != receipt.tracks || package.trash != receipt.trash {
         return Err(BAD.into());
     }
-    if package.trash == 0 {
-        return Err("В этой копии нет сохранённой прежней корзины.".into());
-    }
     let map_bytes = proof
         .read(&root.join(MAP), mapping::LIMIT)
         .map_err(|_| BAD)?;
@@ -163,8 +167,37 @@ pub(crate) fn read(music: &Path, proof: &mut ReadSet) -> Result<Option<Preserved
     {
         return Err(BAD.into());
     }
+    proof.verify().map_err(|_| BAD)?;
+    Ok(Some(Verified {
+        receipt,
+        package,
+        files: retained_files,
+        mapping: map,
+    }))
+}
+
+/// Validate the immutable origin even for a library without a saved trash.
+/// This does not require the current live library to equal its initial index.
+#[allow(dead_code)] // The companion owns creation; Studio opens through it.
+pub(crate) fn inspect(music: &Path, proof: &mut ReadSet) -> Result<Receipt, String> {
+    Ok(verified(music, proof)?.ok_or(BAD)?.receipt)
+}
+
+pub(crate) fn read(music: &Path, proof: &mut ReadSet) -> Result<Option<Preserved>, String> {
+    let Some(verified) = verified(music, proof)? else {
+        return Ok(None);
+    };
+    let Verified {
+        receipt,
+        package,
+        files,
+        mapping: map,
+    } = verified;
+    if receipt.trash == 0 {
+        return Err("В этой копии нет сохранённой прежней корзины.".into());
+    }
     let pin = package.files.get(archive::NAME).ok_or(BAD)?;
-    let bytes = retained_files.get(archive::NAME).ok_or(BAD)?;
+    let bytes = files.get(archive::NAME).ok_or(BAD)?;
     if bytes.len() as u64 != pin.bytes || sha256(bytes) != pin.digest {
         return Err(BAD.into());
     }

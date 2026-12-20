@@ -16,8 +16,7 @@ pub use pianino_output::wasapi::media::MediaReader;
 pub mod analysis;
 pub mod audition;
 pub mod fault;
-#[cfg(any(windows, test))]
-mod ogg;
+pub(crate) mod ogg;
 pub mod output;
 pub mod prefetch;
 pub mod stream;

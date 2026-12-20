@@ -79,6 +79,9 @@ on:
       - "rust/baseline/tools/recognition_queue_disk.py"
       - "rust/baseline/tools/recognition_studio_receipt.py"
       - "rust/baseline/tools/recognition_window.py"
+      - "rust/baseline/tools/recognition_audio*.py"
+      - "rust/baseline/tools/recognition_selection*.py"
+      - "rust/fixtures/p09/**"
       - "rust/baseline/tools/profile_metadata.py"
       - "rust/baseline/tools/profile_corpus.py"
       - "rust/baseline/tools/interop/**"
@@ -156,6 +159,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Catalog transfer evidence negative checks failed' }
           python -B rust/baseline/tools/recognition_selection_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Recognition selection evidence negative checks failed' }
+          python -B rust/baseline/tools/recognition_audio_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Compressed source evidence negative checks failed' }
           python -B .github/scripts/test_portable_consumers.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Portable materialization or keyboard focus guards failed' }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries

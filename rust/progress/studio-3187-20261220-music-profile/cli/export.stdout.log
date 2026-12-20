@@ -1,0 +1,10 @@
+PIANINO-MUSIC-TRANSFER-1
+manifest_sha256=27d403ba42c3969aaeda1163210fa353b19fbccfbdc95b3991874899f430ef50
+scope=music-only
+active=1
+trash=2
+optional_auto_missing=1
+files=8
+published=true
+settings_migrated=false
+autoplay=false

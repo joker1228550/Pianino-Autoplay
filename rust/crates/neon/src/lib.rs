@@ -13,6 +13,8 @@ pub mod legacy_settings;
 pub mod maintenance;
 pub mod manual;
 pub mod migration_diagnostics;
+pub mod model_package;
 pub mod notifications;
 pub mod recognition_selection;
+pub mod recognition_source;
 pub mod saved_draft;

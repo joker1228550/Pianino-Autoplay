@@ -15,6 +15,7 @@ from pathlib import Path
 
 
 TESTS = (
+    "win::accessibility::actions::import_tests::sound_buffer_profile_uses_toggle_and_refuses_retired_or_closed_picker",
     "calibration::audio::tests::stereo_cue_retains_twenty_ms_and_each_original_mono_sample",
     "calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue",
     "calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue",
@@ -50,6 +51,7 @@ SOURCES = (
     "rust/crates/neon/src/desktop_settings.rs", "rust/crates/neon/src/desktop_settings/tests.rs",
     "rust/crates/neon/src/win/desktop_settings.rs", "rust/crates/neon/src/win.rs",
     "rust/crates/neon/src/canvas/sound.rs", "rust/crates/neon/src/win/accessibility/sound.rs",
+    "rust/crates/neon/src/win/accessibility/actions.rs",
     "rust/crates/output/src/lib.rs", "rust/crates/output/src/wasapi.rs", "rust/crates/output/src/latency.rs",
     "rust/baseline/tools/audio_profiles_window.py", "rust/baseline/tools/audio_profiles_receipt.py",
 )

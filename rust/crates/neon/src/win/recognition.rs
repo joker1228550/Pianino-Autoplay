@@ -1,6 +1,7 @@
 //! M1.89: local, explicit recognition window. The CLI owns every durable
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
+pub(super) mod command;
 mod theme;
 use crate::recognition_ui::{
     self as protocol, Action, Cache, Engine, Job, Progress, VerifiedResult,
@@ -9,9 +10,9 @@ use pianino_neon::recognition_selection::Selection;
 use std::{
     cell::Cell,
     ffi::OsString,
-    io::{BufRead, BufReader},
+    io::{BufRead, BufReader, Read},
     os::windows::{ffi::OsStringExt, process::CommandExt},
-    process::{Command, Stdio},
+    process::Command,
     sync::{Arc, Mutex},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -43,6 +44,7 @@ const INIT_DETTATO: usize = 123;
 const OPEN_STUDIO: usize = 124;
 const RANGE_START: usize = 125;
 const RANGE_END: usize = 126;
+const MODELS: usize = 127;
 pub(super) const TRANSFER: u32 = 0x8078;
 
 #[link(name = "user32")]
@@ -93,6 +95,7 @@ pub(super) type Work = JoinHandle<Result<String>>;
 enum Task {
     List,
     Change,
+    SourceAdd,
     Plan(PathBuf, Option<Selection>),
     Verify(Job),
     Checkpoints(Job),
@@ -107,6 +110,7 @@ enum Task {
 struct Pending {
     task: Task,
     work: Work,
+    cancel: Option<command::Cancel>,
 }
 
 struct Proposal {
@@ -182,6 +186,37 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.hud_error = result.err();
 }
 
+pub(super) fn use_managed_model(owner: Handle, engine: &str, path: &Path) -> Result<()> {
+    PANEL.with(|slot| {
+        let mut panel = slot
+            .try_borrow_mut()
+            .map_err(|_| "Окно распознавания занято.")?;
+        let p = panel
+            .as_mut()
+            .filter(|p| p.hwnd == owner)
+            .ok_or("Исходное окно распознавания закрыто.")?;
+        if p.pending.is_some() || p.worker.is_some() {
+            return Err("Сначала завершите фоновую команду.".into());
+        }
+        if p.engine.is_some_and(|selected| selected.name() != engine) {
+            return Err("Модель не соответствует движку подключённой очереди.".into());
+        }
+        let path = path
+            .to_str()
+            .filter(|value| !value.is_empty())
+            .ok_or("Путь к модели не поддерживается интерфейсом.")?;
+        put(p.hwnd, MODEL, path);
+        p.proposal = None;
+        p.checked_cache = None;
+        notice(
+            p.hwnd,
+            "Проверенная модель выбрана. Запуск распознавания — отдельное действие.",
+        );
+        p.update(p.hwnd);
+        Ok(())
+    })
+}
+
 pub(super) fn invoke(exe: &Path, args: &[OsString]) -> Result<String> {
     let out = Command::new(exe)
         .args(args)
@@ -207,9 +242,55 @@ pub(super) fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Work> {
         .map_err(|_| "Не удалось создать фоновую задачу.".into())
 }
 
-// One owned child, one bounded progress snapshot. No pipe or model work on
-// the window thread. Discard the worker's diagnostic stream: durable status
-// and the exit code remain authoritative, and private paths never enter UI.
+fn read_progress(pipe: impl Read, shared: &Mutex<Progress>) {
+    let mut stream = BufReader::new(pipe);
+    let mut line = Vec::with_capacity(256);
+    let mut overflow = false;
+    // Keep at most one 256-byte line. Even a malformed companion cannot make
+    // the receiver accumulate arbitrary output. Nothing reads from the HWND.
+    let read = (|| -> std::io::Result<()> {
+        loop {
+            let buf = stream.fill_buf()?;
+            if buf.is_empty() {
+                break;
+            }
+            let n = buf.len();
+            for &byte in buf {
+                if byte == b'\n' {
+                    if let Ok(mut p) = shared.lock() {
+                        if overflow {
+                            p.invalid = true;
+                        } else if let Ok(text) = std::str::from_utf8(&line) {
+                            p.observe(text.trim_end_matches('\r'));
+                        } else {
+                            p.invalid = true;
+                        }
+                    }
+                    line.clear();
+                    overflow = false;
+                } else if line.len() < 256 {
+                    line.push(byte);
+                } else {
+                    overflow = true;
+                }
+            }
+            stream.consume(n);
+        }
+        Ok(())
+    })();
+    if read.is_err() || overflow || !line.is_empty() {
+        if let Ok(mut p) = shared.lock() {
+            p.invalid = true;
+        }
+    }
+    if read.is_err() {
+        let _ = std::io::copy(&mut stream, &mut std::io::sink());
+    }
+}
+
+// The private Windows job owns the inference process before its first
+// instruction. Owner crash ends that entire tree. Progress stays bounded;
+// durable receipts, cancellation and numerical inference remain CLI-owned.
 fn spawn_worker(
     exe: PathBuf,
     args: Vec<OsString>,
@@ -222,58 +303,42 @@ fn spawn_worker(
     let work = thread::Builder::new()
         .name("recognition-worker".into())
         .spawn(move || {
-            let mut child = Command::new(exe)
-                .args(args)
-                .creation_flags(0x08000000)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null())
-                .spawn()
+            let mut child = super::data::process::Process::spawn(&exe, &args)
                 .map_err(|_| "Не удалось запустить распознавание.")?;
-            let mut stream = BufReader::new(child.stdout.take().expect("piped stdout"));
-            let mut line = Vec::with_capacity(256);
-            let mut overflow = false;
-            // Keep at most one 256-byte line. Even a malformed companion
-            // cannot make the progress receiver accumulate arbitrary output.
-            let read = (|| -> std::io::Result<()> {
-                loop {
-                    let buf = stream.fill_buf()?;
-                    if buf.is_empty() {
-                        break;
+            let stdout = child.stdout.take().ok_or("Нет канала прогресса.")?;
+            let mut stderr = child.stderr.take().ok_or("Нет канала диагностики.")?;
+            let out = thread::Builder::new()
+                .name("recognition-progress".into())
+                .spawn(move || read_progress(stdout, &shared));
+            let err = thread::Builder::new()
+                .name("recognition-diagnostics".into())
+                .spawn(move || std::io::copy(&mut stderr, &mut std::io::sink()));
+            let (out, err) = match (out, err) {
+                (Ok(out), Ok(err)) => (out, err),
+                (out, err) => {
+                    let _ = child.kill();
+                    drop(child);
+                    if let Ok(out) = out {
+                        let _ = out.join();
                     }
-                    let n = buf.len();
-                    for &byte in buf {
-                        if byte == b'\n' {
-                            if let Ok(mut p) = shared.lock() {
-                                if overflow {
-                                    p.invalid = true;
-                                } else if let Ok(text) = std::str::from_utf8(&line) {
-                                    p.observe(text.trim_end_matches('\r'));
-                                } else {
-                                    p.invalid = true;
-                                }
-                            }
-                            line.clear();
-                            overflow = false;
-                        } else if line.len() < 256 {
-                            line.push(byte);
-                        } else {
-                            overflow = true;
-                        }
+                    if let Ok(err) = err {
+                        let _ = err.join();
                     }
-                    stream.consume(n);
+                    return Err("Не удалось создать каналы фонового процесса.".into());
                 }
-                Ok(())
-            })();
-            if read.is_err() {
-                if let Ok(mut p) = shared.lock() {
-                    p.invalid = true;
-                }
-                // Continue draining if possible, never leave a child waiting
-                // for a pipe reader while this thread waits for its exit.
-                let _ = std::io::copy(&mut stream, &mut std::io::sink());
+            };
+            // Observe exit first: Process closes its private job here, ending
+            // descendants that could otherwise retain inherited pipe handles.
+            let status = child.wait();
+            if status.is_err() {
+                let _ = child.kill();
             }
-            drop(stream);
-            let status = child.wait().map_err(|_| "Не удалось дождаться процесса.")?;
+            drop(child);
+            out.join().map_err(|_| "Поток прогресса был прерван.")?;
+            err.join()
+                .map_err(|_| "Поток диагностики был прерван.")?
+                .map_err(|_| "Диагностика процесса не дочитана.")?;
+            let status = status.map_err(|_| "Не удалось дождаться процесса.")?;
             if status.success() {
                 Ok(String::new())
             } else {
@@ -412,6 +477,7 @@ impl Panel {
         enabled(hwnd, CONNECT, idle && stopped);
         enabled(hwnd, INIT, idle && stopped);
         enabled(hwnd, INIT_DETTATO, idle && stopped);
+        enabled(hwnd, MODELS, idle && stopped);
         let engine = if bound && self.fresh {
             self.engine
         } else {
@@ -458,6 +524,9 @@ impl Panel {
                 id,
                 usable && row.is_some_and(|j| j.allows(action, !stopped)),
             );
+        }
+        if let Some(cancel) = self.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
+            enabled(hwnd, CANCEL, !cancel.requested());
         }
         for (id, action) in [
             (SAVE_WINDOWS, Action::RunCheckpoint),
@@ -529,10 +598,13 @@ impl Panel {
         if self.pending.is_some() {
             return Err("Дождитесь ответа предыдущей команды.".into());
         }
-        self.pending = Some(Pending {
-            task,
-            work: spawn(self.exe.clone(), a)?,
-        });
+        let (work, cancel) = if matches!(task, Task::Plan(..) | Task::SourceAdd) {
+            let (work, cancel) = command::spawn(self.exe.clone(), a, Duration::from_secs(180))?;
+            (work, Some(cancel))
+        } else {
+            (spawn(self.exe.clone(), a)?, None)
+        };
+        self.pending = Some(Pending { task, work, cancel });
         Ok(())
     }
 
@@ -593,7 +665,22 @@ impl Panel {
             return Err("Стенд масштаба: операции с файлами отключены.".into());
         }
         if self.pending.is_some() {
+            if id == CANCEL
+                && let Some(cancel) = self.pending.as_ref().and_then(|p| p.cancel.as_ref())
+            {
+                cancel.request();
+                self.proposal = None;
+                notice(hwnd, "Останавливается подготовка записи…");
+                self.update(hwnd);
+                return Ok(());
+            }
             return Err("Предыдущая команда ещё выполняется.".into());
+        }
+        if id == MODELS {
+            if self.worker.is_some() {
+                return Err("Сначала завершите распознавание.".into());
+            }
+            return model_manager::open(hwnd);
         }
         if id == CONNECT || id == INIT || id == INIT_DETTATO {
             if self.worker.is_some() {
@@ -614,9 +701,9 @@ impl Panel {
             self.fresh = false;
             if id == INIT || id == INIT_DETTATO {
                 let command = if id == INIT_DETTATO {
-                    "--recognition-dettato-init"
+                    "--recognition-dettato-audio-init"
                 } else {
-                    "--recognition-init"
+                    "--recognition-audio-init"
                 };
                 let a = args(command, self.root()?);
                 self.submit(Task::Change, a)?;
@@ -660,13 +747,18 @@ impl Panel {
                     }
                     self.proposal = None;
                     self.submit(Task::Plan(wav, selection), a)?;
-                    notice(hwnd, "Проверяются исходник и выбранный фрагмент WAV…");
+                    notice(
+                        hwnd,
+                        "Проверяются исходник и выбранный фрагмент записи… Можно отменить.",
+                    );
                 }
                 ADD => {
                     let wav = path(hwnd, WAV)?;
-                    let proposal = self.proposal.take().ok_or("Сначала проверьте WAV.")?;
+                    let proposal = self.proposal.take().ok_or("Сначала проверьте запись.")?;
                     if proposal.path != wav || selected_range(hwnd)? != proposal.selection {
-                        return Err("Путь или фрагмент изменился. Повторите проверку WAV.".into());
+                        return Err(
+                            "Путь или фрагмент изменился. Повторите проверку записи.".into()
+                        );
                     }
                     let mut a = args(
                         if proposal.selection.is_some() {
@@ -682,8 +774,8 @@ impl Panel {
                     if let Some(range) = proposal.selection {
                         a.extend(range.arguments().into_iter().map(Into::into));
                     }
-                    self.submit(Task::Change, a)?;
-                    notice(hwnd, "Добавляется подтверждённый WAV…");
+                    self.submit(Task::SourceAdd, a)?;
+                    notice(hwnd, "Готовится подтверждённая запись… Можно отменить.");
                 }
                 EXPORT => {
                     let job = self.row(hwnd).cloned().ok_or("Выберите задачу.")?;
@@ -726,6 +818,7 @@ impl Panel {
                     self.pending = Some(Pending {
                         task: Task::Export,
                         work,
+                        cancel: None,
                     });
                     notice(hwnd, "Экспорт MIDI и независимая проверка…");
                 }
@@ -858,9 +951,9 @@ impl Panel {
                 {
                     Some(hash) => {
                         let label = if selection.is_some() {
-                            "Фрагмент WAV проверен"
+                            "Фрагмент записи проверен"
                         } else {
-                            "WAV проверен"
+                            "Запись проверена"
                         };
                         notice(hwnd, &format!("{label} · SHA-256: {hash}"));
                         self.proposal = Some(Proposal {
@@ -869,7 +962,7 @@ impl Panel {
                             selection,
                         });
                     }
-                    _ => notice(hwnd, "План WAV не подтверждён."),
+                    _ => notice(hwnd, "План записи не подтверждён."),
                 },
                 (Task::Verify(job), Ok(text)) => match self
                     .engine
@@ -948,7 +1041,7 @@ impl Panel {
                         notice(hwnd, &error);
                     }
                 }
-                (Task::Change, Ok(_)) => {
+                (Task::Change | Task::SourceAdd, Ok(_)) => {
                     self.fresh = false;
                     notice(hwnd, "Команда принята. Обновляется состояние.");
                     if let Err(err) = self.refresh() {
@@ -1013,7 +1106,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 34] {
+fn controls() -> [Control; 35] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -1053,11 +1146,12 @@ fn controls() -> [Control; 34] {
             0,
             [16, 90, 732, 23],
         ),
-        c(MODEL, "EDIT", "", EDIT, [16, 114, 732, 26]),
+        c(MODEL, "EDIT", "", EDIT, [16, 114, 610, 26]),
+        c(MODELS, "BUTTON", "Модели…", BUTTON, [636, 114, 112, 26]),
         c(
             204,
             "STATIC",
-            "Локальный WAV (проверка, затем явное добавление):",
+            "Локальная запись (WAV, MP3, FLAC, OGG/Vorbis):",
             0,
             [16, 144, 732, 23],
         ),
@@ -1303,6 +1397,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                     CONNECT
                         | INIT
                         | INIT_DETTATO
+                        | MODELS
                         | PLAN
                         | ADD
                         | REFRESH
@@ -1352,6 +1447,20 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x10 => {
+            if !model_manager::close_guard() {
+                notice(hwnd, "Дождитесь завершения операции с моделями.");
+                return 0;
+            }
+            PANEL.with(|slot| {
+                if let Some(cancel) = slot
+                    .borrow()
+                    .as_ref()
+                    .and_then(|p| p.pending.as_ref())
+                    .and_then(|p| p.cancel.as_ref())
+                {
+                    cancel.request();
+                }
+            });
             let busy = PANEL.with(|slot| {
                 slot.borrow()
                     .as_ref()
@@ -1364,6 +1473,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 );
             } else {
                 // SAFETY: WM_CLOSE belongs to this top-level window.
+                model_manager::close_all();
                 unsafe { DestroyWindow(hwnd) };
             }
             return 0;
@@ -1405,7 +1515,9 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
                 0 => break,
                 _ => {}
             }
-            if IsDialogMessageW(hwnd, &mut message) == 0 {
+            if !model_manager::dialog_message(&mut message)
+                && IsDialogMessageW(hwnd, &mut message) == 0
+            {
                 TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
@@ -1590,7 +1702,12 @@ pub(super) fn close_guard(owner: Handle) -> bool {
         slot.borrow()
             .as_ref()
             .filter(|p| p.owner == owner && (p.pending.is_some() || p.worker.is_some()))
-            .map(|p| p.hwnd)
+            .map(|p| {
+                if let Some(cancel) = p.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
+                    cancel.request();
+                }
+                p.hwnd
+            })
     });
     if let Some(hwnd) = busy {
         notice(
@@ -1651,4 +1768,41 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
             panel.update(panel.hwnd);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn owned_worker_progress_preserves_complete_records_and_refuses_truncated_or_oversized_lines() {
+        let progress = Mutex::new(Progress::for_worker(Engine::BasicPitch, Action::Run));
+        read_progress(
+            std::io::Cursor::new(
+                b"stage=inference;done=1;total=2\r\nstage=inference;done=2;total=2\n",
+            ),
+            &progress,
+        );
+        let observed = *progress.lock().unwrap();
+        assert_eq!(
+            (observed.done, observed.total, observed.invalid),
+            (2, 2, false)
+        );
+
+        for bytes in [
+            b"stage=inference;done=1;total=2".to_vec(),
+            [
+                vec![b'x'; 100_000],
+                b"\nstage=inference;done=1;total=2\n".to_vec(),
+            ]
+            .concat(),
+            b"\xff\n".to_vec(),
+        ] {
+            let progress = Mutex::new(Progress::for_worker(Engine::BasicPitch, Action::Run));
+            read_progress(std::io::Cursor::new(bytes), &progress);
+            let observed = *progress.lock().unwrap();
+            assert!(observed.invalid);
+            assert_eq!(observed.done, 0);
+        }
+    }
 }

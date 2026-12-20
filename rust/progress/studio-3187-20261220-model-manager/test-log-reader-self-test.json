@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "controls": [
+    "exact named successful test fixtures accepted",
+    "zero-selected test fixture rejected"
+  ],
+  "native_execution": false,
+  "fixture_parser_only": true
+}

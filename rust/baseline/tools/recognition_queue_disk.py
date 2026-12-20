@@ -826,6 +826,8 @@ if __name__ == "__main__":
         result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
         result["dettato_ui_probe"] = dettato_ui_probe(exe, queue, neon, proof.parent)
         result["selected_input_probe"] = selected_input_probe(exe, neon, queue, proof.parent)
+        from recognition_audio_window import probe as compressed_input_probe
+        result["compressed_input_probe"] = compressed_input_probe(exe, neon, proof.parent)
     else:
         result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:

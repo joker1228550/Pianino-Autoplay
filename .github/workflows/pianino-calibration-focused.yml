@@ -19,6 +19,7 @@ on:
       - rust/crates/neon/src/desktop_settings/**
       - rust/crates/neon/src/canvas/sound.rs
       - rust/crates/neon/src/win/accessibility/sound.rs
+      - rust/crates/neon/src/win/accessibility/actions.rs
       - rust/crates/output/src/lib.rs
       - rust/crates/output/src/wasapi.rs
       - rust/crates/output/src/latency.rs

@@ -1,0 +1,406 @@
+//! Local compressed inputs for recognition. Preserve the encoded source;
+//! select bounded, native-rate, native-channel float PCM while scanning the
+//! complete stream. P09's playback resampling and gain are deliberately absent.
+use crate::recognition_selection::{SOURCE_LIMIT, Selection, Span};
+use std::{
+    fs::{self, File, OpenOptions},
+    io::Read,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+const BAD: &str = "Некорректный или неподдерживаемый локальный аудиофайл.";
+const CHANGED: &str = "Исходная запись изменилась во время подготовки; повторите проверку.";
+const CANCELLED: &str = "Подготовка аудио отменена.";
+const BLOCK: usize = 4096;
+
+fn check(stop: &AtomicBool) -> Result<(), String> {
+    if stop.load(Ordering::Acquire) {
+        Err(CANCELLED.into())
+    } else {
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Codec {
+    Mp3,
+    Flac,
+    Vorbis,
+}
+
+impl Codec {
+    pub fn from_path(path: &Path) -> Option<Self> {
+        match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+            "mp3" => Some(Self::Mp3),
+            "flac" => Some(Self::Flac),
+            "ogg" => Some(Self::Vorbis),
+            _ => None,
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Mp3 => "mp3",
+            Self::Flac => "flac",
+            Self::Vorbis => "ogg-vorbis",
+        }
+    }
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "mp3" => Some(Self::Mp3),
+            "flac" => Some(Self::Flac),
+            "ogg-vorbis" => Some(Self::Vorbis),
+            _ => None,
+        }
+    }
+    pub fn filename(self) -> &'static str {
+        match self {
+            Self::Mp3 => "source.mp3",
+            Self::Flac => "source.flac",
+            Self::Vorbis => "source.ogg",
+        }
+    }
+    pub fn decoder(self) -> &'static str {
+        match self {
+            Self::Mp3 | Self::Flac => "windows-mf-native-float-v1",
+            Self::Vorbis => "lewton-native-float-v1",
+        }
+    }
+    pub fn verify_header(self, bytes: &[u8]) -> Result<(), String> {
+        let valid = match self {
+            Self::Mp3 => {
+                bytes.starts_with(b"ID3")
+                    || bytes.len() >= 4 && bytes[0] == 0xff && bytes[1] & 0xe0 == 0xe0
+            }
+            Self::Flac => bytes.starts_with(b"fLaC"),
+            Self::Vorbis => bytes.starts_with(b"OggS"),
+        };
+        if valid { Ok(()) } else { Err(BAD.into()) }
+    }
+}
+
+struct Lease {
+    file: File,
+    path: PathBuf,
+    canonical: PathBuf,
+    bytes: u64,
+    modified: std::time::SystemTime,
+}
+
+impl Lease {
+    fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
+        check(stop)?;
+        if !path.is_absolute() {
+            return Err("Выберите локальную запись по полному пути.".into());
+        }
+        let metadata = fs::symlink_metadata(path).map_err(|_| BAD)?;
+        if !metadata.is_file() || metadata.len() == 0 || metadata.len() > SOURCE_LIMIT as u64 {
+            return Err("Нужен обычный непустой исходник до 512 МиБ.".into());
+        }
+        let mut options = OpenOptions::new();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+            use std::path::{Component, Prefix};
+            if metadata.file_attributes() & 0x400 != 0
+                || !matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
+            {
+                return Err(BAD.into());
+            }
+            // A decoder cannot race a writer or rename of this file on Windows.
+            options.share_mode(1);
+        }
+        let file = options
+            .open(path)
+            .map_err(|_| "Исходник недоступен или открыт для изменения.")?;
+        let metadata = file.metadata().map_err(|_| BAD)?;
+        let result = Self {
+            file,
+            path: path.to_path_buf(),
+            canonical: fs::canonicalize(path).map_err(|_| BAD)?,
+            bytes: metadata.len(),
+            modified: metadata.modified().map_err(|_| BAD)?,
+        };
+        result.check(stop)?;
+        Ok(result)
+    }
+    fn check(&self, stop: &AtomicBool) -> Result<(), String> {
+        check(stop)?;
+        if fs::canonicalize(&self.path).map_err(|_| CHANGED)? != self.canonical {
+            return Err(CHANGED.into());
+        }
+        for m in [
+            self.file.metadata().map_err(|_| CHANGED)?,
+            fs::metadata(&self.path).map_err(|_| CHANGED)?,
+        ] {
+            if !m.is_file()
+                || m.len() != self.bytes
+                || m.len() > SOURCE_LIMIT as u64
+                || m.modified().map_err(|_| CHANGED)? != self.modified
+            {
+                return Err(CHANGED.into());
+            }
+        }
+        Ok(())
+    }
+    fn bytes(&mut self, stop: &AtomicBool) -> Result<Vec<u8>, String> {
+        self.check(stop)?;
+        let mut out = Vec::new();
+        out.try_reserve_exact(self.bytes as usize)
+            .map_err(|_| "Недостаточно памяти для исходной записи.")?;
+        let mut block = [0; 65536];
+        loop {
+            check(stop)?;
+            let n = self.file.read(&mut block).map_err(|_| BAD)?;
+            if n == 0 {
+                break;
+            }
+            if out.len() + n > SOURCE_LIMIT {
+                return Err(CHANGED.into());
+            }
+            out.extend_from_slice(&block[..n]);
+        }
+        self.check(stop)?;
+        if out.len() as u64 != self.bytes {
+            return Err(CHANGED.into());
+        }
+        Ok(out)
+    }
+}
+
+enum Decoder {
+    Vorbis(Box<crate::acapella::audio::ogg::NativeReader>),
+    #[cfg(windows)]
+    System(pianino_output::wasapi::media::native::NativeReader),
+}
+
+impl Decoder {
+    fn open(path: &Path, codec: Codec, stop: &AtomicBool) -> Result<Self, String> {
+        match codec {
+            Codec::Vorbis => Ok(Self::Vorbis(Box::new(
+                crate::acapella::audio::ogg::NativeReader::open(path, stop)?,
+            ))),
+            #[cfg(windows)]
+            Codec::Mp3 | Codec::Flac => {
+                let reader = pianino_output::wasapi::media::native::NativeReader::open(path, stop)?;
+                if reader.codec() != codec.name() {
+                    return Err("Фактический аудиокодек не совпадает с выбранным форматом.".into());
+                }
+                Ok(Self::System(reader))
+            }
+            #[cfg(not(windows))]
+            _ => Err(
+                "MP3 и FLAC распознаются через установленный декодер Windows; исходник не изменён."
+                    .into(),
+            ),
+        }
+    }
+    fn rate(&self) -> u32 {
+        match self {
+            Self::Vorbis(r) => r.rate(),
+            #[cfg(windows)]
+            Self::System(r) => r.rate(),
+        }
+    }
+    fn channels(&self) -> u16 {
+        match self {
+            Self::Vorbis(r) => r.channels(),
+            #[cfg(windows)]
+            Self::System(r) => r.channels(),
+        }
+    }
+    fn read(&mut self, dst: &mut [f32], stop: &AtomicBool) -> Result<usize, String> {
+        match self {
+            Self::Vorbis(r) => r.read_frames(dst, stop),
+            #[cfg(windows)]
+            Self::System(r) => r.read_frames(dst, stop),
+        }
+    }
+}
+
+pub struct Prepared {
+    pub original: Vec<u8>,
+    pub bytes: Vec<u8>,
+    pub codec: Codec,
+    pub channels: u16,
+    pub span: Span,
+}
+
+/// The prepared WAV has this exact rate/channel layout, float samples and
+/// frame count. No inferred metadata or external source is needed on resume.
+pub fn validate_prepared(bytes: &[u8], channels: u16, span: Span) -> Result<(), String> {
+    if bytes.len() < 44
+        || !(1..=2).contains(&channels)
+        || span.first >= span.end
+        || u16::from_le_bytes(bytes[20..22].try_into().unwrap()) != 3
+        || u16::from_le_bytes(bytes[22..24].try_into().unwrap()) != channels
+        || u32::from_le_bytes(bytes[24..28].try_into().unwrap()) != span.rate
+        || u16::from_le_bytes(bytes[34..36].try_into().unwrap()) != 32
+        || bytes.len() as u64 != 44 + (span.end - span.first) * u64::from(channels) * 4
+    {
+        return Err(BAD.into());
+    }
+    let stop = AtomicBool::new(false);
+    let mut source = pianino_recognition::audio::SourceBytes::open(bytes, &stop)?;
+    source.validate(&stop)?;
+    if source.frames() as u64 != span.end - span.first {
+        return Err(BAD.into());
+    }
+    Ok(())
+}
+
+struct Collect {
+    selection: Selection,
+    rate: u32,
+    channels: u16,
+    frames: u64,
+    first: u64,
+    end: Option<u64>,
+    pcm: Vec<u8>,
+}
+
+impl Collect {
+    fn new(rate: u32, channels: u16, selection: Selection) -> Result<Self, String> {
+        if !(8000..=192000).contains(&rate) || !(1..=2).contains(&channels) {
+            return Err(BAD.into());
+        }
+        let frame = |us: u64| (u128::from(us) * u128::from(rate)).div_ceil(1000000) as u64;
+        let first = frame(selection.start_us);
+        let end = selection.end_us.map(frame);
+        if selection.start_us > 10800 * 1000000
+            || selection.end_us.is_some_and(|us| us > 10800 * 1000000)
+            || end.is_some_and(|end| end <= first || end - first > 1800 * u64::from(rate))
+        {
+            return Err(
+                "Выберите непустой участок до 30 минут внутри трёхчасового источника.".into(),
+            );
+        }
+        Ok(Self {
+            selection,
+            rate,
+            channels,
+            frames: 0,
+            first,
+            end,
+            pcm: vec![0; 44],
+        })
+    }
+    fn push(&mut self, interleaved: &[f32]) -> Result<(), String> {
+        let channels = usize::from(self.channels);
+        if interleaved.len() % channels != 0 || interleaved.iter().any(|v| !v.is_finite()) {
+            return Err(BAD.into());
+        }
+        let frames = (interleaved.len() / channels) as u64;
+        let next = self.frames.checked_add(frames).ok_or(BAD)?;
+        if next > 10800 * u64::from(self.rate) {
+            return Err("Исходная запись длиннее трёх часов.".into());
+        }
+        let first = self.frames.max(self.first);
+        let end = self.end.map_or(next, |end| next.min(end));
+        if first < end {
+            if end - self.first > 1800 * u64::from(self.rate) {
+                return Err("Для длинной записи выберите участок до 30 минут.".into());
+            }
+            let from = (first - self.frames) as usize * channels;
+            let to = (end - self.frames) as usize * channels;
+            let count = (to - from) * 4;
+            if self
+                .pcm
+                .len()
+                .checked_add(count)
+                .is_none_or(|n| n > SOURCE_LIMIT)
+            {
+                return Err(
+                    "PCM выбранного участка превышает 512 МиБ; выберите более короткий участок."
+                        .into(),
+                );
+            }
+            self.pcm
+                .try_reserve(count)
+                .map_err(|_| "Недостаточно памяти для выбранного участка.")?;
+            for &sample in &interleaved[from..to] {
+                self.pcm.extend_from_slice(&sample.to_le_bytes());
+            }
+        }
+        self.frames = next;
+        Ok(())
+    }
+    fn finish(mut self) -> Result<(Vec<u8>, Span), String> {
+        let frames = self.selection.frames(self.rate, self.frames)?;
+        let size = self.pcm.len() - 44;
+        let stride = usize::from(self.channels) * 4;
+        if size as u64 != (frames.end - frames.start) * stride as u64 {
+            return Err(BAD.into());
+        }
+        let mut out = Vec::with_capacity(44);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&((size + 36) as u32).to_le_bytes());
+        out.extend_from_slice(b"WAVEfmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&3u16.to_le_bytes());
+        out.extend_from_slice(&self.channels.to_le_bytes());
+        out.extend_from_slice(&self.rate.to_le_bytes());
+        out.extend_from_slice(&(self.rate * stride as u32).to_le_bytes());
+        out.extend_from_slice(&(stride as u16).to_le_bytes());
+        out.extend_from_slice(&32u16.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&(size as u32).to_le_bytes());
+        self.pcm[..44].copy_from_slice(&out);
+        let out = self.pcm;
+        let span = Span {
+            rate: self.rate,
+            source_frames: self.frames,
+            first: frames.start,
+            end: frames.end,
+        };
+        validate_prepared(&out, self.channels, span)?;
+        Ok((out, span))
+    }
+}
+
+pub fn prepare(path: &Path, selection: Selection, stop: &AtomicBool) -> Result<Prepared, String> {
+    check(stop)?;
+    let codec = Codec::from_path(path).ok_or(BAD)?;
+    let mut lease = Lease::open(path, stop)?;
+    let original = lease.bytes(stop)?;
+    codec.verify_header(&original)?;
+    let mut decoder = Decoder::open(path, codec, stop)?;
+    let channels = decoder.channels();
+    let mut out = Collect::new(decoder.rate(), channels, selection)?;
+    let mut block = [0.; BLOCK * 2];
+    loop {
+        lease.check(stop)?;
+        let n = decoder.read(&mut block[..BLOCK * usize::from(channels)], stop)?;
+        if n > BLOCK {
+            return Err(BAD.into());
+        }
+        if n == 0 {
+            break;
+        }
+        out.push(&block[..n * usize::from(channels)])?;
+    }
+    lease.check(stop)?;
+    // On Windows the read lease forbids concurrent mutation. Verify encoded
+    // bytes again on platforms where the OS has no mandatory share lease.
+    #[cfg(not(windows))]
+    {
+        use std::io::{Seek, SeekFrom};
+        lease.file.seek(SeekFrom::Start(0)).map_err(|_| CHANGED)?;
+        if lease.bytes(stop)? != original {
+            return Err(CHANGED.into());
+        }
+    }
+    check(stop)?;
+    let (bytes, span) = out.finish()?;
+    Ok(Prepared {
+        original,
+        bytes,
+        codec,
+        channels,
+        span,
+    })
+}
+
+#[cfg(test)]
+mod tests;

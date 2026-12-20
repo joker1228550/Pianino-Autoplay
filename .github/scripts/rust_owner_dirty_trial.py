@@ -294,18 +294,34 @@ class DirtyProof(returned_native.ReturnProof):
         # not click either button or retry Restart. No timeout is extended.
         proof.require(redraw(hwnd, None, None, 0x0185), "synchronous owned modal repaint")
         proof.exact(self.ui.message(hwnd, 0), 0, "actual modal owner-thread paint acknowledgement")
+        # Native system dialogs can return success with an entirely blank
+        # PW_CLIENTONLY raster. Request the documented full-window WM_PRINT
+        # path, which includes native child controls, then retain only the
+        # actual client rectangle measured from this same owned HWND.
+        outer, origin = win.W.RECT(), win.W.POINT()
+        proof.require(self.ui.get_rect(hwnd, C.byref(outer))
+            and win.client_to_screen(hwnd, C.byref(origin)), "owned modal full-window capture geometry")
+        full_width, full_height = outer.right - outer.left, outer.bottom - outer.top
+        offset_x, offset_y = origin.x - outer.left, origin.y - outer.top
+        proof.require(0 < full_width <= 2048 and 0 < full_height <= 1200
+            and 0 <= offset_x <= full_width - width and 0 <= offset_y <= full_height - height,
+            "owned modal client lies within the full capture")
         dc, bits = win.create_dc(None), C.c_void_p()
         proof.require(dc, "actual modal capture DC")
-        header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, width*height*4, 0, 0, 0, 0))
+        full_size = full_width * full_height * 4
+        header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, full_width, -full_height,
+            1, 32, 0, full_size, 0, 0, 0, 0))
         bitmap = old = None
         try:
             bitmap = win.create_dib(dc, header, 0, C.byref(bits), None, 0)
             proof.require(bitmap and bits.value, "actual modal capture DIB")
             old = win.select_object(dc, bitmap)
             proof.require(old, "actual modal capture bitmap selection")
-            C.memset(bits, 0, width*height*4)
-            printed = bool(win.print_window(hwnd, dc, 3))
-            raw = C.string_at(bits, width*height*4)
+            C.memset(bits, 0, full_size)
+            printed = bool(win.print_window(hwnd, dc, 0))
+            full_raw = C.string_at(bits, full_size)
+            raw = b"".join(full_raw[((offset_y + y) * full_width + offset_x) * 4:
+                ((offset_y + y) * full_width + offset_x + width) * 4] for y in range(height))
             rgb = bytearray(width*height*3)
             rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
             colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
@@ -314,8 +330,10 @@ class DirtyProof(returned_native.ReturnProof):
             # Keep the one actual raster even when its paint/pixel/identity
             # check fails; a rejected PrintWindow frame is diagnostic evidence.
             captured = dict(**self.file(name, data), width=width, height=height,
-                colors=len(colors), theme="native-system-dialog", capture_flags=3, stage=row["stage"],
+                colors=len(colors), theme="native-system-dialog", capture_flags=0, stage=row["stage"],
                 surface="dirty-dialog", pid=self.process.pid, hwnd=int(hwnd), capture="PrintWindow-owned-client",
+                client_crop=dict(window=[full_width, full_height], offset=[offset_x, offset_y],
+                    client=[width, height], api="GetWindowRect+ClientToScreen"),
                 print_succeeded=printed, paint=dict(api="RedrawWindow", flags=0x0185,
                     succeeded=True, owner_ack_message=0, owner_ack_result=0))
             self.record["captures"].append(captured)

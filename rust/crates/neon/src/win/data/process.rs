@@ -334,9 +334,9 @@ fn command_line(exe: &Path, args: &[OsString]) -> io::Result<(Vec<u16>, Vec<u16>
     Ok((application, line))
 }
 
-pub(super) struct Process {
-    pub(super) stdout: Option<File>,
-    pub(super) stderr: Option<File>,
+pub(in crate::win) struct Process {
+    pub(in crate::win) stdout: Option<File>,
+    pub(in crate::win) stderr: Option<File>,
     process: OwnedHandle,
     job: Option<OwnedHandle>,
     status: Option<ExitStatus>,
@@ -345,7 +345,7 @@ pub(super) struct Process {
 }
 
 impl Process {
-    pub(super) fn spawn(exe: &Path, args: &[OsString]) -> io::Result<Self> {
+    pub(in crate::win) fn spawn(exe: &Path, args: &[OsString]) -> io::Result<Self> {
         let (application, mut command) = command_line(exe, args)?;
         // SAFETY: an unnamed job with null security attributes is not
         // inheritable. It is never included in HANDLE_LIST below.
@@ -450,16 +450,16 @@ impl Process {
         }
     }
 
-    pub(super) fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+    pub(in crate::win) fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
         self.observe(0)
     }
 
-    pub(super) fn wait(&mut self) -> io::Result<ExitStatus> {
+    pub(in crate::win) fn wait(&mut self) -> io::Result<ExitStatus> {
         self.observe(INFINITE)?
             .ok_or_else(|| io::Error::other("Process wait timed out"))
     }
 
-    pub(super) fn kill(&mut self) -> io::Result<()> {
+    pub(in crate::win) fn kill(&mut self) -> io::Result<()> {
         if self.try_wait()?.is_some() {
             return Ok(());
         }

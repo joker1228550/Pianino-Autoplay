@@ -10,7 +10,7 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
-const BYTES: usize = 230_444;
+pub const BYTES: usize = 230_444;
 pub const PIN: &str = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec";
 const BAD: &str = "Нужна проверенная модель Basic Pitch ICASSP 2022 из версии 3.18.7";
 const INVALID: &str = "Некорректный численный результат Basic Pitch";

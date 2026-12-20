@@ -422,6 +422,9 @@ impl Panel {
         if self.diagnostics_open() {
             return !self.busy() && self.diagnostic_enabled(key);
         }
+        if self.music_mode() {
+            return self.music_enabled(key);
+        }
         if self.batch_mode() {
             return self.batch_enabled(key);
         }
@@ -459,6 +462,9 @@ impl Panel {
         if self.diagnostics_open() {
             return false;
         }
+        if self.music_mode() {
+            return self.music_chosen(key);
+        }
         if self.batch_mode() {
             return self.batch_chosen(key);
         }
@@ -476,6 +482,11 @@ impl Panel {
         }
     }
     pub fn id(&self, key: usize) -> &'static str {
+        if self.tab == 1
+            && let Some(id) = self.music_id(key)
+        {
+            return id;
+        }
         if self.tab == 1 && matches!(key, 13 | 14) {
             return if key == 13 {
                 "import.stock.current"
@@ -530,6 +541,9 @@ impl Panel {
         }
     }
     pub fn title(&self, key: usize) -> String {
+        if let Some(title) = self.music_title(key) {
+            return title.into();
+        }
         if self.tab == 1 && matches!(key, 13 | 14) {
             return if key == 13 {
                 "Актуальный комплект"

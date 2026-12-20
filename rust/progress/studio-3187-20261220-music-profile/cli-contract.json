@@ -1,0 +1,113 @@
+{
+  "schema": "pianino.music-profile.local-cli.v1",
+  "passed": true,
+  "source": "public-synthetic-fixture",
+  "active": 1,
+  "trash": 2,
+  "optional_auto_missing": 1,
+  "settings_present": false,
+  "fixture_removed": true,
+  "unicode_move": true,
+  "independent_package_readback": true,
+  "commands": [
+    {
+      "label": "preview",
+      "mode": "--preview-legacy-music",
+      "exit": 0,
+      "seconds": 0.025,
+      "stdout_sha256": "e8afd6f5cd85010cd510a16090c038455ce1d49d331bcab9c2544a087420d20c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "export",
+      "mode": "--export-legacy-music",
+      "exit": 0,
+      "seconds": 0.093,
+      "stdout_sha256": "5a61510b7caf4f828ec6be7c74c49701a1d3a1c55e1999f8f63d958fc502f30a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "create-legacy-library",
+      "mode": "--create-legacy-music-profile",
+      "exit": 0,
+      "seconds": 0.265,
+      "stdout_sha256": "583fec7f7357aafc596f325fd277ab5233f6ec8f03bb5e57d7c9359563ad5f97",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "inspect-legacy-library",
+      "mode": "--inspect-music-profile",
+      "exit": 0,
+      "seconds": 0.061,
+      "stdout_sha256": "583fec7f7357aafc596f325fd277ab5233f6ec8f03bb5e57d7c9359563ad5f97",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "reject-partial-legacy-library",
+      "mode": "--inspect-music-profile",
+      "exit": 3,
+      "seconds": 0.003,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    {
+      "label": "reject-missing-index-legacy-library",
+      "mode": "--inspect-music-profile",
+      "exit": 3,
+      "seconds": 0.035,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    {
+      "label": "create-music-package",
+      "mode": "--create-music-profile",
+      "exit": 0,
+      "seconds": 0.173,
+      "stdout_sha256": "3b0b7c86a927caa2b7efe36c352a4a50de0ecc363c26a83e185ab548da77a861",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "inspect-music-package",
+      "mode": "--inspect-music-profile",
+      "exit": 0,
+      "seconds": 0.036,
+      "stdout_sha256": "3b0b7c86a927caa2b7efe36c352a4a50de0ecc363c26a83e185ab548da77a861",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "reject-partial-music-package",
+      "mode": "--inspect-music-profile",
+      "exit": 3,
+      "seconds": 0.003,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    {
+      "label": "reject-missing-index-music-package",
+      "mode": "--inspect-music-profile",
+      "exit": 3,
+      "seconds": 0.035,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c5b32bd50582fc3ffa5586df0fdf4b137ff115ec0755be831e8663ddd34c2b5a"
+    },
+    {
+      "label": "moved-legacy-library",
+      "mode": "--inspect-music-profile",
+      "exit": 0,
+      "seconds": 0.06,
+      "stdout_sha256": "583fec7f7357aafc596f325fd277ab5233f6ec8f03bb5e57d7c9359563ad5f97",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "moved-music-package",
+      "mode": "--inspect-music-profile",
+      "exit": 0,
+      "seconds": 0.038,
+      "stdout_sha256": "3b0b7c86a927caa2b7efe36c352a4a50de0ecc363c26a83e185ab548da77a861",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "helper_sha256": "a290847351f36f70fa582960276e22f1a1a17b328c596b02ca24ae497383dc3c",
+  "native_windows_execution": false,
+  "physical_acceptance": false
+}

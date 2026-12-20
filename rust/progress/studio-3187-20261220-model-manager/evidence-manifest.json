@@ -1,0 +1,54 @@
+{
+  "files": [
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/core.stderr.log",
+      "bytes": 13135,
+      "sha256": "d1aaa2f8cc5b13f98459b49a07b27c84df74720ac23d5b24b82ccb1473c0d76a"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/core.stdout.log",
+      "bytes": 525,
+      "sha256": "4d901422d1aa01169703fb35e590bcdfb7e6ef403d42c88ab3332cf6978a043d"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/reader-self-test.json",
+      "bytes": 51,
+      "sha256": "80ada57187813582dd907fe6d5b9707e74c5a497f199c519c3fde532bf1672cf"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/source-pins.json",
+      "bytes": 3002,
+      "sha256": "d339961cc9dc0ebe53b290e11e4c694c34f46bac98f244dd3862e693a3f0a40f"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/storage.stderr.log",
+      "bytes": 13154,
+      "sha256": "3a50d4a647b36c2b43fe103b239a97fc5606ef34e7c84a0e04013978f530cc7d"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/storage.stdout.log",
+      "bytes": 694,
+      "sha256": "1ac102496f78eb4835ba41088adc0c1e451e6fe397b19e7cf9ca0153e7695f5c"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/syntax.json",
+      "bytes": 69,
+      "sha256": "0c515fb42b1db5eb47c908f4cfdee7a337ec90275ffcd76b141282585c25cba2"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/test-log-reader-self-test.json",
+      "bytes": 197,
+      "sha256": "2c418e3d045f834d15059b6395fa39d1e8ce2416948bd04f7f18524850fbc7ea"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/validation.json",
+      "bytes": 1294,
+      "sha256": "e0ba8e5a74d148d9d6494b36b92d980d127f5ee08a937fa92a329fd461943694"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261220-model-manager/windows-gnu-metadata.log",
+      "bytes": 12996,
+      "sha256": "e6cd35d4a15712a89e944506a8e5082a98cf0ac82f6eeaf9a34e0ce75151b809"
+    }
+  ]
+}

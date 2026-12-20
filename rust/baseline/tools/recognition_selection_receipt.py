@@ -84,8 +84,8 @@ def verify(folder, neon_sha, worker_sha):
                 and len(colors) >= 16 and colors[(8, 9, 20)] > 1000
                 and colors[(20, 22, 43)] > 1000 and colors[(43, 48, 75)] > 30
                 and colors[(68, 255, 223)] > 20, "Blank or wrong-theme range owner frame")
-    require(geometry["controls"] == 34 and geometry["overlaps"] == 0
-            and geometry["fonts_checked"] == 34 and geometry["labels_fitted"] == 24,
+    require(geometry["controls"] == 35 and geometry["overlaps"] == 0
+            and geometry["fonts_checked"] == 35 and geometry["labels_fitted"] == 25,
             "Range fields were not included in native layout measurement")
     return dict(passed=True, source_sha256=digest(original), selected_sha256=digest(selected),
                 native=True, frames=36000, retained_source_frames=96000,

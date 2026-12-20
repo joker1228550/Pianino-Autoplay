@@ -9,6 +9,7 @@ on:
       - Release3187Package/rust_contract.py
       - Release3187Package/rust_candidate.py
       - rust/baseline/tools/current_bundle_*.py
+      - rust/baseline/tools/music_profile_*.py
       - rust/baseline/tools/package_portable.py
       - rust/baseline/tools/accessibility_client.*
       - rust/baseline/tools/accessibility_window.py
@@ -18,12 +19,18 @@ on:
       - rust/crates/neon/src/bin/pianino-profile.rs
       - rust/crates/neon/src/bin/profile/current_bundle*.rs
       - rust/crates/neon/src/bin/profile/current_bundle/**
+      - rust/crates/neon/src/bin/profile/music_transfer*.rs
+      - rust/crates/neon/src/music_transfer.rs
+      - rust/crates/neon/src/music_transfer/**
       - rust/crates/neon/src/bin/profile/plan.rs
       - rust/crates/neon/src/bundle.rs
       - rust/crates/neon/src/bundle/**
       - rust/crates/midi/src/**
       - rust/crates/neon/src/win/import.rs
       - rust/crates/neon/src/win/import/current.rs
+      - rust/crates/neon/src/win/import/music*.rs
+      - rust/crates/neon/src/win/import/profile_launch.rs
+      - rust/crates/neon/src/win/recognition/command.rs
       - rust/crates/neon/src/win/import/drafts.rs
       - rust/crates/neon/src/win/accessibility/import.rs
       - rust/crates/neon/src/canvas/import.rs
@@ -39,7 +46,7 @@ concurrency:
 jobs:
   focused:
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -76,6 +83,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Current bundle production contract tests failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::import::current::tests -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Current bundle UI authority tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-profile plan::legacy_library::music_export -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Music-only production creation and preservation failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::import::music::tests -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Music-only GUI authority tests failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon canvas::import::tests::music_import_actions_paths_and_status_remain_disjoint_at_supported_scales -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Music-only GUI compact scale geometry failed' }
       - name: Bind binaries and run actual wrapper and copy window
         shell: pwsh
         timeout-minutes: 4
@@ -101,6 +114,20 @@ jobs:
           "exit_code=$currentCode" | Set-Content -Encoding utf8 "$currentRoot/proof/logs/current.exit.txt"
           Get-Content "$currentRoot/proof/logs/current.stdout.log", "$currentRoot/proof/logs/current.stderr.log"
           if ($currentCode -ne 0) { throw 'Actual current bundle copy route failed; inspect retained transcript' }
+      - name: Import actual music from both sources and reopen moved edited copy
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $musicRoot = Join-Path $env:RUNNER_TEMP 'current3187'
+          $musicBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/music_profile_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Music-only exact reader controls failed' }
+          python -B rust/baseline/tools/music_profile_window.py "$musicBinary/pianino-neon.exe" "$musicRoot/piano.bin" rust/fixtures/neon-etude.mid "$musicRoot/proof/window" $env:GITHUB_SHA 1> "$musicRoot/proof/logs/music.stdout.log" 2> "$musicRoot/proof/logs/music.stderr.log"
+          $musicCode = $LASTEXITCODE
+          "exit_code=$musicCode" | Set-Content -Encoding utf8 "$musicRoot/proof/logs/music.exit.txt"
+          Get-Content "$musicRoot/proof/logs/music.stdout.log", "$musicRoot/proof/logs/music.stderr.log"
+          if ($musicCode -ne 0) { throw 'Actual music-only GUI/child/move route failed; inspect retained transcript' }
       - name: Retain exact focused current bundle proof
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -130,6 +157,8 @@ jobs:
         run: |
           python -B rust/baseline/tools/current_bundle_receipt.py --self-test
           python -B rust/baseline/tools/current_bundle_receipt.py proof/window/current-bundle proof/bin/pianino-neon.exe proof/bin/piano.bin "$GITHUB_SHA" --negative-controls | tee current-bundle-linux-readback.json
+          python -B rust/baseline/tools/music_profile_receipt.py --self-test
+          python -B rust/baseline/tools/music_profile_receipt.py proof/window/music-profile/check.json proof/bin/pianino-neon.exe proof/bin/pianino-profile.exe "$GITHUB_SHA" --negative-controls | tee music-profile-linux-readback.json
       - name: Retain independent current bundle readback
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -137,4 +166,6 @@ jobs:
           name: pianino-current-bundle-readback-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 14
-          path: current-bundle-linux-readback.json
+          path: |
+            current-bundle-linux-readback.json
+            music-profile-linux-readback.json

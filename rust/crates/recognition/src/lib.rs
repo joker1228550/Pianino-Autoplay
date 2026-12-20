@@ -20,6 +20,8 @@ pub struct Note {
 }
 
 mod graph;
+/// Immutable inventory shared with the signed model distribution manager.
+pub use graph::{BYTES as BASIC_PITCH_BYTES, PIN as BASIC_PITCH_SHA256};
 pub use graph::{Model, PIN};
 use std::sync::atomic::{AtomicBool, Ordering};
 

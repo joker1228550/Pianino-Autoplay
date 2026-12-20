@@ -1,0 +1,86 @@
+{
+  "base_commit": "39f21e06e0ffd867ddfe46ac9998c5cf31419c35",
+  "working_tree": true,
+  "files": [
+    {
+      "file": ".github/workflows/pianino-models-focused.yml",
+      "bytes": 9143,
+      "sha256": "d346c69c9984a3c5fae6c83d1b013ab9c02d366deca1ac8f0a59696cc2946ab2"
+    },
+    {
+      "file": "Release3187Upgrade/Current/signed.rs",
+      "bytes": 10751,
+      "sha256": "382b3c0e947be1ae1a8a0e5063958856ddf57e7c832f01467e034413c03e7c60"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 26744,
+      "sha256": "891a9feff7254cdf0954d5036fd5dc6d4dd5f5ba26b3828bb293fbb21ea4787b"
+    },
+    {
+      "file": "rust/baseline/tools/model_package_receipt.py",
+      "bytes": 23693,
+      "sha256": "98cd2ee2e530524ed96660dc7e0616b4d3ba59348bf594a99aaf8d901e922a9f"
+    },
+    {
+      "file": "rust/baseline/tools/model_package_window.py",
+      "bytes": 17582,
+      "sha256": "b0c243d1018c59fbc4104d382acb7a73c46b8e21182ebc8b11ac16b41b1b49ba"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/models.rs",
+      "bytes": 14732,
+      "sha256": "7fc98d95d33115cbfdaa66d746516f18ac89b0b545f4fd18bef4f92c92d0c1ee"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/models/tests.rs",
+      "bytes": 6704,
+      "sha256": "e5e753d611d4f2580ca6b03ebb7a8934e7b97a78bc57f456ce11a05a6fea552a"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package.rs",
+      "bytes": 4654,
+      "sha256": "6beb82b48cde8768b36895f731867a4c1548e8b7910119a84a0d123a5ebf1988"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/fixtures/README.md",
+      "bytes": 447,
+      "sha256": "69f680dcb493883dfab130f7fc191126dc658833dbbccc782b0fbe148a221b6b"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/fixtures/models.manifest",
+      "bytes": 437,
+      "sha256": "cfd678c46a0127272812a118769a3f87ab03a90517b832c40638d33cb95fb425"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/fixtures/models.sig",
+      "bytes": 384,
+      "sha256": "912976749ee6ee4c6454462912a1047c1a2d5d5dbbbe092e25b5e823ed8ef81a"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/fixtures/publisher.rsa",
+      "bytes": 384,
+      "sha256": "c427e65083aada226a97da938939f63f2dd8f3441553d88ec8d06bb7df750fcd"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/manifest.rs",
+      "bytes": 6476,
+      "sha256": "3a45e37807b7417cc90e69c48473bb4c0d1bef8289c02ceaf5fcd8fa6e15e165"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/receipt.rs",
+      "bytes": 4893,
+      "sha256": "db4ffe689a25c19d3d3080584c105f180b7748a5dd5c28d98f3403eb52123b0d"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/tests.rs",
+      "bytes": 5106,
+      "sha256": "bd84dd60016fd33863cd65e05b7f6330ed9cd3fa188b711bd06d5ba2f73e545e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/model_manager.rs",
+      "bytes": 25352,
+      "sha256": "abca03c962c9c39dc954fb603ca1188331f2025ddc2a0ad199989c9277311377"
+    }
+  ]
+}

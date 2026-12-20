@@ -12,6 +12,8 @@ use std::{
     path::Path,
 };
 
+#[path = "music_transfer/session.rs"]
+pub(crate) mod session;
 #[cfg(test)]
 #[path = "music_transfer/tests.rs"]
 mod tests;
