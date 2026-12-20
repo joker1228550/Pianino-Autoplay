@@ -180,3 +180,106 @@ fn cancellation_is_local_bounded_and_does_not_delete_other_files() {
     fs::write(&path, vec![0; 129]).unwrap();
     assert!(cancelled(Some(&path)).is_err());
 }
+
+#[test]
+fn archive_generation_uses_verified_owned_members_and_same_ready_contract() {
+    let f = Fixture::new();
+    let (source, plan) = f.source();
+    let files: BTreeMap<_, _> = plan
+        .entries
+        .iter()
+        .map(|entry| {
+            (
+                entry.name.clone(),
+                fs::read(source.join(&entry.name)).unwrap(),
+            )
+        })
+        .collect();
+    // Synthetic storage fixture deliberately bypasses no production entry
+    // point: only the private transaction is exercised here.
+    let archive = f.0.join("source.zip");
+    fs::write(&archive, b"storage-fixture").unwrap();
+    let target = f.0.join("from-zip");
+    stage_archive(&archive, &target, &plan, &files, &mut |_, _, _| Ok(())).unwrap();
+    inspect_payload(&target, &plan, true, &mut |_, _, _| Ok(())).unwrap();
+    for entry in &plan.entries {
+        assert_eq!(
+            fs::read(target.join(&entry.name)).unwrap(),
+            files[&entry.name]
+        );
+    }
+    assert!(stage_archive(&archive, &target, &plan, &files, &mut |_, _, _| Ok(())).is_err());
+    assert_eq!(fs::read(&archive).unwrap(), b"storage-fixture");
+    for fault in ["changed", "extra", "missing"] {
+        let mut changed = files.clone();
+        match fault {
+            "changed" => changed.get_mut("LICENSE.txt").unwrap()[0] ^= 1,
+            "extra" => {
+                changed.insert("unexpected".into(), b"extra".to_vec());
+            }
+            _ => {
+                changed.remove("LICENSE.txt");
+            }
+        }
+        let target = f.0.join(fault);
+        assert!(stage_archive(&archive, &target, &plan, &changed, &mut |_, _, _| Ok(())).is_err());
+        assert_eq!(state(&target), State::Missing);
+    }
+}
+
+#[test]
+fn archive_cancellation_keeps_old_generation_and_never_publishes_partial_ready() {
+    for boundary in [
+        "verify-source",
+        "before-create",
+        "copy",
+        "verify-installed",
+        "before-ready",
+    ] {
+        let f = Fixture::new();
+        let (source, plan) = f.source();
+        let files: BTreeMap<_, _> = plan
+            .entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry.name.clone(),
+                    fs::read(source.join(&entry.name)).unwrap(),
+                )
+            })
+            .collect();
+        let old = f.0.join("old");
+        stage(&source, &old, &plan, &mut |_, _, _| Ok(())).unwrap();
+        let target = f.0.join("new");
+        let mut seen = false;
+        assert!(
+            stage_archive(
+                &f.0.join("source.zip"),
+                &target,
+                &plan,
+                &files,
+                &mut |phase, n, _| {
+                    if phase == boundary && (n > 0 || phase == "before-create") {
+                        seen = true;
+                        return Err(CANCELLED.into());
+                    }
+                    Ok(())
+                }
+            )
+            .is_err()
+        );
+        assert!(seen, "{boundary}");
+        assert_eq!(state(&target.join(package::READY_FILE)), State::Missing);
+        inspect_payload(&old, &plan, true, &mut |_, _, _| Ok(())).unwrap();
+        let retry = f.0.join("retry");
+        stage_archive(
+            &f.0.join("source.zip"),
+            &retry,
+            &plan,
+            &files,
+            &mut |_, _, _| Ok(()),
+        )
+        .unwrap();
+        inspect_payload(&retry, &plan, true, &mut |_, _, _| Ok(())).unwrap();
+    }
+}

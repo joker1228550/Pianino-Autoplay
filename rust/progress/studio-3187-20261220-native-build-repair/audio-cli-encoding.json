@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.audio-cli-encoding.validation.v1",
+  "passed": true,
+  "cases": [
+    "localized_utf8_success",
+    "unchanged_ascii_plan",
+    "invalid_utf8_refused"
+  ],
+  "native_failure_run": 50650910271,
+  "native_failure_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "native_repeat_pending": true
+}

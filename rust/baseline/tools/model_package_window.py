@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import time
+import zipfile
 
 from accessibility_receipt import require
 from accessibility_window import Client
@@ -99,6 +100,18 @@ class Proof:
         self.evidence["test_anchor"] = digest(self.values["publisher.rsa"])
         self.evidence["package_before"] = inventory(self.values)
         self.plan_hash = digest(self.values["models.manifest"])
+        self.evidence["archives"] = {}
+
+    def archive(self, label, values, compression):
+        target = self.output / (label + ".zip")
+        with zipfile.ZipFile(target, "x") as output:
+            for name, raw in sorted(values.items()):
+                item = zipfile.ZipInfo(name)
+                item.compress_type = compression
+                item.external_attr = 0o100644 << 16
+                output.writestr(item, raw)
+        self.evidence["archives"][label] = self.file_row(target)
+        return target
 
     def file_row(self, path):
         return row(path.relative_to(self.output).as_posix(), path.read_bytes())
@@ -163,6 +176,51 @@ class Proof:
         self.run_case("recheck", ["--models-check", second], True)
         require(tree(first) == corrupt(installed(self.values)) and tree(second) == installed(self.values),
                 "repair replaced old generation or published wrong bytes")
+        self.zip_cli()
+
+    def zip_cli(self):
+        self.zip_store = self.archive("store", self.values, zipfile.ZIP_STORED)
+        self.zip_deflate = self.archive("deflate", self.values, zipfile.ZIP_DEFLATED)
+        store_hash, deflate_hash = (digest(p.read_bytes()) for p in (self.zip_store, self.zip_deflate))
+        require(store_hash != deflate_hash, "ZIP recompression fixture must differ")
+        base = self.output / "cli"
+        cancel = base / "zip-cancel-request"
+        first, second, third = (base / name for name in ("zip-a", "zip-b", "zip-c"))
+        self.run_case("zip_ordinary", ["--models-zip-plan", self.zip_deflate], False, ordinary=True)
+        self.run_case("zip_plan_store", ["--models-zip-plan", self.zip_store], True)
+        self.run_case("zip_plan_deflate", ["--models-zip-plan", self.zip_deflate], True)
+        self.run_case("zip_stale", ["--models-zip-install", self.zip_store, base / "zip-stale",
+            self.plan_hash, "0" * 64, cancel], False)
+        self.run_case("zip_repacked", ["--models-zip-install", self.zip_deflate, base / "zip-repacked",
+            self.plan_hash, store_hash, cancel], False)
+        for label in ("signature", "payload", "extra", "traversal"):
+            values = dict(self.values)
+            if label in ("signature", "payload"):
+                name = "models.sig" if label == "signature" else MODEL
+                raw = bytearray(values[name]); raw[11] ^= 1; values[name] = bytes(raw)
+            else:
+                values["extra.txt" if label == "extra" else "../escaped.txt"] = b"not permitted\n"
+            changed = self.archive(label, values, zipfile.ZIP_DEFLATED)
+            self.run_case("zip_" + label, ["--models-zip-plan", changed], False)
+        cancel.write_bytes(b"cancel\n")
+        self.run_case("zip_cancel", ["--models-zip-install", self.zip_deflate, base / "zip-cancelled",
+            self.plan_hash, deflate_hash, cancel], False)
+        require(cancel.read_bytes() == b"cancel\n", "ZIP cancellation marker changed")
+        cancel.unlink()
+        args = ["--models-zip-install", self.zip_store, first, self.plan_hash, store_hash, cancel]
+        self.run_case("zip_install_store", args, True)
+        self.run_case("zip_check_store", ["--models-check", first], True)
+        self.run_case("zip_install_deflate", ["--models-zip-install", self.zip_deflate, second,
+            self.plan_hash, deflate_hash, cancel], True)
+        self.run_case("zip_duplicate", args, False)
+        require(tree(first) == tree(second) == installed(self.values), "STORE/DEFLATE installation differs")
+        (first / MODEL).write_bytes(corrupt(installed(self.values))[MODEL])
+        self.run_case("zip_corrupt", ["--models-check", first], False)
+        self.run_case("zip_repair", ["--models-zip-repair", first, self.zip_deflate, third,
+            self.plan_hash, deflate_hash, cancel], True)
+        self.run_case("zip_recheck", ["--models-check", third], True)
+        require(tree(first) == corrupt(installed(self.values))
+                and tree(second) == tree(third) == installed(self.values), "ZIP repair changed the old generation")
 
     def owned(self):
         self.bounded()
@@ -251,7 +309,7 @@ class Proof:
     def native(self):
         self.launch()
         first, second = self.output / "ui/installed-a", self.output / "ui/installed-b"
-        self.action(101, self.package)
+        self.action(101, self.zip_deflate)
         self.action(103)
         self.wait(lambda: self.panel.enabled(106), "signed package plan")
         self.observe("planned")

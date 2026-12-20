@@ -57,6 +57,7 @@ pub(crate) struct Picker {
     pub sources: Vec<SourcePort>,
     pub source: Option<usize>,
     pub focus: usize,
+    pub legacy: Option<crate::desktop_settings::legacy::Review>,
 }
 
 impl Picker {
@@ -123,6 +124,7 @@ impl Picker {
             sources,
             source,
             focus: 13,
+            legacy: None,
         }
     }
 
@@ -240,7 +242,9 @@ impl Picker {
             13 => self.target().is_ok(),
             0x25 => self.cursor > 0,
             0x27 => self.cursor + 1 < self.rows.len(),
-            super::REMEMBER | super::BUFFER_PROFILE => self.midi().is_none(),
+            super::REMEMBER | super::BUFFER_PROFILE | super::LEGACY_PREVIEW => {
+                self.midi().is_none()
+            }
             SOURCE_PREVIOUS | SOURCE_NEXT => self.midi().is_some() && self.sources.len() > 1,
             CHANNEL..=0x71f => self.available_channel((key - CHANNEL) as u8),
             _ => false,
@@ -253,7 +257,11 @@ impl Picker {
             order.extend([SOURCE_PREVIOUS, SOURCE_NEXT]);
             order.extend(CHANNEL..CHANNEL + 16);
         } else {
-            order.extend([super::BUFFER_PROFILE, super::REMEMBER]);
+            order.extend([
+                super::LEGACY_PREVIEW,
+                super::BUFFER_PROFILE,
+                super::REMEMBER,
+            ]);
         }
         order.extend([27, 13]);
         order.retain(|key| self.enabled(*key));

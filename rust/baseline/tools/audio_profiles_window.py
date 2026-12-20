@@ -20,15 +20,19 @@ from audio_profiles_receipt import (ROOT, SCHEMA, SUBDIR, METRICS,
 
 
 class Proof(NativeProof):
+    schema = SCHEMA
+    output_subdir = SUBDIR
+    source_names = staticmethod(sources)
+
     def __init__(self, exe, bank, midi, output, commit):
         self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
         parent = Path(output).resolve(strict=True)
-        self.output = parent / SUBDIR
+        self.output = parent / self.output_subdir
         self.output.mkdir()
         self.ui, self.process, self.hwnd, self.client = Win32(), None, None, None
         self.waiting_for, self.expected = "initialization", {}
         self.started = time.monotonic()
-        self.evidence = dict(schema=SCHEMA, commit=commit, passed=False,
+        self.evidence = dict(schema=self.schema, commit=commit, passed=False,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
@@ -43,7 +47,7 @@ class Proof(NativeProof):
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
             require(prepared.get(key) == self.evidence[key], "audio profile prepared input differs: " + key)
         self.retain_bytes("focused-inputs.json", inputs)
-        names = sources()
+        names = self.source_names()
         stream = subprocess.check_output(["git", "cat-file", "--batch"], cwd=ROOT,
             input="".join(f"{commit}:{name}\n" for name in names).encode())
         cursor = 0

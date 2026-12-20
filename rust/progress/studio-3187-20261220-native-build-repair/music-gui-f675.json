@@ -1,0 +1,27 @@
+{
+  "schema": "pianino.music-gui.native-review.v1",
+  "commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "run": 50650910324,
+  "windows": "success",
+  "linux_readback": "success",
+  "observations": 22,
+  "commands": 61,
+  "frames": 5,
+  "source_active": 1,
+  "source_trash": 2,
+  "missing_optional_auto": 1,
+  "negative_controls_refused": 6,
+  "settings_migrated": false,
+  "physical_acceptance": false,
+  "artifact_sha256": "96ca60658c553f1b1e549467b76e2ae45c3a0c5566e64b1dbe9be0da6323c7b1",
+  "receipt_sha256": "db17ea6362601af9138b57d443567c844b2e34b0cd617eeedcea35d4d3f9c3a5",
+  "frames_reviewed": [
+    "music-profile-preview.png",
+    "music-profile-library.png",
+    "music-profile-package.png",
+    "music-profile-ready.png",
+    "music-profile-reopened.png"
+  ],
+  "visible_overlapping_controls": false,
+  "review_scope": "native 880x520 captures; not physical DPI, audio or user complete profile"
+}

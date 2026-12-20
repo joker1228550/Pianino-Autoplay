@@ -1,0 +1,10 @@
+
+running 5 tests
+test plan::models::tests::cancellation_is_local_bounded_and_does_not_delete_other_files ... ok
+test plan::models::tests::corruption_in_ready_generation_requires_new_verified_repair ... ok
+test plan::models::tests::each_cancellation_boundary_keeps_old_generation_and_no_partial_ready ... ok
+test plan::models::tests::new_generation_is_complete_verified_and_original_remains_byte_exact ... ok
+test plan::models::tests::stale_sources_extra_files_wrong_journal_and_nested_targets_are_refused ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 561 filtered out; finished in 0.80s
+

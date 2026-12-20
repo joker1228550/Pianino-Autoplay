@@ -1,7 +1,7 @@
 //! Sound controls use their actual canvas rectangles. Output/channel choices
 //! are drafts, and every retained action belongs to one panel revision.
 use super::*;
-use crate::win::sound::{BUFFER_PROFILE, OUTPUT, REMEMBER, midi};
+use crate::win::sound::{BUFFER_PROFILE, LEGACY_PREVIEW, OUTPUT, REMEMBER, midi};
 
 impl Builder<'_> {
     pub(super) fn sound(&mut self) {
@@ -20,6 +20,7 @@ impl Builder<'_> {
                         "Запомнить аудиовыход, профиль и громкость при применении".into(),
                     ),
                     BUFFER_PROFILE => ("low-latency".into(), "Малая задержка".into()),
+                    LEGACY_PREVIEW => ("legacy-preview".into(), "Прежние настройки звука…".into()),
                     midi::SOURCE_PREVIOUS => (
                         "source-previous".into(),
                         "Предыдущий исходный MIDI-порт".into(),
@@ -51,6 +52,8 @@ impl Builder<'_> {
                     node.role = Role::CheckBox;
                     node.invoke = false;
                     node.toggle = Some(picker.remember);
+                } else if key == LEGACY_PREVIEW {
+                    node.help = "Выбрать прежний preview-audio.json или резерв. Громкость переносится после явного выбора текущего аудиовыхода и применения. Старые waveOut-имена не сопоставляются автоматически; MIDI-выходы не изменяются.".into();
                 } else if (midi::CHANNEL..midi::CHANNEL + 16).contains(&key) {
                     node.role = Role::CheckBox;
                     node.invoke = false;
@@ -125,6 +128,18 @@ impl Builder<'_> {
             self.add(node, Some(Command::Sound { key, revision }));
         }
         if let Some(picker) = picker {
+            if picker.midi().is_none()
+                && let Some(source) = &picker.legacy
+            {
+                let mut node = Node::new(
+                    "sound.output.legacy-source",
+                    source.preferences().label(),
+                    Role::Text,
+                    self.layout.accessible_legacy_preview(),
+                );
+                node.help = "Это прежнее устройство. Выберите доступный текущий аудиовыход ниже. Пока «Применить» не нажато, действующие настройки сохранены.".into();
+                self.add(node, None);
+            }
             let mut node = Node::new(
                 "sound.output.device",
                 &picker.row().label,

@@ -7,12 +7,14 @@ not treat an install receipt as a replacement for runtime authentication.
 """
 import argparse
 import copy
+import io
 from hashlib import sha256
 import json
 from pathlib import Path, PureWindowsPath
 import re
 import struct
 import zlib
+import zipfile
 
 from accessibility_receipt import parse_json, require
 
@@ -24,18 +26,32 @@ MODEL = "basic-pitch-icassp-2022.onnx"
 MODEL_HASH = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
 NO_PUBLISHER = "Ключ издателя моделей ещё не настроен в этой сборке."
 SELECTED = "Проверенная модель выбрана в распознавании. Анализ не запущен."
-IDS = tuple(range(101, 115)) + (201, 202, 203)
+IDS = tuple(range(101, 116)) + (201, 202, 203)
 STAGES = ("planned", "installed", "selected", "corrupt", "repaired", "reselected")
 CASES = (("ordinary_plan", False), ("ordinary_runtime_anchor", False),
          ("plan", True), ("install", True), ("check", True),
          ("duplicate", False), ("stale", False), ("signature", False),
          ("payload", False), ("extra", False), ("cancel", False),
          ("corrupt", False), ("repair", True), ("recheck", True))
+CASES += (("zip_ordinary", False), ("zip_plan_store", True), ("zip_plan_deflate", True),
+          ("zip_stale", False), ("zip_repacked", False), ("zip_signature", False),
+          ("zip_payload", False), ("zip_extra", False), ("zip_traversal", False),
+          ("zip_cancel", False), ("zip_install_store", True), ("zip_check_store", True),
+          ("zip_install_deflate", True), ("zip_duplicate", False), ("zip_corrupt", False),
+          ("zip_repair", True), ("zip_recheck", True))
 FALSE_FLAGS = ("production_acceptance", "inference", "physical_input",
                "physical_sound", "user_playlist", "network_acquisition")
 
 TEST_RUNS = {
     "core": ([
+        "model_package::archive::tests::model_archive_inventory_matches_every_authenticated_byte_and_no_extra_name",
+        "model_package::archive::tests::model_zip_envelope_is_read_without_inflating_untrusted_payload",
+        "model_package::publisher::manifest::tests::current_build_and_browser_payloads_have_separate_bounded_contract",
+        "model_package::publisher::manifest::tests::exact_sets_select_a_schema_and_historical_six_needs_explicit_reading",
+        "model_package::publisher::manifest::tests::fonts_require_exact_metadata_and_cannot_masquerade_as_legacy",
+        "model_package::publisher::manifest::tests::independent_font_pins_include_licenses_and_provenance",
+        "model_package::publisher::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable",
+        "model_package::receipt::tests::archive_preview_requires_exact_container_identity_and_cannot_claim_installation",
         "model_package::receipt::tests::exact_receipt_rejects_trailing_or_injected_progress_status_and_paths",
         "model_package::tests::actual_cng_signature_checks_exact_signed_fixture_and_changed_inputs",
         "model_package::tests::current_native_inventory_is_the_only_accepted_graph_set",
@@ -44,10 +60,16 @@ TEST_RUNS = {
     ], []),
     "storage": (["plan::models::tests::" + name for name in (
         "cancellation_is_local_bounded_and_does_not_delete_other_files",
+        "archive_generation_uses_verified_owned_members_and_same_ready_contract",
+        "archive_cancellation_keeps_old_generation_and_never_publishes_partial_ready",
         "corruption_in_ready_generation_requires_new_verified_repair",
         "each_cancellation_boundary_keeps_old_generation_and_no_partial_ready",
         "new_generation_is_complete_verified_and_original_remains_byte_exact",
         "stale_sources_extra_files_wrong_journal_and_nested_targets_are_refused",
+    )], []),
+    "zip": (["model_zip::tests::" + name for name in (
+        "model_zip_store_deflate_and_envelope_share_strict_transport",
+        "model_zip_bounds_names_links_and_ambiguous_layout_fail_before_payload_decode",
     )], []),
     "supervisor": (["win::recognition::command::tests::" + name for name in (
         "cancelled_preparation_never_launches_a_companion",
@@ -72,9 +94,13 @@ def sources():
     return sorted([
         ".github/workflows/pianino-models-focused.yml",
         "Release3187Upgrade/Current/signed.rs",
+        "Release3187Upgrade/Current/manifest.rs",
         "rust/crates/neon/src/model_package.rs",
         "rust/crates/neon/src/model_package/manifest.rs",
         "rust/crates/neon/src/model_package/receipt.rs",
+        "rust/crates/neon/src/model_package/archive.rs",
+        "rust/crates/neon/src/bundle/zip.rs",
+        "rust/crates/neon/src/bundle/zip/tests.rs",
         "rust/crates/neon/src/model_package/tests.rs",
         *["rust/crates/neon/src/model_package/fixtures/" + n
           for n in ("models.manifest", "publisher.rsa", "models.sig")],
@@ -84,6 +110,7 @@ def sources():
         "rust/crates/neon/src/bin/profile/destination.rs",
         "rust/crates/neon/src/bin/profile/publication.rs",
         "rust/crates/neon/src/win/model_manager.rs",
+        "rust/crates/neon/src/win/document.rs",
         "rust/crates/neon/src/win/recognition.rs",
         "rust/crates/neon/src/win/recognition/command.rs",
         "rust/crates/neon/src/win/data/process.rs",
@@ -175,19 +202,22 @@ def receipt(raw):
                 and str(int(count)) == count and str(int(total)) == total
                 and 0 <= int(count) <= int(total) <= 128 * 1024 * 1024 + 17408,
                 "invalid model progress record")
-    keys = ("status", "engine", "sequence", "manifest", "files", "bytes", "model.path", "activation")
+    archive = bool(lines and lines[0] == "status=model-archive-verified")
+    keys = ("status", "engine", "sequence", "manifest", "files", "bytes") + (
+        ("archive.path", "archive.sha256") if archive else ("model.path",)) + ("activation",)
     require(len(lines) == len(keys), "model response field count")
     result = {}
     for key, line in zip(keys, lines):
         require(line.startswith(key + "="), "model response field order")
         result[key] = line[len(key) + 1:]
-    require(result["status"] in ("model-package-verified", "model-installed-verified")
+    require(result["status"] in ("model-package-verified", "model-installed-verified", "model-archive-verified")
             and result["engine"] == ENGINE and result["sequence"] == "1"
             and result["files"] == "3" and result["activation"] == "none"
             and re.fullmatch(r"[0-9a-f]{64}", result["manifest"])
             and result["bytes"].isascii() and result["bytes"].isdecimal()
             and 0 < int(result["bytes"]) <= 128 * 1024 * 1024
-            and PureWindowsPath(result["model.path"]).is_absolute(), "model response contract")
+            and PureWindowsPath(result["archive.path" if archive else "model.path"]).is_absolute()
+            and (not archive or re.fullmatch(r"[0-9a-f]{64}", result["archive.sha256"])), "model response contract")
     return result
 
 
@@ -199,6 +229,34 @@ def file_bytes(output, descriptor):
     data = (output / path).read_bytes()
     require(row(name, data) == descriptor, "retained model evidence file changed: " + name)
     return data
+
+
+def archive_sources(report, output, values):
+    descriptors = report.get("archives", {})
+    expected = ("store", "deflate", "signature", "payload", "extra", "traversal")
+    require(set(descriptors) == set(expected), "model ZIP source inventory")
+    result = {}
+    for label in expected:
+        require(descriptors[label].get("file") == label + ".zip", "model ZIP source name")
+        raw = file_bytes(output, descriptors[label])
+        require(len(raw) < 2 * 1024 * 1024, "native ZIP fixture bound")
+        target = dict(values)
+        if label in ("signature", "payload"):
+            name = "models.sig" if label == "signature" else MODEL
+            changed = bytearray(target[name]); changed[11] ^= 1; target[name] = bytes(changed)
+        elif label in ("extra", "traversal"):
+            target["extra.txt" if label == "extra" else "../escaped.txt"] = b"not permitted\n"
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            require(archive.namelist() == sorted(target) and not archive.comment,
+                    "retained ZIP member order or comment differs")
+            for item in archive.infolist():
+                require(item.compress_type == (zipfile.ZIP_STORED if label == "store" else zipfile.ZIP_DEFLATED)
+                        and not item.extra and not item.comment and not item.is_dir()
+                        and item.file_size == len(target[item.filename]), "retained ZIP member metadata")
+                require(archive.read(item) == target[item.filename], "retained ZIP source bytes differ")
+        result[label] = raw
+    require(digest(result["store"]) != digest(result["deflate"]), "ZIP container CAS controls are identical")
+    return result
 
 
 def png_colors(raw, size):
@@ -273,11 +331,16 @@ def verify(report, output, binary, ordinary, commit):
     require(report.get("test_anchor") == digest(values["publisher.rsa"]), "fixture trust differs")
     require(report.get("package_before") == report.get("package_after") == inventory(values),
             "model signed source was changed")
+    archives = archive_sources(report, output, values)
     require(tree(output / "cli/installed-a") == corrupt(installed(values)), "original CLI generation changed")
     require(tree(output / "cli/installed-b") == installed(values), "CLI repair generation differs")
     require(tree(output / "ui/installed-a") == corrupt(installed(values)), "original UI generation changed")
     require(tree(output / "ui/installed-b") == installed(values), "UI repair generation differs")
-    for absent in ("cli/cancelled", "cli/stale", "cli/ordinary-install"):
+    require(tree(output / "cli/zip-a") == corrupt(installed(values)), "original ZIP generation changed")
+    require(tree(output / "cli/zip-b") == installed(values), "DEFLATE generation differs")
+    require(tree(output / "cli/zip-c") == installed(values), "ZIP repair generation differs")
+    for absent in ("cli/cancelled", "cli/stale", "cli/ordinary-install",
+                   "cli/zip-stale", "cli/zip-repacked", "cli/zip-cancelled", "escaped.txt"):
         require(not (output / absent).exists(), "refused operation created an installation")
     cli = report.get("cli_runs", [])
     require([(r.get("label"), r.get("success")) for r in cli] == list(CASES), "model CLI case inventory")
@@ -287,21 +350,48 @@ def verify(report, output, binary, ordinary, commit):
         require(type(entry.get("duration_ms")) is int and 0 <= entry["duration_ms"] <= 20000,
                 "model CLI time bound")
         require(entry.get("exit_code") == (0 if success else 3), "model CLI exit differs")
+        require(entry.get("binary_sha256") == report["ordinary_worker_sha256" if "ordinary" in label else "worker_sha256"],
+                "model CLI used an unbound binary")
         args = entry.get("args", [])
-        require(args and args[0] in ("--models-plan", "--models-install", "--models-check", "--models-repair"),
+        require(args and args[0] in ("--models-plan", "--models-install", "--models-check", "--models-repair",
+                                    "--models-zip-plan", "--models-zip-install", "--models-zip-repair"),
                 "unexpected model companion command")
+        if label.startswith("zip_"):
+            expected_mode = "--models-check" if label in ("zip_check_store", "zip_corrupt", "zip_recheck") else \
+                "--models-zip-repair" if label == "zip_repair" else \
+                "--models-zip-install" if label in ("zip_stale", "zip_repacked", "zip_cancel", "zip_install_store", "zip_install_deflate", "zip_duplicate") else "--models-zip-plan"
+            require(args[0] == expected_mode, "ZIP scenario executed a different production command")
+            if expected_mode in ("--models-zip-install", "--models-zip-repair"):
+                offset = int(expected_mode == "--models-zip-repair")
+                require(len(args) == 6 + offset, "ZIP CAS command arity")
+                source = "store" if label in ("zip_stale", "zip_install_store", "zip_duplicate") else "deflate"
+                pin = "0" * 64 if label == "zip_stale" else digest(archives["store" if label == "zip_repacked" else source])
+                require(PureWindowsPath(args[1 + offset]).name == source + ".zip"
+                        and args[3 + offset] == digest(values["models.manifest"])
+                        and args[4 + offset] == pin, "ZIP exact-container CAS scenario differs")
+            elif expected_mode == "--models-zip-plan":
+                source = "store" if label == "zip_plan_store" else "deflate" if label in ("zip_ordinary", "zip_plan_deflate") else label.removeprefix("zip_")
+                require(len(args) == 2 and PureWindowsPath(args[1]).name == source + ".zip",
+                        "ZIP plan did not read the retained case input")
         if success:
             result = receipt(raw)
             require(error == b"" and result["manifest"] == digest(values["models.manifest"])
                     and int(result["bytes"]) == sum(len(values[n]) for n in (MODEL, "LICENSE.txt", "NOTICE.txt")),
                     "successful model response differs")
-            selected = args[2] if args[0] == "--models-install" else args[3] if args[0] == "--models-repair" else args[1]
-            require(PureWindowsPath(result["model.path"]) == PureWindowsPath(selected) / MODEL,
-                    "model receipt refers to another destination")
+            if args[0] == "--models-zip-plan":
+                source = "store" if label == "zip_plan_store" else "deflate"
+                require(result["status"] == "model-archive-verified"
+                        and result["archive.sha256"] == digest(archives[source])
+                        and PureWindowsPath(result["archive.path"]) == PureWindowsPath(args[1]),
+                        "ZIP preview does not bind its exact source container")
+            else:
+                selected = args[2] if args[0] in ("--models-install", "--models-zip-install") else args[3] if args[0] in ("--models-repair", "--models-zip-repair") else args[1]
+                require(PureWindowsPath(result["model.path"]) == PureWindowsPath(selected) / MODEL,
+                        "model receipt refers to another destination")
         else:
             require(error and len(error) <= 256 * 1024 and b"status=model-" not in raw,
                     "model refusal lacks bounded error or claims success")
-            if label.startswith("ordinary"):
+            if "ordinary" in label:
                 require(NO_PUBLISHER in error.decode("utf-8"), "ordinary binary accepted test trust")
     process = report.get("process", {})
     require(type(process.get("pid")) is int and process["pid"] > 0
@@ -355,6 +445,8 @@ def verify(report, output, binary, ordinary, commit):
     actions = report.get("native_actions", [])
     require([a.get("id") for a in actions] == [101, 103, 104, 106, 111, 109, 104, 110, 111, 114],
             "model UIA action order")
+    require(PureWindowsPath(actions[0]["value"]).name == "deflate.zip",
+            "native model install did not use the selected ZIP")
     actual = [c["request"] for c in commands if c["label"].startswith("model_action_")]
     require(len(actual) == len(actions), "model UIA action transcript missing")
     for action, request in zip(actions, actual):
@@ -365,6 +457,7 @@ def verify(report, output, binary, ordinary, commit):
     return dict(schema=SCHEMA + ".readback", passed=True, commit=commit,
                 cli_cases=len(cli), native_observations=len(observations),
                 signed_model_bytes=len(values[MODEL]), fixture_trust_only=True,
+                zip_sources=len(archives), zip_container_cas=True,
                 native_test_runs=len(native_tests["runs"]), production_acceptance=False, inference=False)
 
 
@@ -375,7 +468,10 @@ def controls(report, output, binary, ordinary, commit):
                   lambda r: r["cli_runs"][0].update(exit_code=0),
                   lambda r: r["observations"][0].update(queue_count=1),
                   lambda r: r["source_files"].pop(),
-                  lambda r: r["observations"][2]["controls"]["113"].update(text="Installed")):
+                  lambda r: r["observations"][2]["controls"]["113"].update(text="Installed"),
+                  lambda r: r["archives"].pop("deflate"),
+                  lambda r: r["cli_runs"][17]["args"].__setitem__(4, r["archives"]["store"]["sha256"]),
+                  lambda r: r["native_actions"][0].update(value="C:\\folder")):
         changed = copy.deepcopy(report)
         alter(changed)
         try:
@@ -401,6 +497,19 @@ def self_test():
             count += 1
         else:
             raise ValueError("invalid receipt accepted")
+    archive = value.replace(b"model-installed-verified", b"model-archive-verified").replace(
+        b"model.path=C:\\Models\\" + MODEL.encode(), b"archive.path=C:\\Models\\signed.zip\narchive.sha256=" + b"2" * 64)
+    require(receipt(archive)["archive.sha256"] == "2" * 64, "archive preview valid control")
+    for changed in (archive.replace(b"archive.sha256=" + b"2" * 64 + b"\n", b""),
+                    archive.replace(b"2" * 64, b"bad"),
+                    archive.replace(b"model-archive-verified", b"model-installed-verified"),
+                    archive.replace(b"archive.path=", b"model.path="), archive + b"\n"):
+        try:
+            receipt(changed)
+        except (ValueError, AssertionError):
+            count += 1
+        else:
+            raise ValueError("invalid ZIP preview accepted")
     return dict(self_test=True, refused=count, native=False)
 
 

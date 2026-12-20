@@ -266,6 +266,18 @@ fn stage(
     let source_guards = inventory(source, plan, installed)?;
     transfer(source, None, plan, "verify-source", progress)?;
     check_guards(&source_guards)?;
+    let (parent, output) = create_generation(source, destination, plan, progress)?;
+    transfer(source, Some(destination), plan, "copy", progress)?;
+    check_guards(&source_guards)?;
+    finish_generation(destination, plan, &parent, &output, progress)
+}
+
+fn create_generation(
+    source: &Path,
+    destination: &Path,
+    plan: &Plan,
+    progress: &mut Progress<'_>,
+) -> Result<(Directory, Directory)> {
     if state(destination) != State::Missing
         || destination.starts_with(source)
         || source.starts_with(destination)
@@ -286,8 +298,16 @@ fn stage(
     {
         fs::create_dir(destination.join(dir)).map_err(|_| BAD)?;
     }
-    transfer(source, Some(destination), plan, "copy", progress)?;
-    check_guards(&source_guards)?;
+    Ok((parent, output))
+}
+
+fn finish_generation(
+    destination: &Path,
+    plan: &Plan,
+    parent: &Directory,
+    output: &Directory,
+    progress: &mut Progress<'_>,
+) -> Result<()> {
     parent.check()?;
     output.check()?;
     // Verify every output byte from disk before the only readiness marker.
@@ -300,10 +320,153 @@ fn stage(
     let staged_guards = inventory(destination, plan, false)?;
     check_guards(&staged_guards)?;
     progress("before-ready", plan.bytes(), plan.bytes())?;
-    publication::ready(&output, destination, package::READY_FILE, &plan.ready)?;
+    publication::ready(output, destination, package::READY_FILE, &plan.ready)?;
     inventory(destination, plan, true)?;
     output.check()?;
     parent.check()?;
+    Ok(())
+}
+
+fn archive_source(source: &Path) -> Result<(package::Archive, Directory, File)> {
+    let State::File(bytes @ 1..=package::ARCHIVE_LIMIT) = state(source) else {
+        return Err("Выберите обычный подписанный ZIP моделей размером не более 130 МиБ.".into());
+    };
+    let parent = Directory::acquire(source.parent().ok_or(BAD)?)?;
+    let pin = open_file(source, bytes)?;
+    let raw = verify::read_stable_limited(
+        &probe(source.to_owned(), "model-zip"),
+        package::ARCHIVE_LIMIT,
+    )
+    .map_err(str::to_owned)?;
+    let archive = package::Archive::authenticate(&raw)?;
+    parent.check()?;
+    if state(source) != State::File(bytes)
+        || !verify::same_open_path(&pin, &fs::canonicalize(source).map_err(|_| BAD)?)
+    {
+        return Err(BAD.into());
+    }
+    Ok((archive, parent, pin))
+}
+
+fn stage_archive(
+    source: &Path,
+    destination: &Path,
+    plan: &Plan,
+    files: &BTreeMap<String, Vec<u8>>,
+    progress: &mut Progress<'_>,
+) -> Result<()> {
+    if files.len() != plan.entries.len() {
+        return Err(BAD.into());
+    }
+    let mut verified = 0;
+    for entry in &plan.entries {
+        let bytes = files.get(&entry.name).ok_or(BAD)?;
+        progress("verify-source", verified, plan.bytes())?;
+        if bytes.len() as u64 != entry.bytes || package::hex(&sha256(bytes)) != entry.sha256 {
+            return Err(BAD.into());
+        }
+        verified += entry.bytes;
+        progress("verify-source", verified, plan.bytes())?;
+    }
+    let (parent, output) = create_generation(source, destination, plan, progress)?;
+    let mut copied = 0;
+    for entry in &plan.entries {
+        let mut file = OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(destination.join(&entry.name))
+            .map_err(|_| BAD)?;
+        for block in files[&entry.name].chunks(64 * 1024) {
+            progress("copy", copied, plan.bytes())?;
+            file.write_all(block).map_err(|_| BAD)?;
+            copied += block.len() as u64;
+            progress("copy", copied, plan.bytes())?;
+        }
+        file.sync_all().map_err(|_| BAD)?;
+    }
+    finish_generation(destination, plan, &parent, &output, progress)
+}
+
+fn archive_report(archive: &package::Archive, source: &Path) {
+    let package = archive.package();
+    println!(
+        "status=model-archive-verified\nengine={}\nsequence={}\nmanifest={}\nfiles={}\nbytes={}\narchive.path={}\narchive.sha256={}\nactivation=none",
+        package.manifest().engine().name(),
+        package.manifest().sequence(),
+        package.digest(),
+        package.manifest().entries().len(),
+        package.manifest().total_bytes(),
+        source.display(),
+        archive.digest(),
+    );
+}
+
+fn zip_command(name: &str, args: &[OsString]) -> Result<()> {
+    let repair = name == "--models-zip-repair";
+    let offset = usize::from(repair);
+    let plan_only = name == "--models-zip-plan";
+    if args.len() != if plan_only { 2 } else { 6 + offset } {
+        return Err("Использование: --models-zip-plan <ZIP>; --models-zip-install <ZIP> <новая папка> <SHA-256 manifest> <SHA-256 ZIP> <файл отмены>; --models-zip-repair <прежняя установка> <ZIP> <новая папка> <SHA-256 manifest> <SHA-256 ZIP> <файл отмены>.".into());
+    }
+    let source = checked_path(Path::new(&args[1 + offset]))?;
+    let cancel = if plan_only {
+        None
+    } else {
+        Some(checked_path(Path::new(&args[5 + offset]))?)
+    };
+    cancelled(cancel.as_deref())?;
+    let (archive, guard, _pin) = archive_source(&source)?;
+    if plan_only {
+        archive_report(&archive, &source);
+        return Ok(());
+    }
+    if args[3 + offset].to_str() != Some(archive.package().digest().as_str())
+        || args[4 + offset].to_str() != Some(archive.digest())
+    {
+        return Err("Выбранный ZIP или план моделей изменился. Проверьте пакет ещё раз.".into());
+    }
+    let destination = checked_path(Path::new(&args[2 + offset]))?;
+    let cancel = cancel.unwrap();
+    if cancel == source || cancel.starts_with(&destination) || destination.starts_with(&cancel) {
+        return Err("Файл отмены должен находиться вне ZIP и новой установки.".into());
+    }
+    let previous = if repair {
+        let old = checked_path(Path::new(&args[1]))?;
+        let (older, pin) = envelope(&old)?;
+        if !older.accepts_repair(archive.package())
+            || read_small(&old, package::READY_FILE, 1024)? != older.ready()
+            || read_small(&old, INSTALLATION, 1024)? != older.ready()
+            || destination.starts_with(&old)
+            || old.starts_with(&destination)
+        {
+            return Err("Для восстановления нужен тот же издатель и движок, не более старая версия и новая папка.".into());
+        }
+        Some(pin)
+    } else {
+        None
+    };
+    let plan = Plan::from_package(archive.package());
+    let mut last = (String::new(), 0u64);
+    stage_archive(
+        &source,
+        &destination,
+        &plan,
+        archive.files(),
+        &mut |phase, bytes, total| {
+            cancelled(Some(&cancel))?;
+            guard.check()?;
+            if last.0 != phase || bytes.saturating_sub(last.1) >= 1024 * 1024 || bytes == total {
+                println!("progress={phase};{bytes};{total}");
+                last = (phase.into(), bytes);
+            }
+            Ok(())
+        },
+    )?;
+    if let Some(pin) = previous {
+        pin.check()?;
+    }
+    guard.check()?;
+    report(archive.package(), &destination, "model-installed-verified");
     Ok(())
 }
 
@@ -322,6 +485,12 @@ fn report(package: &Package, root: &Path, status: &str) {
 
 pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     let name = args.first()?.to_str()?;
+    if matches!(
+        name,
+        "--models-zip-plan" | "--models-zip-install" | "--models-zip-repair"
+    ) {
+        return Some(zip_command(name, args));
+    }
     if !matches!(
         name,
         "--models-plan" | "--models-check" | "--models-install" | "--models-repair"

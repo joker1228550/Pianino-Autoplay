@@ -58,17 +58,24 @@ impl State {
             .map_err(str::to_owned)
     }
 
-    pub fn save_preview(&self, next: Preview, expected: Option<&Snapshot>) -> Result<(), String> {
+    pub fn save_preview(
+        &self,
+        next: Preview,
+        expected: Option<&Snapshot>,
+        legacy: Option<&crate::desktop_settings::legacy::Review>,
+    ) -> Result<(), String> {
         if self.temporary {
-            return Ok(());
+            return legacy.map_or(Ok(()), |source| source.verify().map_err(str::to_owned));
         }
         let store = self.store.as_ref().ok_or(UNAVAILABLE)?;
         let expected = expected
             .ok_or("Снова откройте «Звучание», чтобы перечитать настройки перед сохранением.")?;
-        store
-            .save_preview(next, expected)
-            .map(|_| ())
-            .map_err(str::to_owned)
+        match legacy {
+            Some(source) => store.save_preview_review(next, expected, Some(source)),
+            None => store.save_preview(next, expected),
+        }
+        .map(|_| ())
+        .map_err(str::to_owned)
     }
 
     fn save_hud(&self, next: crate::desktop_settings::Hud) -> Result<(), String> {

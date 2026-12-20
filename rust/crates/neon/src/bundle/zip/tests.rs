@@ -1,5 +1,80 @@
 use super::*;
 
+#[test]
+fn model_zip_store_deflate_and_envelope_share_strict_transport() {
+    let compressed = hex(MODEL_DEFLATE);
+    let decoded = read_models(&compressed).unwrap();
+    assert_eq!(
+        decoded["basic-pitch-icassp-2022.onnx"],
+        b"payload".repeat(40)
+    );
+    let stored = write_models(&decoded).unwrap();
+    assert_eq!(read_models(&stored).unwrap(), decoded);
+    assert_eq!(
+        read_model_envelope(&stored).unwrap(),
+        read_model_envelope(&compressed).unwrap()
+    );
+    assert_eq!(read_model_envelope(&stored).unwrap().len(), 3);
+    assert!(read(&compressed).is_err());
+    assert!(read_software(&compressed).is_err());
+}
+
+#[test]
+fn model_zip_bounds_names_links_and_ambiguous_layout_fail_before_payload_decode() {
+    let raw = hex(MODEL_DEFLATE);
+    let c = central(&raw);
+    for attr in [0x10, 0x400, 0xa1ff0000] {
+        let mut changed = raw.clone();
+        put(&mut changed, c + 38, attr);
+        assert!(read_model_envelope(&changed).is_err());
+    }
+    for at in [6, 8, c + 8, c + 10, c + 30, c + 34] {
+        let mut changed = raw.clone();
+        changed[at] ^= 1;
+        assert!(read_model_envelope(&changed).is_err(), "{at}");
+    }
+    let mut changed = raw.clone();
+    changed.extend_from_slice(b"tail");
+    assert!(read_model_envelope(&changed).is_err());
+    let mut changed = raw.clone();
+    let at = changed.len() - 12;
+    changed[at..at + 2].copy_from_slice(&15u16.to_le_bytes());
+    assert!(read_model_envelope(&changed).is_err());
+    let mut files = read_models(&raw).unwrap();
+    for name in [
+        "../models.manifest",
+        "dettato/../config.json",
+        "C:/models.sig",
+        "models.manifest:stream",
+        "MODELS.MANIFEST",
+        "dettato/",
+        "models.ready",
+        "unknown.exe",
+    ] {
+        files.insert(name.into(), b"unlisted".to_vec());
+        assert!(write_models(&files).is_err(), "{name}");
+        files.remove(name);
+    }
+    let mut budget = Budget::default();
+    assert!(
+        budget
+            .add_as("models.manifest", 16 * 1024 + 1, Format::Models)
+            .is_err()
+    );
+    assert!(budget.add_as("models.sig", 385, Format::Models).is_err());
+    assert!(budget.add_as("models.sig", 0, Format::Models).is_err());
+    budget.add_as("models.manifest", 1, Format::Models).unwrap();
+    assert!(budget.add_as("models.manifest", 1, Format::Models).is_err());
+    budget
+        .add_as("dettato/model.safetensors", 128 * MIB, Format::Models)
+        .unwrap();
+    assert!(
+        budget
+            .add_as("NOTICE.txt", 17 * 1024, Format::Models)
+            .is_err()
+    );
+}
+
 // Python zipfile, ZipInfo("library.json") and ZIP_DEFLATED. FIXED uses
 // a non-seekable BytesIO, forcing bit 3 and a signed data descriptor.
 // DYNAMIC uses a normal seekable stream with sizes in the local header.
@@ -414,3 +489,21 @@ fn software_historical_six_is_explicit_and_retains_its_original_limits() {
             .unwrap();
     }
 }
+
+// Independent Python zipfile DEFLATE model transport fixture.
+const MODEL_DEFLATE: &str = concat!(
+    "504b030414000000080000002100c3e8feef0d000000180100001c00000062617369632d7069",
+    "7463682d6963617373702d323032322e6f6e6e782b48acccc94f4c2918a5502900504b030414",
+    "000000080000002100d4e443ac13000000110000000f0000006d6f64656c732e6d616e696665",
+    "73742bcd2bce4ccf4b4d5148cbac28292d4ae50200504b030414000000080000002100e11788",
+    "a607000000800100000a0000006d6f64656c732e7369672b2e1e05030900504b030414000000",
+    "080000002100d8260de407000000800100000d0000007075626c69736865722e7273612b2818",
+    "05030900504b0102140314000000080000002100c3e8feef0d000000180100001c0000000000",
+    "000000000000a4810000000062617369632d70697463682d6963617373702d323032322e6f6e",
+    "6e78504b0102140314000000080000002100d4e443ac13000000110000000f00000000000000",
+    "00000000a481470000006d6f64656c732e6d616e6966657374504b0102140314000000080000",
+    "002100e11788a607000000800100000a0000000000000000000000a481870000006d6f64656c",
+    "732e736967504b0102140314000000080000002100d8260de407000000800100000d00000000",
+    "00000000000000a481b60000007075626c69736865722e727361504b05060000000004000400",
+    "fa000000e80000000000",
+);

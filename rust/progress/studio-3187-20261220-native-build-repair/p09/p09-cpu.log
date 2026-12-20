@@ -1,0 +1,13 @@
+
+running 1 test
+test win::game::acapella::preview::tests::measured_paused_preview_polling ... P09_CPU_TRIAL trial=0 legacy=true wall_us=4000857 thread_cpu_ns=15625000 cycles=39515086 polls=782
+P09_CPU_TRIAL trial=0 legacy=false wall_us=4048762 thread_cpu_ns=0 cycles=2080572 polls=37
+P09_CPU_TRIAL trial=1 legacy=false wall_us=4051355 thread_cpu_ns=0 cycles=2208778 polls=37
+P09_CPU_TRIAL trial=1 legacy=true wall_us=4003302 thread_cpu_ns=0 cycles=37782498 polls=783
+P09_CPU_TRIAL trial=2 legacy=true wall_us=4001474 thread_cpu_ns=15625000 cycles=39391508 polls=782
+P09_CPU_TRIAL trial=2 legacy=false wall_us=4057369 thread_cpu_ns=0 cycles=2212964 polls=37
+P09_CPU_RESULT baseline_cpu_ns=15625000 optimized_cpu_ns=0 baseline_cycles=39391508 optimized_cycles=2208778 baseline_polls=782 optimized_polls=37 trials=3 scope=paused_control_only
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 934 filtered out; finished in 24.17s
+

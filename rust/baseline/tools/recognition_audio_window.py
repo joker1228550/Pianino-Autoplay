@@ -11,7 +11,9 @@ from recognition_audio_receipt import CASES, digest, fields, read_case, verify
 def command(exe, *args, code=0):
     run = subprocess.run([str(exe), *map(str, args)], capture_output=True, timeout=180)
     require(run.returncode == code, f"Audio CLI exit {run.returncode}: {run.stderr[-500:]!r}")
-    return run.stdout.decode("ascii")
+    # Initialisation/cancel replies are localized UTF-8. Machine plans are
+    # still encoded as strict ASCII and validated by fields() at each caller.
+    return run.stdout.decode("utf-8")
 
 
 def probe(exe, neon, folder):

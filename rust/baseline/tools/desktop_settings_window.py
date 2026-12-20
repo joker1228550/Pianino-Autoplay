@@ -102,6 +102,7 @@ class Proof:
             PIANINO_LIBRARY_DIR=str(work / "Music"), PIANINO_OFFLINE_METADATA="1",
             PIANINO_DIRECT_CLIENT_FRAME=str(work / "direct.bgra"),
             PIANINO_CLIENT_FRAME=str(work / "submitted.bgra"))
+        env.update(getattr(self, "extra_environment", {}))
         args = [str(self.exe), "--ci", "--extended-keys", str(self.bank)]
         if song:
             args.append(str(self.midi))

@@ -1,0 +1,15 @@
+
+running 10 tests
+test model_package::publisher::manifest::tests::current_build_and_browser_payloads_have_separate_bounded_contract ... ok
+test model_package::publisher::manifest::tests::exact_sets_select_a_schema_and_historical_six_needs_explicit_reading ... ok
+test model_package::publisher::manifest::tests::fonts_require_exact_metadata_and_cannot_masquerade_as_legacy ... ok
+test model_package::publisher::manifest::tests::independent_font_pins_include_licenses_and_provenance ... ok
+test model_package::publisher::manifest::tests::schema_purpose_key_sequence_and_exact_bytes_are_not_interchangeable ... ok
+test model_package::receipt::tests::exact_receipt_rejects_trailing_or_injected_progress_status_and_paths ... ok
+test model_package::tests::actual_cng_signature_checks_exact_signed_fixture_and_changed_inputs ... ok
+test model_package::tests::current_native_inventory_is_the_only_accepted_graph_set ... ok
+test model_package::tests::signature_domain_version_purpose_and_canonical_bounds_are_strict ... ok
+test model_package::tests::unsigned_runtime_keys_and_changed_repair_engine_cannot_authorize_a_package ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 389 filtered out; finished in 0.00s
+

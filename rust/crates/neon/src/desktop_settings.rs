@@ -3,6 +3,8 @@
 //! choices (and vice versa); unknown versions are retained without overwrite.
 #[path = "desktop_settings/disk.rs"]
 pub(crate) mod disk;
+#[path = "desktop_settings/legacy.rs"]
+pub mod legacy;
 use pianino_output::latency::BufferProfile;
 #[cfg(test)]
 use std::fs;
@@ -187,18 +189,40 @@ impl Store {
         next: Preview,
         expected: &Snapshot,
     ) -> Result<Snapshot, &'static str> {
-        self.save(expected, |current| {
-            if current.preview != expected.settings.preview {
-                return Err(CHANGED);
-            }
-            current.preview = next;
-            Ok(())
-        })
+        self.save_preview_review(next, expected, None)
+    }
+    /// A legacy preview is only a source of explicitly reviewed preferences.
+    /// Its waveOut key never becomes the current WASAPI endpoint identity.
+    pub fn save_preview_review(
+        &self,
+        next: Preview,
+        expected: &Snapshot,
+        source: Option<&legacy::Review>,
+    ) -> Result<Snapshot, &'static str> {
+        self.save_guarded(
+            expected,
+            |current| {
+                if current.preview != expected.settings.preview {
+                    return Err(CHANGED);
+                }
+                current.preview = next;
+                Ok(())
+            },
+            || source.map_or(Ok(()), legacy::Review::verify),
+        )
     }
     fn save(
         &self,
         expected: &Snapshot,
         change: impl FnOnce(&mut Settings) -> Result<(), &'static str>,
+    ) -> Result<Snapshot, &'static str> {
+        self.save_guarded(expected, change, || Ok(()))
+    }
+    fn save_guarded(
+        &self,
+        expected: &Snapshot,
+        change: impl FnOnce(&mut Settings) -> Result<(), &'static str>,
+        guard: impl Fn() -> Result<(), &'static str>,
     ) -> Result<Snapshot, &'static str> {
         if expected.path != self.path {
             return Err(CHANGED);
@@ -226,7 +250,7 @@ impl Store {
                     },
                 ))
             },
-            || Ok(()),
+            guard,
         )
     }
 }

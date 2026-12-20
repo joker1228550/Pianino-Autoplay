@@ -1,0 +1,79 @@
+{
+  "schema": "pianino.native-build-repair.remote-readback.v1",
+  "run_id": 50650910288,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50650910288",
+  "proof_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "windows_job_id": 156292034794,
+  "readback_job_id": 156292532123,
+  "scope": "Actual Windows workflow and independent Linux artifact readback; local summary only. Older pinned Portable application commits remain explicit in reader_result.",
+  "windows_job_conclusion": "success",
+  "readback_job_conclusion": "success",
+  "artifact_downloaded_locally": false,
+  "local_windows_execution": false,
+  "local_visual_review": false,
+  "reader_result": {
+    "schema": "pianino.rust-owner.abandon.readback.v1",
+    "passed": true,
+    "proof_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+    "application_commits": {
+      "A": "69d6383245a256201604f4cf366a566170e8d400",
+      "B": "82674441acbc4ceac19db8bbeb1580fbdc2585e6"
+    },
+    "portable_sha256": {
+      "A": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+      "B": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a"
+    },
+    "application_ci_mode": false,
+    "ci_metrics_observed": false,
+    "application_launches": 3,
+    "owner_requests": 4,
+    "actual_pending_grant_page_close": true,
+    "cancelled_ticket_reused": false,
+    "fresh_explicit_restart": true,
+    "native_hold_us": 50644,
+    "hold_budget_ms": 2000,
+    "original_studio_deadline_ms": 5000,
+    "retained_event_objects_verified": true,
+    "protected_profile_files": 9,
+    "ordinary_profile": {
+      "files": 12,
+      "diagnostics": 3,
+      "document_edits": false
+    },
+    "previous_processes_exited_before_first_B_write": true,
+    "first_B_creation_100ns": 134422580558421950,
+    "B_ready": true,
+    "captures": 4,
+    "transient_uia_reads": 0,
+    "retained_payload_files": 30,
+    "native_evidence_read": true,
+    "windows_executed_by_reader": false,
+    "full_owner_acceptance": false,
+    "open_items": [
+      "owner interruption routes beyond the controlled pending-Grant page close"
+    ],
+    "release_accepted": false,
+    "negative_controls": {
+      "passed": true,
+      "negative_controls": 13,
+      "rejected": [
+        "Studio-replaced-with-CI",
+        "native-page-close-not-claimed",
+        "ordinary-replaced-with-dirty-dialog",
+        "foreign-event-object",
+        "release-before-page-close",
+        "extended-hold-deadline",
+        "foreign-schedule-generation",
+        "closed-page-remained-live",
+        "closing-page-killed-Studio",
+        "abandon-cancel-became-Restart",
+        "missing-new-explicit-Restart",
+        "B-written-before-old-helper-exit",
+        "B-Ready-missing"
+      ],
+      "native_executed": false
+    }
+  },
+  "source_log_api": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156292532123/logs",
+  "exact_decoded_log_excerpt": "2026-12-20T16:35:15.8118593Z {\n2026-12-20T16:35:15.8119431Z   \"schema\": \"pianino.rust-owner.abandon.readback.v1\",\n2026-12-20T16:35:15.8119882Z   \"passed\": true,\n2026-12-20T16:35:15.8120168Z   \"proof_commit\": \"f6756655c0af5c8c48343b7beb38d181823524c2\",\n2026-12-20T16:35:15.8120599Z   \"application_commits\": {\n2026-12-20T16:35:15.8120869Z     \"A\": \"69d6383245a256201604f4cf366a566170e8d400\",\n2026-12-20T16:35:15.8121194Z     \"B\": \"82674441acbc4ceac19db8bbeb1580fbdc2585e6\"\n2026-12-20T16:35:15.8121473Z   },\n2026-12-20T16:35:15.8121696Z   \"portable_sha256\": {\n2026-12-20T16:35:15.8122032Z     \"A\": \"28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474\",\n2026-12-20T16:35:15.8122447Z     \"B\": \"b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a\"\n2026-12-20T16:35:15.8122797Z   },\n2026-12-20T16:35:15.8123055Z   \"application_ci_mode\": false,\n2026-12-20T16:35:15.8123289Z   \"ci_metrics_observed\": false,\n2026-12-20T16:35:15.8123552Z   \"application_launches\": 3,\n2026-12-20T16:35:15.8123801Z   \"owner_requests\": 4,\n2026-12-20T16:35:15.8124080Z   \"actual_pending_grant_page_close\": true,\n2026-12-20T16:35:15.8124514Z   \"cancelled_ticket_reused\": false,\n2026-12-20T16:35:15.8124764Z   \"fresh_explicit_restart\": true,\n2026-12-20T16:35:15.8125116Z   \"native_hold_us\": 50644,\n2026-12-20T16:35:15.8125366Z   \"hold_budget_ms\": 2000,\n2026-12-20T16:35:15.8125624Z   \"original_studio_deadline_ms\": 5000,\n2026-12-20T16:35:15.8125891Z   \"retained_event_objects_verified\": true,\n2026-12-20T16:35:15.8126183Z   \"protected_profile_files\": 9,\n2026-12-20T16:35:15.8126429Z   \"ordinary_profile\": {\n2026-12-20T16:35:15.8126665Z     \"files\": 12,\n2026-12-20T16:35:15.8126887Z     \"diagnostics\": 3,\n2026-12-20T16:35:15.8127138Z     \"document_edits\": false\n2026-12-20T16:35:15.8127359Z   },\n2026-12-20T16:35:15.8128230Z   \"previous_processes_exited_before_first_B_write\": true,\n2026-12-20T16:35:15.8128554Z   \"first_B_creation_100ns\": 134422580558421948,\n2026-12-20T16:35:15.8128857Z   \"B_ready\": true,\n2026-12-20T16:35:15.8129067Z   \"captures\": 4,\n2026-12-20T16:35:15.8129305Z   \"transient_uia_reads\": 0,\n2026-12-20T16:35:15.8129703Z   \"retained_payload_files\": 30,\n2026-12-20T16:35:15.8129959Z   \"native_evidence_read\": true,\n2026-12-20T16:35:15.8130329Z   \"windows_executed_by_reader\": false,\n2026-12-20T16:35:15.8130601Z   \"full_owner_acceptance\": false,\n2026-12-20T16:35:15.8130844Z   \"open_items\": [\n2026-12-20T16:35:15.8131209Z     \"owner interruption routes beyond the controlled pending-Grant page close\"\n2026-12-20T16:35:15.8131542Z   ],\n2026-12-20T16:35:15.8131777Z   \"release_accepted\": false,\n2026-12-20T16:35:15.8132023Z   \"negative_controls\": {\n2026-12-20T16:35:15.8132311Z     \"passed\": true,\n2026-12-20T16:35:15.8132530Z     \"negative_controls\": 13,\n2026-12-20T16:35:15.8132747Z     \"rejected\": [\n2026-12-20T16:35:15.8133005Z       \"Studio-replaced-with-CI\",\n2026-12-20T16:35:15.8133302Z       \"native-page-close-not-claimed\",\n2026-12-20T16:35:15.8133649Z       \"ordinary-replaced-with-dirty-dialog\",\n2026-12-20T16:35:15.8133932Z       \"foreign-event-object\",\n2026-12-20T16:35:15.8134179Z       \"release-before-page-close\",\n2026-12-20T16:35:15.8134570Z       \"extended-hold-deadline\",\n2026-12-20T16:35:15.8134825Z       \"foreign-schedule-generation\",\n2026-12-20T16:35:15.8135126Z       \"closed-page-remained-live\",\n2026-12-20T16:35:15.8135437Z       \"closing-page-killed-Studio\",\n2026-12-20T16:35:15.8135740Z       \"abandon-cancel-became-Restart\",\n2026-12-20T16:35:15.8136022Z       \"missing-new-explicit-Restart\",\n2026-12-20T16:35:15.8136301Z       \"B-written-before-old-helper-exit\",\n2026-12-20T16:35:15.8136591Z       \"B-Ready-missing\"\n2026-12-20T16:35:15.8136813Z     ],\n2026-12-20T16:35:15.8137048Z     \"native_executed\": false\n2026-12-20T16:35:15.8137288Z   }\n2026-12-20T16:35:15.8137500Z }\n"
+}

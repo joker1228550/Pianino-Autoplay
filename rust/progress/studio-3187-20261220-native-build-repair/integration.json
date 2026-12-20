@@ -1,0 +1,13 @@
+{
+  "schema": "pianino.acceptance.integration-check.v1",
+  "base": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "new_native_pending": true,
+  "cargo_fmt_all_check": true,
+  "windows_gnu_workspace_all_targets_clippy_deny_warnings": true,
+  "clippy_elapsed_seconds": 50.59,
+  "changed_python_ast": true,
+  "changed_workflow_yaml": true,
+  "git_diff_check": true,
+  "cross_check_is_native_execution": false,
+  "git_diff_check_scope": "source and prose; raw evidence keeps original bytes including CRLF and trailing blank lines"
+}

@@ -24,6 +24,11 @@ TESTS = (
     "desktop_settings::tests::stable_bytes_remain_v1_and_low_profile_has_a_strict_distinct_encoding",
     "desktop_settings::tests::buffer_policy_conflicts_with_an_old_audio_draft_and_survives_hud_merge",
     "desktop_settings::tests::independent_sections_merge_while_competing_same_section_refuses",
+    "desktop_settings::legacy::tests::exact_legacy_schema_and_utf16_bounds_do_not_turn_waveout_keys_into_endpoints",
+    "desktop_settings::legacy::tests::malformed_unknown_missing_and_extended_schemas_are_refused_without_defaults",
+    "desktop_settings::legacy::tests::preview_cancel_missing_source_and_source_changes_never_publish_settings",
+    "desktop_settings::legacy::tests::explicit_current_endpoint_and_old_volume_save_preserving_hud_and_buffer_on_reopen",
+    "desktop_settings::legacy::tests::concurrent_audio_and_owned_writer_refusal_keep_source_and_current_profile",
     "runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity",
     "runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back",
     "runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private",
@@ -34,6 +39,7 @@ TESTS = (
     "win::calibrate::tests::screen_and_sound_taps_are_never_combined",
     "win::sound::midi::tests::missing_audio_is_not_replaced_by_same_name_or_default",
     "canvas::sound::tests::comparison_controls_have_disjoint_targets_at_every_scale",
+    "canvas::sound::legacy_preview_geometry_tests::legacy_import_action_uses_free_heading_space_at_compact_and_large_sizes",
 )
 
 SOURCES = (
@@ -49,11 +55,18 @@ SOURCES = (
     "rust/crates/neon/src/win/sound.rs",
     "rust/crates/neon/src/win/sound/midi.rs",
     "rust/crates/neon/src/desktop_settings.rs", "rust/crates/neon/src/desktop_settings/tests.rs",
+    "rust/crates/neon/src/desktop_settings/disk.rs",
+    "rust/crates/neon/src/desktop_settings/legacy.rs",
+    "rust/crates/neon/src/desktop_settings/legacy/tests.rs",
     "rust/crates/neon/src/win/desktop_settings.rs", "rust/crates/neon/src/win.rs",
+    "rust/crates/neon/src/win/document.rs",
     "rust/crates/neon/src/canvas/sound.rs", "rust/crates/neon/src/win/accessibility/sound.rs",
     "rust/crates/neon/src/win/accessibility/actions.rs",
     "rust/crates/output/src/lib.rs", "rust/crates/output/src/wasapi.rs", "rust/crates/output/src/latency.rs",
     "rust/baseline/tools/audio_profiles_window.py", "rust/baseline/tools/audio_profiles_receipt.py",
+    "rust/baseline/tools/desktop_settings_window.py",
+    "rust/baseline/tools/legacy_preview_fixture.py", "rust/baseline/tools/legacy_preview_window.py",
+    "rust/baseline/tools/legacy_preview_receipt.py", "rust/reference/sources.sha256",
 )
 
 

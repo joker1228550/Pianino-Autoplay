@@ -24,6 +24,7 @@ const USE: usize = 111;
 const CANCEL: usize = 112;
 const STATUS: usize = 113;
 const CLOSE: usize = 114;
+const PICK_ZIP: usize = 115;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const WIDTH: i32 = 760;
@@ -98,6 +99,7 @@ struct Pending {
     work: recognition::Work,
     cancel: recognition::command::Cancel,
     cancel_folder: Option<CancelFolder>,
+    archive_preview: bool,
 }
 struct Panel {
     hwnd: Handle,
@@ -159,6 +161,7 @@ impl Panel {
         for id in [
             SOURCE,
             PICK_SOURCE,
+            PICK_ZIP,
             PLAN,
             DESTINATION,
             PICK_DESTINATION,
@@ -189,11 +192,26 @@ impl Panel {
         let mut args = Vec::<OsString>::new();
         let root;
         let mut cancel_folder = None;
+        let mut archive_preview = false;
         match action {
             Action::Plan => {
                 root = path(self.hwnd, SOURCE)?;
                 self.plan = None;
-                args.extend(["--models-plan".into(), root.clone().into_os_string()]);
+                archive_preview = !root.is_dir()
+                    && (root.is_file()
+                        || root
+                            .extension()
+                            .and_then(|s| s.to_str())
+                            .is_some_and(|s| s.eq_ignore_ascii_case("zip")));
+                args.extend([
+                    if archive_preview {
+                        "--models-zip-plan"
+                    } else {
+                        "--models-plan"
+                    }
+                    .into(),
+                    root.clone().into_os_string(),
+                ]);
             }
             Action::Check | Action::Use => {
                 root = if action == Action::Use {
@@ -233,11 +251,13 @@ impl Panel {
                 std::fs::create_dir(&control).map_err(|_| "Не удалось создать контроль отмены.")?;
                 let cancel = control.join("cancel");
                 cancel_folder = Some(CancelFolder(control));
+                let archive = plan.receipt.archive_sha256.as_ref();
                 args.push(
-                    if action == Action::Repair {
-                        "--models-repair"
-                    } else {
-                        "--models-install"
+                    match (action == Action::Repair, archive.is_some()) {
+                        (true, true) => "--models-zip-repair",
+                        (false, true) => "--models-zip-install",
+                        (true, false) => "--models-repair",
+                        (false, false) => "--models-install",
                     }
                     .into(),
                 );
@@ -248,8 +268,11 @@ impl Panel {
                     plan.root.clone().into_os_string(),
                     root.clone().into_os_string(),
                     plan.receipt.manifest.clone().into(),
-                    cancel.into_os_string(),
                 ]);
+                if let Some(digest) = archive {
+                    args.push(digest.into());
+                }
+                args.push(cancel.into_os_string());
             }
         }
         let (work, cancel) =
@@ -260,6 +283,7 @@ impl Panel {
             work,
             cancel,
             cancel_folder,
+            archive_preview,
         });
         put(
             self.hwnd,
@@ -317,7 +341,13 @@ impl Panel {
                 );
             }
             let receipt = Receipt::parse(&response?).map_err(str::to_owned)?;
-            if Path::new(&receipt.model_path) != task.root.join(receipt.engine.model_path())
+            let expected_path = if task.archive_preview {
+                task.root.clone()
+            } else {
+                task.root.join(receipt.engine.model_path())
+            };
+            if receipt.archive_sha256.is_some() != task.archive_preview
+                || Path::new(&receipt.path) != expected_path
                 || (task.action != Action::Plan && !receipt.installed)
             {
                 return Err("Ответ относится к другой установке модели.".into());
@@ -345,7 +375,7 @@ impl Panel {
                     recognition::use_managed_model(
                         self.owner,
                         receipt.engine.name(),
-                        Path::new(&receipt.model_path),
+                        Path::new(&receipt.path),
                     )?;
                     self.checked = Some(Observed {
                         root: task.root,
@@ -406,6 +436,14 @@ impl Panel {
             return false;
         }
         let result = match id {
+            PICK_ZIP => document::pick_model_zip(self.hwnd).map(|selected| {
+                if let Some(selected) = selected {
+                    self.plan = None;
+                    self.checked = None;
+                    put(self.hwnd, SOURCE, &selected.to_string_lossy());
+                    self.update();
+                }
+            }),
             PICK_SOURCE | PICK_DESTINATION | PICK_CURRENT => {
                 document::pick_folder(self.hwnd, false).map(|mut paths| {
                     if let Some(mut picked) = paths.pop() {
@@ -459,7 +497,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 17] {
+fn controls() -> [Control; 18] {
     let label = |id, text, y| Control {
         id,
         class: "STATIC",
@@ -482,10 +520,11 @@ fn controls() -> [Control; 17] {
         rect: [x, y, w, 32],
     };
     [
-        label(201, "Папка подписанного пакета моделей", 16),
+        label(201, "Подписанный пакет моделей: папка или ZIP", 16),
         edit(SOURCE, 42),
-        button(PICK_SOURCE, "Выбрать…", 636, 40, 106),
+        button(PICK_SOURCE, "Папка…", 636, 40, 106),
         button(PLAN, "Проверить пакет", 18, 82, 224),
+        button(PICK_ZIP, "Выбрать ZIP…", 254, 82, 190),
         label(202, "Новая папка установки или восстановления", 130),
         edit(DESTINATION, 156),
         button(PICK_DESTINATION, "Выбрать…", 636, 154, 106),

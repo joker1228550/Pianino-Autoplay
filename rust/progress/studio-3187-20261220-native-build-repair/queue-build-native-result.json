@@ -1,0 +1,137 @@
+{
+  "schema": "pianino.native-build-repair.queue-build-result.v1",
+  "run_id": 50650910298,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50650910298",
+  "commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "job_id": 156292035087,
+  "conclusion": "success",
+  "scope": "Windows MSVC build and parser checks only; original-model inference was not run.",
+  "inference_run": false,
+  "production_acceptance": false,
+  "artifact": {
+    "id": 17375723994,
+    "bytes": 1177,
+    "sha256": "7ed712f7d28b3bde08de5c34e4254e30231cb1cb592287b2edf2c3324c253796",
+    "local_files": "queue-build-only"
+  },
+  "source_log_api": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156292035087/logs",
+  "exact_decoded_log_excerpts": [
+    "2026-12-20T16:34:37.8138571Z     Finished `release` profile [optimized] target(s) in 45.94s\r",
+    "2026-12-20T16:34:39.5622571Z     Finished `release` profile [optimized] target(s) in 1.70s\r",
+    "2026-12-20T16:34:57.4794852Z     Finished `release` profile [optimized] target(s) in 17.87s\r"
+  ],
+  "jobs": [
+    {
+      "id": 156292035087,
+      "name": "windows-original-checkpoint",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50650910298,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Check AVX2 capability with the portable executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Download exact previously measured MusicNet proof",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 4
+        },
+        {
+          "name": "Reproduce exact real source proof before expensive inference",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 5
+        },
+        {
+          "name": "Build exact native queue and direct release hosts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Acquire the eight original pinned model files and bounded two-segment source",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7
+        },
+        {
+          "name": "Verify real interrupted inference, recovery, exact export, source clock and musical seam",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8
+        },
+        {
+          "name": "Prepare specialized internal workers without altering the portable build",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9
+        },
+        {
+          "name": "Verify actual dual-worker CPU route inventory and tamper refusal",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10
+        },
+        {
+          "name": "Refuse cross-target checkpoint restore and preserve the verified generic queue",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11
+        },
+        {
+          "name": "Verify actual specialized checkpoint route interruption resume and export",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12
+        },
+        {
+          "name": "Replicate whole-host AVX2 comparison on Windows with existing queue weights",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 13
+        },
+        {
+          "name": "Record exact build identity",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Save only diagnostic receipts and synthetic result MIDI",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31
+        }
+      ]
+    }
+  ]
+}

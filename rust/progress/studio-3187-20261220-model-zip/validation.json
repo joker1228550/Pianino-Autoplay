@@ -1,0 +1,127 @@
+{
+  "schema": "pianino.model-zip.local.v1",
+  "base_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "worktree": true,
+  "native_acceptance": false,
+  "inference": false,
+  "physical_audio": false,
+  "network_acquisition": false,
+  "production_anchor_configured": false,
+  "limits": {
+    "archive_bytes": 136314880,
+    "payload_bytes": 134217728,
+    "envelope_bytes": 17408,
+    "members": 14
+  },
+  "tests": {
+    "core_linux_passed": 7,
+    "transport_linux_passed": 2,
+    "storage_linux_passed": 8,
+    "receipt_negative_controls": 10,
+    "windows_gnu_all_targets": "PASS",
+    "python_ast": "PASS",
+    "workflow_yaml": "PASS"
+  },
+  "future_native": {
+    "test_runs": {
+      "core": {
+        "passed": 13,
+        "ignored": 0
+      },
+      "storage": {
+        "passed": 7,
+        "ignored": 0
+      },
+      "zip": {
+        "passed": 2,
+        "ignored": 0
+      },
+      "supervisor": {
+        "passed": 3,
+        "ignored": 1
+      },
+      "owned-1": {
+        "passed": 1,
+        "ignored": 0
+      },
+      "owned-2": {
+        "passed": 1,
+        "ignored": 0
+      },
+      "owned-3": {
+        "passed": 1,
+        "ignored": 0
+      }
+    },
+    "cli_cases": 31,
+    "ui_input": "DEFLATE ZIP",
+    "status": "not yet executed"
+  },
+  "sources": [
+    {
+      "file": ".github/workflows/pianino-models-focused.yml",
+      "bytes": 10607,
+      "sha256": "1488f7a048c43eaa44d4c8755ff62a2ac55a4a87a7c04009d2e5251164b8f330"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 559,
+      "sha256": "4b21d3f6b17723036f9967c94178ce605e038307e2af4567a4df4da68195f719"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package.rs",
+      "bytes": 4743,
+      "sha256": "8cdfc806dae0519ebe9864b4a91a955ea95f126d086f3178c978aeff395ca3db"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/archive.rs",
+      "bytes": 4325,
+      "sha256": "7e1eca2ed01c9af1287f75e718dd357024695ddbba1bb6d2c721512d947a5c30"
+    },
+    {
+      "file": "rust/crates/neon/src/model_package/receipt.rs",
+      "bytes": 6637,
+      "sha256": "b0a7805538a7f5f1a547b1d4b57e224ec5aba521d1b9956dce197d2d5fe3dc78"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/zip.rs",
+      "bytes": 19353,
+      "sha256": "4297ae067616323bdd62c14912244e329be0e0620aa9dbc421b61afc710ae615"
+    },
+    {
+      "file": "rust/crates/neon/src/bundle/zip/tests.rs",
+      "bytes": 19686,
+      "sha256": "949cbc44adb2275438c8ba5c325d8cf71c23ded5d5d5998b9f6f158065d51f37"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/models.rs",
+      "bytes": 21182,
+      "sha256": "b4d78cc3920b364e069ac5162849614de5f9006b0891090f43d865e21dbfee97"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/models/tests.rs",
+      "bytes": 10195,
+      "sha256": "9f0eecd5b9fc661894be266ab5b0674a6d8bdd5f5443f410af602c210111c908"
+    },
+    {
+      "file": "rust/crates/neon/src/win/model_manager.rs",
+      "bytes": 27000,
+      "sha256": "bf9aa439166501241a6d2090434111a4b387269e4c0bb166e66ebc69c96e84e2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 36328,
+      "sha256": "9abbf08307dd6d2128511d270b08bb1962571346aa0a9298400a8ac4229d5e80"
+    },
+    {
+      "file": "rust/baseline/tools/model_package_window.py",
+      "bytes": 21259,
+      "sha256": "cd4f0fcd70c0f715da0ab73dcee20d85568a48f328980b1eec4d9d311f7640d6"
+    },
+    {
+      "file": "rust/baseline/tools/model_package_receipt.py",
+      "bytes": 31888,
+      "sha256": "5388561c48ed7a9f9568316a3ca0d4c0b5003ebad2d7f876e734623b853b689b"
+    }
+  ]
+}

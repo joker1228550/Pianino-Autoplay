@@ -14,6 +14,9 @@ pub mod maintenance;
 pub mod manual;
 pub mod migration_diagnostics;
 pub mod model_package;
+#[path = "bundle/zip.rs"]
+#[allow(dead_code)]
+mod model_zip;
 pub mod notifications;
 pub mod recognition_selection;
 pub mod recognition_source;

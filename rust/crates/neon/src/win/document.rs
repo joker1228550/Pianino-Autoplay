@@ -67,6 +67,8 @@ enum Dialog {
     Skill,
     Cover,
     Vocal,
+    LegacyPreview,
+    ModelZip,
     ImportZip,
     ExportZip,
     Report,
@@ -94,6 +96,17 @@ pub(super) fn pick_vocal(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, Stri
         return Ok(std::env::var_os("PIANINO_P09_VOCAL").map(PathBuf::from));
     }
     pick(hwnd, Dialog::Vocal)
+}
+
+pub(super) fn pick_legacy_preview(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci {
+        return Ok(std::env::var_os("PIANINO_LEGACY_PREVIEW_INPUT").map(PathBuf::from));
+    }
+    pick(hwnd, Dialog::LegacyPreview)
+}
+
+pub(super) fn pick_model_zip(hwnd: Handle) -> Result<Option<PathBuf>, String> {
+    pick(hwnd, Dialog::ModelZip)
 }
 
 pub(super) fn pick_catalog_original(
@@ -184,6 +197,16 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Вокальные дорожки\0*.mp3;*.wav;*.flac;*.ogg\0"),
             wide("Выберите вокальную дорожку"),
         ),
+        Dialog::LegacyPreview => (
+            wide(
+                "Прежние настройки звука\0preview-audio.json;preview-audio.json.bak;*.json;*.bak\0",
+            ),
+            wide("Выберите прежний preview-audio.json или его резервную копию"),
+        ),
+        Dialog::ModelZip => (
+            wide("Подписанные пакеты моделей\0*.zip\0"),
+            wide("Выберите подписанный ZIP моделей"),
+        ),
         Dialog::ImportZip => (
             wide("Библиотеки Pianino\0*.pianino.zip;*.zip\0"),
             wide("Импортировать библиотеку"),
@@ -246,7 +269,13 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
     // reserved on publish, so never promise an overwrite in the dialog.
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;
     let ok = match mode {
-        Dialog::Skill | Dialog::Open | Dialog::ImportZip | Dialog::Cover | Dialog::Vocal => {
+        Dialog::Skill
+        | Dialog::Open
+        | Dialog::ImportZip
+        | Dialog::Cover
+        | Dialog::Vocal
+        | Dialog::LegacyPreview
+        | Dialog::ModelZip => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }

@@ -1,0 +1,9 @@
+
+running 4 tests
+test win::recognition::command::tests::cancelled_preparation_never_launches_a_companion ... ok
+test win::recognition::command::tests::native_preparation_timeout_reaps_its_owned_process ... ok
+test win::recognition::command::tests::preparation_pipe_bound_is_enforced_and_short_bytes_remain_exact ... ok
+test win::recognition::command::tests::preparation_timeout_fixture ... ignored, child fixture selected only by the bounded supervisor test
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 931 filtered out; finished in 0.23s
+

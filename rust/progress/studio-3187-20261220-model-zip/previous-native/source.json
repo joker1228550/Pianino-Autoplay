@@ -1,0 +1,71 @@
+{
+  "run_id": 50650910354,
+  "artifact_id": 17376765432,
+  "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50650910354",
+  "status": "reader-failed-before-UI",
+  "actual_core_passed": 10,
+  "previous_reader_expected_core": 5,
+  "reason": "five inherited publisher::manifest tests omitted by exact reader",
+  "files": [
+    {
+      "file": "core.stdout.log",
+      "bytes": 1222,
+      "sha256": "24e6a3d5b11c2e34f7a6cf690aee8c740df86f13033a8152ea9e47c26fe66a08"
+    },
+    {
+      "file": "core.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "owned-1.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "owned-1.stdout.log",
+      "bytes": 209,
+      "sha256": "2ba8920e19e7cc7d5d635637b0fd9fd9b43e01364273b1402cf381497ba1d26c"
+    },
+    {
+      "file": "owned-2.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "owned-2.stdout.log",
+      "bytes": 196,
+      "sha256": "03589bb82c53e41ad69fbe739944639535b37aae13ab73e6a446394bb6efabda"
+    },
+    {
+      "file": "owned-3.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "owned-3.stdout.log",
+      "bytes": 241,
+      "sha256": "5603f6b27e614c669e6862e504963aa7b6d44aac0f2737790e92a68bcdba16f3"
+    },
+    {
+      "file": "storage.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "storage.stdout.log",
+      "bytes": 610,
+      "sha256": "f6952061cd48931fe166bc8de7121de77da9b037ec7b0552b3b7fb38dfec079c"
+    },
+    {
+      "file": "supervisor.exit.txt",
+      "bytes": 13,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "file": "supervisor.stdout.log",
+      "bytes": 556,
+      "sha256": "b9e1966d6c2859d40413acb099ac84157d52cf1e6add9d49da918a809155ec31"
+    }
+  ]
+}

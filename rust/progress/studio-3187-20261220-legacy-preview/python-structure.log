@@ -1,0 +1,12 @@
+AST PASS .github/scripts/calibration_route_check.py
+AST PASS rust/baseline/tools/legacy_preview_fixture.py
+AST PASS rust/baseline/tools/legacy_preview_receipt.py
+AST PASS rust/baseline/tools/legacy_preview_window.py
+AST PASS rust/baseline/tools/audio_profiles_window.py
+AST PASS rust/baseline/tools/desktop_settings_window.py
+AST PASS rust/baseline/tools/desktop_settings_receipt.py
+Exact Windows waiter PASS: 25 unique named tests; 37 existing sources; subprocess.run timeout=20 per test
+YAML PASS: 8 focused steps; no direct GUI-subsystem PE launch
+Reader structure PASS: 26 actions, 12 states, 6 owned frames, 2 processes, 9 CLR payloads; exact legacy/Portable source binding
+Original .NET schema pin PASS: 2e76e5041006783b7eafb8b3a5cc61a410bc21b01a85886f12ae281f86a420e6; source unmodified; CLR execution pending Windows
+git diff --check PASS for implementation/native orchestration files

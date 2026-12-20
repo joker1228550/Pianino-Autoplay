@@ -1,0 +1,7 @@
+{
+  "inference_requested": false,
+  "scope": "build-and-parser-checks-only",
+  "inference_result": "read-native-acceptance-receipts-separately",
+  "schema": "pianino.dettato-queue.execution-scope.v1",
+  "workflow_success_is_full_acceptance": false
+}

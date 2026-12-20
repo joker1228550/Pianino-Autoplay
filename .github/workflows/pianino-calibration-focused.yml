@@ -25,6 +25,11 @@ on:
       - rust/crates/output/src/latency.rs
       - rust/baseline/tools/audio_profiles_window.py
       - rust/baseline/tools/audio_profiles_receipt.py
+      - rust/baseline/tools/legacy_preview_fixture.py
+      - rust/baseline/tools/legacy_preview_window.py
+      - rust/baseline/tools/legacy_preview_receipt.py
+      - rust/baseline/tools/desktop_settings_window.py
+      - rust/crates/neon/src/win/document.rs
   workflow_dispatch:
 
 permissions:
@@ -111,6 +116,21 @@ jobs:
             "$proof/window/audio-profiles" "$proof/bin/pianino-neon.exe" `
             $env:GITHUB_SHA --negative-controls
           if ($LASTEXITCODE -ne 0) { throw 'Strict audio-profile native evidence rejected' }
+      - name: Verify legacy audio preferences with original CLR and explicit UIA rebind
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $audioRoot = Join-Path $env:RUNNER_TEMP 'calibration-route'
+          $proof = Join-Path $audioRoot 'proof'
+          python -B rust/baseline/tools/legacy_preview_fixture.py "$audioRoot/CandidateA" "$proof/legacy-preview-clr"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual legacy CLR preference fixture failed' }
+          python -B rust/baseline/tools/legacy_preview_window.py `
+            "$proof/bin/pianino-neon.exe" "$proof/bin/piano.bin" `
+            rust/fixtures/neon-etude.mid "$proof/window" $env:GITHUB_SHA "$proof/legacy-preview-clr"
+          if ($LASTEXITCODE -ne 0) { throw 'Native legacy preview rebind/save failed' }
+          python -B rust/baseline/tools/legacy_preview_receipt.py `
+            "$proof/window/legacy-preview" "$proof/bin/pianino-neon.exe" $env:GITHUB_SHA --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Strict legacy preview native evidence rejected' }
       - name: Retain exact binaries and native mock results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

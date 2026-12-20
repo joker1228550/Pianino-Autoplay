@@ -1,0 +1,136 @@
+{
+  "schema": "pianino.legacy-preview.local.v1",
+  "date": "2026-12-20",
+  "base_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "worktree_changes": true,
+  "tests": {
+    "command": "cargo test --frozen -p pianino-neon --bin pianino-neon desktop_settings:: -- --nocapture",
+    "exit_code": 0,
+    "passed": 16,
+    "failed": 0,
+    "ignored": 0,
+    "new_legacy": 6
+  },
+  "windows_metadata": {
+    "command": "cargo check --frozen -p pianino-neon --bin pianino-neon --tests --target x86_64-pc-windows-gnu",
+    "exit_code": 0,
+    "executed_windows_binary": false
+  },
+  "python_structure": {
+    "file": "python-structure.log",
+    "sha256": "2288fcaaa78cf7c366f280aa80ef67e01c129e74b0aa6ce85faa8c41f4550727"
+  },
+  "logs": {
+    "core-final.log": {
+      "file": "core-final.log.gz",
+      "uncompressed_bytes": 14910,
+      "uncompressed_sha256": "257f4351a3fa4acb93b85e60e05e25dcd0b6f18b2726b41093eb3b5614cf0f60",
+      "compressed_bytes": 2337,
+      "compressed_sha256": "0b2a8a27831728ff8484b79d14241eaa38f610d3d0dfc6231b1e4d512b2a348c"
+    },
+    "windows-check.log": {
+      "file": "windows-check.log.gz",
+      "uncompressed_bytes": 12984,
+      "uncompressed_sha256": "16f79b16f5d6855cfd834f786da811bfc92dda227c44aea5caea69e66291684c",
+      "compressed_bytes": 1617,
+      "compressed_sha256": "1e40216af1f72df7910b68a9c85a580b35adbb03b05c9d23b4ea2cf06c996c6a"
+    }
+  },
+  "sources": [
+    {
+      "file": ".github/scripts/calibration_route_check.py",
+      "bytes": 7772,
+      "sha256": "411735cf609e001c5f5f332eab089dd4e1be28d28ab4b28aa2d561e82ea7b37a"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_preview_fixture.py",
+      "bytes": 5755,
+      "sha256": "a1dffc0b1a0b0dd1ac386c55ae43422aab31fcb7ce9d8e3b63d794f9ce5edeb6"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_preview_receipt.py",
+      "bytes": 17116,
+      "sha256": "cc62fda3b9ea1f065c24b7cd0cae93bf408c915eccc4c0d9d7c0bcb6bc6182ad"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_preview_window.py",
+      "bytes": 7629,
+      "sha256": "70872cb11c07763af89a81bdb579e86626bef6c0c1240892fe0a3dd72a3e14a0"
+    },
+    {
+      "file": "rust/baseline/tools/audio_profiles_window.py",
+      "bytes": 12760,
+      "sha256": "d1132163ad058a87e939f7350d50baf1ea9da26cc80e57ffef5780ecee4b843d"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "bytes": 15148,
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_receipt.py",
+      "bytes": 7209,
+      "sha256": "bdce5713e022cc02cd5006a1d4e04804079712cbb609ef26ba4057c246cee80e"
+    },
+    {
+      "file": ".github/workflows/pianino-calibration-focused.yml",
+      "bytes": 7434,
+      "sha256": "14c49ae306d9d9cc35194d614cd59dd81864c509a41e30d4cc7efb8e3abb1283"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings.rs",
+      "bytes": 8222,
+      "sha256": "8b86e51d396a0bba3ed768c0dc7ac79ddb138f71dc2086e7a9059b83b2cfb87f"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings/legacy.rs",
+      "bytes": 4851,
+      "sha256": "1e1a2c3bb79c7509a9b44c5d7be705a816fdfb0bcbbc3a1169451b0250e34251"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings/legacy/tests.rs",
+      "bytes": 8133,
+      "sha256": "9e422b6d60d2c00d606e6e934163a019c23acddb6c1a1bdb214c22209c3d1c1e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/desktop_settings.rs",
+      "bytes": 6750,
+      "sha256": "54287c0dfcd7bbcabc06d96f8e642f4c8d80d966e06a6d7664ab1433ca0860ce"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound.rs",
+      "bytes": 39240,
+      "sha256": "46e4d5818bf060775ffec1bad576b649b6c0c74859281f2c6f3af5f72eabc9d8"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 36328,
+      "sha256": "9abbf08307dd6d2128511d270b08bb1962571346aa0a9298400a8ac4229d5e80"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound/midi.rs",
+      "bytes": 13355,
+      "sha256": "0358bc3a1f6c039e09f1e128218f60889b6c97fdd49fe371424f2db8924dc979"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/sound.rs",
+      "bytes": 26195,
+      "sha256": "e3fc6598df59b4c8c1fd5c2144ab14ceef80e1110041fd0029cd149136fa97c8"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/sound.rs",
+      "bytes": 11911,
+      "sha256": "63611e0974d44d72e2f296c560d0d8eb3a0f777ef386f7207b67df1a469dee55"
+    }
+  ],
+  "original_dotnet": {
+    "source": "Tower Unite Instrument Autoplayer/Core/PreviewAudioPreferences.cs",
+    "sha256": "2e76e5041006783b7eafb8b3a5cc61a410bc21b01a85886f12ae281f86a420e6",
+    "executed": false
+  },
+  "native_uia_executed": false,
+  "physical_sound": false,
+  "user_settings_migrated": false,
+  "full_legacy_settings_accepted": false,
+  "release_accepted": false
+}

@@ -1,0 +1,1 @@
+1.88.0-x86_64-pc-windows-msvc (overridden by 'D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\rust-toolchain.toml')

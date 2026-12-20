@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/pianino-models-focused.yml
       - Release3187Upgrade/Current/signed.rs
+      - Release3187Upgrade/Current/manifest.rs
       - rust/crates/neon/src/model_package*
       - rust/crates/neon/src/model_package/**
       - rust/crates/neon/src/bin/profile/models*
@@ -13,6 +14,10 @@ on:
       - rust/crates/neon/src/bin/profile/destination.rs
       - rust/crates/neon/src/bin/profile/publication.rs
       - rust/crates/neon/src/win/model_manager.rs
+      - rust/crates/neon/src/win/document.rs
+      - rust/crates/neon/src/bundle/zip.rs
+      - rust/crates/neon/src/bundle/zip/**
+      - rust/crates/neon/src/lib.rs
       - rust/crates/neon/src/win/recognition.rs
       - rust/crates/neon/src/win/recognition/command.rs
       - rust/crates/neon/src/win/data/process.rs
@@ -74,6 +79,13 @@ jobs:
           if ($modelCode -ne 0) {
             Get-Content -LiteralPath "$modelLogs/core.stdout.log", "$modelLogs/core.stderr.log" -Tail 80
             throw 'Actual CNG model manifest tests failed; retained log tails are shown above'
+          }
+          cargo test --frozen --release -p pianino-neon --lib model_zip::tests::model_zip -- --test-threads=1 1> "$modelLogs/zip.stdout.log" 2> "$modelLogs/zip.stderr.log"
+          $modelCode = $LASTEXITCODE
+          "exit_code=$modelCode" | Set-Content -Encoding utf8 "$modelLogs/zip.exit.txt"
+          if ($modelCode -ne 0) {
+            Get-Content -LiteralPath "$modelLogs/zip.stdout.log", "$modelLogs/zip.stderr.log" -Tail 80
+            throw 'Bounded signed model ZIP transport tests failed'
           }
           cargo test --frozen --release -p pianino-neon --bin pianino-profile plan::models -- --test-threads=1 1> "$modelLogs/storage.stdout.log" 2> "$modelLogs/storage.stderr.log"
           $modelCode = $LASTEXITCODE

@@ -1,0 +1,17 @@
+
+running 1 test
+test acapella::audio::ogg::tests::measured_ogg_plan_reuse ... P09_OGG_PLAN_TRIAL trial=0 rebuild=true elapsed_ns=25557800 opens=4
+P09_OGG_PLAN_TRIAL trial=0 rebuild=false elapsed_ns=598300 opens=4
+P09_OGG_PLAN_TRIAL trial=1 rebuild=false elapsed_ns=538400 opens=4
+P09_OGG_PLAN_TRIAL trial=1 rebuild=true elapsed_ns=25537100 opens=4
+P09_OGG_PLAN_TRIAL trial=2 rebuild=true elapsed_ns=24879200 opens=4
+P09_OGG_PLAN_TRIAL trial=2 rebuild=false elapsed_ns=529300 opens=4
+P09_OGG_PLAN_TRIAL trial=3 rebuild=false elapsed_ns=504500 opens=4
+P09_OGG_PLAN_TRIAL trial=3 rebuild=true elapsed_ns=24888000 opens=4
+P09_OGG_PLAN_TRIAL trial=4 rebuild=true elapsed_ns=25236200 opens=4
+P09_OGG_PLAN_TRIAL trial=4 rebuild=false elapsed_ns=457500 opens=4
+P09_OGG_PLAN_RESULT fresh_ns=25236200 cached_ns=529300 trials=5 opens=4 pcm_exact=true scope=reopen_first_block
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 398 filtered out; finished in 0.14s
+

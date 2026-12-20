@@ -1,0 +1,13 @@
+
+running 1 test
+test acapella::audio::analysis::tests::measured_verified_native_preview_reuse ... P09_PREVIEW_REUSE_TRIAL trial=0 reuse=false elapsed_ns=30093400 opens=2
+P09_PREVIEW_REUSE_TRIAL trial=0 reuse=true elapsed_ns=13844100 opens=2
+P09_PREVIEW_REUSE_TRIAL trial=1 reuse=true elapsed_ns=13858500 opens=2
+P09_PREVIEW_REUSE_TRIAL trial=1 reuse=false elapsed_ns=29668700 opens=2
+P09_PREVIEW_REUSE_TRIAL trial=2 reuse=false elapsed_ns=29842800 opens=2
+P09_PREVIEW_REUSE_TRIAL trial=2 reuse=true elapsed_ns=13787300 opens=2
+P09_PREVIEW_REUSE_RESULT full_ns=29842800 cached_ns=13844100 trials=3 opens=2 pcm_exact=true scope=verified_prepare_first_block
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 398 filtered out; finished in 0.15s
+

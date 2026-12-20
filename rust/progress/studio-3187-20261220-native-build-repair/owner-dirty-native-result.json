@@ -1,0 +1,94 @@
+{
+  "schema": "pianino.native-build-repair.remote-readback.v1",
+  "run_id": 50650910310,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50650910310",
+  "proof_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "windows_job_id": 156292035041,
+  "readback_job_id": 156292717305,
+  "windows_job_conclusion": "success",
+  "readback_job_conclusion": "success",
+  "scope": "Actual Windows ordinary dirty-close route and independent Linux artifact readback. Pinned Portable application commits remain explicit in reader_result.",
+  "artifact_downloaded_locally": false,
+  "local_windows_execution": false,
+  "local_visual_review": false,
+  "reader_result": {
+    "schema": "pianino.rust-owner.dirty.readback.v1",
+    "passed": true,
+    "proof_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+    "application_commits": {
+      "A": "69d6383245a256201604f4cf366a566170e8d400",
+      "B": "82674441acbc4ceac19db8bbeb1580fbdc2585e6"
+    },
+    "portable_sha256": {
+      "A": "28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474",
+      "B": "b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a"
+    },
+    "application_ci_mode": false,
+    "ci_metrics_observed": false,
+    "application_launches": 3,
+    "managed_commands": 5,
+    "owner_requests": 4,
+    "actual_unsaved_project": true,
+    "actual_dirty_guard_cancel": true,
+    "applied_velocity_before_and_after_cancel": 64,
+    "new_explicit_restart": true,
+    "cancelled_ticket_reused": false,
+    "previous_processes_exited_before_first_B_write": true,
+    "first_B_creation_100ns": 134422580698722910,
+    "B_ready": true,
+    "rollback_exercised": false,
+    "protected_profile_files": 9,
+    "ordinary_profile": {
+      "files": 15,
+      "versions": 2,
+      "diagnostics": 3,
+      "session_pin": "d083207b6503173a7f586aa1c8d604d99a47686cc3e806c64ffcb6677c6d44f7",
+      "applied_sha256": "d083207b6503173a7f586aa1c8d604d99a47686cc3e806c64ffcb6677c6d44f7"
+    },
+    "retained_payload_files": 30,
+    "captures": 6,
+    "transient_uia_reads": 1,
+    "status_revisions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "native_evidence_read": true,
+    "windows_executed_by_reader": false,
+    "full_owner_acceptance": false,
+    "open_items": [
+      "owner return interruptions outside the ordinary dirty-close route"
+    ],
+    "release_accepted": false,
+    "negative_controls": {
+      "passed": true,
+      "negative_controls": 20,
+      "rejected": [
+        "ordinary-replaced-with-CI",
+        "ordinary-private-metrics",
+        "not-an-unsaved-document",
+        "dirty-draft-instead-of-document",
+        "guard-wrong-owned-HWND",
+        "guard-default-OK",
+        "guard-paint-skipped-children",
+        "guard-post-capture-owner-changed",
+        "guard-unsuccessful-PrintWindow",
+        "guard-Cancel-became-OK",
+        "cancel-killed-Studio",
+        "missing-new-explicit-Restart",
+        "missing-post-Cancel-note-read",
+        "retained-note-wrong-capture-scene",
+        "retained-note-unbound-to-UIA",
+        "retained-note-forged-region-count",
+        "ordinary-Updates-profile-bypass",
+        "missing-protected-PNREVIEW",
+        "B-write-before-old-helper-exit",
+        "missing-actual-B-Ready"
+      ],
+      "native_executed": false
+    }
+  },
+  "source_log_api": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156292717305/logs",
+  "exact_decoded_log_excerpt": "2026-12-20T16:35:56.0016298Z {\n2026-12-20T16:35:56.0016893Z   \"schema\": \"pianino.rust-owner.dirty.readback.v1\",\n2026-12-20T16:35:56.0017592Z   \"passed\": true,\n2026-12-20T16:35:56.0018159Z   \"proof_commit\": \"f6756655c0af5c8c48343b7beb38d181823524c2\",\n2026-12-20T16:35:56.0018888Z   \"application_commits\": {\n2026-12-20T16:35:56.0019340Z     \"A\": \"69d6383245a256201604f4cf366a566170e8d400\",\n2026-12-20T16:35:56.0020060Z     \"B\": \"82674441acbc4ceac19db8bbeb1580fbdc2585e6\"\n2026-12-20T16:35:56.0020726Z   },\n2026-12-20T16:35:56.0021106Z   \"portable_sha256\": {\n2026-12-20T16:35:56.0021846Z     \"A\": \"28d7c93d88e0cbb1467ac9c25ed89666dbf848dadf08013bd6564d35c584a474\",\n2026-12-20T16:35:56.0022957Z     \"B\": \"b0c6781df043dc6e7ac6a7a8641b73aca6ea83aedbed0815ea47e011ab2cce4a\"\n2026-12-20T16:35:56.0023757Z   },\n2026-12-20T16:35:56.0024150Z   \"application_ci_mode\": false,\n2026-12-20T16:35:56.0024647Z   \"ci_metrics_observed\": false,\n2026-12-20T16:35:56.0025076Z   \"application_launches\": 3,\n2026-12-20T16:35:56.0025348Z   \"managed_commands\": 5,\n2026-12-20T16:35:56.0025846Z   \"owner_requests\": 4,\n2026-12-20T16:35:56.0026111Z   \"actual_unsaved_project\": true,\n2026-12-20T16:35:56.0026403Z   \"actual_dirty_guard_cancel\": true,\n2026-12-20T16:35:56.0026735Z   \"applied_velocity_before_and_after_cancel\": 64,\n2026-12-20T16:35:56.0027073Z   \"new_explicit_restart\": true,\n2026-12-20T16:35:56.0027350Z   \"cancelled_ticket_reused\": false,\n2026-12-20T16:35:56.0027713Z   \"previous_processes_exited_before_first_B_write\": true,\n2026-12-20T16:35:56.0028118Z   \"first_B_creation_100ns\": 134422580698722910,\n2026-12-20T16:35:56.0028427Z   \"B_ready\": true,\n2026-12-20T16:35:56.0029001Z   \"rollback_exercised\": false,\n2026-12-20T16:35:56.0029291Z   \"protected_profile_files\": 9,\n2026-12-20T16:35:56.0029565Z   \"ordinary_profile\": {\n2026-12-20T16:35:56.0029802Z     \"files\": 15,\n2026-12-20T16:35:56.0030016Z     \"versions\": 2,\n2026-12-20T16:35:56.0030244Z     \"diagnostics\": 3,\n2026-12-20T16:35:56.0030650Z     \"session_pin\": \"d083207b6503173a7f586aa1c8d604d99a47686cc3e806c64ffcb6677c6d44f7\",\n2026-12-20T16:35:56.0031287Z     \"applied_sha256\": \"d083207b6503173a7f586aa1c8d604d99a47686cc3e806c64ffcb6677c6d44f7\"\n2026-12-20T16:35:56.0031749Z   },\n2026-12-20T16:35:56.0031964Z   \"retained_payload_files\": 30,\n2026-12-20T16:35:56.0032230Z   \"captures\": 6,\n2026-12-20T16:35:56.0032510Z   \"transient_uia_reads\": 1,\n2026-12-20T16:35:56.0032768Z   \"status_revisions\": [\n2026-12-20T16:35:56.0033009Z     1,\n2026-12-20T16:35:56.0033196Z     2,\n2026-12-20T16:35:56.0033554Z     3,\n2026-12-20T16:35:56.0033738Z     4\n2026-12-20T16:35:56.0033921Z   ],\n2026-12-20T16:35:56.0034130Z   \"native_evidence_read\": true,\n2026-12-20T16:35:56.0034419Z   \"windows_executed_by_reader\": false,\n2026-12-20T16:35:56.0034739Z   \"full_owner_acceptance\": false,\n2026-12-20T16:35:56.0035013Z   \"open_items\": [\n2026-12-20T16:35:56.0035359Z     \"owner return interruptions outside the ordinary dirty-close route\"\n2026-12-20T16:35:56.0035940Z   ],\n2026-12-20T16:35:56.0036127Z   \"release_accepted\": false,\n2026-12-20T16:35:56.0036370Z   \"negative_controls\": {\n2026-12-20T16:35:56.0036594Z     \"passed\": true,\n2026-12-20T16:35:56.0036797Z     \"negative_controls\": 20,\n2026-12-20T16:35:56.0037018Z     \"rejected\": [\n2026-12-20T16:35:56.0037234Z       \"ordinary-replaced-with-CI\",\n2026-12-20T16:35:56.0037501Z       \"ordinary-private-metrics\",\n2026-12-20T16:35:56.0037764Z       \"not-an-unsaved-document\",\n2026-12-20T16:35:56.0038030Z       \"dirty-draft-instead-of-document\",\n2026-12-20T16:35:56.0038315Z       \"guard-wrong-owned-HWND\",\n2026-12-20T16:35:56.0038555Z       \"guard-default-OK\",\n2026-12-20T16:35:56.0038802Z       \"guard-paint-skipped-children\",\n2026-12-20T16:35:56.0039091Z       \"guard-post-capture-owner-changed\",\n2026-12-20T16:35:56.0039382Z       \"guard-unsuccessful-PrintWindow\",\n2026-12-20T16:35:56.0039662Z       \"guard-Cancel-became-OK\",\n2026-12-20T16:35:56.0039917Z       \"cancel-killed-Studio\",\n2026-12-20T16:35:56.0040171Z       \"missing-new-explicit-Restart\",\n2026-12-20T16:35:56.0040453Z       \"missing-post-Cancel-note-read\",\n2026-12-20T16:35:56.0040744Z       \"retained-note-wrong-capture-scene\",\n2026-12-20T16:35:56.0041038Z       \"retained-note-unbound-to-UIA\",\n2026-12-20T16:35:56.0041318Z       \"retained-note-forged-region-count\",\n2026-12-20T16:35:56.0041613Z       \"ordinary-Updates-profile-bypass\",\n2026-12-20T16:35:56.0041904Z       \"missing-protected-PNREVIEW\",\n2026-12-20T16:35:56.0042180Z       \"B-write-before-old-helper-exit\",\n2026-12-20T16:35:56.0042461Z       \"missing-actual-B-Ready\"\n2026-12-20T16:35:56.0042691Z     ],\n2026-12-20T16:35:56.0042872Z     \"native_executed\": false\n2026-12-20T16:35:56.0043086Z   }\n2026-12-20T16:35:56.0043253Z }\n"
+}

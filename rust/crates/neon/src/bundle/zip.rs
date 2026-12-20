@@ -86,12 +86,33 @@ enum Format {
     Preservation,
     Software,
     SoftwareHistorical,
+    Models,
 }
 
 impl Format {
     fn member_limit(self, name: &str) -> Result<usize, &'static str> {
         match self {
             Self::Library => member_limit(name),
+            Self::Models => match name {
+                "models.manifest" => Ok(16 * 1024),
+                "models.sig" | "publisher.rsa" => Ok(384),
+                "LICENSE.txt" | "NOTICE.txt" | "Dettato-NOTICE.txt" => Ok(64 * 1024),
+                "basic-pitch-icassp-2022.onnx" => Ok(128 * MIB),
+                _ => {
+                    let (folder, file) = name.split_once('/').ok_or(NAME)?;
+                    if !matches!(
+                        folder,
+                        "dettato" | "dettato-evidence" | "dettato-grouper" | "dettato-drums"
+                    ) {
+                        return Err(NAME);
+                    }
+                    match file {
+                        "config.json" => Ok(64 * 1024),
+                        "model.safetensors" => Ok(128 * MIB),
+                        _ => Err(NAME),
+                    }
+                }
+            },
             Self::Software => SOFTWARE
                 .iter()
                 .find_map(|(allowed, limit)| (*allowed == name).then_some(*limit))
@@ -135,6 +156,7 @@ impl Format {
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB,
             Self::Preservation => 96 * MIB,
             Self::Software | Self::SoftwareHistorical => 256 * MIB,
+            Self::Models => 128 * MIB + 17 * 1024,
         }
     }
 
@@ -144,6 +166,7 @@ impl Format {
             Self::Diagnostics | Self::AudioEvidence => 32 * MIB + 4096,
             Self::Preservation => 98 * MIB,
             Self::Software | Self::SoftwareHistorical => 512 * MIB,
+            Self::Models => 130 * MIB,
         }
     }
 
@@ -153,6 +176,7 @@ impl Format {
             Self::Diagnostics | Self::AudioEvidence => "report.txt",
             Self::Preservation => "library.json",
             Self::Software | Self::SoftwareHistorical => "build.json",
+            Self::Models => "models.manifest",
         }
     }
 
@@ -160,6 +184,7 @@ impl Format {
         match self {
             Self::Software => SOFTWARE.len(),
             Self::SoftwareHistorical => SOFTWARE_HISTORICAL.len(),
+            Self::Models => 14,
             _ => MAX_FILES,
         }
     }
@@ -185,7 +210,10 @@ impl Budget {
     fn add_as(&mut self, name: &str, size: usize, format: Format) -> Result<(), &'static str> {
         if size > format.member_limit(name)?
             || size > format.total_limit() - self.total
-            || matches!(format, Format::Software | Format::SoftwareHistorical) && size == 0
+            || matches!(
+                format,
+                Format::Software | Format::SoftwareHistorical | Format::Models
+            ) && size == 0
         {
             return Err(LIMIT);
         }
@@ -301,7 +329,7 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
             || !matches!(method, 0 | 8)
             || (!matches!(
                 format,
-                Format::Library | Format::Software | Format::SoftwareHistorical
+                Format::Library | Format::Software | Format::SoftwareHistorical | Format::Models
             ) && method != 0)
             || word(h, 8) & !(0x800 | DESCRIPTOR | options) != 0
             || h[30..36] != [0; 6]
@@ -380,9 +408,42 @@ pub(crate) fn read_preservation(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>
     read_as(data, Format::Preservation)
 }
 
+/// Parse every record, but inflate only the bounded authentication envelope.
+/// The caller authenticates it before any model payload is decompressed.
+#[allow(dead_code)]
+pub(crate) fn read_model_envelope(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_selected(data, Format::Models, |name| {
+        matches!(name, "models.manifest" | "models.sig" | "publisher.rsa")
+    })
+}
+
+/// Model-specific ZIP transport bounds. Authentication and exact manifest
+/// inventory remain the responsibility of model_package::Archive.
+#[allow(dead_code)]
+pub(crate) fn read_models(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_as(data, Format::Models)
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn write_models(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
+    write_as(files, Format::Models)
+}
+
 fn read_as(data: &[u8], format: Format) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_selected(data, format, |_| true)
+}
+
+fn read_selected(
+    data: &[u8],
+    format: Format,
+    include: impl Fn(&str) -> bool,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
     let mut files = BTreeMap::new();
     for member in directory_as(data, format)? {
+        if !include(member.name) {
+            continue;
+        }
         let bytes = if word(member.header, 10) == 8 {
             raw(member.body, member.size)?
         } else {

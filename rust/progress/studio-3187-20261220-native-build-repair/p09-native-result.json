@@ -1,0 +1,22 @@
+{
+  "schema": "pianino.native-build-repair.p09-result.v1",
+  "run_id": 50650910434,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50650910434",
+  "commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "job_id": 156292035574,
+  "conclusion": "success",
+  "scope": "Bounded release microbenchmarks: paused control thread, repeated Vorbis first-block setup, and verified preview preparation. Not total application CPU or physical audio latency.",
+  "artifact": {
+    "id": 17374979864,
+    "bytes": 1809,
+    "sha256": "4da4b6f74f4894ea5b600b020697bb8b2a73651c0533f399f86ec50d83c5ff4b",
+    "local_files": "p09"
+  },
+  "production_acceptance": false,
+  "source_log_api": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156292035574/logs",
+  "exact_decoded_log_excerpts": [
+    "2026-12-20T16:36:15.3780826Z P09_CPU_RESULT baseline_cpu_ns=15625000 optimized_cpu_ns=0 baseline_cycles=39391508 optimized_cycles=2208778 baseline_polls=782 optimized_polls=37 trials=3 scope=paused_control_only\r",
+    "2026-12-20T16:36:41.2242057Z P09_OGG_PLAN_RESULT fresh_ns=25236200 cached_ns=529300 trials=5 opens=4 pcm_exact=true scope=reopen_first_block\r",
+    "2026-12-20T16:36:41.5368326Z P09_PREVIEW_REUSE_RESULT full_ns=29842800 cached_ns=13844100 trials=3 opens=2 pcm_exact=true scope=verified_prepare_first_block\r"
+  ]
+}

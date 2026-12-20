@@ -1,0 +1,191 @@
+{
+  "schema": "pianino.native-build-repair.remote-readback.v1",
+  "run_id": 50650910439,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50650910439",
+  "proof_commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+  "windows_job_id": 156292035561,
+  "windows_job_conclusion": "success",
+  "scope": "Native focused Windows UI and strict readers run in the same job. This is not a separate Linux readback, a local screenshot review, or a physical MIDI/audio test.",
+  "artifact_downloaded_locally": false,
+  "local_windows_execution": false,
+  "local_visual_review": false,
+  "source_log_api": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/156292035561/logs",
+  "results": [
+    {
+      "reader_result": {
+        "schema": "pianino.appearance.native.v1",
+        "passed": true,
+        "commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+        "exe_sha256": "2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f",
+        "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+        "observations": 12,
+        "commands": 18,
+        "frames": 12,
+        "clean_exits": 3,
+        "text_scale_percent": 100,
+        "origin": "focused-inputs",
+        "main_window_bound": false,
+        "system_high_contrast": false,
+        "receipt_sha256": "424fc37ec7f13445c6037ecdedd7284b32018888a66e3f12c270fedf69014a34",
+        "negative_controls": [
+          {
+            "case": "wrong_palette_pixels",
+            "refused": true,
+            "reason": "appearance system palette absent from pixels"
+          },
+          {
+            "case": "changed_synthetic_source",
+            "refused": true,
+            "reason": "appearance synthetic source changed"
+          },
+          {
+            "case": "wrong_snapshot_owner",
+            "refused": true,
+            "reason": "appearance observation/reply binding"
+          },
+          {
+            "case": "changed_restored_frame",
+            "refused": true,
+            "reason": "appearance restored actual frame differs"
+          },
+          {
+            "case": "ordinary_fixture_accepted",
+            "refused": true,
+            "reason": "appearance fixture escaped the owned CI window"
+          },
+          {
+            "case": "missing_source_binding",
+            "refused": true,
+            "reason": "appearance source closure"
+          },
+          {
+            "case": "wrong_origin",
+            "refused": true,
+            "reason": "appearance mixed proof origins"
+          }
+        ]
+      },
+      "exact_decoded_log_excerpt": "2026-12-20T16:36:51.8898376Z {\"schema\": \"pianino.appearance.native.v1\", \"passed\": true, \"commit\": \"f6756655c0af5c8c48343b7beb38d181823524c2\", \"exe_sha256\": \"2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"observations\": 12, \"commands\": 18, \"frames\": 12, \"clean_exits\": 3, \"text_scale_percent\": 100, \"origin\": \"focused-inputs\", \"main_window_bound\": false, \"system_high_contrast\": false, \"pixel_coverage\": {\"home_actual\": {\"colors\": 454}, \"home_dark\": {\"colors\": 18, \"background\": 431473, \"text\": 16028, \"highlight\": 766}, \"home_light\": {\"colors\": 18, \"background\": 431473, \"text\": 16028, \"highlight\": 766}, \"home_restored\": {\"colors\": 454}, \"studio_actual\": {\"colors\": 1239}, \"studio_dark\": {\"colors\": 41, \"background\": 392892, \"text\": 46062, \"highlight\": 8772, \"disabled\": 223}, \"studio_light\": {\"colors\": 46, \"background\": 412127, \"text\": 26827, \"highlight\": 8772, \"disabled\": 223}, \"studio_restored\": {\"colors\": 1239}, \"source_actual\": {\"colors\": 1254}, \"source_dark\": {\"colors\": 41, \"background\": 411357, \"text\": 15490, \"highlight\": 14963, \"disabled\": 99}, \"source_light\": {\"colors\": 46, \"background\": 411357, \"text\": 15490, \"highlight\": 14963, \"disabled\": 99}, \"source_restored\": {\"colors\": 1254}}, \"receipt_sha256\": \"424fc37ec7f13445c6037ecdedd7284b32018888a66e3f12c270fedf69014a34\", \"negative_controls\": [{\"case\": \"wrong_palette_pixels\", \"refused\": true, \"reason\": \"appearance system palette absent from pixels\"}, {\"case\": \"changed_synthetic_source\", \"refused\": true, \"reason\": \"appearance synthetic source changed\"}, {\"case\": \"wrong_snapshot_owner\", \"refused\": true, \"reason\": \"appearance observation/reply binding\"}, {\"case\": \"changed_restored_frame\", \"refused\": true, \"reason\": \"appearance restored actual frame differs\"}, {\"case\": \"ordinary_fixture_accepted\", \"refused\": true, \"reason\": \"appearance fixture escaped the owned CI window\"}, {\"case\": \"missing_source_binding\", \"refused\": true, \"reason\": \"appearance source closure\"}, {\"case\": \"wrong_origin\", \"refused\": true, \"reason\": \"appearance mixed proof origins\"}]}\r\n"
+    },
+    {
+      "reader_result": {
+        "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+        "clean_exits": 2,
+        "commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+        "exe_sha256": "2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f",
+        "frames": 6,
+        "full_user_corpus": false,
+        "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+        "narrator_manual": false,
+        "observations": 53,
+        "passed": true,
+        "physical_input": false,
+        "physical_sound": false,
+        "production_acceptance": false,
+        "read_only_intervals": 2,
+        "schema": "pianino.selection-tracks.native.v1",
+        "source_files": 734,
+        "uia_commands": 134,
+        "worker_sha256": "c116d0efcbc1937cd5a95980c59de7cf2adc08e3353831cbfa04a3ad1dfd7dc2"
+      },
+      "exact_decoded_log_excerpt": "2026-12-20T16:37:22.9218965Z {\"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"clean_exits\": 2, \"commit\": \"f6756655c0af5c8c48343b7beb38d181823524c2\", \"exe_sha256\": \"2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f\", \"frames\": 6, \"full_user_corpus\": false, \"midi_sha256\": \"f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403\", \"narrator_manual\": false, \"observations\": 53, \"passed\": true, \"physical_input\": false, \"physical_sound\": false, \"production_acceptance\": false, \"projects\": {\"batch-applied.pianino\": {\"bookmarks\": {\"0\": [1, 2]}, \"edits\": [{\"flags\": 0, \"grid\": 0, \"id\": [0, 2], \"length\": 0, \"offset\": 0, \"strength\": 0, \"transpose\": 0, \"velocity\": 72}, {\"flags\": 0, \"grid\": 0, \"id\": [1, 0], \"length\": 0, \"offset\": 0, \"strength\": 0, \"transpose\": 0, \"velocity\": 73}], \"mixer\": {\"current\": {\"light\": false, \"muted\": [], \"octaves\": []}, \"mask\": 0, \"slots\": {}}, \"schema\": \"PNPROJ04\", \"sha256\": \"bfab257528cb1e7ebd8ec949cfc0208b524d989e330940e2c39b21ee42755e5f\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}, \"batch-undone.pianino\": {\"bookmarks\": {\"0\": [1, 2]}, \"edits\": [], \"mixer\": {\"current\": {\"light\": false, \"muted\": [], \"octaves\": []}, \"mask\": 0, \"slots\": {}}, \"schema\": \"PNPROJ04\", \"sha256\": \"424158ff241b30b127f4610ebc330b067f54657ed3ea3cb5b71bad3937f00084\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}, \"tiny-base.pianino\": {\"bookmarks\": {}, \"edits\": [], \"mixer\": {\"current\": {\"light\": false, \"muted\": [], \"octaves\": []}, \"mask\": 0, \"slots\": {}}, \"schema\": \"PNPROJ01\", \"sha256\": \"affcf9ec1dfe043ac059404e327553420a649fc01da5b0d5f1828d9e8a5d3bb4\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}, \"tracks-applied.pianino\": {\"bookmarks\": {\"0\": [1, 2]}, \"edits\": [], \"mixer\": {\"current\": {\"light\": true, \"muted\": [1], \"octaves\": [[0, 1]]}, \"mask\": 1, \"slots\": {\"0\": {\"light\": true, \"muted\": [1], \"octaves\": [[0, 1]]}}}, \"schema\": \"PNPROJ04\", \"sha256\": \"74f50378fe063592aed98e56f4b34ca364faa0d8394aa2f6cb47be36b9d0b150\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}, \"tracks-cancelled.pianino\": {\"bookmarks\": {\"0\": [1, 2]}, \"edits\": [], \"mixer\": {\"current\": {\"light\": false, \"muted\": [], \"octaves\": []}, \"mask\": 0, \"slots\": {}}, \"schema\": \"PNPROJ04\", \"sha256\": \"424158ff241b30b127f4610ebc330b067f54657ed3ea3cb5b71bad3937f00084\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}, \"tracks-undone.pianino\": {\"bookmarks\": {\"0\": [1, 2]}, \"edits\": [], \"mixer\": {\"current\": {\"light\": false, \"muted\": [], \"octaves\": []}, \"mask\": 0, \"slots\": {}}, \"schema\": \"PNPROJ04\", \"sha256\": \"424158ff241b30b127f4610ebc330b067f54657ed3ea3cb5b71bad3937f00084\", \"source_sha256\": \"098ac55f657f381123e9b3699e6b315c172a4a2e6beace290689b1e3f6f117bd\"}}, \"read_only_intervals\": 2, \"schema\": \"pianino.selection-tracks.native.v1\", \"source_files\": 734, \"uia_commands\": 134, \"worker_sha256\": \"c116d0efcbc1937cd5a95980c59de7cf2adc08e3353831cbfa04a3ad1dfd7dc2\"}\r\n"
+    },
+    {
+      "reader_result": {
+        "schema": "pianino.text-scale.native.v1",
+        "passed": true,
+        "commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+        "exe_sha256": "2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f",
+        "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+        "main_window_bound": false,
+        "origin": "focused-inputs",
+        "observations": 14,
+        "commands": 97,
+        "frames": 12,
+        "clean_exits": 3,
+        "scales": [
+          100,
+          110,
+          125
+        ],
+        "surfaces": [
+          "home",
+          "studio",
+          "source"
+        ],
+        "receipt_sha256": "b2059675f7be4d50018ca7845fd671b10b8f9c6c47680f4718000ef589befbc5",
+        "negative_controls": [
+          {
+            "case": "clipped_action",
+            "rejected": true,
+            "reason": "text-scale main action would be ellipsized: home.open"
+          },
+          {
+            "case": "missing_hud_label",
+            "rejected": true,
+            "reason": "text-scale action has no unique drawn label in its UIA rectangle: studio.hud"
+          },
+          {
+            "case": "clipped_hud_label",
+            "rejected": true,
+            "reason": "text-scale main action would be ellipsized: studio.hud"
+          },
+          {
+            "case": "wrong_scale",
+            "rejected": true,
+            "reason": "text-scale submitted layout identity"
+          },
+          {
+            "case": "overlapping_actions",
+            "rejected": true,
+            "reason": "text-scale sibling controls overlap: home.new/home.open"
+          },
+          {
+            "case": "cancel_created_settings",
+            "rejected": true,
+            "reason": "text-scale cancellation created settings"
+          },
+          {
+            "case": "wrong_owner",
+            "rejected": true,
+            "reason": "text-scale observation owner/response"
+          },
+          {
+            "case": "wrong_origin",
+            "rejected": true,
+            "reason": "appearance mixed proof origins"
+          }
+        ]
+      },
+      "exact_decoded_log_excerpt": "2026-12-20T16:37:40.0959201Z {\"schema\": \"pianino.text-scale.native.v1\", \"passed\": true, \"commit\": \"f6756655c0af5c8c48343b7beb38d181823524c2\", \"exe_sha256\": \"2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"main_window_bound\": false, \"origin\": \"focused-inputs\", \"observations\": 14, \"commands\": 97, \"frames\": 12, \"clean_exits\": 3, \"scales\": [100, 110, 125], \"surfaces\": [\"home\", \"studio\", \"source\"], \"glyph_measurements\": {\"home_100\": {\"actions\": {\"home.open\": {\"text\": \"Открыть композицию\", \"font\": [16, 700], \"natural\": [173, 22], \"available\": 338, \"bounds\": [80, 256, 354, 56]}, \"home.new\": {\"text\": \"Новая партия\", \"font\": [16, 700], \"natural\": [109, 22], \"available\": 338, \"bounds\": [446, 256, 354, 56]}, \"home.music\": {\"text\": \"Моя музыка\", \"font\": [16, 700], \"natural\": [95, 22], \"available\": 216, \"bounds\": [80, 328, 232, 44]}, \"home.versions\": {\"text\": \"Версии\", \"font\": [16, 700], \"natural\": [59, 22], \"available\": 216, \"bounds\": [324, 328, 232, 44]}, \"home.controls\": {\"text\": \"Управление\", \"font\": [16, 700], \"natural\": [97, 22], \"available\": 216, \"bounds\": [568, 328, 232, 44]}, \"home.recognition\": {\"text\": \"Распознавание локального WAV\", \"font\": [16, 700], \"natural\": [258, 22], \"available\": 338, \"bounds\": [80, 382, 354, 36]}, \"home.import\": {\"text\": \"Перенос данных\", \"font\": [16, 700], \"natural\": [134, 22], \"available\": 338, \"bounds\": [446, 382, 354, 36]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Студия\", \"position\": [300, 32, 544], \"font\": [16, 600], \"natural\": [56, 22]}], \"label_count\": 12}, \"home_110\": {\"actions\": {\"home.open\": {\"text\": \"Открыть композицию\", \"font\": [18, 700], \"natural\": [195, 25], \"available\": 386, \"bounds\": [32, 256, 402, 56]}, \"home.new\": {\"text\": \"Новая партия\", \"font\": [18, 700], \"natural\": [122, 25], \"available\": 386, \"bounds\": [446, 256, 402, 56]}, \"home.music\": {\"text\": \"Моя музыка\", \"font\": [18, 700], \"natural\": [107, 25], \"available\": 248, \"bounds\": [32, 328, 264, 44]}, \"home.versions\": {\"text\": \"Версии\", \"font\": [18, 700], \"natural\": [66, 25], \"available\": 248, \"bounds\": [308, 328, 264, 44]}, \"home.controls\": {\"text\": \"Управление\", \"font\": [18, 700], \"natural\": [108, 25], \"available\": 248, \"bounds\": [584, 328, 264, 44]}, \"home.recognition\": {\"text\": \"Распознавание локального WAV\", \"font\": [18, 700], \"natural\": [289, 25], \"available\": 386, \"bounds\": [32, 382, 402, 44]}, \"home.import\": {\"text\": \"Перенос данных\", \"font\": [18, 700], \"natural\": [150, 25], \"available\": 386, \"bounds\": [446, 382, 402, 44]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Студия\", \"position\": [300, 32, 544], \"font\": [16, 600], \"natural\": [56, 22]}], \"label_count\": 12}, \"home_125\": {\"actions\": {\"home.open\": {\"text\": \"Открыть композицию\", \"font\": [20, 700], \"natural\": [216, 28], \"available\": 386, \"bounds\": [32, 256, 402, 56]}, \"home.new\": {\"text\": \"Новая партия\", \"font\": [20, 700], \"natural\": [136, 28], \"available\": 386, \"bounds\": [446, 256, 402, 56]}, \"home.music\": {\"text\": \"Моя музыка\", \"font\": [20, 700], \"natural\": [119, 28], \"available\": 248, \"bounds\": [32, 328, 264, 44]}, \"home.versions\": {\"text\": \"Версии\", \"font\": [20, 700], \"natural\": [73, 28], \"available\": 248, \"bounds\": [308, 328, 264, 44]}, \"home.controls\": {\"text\": \"Управление\", \"font\": [20, 700], \"natural\": [120, 28], \"available\": 248, \"bounds\": [584, 328, 264, 44]}, \"home.recognition\": {\"text\": \"Распознавание локального WAV\", \"font\": [20, 700], \"natural\": [321, 28], \"available\": 386, \"bounds\": [32, 382, 402, 44]}, \"home.import\": {\"text\": \"Перенос данных\", \"font\": [20, 700], \"natural\": [166, 28], \"available\": 386, \"bounds\": [446, 382, 402, 44]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Студия\", \"position\": [300, 32, 544], \"font\": [16, 600], \"natural\": [56, 22]}], \"label_count\": 12}, \"studio_125\": {\"actions\": {\"studio.play\": {\"text\": \"Слушать\", \"font\": [19, 700], \"natural\": [83, 26], \"available\": 118, \"bounds\": [36, 440, 188, 46]}, \"studio.pause\": {\"text\": \"Пауза\", \"font\": [19, 700], \"natural\": [56, 26], \"available\": 96, \"bounds\": [236, 440, 166, 46]}, \"studio.stop\": {\"text\": \"Стоп\", \"font\": [19, 700], \"natural\": [47, 26], \"available\": 75, \"bounds\": [414, 440, 145, 46]}, \"studio.music\": {\"text\": \"Моя музыка\", \"font\": [18, 700], \"natural\": [107, 25], \"available\": 132, \"bounds\": [564, 158, 132, 34]}, \"studio.source\": {\"text\": \"Ноты\", \"font\": [18, 700], \"natural\": [47, 25], \"available\": 74, \"bounds\": [333, 157, 106, 36]}, \"studio.versions\": {\"text\": \"Версии\", \"font\": [18, 700], \"natural\": [66, 25], \"available\": 100, \"bounds\": [453, 158, 100, 34]}, \"studio.new\": {\"text\": \"+ Новая партия\", \"font\": [18, 700], \"natural\": [136, 25], \"available\": 152, \"bounds\": [48, 158, 152, 34]}, \"studio.hud\": {\"text\": \"HUD\", \"font\": [18, 700], \"natural\": [39, 25], \"available\": 68, \"bounds\": [569, 88, 68, 36]}, \"studio.controls\": {\"text\": \"Управление\", \"font\": [18, 700], \"natural\": [108, 25], \"available\": 128, \"bounds\": [433, 88, 128, 36]}, \"studio.open\": {\"text\": \"Открыть\", \"font\": [18, 700], \"natural\": [77, 25], \"available\": 94, \"bounds\": [331, 88, 94, 36]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Играть\", \"position\": [288, 32, 81], \"font\": [14, 600], \"natural\": [48, 20]}, {\"text\": \"F7\", \"position\": [375, 32, 30], \"font\": [12, 700], \"natural\": [13, 17]}, {\"text\": \"Звук\", \"position\": [421, 32, 94], \"font\": [14, 700], \"natural\": [32, 20]}, {\"text\": \"F8\", \"position\": [521, 32, 30], \"font\": [12, 700], \"natural\": [14, 17]}, {\"text\": \"Калибровка\", \"position\": [560, 32, 113], \"font\": [14, 600], \"natural\": [81, 20]}, {\"text\": \"F6\", \"position\": [681, 32, 30], \"font\": [12, 700], \"natural\": [14, 17]}, {\"text\": \"Virtual Piano\", \"position\": [733, 32, 115], \"font\": [14, 700], \"natural\": [87, 20]}], \"label_count\": 44}, \"source_125\": {\"actions\": {\"source.action.back\": {\"text\": \"Назад\", \"font\": [18, 700], \"natural\": [55, 25], \"available\": 112, \"bounds\": [36, 451, 112, 40]}, \"source.action.edit\": {\"text\": \"Правка\", \"font\": [18, 700], \"natural\": [65, 25], \"available\": 133, \"bounds\": [648, 451, 196, 40]}, \"source.action.source\": {\"text\": \"Исходник\", \"font\": [18, 700], \"natural\": [88, 25], \"available\": 117, \"bounds\": [535, 80, 144, 32]}, \"source.action.result\": {\"text\": \"Результат\", \"font\": [18, 700], \"natural\": [92, 25], \"available\": 129, \"bounds\": [688, 80, 156, 32]}, \"source.command.4608\": {\"text\": \"Дорожки\", \"font\": [18, 700], \"natural\": [82, 25], \"available\": 150, \"bounds\": [220, 80, 150, 32]}, \"source.action.undo\": {\"text\": \"Отмена\", \"font\": [18, 700], \"natural\": [69, 25], \"available\": 88, \"bounds\": [156, 451, 88, 40]}, \"source.action.redo\": {\"text\": \"Повтор\", \"font\": [18, 700], \"natural\": [66, 25], \"available\": 88, \"bounds\": [252, 451, 88, 40]}, \"source.action.save\": {\"text\": \"Сохранить\", \"font\": [18, 700], \"natural\": [98, 25], \"available\": 125, \"bounds\": [348, 451, 125, 40]}, \"source.command.4352\": {\"text\": \"Выделить\", \"font\": [18, 700], \"natural\": [89, 25], \"available\": 153, \"bounds\": [481, 451, 153, 40]}, \"source.command.5120\": {\"text\": \"Как текст…\", \"font\": [18, 700], \"natural\": [98, 25], \"available\": 165, \"bounds\": [337, 382, 165, 32]}, \"source.command.82\": {\"text\": \"Вернуть MIDI\", \"font\": [18, 700], \"natural\": [116, 25], \"available\": 131, \"bounds\": [510, 382, 164, 32]}, \"source.command.73\": {\"text\": \"Копия MIDI\", \"font\": [18, 700], \"natural\": [97, 25], \"available\": 134, \"bounds\": [682, 382, 162, 32]}, \"source.action.previous\": {\"text\": \"↑\", \"font\": [23, 700], \"natural\": [17, 32], \"available\": 32, \"bounds\": [239, 136, 32, 28]}, \"source.action.next\": {\"text\": \"↓\", \"font\": [23, 700], \"natural\": [17, 32], \"available\": 32, \"bounds\": [277, 136, 32, 28]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Предпросмотр\", \"position\": [298, 32, 250], \"font\": [16, 600], \"natural\": [116, 22]}, {\"text\": \"Калибровка\", \"position\": [560, 32, 143], \"font\": [14, 600], \"natural\": [81, 20]}, {\"text\": \"Virtual Piano\", \"position\": [733, 32, 115], \"font\": [14, 700], \"natural\": [87, 20]}], \"label_count\": 44}, \"source_125_scrolled\": {\"actions\": {\"source.action.back\": {\"text\": \"Назад\", \"font\": [18, 700], \"natural\": [55, 25], \"available\": 112, \"bounds\": [36, 451, 112, 40]}, \"source.action.edit\": {\"text\": \"Правка\", \"font\": [18, 700], \"natural\": [65, 25], \"available\": 133, \"bounds\": [648, 451, 196, 40]}, \"source.action.source\": {\"text\": \"Исходник\", \"font\": [18, 700], \"natural\": [88, 25], \"available\": 117, \"bounds\": [535, 80, 144, 32]}, \"source.action.result\": {\"text\": \"Результат\", \"font\": [18, 700], \"natural\": [92, 25], \"available\": 129, \"bounds\": [688, 80, 156, 32]}, \"source.command.4608\": {\"text\": \"Дорожки\", \"font\": [18, 700], \"natural\": [82, 25], \"available\": 150, \"bounds\": [220, 80, 150, 32]}, \"source.action.undo\": {\"text\": \"Отмена\", \"font\": [18, 700], \"natural\": [69, 25], \"available\": 88, \"bounds\": [156, 451, 88, 40]}, \"source.action.redo\": {\"text\": \"Повтор\", \"font\": [18, 700], \"natural\": [66, 25], \"available\": 88, \"bounds\": [252, 451, 88, 40]}, \"source.action.save\": {\"text\": \"Сохранить\", \"font\": [18, 700], \"natural\": [98, 25], \"available\": 125, \"bounds\": [348, 451, 125, 40]}, \"source.command.4352\": {\"text\": \"Выделить\", \"font\": [18, 700], \"natural\": [89, 25], \"available\": 153, \"bounds\": [481, 451, 153, 40]}, \"source.command.5120\": {\"text\": \"Как текст…\", \"font\": [18, 700], \"natural\": [98, 25], \"available\": 165, \"bounds\": [337, 382, 165, 32]}, \"source.command.82\": {\"text\": \"Вернуть MIDI\", \"font\": [18, 700], \"natural\": [116, 25], \"available\": 131, \"bounds\": [510, 382, 164, 32]}, \"source.command.73\": {\"text\": \"Копия MIDI\", \"font\": [18, 700], \"natural\": [97, 25], \"available\": 134, \"bounds\": [682, 382, 162, 32]}, \"source.action.previous\": {\"text\": \"↑\", \"font\": [23, 700], \"natural\": [17, 32], \"available\": 32, \"bounds\": [239, 136, 32, 28]}, \"source.action.next\": {\"text\": \"↓\", \"font\": [23, 700], \"natural\": [17, 32], \"available\": 32, \"bounds\": [277, 136, 32, 28]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Предпросмотр\", \"position\": [298, 32, 250], \"font\": [16, 600], \"natural\": [116, 22]}, {\"text\": \"Калибровка\", \"position\": [560, 32, 143], \"font\": [14, 600], \"natural\": [81, 20]}, {\"text\": \"Virtual Piano\", \"position\": [733, 32, 115], \"font\": [14, 700], \"natural\": [87, 20]}], \"label_count\": 44}, \"studio_110\": {\"actions\": {\"studio.play\": {\"text\": \"Слушать\", \"font\": [17, 700], \"natural\": [75, 23], \"available\": 119, \"bounds\": [36, 440, 188, 46]}, \"studio.pause\": {\"text\": \"Пауза\", \"font\": [17, 700], \"natural\": [50, 23], \"available\": 97, \"bounds\": [236, 440, 166, 46]}, \"studio.stop\": {\"text\": \"Стоп\", \"font\": [17, 700], \"natural\": [42, 23], \"available\": 76, \"bounds\": [414, 440, 145, 46]}, \"studio.music\": {\"text\": \"Моя музыка\", \"font\": [16, 700], \"natural\": [95, 22], \"available\": 132, \"bounds\": [564, 158, 132, 34]}, \"studio.source\": {\"text\": \"Ноты\", \"font\": [16, 700], \"natural\": [42, 22], \"available\": 74, \"bounds\": [333, 157, 106, 36]}, \"studio.versions\": {\"text\": \"Версии\", \"font\": [16, 700], \"natural\": [59, 22], \"available\": 100, \"bounds\": [453, 158, 100, 34]}, \"studio.new\": {\"text\": \"+ Новая партия\", \"font\": [16, 700], \"natural\": [121, 22], \"available\": 152, \"bounds\": [48, 158, 152, 34]}, \"studio.hud\": {\"text\": \"HUD\", \"font\": [16, 700], \"natural\": [35, 22], \"available\": 68, \"bounds\": [569, 88, 68, 36]}, \"studio.controls\": {\"text\": \"Управление\", \"font\": [16, 700], \"natural\": [97, 22], \"available\": 128, \"bounds\": [433, 88, 128, 36]}, \"studio.open\": {\"text\": \"Открыть\", \"font\": [16, 700], \"natural\": [68, 22], \"available\": 94, \"bounds\": [331, 88, 94, 36]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Играть\", \"position\": [288, 32, 81], \"font\": [14, 600], \"natural\": [48, 20]}, {\"text\": \"F7\", \"position\": [375, 32, 30], \"font\": [12, 700], \"natural\": [13, 17]}, {\"text\": \"Звук\", \"position\": [421, 32, 94], \"font\": [14, 700], \"natural\": [32, 20]}, {\"text\": \"F8\", \"position\": [521, 32, 30], \"font\": [12, 700], \"natural\": [14, 17]}, {\"text\": \"Калибровка\", \"position\": [560, 32, 113], \"font\": [14, 600], \"natural\": [81, 20]}, {\"text\": \"F6\", \"position\": [681, 32, 30], \"font\": [12, 700], \"natural\": [14, 17]}, {\"text\": \"Virtual Piano\", \"position\": [733, 32, 115], \"font\": [14, 700], \"natural\": [87, 20]}], \"label_count\": 44}, \"source_110\": {\"actions\": {\"source.action.back\": {\"text\": \"Назад\", \"font\": [16, 700], \"natural\": [49, 22], \"available\": 65, \"bounds\": [36, 451, 112, 40]}, \"source.action.edit\": {\"text\": \"Правка\", \"font\": [16, 700], \"natural\": [58, 22], \"available\": 136, \"bounds\": [648, 451, 196, 40]}, \"source.action.source\": {\"text\": \"Исходник\", \"font\": [16, 700], \"natural\": [78, 22], \"available\": 117, \"bounds\": [535, 80, 144, 32]}, \"source.action.result\": {\"text\": \"Результат\", \"font\": [16, 700], \"natural\": [82, 22], \"available\": 97, \"bounds\": [688, 80, 156, 32]}, \"source.command.4608\": {\"text\": \"Дорожки\", \"font\": [16, 700], \"natural\": [72, 22], \"available\": 150, \"bounds\": [220, 80, 150, 32]}, \"source.action.undo\": {\"text\": \"Отмена\", \"font\": [16, 700], \"natural\": [61, 22], \"available\": 88, \"bounds\": [156, 451, 88, 40]}, \"source.action.redo\": {\"text\": \"Повтор\", \"font\": [16, 700], \"natural\": [59, 22], \"available\": 88, \"bounds\": [252, 451, 88, 40]}, \"source.action.save\": {\"text\": \"Сохранить\", \"font\": [16, 700], \"natural\": [87, 22], \"available\": 125, \"bounds\": [348, 451, 125, 40]}, \"source.command.4352\": {\"text\": \"Выделить\", \"font\": [16, 700], \"natural\": [79, 22], \"available\": 153, \"bounds\": [481, 451, 153, 40]}, \"source.command.5120\": {\"text\": \"Как текст…\", \"font\": [16, 700], \"natural\": [87, 22], \"available\": 165, \"bounds\": [337, 382, 165, 32]}, \"source.command.82\": {\"text\": \"Вернуть MIDI\", \"font\": [16, 700], \"natural\": [104, 22], \"available\": 131, \"bounds\": [510, 382, 164, 32]}, \"source.command.73\": {\"text\": \"Копия MIDI\", \"font\": [16, 700], \"natural\": [86, 22], \"available\": 135, \"bounds\": [682, 382, 162, 32]}, \"source.action.previous\": {\"text\": \"↑\", \"font\": [20, 700], \"natural\": [15, 28], \"available\": 32, \"bounds\": [199, 136, 32, 28]}, \"source.action.next\": {\"text\": \"↓\", \"font\": [20, 700], \"natural\": [15, 28], \"available\": 32, \"bounds\": [237, 136, 32, 28]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Предпросмотр\", \"position\": [298, 32, 250], \"font\": [16, 600], \"natural\": [116, 22]}, {\"text\": \"Калибровка\", \"position\": [560, 32, 143], \"font\": [14, 600], \"natural\": [81, 20]}, {\"text\": \"Virtual Piano\", \"position\": [733, 32, 115], \"font\": [14, 700], \"natural\": [87, 20]}], \"label_count\": 49}, \"studio_100\": {\"actions\": {\"studio.play\": {\"text\": \"Слушать\", \"font\": [15, 700], \"natural\": [66, 21], \"available\": 115, \"bounds\": [36, 440, 188, 46]}, \"studio.pause\": {\"text\": \"Пауза\", \"font\": [15, 700], \"natural\": [44, 21], \"available\": 93, \"bounds\": [236, 440, 166, 46]}, \"studio.stop\": {\"text\": \"Стоп\", \"font\": [15, 700], \"natural\": [37, 21], \"available\": 72, \"bounds\": [414, 440, 145, 46]}, \"studio.music\": {\"text\": \"Моя музыка\", \"font\": [14, 700], \"natural\": [83, 20], \"available\": 132, \"bounds\": [564, 158, 132, 34]}, \"studio.source\": {\"text\": \"Ноты\", \"font\": [14, 700], \"natural\": [37, 20], \"available\": 63, \"bounds\": [333, 157, 106, 36]}, \"studio.versions\": {\"text\": \"Версии\", \"font\": [14, 700], \"natural\": [51, 20], \"available\": 100, \"bounds\": [453, 158, 100, 34]}, \"studio.new\": {\"text\": \"+ Новая партия\", \"font\": [14, 700], \"natural\": [106, 20], \"available\": 152, \"bounds\": [48, 158, 152, 34]}, \"studio.hud\": {\"text\": \"HUD\", \"font\": [14, 700], \"natural\": [30, 20], \"available\": 68, \"bounds\": [569, 88, 68, 36]}, \"studio.controls\": {\"text\": \"Управление\", \"font\": [14, 700], \"natural\": [85, 20], \"available\": 128, \"bounds\": [433, 88, 128, 36]}, \"studio.open\": {\"text\": \"Открыть\", \"font\": [14, 700], \"natural\": [60, 20], \"available\": 94, \"bounds\": [331, 88, 94, 36]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Играть\", \"position\": [288, 32, 81], \"font\": [14, 600], \"natural\": [48, 20]}, {\"text\": \"F7\", \"position\": [375, 32, 30], \"font\": [12, 700], \"natural\": [13, 17]}, {\"text\": \"Звук\", \"position\": [421, 32, 94], \"font\": [14, 700], \"natural\": [32, 20]}, {\"text\": \"F8\", \"position\": [521, 32, 30], \"font\": [12, 700], \"natural\": [14, 17]}, {\"text\": \"Калибровка\", \"position\": [560, 32, 113], \"font\": [14, 600], \"natural\": [81, 20]}, {\"text\": \"F6\", \"position\": [681, 32, 30], \"font\": [12, 700], \"natural\": [14, 17]}, {\"text\": \"Virtual Piano\", \"position\": [733, 32, 115], \"font\": [14, 700], \"natural\": [87, 20]}], \"label_count\": 44}, \"source_100\": {\"actions\": {\"source.action.back\": {\"text\": \"Назад\", \"font\": [14, 700], \"natural\": [42, 20], \"available\": 65, \"bounds\": [36, 451, 112, 40]}, \"source.action.edit\": {\"text\": \"Правка\", \"font\": [14, 700], \"natural\": [51, 20], \"available\": 133, \"bounds\": [648, 451, 196, 40]}, \"source.action.source\": {\"text\": \"Исходник\", \"font\": [14, 700], \"natural\": [68, 20], \"available\": 74, \"bounds\": [535, 80, 144, 32]}, \"source.action.result\": {\"text\": \"Результат\", \"font\": [14, 700], \"natural\": [72, 20], \"available\": 86, \"bounds\": [688, 80, 156, 32]}, \"source.command.4608\": {\"text\": \"Дорожки\", \"font\": [14, 700], \"natural\": [64, 20], \"available\": 150, \"bounds\": [220, 80, 150, 32]}, \"source.action.undo\": {\"text\": \"Отмена\", \"font\": [14, 700], \"natural\": [54, 20], \"available\": 88, \"bounds\": [156, 451, 88, 40]}, \"source.action.redo\": {\"text\": \"Повтор\", \"font\": [14, 700], \"natural\": [52, 20], \"available\": 88, \"bounds\": [252, 451, 88, 40]}, \"source.action.save\": {\"text\": \"Сохранить\", \"font\": [14, 700], \"natural\": [76, 20], \"available\": 82, \"bounds\": [348, 451, 125, 40]}, \"source.command.4352\": {\"text\": \"Выделить\", \"font\": [14, 700], \"natural\": [69, 20], \"available\": 153, \"bounds\": [481, 451, 153, 40]}, \"source.command.5120\": {\"text\": \"Как текст…\", \"font\": [14, 700], \"natural\": [76, 20], \"available\": 94, \"bounds\": [337, 382, 165, 32]}, \"source.command.82\": {\"text\": \"Вернуть MIDI\", \"font\": [14, 700], \"natural\": [91, 20], \"available\": 121, \"bounds\": [510, 382, 164, 32]}, \"source.command.73\": {\"text\": \"Копия MIDI\", \"font\": [14, 700], \"natural\": [75, 20], \"available\": 119, \"bounds\": [682, 382, 162, 32]}, \"source.action.previous\": {\"text\": \"↑\", \"font\": [18, 700], \"natural\": [13, 25], \"available\": 32, \"bounds\": [172, 136, 32, 28]}, \"source.action.next\": {\"text\": \"↓\", \"font\": [18, 700], \"natural\": [13, 25], \"available\": 32, \"bounds\": [210, 136, 32, 28]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Предпросмотр\", \"position\": [298, 32, 250], \"font\": [16, 600], \"natural\": [116, 22]}, {\"text\": \"Калибровка\", \"position\": [560, 32, 143], \"font\": [14, 600], \"natural\": [81, 20]}, {\"text\": \"Virtual Piano\", \"position\": [733, 32, 115], \"font\": [14, 700], \"natural\": [87, 20]}], \"label_count\": 57}, \"restart_100\": {\"actions\": {\"home.open\": {\"text\": \"Открыть композицию\", \"font\": [16, 700], \"natural\": [173, 22], \"available\": 338, \"bounds\": [80, 256, 354, 56]}, \"home.new\": {\"text\": \"Новая партия\", \"font\": [16, 700], \"natural\": [109, 22], \"available\": 338, \"bounds\": [446, 256, 354, 56]}, \"home.music\": {\"text\": \"Моя музыка\", \"font\": [16, 700], \"natural\": [95, 22], \"available\": 216, \"bounds\": [80, 328, 232, 44]}, \"home.versions\": {\"text\": \"Версии\", \"font\": [16, 700], \"natural\": [59, 22], \"available\": 216, \"bounds\": [324, 328, 232, 44]}, \"home.controls\": {\"text\": \"Управление\", \"font\": [16, 700], \"natural\": [97, 22], \"available\": 216, \"bounds\": [568, 328, 232, 44]}, \"home.recognition\": {\"text\": \"Распознавание локального WAV\", \"font\": [16, 700], \"natural\": [258, 22], \"available\": 338, \"bounds\": [80, 382, 354, 36]}, \"home.import\": {\"text\": \"Перенос данных\", \"font\": [16, 700], \"natural\": [134, 22], \"available\": 338, \"bounds\": [446, 382, 354, 36]}}, \"header\": [{\"text\": \"Pianino Studio\", \"position\": [85, 32, 151], \"font\": [18, 500], \"natural\": [116, 21]}, {\"text\": \"Студия\", \"position\": [300, 32, 544], \"font\": [16, 600], \"natural\": [56, 22]}], \"label_count\": 12}}, \"receipt_sha256\": \"b2059675f7be4d50018ca7845fd671b10b8f9c6c47680f4718000ef589befbc5\", \"negative_controls\": [{\"case\": \"clipped_action\", \"rejected\": true, \"reason\": \"text-scale main action would be ellipsized: home.open\"}, {\"case\": \"missing_hud_label\", \"rejected\": true, \"reason\": \"text-scale action has no unique drawn label in its UIA rectangle: studio.hud\"}, {\"case\": \"clipped_hud_label\", \"rejected\": true, \"reason\": \"text-scale main action would be ellipsized: studio.hud\"}, {\"case\": \"wrong_scale\", \"rejected\": true, \"reason\": \"text-scale submitted layout identity\"}, {\"case\": \"overlapping_actions\", \"rejected\": true, \"reason\": \"text-scale sibling controls overlap: home.new/home.open\"}, {\"case\": \"cancel_created_settings\", \"rejected\": true, \"reason\": \"text-scale cancellation created settings\"}, {\"case\": \"wrong_owner\", \"rejected\": true, \"reason\": \"text-scale observation owner/response\"}, {\"case\": \"wrong_origin\", \"rejected\": true, \"reason\": \"appearance mixed proof origins\"}]}\r\n"
+    },
+    {
+      "reader_result": {
+        "schema": "pianino.midi-output.native.v1",
+        "passed": true,
+        "commit": "f6756655c0af5c8c48343b7beb38d181823524c2",
+        "exe_sha256": "2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f",
+        "worker_sha256": "c116d0efcbc1937cd5a95980c59de7cf2adc08e3353831cbfa04a3ad1dfd7dc2",
+        "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+        "main_window_bound": false,
+        "origin": "focused-inputs",
+        "observations": 30,
+        "commands": 126,
+        "frames": 9,
+        "clean_exits": 3,
+        "transient_snapshot_reads": 4,
+        "diagnostic_worker_only": true,
+        "physical_midi": false,
+        "physical_sound": false,
+        "receipt_sha256": "2f861bd3b364f7ba2eeccb410ec637b4c5ac0b4644696abce3e780f7201eb9d9",
+        "negative_controls": [
+          "physical_claim",
+          "wrong_owner",
+          "wrong_capture",
+          "wrong_worker"
+        ]
+      },
+      "exact_decoded_log_excerpt": "2026-12-20T16:38:02.6941274Z {\"schema\": \"pianino.midi-output.native.v1\", \"passed\": true, \"commit\": \"f6756655c0af5c8c48343b7beb38d181823524c2\", \"exe_sha256\": \"2bd390fb54a58fae9a7c2a58df2fd23fe99759338945b8e212f08bb0d711084f\", \"worker_sha256\": \"c116d0efcbc1937cd5a95980c59de7cf2adc08e3353831cbfa04a3ad1dfd7dc2\", \"bank_sha256\": \"32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6\", \"main_window_bound\": false, \"origin\": \"focused-inputs\", \"observations\": 30, \"commands\": 126, \"frames\": 9, \"clean_exits\": 3, \"trace_messages\": {\"playing\": 31, \"paused\": 38, \"resumed\": 69, \"stopped\": 76, \"cue_ready\": 76, \"cue_playing\": 33, \"cue_stopped\": 41, \"second_ready\": 41, \"second_playing\": 22, \"second_stopped\": 29}, \"transient_snapshot_reads\": 4, \"diagnostic_worker_only\": true, \"physical_midi\": false, \"physical_sound\": false, \"receipt_sha256\": \"2f861bd3b364f7ba2eeccb410ec637b4c5ac0b4644696abce3e780f7201eb9d9\", \"negative_controls\": [\"physical_claim\", \"wrong_owner\", \"wrong_capture\", \"wrong_worker\"]}\r\n"
+    }
+  ]
+}

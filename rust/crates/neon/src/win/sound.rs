@@ -27,6 +27,7 @@ const BUSY: &str = "Не удалось запустить обработку з
 pub(crate) const OUTPUT: usize = 0x701;
 pub(crate) const REMEMBER: usize = 0x702;
 pub(crate) const BUFFER_PROFILE: usize = 0x705;
+pub(crate) const LEGACY_PREVIEW: usize = 0x706;
 
 pub(crate) mod midi;
 pub(crate) use midi::Picker;
@@ -87,6 +88,7 @@ pub struct Panel {
     revision: u64,
     pub(crate) focus: usize,
     settings_snapshot: Option<crate::desktop_settings::Snapshot>,
+    pub(crate) legacy_preview: Option<crate::desktop_settings::legacy::Review>,
     pub(crate) play_version: bool,
     game: Option<Arc<pianino_assist::majestic::Review>>,
     pub(super) base: PathBuf,
@@ -126,6 +128,7 @@ impl Panel {
             volume: 65,
             remember: false,
             settings_snapshot: None,
+            legacy_preview: None,
             applied: Tone::Classic,
             play_version: true,
             game: None,
@@ -180,6 +183,7 @@ impl Panel {
         self.volume = volume;
         self.remember = false;
         self.settings_snapshot = None;
+        self.legacy_preview = None;
         self.phase = Phase::Ready;
         self.anchor = anchor;
         self.frame = anchor;
@@ -409,6 +413,12 @@ impl Panel {
                     self.levels = Some(l);
                     self.length();
                     self.phase = Phase::Ready;
+                    if self.legacy_preview.is_some() {
+                        self.status = format!(
+                            "Прежняя громкость {}% и выбранный аудиовыход подготовлены. Нажмите «Применить».",
+                            self.volume
+                        );
+                    }
                 }
                 Ok(Done::MidiReady { frames, notes }) => {
                     self.duration = frames;
@@ -430,6 +440,7 @@ impl Panel {
                     );
                     picker.remember = self.remember;
                     picker.buffer_profile = self.buffer_profile;
+                    picker.legacy = self.legacy_preview.clone();
                     self.picker = Some(picker);
                     self.status = items.warning;
                 }
@@ -595,6 +606,7 @@ fn close(hwnd: Handle, app: &mut App) {
     s.stop();
     s.levels = None;
     s.picker = None;
+    s.legacy_preview = None;
     s.open = false;
     s.game = None;
     s.matching = false;
@@ -609,6 +621,9 @@ fn apply(app: &mut App) -> Result<(), String> {
         return Err(RETURN_FOR_SOUND.into());
     }
     let s = &app.sound;
+    if let Some(source) = &s.legacy_preview {
+        source.verify()?;
+    }
     if let Some(target) = &s.midi_output {
         if app.practice.is_some() || app.manual.is_some() || app.midi.input_active() {
             return Err("Завершите игру и приём MIDI перед выбором MIDI-выхода".into());
@@ -712,6 +727,9 @@ fn apply(app: &mut App) -> Result<(), String> {
             frames,
         }
     };
+    if let Some(source) = &s.legacy_preview {
+        source.verify()?;
+    }
     if s.remember {
         app.desktop.save_preview(
             crate::desktop_settings::Preview {
@@ -720,6 +738,7 @@ fn apply(app: &mut App) -> Result<(), String> {
                 buffer_profile: s.buffer_profile,
             },
             s.settings_snapshot.as_ref(),
+            s.legacy_preview.as_ref(),
         )?;
     }
     match prepared {
@@ -775,7 +794,20 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
             return Ok(());
         }
         match key {
-            27 => s.picker = None,
+            27 => {
+                s.picker = None;
+                s.status.clear();
+                s.error = false;
+            }
+            LEGACY_PREVIEW if p.midi().is_none() => {
+                if let Some(path) = document::pick_legacy_preview(hwnd, app.ci)? {
+                    let source = crate::desktop_settings::legacy::Review::load(&path)?;
+                    p.legacy = Some(source);
+                    p.remember = true;
+                    s.error = false;
+                    s.status = "Выберите текущий аудиовыход; прежнее имя не определяет устройство. Затем «Выбрать» и «Применить».".into();
+                }
+            }
             REMEMBER | 0x52 if p.midi().is_none() => p.remember = !p.remember,
             BUFFER_PROFILE | 0x4c if p.midi().is_none() => p.toggle_buffer_profile(),
             0x25 | 0x26 => p.select_row(p.cursor.saturating_sub(1)),
@@ -785,6 +817,14 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
             midi::CHANNEL..=0x71f => p.toggle_channel((key - midi::CHANNEL) as u8)?,
             13 => {
                 let target = p.target()?;
+                let legacy = if target.is_none() {
+                    p.legacy.clone()
+                } else {
+                    None
+                };
+                if let Some(source) = &legacy {
+                    source.verify()?;
+                }
                 let refresh = s.midi_output.is_some() || target.is_some();
                 let label = &p.row().label;
                 if let midi::Destination::Audio(endpoint) = &p.row().destination {
@@ -795,11 +835,25 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
                     s.buffer_profile = p.buffer_profile;
                 }
                 s.remember = target.is_none() && p.remember;
+                if let Some(source) = &legacy {
+                    s.volume = source.preferences().volume;
+                }
+                s.legacy_preview = legacy;
                 s.status = if let Some(target) = &target {
                     format!(
                         "Черновик · {label} · порт {} · {} нот · «Применить», затем «Слушать»",
                         target.source_port,
                         p.note_count(),
+                    )
+                } else if s.legacy_preview.is_some() {
+                    format!(
+                        "Прежняя громкость {}% → {label}. «Применить» {} настройки; звук не запускается",
+                        s.volume,
+                        if s.remember {
+                            "сохранит"
+                        } else {
+                            "изменит только временные"
+                        }
                     )
                 } else if s.remember {
                     format!(

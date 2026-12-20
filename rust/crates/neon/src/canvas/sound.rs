@@ -2,7 +2,7 @@
 //! pointer input. The blind view never derives text or colour from a voice.
 use super::*;
 use crate::desk::time;
-use crate::win::sound::{BUFFER_PROFILE, OUTPUT, REMEMBER, midi};
+use crate::win::sound::{BUFFER_PROFILE, LEGACY_PREVIEW, OUTPUT, REMEMBER, midi};
 
 const A: usize = 0x41;
 const B: usize = 0x42;
@@ -75,6 +75,13 @@ impl Area {
             }
         } else {
             buttons.push(Button(
+                LEGACY_PREVIEW,
+                self.w - 270,
+                self.heading() - 18,
+                234,
+                36,
+            ));
+            buttons.push(Button(
                 BUFFER_PROFILE,
                 132,
                 self.row(63) - 18,
@@ -114,6 +121,31 @@ enum State {
     Hidden,
     Disabled,
     Enabled,
+}
+
+#[cfg(test)]
+mod legacy_preview_geometry_tests {
+    use super::*;
+
+    #[test]
+    fn legacy_import_action_uses_free_heading_space_at_compact_and_large_sizes() {
+        for (w, h) in [(850, 500), (880, 520), (1280, 720)] {
+            let area = Area::new(w, h);
+            let buttons = area.picker(false);
+            assert_eq!(buttons.iter().filter(|b| b.0 == LEGACY_PREVIEW).count(), 1);
+            for (i, Button(_, x, y, width, height)) in buttons.iter().enumerate() {
+                assert!(*x >= 0 && *y >= 0 && x + width <= w && y + height <= h);
+                for Button(_, xx, yy, ww, hh) in buttons.iter().skip(i + 1) {
+                    assert!(
+                        x + width <= *xx || xx + ww <= *x || y + height <= *yy || yy + hh <= *y
+                    );
+                }
+            }
+            let legacy = buttons.iter().find(|b| b.0 == LEGACY_PREVIEW).unwrap();
+            assert!(legacy.2 + legacy.4 < area.top);
+            assert!(!area.picker(true).iter().any(|b| b.0 == LEGACY_PREVIEW));
+        }
+    }
 }
 
 fn state(key: usize, app: &App) -> State {
@@ -196,6 +228,10 @@ impl Layout {
     pub fn accessible_sound_source(&self) -> crate::accessibility::Bounds {
         let a = Area::new(self.w, self.h);
         self.accessible_rect(132, a.top + 78, self.w - 264, 34)
+    }
+    pub fn accessible_legacy_preview(&self) -> crate::accessibility::Bounds {
+        let a = Area::new(self.w, self.h);
+        self.accessible_rect(58, a.row(12) - 12, self.w - 116, 24)
     }
     pub fn accessible_sound_position(&self) -> crate::accessibility::Bounds {
         let a = Area::new(self.w, self.h);
@@ -368,12 +404,14 @@ impl Canvas<'_> {
     ) {
         let w = a.w;
         let midi = picker.midi().is_some();
-        self.label((36, a.heading(), w - 72), "Выход звука", 23, 600, WHITE, 0);
+        self.label((36, a.heading(), w - 342), "Выход звука", 23, 600, WHITE, 0);
         self.panel(36, a.top, w - 72, a.height, PURPLE);
         let count = format!("{} / {}", picker.cursor + 1, picker.rows.len());
+        let legacy = (!midi).then_some(picker.legacy.as_ref()).flatten();
+        let heading = legacy.map_or(count, |source| source.preferences().label());
         self.label(
-            (132, if midi { a.top + 13 } else { a.row(12) }, w - 264),
-            &count,
+            (58, if midi { a.top + 13 } else { a.row(12) }, w - 116),
+            &heading,
             15,
             600,
             CYAN,
@@ -466,6 +504,7 @@ impl Canvas<'_> {
                     "Профиль: малая задержка  L"
                 }
                 BUFFER_PROFILE => "Профиль: устойчивый  L",
+                LEGACY_PREVIEW => "Прежний звук…",
                 LEFT | midi::SOURCE_PREVIOUS => "←",
                 _ => "→",
             };

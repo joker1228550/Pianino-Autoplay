@@ -7,6 +7,8 @@ mod manifest;
 pub use manifest::{Engine, Entry, Manifest};
 mod receipt;
 pub use receipt::Receipt;
+mod archive;
+pub use archive::Archive;
 
 #[cfg(windows)]
 #[allow(dead_code)]
@@ -19,6 +21,7 @@ pub const PUBLIC_FILE: &str = "publisher.rsa";
 pub const READY_FILE: &str = "models.ready";
 pub const MANIFEST_LIMIT: usize = 16 * 1024;
 pub const TOTAL_LIMIT: u64 = 128 * 1024 * 1024;
+pub const ARCHIVE_LIMIT: u64 = 130 * 1024 * 1024;
 pub const NO_PUBLISHER: &str = "Ключ издателя моделей ещё не настроен в этой сборке. Неподписанные пакеты не устанавливаются; уже проверенные локальные модели доступны прежним способом.";
 const INVALID: &str = "Подпись, состав или совместимость пакета моделей не подтверждены.";
 
