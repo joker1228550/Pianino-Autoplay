@@ -494,9 +494,11 @@ class SetupProof(native.NativeProof):
         main.set(103, self.profile)
         main.plan(self.sources["A"])
         self.ui(main, "initial-plan", root, "setup-initial-plan.png")
+        initial_client = main.geometry()["client"]
         main.resize_client(840, 600)
         self.appearance(main, "plan-compact", "setup-plan-compact.png")
-        main.resize_client(924, 741)
+        # Restore the native size chosen for this runner's screen.
+        main.resize_client(*initial_client)
         proof.require(not root.exists(), "planning created an installation")
         def inspect_confirmation(dialog):
             self.appearance(main, "confirmation", "setup-confirmation.png", dialog)
