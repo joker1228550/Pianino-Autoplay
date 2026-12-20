@@ -1,0 +1,86 @@
+{
+  "schema": "pianino.block-n.partial-reader-audit.v1",
+  "source_commit": "b380b57a4f09b19b4ccc36839f822067d5b0c063",
+  "run_id": 50585477661,
+  "run_attempt": 1,
+  "artifact_id": 17348679658,
+  "artifact_bytes": 7717989,
+  "artifact_sha256": "e3690376fb664f25cf775cb15acddd95df1ae9d2ed67a919e79c0888eca4a496",
+  "full_native_readback_passed": false,
+  "native_acceptance_claimed": false,
+  "acceptance_status_changed": false,
+  "proof_passed_flag": false,
+  "proof_failure": {
+    "type": "TimeoutExpired",
+    "message": "Command '['D:\\\\a\\\\Pianino-Autoplay\\\\Pianino-Autoplay\\\\rust\\\\target\\\\release\\\\pianino-neon.exe', '--ci', '--extended-keys', 'D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\piano.bin']' timed out after 10 seconds",
+    "step": "profile child lifetime lease release",
+    "expected": {}
+  },
+  "clean_exits": 3,
+  "process_exits": [
+    {
+      "label": "child",
+      "pid": 4708,
+      "code": 0
+    },
+    {
+      "label": "parent",
+      "pid": 1788,
+      "code": 0
+    },
+    {
+      "label": "restart-child",
+      "pid": 2580,
+      "code": 0
+    }
+  ],
+  "unclosed_parent": {
+    "label": "restart",
+    "pid": 5760,
+    "hwnd": 2163196
+  },
+  "checked_completed_portions": {
+    "fixture_and_six_command_receipts": true,
+    "initial_package": true,
+    "edited_package": true,
+    "exact_package_inventory_binding": true,
+    "immutable_reference_and_receipt_unchanged": true,
+    "imported_manual_bytes_unchanged": true,
+    "selected_FIRST_ID_matches_restored_bytes": true,
+    "saved_project_decodes_with_original_primary": true,
+    "named_manual_payload_equals_saved": true,
+    "saved_payload_bytes": 689,
+    "saved_payload_sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61",
+    "UIA_reply_bindings": 57,
+    "owned_UIA_snapshots": 18,
+    "exact_explicit_action_contract": 33,
+    "observations": 18,
+    "versions_counts": {
+      "initial_package": 2,
+      "edited_package": 4,
+      "child_versions_UI": 2,
+      "child_named_UI": 3,
+      "restart_versions_UI": 4
+    }
+  },
+  "legitimate_fourth_version": "The edited package contains two imported manual versions, one new manual version named После переноса Ω, and a reason=3 close checkpoint. The restarted four-row UIA list agrees with those retained bytes.",
+  "reader_contract_finding": {
+    "kind": "empty-directory-transport",
+    "parent_before_inventory": {},
+    "parent_after_inventory": {},
+    "original_artifact_parent_members": 0,
+    "retained_parent_directories_present": false,
+    "cause": "Actions omits empty directories. The current reader requires parents/before and parents/after to exist even though their recorded file inventories are empty.",
+    "status": "Reported to root. No missing directories, reopened snapshot, flags or exits were synthesized."
+  },
+  "close_diagnosis": "The prior harness waited only for child_id=0; the parent job can remain busy until its timer consumes the finished worker. A one-shot WM_CLOSE is intentionally consumed while busy. The correction observes890=0,886=0,887=0 and a fresh enabled Open Profile action before closing the parent.",
+  "missing_prerequisites": [
+    "Fourth parent clean exit",
+    "packages/reopened snapshot and edited-versus-reopened byte comparison",
+    "Final independent native reader result"
+  ],
+  "known_older_harness_limitations": [
+    "The later wide/return and drain observations do not exist in this source; none were synthesized."
+  ],
+  "metadata_note": "ci/connector-metadata-original.json preserves the combined connector result byte-for-byte. Individual artifact/run JSON files are extracted objects used to check the outer ZIP identity."
+}

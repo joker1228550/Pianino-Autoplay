@@ -1,0 +1,260 @@
+{
+  "schema": "pianino-dettato-projection-lab-v1",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-pc-windows-msvc\nrelease: 1.88.0\nLLVM version: 20.1.5",
+  "avx2_available": true,
+  "exact_bits_sha256": "b66c724021d2a093773c4b2000305d8ec3b55d78c0ba292a45b24eec24ea280e",
+  "exact_bits_bytes": 742356,
+  "builds": {
+    "generic": [
+      {
+        "attempt": 1,
+        "rows": [
+          {
+            "cin": 368,
+            "cout": 736,
+            "rows": 64,
+            "wide_ns": 7969850,
+            "pair_ns": 6969900,
+            "four_ns": 12678800,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 736,
+            "cout": 368,
+            "rows": 64,
+            "wide_ns": 7838550,
+            "pair_ns": 6907800,
+            "four_ns": 12685000,
+            "pair_scratch_bytes": 188416,
+            "four_scratch_bytes": 188416,
+            "exact": true
+          },
+          {
+            "cin": 368,
+            "cout": 1104,
+            "rows": 64,
+            "wide_ns": 11948100,
+            "pair_ns": 10419800,
+            "four_ns": 19008050,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 192,
+            "cout": 576,
+            "rows": 64,
+            "wide_ns": 3328350,
+            "pair_ns": 2911450,
+            "four_ns": 5210100,
+            "pair_scratch_bytes": 49152,
+            "four_scratch_bytes": 49152,
+            "exact": true
+          }
+        ],
+        "pair_speedups": [
+          1.1434669077031234,
+          1.1347389907061582,
+          1.146672680857598,
+          1.1431932542204057
+        ],
+        "four_speedups": [
+          0.6285965548790107,
+          0.6179385100512417,
+          0.6285810485557435,
+          0.6388265100477918
+        ]
+      },
+      {
+        "attempt": 2,
+        "rows": [
+          {
+            "cin": 368,
+            "cout": 736,
+            "rows": 64,
+            "wide_ns": 7984400,
+            "pair_ns": 6940100,
+            "four_ns": 12700500,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 736,
+            "cout": 368,
+            "rows": 64,
+            "wide_ns": 7884700,
+            "pair_ns": 6901400,
+            "four_ns": 12711000,
+            "pair_scratch_bytes": 188416,
+            "four_scratch_bytes": 188416,
+            "exact": true
+          },
+          {
+            "cin": 368,
+            "cout": 1104,
+            "rows": 64,
+            "wide_ns": 11944000,
+            "pair_ns": 10428750,
+            "four_ns": 19031150,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 192,
+            "cout": 576,
+            "rows": 64,
+            "wide_ns": 3332100,
+            "pair_ns": 2914350,
+            "four_ns": 5205100,
+            "pair_scratch_bytes": 49152,
+            "four_scratch_bytes": 49152,
+            "exact": true
+          }
+        ],
+        "pair_speedups": [
+          1.150473336119076,
+          1.1424783377285768,
+          1.1452954572695673,
+          1.1433424262700087
+        ],
+        "four_speedups": [
+          0.628668162670761,
+          0.6203052474234915,
+          0.6276026409334171,
+          0.6401606117077482
+        ]
+      }
+    ],
+    "avx2-no-fma": [
+      {
+        "attempt": 1,
+        "rows": [
+          {
+            "cin": 368,
+            "cout": 736,
+            "rows": 64,
+            "wide_ns": 3124050,
+            "pair_ns": 3872350,
+            "four_ns": 3241550,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 736,
+            "cout": 368,
+            "rows": 64,
+            "wide_ns": 2969000,
+            "pair_ns": 4266200,
+            "four_ns": 3166600,
+            "pair_scratch_bytes": 188416,
+            "four_scratch_bytes": 188416,
+            "exact": true
+          },
+          {
+            "cin": 368,
+            "cout": 1104,
+            "rows": 64,
+            "wide_ns": 4666500,
+            "pair_ns": 5831500,
+            "four_ns": 4843300,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 192,
+            "cout": 576,
+            "rows": 64,
+            "wide_ns": 1367450,
+            "pair_ns": 1671350,
+            "four_ns": 1399050,
+            "pair_scratch_bytes": 49152,
+            "four_scratch_bytes": 49152,
+            "exact": true
+          }
+        ],
+        "pair_speedups": [
+          0.8067581701034255,
+          0.6959354929445408,
+          0.8002229272056932,
+          0.8181709396595567
+        ],
+        "four_speedups": [
+          0.9637519088090574,
+          0.9375986862881324,
+          0.9634959634959634,
+          0.9774132447017619
+        ]
+      },
+      {
+        "attempt": 2,
+        "rows": [
+          {
+            "cin": 368,
+            "cout": 736,
+            "rows": 64,
+            "wide_ns": 3112050,
+            "pair_ns": 3874700,
+            "four_ns": 3234050,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 736,
+            "cout": 368,
+            "rows": 64,
+            "wide_ns": 2961050,
+            "pair_ns": 4281250,
+            "four_ns": 3163200,
+            "pair_scratch_bytes": 188416,
+            "four_scratch_bytes": 188416,
+            "exact": true
+          },
+          {
+            "cin": 368,
+            "cout": 1104,
+            "rows": 64,
+            "wide_ns": 4680450,
+            "pair_ns": 5808150,
+            "four_ns": 4848350,
+            "pair_scratch_bytes": 94208,
+            "four_scratch_bytes": 94208,
+            "exact": true
+          },
+          {
+            "cin": 192,
+            "cout": 576,
+            "rows": 64,
+            "wide_ns": 1371900,
+            "pair_ns": 1666600,
+            "four_ns": 1392100,
+            "pair_scratch_bytes": 49152,
+            "four_scratch_bytes": 49152,
+            "exact": true
+          }
+        ],
+        "pair_speedups": [
+          0.8031718584664619,
+          0.6916321167883211,
+          0.8058417912760517,
+          0.8231729269170767
+        ],
+        "four_speedups": [
+          0.9622764026530202,
+          0.9360931967627719,
+          0.9653696618437201,
+          0.9854895481646433
+        ]
+      }
+    ]
+  },
+  "production_dispatch_changed": false,
+  "whole_inference_speedup_verified": false,
+  "promoted": false
+}

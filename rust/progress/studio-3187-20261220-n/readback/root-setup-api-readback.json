@@ -1,0 +1,17 @@
+{
+  "schema": "pianino.block-n.root-setup-api-readback.v1",
+  "run_id": 50588267335,
+  "setup_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+  "run_attempt": 1,
+  "run_conclusion": "success",
+  "full_rest_jobs": 2,
+  "job_conclusions": [
+    "success",
+    "success"
+  ],
+  "artifact_ids": [
+    17349938970,
+    17349854252
+  ],
+  "independent_root_api_values_equal_retained_records": true
+}

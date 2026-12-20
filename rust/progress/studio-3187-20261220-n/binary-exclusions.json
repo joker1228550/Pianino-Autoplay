@@ -1,0 +1,777 @@
+{
+  "binaries_executed": false,
+  "files": [
+    {
+      "artifact_id": 17350100612,
+      "bytes": 5001728,
+      "file": "bin/pianino-profile.exe",
+      "kind": "focused",
+      "sha256": "554a263724cdc3d44dec7bc5066727b2daf0cbf24003a4357710f1e884cf1578"
+    },
+    {
+      "artifact_id": 17350100612,
+      "bytes": 9606656,
+      "file": "bin/pianino-neon.exe",
+      "kind": "focused",
+      "sha256": "89b8627b4d24a03e8def80fb1e452c137c8f68e4c6d18fff0c2cffe01c03deb8"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 5001728,
+      "file": "bin/pianino-profile.exe",
+      "kind": "native",
+      "sha256": "8b52a76597860790ca3be82a9f66b064b9a459542fb73729654517cd2411b3cc"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 9606656,
+      "file": "bin/pianino-neon.exe",
+      "kind": "native",
+      "sha256": "3a2d9d87bfcaddf554cb2a09983e13b81fa5e8ab7973728cb8356e071de0081b"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 8704,
+      "file": "legacy-timing-clr.exe",
+      "kind": "native",
+      "sha256": "58ff15949bcbd0d825849806bd4002d4109eda625fb04e8cc5cea56b31846383"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1687310,
+      "file": "guide.wav",
+      "kind": "native",
+      "sha256": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 177664,
+      "file": "legacy-timing-native.exe",
+      "kind": "native",
+      "sha256": "5af61157cc8d682f53f707a92cffc5ac6738ab639ecbd7f287d011a4e6376b19"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1687310,
+      "file": "neon-etude.wav",
+      "kind": "native",
+      "sha256": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1687310,
+      "file": "part.wav",
+      "kind": "native",
+      "sha256": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 27891458,
+      "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+      "kind": "native",
+      "sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 19382,
+      "file": "Pianino_Studio_3.18.7_Stock_Import.zip",
+      "kind": "native",
+      "sha256": "6cc9b98b368ed61614c56fbeb580b0dac39437d7c28f00e8e3bb078e66048c42"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 987884,
+      "file": "sound-dusk.wav",
+      "kind": "native",
+      "sha256": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1020224,
+      "file": "return.wav",
+      "kind": "native",
+      "sha256": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2082,
+      "file": "window/acapella-transfer/final-reexport.pianino.zip",
+      "kind": "native",
+      "sha256": "64ba48848e4c3e38878b710f25fe6bb594619b47e3d3210dc1856639ade1ce90"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2082,
+      "file": "window/acapella-transfer/pending-reexport.pianino.zip",
+      "kind": "native",
+      "sha256": "64ba48848e4c3e38878b710f25fe6bb594619b47e3d3210dc1856639ade1ce90"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 8864,
+      "file": "window/acapella-transfer/source-audio.wav",
+      "kind": "native",
+      "sha256": "f9c45d9fdf7593805d386a857bd5f24c22abe8b30319d41ce9be48f1007f5ae4"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2082,
+      "file": "window/acapella-transfer/source-export.pianino.zip",
+      "kind": "native",
+      "sha256": "64ba48848e4c3e38878b710f25fe6bb594619b47e3d3210dc1856639ade1ce90"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 8864,
+      "file": "window/acapella-transfer/wrong-audio.wav",
+      "kind": "native",
+      "sha256": "a367460ec202048dc71a65834637f2a87b1ba209dd7878fa169d9c002f3f13ed"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-focus-independent.direct.bgra",
+      "kind": "native",
+      "sha256": "e76c9a05b60b9e69cecd6aa1d505ad118d74a2f0c28c842566f523e3590d7094"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-focus-independent.submitted.bgra",
+      "kind": "native",
+      "sha256": "e76c9a05b60b9e69cecd6aa1d505ad118d74a2f0c28c842566f523e3590d7094"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-list-bottom.direct.bgra",
+      "kind": "native",
+      "sha256": "808350b9d6e63b566a060e1fe024977a96996e0d2f7527953ab96e1dc664adac"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-list-bottom.submitted.bgra",
+      "kind": "native",
+      "sha256": "808350b9d6e63b566a060e1fe024977a96996e0d2f7527953ab96e1dc664adac"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-list-top.direct.bgra",
+      "kind": "native",
+      "sha256": "f18ec0dd3ec60c7b9c95783f3467857a745b2cf44ff9b698c13a807ad0d3780a"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-list-top.submitted.bgra",
+      "kind": "native",
+      "sha256": "f18ec0dd3ec60c7b9c95783f3467857a745b2cf44ff9b698c13a807ad0d3780a"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-name-draft.direct.bgra",
+      "kind": "native",
+      "sha256": "17b2e519d54043bc5352a6ec98ecdd6de13a80c9ed3ca3df0c04534cdeaa4e07"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-name-draft.submitted.bgra",
+      "kind": "native",
+      "sha256": "17b2e519d54043bc5352a6ec98ecdd6de13a80c9ed3ca3df0c04534cdeaa4e07"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-restored.direct.bgra",
+      "kind": "native",
+      "sha256": "057f97b6bc9c8c7c92b8ca8103372ca1dc59dba8dfb4f7e1673fc3e359f0eaaa"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2304000,
+      "file": "window/accessibility-versions/versions-restored.submitted.bgra",
+      "kind": "native",
+      "sha256": "057f97b6bc9c8c7c92b8ca8103372ca1dc59dba8dfb4f7e1673fc3e359f0eaaa"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1917,
+      "file": "window/catalog-download-published-intent.bin",
+      "kind": "native",
+      "sha256": "c9f1462c570f47ee746d2a69f8887eb63ed99131db845cd4c053820bad01a1e5"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 2302,
+      "file": "window/catalog-virtual-download-published-intent.bin",
+      "kind": "native",
+      "sha256": "03fe52995ea77a914fde5290e8eb8c93ccf4ccc5ffcfa7d009d74af1c576625a"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 23,
+      "file": "window/draft-recovery/conflicting-target.bin",
+      "kind": "native",
+      "sha256": "ae3cbf238e8c06d7784e6a4f81bfdbe9de01d38095c5703c8efbff8a4c9d4e39"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/keyboard-timing-owned-direct.bgra",
+      "kind": "native",
+      "sha256": "d334b2e6b193f3ac52fba4204397e0d08b92d5a17cd833659dbe39f4343c5958"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/keyboard-timing-owned-submitted.bgra",
+      "kind": "native",
+      "sha256": "d334b2e6b193f3ac52fba4204397e0d08b92d5a17cd833659dbe39f4343c5958"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/keyboard-timing-settings-manual.direct.bgra",
+      "kind": "native",
+      "sha256": "400ee9c411f5d6c7086cf3649c66bb32614f09dd328cce0f33c3e6d270330eda"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/keyboard-timing-settings-manual.submitted.bgra",
+      "kind": "native",
+      "sha256": "400ee9c411f5d6c7086cf3649c66bb32614f09dd328cce0f33c3e6d270330eda"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/keyboard-timing-settings-overload.direct.bgra",
+      "kind": "native",
+      "sha256": "d334b2e6b193f3ac52fba4204397e0d08b92d5a17cd833659dbe39f4343c5958"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/keyboard-timing-settings-overload.submitted.bgra",
+      "kind": "native",
+      "sha256": "d334b2e6b193f3ac52fba4204397e0d08b92d5a17cd833659dbe39f4343c5958"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1060395,
+      "file": "window/legacy-recovery-files.zip",
+      "kind": "native",
+      "sha256": "9155bd32b7bddf3a2e3ff7094d93901ac09632b0a7abb840cb907fb68004263b"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/midi-import-settings-bounds.direct.bgra",
+      "kind": "native",
+      "sha256": "38bec70cfa70432630054e2451409f3af25a1b9d58f4b35218f63e6613f879ad"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 1830400,
+      "file": "window/midi-import-settings-bounds.submitted.bgra",
+      "kind": "native",
+      "sha256": "38bec70cfa70432630054e2451409f3af25a1b9d58f4b35218f63e6613f879ad"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkbox-scales/release/checkbox-120-checked.bgra",
+      "kind": "native",
+      "sha256": "0445a70fa95e6212a24ba704aeb6dc84be061387eea62b41129f063cb3f52d85"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkbox-scales/release/checkbox-120-disabled.bgra",
+      "kind": "native",
+      "sha256": "39228917db9106215ddc7deb21d3369d0a113aeab0941a3a970cd5b50fd48aff"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkbox-scales/release/checkbox-120-pressed.bgra",
+      "kind": "native",
+      "sha256": "d7eee4e9bcd699e8c5b0ff0926c637f1bc4b2b1424067f99160c62c0e5a25ca0"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkbox-scales/release/checkbox-120-focused.bgra",
+      "kind": "native",
+      "sha256": "24725e499b82c3da899ebbfa6564497e1cb84573a2ad1b2fa15ea0b595d7838a"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkbox-scales/release/checkbox-120-unchecked.bgra",
+      "kind": "native",
+      "sha256": "265f87ac54de3b0abaf69e7cfcc843212f2d2262a325a92d1a656da9f36db4cb"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkbox-scales/release/checkbox-144-checked.bgra",
+      "kind": "native",
+      "sha256": "4e9d9704af2b819e1083bbcc44b1d1ed395724b0b753fe045b6ef6c94222472c"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkbox-scales/release/checkbox-144-disabled.bgra",
+      "kind": "native",
+      "sha256": "8f7911ac678331bd995d035bbb672a22f2cee5a9866dd6f8569848cc290e1d65"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkbox-scales/release/checkbox-144-focused.bgra",
+      "kind": "native",
+      "sha256": "8eb168f2fd3b63a9d456272d1b786c17dfd524941de8786736518f96474df8b3"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkbox-scales/release/checkbox-144-pressed.bgra",
+      "kind": "native",
+      "sha256": "69bf6ab44259d72bfcba563e0be85b9450fdf63b63b7e2b2e335c4db06fbc58b"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkbox-scales/release/checkbox-144-unchecked.bgra",
+      "kind": "native",
+      "sha256": "b520e7b5e78de2e948e1b93b0f5ba7488d073e37617e2023de166f6aae89cef4"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkbox-scales/release/checkbox-192-checked.bgra",
+      "kind": "native",
+      "sha256": "550d195aa465316053355d39ef74327a0a3774cdf96cf7b76b7e29166edcebfe"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkbox-scales/release/checkbox-192-disabled.bgra",
+      "kind": "native",
+      "sha256": "08a61e436bfb69d6fd1fc3eb6b38a702dfe216532c27f1f20ca54b33b315f1e5"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkbox-scales/release/checkbox-192-pressed.bgra",
+      "kind": "native",
+      "sha256": "fa319d1dafdfd90e3f54bda2a3e62331402f7b20516cd1767ad3b430712a566a"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkbox-scales/release/checkbox-192-focused.bgra",
+      "kind": "native",
+      "sha256": "5b64f1a4fc4e4b5f1c8bf6f90dfdecfbd8769b187838dd27453d7b0c0a8cc4fa"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkbox-scales/release/checkbox-96-checked.bgra",
+      "kind": "native",
+      "sha256": "b5274977bf3f094a45e1024a54e98631669bb8a3870ab27176160584fd0deef1"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkbox-scales/release/checkbox-192-unchecked.bgra",
+      "kind": "native",
+      "sha256": "f3cb510729450ec7c36346ff33df9a53bf538e3b3296895cdd8e4c838e2cdb9b"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkbox-scales/release/checkbox-96-disabled.bgra",
+      "kind": "native",
+      "sha256": "d4dc8976a71de0da1a718050f96f413efc769e24408767ca4993a24aad6acbc5"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkbox-scales/release/checkbox-96-focused.bgra",
+      "kind": "native",
+      "sha256": "21159ac58bb97f36b898b01c5ca4550e94af6d54feabe3d6cea1a6ae8b67ee40"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkbox-scales/release/checkbox-96-unchecked.bgra",
+      "kind": "native",
+      "sha256": "d27605a6be2d711b2d08941e85f4686a3762e47102eeeabe660764d9d210605e"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkbox-scales/release/checkbox-96-pressed.bgra",
+      "kind": "native",
+      "sha256": "68b5dbcf15b55093f64c99b9b490bd5e78cd5ab799dbb2d2cf4c1a04767550e2"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkboxes/checkbox-120-disabled.bgra",
+      "kind": "native",
+      "sha256": "39228917db9106215ddc7deb21d3369d0a113aeab0941a3a970cd5b50fd48aff"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkboxes/checkbox-120-checked.bgra",
+      "kind": "native",
+      "sha256": "0445a70fa95e6212a24ba704aeb6dc84be061387eea62b41129f063cb3f52d85"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkboxes/checkbox-120-pressed.bgra",
+      "kind": "native",
+      "sha256": "d7eee4e9bcd699e8c5b0ff0926c637f1bc4b2b1424067f99160c62c0e5a25ca0"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkboxes/checkbox-120-focused.bgra",
+      "kind": "native",
+      "sha256": "24725e499b82c3da899ebbfa6564497e1cb84573a2ad1b2fa15ea0b595d7838a"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 77000,
+      "file": "window/native-checkboxes/checkbox-120-unchecked.bgra",
+      "kind": "native",
+      "sha256": "265f87ac54de3b0abaf69e7cfcc843212f2d2262a325a92d1a656da9f36db4cb"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkboxes/checkbox-144-checked.bgra",
+      "kind": "native",
+      "sha256": "4e9d9704af2b819e1083bbcc44b1d1ed395724b0b753fe045b6ef6c94222472c"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkboxes/checkbox-144-focused.bgra",
+      "kind": "native",
+      "sha256": "8eb168f2fd3b63a9d456272d1b786c17dfd524941de8786736518f96474df8b3"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkboxes/checkbox-144-disabled.bgra",
+      "kind": "native",
+      "sha256": "8f7911ac678331bd995d035bbb672a22f2cee5a9866dd6f8569848cc290e1d65"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkboxes/checkbox-144-unchecked.bgra",
+      "kind": "native",
+      "sha256": "b520e7b5e78de2e948e1b93b0f5ba7488d073e37617e2023de166f6aae89cef4"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 110880,
+      "file": "window/native-checkboxes/checkbox-144-pressed.bgra",
+      "kind": "native",
+      "sha256": "69bf6ab44259d72bfcba563e0be85b9450fdf63b63b7e2b2e335c4db06fbc58b"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkboxes/checkbox-192-checked.bgra",
+      "kind": "native",
+      "sha256": "550d195aa465316053355d39ef74327a0a3774cdf96cf7b76b7e29166edcebfe"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkboxes/checkbox-192-disabled.bgra",
+      "kind": "native",
+      "sha256": "08a61e436bfb69d6fd1fc3eb6b38a702dfe216532c27f1f20ca54b33b315f1e5"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkboxes/checkbox-192-pressed.bgra",
+      "kind": "native",
+      "sha256": "fa319d1dafdfd90e3f54bda2a3e62331402f7b20516cd1767ad3b430712a566a"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkboxes/checkbox-192-focused.bgra",
+      "kind": "native",
+      "sha256": "5b64f1a4fc4e4b5f1c8bf6f90dfdecfbd8769b187838dd27453d7b0c0a8cc4fa"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 197120,
+      "file": "window/native-checkboxes/checkbox-192-unchecked.bgra",
+      "kind": "native",
+      "sha256": "f3cb510729450ec7c36346ff33df9a53bf538e3b3296895cdd8e4c838e2cdb9b"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkboxes/checkbox-96-checked.bgra",
+      "kind": "native",
+      "sha256": "b5274977bf3f094a45e1024a54e98631669bb8a3870ab27176160584fd0deef1"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkboxes/checkbox-96-focused.bgra",
+      "kind": "native",
+      "sha256": "21159ac58bb97f36b898b01c5ca4550e94af6d54feabe3d6cea1a6ae8b67ee40"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkboxes/checkbox-96-disabled.bgra",
+      "kind": "native",
+      "sha256": "d4dc8976a71de0da1a718050f96f413efc769e24408767ca4993a24aad6acbc5"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkboxes/checkbox-96-pressed.bgra",
+      "kind": "native",
+      "sha256": "68b5dbcf15b55093f64c99b9b490bd5e78cd5ab799dbb2d2cf4c1a04767550e2"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 49280,
+      "file": "window/native-checkboxes/checkbox-96-unchecked.bgra",
+      "kind": "native",
+      "sha256": "d27605a6be2d711b2d08941e85f4686a3762e47102eeeabe660764d9d210605e"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 80640,
+      "file": "window/native-checkboxes/native-checkbox-control-checked.bgra",
+      "kind": "native",
+      "sha256": "6a946323bdf5377c19fd9d875edce37cd7dd4e78fce5d556f5adfa85d023a32b"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 80640,
+      "file": "window/native-checkboxes/native-checkbox-control-disabled.bgra",
+      "kind": "native",
+      "sha256": "06dee23d2ef69fd7b5ee51704a123f2d8787456a65a3a16ac5f4d490f3a2f935"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 80640,
+      "file": "window/native-checkboxes/native-checkbox-control-unchecked.bgra",
+      "kind": "native",
+      "sha256": "c46bfc36c21f474c236d58eeeb5d499fae7ac735275d707e54b357346a9659d9"
+    },
+    {
+      "artifact_id": 17350014020,
+      "bytes": 178,
+      "file": "window/p09-shortcuts.bin",
+      "kind": "native",
+      "sha256": "d1f76bd4e4ca192a9e781c54b30f348bf536f9e8ef05157ac7cef64cc0404907"
+    },
+    {
+      "artifact_id": 17350176541,
+      "bytes": 9606656,
+      "file": "evidence/pianino-neon.exe",
+      "kind": "rust-windows",
+      "sha256": "d4c037752eb937e3b0f352b14936807009d5e9f1dee77f3ca206e2abe043a924"
+    },
+    {
+      "artifact_id": 17350176541,
+      "bytes": 354304,
+      "file": "evidence/pianino-probe.exe",
+      "kind": "rust-windows",
+      "sha256": "e261635ad4c19642ff5d6485b039598a3ec85ee88a9bec04aef6998cc53a4f63"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 738304,
+      "file": "proof/helpers/setup-internal.exe",
+      "kind": "setup",
+      "sha256": "df784efeaa5675fd6832a62eaa4e679e428015e21946f47e46158501a6ba705c"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 536576,
+      "file": "proof/helpers/setup-ordinary.exe",
+      "kind": "setup",
+      "sha256": "fa7649f5e0c1a448c2a95d828890995ecb62bded56623a61a1e638f891031fec"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 27782076,
+      "file": "proof/inputs/portable-A.zip",
+      "kind": "setup",
+      "sha256": "e45893d2e1a70cb84bcd1656550caaad8dc4ea789f2f7663d4e7dbadf936a64f"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 27891458,
+      "file": "proof/inputs/portable-B.zip",
+      "kind": "setup",
+      "sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 28681288,
+      "file": "proof/retained/A/bank.bin",
+      "kind": "setup",
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 4884480,
+      "file": "proof/retained/A/pianino-profile.exe",
+      "kind": "setup",
+      "sha256": "2e23d8d548a4ef7af0f9fdcf82b06a66ca3aeb2df1e7369380b4f95f26674745"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 9421824,
+      "file": "proof/retained/A/Pianino_Studio.exe",
+      "kind": "setup",
+      "sha256": "87d85be0777d8bd4533460488cef381add75bc90b9f5c0f84d8f2b702e5560be"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 195424,
+      "file": "proof/retained/A/WebView2Loader.dll",
+      "kind": "setup",
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 28681288,
+      "file": "proof/retained/B/bank.bin",
+      "kind": "setup",
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 5001728,
+      "file": "proof/retained/B/pianino-profile.exe",
+      "kind": "setup",
+      "sha256": "8b52a76597860790ca3be82a9f66b064b9a459542fb73729654517cd2411b3cc"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 9606656,
+      "file": "proof/retained/B/Pianino_Studio.exe",
+      "kind": "setup",
+      "sha256": "3a2d9d87bfcaddf554cb2a09983e13b81fa5e8ab7973728cb8356e071de0081b"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 195424,
+      "file": "proof/retained/B/WebView2Loader.dll",
+      "kind": "setup",
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 738304,
+      "file": "proof/roots/interrupted/Pianino_Studio_Setup.exe",
+      "kind": "setup",
+      "sha256": "df784efeaa5675fd6832a62eaa4e679e428015e21946f47e46158501a6ba705c"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 738304,
+      "file": "proof/roots/main/Pianino_Studio_Setup.exe",
+      "kind": "setup",
+      "sha256": "df784efeaa5675fd6832a62eaa4e679e428015e21946f47e46158501a6ba705c"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 1275904,
+      "file": "helpers/current-tests.exe",
+      "kind": "setup",
+      "sha256": "f98de3596f1162d093ea0c7d8feafee6831ab154fb54084c584462d6b1d37773"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 3305472,
+      "file": "helpers/current-tests.pdb",
+      "kind": "setup",
+      "sha256": "e79902640a465cb5de83c641ce5a44e10fe33e3ee076382163db93da92dde0bb"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 738304,
+      "file": "helpers/Pianino_Setup_Internal.exe",
+      "kind": "setup",
+      "sha256": "df784efeaa5675fd6832a62eaa4e679e428015e21946f47e46158501a6ba705c"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 1658880,
+      "file": "helpers/Pianino_Setup_Internal.pdb",
+      "kind": "setup",
+      "sha256": "9d865b0dac003587665aa9164436ac54adb8fc68036511baec8a877717333fc0"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 536576,
+      "file": "helpers/Pianino_Setup_Ordinary.exe",
+      "kind": "setup",
+      "sha256": "fa7649f5e0c1a448c2a95d828890995ecb62bded56623a61a1e638f891031fec"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 1601536,
+      "file": "helpers/Pianino_Setup_Ordinary.pdb",
+      "kind": "setup",
+      "sha256": "7d4d20f09d036df40a371230655447868e777daf82b45a22a7d6d31998ef27a9"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 2354176,
+      "file": "helpers/setup-tests.exe",
+      "kind": "setup",
+      "sha256": "650095fc98cd7c0087cb6a48f31900db2609d3617c3c8e17a0e43a32f96d94ae"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 3969024,
+      "file": "helpers/setup-tests.pdb",
+      "kind": "setup",
+      "sha256": "c18067b59002d2d3b4239bf136f64b1cc705115427b6ebec8fa0861a61d796ae"
+    },
+    {
+      "artifact_id": 17349938970,
+      "bytes": 384,
+      "file": "signatures/setup-public.bin",
+      "kind": "setup",
+      "sha256": "e98d1de62834b133899d6c3192b88b685d16d508aa1c5dc9ac9bc7663b0141e4"
+    },
+    {
+      "artifact_id": 17349854252,
+      "bytes": 536576,
+      "file": "Pianino_Studio_Setup.exe",
+      "kind": "setup-kit",
+      "sha256": "fa7649f5e0c1a448c2a95d828890995ecb62bded56623a61a1e638f891031fec"
+    }
+  ],
+  "original_artifacts_required_for_full_readback": true,
+  "schema": "pianino.block-n.binary-exclusions.v1"
+}

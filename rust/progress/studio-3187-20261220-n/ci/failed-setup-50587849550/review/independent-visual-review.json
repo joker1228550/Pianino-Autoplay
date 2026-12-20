@@ -1,0 +1,229 @@
+{
+  "schema": "pianino.setup.failed-independent-visual-review.v1",
+  "source_commit": "475d07769a7878b34f3ef683c01168d92dcbc80e",
+  "run_id": 50587849550,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50587849550",
+  "artifact_id": 17350173079,
+  "run_conclusion": "failure",
+  "reviewer": "draft_profile_ui",
+  "scope": "Independent actual visual review of two retained failure PNGs only; this report persists the already completed review without additional image review or test execution.",
+  "frames": [
+    {
+      "file": "setup-initial-plan.png",
+      "bytes": 31037,
+      "sha256": "88601a5fab082e477214a0c4d6454366e11a647687fcde7edf4f856e090bdade",
+      "width": 924,
+      "height": 665,
+      "actual_image_viewed": true,
+      "pid": 2308,
+      "hwnd": 655834,
+      "client_origin_screen": [
+        92,
+        95
+      ],
+      "client_size": [
+        924,
+        665
+      ],
+      "bottom_controls": [
+        {
+          "id": "204",
+          "bounds_client": [
+            22,
+            605,
+            223,
+            38
+          ],
+          "bounds_screen": [
+            114,
+            700,
+            223,
+            38
+          ]
+        },
+        {
+          "id": "205",
+          "bounds_client": [
+            253,
+            605,
+            270,
+            38
+          ],
+          "bounds_screen": [
+            345,
+            700,
+            270,
+            38
+          ]
+        },
+        {
+          "id": "209",
+          "bounds_client": [
+            531,
+            605,
+            189,
+            38
+          ],
+          "bounds_screen": [
+            623,
+            700,
+            189,
+            38
+          ]
+        },
+        {
+          "id": "208",
+          "bounds_client": [
+            728,
+            605,
+            174,
+            38
+          ],
+          "bounds_screen": [
+            820,
+            700,
+            174,
+            38
+          ]
+        }
+      ],
+      "finding": "All four bottom button labels, Neon surfaces and borders are visible; no unintended clipping or overlap observed.",
+      "controls_visual_passed": true
+    },
+    {
+      "file": "setup-install-busy.png",
+      "bytes": 22875,
+      "sha256": "255e25d48a8fb56f42cab16f58bb0de26769f157b4193436a4dd0f85beb0f6fa",
+      "width": 924,
+      "height": 741,
+      "actual_image_viewed": true,
+      "pid": 2308,
+      "hwnd": 655834,
+      "client_origin_screen": [
+        92,
+        95
+      ],
+      "client_size": [
+        924,
+        741
+      ],
+      "bottom_controls": [
+        {
+          "id": "204",
+          "bounds_client": [
+            22,
+            681,
+            223,
+            38
+          ],
+          "bounds_screen": [
+            114,
+            776,
+            223,
+            38
+          ]
+        },
+        {
+          "id": "205",
+          "bounds_client": [
+            253,
+            681,
+            270,
+            38
+          ],
+          "bounds_screen": [
+            345,
+            776,
+            270,
+            38
+          ]
+        },
+        {
+          "id": "209",
+          "bounds_client": [
+            531,
+            681,
+            189,
+            38
+          ],
+          "bounds_screen": [
+            623,
+            776,
+            189,
+            38
+          ]
+        },
+        {
+          "id": "208",
+          "bounds_client": [
+            728,
+            681,
+            174,
+            38
+          ],
+          "bounds_screen": [
+            820,
+            776,
+            174,
+            38
+          ]
+        }
+      ],
+      "finding": "All four bottom button rectangles are uniformly RGB(240,240,240), with no text or Neon border. Upper disabled buttons and fields remain rendered.",
+      "controls_visual_passed": false
+    }
+  ],
+  "failure": {
+    "message": "native wizard has no actual Neon background, surface or action",
+    "busy_snapshot_ordinal": 45,
+    "busy_stop_control_id": "209",
+    "busy_stop_enabled": true,
+    "busy_stop_focused": true,
+    "bottom_button_rgb": [
+      240,
+      240,
+      240
+    ],
+    "bottom_button_unique_colors": 1
+  },
+  "source_observations": [
+    {
+      "file": "Release3187Upgrade/Current/setup/ui.rs",
+      "function": "run",
+      "finding": "Initial outer width and height are capped using GetSystemMetrics(0/1) minus margins before CreateWindowExW. The source uses screen metrics, not a recorded work-area measurement."
+    },
+    {
+      "file": ".github/scripts/rust_setup_trial.py",
+      "function": "Driver.run",
+      "finding": "After compact capture the proof calls resize_client(924,741), replacing the observed initial 924 by 665 client size."
+    },
+    {
+      "file": "Release3187Upgrade/Current/setup/ui.rs",
+      "function": "Window.set_default",
+      "finding": "Controls retain native BS_PUSHBUTTON/BS_DEFPUSHBUTTON styles; BS_OWNERDRAW is not introduced."
+    },
+    {
+      "file": "Release3187Upgrade/Current/setup/ui/theme.rs",
+      "function": "button / message",
+      "finding": "Button subclass handles WM_PAINT and WM_PRINTCLIENT. Parent theme paint is routed before borrowing RefCell<Window>; this code does not support inferring a busy-state owner-draw borrow failure from these images."
+    }
+  ],
+  "diagnosis": {
+    "status": "inference",
+    "hypothesis": "The proof resized below the runner visible capture area, so PrintWindow did not render the bottom native button surfaces. The hardcoded resize bypassed the application initial screen-size cap.",
+    "evidence": "Initial bottom row occupies screen y700 through y737 and renders. After the proof resize it occupies screen y776 through y813, while upper buttons still render. All four bottom rectangles then contain only the system-like light RGB fill.",
+    "desktop_dimensions_recorded": false,
+    "desktop_clipping_directly_proven": false,
+    "application_owner_draw_defect_established": false,
+    "recommendation": "Restore the measured pre-compact client dimensions rather than the hardcoded 924 by 741. Keep the current image/control gates and reassess actual successful frames after the proof correction."
+  },
+  "accepted": false,
+  "visual_acceptance": false,
+  "production_acceptance": false,
+  "physical_dpi_acceptance": false,
+  "physical_input_acceptance": false,
+  "physical_audio_acceptance": false,
+  "changes_made": false,
+  "additional_tests_run": false,
+  "limitations": "This is failed-run evidence and a diagnosis hypothesis. It does not validate the subsequent fix, a successful setup cycle, a configured public channel, physical devices or production release."
+}

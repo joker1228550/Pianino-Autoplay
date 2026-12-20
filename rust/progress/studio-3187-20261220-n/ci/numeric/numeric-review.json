@@ -1,0 +1,243 @@
+{
+  "schema": "pianino-dettato-numeric-review-v2",
+  "same_components": [
+    "fft_first_magnitude",
+    "fft_periodic_window",
+    "fft_symmetric_window",
+    "fixed_hcqt_power",
+    "fixed_log_input",
+    "fixed_pcen_exp",
+    "fixed_pcen_long_input",
+    "fixed_pcen_mean",
+    "fixed_ratio_pcm",
+    "fixed_short_bands",
+    "fixed_standardise",
+    "math_exp32",
+    "math_harmonic_ordered_candidate",
+    "math_harmonic_powi",
+    "math_hypot_ordered_candidate",
+    "math_pcen_tail",
+    "pcm_input",
+    "tuning_grid",
+    "tuning_peak_indices",
+    "tuning_spectra",
+    "tuning_tap_indices"
+  ],
+  "differing_components": [
+    "fft_first_frame",
+    "fft_roots",
+    "fixed_grouper_log",
+    "fixed_hcqt_log",
+    "fixed_pcen",
+    "fixed_pcen_denom",
+    "fixed_pcen_long",
+    "fixed_pcen_prelog",
+    "math_atan2",
+    "math_hypot",
+    "math_ln32",
+    "math_log2",
+    "math_powf32",
+    "math_powf64",
+    "math_sin_cos",
+    "tuning_accumulator",
+    "tuning_circular_vectors",
+    "tuning_peak_values",
+    "tuning_result",
+    "tuning_salience",
+    "tuning_tap_weights"
+  ],
+  "stage_chains": [
+    {
+      "chain": "tuning_plan",
+      "first_different": "tuning_tap_weights",
+      "differing": [
+        "tuning_tap_weights"
+      ]
+    },
+    {
+      "chain": "tuning_frames",
+      "first_different": "tuning_salience",
+      "differing": [
+        "tuning_salience",
+        "tuning_peak_values",
+        "tuning_circular_vectors",
+        "tuning_accumulator",
+        "tuning_result"
+      ]
+    },
+    {
+      "chain": "pcen_240_frames",
+      "first_different": "fixed_pcen_denom",
+      "differing": [
+        "fixed_pcen_denom",
+        "fixed_pcen_prelog",
+        "fixed_pcen_long"
+      ]
+    }
+  ],
+  "alternatives": [
+    {
+      "original": "math_hypot",
+      "candidate": "math_hypot_ordered_candidate",
+      "original_cross_os_exact": false,
+      "candidate_cross_os_exact": true,
+      "candidate_linux_exact": false,
+      "candidate_windows_exact": true,
+      "promoted": false
+    },
+    {
+      "original": "math_harmonic_powi",
+      "candidate": "math_harmonic_ordered_candidate",
+      "original_cross_os_exact": true,
+      "candidate_cross_os_exact": true,
+      "candidate_linux_exact": true,
+      "candidate_windows_exact": true,
+      "promoted": false
+    }
+  ],
+  "synthetic_frontend": [
+    {
+      "rate": 16000,
+      "frames": 272000,
+      "exact": false,
+      "contexts": [
+        {
+          "core": [
+            0,
+            256000
+          ],
+          "context": [
+            0,
+            272000
+          ],
+          "exact": false,
+          "first_different_stage": "tuning",
+          "differing_stages": [
+            {
+              "stage": "tuning",
+              "changed": [
+                "tuning_bits"
+              ]
+            },
+            {
+              "stage": "retune",
+              "changed": [
+                "retuned_pcm"
+              ]
+            },
+            {
+              "stage": "lane_frontend",
+              "changed": [
+                "lane_power",
+                "lane_log"
+              ]
+            },
+            {
+              "stage": "grouper_frontend",
+              "changed": [
+                "grouper_power",
+                "grouper_log"
+              ]
+            }
+          ]
+        },
+        {
+          "core": [
+            256000,
+            272000
+          ],
+          "context": [
+            192000,
+            272000
+          ],
+          "exact": false,
+          "first_different_stage": "tuning",
+          "differing_stages": [
+            {
+              "stage": "tuning",
+              "changed": [
+                "tuning_bits"
+              ]
+            },
+            {
+              "stage": "retune",
+              "changed": [
+                "retuned_pcm"
+              ]
+            },
+            {
+              "stage": "lane_frontend",
+              "changed": [
+                "lane_power",
+                "lane_log"
+              ]
+            },
+            {
+              "stage": "grouper_frontend",
+              "changed": [
+                "grouper_power",
+                "grouper_log"
+              ]
+            }
+          ]
+        }
+      ],
+      "scope": "unpadded-context-frontend-not-neural-trace"
+    },
+    {
+      "rate": 44100,
+      "frames": 88200,
+      "exact": false,
+      "contexts": [
+        {
+          "core": [
+            0,
+            88200
+          ],
+          "context": [
+            0,
+            88200
+          ],
+          "exact": false,
+          "first_different_stage": "tuning",
+          "differing_stages": [
+            {
+              "stage": "tuning",
+              "changed": [
+                "tuning_bits"
+              ]
+            },
+            {
+              "stage": "retune",
+              "changed": [
+                "retuned_pcm"
+              ]
+            },
+            {
+              "stage": "lane_frontend",
+              "changed": [
+                "lane_power",
+                "lane_log"
+              ]
+            },
+            {
+              "stage": "grouper_frontend",
+              "changed": [
+                "grouper_power",
+                "grouper_log"
+              ]
+            }
+          ]
+        }
+      ],
+      "scope": "unpadded-context-frontend-not-neural-trace"
+    }
+  ],
+  "inputs_exact": true,
+  "root_cause_proven": false,
+  "historical_gate_changed": false,
+  "production_dispatch_changed": false,
+  "promoted": false,
+  "release_accepted": false,
+  "commit": "b256717b56b2148da06ae710f828b6b07e898fd0"
+}

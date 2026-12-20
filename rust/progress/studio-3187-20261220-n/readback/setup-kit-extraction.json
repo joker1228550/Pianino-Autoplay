@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.block-n.artifact-extraction.v1",
+  "source_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+  "artifact_id": 17349854252,
+  "artifact_name": "Pianino_Studio_Setup_UNCONFIGURED-50588267335-1",
+  "run_id": 50588267335,
+  "archive": {
+    "bytes": 244708,
+    "sha256": "4b03702cc2a308e544bc5a61f851420833f69fcde6c8a0bc97918f01aadd1945"
+  },
+  "metadata_sha256": "de0497036f76a324ae841fbc9afc431d02b1e55c32df75aa464ead73d82228fd",
+  "tool_sha256": "a8faff78f3143b5c37e18304103a4dcce7a1f43f71b5eafec9b372ab4d3ca887",
+  "file_count": 4,
+  "file_bytes": 556787,
+  "files_sha256": "054592796659e073fd0bdd03489102d7d441bd62425666d7dadb20b348481a20",
+  "original_zip_modified": false,
+  "binary_executed": false,
+  "semantic_readback_performed": false,
+  "native_acceptance_claimed": false
+}

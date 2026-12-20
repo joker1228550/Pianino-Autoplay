@@ -1,0 +1,178 @@
+{
+  "schema": "pianino-dettato-frontend-math-review-v1",
+  "cases": [
+    {
+      "rate": 16000,
+      "frames": 32000,
+      "policies": [
+        {
+          "policy": "native",
+          "log_exact": false,
+          "group_exact": false,
+          "linux_native_exact": true,
+          "windows_native_exact": true,
+          "linux_difference": {
+            "log_changed": 0,
+            "group_changed": 0,
+            "log_max_abs": 0,
+            "group_max_abs": 0
+          },
+          "windows_difference": {
+            "log_changed": 0,
+            "group_changed": 0,
+            "log_max_abs": 0,
+            "group_max_abs": 0
+          }
+        },
+        {
+          "policy": "log_only",
+          "log_exact": true,
+          "group_exact": false,
+          "linux_native_exact": false,
+          "windows_native_exact": false,
+          "linux_difference": {
+            "log_changed": 2550,
+            "group_changed": 15372,
+            "log_max_abs": 9.5367431640625e-07,
+            "group_max_abs": 5.245208740234375e-06
+          },
+          "windows_difference": {
+            "log_changed": 773,
+            "group_changed": 4465,
+            "log_max_abs": 4.76837158203125e-07,
+            "group_max_abs": 1.5497207641601562e-06
+          }
+        },
+        {
+          "policy": "power_only",
+          "log_exact": false,
+          "group_exact": false,
+          "linux_native_exact": false,
+          "windows_native_exact": false,
+          "linux_difference": {
+            "log_changed": 0,
+            "group_changed": 4058,
+            "log_max_abs": 0,
+            "group_max_abs": 1.0728836059570312e-06
+          },
+          "windows_difference": {
+            "log_changed": 0,
+            "group_changed": 161,
+            "log_max_abs": 0,
+            "group_max_abs": 6.854534149169922e-07
+          }
+        },
+        {
+          "policy": "all_portable",
+          "log_exact": true,
+          "group_exact": true,
+          "linux_native_exact": false,
+          "windows_native_exact": false,
+          "linux_difference": {
+            "log_changed": 2550,
+            "group_changed": 17325,
+            "log_max_abs": 9.5367431640625e-07,
+            "group_max_abs": 5.245208740234375e-06
+          },
+          "windows_difference": {
+            "log_changed": 773,
+            "group_changed": 4485,
+            "log_max_abs": 4.76837158203125e-07,
+            "group_max_abs": 1.5497207641601562e-06
+          }
+        }
+      ]
+    },
+    {
+      "rate": 44100,
+      "frames": 132300,
+      "policies": [
+        {
+          "policy": "native",
+          "log_exact": false,
+          "group_exact": false,
+          "linux_native_exact": true,
+          "windows_native_exact": true,
+          "linux_difference": {
+            "log_changed": 0,
+            "group_changed": 0,
+            "log_max_abs": 0,
+            "group_max_abs": 0
+          },
+          "windows_difference": {
+            "log_changed": 0,
+            "group_changed": 0,
+            "log_max_abs": 0,
+            "group_max_abs": 0
+          }
+        },
+        {
+          "policy": "log_only",
+          "log_exact": true,
+          "group_exact": false,
+          "linux_native_exact": false,
+          "windows_native_exact": false,
+          "linux_difference": {
+            "log_changed": 765,
+            "group_changed": 1770,
+            "log_max_abs": 9.5367431640625e-07,
+            "group_max_abs": 4.887580871582031e-06
+          },
+          "windows_difference": {
+            "log_changed": 340,
+            "group_changed": 1013,
+            "log_max_abs": 9.5367431640625e-07,
+            "group_max_abs": 1.430511474609375e-06
+          }
+        },
+        {
+          "policy": "power_only",
+          "log_exact": false,
+          "group_exact": false,
+          "linux_native_exact": false,
+          "windows_native_exact": false,
+          "linux_difference": {
+            "log_changed": 0,
+            "group_changed": 619,
+            "log_max_abs": 0,
+            "group_max_abs": 9.5367431640625e-07
+          },
+          "windows_difference": {
+            "log_changed": 0,
+            "group_changed": 234,
+            "log_max_abs": 0,
+            "group_max_abs": 7.152557373046875e-07
+          }
+        },
+        {
+          "policy": "all_portable",
+          "log_exact": true,
+          "group_exact": true,
+          "linux_native_exact": false,
+          "windows_native_exact": false,
+          "linux_difference": {
+            "log_changed": 765,
+            "group_changed": 1774,
+            "log_max_abs": 9.5367431640625e-07,
+            "group_max_abs": 4.887580871582031e-06
+          },
+          "windows_difference": {
+            "log_changed": 340,
+            "group_changed": 1066,
+            "log_max_abs": 9.5367431640625e-07,
+            "group_max_abs": 1.430511474609375e-06
+          }
+        }
+      ]
+    }
+  ],
+  "candidate_cross_os_exact": [
+    "all_portable"
+  ],
+  "candidate_requires_musical_ab": true,
+  "production_dispatch_changed": false,
+  "inference": false,
+  "promoted": false,
+  "release_accepted": false,
+  "commit": "b256717b56b2148da06ae710f828b6b07e898fd0"
+}

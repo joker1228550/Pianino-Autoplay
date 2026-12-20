@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.block-n.artifact-extraction.v1",
+  "source_commit": "475d07769a7878b34f3ef683c01168d92dcbc80e",
+  "artifact_id": 17350173079,
+  "artifact_name": "pianino-rust-setup-proof-50587849550-1",
+  "run_id": 50587849550,
+  "archive": {
+    "bytes": 61429361,
+    "sha256": "7da5778743c601c669965b05564f01bbb066ec38ca1ac49b8d0810d4f227acb1"
+  },
+  "metadata_sha256": "dc57da900fde2326bfb83ceda3e0519e54d1ff8fff3787691bedf000a45bed35",
+  "tool_sha256": "a8faff78f3143b5c37e18304103a4dcce7a1f43f71b5eafec9b372ab4d3ca887",
+  "file_count": 119,
+  "file_bytes": 73373799,
+  "files_sha256": "da2d253e4a335480e8019fd6976efcccb1fca8b1fc0ff520c2887d26cfea4f8e",
+  "original_zip_modified": false,
+  "binary_executed": false,
+  "semantic_readback_performed": false,
+  "native_acceptance_claimed": false
+}

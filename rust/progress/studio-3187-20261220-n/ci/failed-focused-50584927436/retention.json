@@ -1,0 +1,1493 @@
+{
+  "acceptance_status_changed": false,
+  "artifacts": [
+    {
+      "archive": {
+        "bytes": 7576368,
+        "file": "n-ui-focused-failure-50584927436.zip",
+        "sha256": "4b40d32cb8006df18f6ce777a0c2385648ed7058c90aac32dc682c7707f136c1"
+      },
+      "artifact_id": 17349252566,
+      "kind": "focused",
+      "missing_expected_paths": [
+        "window/draft-profile/independent-readback.json"
+      ],
+      "run_attempt": 1,
+      "run_id": 50584927436,
+      "source_commit": "13cc74e44c2edd290ee42c49c7ccc27ee3533588"
+    }
+  ],
+  "byte_copy_verified": true,
+  "copied_artifact_bytes": 958635,
+  "copied_artifact_files": [
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/draft-profile.manifest",
+      "bytes": 1038,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/draft-profile.manifest",
+      "sha256": "7972392b274ea72a35d9dc1c02358e14dc53414cc0928c481ef66406f00d5a14"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Reference/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/session.lock",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/applied-recovery.manifest",
+      "bytes": 555,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/applied-recovery.manifest",
+      "sha256": "c9692d6f08a2621fcd5d799af2412c3788f5d4b3948f152e7e9c9a3499047323"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/initial-native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/initial-native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "bytes": 926,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "sha256": "308c5a042f369aba5a5bea5a9d4838d5426f1a3c7bae908182f9b3da8bb3f1ee"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb1.pnversion",
+      "bytes": 926,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb1.pnversion",
+      "sha256": "5bbdd1c36938a05778498450cb7a736b14be08a5052669a7ff462dcb1629c832"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "bytes": 8114,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "bytes": 8114,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/App/UserData/playlist/library.json",
+      "bytes": 1600,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/library.json",
+      "sha256": "ce6671e50da6967b3f3c190a396d6715a78c68dc9e866de3fbc537d208fc8698"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/App/UserData/playlist/workspace.json",
+      "bytes": 396,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/workspace.json",
+      "sha256": "f7bd20b3f11471e47539c8811db78155ca178d1b42deb7772688a8eb978d4f12"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/App/UserData/settings.json",
+      "bytes": 113,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/App/UserData/settings.json",
+      "sha256": "022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/first/backup.json",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/first/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/first/backup.pianino",
+      "bytes": 666,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/first/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/first/draft.manifest",
+      "bytes": 947,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/first/draft.manifest",
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/first/history-index.json",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/first/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/first/primary-midi.pianino",
+      "bytes": 800,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/first/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/first/primary.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/first/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/first/primary.pianino",
+      "bytes": 689,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/first/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/second/backup.json",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/second/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/second/backup.pianino",
+      "bytes": 666,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/second/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/second/draft.manifest",
+      "bytes": 947,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/second/draft.manifest",
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/second/history-index.json",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/second/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/second/primary-midi.pianino",
+      "bytes": 800,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/second/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/second/primary.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/second/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Archives/second/primary.pianino",
+      "bytes": 689,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Inputs-before/Archives/second/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/candidate.manifest",
+      "bytes": 1228,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/candidate.manifest",
+      "sha256": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/library.pianino.zip",
+      "bytes": 1663,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/library.pianino.zip",
+      "sha256": "24472d2ae9d3f38c543f7ee7ecb87c989e0f8c14e33ada56f4fcef747b4e6cda"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "bytes": 8114,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/stage.lock",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/stage.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "bytes": 1645,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/history.json",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/history.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Inputs-before/история-🎹/history.json.bak",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Inputs-before/история-🎹/history.json.bak",
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/draft-profile.manifest",
+      "bytes": 1038,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/draft-profile.manifest",
+      "sha256": "7972392b274ea72a35d9dc1c02358e14dc53414cc0928c481ef66406f00d5a14"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Live-package/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Reference/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/session.lock",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/applied-recovery.manifest",
+      "bytes": 555,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/applied-recovery.manifest",
+      "sha256": "c9692d6f08a2621fcd5d799af2412c3788f5d4b3948f152e7e9c9a3499047323"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/initial-native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/initial-native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "0f91045636b68475d0b82c3e17b96de2532dd5fe0a827ba55bba0afe954ca1eb"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "468436ec5f0f0270d51e4598929de6ef70402e745f45463564faf6a212333479"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "bytes": 926,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "sha256": "308c5a042f369aba5a5bea5a9d4838d5426f1a3c7bae908182f9b3da8bb3f1ee"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "bytes": 822,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "sha256": "4efabfeb24d0a1fc047714f428272d35c5a5b09d71d7720224a200695d90499d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Occupied/keep.txt",
+      "bytes": 16,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Occupied/keep.txt",
+      "sha256": "db57fbdb18b36d5c997cfadee955c86bba83803674a2edf2e55e9935a2b8e6f3"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/proof.json",
+      "bytes": 88086,
+      "crlf_pairs": 856,
+      "file": "focused/draft-profile-cli/proof.json",
+      "sha256": "2e590a4536fc2753e5f39f62f02de45d6457de187f0f5471486d7252642edf83"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/draft-profile.manifest",
+      "bytes": 1038,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/draft-profile.manifest",
+      "sha256": "7972392b274ea72a35d9dc1c02358e14dc53414cc0928c481ef66406f00d5a14"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/session.lock",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/applied-recovery.manifest",
+      "bytes": 555,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/applied-recovery.manifest",
+      "sha256": "c9692d6f08a2621fcd5d799af2412c3788f5d4b3948f152e7e9c9a3499047323"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/initial-native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/initial-native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "0f91045636b68475d0b82c3e17b96de2532dd5fe0a827ba55bba0afe954ca1eb"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "468436ec5f0f0270d51e4598929de6ef70402e745f45463564faf6a212333479"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "bytes": 926,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "sha256": "308c5a042f369aba5a5bea5a9d4838d5426f1a3c7bae908182f9b3da8bb3f1ee"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "bytes": 822,
+      "crlf_pairs": 1,
+      "file": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "sha256": "4efabfeb24d0a1fc047714f428272d35c5a5b09d71d7720224a200695d90499d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "inputs.json",
+      "bytes": 1508,
+      "crlf_pairs": 0,
+      "file": "focused/inputs.json",
+      "sha256": "5ea6100e71482203f609053c2a6411eede84e4e0e73439885ef975a18d2e61e6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "logs/draft-profile-cli.exit.txt",
+      "bytes": 13,
+      "crlf_pairs": 1,
+      "file": "focused/logs/draft-profile-cli.exit.txt",
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "logs/draft-profile-cli.stderr.log",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/logs/draft-profile-cli.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "logs/draft-profile-cli.stdout.log",
+      "bytes": 137,
+      "crlf_pairs": 1,
+      "file": "focused/logs/draft-profile-cli.stdout.log",
+      "sha256": "d9505809986586a4a2d8b5519ce71138b8afa34c5af3acfd6134ed6cda6b128b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "logs/draft-profile.exit.txt",
+      "bytes": 13,
+      "crlf_pairs": 1,
+      "file": "focused/logs/draft-profile.exit.txt",
+      "sha256": "4fa76b808b0441857562232acabf29490555d9e389f4509f2b240b0a5b5e3812"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "logs/draft-profile.stderr.log",
+      "bytes": 790,
+      "crlf_pairs": 11,
+      "file": "focused/logs/draft-profile.stderr.log",
+      "sha256": "3147386436a8a3e6bb69d152656f2d1e817733420c50e90d9b20ac7efcf55737"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "logs/draft-profile.stdout.log",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/logs/draft-profile.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/accessibility-client-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/accessibility-client-transcript.jsonl",
+      "bytes": 164137,
+      "crlf_pairs": 55,
+      "file": "focused/window/draft-profile/accessibility-client-transcript.jsonl",
+      "sha256": "966592bef8a3c02dc79fe7d999139717b0cbf983f0b0ebb5bdded5060df71669"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/check.json",
+      "bytes": 187424,
+      "crlf_pairs": 3898,
+      "file": "focused/window/draft-profile/check.json",
+      "sha256": "e8444d0fe2de677a2a4c2f7a520d0c48d0c7b06c24b1a4f0607f51b90561dc1d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/draft-profile-archive.png",
+      "bytes": 38694,
+      "crlf_pairs": 2,
+      "file": "focused/window/draft-profile/draft-profile-archive.png",
+      "sha256": "fc9b4599d6f1ae95a39925542cd140d217c54aca38dfead4e4fef5f3dd4cca22"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/draft-profile-plan.png",
+      "bytes": 38678,
+      "crlf_pairs": 2,
+      "file": "focused/window/draft-profile/draft-profile-plan.png",
+      "sha256": "47cb9dab06dc45e44f965c10733af5844e2770384ccbcab173fdb00fb64ae60a"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/draft-profile-ready.png",
+      "bytes": 40302,
+      "crlf_pairs": 1,
+      "file": "focused/window/draft-profile/draft-profile-ready.png",
+      "sha256": "3d1e15908f19c0a53c5a2298ce1fc6a20fcc702a0bb838fff3835a81a18e6d3e"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/draft-profile-wide.png",
+      "bytes": 42516,
+      "crlf_pairs": 1,
+      "file": "focused/window/draft-profile/draft-profile-wide.png",
+      "sha256": "285df7959767b15e2a0bd6f6302d2ea8c4074432ef3d20fd33926d7fb80eabe7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/duplicate-open.stderr.txt",
+      "bytes": 129,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/duplicate-open.stderr.txt",
+      "sha256": "2ded784293a469e89791c17b5c71ea2e1dc9f4763e5ae93eb9dcbcb3c02d773c"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/duplicate-open.stdout.txt",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/duplicate-open.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "bytes": 8114,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "bytes": 8114,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/App/UserData/playlist/library.json",
+      "bytes": 1600,
+      "crlf_pairs": 2,
+      "file": "focused/window/draft-profile/fixture/App/UserData/playlist/library.json",
+      "sha256": "ce6671e50da6967b3f3c190a396d6715a78c68dc9e866de3fbc537d208fc8698"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/App/UserData/playlist/workspace.json",
+      "bytes": 396,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/App/UserData/playlist/workspace.json",
+      "sha256": "f7bd20b3f11471e47539c8811db78155ca178d1b42deb7772688a8eb978d4f12"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/App/UserData/settings.json",
+      "bytes": 113,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/App/UserData/settings.json",
+      "sha256": "022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/first/backup.json",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/first/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/first/backup.pianino",
+      "bytes": 666,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/first/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/first/draft.manifest",
+      "bytes": 947,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/first/draft.manifest",
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/first/history-index.json",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/first/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/first/primary-midi.pianino",
+      "bytes": 800,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/first/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/first/primary.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/first/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/first/primary.pianino",
+      "bytes": 689,
+      "crlf_pairs": 1,
+      "file": "focused/window/draft-profile/fixture/Archives/first/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/second/backup.json",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/second/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/second/backup.pianino",
+      "bytes": 666,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/second/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/second/draft.manifest",
+      "bytes": 947,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/second/draft.manifest",
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/second/primary-midi.pianino",
+      "bytes": 800,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/second/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/second/history-index.json",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/second/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/second/primary.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Archives/second/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Archives/second/primary.pianino",
+      "bytes": 689,
+      "crlf_pairs": 1,
+      "file": "focused/window/draft-profile/fixture/Archives/second/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/candidate.manifest",
+      "bytes": 1228,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/candidate.manifest",
+      "sha256": "a0a59e070cff5be0e45b62138ca61e930396716ec66349602daae3428b375ba6"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/library.pianino.zip",
+      "bytes": 1663,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/library.pianino.zip",
+      "sha256": "24472d2ae9d3f38c543f7ee7ecb87c989e0f8c14e33ada56f4fcef747b4e6cda"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "bytes": 8114,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/stage.lock",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/stage.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "bytes": 1545,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "bytes": 1645,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "bytes": 750,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/history.json",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/history.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/fixture/история-🎹/history.json.bak",
+      "bytes": 862,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/fixture/история-🎹/history.json.bak",
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/draft-profile.manifest",
+      "bytes": 1038,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/draft-profile.manifest",
+      "sha256": "ad19ed2b253dde766ef6df8169b3e5659f1ea1037109a5794ce1a956516e2466"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/window/draft-profile/packages/initial/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/migration-map.v1",
+      "sha256": "eaee0091d72aa96d3626ef2d71bb289d324fab50414d8db43486e87e33b56f7c"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/Music/music.pnlib",
+      "sha256": "1542f46ee533502f97dc61fa1223fcdabc225a2a14e240ebb34d8e26d82c0f2c"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/native.manifest",
+      "sha256": "f8c9ccb6c01b8e1d389260fda4431a99358a062af145ed281cb3b303c609238b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Reference/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/session.lock",
+      "bytes": 0,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/applied-recovery.manifest",
+      "bytes": 555,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/applied-recovery.manifest",
+      "sha256": "1c50dd359fd119a349d121ce68b42eb219b37df89aecf1edb5f1ab72318cebec"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/initial-native.manifest",
+      "bytes": 707,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/initial-native.manifest",
+      "sha256": "f8c9ccb6c01b8e1d389260fda4431a99358a062af145ed281cb3b303c609238b"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "bytes": 20565,
+      "crlf_pairs": 2,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "bytes": 448,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "eaee0091d72aa96d3626ef2d71bb289d324fab50414d8db43486e87e33b56f7c"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "bytes": 237,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "1542f46ee533502f97dc61fa1223fcdabc225a2a14e240ebb34d8e26d82c0f2c"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "bytes": 748,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "bytes": 623,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "bytes": 62,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "bytes": 878,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "bytes": 146,
+      "crlf_pairs": 0,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc1.pnversion",
+      "bytes": 926,
+      "crlf_pairs": 1,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc1.pnversion",
+      "sha256": "014cc2a49087fa7d86ab599d102ea7ac71a0b98dd9b5026f309e0449505e96cc"
+    },
+    {
+      "artifact_id": 17349252566,
+      "artifact_member": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc9.pnversion",
+      "bytes": 926,
+      "crlf_pairs": 1,
+      "file": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc9.pnversion",
+      "sha256": "02900357b492f648280324a9c3149e9c774465d1db7f6a020e6e40d891c51260"
+    }
+  ],
+  "full_readback_requires_original_artifacts": true,
+  "historical_evidence_trees_copied": false,
+  "include_setup_sources": false,
+  "inventories": [
+    {
+      "bytes": 170645,
+      "file": "ci/inventory-17349252566.json",
+      "sha256": "15b1013a961634ce46bdb2f837d04a481f66cb31fe8003b5c75b55ea483de1fc"
+    }
+  ],
+  "schema": "pianino.block-n.retention.v1",
+  "semantic_readback_performed": false,
+  "source_snapshots_copied": false
+}

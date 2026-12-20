@@ -1,0 +1,98 @@
+{
+  "binaries_executed": false,
+  "files": [
+    {
+      "artifact_id": 17350173079,
+      "bytes": 738304,
+      "file": "proof/helpers/setup-internal.exe",
+      "kind": "setup",
+      "sha256": "78e9c06002b4613ed43ae1fb4d0d04c9045648dfb247453d0bde897f046cdf8b"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 536576,
+      "file": "proof/helpers/setup-ordinary.exe",
+      "kind": "setup",
+      "sha256": "839b591b4bc761fbfe5bd86a1901b8f1834cb688e5ac5a58a2a0369d8257d93b"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 27782076,
+      "file": "proof/inputs/portable-A.zip",
+      "kind": "setup",
+      "sha256": "e45893d2e1a70cb84bcd1656550caaad8dc4ea789f2f7663d4e7dbadf936a64f"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 27891458,
+      "file": "proof/inputs/portable-B.zip",
+      "kind": "setup",
+      "sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 1275904,
+      "file": "helpers/current-tests.exe",
+      "kind": "setup",
+      "sha256": "558d119af74d3320e079e649228ca19f7fb8e734b5c32d6bd11e7f5d5dfe2cd4"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 3305472,
+      "file": "helpers/current-tests.pdb",
+      "kind": "setup",
+      "sha256": "a104d48c61a0b11aa298ca1f5a469cac15b980c3f6f86118e77ae9dc40bc228b"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 738304,
+      "file": "helpers/Pianino_Setup_Internal.exe",
+      "kind": "setup",
+      "sha256": "78e9c06002b4613ed43ae1fb4d0d04c9045648dfb247453d0bde897f046cdf8b"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 1658880,
+      "file": "helpers/Pianino_Setup_Internal.pdb",
+      "kind": "setup",
+      "sha256": "3104cba8abece046b4e64195b6c7116834f8a4d70e24456936a0f217a4b31f46"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 536576,
+      "file": "helpers/Pianino_Setup_Ordinary.exe",
+      "kind": "setup",
+      "sha256": "839b591b4bc761fbfe5bd86a1901b8f1834cb688e5ac5a58a2a0369d8257d93b"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 1601536,
+      "file": "helpers/Pianino_Setup_Ordinary.pdb",
+      "kind": "setup",
+      "sha256": "0a50ae534aca140a10f22a2b2b738a8d420e9d54c2986d128bc64ac3448c5cae"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 2354176,
+      "file": "helpers/setup-tests.exe",
+      "kind": "setup",
+      "sha256": "5edbca06fb3645d32e7866b695f84ccc96a2c5d33887af479fe43208aa564057"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 3969024,
+      "file": "helpers/setup-tests.pdb",
+      "kind": "setup",
+      "sha256": "e72f5265bee9672a8a5a520d02db64317be3bc74731bab523490c4c7727bd256"
+    },
+    {
+      "artifact_id": 17350173079,
+      "bytes": 384,
+      "file": "signatures/setup-public.bin",
+      "kind": "setup",
+      "sha256": "6511ae364cbe2299740d7893790daed34f4d9269e7fb5e98624c4c09f1caedfe"
+    }
+  ],
+  "original_artifacts_required_for_full_readback": true,
+  "schema": "pianino.block-n.binary-exclusions.v1"
+}

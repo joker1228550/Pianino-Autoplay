@@ -1,0 +1,65 @@
+{
+  "source_commit": "13cc74e44c2edd290ee42c49c7ccc27ee3533588",
+  "run_id": 50584927436,
+  "run_attempt": 1,
+  "artifact_id": 17349252566,
+  "artifact_sha256": "4b40d32cb8006df18f6ce777a0c2385648ed7058c90aac32dc682c7707f136c1",
+  "native_success_claimed": false,
+  "acceptance_status_changed": false,
+  "schema": "pianino.block-n.partial-visual-review.v1",
+  "review_method": "Actual four retained PNGs displayed with view_image; PNG dimensions and padding checked independently from decoded RGB bytes.",
+  "reviewer": "recover_publication",
+  "frames": [
+    {
+      "file": "focused/window/draft-profile/draft-profile-archive.png",
+      "bytes": 38694,
+      "sha256": "fc9b4599d6f1ae95a39925542cd140d217c54aca38dfead4e4fef5f3dd4cca22",
+      "width": 880,
+      "height": 520,
+      "viewed_actual_image": true,
+      "finding": "Archive inspection at 880x520: archive identity, separate primary/backup choices and editor selection are readable; unavailable project types and Add remain disabled before selection. Long paths are visibly ellipsized."
+    },
+    {
+      "file": "focused/window/draft-profile/draft-profile-plan.png",
+      "bytes": 38678,
+      "sha256": "47cb9dab06dc45e44f965c10733af5844e2770384ccbcab173fdb00fb64ae60a",
+      "width": 880,
+      "height": 520,
+      "viewed_actual_image": true,
+      "finding": "Plan at 880x520: both distinct archive IDs are visible; Create profile is enabled, Open profile is disabled, and Cancel is visible. Text and action buttons fit the client."
+    },
+    {
+      "file": "focused/window/draft-profile/draft-profile-wide.png",
+      "bytes": 42516,
+      "sha256": "285df7959767b15e2a0bd6f6302d2ea8c4074432ef3d20fd33926d7fb80eabe7",
+      "width": 1024,
+      "height": 640,
+      "viewed_actual_image": true,
+      "finding": "Wide evidence is defective: 1024x640 PNG repeats the old 880x520 plan exactly in its top-left region, with all-black 144-pixel right and 120-pixel bottom bands. This frame does not prove a rendered wider layout."
+    },
+    {
+      "file": "focused/window/draft-profile/draft-profile-ready.png",
+      "bytes": 40302,
+      "sha256": "3d1e15908f19c0a53c5a2298ce1fc6a20fcc702a0bb838fff3835a81a18e6d3e",
+      "width": 880,
+      "height": 520,
+      "viewed_actual_image": true,
+      "finding": "Created state at 880x520: Open profile is enabled, Profile ready is disabled, two archive rows remain visible, and the published path is ellipsized. This is an observed UI state before the later child Versions failure."
+    }
+  ],
+  "wide_pixel_findings": {
+    "top_left_880x520_equals_plan": true,
+    "right_144x640_all_black": true,
+    "bottom_1024x120_all_black": true
+  },
+  "visual_review_passed": false,
+  "blocking_findings": [
+    "Wide capture has stale880x520 contents and black padding; a fresh settled1024x640 render is required."
+  ],
+  "unobserved_frames": [
+    "draft-profile-versions.png",
+    "draft-profile-restored.png",
+    "draft-profile-reopened.png"
+  ],
+  "whole_route_reviewed": false
+}

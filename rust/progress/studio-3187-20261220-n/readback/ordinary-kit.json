@@ -1,0 +1,59 @@
+{
+  "schema": "pianino.block-n.ordinary-setup-kit-readback.v1",
+  "passed": true,
+  "setup_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+  "run_id": 50588267335,
+  "artifact_id": 17349854252,
+  "artifact_zip": {
+    "bytes": 244708,
+    "sha256": "4b03702cc2a308e544bc5a61f851420833f69fcde6c8a0bc97918f01aadd1945"
+  },
+  "exact_file_count": 4,
+  "file_bytes": 556787,
+  "checksum_entries": 3,
+  "checksums_match": true,
+  "files": {
+    "Pianino_Studio_Setup.exe": {
+      "bytes": 536576,
+      "sha256": "fa7649f5e0c1a448c2a95d828890995ecb62bded56623a61a1e638f891031fec"
+    },
+    "README_RU.md": {
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    "SHA256SUMS.txt": {
+      "bytes": 247,
+      "sha256": "3b3eb2eace9efe7af1a71ca2a647a36eb9a263e6a7d5bc3abfbea60dd28c7f9b"
+    },
+    "build.json": {
+      "bytes": 277,
+      "sha256": "a9b009173917bf7f2310f27612318a08f9fdd6ed80fd0bbc4d8d0d800d2b6b28"
+    }
+  },
+  "ordinary_executable_equals_proof": true,
+  "ordinary_executable_proof_record": {
+    "file": "helpers/setup-ordinary.exe",
+    "bytes": 536576,
+    "sha256": "fa7649f5e0c1a448c2a95d828890995ecb62bded56623a61a1e638f891031fec"
+  },
+  "readme_equals_setup_git_commit": true,
+  "build_metadata": {
+    "schema": "pianino.rust-setup.kit.v1",
+    "setup_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+    "channel_configured": false,
+    "publisher_signature_verified": false,
+    "public_release": false,
+    "payload_included": false,
+    "runtime_trust_override": false
+  },
+  "compile_ordinary_cfg": [
+    "current_setup"
+  ],
+  "compile_ordinary_anchor": null,
+  "ordinary_channel_configured": false,
+  "publisher_signature_verified": false,
+  "payload_included": false,
+  "runtime_trust_override": false,
+  "binary_executed": false,
+  "production_acceptance": false
+}

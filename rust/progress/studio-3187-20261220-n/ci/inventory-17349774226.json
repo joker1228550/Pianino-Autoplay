@@ -1,0 +1,47 @@
+{
+  "api_size_digest_matched": true,
+  "archive": {
+    "bytes": 3842,
+    "file": "dettato-numeric-review-50586012725-1.zip",
+    "sha256": "66b4ec67900909d84cacfa1129a58210fe380c5c7115d142ca2142442eea87a2"
+  },
+  "artifact_id": 17349774226,
+  "kind": "numeric",
+  "members": [
+    {
+      "bytes": 5304,
+      "exclusion": null,
+      "file": "tuning-review.json",
+      "retained_as": "ci/numeric/tuning-review.json",
+      "sha256": "e0cfc93ff7289f02a9de381fd68a81406d1ba37ca1a115e7040e54643acc242d"
+    },
+    {
+      "bytes": 5600,
+      "exclusion": null,
+      "file": "numeric-review.json",
+      "retained_as": "ci/numeric/numeric-review.json",
+      "sha256": "7d086e7ee8b37eb7f61162bd02d6670791242a046368be28d9ea3c5bc3da880e"
+    },
+    {
+      "bytes": 5203,
+      "exclusion": null,
+      "file": "frontend-math-review.json",
+      "retained_as": "ci/numeric/frontend-math-review.json",
+      "sha256": "31a7fb151d9ebcef72828e0d772f63a037a82fa2ba03f36b6e6a1c336e25a535"
+    },
+    {
+      "bytes": 9888,
+      "exclusion": null,
+      "file": "arithmetic-review.json",
+      "retained_as": "ci/numeric/arithmetic-review.json",
+      "sha256": "176d79d0519819404280c9df5c13ffabad694d067b2f59111f4b25db6d62f507"
+    }
+  ],
+  "missing_expected_paths": [],
+  "portable_members": [],
+  "run_attempt": 1,
+  "run_id": 50586012725,
+  "schema": "pianino.block-n.artifact-inventory.v1",
+  "semantic_readback_performed": false,
+  "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0"
+}

@@ -1,0 +1,3643 @@
+{
+  "schema": "pianino.rust-setup.native.v1",
+  "passed": false,
+  "synthetic_profile": true,
+  "profile_songs": 1,
+  "user_playlist_used": false,
+  "physical_input": false,
+  "physical_audio": false,
+  "inference": false,
+  "publisher_signature_verified": false,
+  "outer_packages_signed": false,
+  "production_installer": false,
+  "release_accepted": false,
+  "application_ci_mode": true,
+  "ordinary_channel_configured": false,
+  "setup_commit": "475d07769a7878b34f3ef683c01168d92dcbc80e",
+  "application_commits": {
+    "A": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+    "B": "b256717b56b2148da06ae710f828b6b07e898fd0"
+  },
+  "inputs": {
+    "A": {
+      "file": "inputs/portable-A.zip",
+      "bytes": 27782076,
+      "sha256": "e45893d2e1a70cb84bcd1656550caaad8dc4ea789f2f7663d4e7dbadf936a64f"
+    },
+    "B": {
+      "file": "inputs/portable-B.zip",
+      "bytes": 27891458,
+      "sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f"
+    }
+  },
+  "helpers": {
+    "ordinary": {
+      "file": "helpers/setup-ordinary.exe",
+      "bytes": 536576,
+      "sha256": "839b591b4bc761fbfe5bd86a1901b8f1834cb688e5ac5a58a2a0369d8257d93b"
+    },
+    "internal": {
+      "file": "helpers/setup-internal.exe",
+      "bytes": 738304,
+      "sha256": "78e9c06002b4613ed43ae1fb4d0d04c9045648dfb247453d0bde897f046cdf8b"
+    }
+  },
+  "test_logs": {
+    "current": {
+      "file": "helpers/current.log",
+      "bytes": 1889,
+      "sha256": "161966f170e65772bbcf8d4c0f961b28f1ca38f3e01805dd099cd8ca947fb3c7"
+    },
+    "model": {
+      "file": "helpers/model.log",
+      "bytes": 519,
+      "sha256": "0d12ae6a38e4e31ed3056136172b48d43128ff4c5b00f3c3a06f4f0bd392a3f8"
+    },
+    "ui": {
+      "file": "helpers/ui.log",
+      "bytes": 682,
+      "sha256": "c340b78427619140de32d9d31e1f5df9906a61220c6deb094a0d8a4921a2c3ce"
+    },
+    "archive": {
+      "file": "helpers/archive.log",
+      "bytes": 406,
+      "sha256": "f177b13138d4664226b6115fa6150230ff8d09e7a3f4c275e6e3568b8243ce9e"
+    },
+    "job": {
+      "file": "helpers/job.log",
+      "bytes": 178,
+      "sha256": "8a49150f28c5d568914a3368d17dd743dcb95993c03737cbca7cb35ed5d511b0"
+    },
+    "publication": {
+      "file": "helpers/publication.log",
+      "bytes": 198,
+      "sha256": "c1cf9929bf14812aec13fcbd630780acfaac1fa08db2d8affb39a6bde136b8e0"
+    },
+    "paths": {
+      "file": "helpers/paths.log",
+      "bytes": 197,
+      "sha256": "2f913276f1cb774b0efc1f61a88dbfcd538d34fa986e3150b90e591eb55d78dc"
+    }
+  },
+  "observations": [
+    {
+      "step": "first-A-home",
+      "slot": "A",
+      "pid": 7280,
+      "client": [
+        960,
+        600
+      ],
+      "home": 1,
+      "notes": 0,
+      "frame": 0,
+      "audio": 0,
+      "library_open": 0,
+      "library_count": -1,
+      "library_rows": -1,
+      "library_marked": -1,
+      "library_current": -1,
+      "binding_error": 0,
+      "bindings": [
+        117,
+        115,
+        114
+      ]
+    }
+  ],
+  "captures": [],
+  "wizard_captures": [
+    {
+      "label": "ordinary-refused",
+      "file": "setup-unconfigured.png",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "pid": 1700,
+      "capture": "PrintWindow-owned-client",
+      "geometry": {
+        "hwnd": 590298,
+        "pid": 1700,
+        "class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "origin": [
+          92,
+          95
+        ],
+        "dpi": 96,
+        "controls": [
+          {
+            "id": "101",
+            "hwnd": 328160,
+            "pid": 1700,
+            "class": "Edit",
+            "bounds": [
+              24,
+              117,
+              778,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "102",
+            "hwnd": 328280,
+            "pid": 1700,
+            "class": "Edit",
+            "bounds": [
+              24,
+              185,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "103",
+            "hwnd": 328276,
+            "pid": 1700,
+            "class": "Edit",
+            "bounds": [
+              24,
+              253,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "201",
+            "hwnd": 328284,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "202",
+            "hwnd": 327942,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": true,
+            "focused": true,
+            "style": 1342242817,
+            "button_state": 8
+          },
+          {
+            "id": "203",
+            "hwnd": 327832,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "204",
+            "hwnd": 327900,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "205",
+            "hwnd": 393378,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "206",
+            "hwnd": 458838,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "207",
+            "hwnd": 328180,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "208",
+            "hwnd": 458930,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "209",
+            "hwnd": 393702,
+            "pid": 1700,
+            "class": "Button",
+            "bounds": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "300",
+            "hwnd": 524422,
+            "pid": 1700,
+            "class": "Static",
+            "bounds": [
+              22,
+              18,
+              880,
+              30
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "301",
+            "hwnd": 328222,
+            "pid": 1700,
+            "class": "Static",
+            "bounds": [
+              22,
+              56,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "302",
+            "hwnd": 327902,
+            "pid": 1700,
+            "class": "Edit",
+            "bounds": [
+              24,
+              375,
+              876,
+              212
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1344342084,
+            "button_state": null
+          },
+          {
+            "id": "303",
+            "hwnd": 393720,
+            "pid": 1700,
+            "class": "Static",
+            "bounds": [
+              22,
+              347,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "310",
+            "hwnd": 328192,
+            "pid": 1700,
+            "class": "Static",
+            "bounds": [
+              22,
+              90,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "311",
+            "hwnd": 328282,
+            "pid": 1700,
+            "class": "Static",
+            "bounds": [
+              22,
+              158,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "312",
+            "hwnd": 328278,
+            "pid": 1700,
+            "class": "Static",
+            "bounds": [
+              22,
+              226,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          }
+        ],
+        "default_id": 202,
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "width": 924,
+      "height": 665,
+      "colors": 274,
+      "theme": "neon",
+      "background_pixels": 270540,
+      "surface_pixels": 298293,
+      "accent_pixels": 1008
+    },
+    {
+      "label": "initial-plan",
+      "file": "setup-initial-plan.png",
+      "bytes": 31037,
+      "sha256": "88601a5fab082e477214a0c4d6454366e11a647687fcde7edf4f856e090bdade",
+      "pid": 2308,
+      "capture": "PrintWindow-owned-client",
+      "geometry": {
+        "hwnd": 655834,
+        "pid": 2308,
+        "class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "origin": [
+          92,
+          95
+        ],
+        "dpi": 96,
+        "controls": [
+          {
+            "id": "101",
+            "hwnd": 393436,
+            "pid": 2308,
+            "class": "Edit",
+            "bounds": [
+              24,
+              117,
+              778,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "102",
+            "hwnd": 393716,
+            "pid": 2308,
+            "class": "Edit",
+            "bounds": [
+              24,
+              185,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "103",
+            "hwnd": 393368,
+            "pid": 2308,
+            "class": "Edit",
+            "bounds": [
+              24,
+              253,
+              876,
+              28
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242944,
+            "button_state": null
+          },
+          {
+            "id": "201",
+            "hwnd": 393438,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "202",
+            "hwnd": 393478,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "203",
+            "hwnd": 393812,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": true,
+            "focused": true,
+            "style": 1342242817,
+            "button_state": 8
+          },
+          {
+            "id": "204",
+            "hwnd": 393696,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "205",
+            "hwnd": 393728,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "206",
+            "hwnd": 393814,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "207",
+            "hwnd": 393816,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "208",
+            "hwnd": 589958,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342242816,
+            "button_state": 0
+          },
+          {
+            "id": "209",
+            "hwnd": 393758,
+            "pid": 2308,
+            "class": "Button",
+            "bounds": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": false,
+            "focused": false,
+            "style": 1476460544,
+            "button_state": 0
+          },
+          {
+            "id": "300",
+            "hwnd": 524466,
+            "pid": 2308,
+            "class": "Static",
+            "bounds": [
+              22,
+              18,
+              880,
+              30
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "301",
+            "hwnd": 459238,
+            "pid": 2308,
+            "class": "Static",
+            "bounds": [
+              22,
+              56,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177408,
+            "button_state": null
+          },
+          {
+            "id": "302",
+            "hwnd": 393820,
+            "pid": 2308,
+            "class": "Edit",
+            "bounds": [
+              24,
+              375,
+              876,
+              212
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1344342084,
+            "button_state": null
+          },
+          {
+            "id": "303",
+            "hwnd": 393818,
+            "pid": 2308,
+            "class": "Static",
+            "bounds": [
+              22,
+              347,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "310",
+            "hwnd": 458914,
+            "pid": 2308,
+            "class": "Static",
+            "bounds": [
+              22,
+              90,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "311",
+            "hwnd": 459256,
+            "pid": 2308,
+            "class": "Static",
+            "bounds": [
+              22,
+              158,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          },
+          {
+            "id": "312",
+            "hwnd": 524374,
+            "pid": 2308,
+            "class": "Static",
+            "bounds": [
+              22,
+              226,
+              880,
+              20
+            ],
+            "enabled": true,
+            "focused": false,
+            "style": 1342177280,
+            "button_state": null
+          }
+        ],
+        "default_id": 203,
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "width": 924,
+      "height": 665,
+      "colors": 289,
+      "theme": "neon",
+      "background_pixels": 269079,
+      "surface_pixels": 289111,
+      "accent_pixels": 1126
+    }
+  ],
+  "states": [],
+  "trials": [],
+  "clean_exits": [],
+  "profile_inventories": [
+    {
+      "stage": "initial",
+      "files": [
+        {
+          "path": "PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/legacy-timing-settings.v1",
+          "bytes": 9,
+          "sha256": "96826513c7d868ed3635ee82eeeac285e0eaaf5d703e720b668d472bf787e149"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/Music/music.pnlib",
+          "bytes": 264,
+          "sha256": "c2d91765928edfb2bb8aa84de8a0cad50f43d86b2139cef5077db9075a2dfdda"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+          "bytes": 748,
+          "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/playback-settings.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/playback-settings.v1",
+          "bytes": 9,
+          "sha256": "e8578b3f31d17bd57d4faef757cdf000b0ea8427219ae212ae7207a502a7e72b"
+        },
+        {
+          "path": "PianinoStudio/NeonPreview/shortcuts.v1",
+          "file": "profiles/initial/PianinoStudio/NeonPreview/shortcuts.v1",
+          "bytes": 146,
+          "sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9"
+        },
+        {
+          "path": "User-preserved/opaque-new-format.json",
+          "file": "profiles/initial/User-preserved/opaque-new-format.json",
+          "bytes": 51,
+          "sha256": "63044c1615241162178f0f18c8b43cc81750f113fd075cd011465d7193b87530"
+        },
+        {
+          "path": "User-preserved/original.txt",
+          "file": "profiles/initial/User-preserved/original.txt",
+          "bytes": 88,
+          "sha256": "f62f08e408051da61bdc955a0fa373ce1b601c59683b3d779447a889bc9bb080"
+        }
+      ]
+    }
+  ],
+  "ui": [
+    {
+      "label": "ordinary-refused",
+      "pid": 1700,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/ordinary-refused.txt",
+        "bytes": 254,
+        "sha256": "c07e89a16786f3269654d3263e273754da193c21823e85c76ccfe4d70a629713"
+      },
+      "source": "D:\\a\\_temp\\rust-setup\\proof\\inputs\\portable-A.zip",
+      "destination": "D:\\a\\_temp\\rust-setup\\proof-work\\Unconfigured-Installation",
+      "profile": "D:\\a\\_temp\\rust-setup\\proof-work\\Selected-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 0
+    },
+    {
+      "label": "initial-plan",
+      "pid": 2308,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/initial-plan.txt",
+        "bytes": 1325,
+        "sha256": "157e7e04f6df8920a47e8bafdb789864f58037fa7a65ae17df7b60f409c804c1"
+      },
+      "source": "D:\\a\\_temp\\rust-setup\\proof\\inputs\\portable-A.zip",
+      "destination": "D:\\a\\_temp\\rust-setup\\proof-work\\Studio-main",
+      "profile": "D:\\a\\_temp\\rust-setup\\proof-work\\Selected-Profile",
+      "apply_enabled": true,
+      "root_exists": false,
+      "clicks": 1
+    },
+    {
+      "label": "confirmation-cancelled",
+      "pid": 2308,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/confirmation-cancelled.txt",
+        "bytes": 1325,
+        "sha256": "157e7e04f6df8920a47e8bafdb789864f58037fa7a65ae17df7b60f409c804c1"
+      },
+      "source": "D:\\a\\_temp\\rust-setup\\proof\\inputs\\portable-A.zip",
+      "destination": "D:\\a\\_temp\\rust-setup\\proof-work\\Studio-main",
+      "profile": "D:\\a\\_temp\\rust-setup\\proof-work\\Selected-Profile",
+      "apply_enabled": true,
+      "root_exists": false,
+      "clicks": 2
+    },
+    {
+      "label": "edited-plan-invalidated",
+      "pid": 2308,
+      "class": "PianinoNativeSetup1",
+      "body": {
+        "file": "ui/edited-plan-invalidated.txt",
+        "bytes": 147,
+        "sha256": "1717410891d43874c3f53db64d7977a18f8bf454bc884498a33f1216283ed71c"
+      },
+      "source": "D:\\a\\_temp\\rust-setup\\proof\\inputs\\portable-A.zip",
+      "destination": "D:\\a\\_temp\\rust-setup\\proof-work\\Studio-main",
+      "profile": "D:\\a\\_temp\\rust-setup\\proof-work\\Different-Profile",
+      "apply_enabled": false,
+      "root_exists": false,
+      "clicks": 2
+    }
+  ],
+  "roots": {},
+  "source_manifest": [
+    {
+      "path": ".github/scripts/rust_setup_receipt.py",
+      "file": "source/.github/scripts/rust_setup_receipt.py",
+      "bytes": 56855,
+      "sha256": "69ac55faff104d9b97e1fb326cd6e9dbb79c78094a072b9ded87952c1e0f0ffe"
+    },
+    {
+      "path": ".github/scripts/rust_setup_trial.py",
+      "file": "source/.github/scripts/rust_setup_trial.py",
+      "bytes": 36331,
+      "sha256": "63dba2bf09d19447f8610125f7df9e79e5573e859f65b23b837e0253268c891d"
+    },
+    {
+      "path": ".github/scripts/rust_setup_uia.py",
+      "file": "source/.github/scripts/rust_setup_uia.py",
+      "bytes": 3244,
+      "sha256": "69164be2aa642146819ab958a15bba3a6168c331d80d273b95e5450cb4be8d12"
+    },
+    {
+      "path": ".github/scripts/rust_setup_uia.ps1",
+      "file": "source/.github/scripts/rust_setup_uia.ps1",
+      "bytes": 8324,
+      "sha256": "5eb5d261f037019838e82a57db491b6bae559b4a2671643f78e0769661d2e003"
+    },
+    {
+      "path": ".github/scripts/rust_setup_signatures.ps1",
+      "file": "source/.github/scripts/rust_setup_signatures.ps1",
+      "bytes": 4087,
+      "sha256": "6f13359c141c11c1841d65095e15f58d03f813b26e7256bc0b3c708e9b45ab10"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-setup.yml",
+      "file": "source/.github/workflows/pianino-rust-setup.yml",
+      "bytes": 12795,
+      "sha256": "9d87b7e558bba9545806e04e2c9a707c661ecd38d5ec544494646908fad91ef3"
+    },
+    {
+      "path": "Release3187Package/rust_setup_inputs.json",
+      "file": "source/Release3187Package/rust_setup_inputs.json",
+      "bytes": 554,
+      "sha256": "32b23d057109068a88d1bd5dde3e1618fa7d8925c43ce9ef131f9c637e468bf4"
+    },
+    {
+      "path": "Release3187Upgrade/Current/SETUP_RU.md",
+      "file": "source/Release3187Upgrade/Current/SETUP_RU.md",
+      "bytes": 19687,
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup.rs",
+      "file": "source/Release3187Upgrade/Current/setup.rs",
+      "bytes": 1473,
+      "sha256": "b1e9586c65d1ee3a513018c4ec88d99d386907659ed181caed3a2f9d0dd1cf85"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/model.rs",
+      "file": "source/Release3187Upgrade/Current/setup/model.rs",
+      "bytes": 6818,
+      "sha256": "7eced5c8dedf3e8a1ee06ff56afc6e75096e85e65facb22e9ab962e8922c93eb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/archive.rs",
+      "file": "source/Release3187Upgrade/Current/setup/archive.rs",
+      "bytes": 6475,
+      "sha256": "5a0c0cf6da404ab82e9d7cde4bbda905a402e485ecf35572ef89d5355e2d8376"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/store.rs",
+      "file": "source/Release3187Upgrade/Current/setup/store.rs",
+      "bytes": 38842,
+      "sha256": "fe2d78e0e3aba3d232292654f075bcf566946abe8ac71050c938020046fdfff3"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui.rs",
+      "bytes": 36203,
+      "sha256": "150834f3149415c3e1a806f64c59e8dfa9df1331c97fa4392c4736561d6fdd33"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/tests.rs",
+      "file": "source/Release3187Upgrade/Current/setup/tests.rs",
+      "bytes": 6280,
+      "sha256": "2c66ada4372b659179091b71d5cd5ffa36b91d33c1a452a48a929247c0b75762"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download.rs",
+      "bytes": 21739,
+      "sha256": "5634f9cca94c92eb0ebca992d9946293aa40f31ae29d9a7c18a3cd1e4672204f"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_file.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download_file.rs",
+      "bytes": 5951,
+      "sha256": "0e2253cdbeaacdeb8c2e084194b2ee8d50a1a6c917004d89541cae09d2ff8d54"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_http.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download_http.rs",
+      "bytes": 10957,
+      "sha256": "9a937bc7f097c135406791a5449215bcfc9b75ec1c2a3a4dba26f2ecc73faccb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/download_policy.rs",
+      "file": "source/Release3187Upgrade/Current/setup/download_policy.rs",
+      "bytes": 12239,
+      "sha256": "848f06546bb1a4cbcbcfdaafde624ffce9bedd2140bf37f2231a6a35c45f2f09"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/theme.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui/theme.rs",
+      "bytes": 14052,
+      "sha256": "6c546f7f24de7edc599b7ac04139c481653100cca66422c3237c39b061692391"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/layout.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui/layout.rs",
+      "bytes": 4182,
+      "sha256": "abef7ecc0cb4ca3ffba5e9fb5d64ae2fe5c91558ae26b6f4407c7697e4b1eac9"
+    },
+    {
+      "path": "Release3187Upgrade/Current/setup/ui/tests.rs",
+      "file": "source/Release3187Upgrade/Current/setup/ui/tests.rs",
+      "bytes": 13062,
+      "sha256": "b870d4a585b4aadc806513a10f6430d3845bfc6cb7589a4795ad18fb41cbd762"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/zip.rs",
+      "file": "source/rust/crates/neon/src/bundle/zip.rs",
+      "bytes": 15077,
+      "sha256": "b75d1d00765feeee45f61651b2f4f1ddfe266804c9bbf0b3f17c2d1ff8fb24dc"
+    },
+    {
+      "path": "rust/crates/neon/src/bundle/zip/tests.rs",
+      "file": "source/rust/crates/neon/src/bundle/zip/tests.rs",
+      "bytes": 13483,
+      "sha256": "80dacd5be33cf1ad6652f23688a9b92c8978d78d2f05dbf9e122c99aa13c901a"
+    },
+    {
+      "path": "rust/crates/midi/src/deflate.rs",
+      "file": "source/rust/crates/midi/src/deflate.rs",
+      "bytes": 7243,
+      "sha256": "4093775a2c2f511575427db405a0b0007f43c7e9051e975824af4335668af83b"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_receipt.py",
+      "file": "source/.github/scripts/rust_candidate_receipt.py",
+      "bytes": 58539,
+      "sha256": "7f36a5d499a713783f0acc591550be117797791862c620b6fb40f8cf2ad13080"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_trial.py",
+      "file": "source/.github/scripts/rust_candidate_trial.py",
+      "bytes": 49551,
+      "sha256": "fcd85b4b8862f79f98d13905222baf95a7cb023658f61ef92d3ab7c834fd2f68"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_capture.py",
+      "file": "source/.github/scripts/rust_candidate_capture.py",
+      "bytes": 9734,
+      "sha256": "d30a6cc70d5d8c4e8bda260382ac178561b7d70499045e7311be0c435f18ef3a"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_signatures.ps1",
+      "file": "source/.github/scripts/rust_candidate_signatures.ps1",
+      "bytes": 4882,
+      "sha256": "0996bfb34caa89547d1479a17731f7c0da9c4bc2fd4e78873943710853e35b8e"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-candidate.yml",
+      "file": "source/.github/workflows/pianino-rust-candidate.yml",
+      "bytes": 10207,
+      "sha256": "7ca67697d7ecdbe7fc111c31a3e857838cc791703be47a4ea73d906e92d92092"
+    },
+    {
+      "path": "Release3187Package/rust_contract.py",
+      "file": "source/Release3187Package/rust_contract.py",
+      "bytes": 14908,
+      "sha256": "62a90d853e571347305e92d4d44d01a1a23f66c6eb243f1d784f7f96c793a3d1"
+    },
+    {
+      "path": "Release3187Package/rust_candidate.py",
+      "file": "source/Release3187Package/rust_candidate.py",
+      "bytes": 11227,
+      "sha256": "850b653930b09565fd35938bccbfb2aadaa86d87334a873b724b4c88c45196fd"
+    },
+    {
+      "path": "Release3187Package/rust_inputs.json",
+      "file": "source/Release3187Package/rust_inputs.json",
+      "bytes": 1283,
+      "sha256": "cc8f07be2e829642bca6838e1cdb3cc80dee41b16de97f56d07216dd208ec249"
+    },
+    {
+      "path": "Release3187Upgrade/Current/manifest.rs",
+      "file": "source/Release3187Upgrade/Current/manifest.rs",
+      "bytes": 4604,
+      "sha256": "bdc57567cb0ec4462a6af4e6091a8390e759a2fdf760f8af798516fc65da1e2c"
+    },
+    {
+      "path": "Release3187Upgrade/Current/signed.rs",
+      "file": "source/Release3187Upgrade/Current/signed.rs",
+      "bytes": 9252,
+      "sha256": "1bd8284b36071f843da6d22fefae2a7797a23c82c59f634b9519ff264ec4a252"
+    },
+    {
+      "path": "Release3187Upgrade/Current/trial.rs",
+      "file": "source/Release3187Upgrade/Current/trial.rs",
+      "bytes": 10183,
+      "sha256": "fe609c489ef6a880ce16fc5a978f3f2b39ecdb49b387c151d50d6b0168c6170b"
+    },
+    {
+      "path": "Release3187Upgrade/Current/journal.rs",
+      "file": "source/Release3187Upgrade/Current/journal.rs",
+      "bytes": 8075,
+      "sha256": "ce1c038b879b991d4804f0dfd40cff7da62a23f8e1f9074930415f4c97975a04"
+    },
+    {
+      "path": "Release3187Upgrade/Current/process.rs",
+      "file": "source/Release3187Upgrade/Current/process.rs",
+      "bytes": 29701,
+      "sha256": "6683cdad37cb49d7a05d250171b5dee22269ce98b77fab2308abc8d8e56d78c1"
+    },
+    {
+      "path": "Release3187Upgrade/Current/supervisor.rs",
+      "file": "source/Release3187Upgrade/Current/supervisor.rs",
+      "bytes": 16910,
+      "sha256": "926713a8bc47076e67d5f5254105a38d7128d2ffb480c091d274bd34cc5dbe45"
+    },
+    {
+      "path": "Release3187Upgrade/Current/deployment.rs",
+      "file": "source/Release3187Upgrade/Current/deployment.rs",
+      "bytes": 11963,
+      "sha256": "5b20e540226671679d0199162c0326e042a02df9bb31eb9b7cea69400c94ebd1"
+    },
+    {
+      "path": "Release3187Upgrade/Current/deployment_tests.rs",
+      "file": "source/Release3187Upgrade/Current/deployment_tests.rs",
+      "bytes": 9732,
+      "sha256": "1db2f3ed122b7616762b4e63555931688114b5300d0a10a5c24ffa95c8560ea5"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/selector.rs",
+      "file": "source/Release3187Upgrade/Rust/selector.rs",
+      "bytes": 9748,
+      "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/liveness.rs",
+      "file": "source/Release3187Upgrade/Rust/liveness.rs",
+      "bytes": 1680,
+      "sha256": "61d38f2d5d87990efe18024afc031b32d8369b6b7c9eab04cbc977f1b55d932f"
+    },
+    {
+      "path": "rust/crates/neon/src/trial_receipt.rs",
+      "file": "source/rust/crates/neon/src/trial_receipt.rs",
+      "bytes": 1664,
+      "sha256": "1c2f4571b25e533c834dc1eff2ca417e8f6ba60a8f82ace5e3b20b3de899f57a"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_window.py",
+      "file": "source/rust/baseline/tools/recognition_window.py",
+      "bytes": 21724,
+      "sha256": "65cdfe54ec191630bbd6fee0df41258cc9528cc2df423a06000f2eb99c5985d2"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_disk.py",
+      "file": "source/rust/baseline/tools/diagnostic_disk.py",
+      "bytes": 7429,
+      "sha256": "5441f98c40c7f2bbae43279dd2c239b43fc3cd5eeedaf371d63c2143578c9ca7"
+    },
+    {
+      "path": "rust/baseline/tools/profile_plan.py",
+      "file": "source/rust/baseline/tools/profile_plan.py",
+      "bytes": 15470,
+      "sha256": "7b085935df4a7d9516d6d49e3699affb00094dbf76c105713c44b8423488efeb"
+    },
+    {
+      "path": "rust/fixtures/t08-tail.autoplay",
+      "file": "source/rust/fixtures/t08-tail.autoplay",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "rust/rust-toolchain.toml",
+      "file": "source/rust/rust-toolchain.toml",
+      "bytes": 86,
+      "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+    }
+  ],
+  "pins": {
+    "file": "setup-inputs.json",
+    "bytes": 554,
+    "sha256": "32b23d057109068a88d1bd5dde3e1618fa7d8925c43ce9ef131f9c637e468bf4"
+  },
+  "compiler": {
+    "file": "helpers/rustc.txt",
+    "bytes": 201,
+    "sha256": "220e39acf207c30321661751011500541abb9d3eae20f66c59d9874975465517"
+  },
+  "compile": {
+    "file": "helpers/compile.json",
+    "bytes": 476,
+    "sha256": "55897142c9d9ff8ff53e4dae3cb97a99056198b9c19d8f33c50c97710bc2e52d"
+  },
+  "accessibility": {
+    "commands": [
+      {
+        "label": "ordinary_bind",
+        "ordinal": 1,
+        "request": {
+          "op": "bind",
+          "hwnd": 590298,
+          "pid": 1700
+        },
+        "response_bytes": 399,
+        "response_sha256": "8b1030aed72cd9918c6985024813c59e8083d9ed82a7b7437ad21a2c990d6ed1"
+      },
+      {
+        "label": "ordinary_preflight",
+        "ordinal": 2,
+        "request": {
+          "op": "snapshot",
+          "ids": [
+            "101",
+            "103",
+            "202",
+            "203",
+            "302"
+          ]
+        },
+        "response_bytes": 2264,
+        "response_sha256": "2fdbef8edfd42f0bc8a5af9b62bb38a2bcf89b6a4f2c92510e2f4e3f2d210488"
+      },
+      {
+        "label": "source_value",
+        "ordinal": 3,
+        "request": {
+          "op": "set-value",
+          "id": "101",
+          "value": "D:\\a\\_temp\\rust-setup\\proof\\inputs\\portable-A.zip"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "profile_value",
+        "ordinal": 4,
+        "request": {
+          "op": "set-value",
+          "id": "103",
+          "value": "D:\\a\\_temp\\rust-setup\\proof-work\\Selected-Profile"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "source_focus",
+        "ordinal": 5,
+        "request": {
+          "op": "focus",
+          "id": "101"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "source_node",
+        "ordinal": 6,
+        "request": {
+          "op": "node",
+          "id": "101"
+        },
+        "response_bytes": 541,
+        "response_sha256": "1ca4cc53c67f053cdae6529017aaff3fb4b0ff8269fb4bc42e0808ea65d5d5aa"
+      },
+      {
+        "label": "tab_source_result",
+        "ordinal": 7,
+        "request": {
+          "op": "node",
+          "id": "201"
+        },
+        "response_bytes": 347,
+        "response_sha256": "4d0ef311d668c17fdfd32b1e51033624398a7a0d2e431796b77806d14a37f179"
+      },
+      {
+        "label": "plan_tab_focus",
+        "ordinal": 8,
+        "request": {
+          "op": "focus",
+          "id": "202"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "plan_tab_node",
+        "ordinal": 9,
+        "request": {
+          "op": "node",
+          "id": "202"
+        },
+        "response_bytes": 362,
+        "response_sha256": "52ba5aa3237de6bf3357898ba4b29948748fbbb6e27fa309ee1ea813f49351bf"
+      },
+      {
+        "label": "tab_skips_disabled_result",
+        "ordinal": 10,
+        "request": {
+          "op": "node",
+          "id": "206"
+        },
+        "response_bytes": 370,
+        "response_sha256": "7d9e23ca8e21bc77a381ab40c5f704b5b3383a397d5291bb50c87a2e633317b5"
+      },
+      {
+        "label": "plan_space_focus",
+        "ordinal": 11,
+        "request": {
+          "op": "focus",
+          "id": "202"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "plan_space_node",
+        "ordinal": 12,
+        "request": {
+          "op": "node",
+          "id": "202"
+        },
+        "response_bytes": 362,
+        "response_sha256": "52ba5aa3237de6bf3357898ba4b29948748fbbb6e27fa309ee1ea813f49351bf"
+      },
+      {
+        "label": "space_baseline",
+        "ordinal": 13,
+        "request": {
+          "op": "node",
+          "id": "302"
+        },
+        "response_bytes": 512,
+        "response_sha256": "02b89ede29a996ac363ebcb694966fc46c40aa666dd243e15b080b3204054cfa"
+      },
+      {
+        "label": "space_refusal",
+        "ordinal": 14,
+        "request": {
+          "op": "node",
+          "id": "302"
+        },
+        "response_bytes": 623,
+        "response_sha256": "c94a63875e03a430d657bd6f0b6f1677ebcceea0a950419ba05d9b1a04ee5c2c"
+      },
+      {
+        "label": "enter_clear",
+        "ordinal": 15,
+        "request": {
+          "op": "set-value",
+          "id": "101",
+          "value": ""
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "enter_restore",
+        "ordinal": 16,
+        "request": {
+          "op": "set-value",
+          "id": "101",
+          "value": "D:\\a\\_temp\\rust-setup\\proof\\inputs\\portable-A.zip"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "enter_baseline",
+        "ordinal": 17,
+        "request": {
+          "op": "node",
+          "id": "302"
+        },
+        "response_bytes": 512,
+        "response_sha256": "02b89ede29a996ac363ebcb694966fc46c40aa666dd243e15b080b3204054cfa"
+      },
+      {
+        "label": "source_enter_focus",
+        "ordinal": 18,
+        "request": {
+          "op": "focus",
+          "id": "101"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "source_enter_node",
+        "ordinal": 19,
+        "request": {
+          "op": "node",
+          "id": "101"
+        },
+        "response_bytes": 541,
+        "response_sha256": "1ca4cc53c67f053cdae6529017aaff3fb4b0ff8269fb4bc42e0808ea65d5d5aa"
+      },
+      {
+        "label": "enter_refusal",
+        "ordinal": 20,
+        "request": {
+          "op": "node",
+          "id": "302"
+        },
+        "response_bytes": 623,
+        "response_sha256": "c94a63875e03a430d657bd6f0b6f1677ebcceea0a950419ba05d9b1a04ee5c2c"
+      },
+      {
+        "label": "invoke_clear",
+        "ordinal": 21,
+        "request": {
+          "op": "set-value",
+          "id": "101",
+          "value": ""
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "invoke_restore",
+        "ordinal": 22,
+        "request": {
+          "op": "set-value",
+          "id": "101",
+          "value": "D:\\a\\_temp\\rust-setup\\proof\\inputs\\portable-A.zip"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "invoke_baseline",
+        "ordinal": 23,
+        "request": {
+          "op": "node",
+          "id": "302"
+        },
+        "response_bytes": 512,
+        "response_sha256": "02b89ede29a996ac363ebcb694966fc46c40aa666dd243e15b080b3204054cfa"
+      },
+      {
+        "label": "invoke_plan",
+        "ordinal": 24,
+        "request": {
+          "op": "invoke",
+          "id": "202"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "invoke_refusal",
+        "ordinal": 25,
+        "request": {
+          "op": "node",
+          "id": "302"
+        },
+        "response_bytes": 623,
+        "response_sha256": "c94a63875e03a430d657bd6f0b6f1677ebcceea0a950419ba05d9b1a04ee5c2c"
+      },
+      {
+        "label": "disabled_apply",
+        "ordinal": 26,
+        "request": {
+          "op": "invoke",
+          "id": "203"
+        },
+        "response_bytes": 225,
+        "response_sha256": "0a3935a1324b4c3c7483fd5ff3b951a1ea53c008d9946a0a4b3deb4de8ebfa51"
+      },
+      {
+        "label": "disabled_apply_state",
+        "ordinal": 27,
+        "request": {
+          "op": "node",
+          "id": "203"
+        },
+        "response_bytes": 372,
+        "response_sha256": "986dd09d6829448b55359ca5782deb2a0de549dc7c30fd9e974788245a2e7826"
+      },
+      {
+        "label": "ordinary-refused_bind",
+        "ordinal": 28,
+        "request": {
+          "op": "bind",
+          "hwnd": 590298,
+          "pid": 1700
+        },
+        "response_bytes": 399,
+        "response_sha256": "8b1030aed72cd9918c6985024813c59e8083d9ed82a7b7437ad21a2c990d6ed1"
+      },
+      {
+        "label": "ordinary-refused_focus",
+        "ordinal": 29,
+        "request": {
+          "op": "focus",
+          "id": "202"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "ordinary-refused_snapshot",
+        "ordinal": 30,
+        "request": {
+          "op": "snapshot",
+          "ids": [
+            "101",
+            "102",
+            "103",
+            "201",
+            "202",
+            "203",
+            "204",
+            "205",
+            "206",
+            "207",
+            "208",
+            "209",
+            "300",
+            "301",
+            "302",
+            "303",
+            "310",
+            "311",
+            "312"
+          ]
+        },
+        "response_bytes": 7617,
+        "response_sha256": "7dda2f67649001f9e929b87a250dfcb0b6646997c106cbc39dccbdf43f3db1c0"
+      },
+      {
+        "label": "ordinary-compact_bind",
+        "ordinal": 31,
+        "request": {
+          "op": "bind",
+          "hwnd": 590298,
+          "pid": 1700
+        },
+        "response_bytes": 399,
+        "response_sha256": "24febfd226411014a411c9b3edb67367a0e3c30f9ec3dbbdc73931bfdc239bd0"
+      },
+      {
+        "label": "ordinary-compact_focus",
+        "ordinal": 32,
+        "request": {
+          "op": "focus",
+          "id": "101"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "ordinary-compact_snapshot",
+        "ordinal": 33,
+        "request": {
+          "op": "snapshot",
+          "ids": [
+            "101",
+            "102",
+            "103",
+            "201",
+            "202",
+            "203",
+            "204",
+            "205",
+            "206",
+            "207",
+            "208",
+            "209",
+            "300",
+            "301",
+            "302",
+            "303",
+            "310",
+            "311",
+            "312"
+          ]
+        },
+        "response_bytes": 7617,
+        "response_sha256": "dfdfb46911e8a6e7d3cbbe12eab3c0536b8d23811d66e85c9230a65c89c1397d"
+      },
+      {
+        "label": "initial-plan_bind",
+        "ordinal": 34,
+        "request": {
+          "op": "bind",
+          "hwnd": 655834,
+          "pid": 2308
+        },
+        "response_bytes": 399,
+        "response_sha256": "26a473186aea9a668f948d9779240218a46c76a00ad8b8488822d3e74dd1c093"
+      },
+      {
+        "label": "initial-plan_focus",
+        "ordinal": 35,
+        "request": {
+          "op": "focus",
+          "id": "203"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "initial-plan_snapshot",
+        "ordinal": 36,
+        "request": {
+          "op": "snapshot",
+          "ids": [
+            "101",
+            "102",
+            "103",
+            "201",
+            "202",
+            "203",
+            "204",
+            "205",
+            "206",
+            "207",
+            "208",
+            "209",
+            "300",
+            "301",
+            "302",
+            "303",
+            "310",
+            "311",
+            "312"
+          ]
+        },
+        "response_bytes": 8770,
+        "response_sha256": "ddeded9e63b5fe0d7b5b5fa19db7db2d9d728854b11d8cd0a96bbc0944d5c247"
+      },
+      {
+        "label": "plan-compact_bind",
+        "ordinal": 37,
+        "request": {
+          "op": "bind",
+          "hwnd": 655834,
+          "pid": 2308
+        },
+        "response_bytes": 399,
+        "response_sha256": "d4a2533269bae8abf86fa7f185b32b27a8457f9bf274e9b96eeb58302053e174"
+      },
+      {
+        "label": "plan-compact_focus",
+        "ordinal": 38,
+        "request": {
+          "op": "focus",
+          "id": "203"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "plan-compact_snapshot",
+        "ordinal": 39,
+        "request": {
+          "op": "snapshot",
+          "ids": [
+            "101",
+            "102",
+            "103",
+            "201",
+            "202",
+            "203",
+            "204",
+            "205",
+            "206",
+            "207",
+            "208",
+            "209",
+            "300",
+            "301",
+            "302",
+            "303",
+            "310",
+            "311",
+            "312"
+          ]
+        },
+        "response_bytes": 8770,
+        "response_sha256": "8a508c5ec8c5bc0fbf04d0bd39c15d7f1a98e435135d919ce81067d4a2f8d842"
+      },
+      {
+        "label": "confirmation_bind",
+        "ordinal": 40,
+        "request": {
+          "op": "bind-dialog",
+          "hwnd": 328078,
+          "pid": 2308,
+          "owner": 655834
+        },
+        "response_bytes": 372,
+        "response_sha256": "70e8cc8d9b05f0c9490e97a75525b9ab2a9075a5eec4a0bbf869cecbcec556f1"
+      },
+      {
+        "label": "confirmation_focus",
+        "ordinal": 41,
+        "request": {
+          "op": "focus",
+          "id": "7"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "confirmation_snapshot",
+        "ordinal": 42,
+        "request": {
+          "op": "snapshot",
+          "ids": [
+            "6",
+            "7"
+          ]
+        },
+        "response_bytes": 650,
+        "response_sha256": "295ff73d0c2e20814f7fde65a4bb24699933752bcd31e3017b65108a0a6c9ea8"
+      },
+      {
+        "label": "install-busy_bind",
+        "ordinal": 43,
+        "request": {
+          "op": "bind",
+          "hwnd": 655834,
+          "pid": 2308
+        },
+        "response_bytes": 399,
+        "response_sha256": "18bd7c70ae2701f279be3b4a3ded4f1296b23ed94afc04d15cac85d8ef0f52cd"
+      },
+      {
+        "label": "install-busy_focus",
+        "ordinal": 44,
+        "request": {
+          "op": "focus",
+          "id": "209"
+        },
+        "response_bytes": 27,
+        "response_sha256": "04042f21ee65fd26eb1a643c23c8edf94253e30fab8bda36320af07422bf6860"
+      },
+      {
+        "label": "install-busy_snapshot",
+        "ordinal": 45,
+        "request": {
+          "op": "snapshot",
+          "ids": [
+            "101",
+            "102",
+            "103",
+            "201",
+            "202",
+            "203",
+            "204",
+            "205",
+            "206",
+            "207",
+            "208",
+            "209",
+            "300",
+            "301",
+            "302",
+            "303",
+            "310",
+            "311",
+            "312"
+          ]
+        },
+        "response_bytes": 7687,
+        "response_sha256": "c23c048d84c478332c0714508e2afe3422bf56030aa118cc22f80f05bd0d922f"
+      }
+    ],
+    "keyboard": [
+      {
+        "label": "tab_source",
+        "pid": 1700,
+        "hwnd": 590298,
+        "id": "101",
+        "key": 9,
+        "target": "201",
+        "closed": false,
+        "after_command": 6,
+        "exit_code": null
+      },
+      {
+        "label": "tab_skips_disabled",
+        "pid": 1700,
+        "hwnd": 590298,
+        "id": "202",
+        "key": 9,
+        "target": "206",
+        "closed": false,
+        "after_command": 9,
+        "exit_code": null
+      },
+      {
+        "label": "space_plan",
+        "pid": 1700,
+        "hwnd": 590298,
+        "id": "202",
+        "key": 32,
+        "target": null,
+        "closed": false,
+        "after_command": 13,
+        "exit_code": null
+      },
+      {
+        "label": "enter_plan",
+        "pid": 1700,
+        "hwnd": 590298,
+        "id": "101",
+        "key": 13,
+        "target": null,
+        "closed": false,
+        "after_command": 19,
+        "exit_code": null
+      },
+      {
+        "label": "escape_close",
+        "pid": 1700,
+        "hwnd": 590298,
+        "id": "101",
+        "key": 27,
+        "target": null,
+        "closed": true,
+        "after_command": 33,
+        "exit_code": 0
+      },
+      {
+        "label": "enter_default_no",
+        "pid": 2308,
+        "hwnd": 328078,
+        "id": "7",
+        "key": 13,
+        "target": null,
+        "closed": false,
+        "after_command": 42,
+        "exit_code": null
+      }
+    ],
+    "client": {
+      "ready": true,
+      "apartment": "MTA",
+      "api": "System.Windows.Automation",
+      "surface": "native-setup",
+      "win32_proxies": "registered-system-defaults"
+    },
+    "initial_geometry": {
+      "hwnd": 590298,
+      "pid": 1700,
+      "class": "PianinoNativeSetup1",
+      "client": [
+        924,
+        665
+      ],
+      "origin": [
+        92,
+        95
+      ],
+      "dpi": 96,
+      "controls": [
+        {
+          "id": "101",
+          "hwnd": 328160,
+          "pid": 1700,
+          "class": "Edit",
+          "bounds": [
+            24,
+            117,
+            778,
+            28
+          ],
+          "enabled": true,
+          "focused": true,
+          "style": 1342242944,
+          "button_state": null
+        },
+        {
+          "id": "102",
+          "hwnd": 328280,
+          "pid": 1700,
+          "class": "Edit",
+          "bounds": [
+            24,
+            185,
+            876,
+            28
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342242944,
+          "button_state": null
+        },
+        {
+          "id": "103",
+          "hwnd": 328276,
+          "pid": 1700,
+          "class": "Edit",
+          "bounds": [
+            24,
+            253,
+            876,
+            28
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342242944,
+          "button_state": null
+        },
+        {
+          "id": "201",
+          "hwnd": 328284,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            812,
+            115,
+            90,
+            32
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342242816,
+          "button_state": 0
+        },
+        {
+          "id": "202",
+          "hwnd": 327942,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            22,
+            294,
+            202,
+            38
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342242817,
+          "button_state": 0
+        },
+        {
+          "id": "203",
+          "hwnd": 327832,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            232,
+            294,
+            226,
+            38
+          ],
+          "enabled": false,
+          "focused": false,
+          "style": 1476460544,
+          "button_state": 0
+        },
+        {
+          "id": "204",
+          "hwnd": 327900,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            22,
+            605,
+            223,
+            38
+          ],
+          "enabled": false,
+          "focused": false,
+          "style": 1476460544,
+          "button_state": 0
+        },
+        {
+          "id": "205",
+          "hwnd": 393378,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            253,
+            605,
+            270,
+            38
+          ],
+          "enabled": false,
+          "focused": false,
+          "style": 1476460544,
+          "button_state": 0
+        },
+        {
+          "id": "206",
+          "hwnd": 458838,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            466,
+            294,
+            232,
+            38
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342242816,
+          "button_state": 0
+        },
+        {
+          "id": "207",
+          "hwnd": 328180,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            706,
+            294,
+            196,
+            38
+          ],
+          "enabled": false,
+          "focused": false,
+          "style": 1476460544,
+          "button_state": 0
+        },
+        {
+          "id": "208",
+          "hwnd": 458930,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            728,
+            605,
+            174,
+            38
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342242816,
+          "button_state": 0
+        },
+        {
+          "id": "209",
+          "hwnd": 393702,
+          "pid": 1700,
+          "class": "Button",
+          "bounds": [
+            531,
+            605,
+            189,
+            38
+          ],
+          "enabled": false,
+          "focused": false,
+          "style": 1476460544,
+          "button_state": 0
+        },
+        {
+          "id": "300",
+          "hwnd": 524422,
+          "pid": 1700,
+          "class": "Static",
+          "bounds": [
+            22,
+            18,
+            880,
+            30
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342177408,
+          "button_state": null
+        },
+        {
+          "id": "301",
+          "hwnd": 328222,
+          "pid": 1700,
+          "class": "Static",
+          "bounds": [
+            22,
+            56,
+            880,
+            20
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342177408,
+          "button_state": null
+        },
+        {
+          "id": "302",
+          "hwnd": 327902,
+          "pid": 1700,
+          "class": "Edit",
+          "bounds": [
+            24,
+            375,
+            876,
+            212
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1344342084,
+          "button_state": null
+        },
+        {
+          "id": "303",
+          "hwnd": 393720,
+          "pid": 1700,
+          "class": "Static",
+          "bounds": [
+            22,
+            347,
+            880,
+            20
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342177280,
+          "button_state": null
+        },
+        {
+          "id": "310",
+          "hwnd": 328192,
+          "pid": 1700,
+          "class": "Static",
+          "bounds": [
+            22,
+            90,
+            880,
+            20
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342177280,
+          "button_state": null
+        },
+        {
+          "id": "311",
+          "hwnd": 328282,
+          "pid": 1700,
+          "class": "Static",
+          "bounds": [
+            22,
+            158,
+            880,
+            20
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342177280,
+          "button_state": null
+        },
+        {
+          "id": "312",
+          "hwnd": 328278,
+          "pid": 1700,
+          "class": "Static",
+          "bounds": [
+            22,
+            226,
+            880,
+            20
+          ],
+          "enabled": true,
+          "focused": false,
+          "style": 1342177280,
+          "button_state": null
+        }
+      ],
+      "default_id": 202,
+      "monitor_dpi_changed": false,
+      "os_high_contrast_changed": false
+    },
+    "transcript": {
+      "file": "setup-uia-transcript.jsonl",
+      "bytes": 53263,
+      "sha256": "25f89702169f0f4e3d8b4b2602349d07fa45781eec61318cd782edaab069f8c2"
+    }
+  },
+  "appearance": [
+    {
+      "label": "ordinary-refused",
+      "hwnd": 590298,
+      "pid": 1700,
+      "dialog": false,
+      "focused_id": "202",
+      "image": {
+        "file": "setup-unconfigured.png",
+        "bytes": 23419,
+        "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+        "pid": 1700,
+        "capture": "PrintWindow-owned-client",
+        "geometry": {
+          "hwnd": 590298,
+          "pid": 1700,
+          "class": "PianinoNativeSetup1",
+          "client": [
+            924,
+            665
+          ],
+          "origin": [
+            92,
+            95
+          ],
+          "dpi": 96,
+          "controls": [
+            {
+              "id": "101",
+              "hwnd": 328160,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                117,
+                778,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "102",
+              "hwnd": 328280,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                185,
+                876,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "103",
+              "hwnd": 328276,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                253,
+                876,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "201",
+              "hwnd": 328284,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                812,
+                115,
+                90,
+                32
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "202",
+              "hwnd": 327942,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                22,
+                294,
+                202,
+                38
+              ],
+              "enabled": true,
+              "focused": true,
+              "style": 1342242817,
+              "button_state": 8
+            },
+            {
+              "id": "203",
+              "hwnd": 327832,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                232,
+                294,
+                226,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "204",
+              "hwnd": 327900,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                22,
+                605,
+                223,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "205",
+              "hwnd": 393378,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                253,
+                605,
+                270,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "206",
+              "hwnd": 458838,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                466,
+                294,
+                232,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "207",
+              "hwnd": 328180,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                706,
+                294,
+                196,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "208",
+              "hwnd": 458930,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                728,
+                605,
+                174,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "209",
+              "hwnd": 393702,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                531,
+                605,
+                189,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "300",
+              "hwnd": 524422,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                18,
+                880,
+                30
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "301",
+              "hwnd": 328222,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                56,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "302",
+              "hwnd": 327902,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                375,
+                876,
+                212
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1344342084,
+              "button_state": null
+            },
+            {
+              "id": "303",
+              "hwnd": 393720,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                347,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "310",
+              "hwnd": 328192,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                90,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "311",
+              "hwnd": 328282,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                158,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "312",
+              "hwnd": 328278,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                226,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            }
+          ],
+          "default_id": 202,
+          "monitor_dpi_changed": false,
+          "os_high_contrast_changed": false
+        },
+        "width": 924,
+        "height": 665,
+        "colors": 274,
+        "theme": "neon",
+        "background_pixels": 270540,
+        "surface_pixels": 298293,
+        "accent_pixels": 1008
+      }
+    },
+    {
+      "label": "ordinary-compact",
+      "hwnd": 590298,
+      "pid": 1700,
+      "dialog": false,
+      "focused_id": "101",
+      "image": {
+        "file": "setup-unconfigured-compact.png",
+        "bytes": 22853,
+        "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+        "pid": 1700,
+        "capture": "PrintWindow-owned-client",
+        "geometry": {
+          "hwnd": 590298,
+          "pid": 1700,
+          "class": "PianinoNativeSetup1",
+          "client": [
+            840,
+            600
+          ],
+          "origin": [
+            92,
+            95
+          ],
+          "dpi": 96,
+          "controls": [
+            {
+              "id": "101",
+              "hwnd": 328160,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                117,
+                694,
+                28
+              ],
+              "enabled": true,
+              "focused": true,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "102",
+              "hwnd": 328280,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                185,
+                792,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "103",
+              "hwnd": 328276,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                253,
+                792,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "201",
+              "hwnd": 328284,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                728,
+                115,
+                90,
+                32
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "202",
+              "hwnd": 327942,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                22,
+                294,
+                181,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242817,
+              "button_state": 0
+            },
+            {
+              "id": "203",
+              "hwnd": 327832,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                211,
+                294,
+                205,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "204",
+              "hwnd": 327900,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                22,
+                540,
+                202,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "205",
+              "hwnd": 393378,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                232,
+                540,
+                249,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "206",
+              "hwnd": 458838,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                424,
+                294,
+                211,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "207",
+              "hwnd": 328180,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                643,
+                294,
+                175,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "208",
+              "hwnd": 458930,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                665,
+                540,
+                153,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "209",
+              "hwnd": 393702,
+              "pid": 1700,
+              "class": "Button",
+              "bounds": [
+                489,
+                540,
+                168,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "300",
+              "hwnd": 524422,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                18,
+                796,
+                30
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "301",
+              "hwnd": 328222,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                56,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "302",
+              "hwnd": 327902,
+              "pid": 1700,
+              "class": "Edit",
+              "bounds": [
+                24,
+                375,
+                792,
+                147
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1344342084,
+              "button_state": null
+            },
+            {
+              "id": "303",
+              "hwnd": 393720,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                347,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "310",
+              "hwnd": 328192,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                90,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "311",
+              "hwnd": 328282,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                158,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "312",
+              "hwnd": 328278,
+              "pid": 1700,
+              "class": "Static",
+              "bounds": [
+                22,
+                226,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            }
+          ],
+          "default_id": 202,
+          "monitor_dpi_changed": false,
+          "os_high_contrast_changed": false
+        },
+        "width": 840,
+        "height": 600,
+        "colors": 275,
+        "theme": "neon",
+        "background_pixels": 243610,
+        "surface_pixels": 217648,
+        "accent_pixels": 1970
+      }
+    },
+    {
+      "label": "initial-plan",
+      "hwnd": 655834,
+      "pid": 2308,
+      "dialog": false,
+      "focused_id": "203",
+      "image": {
+        "file": "setup-initial-plan.png",
+        "bytes": 31037,
+        "sha256": "88601a5fab082e477214a0c4d6454366e11a647687fcde7edf4f856e090bdade",
+        "pid": 2308,
+        "capture": "PrintWindow-owned-client",
+        "geometry": {
+          "hwnd": 655834,
+          "pid": 2308,
+          "class": "PianinoNativeSetup1",
+          "client": [
+            924,
+            665
+          ],
+          "origin": [
+            92,
+            95
+          ],
+          "dpi": 96,
+          "controls": [
+            {
+              "id": "101",
+              "hwnd": 393436,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                117,
+                778,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "102",
+              "hwnd": 393716,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                185,
+                876,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "103",
+              "hwnd": 393368,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                253,
+                876,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "201",
+              "hwnd": 393438,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                812,
+                115,
+                90,
+                32
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "202",
+              "hwnd": 393478,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                22,
+                294,
+                202,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "203",
+              "hwnd": 393812,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                232,
+                294,
+                226,
+                38
+              ],
+              "enabled": true,
+              "focused": true,
+              "style": 1342242817,
+              "button_state": 8
+            },
+            {
+              "id": "204",
+              "hwnd": 393696,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                22,
+                605,
+                223,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "205",
+              "hwnd": 393728,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                253,
+                605,
+                270,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "206",
+              "hwnd": 393814,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                466,
+                294,
+                232,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "207",
+              "hwnd": 393816,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                706,
+                294,
+                196,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "208",
+              "hwnd": 589958,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                728,
+                605,
+                174,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "209",
+              "hwnd": 393758,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                531,
+                605,
+                189,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "300",
+              "hwnd": 524466,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                18,
+                880,
+                30
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "301",
+              "hwnd": 459238,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                56,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "302",
+              "hwnd": 393820,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                375,
+                876,
+                212
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1344342084,
+              "button_state": null
+            },
+            {
+              "id": "303",
+              "hwnd": 393818,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                347,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "310",
+              "hwnd": 458914,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                90,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "311",
+              "hwnd": 459256,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                158,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "312",
+              "hwnd": 524374,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                226,
+                880,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            }
+          ],
+          "default_id": 203,
+          "monitor_dpi_changed": false,
+          "os_high_contrast_changed": false
+        },
+        "width": 924,
+        "height": 665,
+        "colors": 289,
+        "theme": "neon",
+        "background_pixels": 269079,
+        "surface_pixels": 289111,
+        "accent_pixels": 1126
+      }
+    },
+    {
+      "label": "plan-compact",
+      "hwnd": 655834,
+      "pid": 2308,
+      "dialog": false,
+      "focused_id": "203",
+      "image": {
+        "file": "setup-plan-compact.png",
+        "bytes": 27045,
+        "sha256": "21f3ad9088d08870f716acbb6e90d9f480800edd53a7d6142bb97e7e672e3c8d",
+        "pid": 2308,
+        "capture": "PrintWindow-owned-client",
+        "geometry": {
+          "hwnd": 655834,
+          "pid": 2308,
+          "class": "PianinoNativeSetup1",
+          "client": [
+            840,
+            600
+          ],
+          "origin": [
+            92,
+            95
+          ],
+          "dpi": 96,
+          "controls": [
+            {
+              "id": "101",
+              "hwnd": 393436,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                137,
+                694,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "102",
+              "hwnd": 393716,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                205,
+                792,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "103",
+              "hwnd": 393368,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                273,
+                792,
+                28
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242944,
+              "button_state": null
+            },
+            {
+              "id": "201",
+              "hwnd": 393438,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                728,
+                135,
+                90,
+                32
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "202",
+              "hwnd": 393478,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                22,
+                314,
+                181,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "203",
+              "hwnd": 393812,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                211,
+                314,
+                205,
+                38
+              ],
+              "enabled": true,
+              "focused": true,
+              "style": 1342242817,
+              "button_state": 8
+            },
+            {
+              "id": "204",
+              "hwnd": 393696,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                22,
+                540,
+                202,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "205",
+              "hwnd": 393728,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                232,
+                540,
+                249,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "206",
+              "hwnd": 393814,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                424,
+                314,
+                211,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "207",
+              "hwnd": 393816,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                643,
+                314,
+                175,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "208",
+              "hwnd": 589958,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                665,
+                540,
+                153,
+                38
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342242816,
+              "button_state": 0
+            },
+            {
+              "id": "209",
+              "hwnd": 393758,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                489,
+                540,
+                168,
+                38
+              ],
+              "enabled": false,
+              "focused": false,
+              "style": 1476460544,
+              "button_state": 0
+            },
+            {
+              "id": "300",
+              "hwnd": 524466,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                18,
+                796,
+                30
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "301",
+              "hwnd": 459238,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                56,
+                796,
+                40
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177408,
+              "button_state": null
+            },
+            {
+              "id": "302",
+              "hwnd": 393820,
+              "pid": 2308,
+              "class": "Edit",
+              "bounds": [
+                24,
+                395,
+                792,
+                127
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1344342084,
+              "button_state": null
+            },
+            {
+              "id": "303",
+              "hwnd": 393818,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                367,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "310",
+              "hwnd": 458914,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                110,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "311",
+              "hwnd": 459256,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                178,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            },
+            {
+              "id": "312",
+              "hwnd": 524374,
+              "pid": 2308,
+              "class": "Static",
+              "bounds": [
+                22,
+                246,
+                796,
+                20
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342177280,
+              "button_state": null
+            }
+          ],
+          "default_id": 203,
+          "monitor_dpi_changed": false,
+          "os_high_contrast_changed": false
+        },
+        "width": 840,
+        "height": 600,
+        "colors": 286,
+        "theme": "neon",
+        "background_pixels": 258029,
+        "surface_pixels": 197403,
+        "accent_pixels": 1042
+      }
+    },
+    {
+      "label": "confirmation",
+      "hwnd": 328078,
+      "pid": 2308,
+      "dialog": true,
+      "focused_id": "7",
+      "image": {
+        "file": "setup-confirmation.png",
+        "bytes": 7764,
+        "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+        "pid": 2308,
+        "capture": "PrintWindow-owned-client",
+        "geometry": {
+          "hwnd": 328078,
+          "pid": 2308,
+          "class": "#32770",
+          "client": [
+            410,
+            179
+          ],
+          "origin": [
+            337,
+            340
+          ],
+          "dpi": 96,
+          "controls": [
+            {
+              "id": "6",
+              "hwnd": 328126,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                236,
+                146,
+                75,
+                23
+              ],
+              "enabled": true,
+              "focused": false,
+              "style": 1342373888,
+              "button_state": 0
+            },
+            {
+              "id": "7",
+              "hwnd": 262302,
+              "pid": 2308,
+              "class": "Button",
+              "bounds": [
+                320,
+                146,
+                75,
+                23
+              ],
+              "enabled": true,
+              "focused": true,
+              "style": 1342242817,
+              "button_state": 8
+            }
+          ],
+          "default_id": 7,
+          "monitor_dpi_changed": false,
+          "os_high_contrast_changed": false
+        },
+        "width": 410,
+        "height": 179,
+        "colors": 724,
+        "theme": "neon",
+        "background_pixels": 60669,
+        "surface_pixels": 2734,
+        "accent_pixels": 362
+      }
+    }
+  ],
+  "failure_type": "ValueError",
+  "failure": "native wizard has no actual Neon background, surface or action"
+}

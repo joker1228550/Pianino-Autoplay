@@ -1,0 +1,21 @@
+{
+  "schema": "pianino-dettato-cpu-plan-probe-v1",
+  "passed": true,
+  "worker_sha256": "62ab4edae89772da77a24d7e723a33cb2e9b9e48cd22c6becb02718e6b7d2c11",
+  "package_fixture_sha256": "2dee39bbc126548e96e257986f148207f5ff19e4cc2f5bf7ea2e8c081ec63f04",
+  "portable_selected": true,
+  "selected_target": "portable",
+  "missing_resume_refused": true,
+  "stale_attempt_refused": true,
+  "bad_manifest_pin_refused": true,
+  "tampered_worker_refused": true,
+  "queue_bytes_unchanged": true,
+  "cpu_avx2": true,
+  "optimized_worker_inventory_tested": false,
+  "optimized_worker_executed": false,
+  "optimized_worker_tamper_refused": false,
+  "optimized_worker_tested": false,
+  "activation": false,
+  "production_dispatch_changed": false,
+  "release_accepted": false
+}

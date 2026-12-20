@@ -1,0 +1,79 @@
+{
+  "scope": "Supplementary signed-download and resume regressions; not the M-to-N setup proof.",
+  "head_sha": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+  "application_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "artifacts_downloaded": false,
+  "metadata_provenance": "Complete GitHub REST response text returned by the GitHub connector, encoded as UTF-8 without newline rewriting.",
+  "runs": [
+    {
+      "id": 50588267331,
+      "name": "Pianino Rust explicit signed package download",
+      "head_sha": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50588267331",
+      "jobs": [
+        {
+          "id": 156096275233,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 156096662542,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "metadata": {
+        "run": {
+          "file": "50588267331-run.json",
+          "bytes": 13424,
+          "sha256": "6bd21634f05dbacfee58740eb02b10f53dd9b1ea2f84cceafbdd5e6324c1aebe"
+        },
+        "jobs": {
+          "file": "50588267331-jobs.json",
+          "bytes": 5406,
+          "sha256": "7e9082196e862ceb7cd1b1ee062a46058ddfaa3537b55e1cfc658ecc5798a710"
+        }
+      }
+    },
+    {
+      "id": 50588267361,
+      "name": "Pianino Rust explicit signed package resume",
+      "head_sha": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50588267361",
+      "jobs": [
+        {
+          "id": 156096275362,
+          "name": "windows",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 156096671870,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "metadata": {
+        "run": {
+          "file": "50588267361-run.json",
+          "bytes": 13420,
+          "sha256": "87e40559f2cc69dfaba476cb58234e1a6b91ece5504db1aae7809aeb26d8e7bd"
+        },
+        "jobs": {
+          "file": "50588267361-jobs.json",
+          "bytes": 5395,
+          "sha256": "b7767ff3a1852fe93cf6fffad784f32ba45373553dcc6c02bb2cb00beef88b61"
+        }
+      }
+    }
+  ]
+}

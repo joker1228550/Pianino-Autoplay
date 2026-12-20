@@ -1,0 +1,3990 @@
+{
+  "api_size_digest_matched": true,
+  "archive": {
+    "bytes": 7576368,
+    "file": "n-ui-focused-failure-50584927436.zip",
+    "sha256": "4b40d32cb8006df18f6ce777a0c2385648ed7058c90aac32dc682c7707f136c1"
+  },
+  "artifact_id": 17349252566,
+  "kind": "focused",
+  "members": [
+    {
+      "bytes": 5001728,
+      "exclusion": "binary-payload-indexed-not-copied",
+      "file": "bin/pianino-profile.exe",
+      "retained_as": null,
+      "sha256": "a005b68137bcba2a051d957f13c769914dcc60c4986c86c15d2cba02305f5d17"
+    },
+    {
+      "bytes": 9603584,
+      "exclusion": "binary-payload-indexed-not-copied",
+      "file": "bin/pianino-neon.exe",
+      "retained_as": null,
+      "sha256": "b8b5599c715a49b6c2476b64833f150d640b10fd52540590c7c9fb72489b36b3"
+    },
+    {
+      "bytes": 1038,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/draft-profile.manifest",
+      "retained_as": "focused/draft-profile-cli/Initial-package/draft-profile.manifest",
+      "sha256": "7972392b274ea72a35d9dc1c02358e14dc53414cc0928c481ef66406f00d5a14"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/legacy-preservation.v1.zip",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/migration-map.v1",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/Music/music.pnlib",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/Music/queue.pnq",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/native.manifest",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/settings-review.v1",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Reference/shortcuts.v1",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/session.lock",
+      "retained_as": "focused/draft-profile-cli/Initial-package/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 555,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/applied-recovery.manifest",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/applied-recovery.manifest",
+      "sha256": "c9692d6f08a2621fcd5d799af2412c3788f5d4b3948f152e7e9c9a3499047323"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/initial-native.manifest",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/initial-native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 926,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "sha256": "308c5a042f369aba5a5bea5a9d4838d5426f1a3c7bae908182f9b3da8bb3f1ee"
+    },
+    {
+      "bytes": 926,
+      "exclusion": null,
+      "file": "draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb1.pnversion",
+      "retained_as": "focused/draft-profile-cli/Initial-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb1.pnversion",
+      "sha256": "5bbdd1c36938a05778498450cb7a736b14be08a5052669a7ff462dcb1629c832"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 8114,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "bytes": 8114,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "bytes": 1600,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/App/UserData/playlist/library.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/library.json",
+      "sha256": "ce6671e50da6967b3f3c190a396d6715a78c68dc9e866de3fbc537d208fc8698"
+    },
+    {
+      "bytes": 396,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/App/UserData/playlist/workspace.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/App/UserData/playlist/workspace.json",
+      "sha256": "f7bd20b3f11471e47539c8811db78155ca178d1b42deb7772688a8eb978d4f12"
+    },
+    {
+      "bytes": 113,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/App/UserData/settings.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/App/UserData/settings.json",
+      "sha256": "022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/first/backup.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/first/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/first/backup.pianino",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/first/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/first/draft.manifest",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/first/draft.manifest",
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/first/history-index.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/first/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/first/primary-midi.pianino",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/first/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/first/primary.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/first/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/first/primary.pianino",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/first/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/second/backup.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/second/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/second/backup.pianino",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/second/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/second/draft.manifest",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/second/draft.manifest",
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/second/history-index.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/second/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/second/primary-midi.pianino",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/second/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/second/primary.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/second/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Archives/second/primary.pianino",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Archives/second/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 1228,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/candidate.manifest",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/candidate.manifest",
+      "sha256": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/legacy-preservation.v1.zip",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 1663,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/library.pianino.zip",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/library.pianino.zip",
+      "sha256": "24472d2ae9d3f38c543f7ee7ecb87c989e0f8c14e33ada56f4fcef747b4e6cda"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/settings-review.v1",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/shortcuts.v1",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 8114,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/stage.lock",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/Published/pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14/stage.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/history.json",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/history.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "draft-profile-cli/Inputs-before/история-🎹/history.json.bak",
+      "retained_as": "focused/draft-profile-cli/Inputs-before/история-🎹/history.json.bak",
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 1038,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/draft-profile.manifest",
+      "retained_as": "focused/draft-profile-cli/Live-package/draft-profile.manifest",
+      "sha256": "7972392b274ea72a35d9dc1c02358e14dc53414cc0928c481ef66406f00d5a14"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/legacy-preservation.v1.zip",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/migration-map.v1",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/Music/music.pnlib",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/Music/queue.pnq",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/native.manifest",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/settings-review.v1",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Reference/shortcuts.v1",
+      "retained_as": "focused/draft-profile-cli/Live-package/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/session.lock",
+      "retained_as": "focused/draft-profile-cli/Live-package/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 555,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/applied-recovery.manifest",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/applied-recovery.manifest",
+      "sha256": "c9692d6f08a2621fcd5d799af2412c3788f5d4b3948f152e7e9c9a3499047323"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/initial-native.manifest",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/initial-native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "0f91045636b68475d0b82c3e17b96de2532dd5fe0a827ba55bba0afe954ca1eb"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "468436ec5f0f0270d51e4598929de6ef70402e745f45463564faf6a212333479"
+    },
+    {
+      "bytes": 926,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "sha256": "308c5a042f369aba5a5bea5a9d4838d5426f1a3c7bae908182f9b3da8bb3f1ee"
+    },
+    {
+      "bytes": 822,
+      "exclusion": null,
+      "file": "draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "retained_as": "focused/draft-profile-cli/Live-package/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "sha256": "4efabfeb24d0a1fc047714f428272d35c5a5b09d71d7720224a200695d90499d"
+    },
+    {
+      "bytes": 16,
+      "exclusion": null,
+      "file": "draft-profile-cli/Occupied/keep.txt",
+      "retained_as": "focused/draft-profile-cli/Occupied/keep.txt",
+      "sha256": "db57fbdb18b36d5c997cfadee955c86bba83803674a2edf2e55e9935a2b8e6f3"
+    },
+    {
+      "bytes": 88086,
+      "exclusion": null,
+      "file": "draft-profile-cli/proof.json",
+      "retained_as": "focused/draft-profile-cli/proof.json",
+      "sha256": "2e590a4536fc2753e5f39f62f02de45d6457de187f0f5471486d7252642edf83"
+    },
+    {
+      "bytes": 1038,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/draft-profile.manifest",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/draft-profile.manifest",
+      "sha256": "7972392b274ea72a35d9dc1c02358e14dc53414cc0928c481ef66406f00d5a14"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/legacy-preservation.v1.zip",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/migration-map.v1",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/music.pnlib",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/music.pnlib",
+      "sha256": "392ef2c3d17e5df9a945685386c18d6a3d381af1bce8c99d4f60b1162bbf5803"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/queue.pnq",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/settings-review.v1",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/native.manifest",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Reference/shortcuts.v1",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/session.lock",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 555,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/applied-recovery.manifest",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/applied-recovery.manifest",
+      "sha256": "c9692d6f08a2621fcd5d799af2412c3788f5d4b3948f152e7e9c9a3499047323"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/initial-native.manifest",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/initial-native.manifest",
+      "sha256": "e6815f8f7454772f927f72b21c8a5bd32f3f99477daea526c5a729b8dd8071aa"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "79bb705ffe6e5e5452e781a12a79ab07eca775527989c64034763cb273df53f6"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "0f91045636b68475d0b82c3e17b96de2532dd5fe0a827ba55bba0afe954ca1eb"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de87fca67f20-74c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "468436ec5f0f0270d51e4598929de6ef70402e745f45463564faf6a212333479"
+    },
+    {
+      "bytes": 926,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29bb0.pnversion",
+      "sha256": "308c5a042f369aba5a5bea5a9d4838d5426f1a3c7bae908182f9b3da8bb3f1ee"
+    },
+    {
+      "bytes": 822,
+      "exclusion": null,
+      "file": "draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "retained_as": "focused/draft-profile-cli/Перемещённый-профиль-🎹/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e29f98.pnversion",
+      "sha256": "4efabfeb24d0a1fc047714f428272d35c5a5b09d71d7720224a200695d90499d"
+    },
+    {
+      "bytes": 1508,
+      "exclusion": null,
+      "file": "inputs.json",
+      "retained_as": "focused/inputs.json",
+      "sha256": "5ea6100e71482203f609053c2a6411eede84e4e0e73439885ef975a18d2e61e6"
+    },
+    {
+      "bytes": 13,
+      "exclusion": null,
+      "file": "logs/draft-profile-cli.exit.txt",
+      "retained_as": "focused/logs/draft-profile-cli.exit.txt",
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "logs/draft-profile-cli.stderr.log",
+      "retained_as": "focused/logs/draft-profile-cli.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 137,
+      "exclusion": null,
+      "file": "logs/draft-profile-cli.stdout.log",
+      "retained_as": "focused/logs/draft-profile-cli.stdout.log",
+      "sha256": "d9505809986586a4a2d8b5519ce71138b8afa34c5af3acfd6134ed6cda6b128b"
+    },
+    {
+      "bytes": 13,
+      "exclusion": null,
+      "file": "logs/draft-profile.exit.txt",
+      "retained_as": "focused/logs/draft-profile.exit.txt",
+      "sha256": "4fa76b808b0441857562232acabf29490555d9e389f4509f2b240b0a5b5e3812"
+    },
+    {
+      "bytes": 790,
+      "exclusion": null,
+      "file": "logs/draft-profile.stderr.log",
+      "retained_as": "focused/logs/draft-profile.stderr.log",
+      "sha256": "3147386436a8a3e6bb69d152656f2d1e817733420c50e90d9b20ac7efcf55737"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "logs/draft-profile.stdout.log",
+      "retained_as": "focused/logs/draft-profile.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 13,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/history-transfer-readback.exit.txt",
+      "retained_as": null,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/history-transfer-readback.stderr.log",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 759,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/history-transfer-readback.stdout.log",
+      "retained_as": null,
+      "sha256": "4467277749624eda14d39c684b03ecb2cc226510807607592a10fff557cdb6e3"
+    },
+    {
+      "bytes": 13,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/history-transfer.exit.txt",
+      "retained_as": null,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/history-transfer.stderr.log",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 789,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/history-transfer.stdout.log",
+      "retained_as": null,
+      "sha256": "4372bb8ec5af07cccbc4a730db3cdca08144b13edee318bc6db12f0ce93db672"
+    },
+    {
+      "bytes": 13,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/readback.exit.txt",
+      "retained_as": null,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/readback.stderr.log",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 676,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/readback.stdout.log",
+      "retained_as": null,
+      "sha256": "c806b0b3bb91c655b63af926ea70a5a7bba7a6639c3f52d81d6ad738220105aa"
+    },
+    {
+      "bytes": 13,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/saved-draft-readback.exit.txt",
+      "retained_as": null,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/saved-draft-readback.stderr.log",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 675,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/saved-draft-readback.stdout.log",
+      "retained_as": null,
+      "sha256": "74cdb8c9c506bc3686fecb3fe14f37830cf6ce893de495ccfc7f0c2f760c1c84"
+    },
+    {
+      "bytes": 13,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/saved-draft.exit.txt",
+      "retained_as": null,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "bytes": 700,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/saved-draft.stdout.log",
+      "retained_as": null,
+      "sha256": "9dd0167fabdf007056c22765ca45e753c61ae1fb8f4d136ecfc1e9697d0b0a0a"
+    },
+    {
+      "bytes": 13,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/window.exit.txt",
+      "retained_as": null,
+      "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/saved-draft.stderr.log",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/window.stderr.log",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 704,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "logs/window.stdout.log",
+      "retained_as": null,
+      "sha256": "8d2a50219091db6d274ba2d42536a2becc0e1e971280c1fd1ee84cec3a7a3aca"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "window/draft-profile/accessibility-client-stderr.txt",
+      "retained_as": "focused/window/draft-profile/accessibility-client-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 164137,
+      "exclusion": null,
+      "file": "window/draft-profile/accessibility-client-transcript.jsonl",
+      "retained_as": "focused/window/draft-profile/accessibility-client-transcript.jsonl",
+      "sha256": "966592bef8a3c02dc79fe7d999139717b0cbf983f0b0ebb5bdded5060df71669"
+    },
+    {
+      "bytes": 187424,
+      "exclusion": null,
+      "file": "window/draft-profile/check.json",
+      "retained_as": "focused/window/draft-profile/check.json",
+      "sha256": "e8444d0fe2de677a2a4c2f7a520d0c48d0c7b06c24b1a4f0607f51b90561dc1d"
+    },
+    {
+      "bytes": 38694,
+      "exclusion": null,
+      "file": "window/draft-profile/draft-profile-archive.png",
+      "retained_as": "focused/window/draft-profile/draft-profile-archive.png",
+      "sha256": "fc9b4599d6f1ae95a39925542cd140d217c54aca38dfead4e4fef5f3dd4cca22"
+    },
+    {
+      "bytes": 38678,
+      "exclusion": null,
+      "file": "window/draft-profile/draft-profile-plan.png",
+      "retained_as": "focused/window/draft-profile/draft-profile-plan.png",
+      "sha256": "47cb9dab06dc45e44f965c10733af5844e2770384ccbcab173fdb00fb64ae60a"
+    },
+    {
+      "bytes": 40302,
+      "exclusion": null,
+      "file": "window/draft-profile/draft-profile-ready.png",
+      "retained_as": "focused/window/draft-profile/draft-profile-ready.png",
+      "sha256": "3d1e15908f19c0a53c5a2298ce1fc6a20fcc702a0bb838fff3835a81a18e6d3e"
+    },
+    {
+      "bytes": 42516,
+      "exclusion": null,
+      "file": "window/draft-profile/draft-profile-wide.png",
+      "retained_as": "focused/window/draft-profile/draft-profile-wide.png",
+      "sha256": "285df7959767b15e2a0bd6f6302d2ea8c4074432ef3d20fd33926d7fb80eabe7"
+    },
+    {
+      "bytes": 129,
+      "exclusion": null,
+      "file": "window/draft-profile/duplicate-open.stderr.txt",
+      "retained_as": "focused/window/draft-profile/duplicate-open.stderr.txt",
+      "sha256": "2ded784293a469e89791c17b5c71ea2e1dc9f4763e5ae93eb9dcbcb3c02d773c"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "window/draft-profile/duplicate-open.stdout.txt",
+      "retained_as": "focused/window/draft-profile/duplicate-open.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "retained_as": "focused/window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 8114,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "retained_as": "focused/window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "bytes": 8114,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "retained_as": "focused/window/draft-profile/fixture/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "bytes": 1600,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/App/UserData/playlist/library.json",
+      "retained_as": "focused/window/draft-profile/fixture/App/UserData/playlist/library.json",
+      "sha256": "ce6671e50da6967b3f3c190a396d6715a78c68dc9e866de3fbc537d208fc8698"
+    },
+    {
+      "bytes": 396,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/App/UserData/playlist/workspace.json",
+      "retained_as": "focused/window/draft-profile/fixture/App/UserData/playlist/workspace.json",
+      "sha256": "f7bd20b3f11471e47539c8811db78155ca178d1b42deb7772688a8eb978d4f12"
+    },
+    {
+      "bytes": 113,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/App/UserData/settings.json",
+      "retained_as": "focused/window/draft-profile/fixture/App/UserData/settings.json",
+      "sha256": "022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/first/backup.json",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/first/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/first/backup.pianino",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/first/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/first/draft.manifest",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/first/draft.manifest",
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/first/history-index.json",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/first/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/first/primary-midi.pianino",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/first/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/first/primary.json",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/first/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/first/primary.pianino",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/first/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/second/backup.json",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/second/backup.json",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/second/backup.pianino",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/second/backup.pianino",
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/second/draft.manifest",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/second/draft.manifest",
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "bytes": 800,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/second/primary-midi.pianino",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/second/primary-midi.pianino",
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/second/history-index.json",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/second/history-index.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/second/primary.json",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/second/primary.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Archives/second/primary.pianino",
+      "retained_as": "focused/window/draft-profile/fixture/Archives/second/primary.pianino",
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 1228,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/candidate.manifest",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/candidate.manifest",
+      "sha256": "a0a59e070cff5be0e45b62138ca61e930396716ec66349602daae3428b375ba6"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/legacy-preservation.v1.zip",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 1663,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/library.pianino.zip",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/library.pianino.zip",
+      "sha256": "24472d2ae9d3f38c543f7ee7ecb87c989e0f8c14e33ada56f4fcef747b4e6cda"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/settings-review.v1",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/shortcuts.v1",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 8114,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e.autoplay",
+      "sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/attempt-00/songs/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/stage.lock",
+      "retained_as": "focused/window/draft-profile/fixture/Published/pianino-32353843ce65402c439f9f39b74914734da5472b36a42e7e8ce23258e2f73fe0/stage.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/11111111111111111111111111111111/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json",
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/22222222222222222222222222222222/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json",
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/33333333333333333333333333333333/previous-studio.json.bak",
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/history.json",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/history.json",
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 862,
+      "exclusion": null,
+      "file": "window/draft-profile/fixture/история-🎹/history.json.bak",
+      "retained_as": "focused/window/draft-profile/fixture/история-🎹/history.json.bak",
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 1038,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/draft-profile.manifest",
+      "retained_as": "focused/window/draft-profile/packages/initial/draft-profile.manifest",
+      "sha256": "ad19ed2b253dde766ef6df8169b3e5659f1ea1037109a5794ce1a956516e2466"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/legacy-preservation.v1.zip",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/migration-map.v1",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/migration-map.v1",
+      "sha256": "eaee0091d72aa96d3626ef2d71bb289d324fab50414d8db43486e87e33b56f7c"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/Music/music.pnlib",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/Music/music.pnlib",
+      "sha256": "1542f46ee533502f97dc61fa1223fcdabc225a2a14e240ebb34d8e26d82c0f2c"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/Music/queue.pnq",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/native.manifest",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/native.manifest",
+      "sha256": "f8c9ccb6c01b8e1d389260fda4431a99358a062af145ed281cb3b303c609238b"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/settings-review.v1",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Reference/shortcuts.v1",
+      "retained_as": "focused/window/draft-profile/packages/initial/Reference/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/session.lock",
+      "retained_as": "focused/window/draft-profile/packages/initial/session.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 555,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/applied-recovery.manifest",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/applied-recovery.manifest",
+      "sha256": "1c50dd359fd119a349d121ce68b42eb219b37df89aecf1edb5f1ab72318cebec"
+    },
+    {
+      "bytes": 707,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/initial-native.manifest",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/initial-native.manifest",
+      "sha256": "f8c9ccb6c01b8e1d389260fda4431a99358a062af145ed281cb3b303c609238b"
+    },
+    {
+      "bytes": 20565,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/legacy-preservation.v1.zip",
+      "sha256": "1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95"
+    },
+    {
+      "bytes": 448,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/migration-map.v1",
+      "sha256": "eaee0091d72aa96d3626ef2d71bb289d324fab50414d8db43486e87e33b56f7c"
+    },
+    {
+      "bytes": 237,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "sha256": "1542f46ee533502f97dc61fa1223fcdabc225a2a14e240ebb34d8e26d82c0f2c"
+    },
+    {
+      "bytes": 748,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "bytes": 623,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f2de88e701b29c-f68-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "sha256": "713f9c4e59f66c9bbc5fcb45c023249516e4b01134335e9a0b44f49142281e61"
+    },
+    {
+      "bytes": 62,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Music/queue.pnq",
+      "sha256": "14ceb51d41bef0ab1db1d8eb4b76e8b570f380f0cfc87eb78312b96b1ce91b5d"
+    },
+    {
+      "bytes": 878,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/settings-review.v1",
+      "sha256": "4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52"
+    },
+    {
+      "bytes": 146,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/shortcuts.v1",
+      "sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502"
+    },
+    {
+      "bytes": 926,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc1.pnversion",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc1.pnversion",
+      "sha256": "014cc2a49087fa7d86ab599d102ea7ac71a0b98dd9b5026f309e0449505e96cc"
+    },
+    {
+      "bytes": 926,
+      "exclusion": null,
+      "file": "window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc9.pnversion",
+      "retained_as": "focused/window/draft-profile/packages/initial/Working/PianinoStudio/NeonPreview/Versions/pn-000001a291e2abc9.pnversion",
+      "sha256": "02900357b492f648280324a9c3149e9c774465d1db7f6a020e6e40d891c51260"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/accessibility-client-stderr.txt",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 271734,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/accessibility-client-transcript.jsonl",
+      "retained_as": null,
+      "sha256": "b6bf7cc97d3f58f053cb0a890ba12627bcf7cf19370e3b24f263eb9ca409b453"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/backup/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/backup/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/backup/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/backup/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/backup/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/backup/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/midi/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/midi/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/midi/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/midi/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/midi/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/midi/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/primary/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/primary/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/primary/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/primary/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/primary/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/primary/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/review/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/review/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 803,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/review/draft.manifest",
+      "retained_as": null,
+      "sha256": "aa82bc03d3b77a3ef9f16894b365091e2f58b4f915f85b678f323ec5d0fcff7a"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/review/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/review/primary-score.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/review/primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/tamper/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/tamper/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/tamper/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/tamper/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/tamper/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/after/tamper/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/backup/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/backup/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/backup/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/backup/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/backup/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/backup/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/midi/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/midi/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/midi/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/midi/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/midi/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/midi/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/primary/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/primary/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/primary/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/primary/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/primary/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/review/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/review/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/primary/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 803,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/review/draft.manifest",
+      "retained_as": null,
+      "sha256": "aa82bc03d3b77a3ef9f16894b365091e2f58b4f915f85b678f323ec5d0fcff7a"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/review/primary-score.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/review/primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/tamper/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/review/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/tamper/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/tamper/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/tamper/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/tamper/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/archives/tamper/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 87025,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/check.json",
+      "retained_as": null,
+      "sha256": "0bca63fcdec5b9afade737b1c0f39337fd1e6c5e0558c3330caec1eb1acaa02a"
+    },
+    {
+      "bytes": 43429,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/draft-transfer-archived.png",
+      "retained_as": null,
+      "sha256": "f2fdefba3a6f9170e8e0d87381252fabc1fb4720afe5efe71ed9f56df05843e0"
+    },
+    {
+      "bytes": 64146,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/draft-transfer-preview-wide.png",
+      "retained_as": null,
+      "sha256": "eac0cbf70588b370aaeeda96edc7641ceacbfb7753bfa8a3ae3fef56e0fc4488"
+    },
+    {
+      "bytes": 43697,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/draft-transfer-preview.png",
+      "retained_as": null,
+      "sha256": "3c1dbc045ab68f4fbc626ec99a06004bf648cbc70d7c723b9154ec1e3210ae48"
+    },
+    {
+      "bytes": 42173,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/draft-transfer-primary.png",
+      "retained_as": null,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0"
+    },
+    {
+      "bytes": 32045,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/draft-transfer-refused.png",
+      "retained_as": null,
+      "sha256": "595b99fbb1a024a1fc837543795de54eea06c3eb2cbefa19689d9ba65ad38727"
+    },
+    {
+      "bytes": 44575,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/draft-transfer-review.png",
+      "retained_as": null,
+      "sha256": "e5ba0439daf285b5a0d04a875264d4673bcd0ea2948a07f59ec6e17ec1ca0198"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/fixture/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/fixture/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/fixture/review-primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 1577,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/refusals/stale-primary.json",
+      "retained_as": null,
+      "sha256": "0b91c754537fb3a56e38236f0ee0f2d42d34ce5c6285ec1550aea9b3b662171d"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/refusals/tampered.pianino",
+      "retained_as": null,
+      "sha256": "845b58152870529553a40342c5a1cf7f8d4f277e331762df9dd84f9d3fe39c63"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/backup/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/backup/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/midi/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/midi/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/primary/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/review/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/primary/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/review/primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/tamper/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/sources-after/tamper/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/working/backup-open.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/working/midi-open.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/working/primary-open.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/working/primary-restart.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/working/primary-saved.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/draft-transfer/working/review-open.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/accessibility-client-stderr.txt",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 574331,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/accessibility-client-transcript.jsonl",
+      "retained_as": null,
+      "sha256": "031ae61afef2fc621a3a3f9abdfa270de37e691c95fad8f229fdae2fc7ae2dd9"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/backup/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/backup/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 946,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/backup/draft.manifest",
+      "retained_as": null,
+      "sha256": "cd4d85a5e8c6d67c8155ef0c4c6826b83e96147181cf1c2cbb8a8b3fec7755fe"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/backup/history-index.json",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/backup/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/backup/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/backup/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/midi/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/midi/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/midi/draft.manifest",
+      "retained_as": null,
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/midi/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/midi/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/midi/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/midi/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/primary/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/primary/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/primary/draft.manifest",
+      "retained_as": null,
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/primary/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/primary/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/primary/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/primary/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/review/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/review/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 936,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/review/draft.manifest",
+      "retained_as": null,
+      "sha256": "9202cf05d6c3646f7427b3d7cfda88f4d00496590db8f92aa63a75eb9a907fbf"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/review/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/review/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/review/primary-score.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/review/primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/tamper/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/tamper/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/tamper/draft.manifest",
+      "retained_as": null,
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/tamper/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/tamper/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/tamper/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/after/tamper/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/backup/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/backup/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 946,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/backup/draft.manifest",
+      "retained_as": null,
+      "sha256": "cd4d85a5e8c6d67c8155ef0c4c6826b83e96147181cf1c2cbb8a8b3fec7755fe"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/backup/history-index.json",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/backup/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/backup/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/midi/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/backup/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/midi/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/midi/draft.manifest",
+      "retained_as": null,
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/midi/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/midi/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/midi/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/midi/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/primary/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/primary/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/primary/draft.manifest",
+      "retained_as": null,
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/primary/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/primary/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/primary/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/primary/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/review/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/review/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 936,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/review/draft.manifest",
+      "retained_as": null,
+      "sha256": "9202cf05d6c3646f7427b3d7cfda88f4d00496590db8f92aa63a75eb9a907fbf"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/review/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/review/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/review/primary-score.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/review/primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/tamper/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/tamper/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/tamper/draft.manifest",
+      "retained_as": null,
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/tamper/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/tamper/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/tamper/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/archives/tamper/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 148948,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/check.json",
+      "retained_as": null,
+      "sha256": "90e137d65f1a0afd2b036e74604dd041227aae4bc4f779b6c66e8432747775e7"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/history.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/fixture/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 42107,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-archived.png",
+      "retained_as": null,
+      "sha256": "a209084e204e5f1b71394bda05d1c3c88314e87152fa318b3640cb8a40133a0c"
+    },
+    {
+      "bytes": 45866,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-backup-index.png",
+      "retained_as": null,
+      "sha256": "5cbfc952e453743eb35106d81298168d0dffec529522072e8824fe900136cdec"
+    },
+    {
+      "bytes": 66028,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-list-wide.png",
+      "retained_as": null,
+      "sha256": "8c2eeec55d8d41c6a8b7ebcea74e873f07477a7f0aaca0a24b641d4150ec15ac"
+    },
+    {
+      "bytes": 46009,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-list.png",
+      "retained_as": null,
+      "sha256": "5edf60d300f19ac5b75c8131874c708ad62634372d5e2370b5b18840c70a242a"
+    },
+    {
+      "bytes": 42173,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-opened.png",
+      "retained_as": null,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0"
+    },
+    {
+      "bytes": 41058,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-preview.png",
+      "retained_as": null,
+      "sha256": "c22cb581276a2c58d503eec66e95eafaf621722a2e3106c3728912e3bb25d446"
+    },
+    {
+      "bytes": 42699,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-refused.png",
+      "retained_as": null,
+      "sha256": "270c81fb5e882ce46ac5d54e0e462cee8fa0a9ffa4e1bacaa791aa2cc926514d"
+    },
+    {
+      "bytes": 42091,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/history-review.png",
+      "retained_as": null,
+      "sha256": "9d5a9138eb18a1bb97944d5ae4610f004cb9b2f6fabb196069a70382b9bb6cb2"
+    },
+    {
+      "bytes": 863,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/refusals/stale-index.json",
+      "retained_as": null,
+      "sha256": "c4db4c84f0f5b1e3360d8d074dc2bcc6490928aa447cf2a7bb617b6e7fe4edca"
+    },
+    {
+      "bytes": 1585,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/refusals/stale-primary.json",
+      "retained_as": null,
+      "sha256": "ac47756fb3b4a560fbde1d4396696e489262199bd3a802aeec0620a31ec5a418"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/refusals/tampered.pianino",
+      "retained_as": null,
+      "sha256": "845b58152870529553a40342c5a1cf7f8d4f277e331762df9dd84f9d3fe39c63"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 10,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/history.json",
+      "retained_as": null,
+      "sha256": "cbdf3b1f91ae32fe1ea292ac6cccf19222f97929f531523f0d15d885052c00c4"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/backup/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/history.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/midi/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/history.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/primary/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/history.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/review/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 1585,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "ac47756fb3b4a560fbde1d4396696e489262199bd3a802aeec0620a31ec5a418"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/history.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_envelope/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 863,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/history.json",
+      "retained_as": null,
+      "sha256": "c4db4c84f0f5b1e3360d8d074dc2bcc6490928aa447cf2a7bb617b6e7fe4edca"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/stale_index/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/11111111111111111111111111111111/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/11111111111111111111111111111111/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/22222222222222222222222222222222/previous-studio.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/22222222222222222222222222222222/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/33333333333333333333333333333333/previous-studio.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/33333333333333333333333333333333/previous-studio.json.bak",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/history.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/sources-after/tamper/history.json.bak",
+      "retained_as": null,
+      "sha256": "3b6091e062349ee7ae84d60cc81f2a2e3c40f3ab647a949806f048b3f71b810d"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/working/backup-open.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/working/midi-open.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/working/primary-open.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/working/primary-restart.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/working/primary-saved.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/history-transfer/working/review-open.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 0,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/accessibility-client-stderr.txt",
+      "retained_as": null,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 262668,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/accessibility-client-transcript.jsonl",
+      "retained_as": null,
+      "sha256": "6487775e42ff0fc8c1bc3bd75053ae15d87313f2668b6ba677513b5ba5c4840d"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/backup/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/backup/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/backup/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/backup/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/backup/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/backup/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/current/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/current/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/current/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/current/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/current/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/current/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/history/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/history/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/history/draft.manifest",
+      "retained_as": null,
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/history/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/history/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/history/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/history/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/midi/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/midi/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/midi/draft.manifest",
+      "retained_as": null,
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/midi/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/midi/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/midi/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/midi/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/occupied/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/occupied/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/occupied/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/occupied/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/occupied/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/occupied/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/review/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/review/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 936,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/review/draft.manifest",
+      "retained_as": null,
+      "sha256": "9202cf05d6c3646f7427b3d7cfda88f4d00496590db8f92aa63a75eb9a907fbf"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/review/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/review/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/review/primary-score.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/review/primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/tamper/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/tamper/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/tamper/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/tamper/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/tamper/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/tamper/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/v1/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/v1/backup.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 576,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/v1/draft.manifest",
+      "retained_as": null,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/v1/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/v1/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 636,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/after/v1/primary.pianino",
+      "retained_as": null,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/backup/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/backup/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/backup/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/backup/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/backup/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/backup/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/current/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/current/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/current/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/current/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/current/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/current/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/history/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/history/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/history/draft.manifest",
+      "retained_as": null,
+      "sha256": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/history/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/history/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/history/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/history/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/midi/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/midi/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 947,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/midi/draft.manifest",
+      "retained_as": null,
+      "sha256": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/midi/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/midi/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/midi/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/midi/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/occupied/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/occupied/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/occupied/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/occupied/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/occupied/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/occupied/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/review/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/review/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 936,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/review/draft.manifest",
+      "retained_as": null,
+      "sha256": "9202cf05d6c3646f7427b3d7cfda88f4d00496590db8f92aa63a75eb9a907fbf"
+    },
+    {
+      "bytes": 862,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/review/history-index.json",
+      "retained_as": null,
+      "sha256": "2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/review/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1645,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/review/primary.json",
+      "retained_as": null,
+      "sha256": "8c65053b4cbcee2a92ecee0c0b1b1476f925896adb2c42e7e910b2cb226005ed"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/review/primary-score.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/tamper/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/tamper/backup.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 814,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/tamper/draft.manifest",
+      "retained_as": null,
+      "sha256": "a08fd7e2d3b51c162af440978da737e6e53f21b519ff656c5cbc3f1fc96a0149"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/tamper/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/tamper/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/tamper/primary.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 750,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/v1/backup.json",
+      "retained_as": null,
+      "sha256": "8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/v1/backup.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    },
+    {
+      "bytes": 576,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/v1/draft.manifest",
+      "retained_as": null,
+      "sha256": "564417b2be6547dfa715ae82df6ff70ad725eadc306339c86b895df5575ff721"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/v1/primary-midi.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 1545,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/v1/primary.json",
+      "retained_as": null,
+      "sha256": "6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7"
+    },
+    {
+      "bytes": 636,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/archives/v1/primary.pianino",
+      "retained_as": null,
+      "sha256": "a69ec43376e56760723d2192dcd406ac5a59fbff34e84a92525b7a36fe018800"
+    },
+    {
+      "bytes": 102990,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/check.json",
+      "retained_as": null,
+      "sha256": "562c64f782b9d53d3a4acc561a62bcd4787b063292a162dea06f8e0f5c6cef64"
+    },
+    {
+      "bytes": 34,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/refusals/occupied-after.pianino",
+      "retained_as": null,
+      "sha256": "04bc3bfd822cf2ca41c46f37bcc6959474c45408f36850b1e915834b18d014d2"
+    },
+    {
+      "bytes": 34,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/refusals/occupied-before.pianino",
+      "retained_as": null,
+      "sha256": "04bc3bfd822cf2ca41c46f37bcc6959474c45408f36850b1e915834b18d014d2"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/refusals/tampered.pianino",
+      "retained_as": null,
+      "sha256": "845b58152870529553a40342c5a1cf7f8d4f277e331762df9dd84f9d3fe39c63"
+    },
+    {
+      "bytes": 43162,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/saved-draft-history.png",
+      "retained_as": null,
+      "sha256": "763567ad81fe4756fe00817dc840cc537781a54692d16f1a8b026c2c470afd3b"
+    },
+    {
+      "bytes": 42173,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/saved-draft-opened.png",
+      "retained_as": null,
+      "sha256": "cd5d2e6ee478d736016a14d138ae59e1e21719c61b936d4034a4fcf9c7ec3af0"
+    },
+    {
+      "bytes": 43978,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/saved-draft-review.png",
+      "retained_as": null,
+      "sha256": "962195e8101da1ae1ead0b72c17b47485f709f9bcdec9e0a7c4a2cd9a8c7afd8"
+    },
+    {
+      "bytes": 31251,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/saved-draft-refused.png",
+      "retained_as": null,
+      "sha256": "0b705d05b7b90d48be117d1c3b07a3b1c4ddee6720aacc378eb41db5d8f29dce"
+    },
+    {
+      "bytes": 42835,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/saved-draft-verified.png",
+      "retained_as": null,
+      "sha256": "fa3ff6a5d46d78eea60911f081e5bbf2760c8a6cb248db92bd3e18c43afe3d3c"
+    },
+    {
+      "bytes": 63428,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/saved-draft-wide.png",
+      "retained_as": null,
+      "sha256": "599b3fa1c2bfebf9c8d7dda1a33bc8d2c207e7b8dba32d8d6264b59dd0bb9089"
+    },
+    {
+      "bytes": 666,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/working/backup-open.pianino",
+      "retained_as": null,
+      "sha256": "6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/working/current-open.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/working/current-restart.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/working/current-saved.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 689,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/working/history-open.pianino",
+      "retained_as": null,
+      "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+    },
+    {
+      "bytes": 800,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/working/midi-open.pianino",
+      "retained_as": null,
+      "sha256": "705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb"
+    },
+    {
+      "bytes": 502,
+      "exclusion": "outside-bounded-N-selection",
+      "file": "window/saved-draft/working/review-open.pianino",
+      "retained_as": null,
+      "sha256": "c5f6ba972fd5ba659ef6bf606b7403b2e4000fe825dfd054b67bc7347b024b54"
+    }
+  ],
+  "missing_expected_paths": [
+    "window/draft-profile/independent-readback.json"
+  ],
+  "portable_members": [],
+  "run_attempt": 1,
+  "run_id": 50584927436,
+  "schema": "pianino.block-n.artifact-inventory.v1",
+  "semantic_readback_performed": false,
+  "source_commit": "13cc74e44c2edd290ee42c49c7ccc27ee3533588"
+}

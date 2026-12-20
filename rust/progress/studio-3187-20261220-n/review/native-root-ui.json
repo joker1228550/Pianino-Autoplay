@@ -1,0 +1,116 @@
+{
+  "schema": "pianino.block-n.visual-review.v1",
+  "reviewer": "root",
+  "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "run_id": 50586012727,
+  "artifact_id": 17350014020,
+  "scope": "Main native Windows screenshots: actual inspection of all seven original PNGs, control visibility, compact layout and wider reflow",
+  "passed_for_scope": true,
+  "entire_wide_client_background_verified": false,
+  "frames": [
+    {
+      "file": "draft-profile-archive.png",
+      "bytes": 38694,
+      "sha256": "fc9b4599d6f1ae95a39925542cd140d217c54aca38dfead4e4fef5f3dd4cca22",
+      "width": 880,
+      "height": 520,
+      "actual_image_viewed": true,
+      "controls_visible": true,
+      "blocking_overlap_observed": false,
+      "finding": "Archive picker, primary/backup sections and footer are legible. Unavailable actions are distinct; no overlapping controls observed."
+    },
+    {
+      "file": "draft-profile-plan.png",
+      "bytes": 38772,
+      "sha256": "f985c2bba71585e0711b92db9b267fb1b61f16fd6e537e77d302f41f04a4f2ec",
+      "width": 880,
+      "height": 520,
+      "actual_image_viewed": true,
+      "controls_visible": true,
+      "blocking_overlap_observed": false,
+      "finding": "Two separate archive identities and explicit Create action fit the compact layout. Long paths are deliberately ellipsized."
+    },
+    {
+      "file": "draft-profile-wide.png",
+      "bytes": 58920,
+      "sha256": "ecd086c8beac88c96c8d9eabc53512d19ed189e2c18400c76a8c530ee688e3f6",
+      "width": 1024,
+      "height": 640,
+      "actual_image_viewed": true,
+      "controls_visible": true,
+      "blocking_overlap_observed": false,
+      "finding": "Fresh wider layout is visible and controls reflow. All controls remain inside the painted region; final28px of right background are black. No full-width background capture claim."
+    },
+    {
+      "file": "draft-profile-ready.png",
+      "bytes": 40572,
+      "sha256": "084ada09281dda9eec8fd16b135447df6f15fdcb6cc181f9171d0c96d77eb617",
+      "width": 880,
+      "height": 520,
+      "actual_image_viewed": true,
+      "controls_visible": true,
+      "blocking_overlap_observed": false,
+      "finding": "Creation result and explicit Open profile action are clear. Result path is ellipsized without obscuring controls."
+    },
+    {
+      "file": "draft-profile-versions.png",
+      "bytes": 38065,
+      "sha256": "b28073577218101d70ee897c9b0e3a9be699c54273928ada61760f8a10c038ca",
+      "width": 880,
+      "height": 520,
+      "actual_image_viewed": true,
+      "controls_visible": true,
+      "blocking_overlap_observed": false,
+      "finding": "Both imported versions are separately visible; date/reason columns and restore action fit. Long version titles are ellipsized."
+    },
+    {
+      "file": "draft-profile-restored.png",
+      "bytes": 38884,
+      "sha256": "a6e2f5f803ea1b1a49a4983059f66d7d9616333fc8054b84f96f3e7c8c7b314d",
+      "width": 880,
+      "height": 520,
+      "actual_image_viewed": true,
+      "controls_visible": true,
+      "blocking_overlap_observed": false,
+      "finding": "Restored raw editor draft is visible, including its deliberate unsupported-character diagnostic. The preserved invalid draft is expected fixture data; editor actions fit."
+    },
+    {
+      "file": "draft-profile-reopened.png",
+      "bytes": 42865,
+      "sha256": "cab79c20c51a62b0b9b99846976bfcc81360b2b13dd1b3db0a428ac595490cf2",
+      "width": 880,
+      "height": 520,
+      "actual_image_viewed": true,
+      "controls_visible": true,
+      "blocking_overlap_observed": false,
+      "finding": "Named version and both imported versions remain visible after reopening; the close checkpoint is distinct. Footer and actions fit."
+    }
+  ],
+  "limitations": [
+    {
+      "kind": "wide-capture-background",
+      "client_width": 1024,
+      "painted_width": 996,
+      "max_control_right": 972,
+      "unpainted_right_pixels": 28,
+      "uia_root": [
+        28,
+        51,
+        1024,
+        640
+      ],
+      "desktop_clipping_inferred": true,
+      "desktop_dimensions_recorded": false,
+      "obscured_controls": false
+    },
+    {
+      "kind": "DPI",
+      "observed_dpi": 96,
+      "physical_monitor_dpi_changed": false
+    }
+  ],
+  "physical_acceptance": false,
+  "production_acceptance": false,
+  "native_receipt_sha256": "773e7c9f80d556196cdba6ec3705e17bca31c03fb240e85a062a4945407be9ea",
+  "reviewed_against_actual_images": true
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "file": "n-rust-ci-50586012725-linux.log",
+    "bytes": 727852,
+    "sha256": "a37c1e969d41bee2f19739c1ddea36447e5a99bf6ad495c9a98d8ede2e0f8595",
+    "crlf": 0,
+    "provenance": {
+      "provider": "GitHub connector fetch_workflow_job_logs",
+      "received_representation": "Connector-decoded Unicode text",
+      "saved_representation": "Exact returned text encoded as UTF-8, preserving returned CR and LF characters",
+      "hash_scope": "Saved UTF-8 bytes only; not an assertion about the original GitHub job-log download byte stream",
+      "original_byte_stream_claimed": false
+    }
+  },
+  {
+    "file": "n-rust-ci-50586012725-windows.log",
+    "bytes": 827136,
+    "sha256": "6a57ce118e24db1a4e9b7d5da0706363f5f51758128e607beb089a0c31134451",
+    "crlf": 7827,
+    "provenance": {
+      "provider": "GitHub connector fetch_workflow_job_logs",
+      "received_representation": "Connector-decoded Unicode text",
+      "saved_representation": "Exact returned text encoded as UTF-8, preserving returned CR and LF characters",
+      "hash_scope": "Saved UTF-8 bytes only; not an assertion about the original GitHub job-log download byte stream",
+      "original_byte_stream_claimed": false
+    }
+  },
+  {
+    "file": "n-rust-ci-50586012725-numeric-review.log",
+    "bytes": 39889,
+    "sha256": "0c043b3ec7934a98b9cf96e35fd196f9f63125f5219df7b84dad8aef43a3565b",
+    "crlf": 0,
+    "provenance": {
+      "provider": "GitHub connector fetch_workflow_job_logs",
+      "received_representation": "Connector-decoded Unicode text",
+      "saved_representation": "Exact returned text encoded as UTF-8, preserving returned CR and LF characters",
+      "hash_scope": "Saved UTF-8 bytes only; not an assertion about the original GitHub job-log download byte stream",
+      "original_byte_stream_claimed": false
+    }
+  }
+]

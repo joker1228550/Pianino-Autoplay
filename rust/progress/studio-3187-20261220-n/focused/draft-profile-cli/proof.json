@@ -1,0 +1,856 @@
+{
+  "schema": "pianino.draft-profile.cli.v1",
+  "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "passed": true,
+  "worker_sha256": "554a263724cdc3d44dec7bc5066727b2daf0cbf24003a4357710f1e884cf1578",
+  "commands": [
+    {
+      "label": "base-plan",
+      "args": [
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\App",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Local",
+        "--plan",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\UnusedActive"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 16302,
+      "stdout_sha256": "5ef2b036f189bca2ce01e00265e9728ee374e4f2238e110b232c7f0ad45bee07",
+      "stdout": "Pianino · предварительная инвентаризация (без записи)\nЯвный профиль: false\nИсторические кандидаты: true\nКэш браузера не обследован: автоматический scope пока не вычисляется.\napplication\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\"\nportable-marker\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\portable.mode\"\nprofile\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\"\nsettings\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\"\nplaylist\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\"\nlogs\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\logs\"\ncache-root-only\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\Cache\"\nstock-playlist\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\playlist\"\nlegacy-migration-journal\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json\"\nlegacy-migration-journal\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json.bak\"\nlegacy-migration-lock\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.lock\"\npreserved-conflicts\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\migration-preserved\"\nsettings-file\tFile(113)\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json.bak\"\nplaylist-file\tFile(1600)\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json.bak\"\nplaylist-file\tFile(396)\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json.bak\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json.bak\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json.bak\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json.bak\"\noriginals\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\workspace/original-midi\"\nmetadata\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\workspace/metadata\"\nrecognition\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\workspace/song-recognition\"\ndiagnostics\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\diagnostics\"\nexports\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\exports\"\ncatalog\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog\"\nhistorical-settings\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\Local\\\\PianinoAutoplay\"\nhistorical-playlist\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\Local\\\\PianinoStudio\\\\playlist\"\nЦелевой профиль (без записи): \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\UnusedActive\"\nИсточник настроек: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\"\nИсточник композиций: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\"\nЯвно выбрана резервная копия: false\nСохранить активную библиотеку отдельно: false\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json.bak\"\nФайл: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json\"; 113 bytes; SHA-256=022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf; Settings { release: \"3.18.7\", values: 0 }\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json.bak\"\nФайл: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json\"; 1600 bytes; SHA-256=ce6671e50da6967b3f3c190a396d6715a78c68dc9e866de3fbc537d208fc8698; JsonUnchecked\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json.bak\"\nФайл: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json\"; 396 bytes; SHA-256=f7bd20b3f11471e47539c8811db78155ca178d1b42deb7772688a8eb978d4f12; JsonUnchecked\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json.bak\"\nExcluded active queue: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json\" Missing\nExcluded active queue: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json.bak\" Missing\nНастройки: отложено=0, неизвестно=0, исключено секретов=0\nКлавиши: запуск=F2; пауза=F3; стоп=F4; defaults=3; legacy_upgrade=false\nКандидат shortcuts.v1 SHA-256=2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502\nКлавиши Rust: New; другие назначения не заменяются.\nСведения настроек: playback=None;shuffle=0; неизвестно=0; безопасные предложения=0; требуют проверки=0\nЖурнал настроек SHA-256=4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52\nБиблиотека ZIP: tracks=1; collections=0; covers=0; originals=0; trash_deferred=2; bytes=1663; SHA-256=24472d2ae9d3f38c543f7ee7ecb87c989e0f8c14e33ada56f4fcef747b4e6cda\nСведения: fallback=0; automatic=0; SHA-256=1c4304950501f643acd5bdd436b1780a953b877ff9bd4e9a36e307cef1aad06d\nИндекс Rust: отсутствует.\nАрхив сохранения: active=1; trash=2; pending_queue=3; unavailable_queue=2; bytes=20565; SHA-256=1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95. Корзина и очередь сохранены без активации; report.txt содержит состояние каждой ссылки.\nПесня: \"00000000000000000000000000000001.autoplay\"; Legacy; 748 bytes; SHA-256=a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15; notes=2; Unique\nПесня: \"00000000000000000000000000000002.autoplay\"; Legacy; 8114 bytes; SHA-256=600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e; notes=24; Unique\nПесня: \"00000000000000000000000000000003.autoplay\"; Legacy; 8114 bytes; SHA-256=600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e; notes=24; DuplicateOf=\"00000000000000000000000000000002.autoplay\"\nПесни: candidates=3; valid=3; unique=2; duplicates=1; refused=0; notes=50; ignored=2\nПрочитано по бюджету: 36061 байт.\nПрочитаны только именованные вложения библиотеки; прочий кэш, браузер, логи и фоновые задания не обследованы.\nСтарый индекс не активируется. При наличии корзины исходные индекс, workspace и её файлы сохраняются в отдельном ZIP; ссылки очереди остаются неактивными. Задания, позиции и неутверждённые настройки не исполняются. Повтор/перемешивание — только пустая новая очередь.\nПлан SHA-256: 0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nСостояние: Предпросмотр. Ни один файл не записан. План не разрешает активацию.\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "base-stage-once",
+      "args": [
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\App",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Local",
+        "--plan",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\UnusedActive",
+        "--stage-once",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published",
+        "0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 16941,
+      "stdout_sha256": "43e53c9a5d609267598cdccf1e04390a76a14e3a87ea1439233f57f2389cfe33",
+      "stdout": "Pianino · предварительная инвентаризация (без записи)\nЯвный профиль: false\nИсторические кандидаты: true\nКэш браузера не обследован: автоматический scope пока не вычисляется.\napplication\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\"\nportable-marker\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\portable.mode\"\nprofile\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\"\nsettings\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\"\nplaylist\tDirectory\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\"\nlogs\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\logs\"\ncache-root-only\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\Cache\"\nstock-playlist\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\playlist\"\nlegacy-migration-journal\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json\"\nlegacy-migration-journal\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json.bak\"\nlegacy-migration-lock\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.lock\"\npreserved-conflicts\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\migration-preserved\"\nsettings-file\tFile(113)\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json.bak\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json\"\nsettings-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json.bak\"\nplaylist-file\tFile(1600)\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json.bak\"\nplaylist-file\tFile(396)\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json.bak\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json.bak\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json.bak\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json\"\nplaylist-file\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json.bak\"\noriginals\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\workspace/original-midi\"\nmetadata\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\workspace/metadata\"\nrecognition\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\workspace/song-recognition\"\ndiagnostics\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\diagnostics\"\nexports\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\exports\"\ncatalog\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog\"\nhistorical-settings\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\Local\\\\PianinoAutoplay\"\nhistorical-playlist\tMissing\t\"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\Local\\\\PianinoStudio\\\\playlist\"\nЦелевой профиль (без записи): \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\UnusedActive\"\nИсточник настроек: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\"\nИсточник композиций: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\"\nЯвно выбрана резервная копия: false\nСохранить активную библиотеку отдельно: false\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\storage-migration3174.json.bak\"\nФайл: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json\"; 113 bytes; SHA-256=022f0396b2ae6e8db70af0ff1e1cfabe2339e5310e8522a653123344f1ac2daf; Settings { release: \"3.18.7\", values: 0 }\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\settings.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\lastsession.autoplay.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\current-song.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\previous-studio.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\history.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\execution-profiles.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\manual-overlay31710.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\preview-audio.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-game.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\last-playback.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-ui3180.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance3187.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\neon-performance-results3187.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\interface.json.bak\"\nФайл: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json\"; 1600 bytes; SHA-256=ce6671e50da6967b3f3c190a396d6715a78c68dc9e866de3fbc537d208fc8698; JsonUnchecked\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\library.json.bak\"\nФайл: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json\"; 396 bytes; SHA-256=f7bd20b3f11471e47539c8811db78155ca178d1b42deb7772688a8eb978d4f12; JsonUnchecked\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\workspace.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\session.json.bak\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json\"\nMissing: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\view.json.bak\"\nExcluded active queue: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json\" Missing\nExcluded active queue: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\App\\\\UserData\\\\playlist\\\\catalog-download-queue.json.bak\" Missing\nНастройки: отложено=0, неизвестно=0, исключено секретов=0\nКлавиши: запуск=F2; пауза=F3; стоп=F4; defaults=3; legacy_upgrade=false\nКандидат shortcuts.v1 SHA-256=2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502\nКлавиши Rust: New; другие назначения не заменяются.\nСведения настроек: playback=None;shuffle=0; неизвестно=0; безопасные предложения=0; требуют проверки=0\nЖурнал настроек SHA-256=4940fd1ed314a4463a2f0f968963bbcbb1b1a3b2a9e1958acbdfc9726789de52\nБиблиотека ZIP: tracks=1; collections=0; covers=0; originals=0; trash_deferred=2; bytes=1663; SHA-256=24472d2ae9d3f38c543f7ee7ecb87c989e0f8c14e33ada56f4fcef747b4e6cda\nСведения: fallback=0; automatic=0; SHA-256=1c4304950501f643acd5bdd436b1780a953b877ff9bd4e9a36e307cef1aad06d\nИндекс Rust: отсутствует.\nАрхив сохранения: active=1; trash=2; pending_queue=3; unavailable_queue=2; bytes=20565; SHA-256=1305739b4b486ff3dc8cb21d1447bf48e91901a23a8a55fea85f196392f8fe95. Корзина и очередь сохранены без активации; report.txt содержит состояние каждой ссылки.\nПесня: \"00000000000000000000000000000001.autoplay\"; Legacy; 748 bytes; SHA-256=a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15; notes=2; Unique\nПесня: \"00000000000000000000000000000002.autoplay\"; Legacy; 8114 bytes; SHA-256=600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e; notes=24; Unique\nПесня: \"00000000000000000000000000000003.autoplay\"; Legacy; 8114 bytes; SHA-256=600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e; notes=24; DuplicateOf=\"00000000000000000000000000000002.autoplay\"\nПесни: candidates=3; valid=3; unique=2; duplicates=1; refused=0; notes=50; ignored=2\nПрочитано по бюджету: 36061 байт.\nПрочитаны только именованные вложения библиотеки; прочий кэш, браузер, логи и фоновые задания не обследованы.\nСтарый индекс не активируется. При наличии корзины исходные индекс, workspace и её файлы сохраняются в отдельном ZIP; ссылки очереди остаются неактивными. Задания, позиции и неутверждённые настройки не исполняются. Повтор/перемешивание — только пустая новая очередь.\nПлан SHA-256: 0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nСостояние: Предпросмотр. Ни один файл не записан. План не разрешает активацию.\nРевизия проверена без записи: songs=2; plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14; manifest=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3. Активация не выполнялась.\nРевизия SHA-256: f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nНеактивная ревизия: \"D:\\\\a\\\\_temp\\\\draft-transfer3187\\\\proof\\\\draft-profile-cli\\\\Sources\\\\Published\\\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\\\\attempt-00\"\nУже была готова: false. Рабочий профиль не изменён.\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "first-archive-plan",
+      "args": [
+        "--plan-legacy-version-v2",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\история-🎹",
+        "11111111111111111111111111111111",
+        "primary"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1115,
+      "stdout_sha256": "d4a5054872791c6c62391d318f184c04a90408f9ffb3499efb828119b820dad1",
+      "stdout": "PIANINO-LEGACY-DRAFT-2\norigin=history:primary:11111111111111111111111111111111\npolicy=notation-only-legacy-text-v1\nprimary=converted-separate-midi\nprimary.editor=legacy-text-v1\nprimary.markers=matched\nprimary.manual-count=1\nprimary.unmatched-count=0\nbackup=converted\nbackup.editor=legacy-text-v1\nbackup.markers=matched\nbackup.manual-count=1\nbackup.unmatched-count=0\nfile=backup.json;750;8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86\nfile=backup.pianino;666;6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac\nfile=history-index.json;862;2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b\nfile=primary-midi.pianino;800;705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb\nfile=primary.json;1545;6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7\nfile=primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nactivation=none\nscope=detached-recovery\nЧерновики SHA-256: 1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a\nТолько предложение. Источник не изменён.\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "first-archive-stage",
+      "args": [
+        "--stage-legacy-version-v2",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\история-🎹",
+        "11111111111111111111111111111111",
+        "primary",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 243,
+      "stdout_sha256": "683be1488133f76e121c6bd45b4535d3a6b299d4213dae836043a80626cd4ad2",
+      "stdout": "Архив черновиков проверен, рабочий профиль не изменён.\nСозданы отдельные копии. Автоматического восстановления и проигрывания нет.\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "second-archive-plan",
+      "args": [
+        "--plan-legacy-version-v2",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\история-🎹",
+        "22222222222222222222222222222222",
+        "primary"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1115,
+      "stdout_sha256": "216a5ca756f00373eaddca76321d6c7d09c71d0a378f1e9c924ad3e5bbfdaef3",
+      "stdout": "PIANINO-LEGACY-DRAFT-2\norigin=history:primary:22222222222222222222222222222222\npolicy=notation-only-legacy-text-v1\nprimary=converted-separate-midi\nprimary.editor=legacy-text-v1\nprimary.markers=matched\nprimary.manual-count=1\nprimary.unmatched-count=0\nbackup=converted\nbackup.editor=legacy-text-v1\nbackup.markers=matched\nbackup.manual-count=1\nbackup.unmatched-count=0\nfile=backup.json;750;8ec35a3e50b9b8abfa680cd231a7b6d8cec0851858a5407c4e8f89a8544d4e86\nfile=backup.pianino;666;6321107051cc34e90385a219448dc34349df4b57acef326b0f15069040a723ac\nfile=history-index.json;862;2a45bea74df4fd9650a9a434e48c896618b5266f01b832539e0fbddfd6f5f92b\nfile=primary-midi.pianino;800;705ddc0a3703d07205dc3ae28feb4384a823c8237399ec2239063d16233c56cb\nfile=primary.json;1545;6ec094e468b11771a2d4201ab0acb28a214b71187748fb9a9a78313af8a81de7\nfile=primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nactivation=none\nscope=detached-recovery\nЧерновики SHA-256: 32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846\nТолько предложение. Источник не изменён.\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "second-archive-stage",
+      "args": [
+        "--stage-legacy-version-v2",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\история-🎹",
+        "22222222222222222222222222222222",
+        "primary",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 243,
+      "stdout_sha256": "683be1488133f76e121c6bd45b4535d3a6b299d4213dae836043a80626cd4ad2",
+      "stdout": "Архив черновиков проверен, рабочий профиль не изменён.\nСозданы отдельные копии. Автоматического восстановления и проигрывания нет.\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "plan",
+      "args": [
+        "--plan-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 666,
+      "stdout_sha256": "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+      "stdout": "PIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "repeat-plan",
+      "args": [
+        "--plan-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 666,
+      "stdout_sha256": "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+      "stdout": "PIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "duplicate-selection",
+      "args": [
+        "--plan-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino,primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 118,
+      "stderr_sha256": "298abde25dcaa89b6ba58747b86af500ba7364d778dda44f8491b45883e48d46",
+      "stderr": "Стенд переключения: Недопустимый или повторный проект в пакете.\n"
+    },
+    {
+      "label": "duplicate-archive",
+      "args": [
+        "--plan-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 118,
+      "stderr_sha256": "298abde25dcaa89b6ba58747b86af500ba7364d778dda44f8491b45883e48d46",
+      "stderr": "Стенд переключения: Недопустимый или повторный проект в пакете.\n"
+    },
+    {
+      "label": "wrong-confirmation",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 138,
+      "stderr_sha256": "c290fa7d114cd4544749370717ada333467e43a426056eecb7d27a1a83799e12",
+      "stderr": "Стенд переключения: Выбор или основа изменились. Повторите просмотр плана.\n"
+    },
+    {
+      "label": "stale-selected",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\stale-selected",
+        "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 103,
+      "stderr_sha256": "fb7bf115cfdfeb841cab64d02bad8ddc0ddd59ee70518709e6c900f7bd2f3cda",
+      "stderr": "Стенд переключения: Каталог или файл ревизии изменился.\n"
+    },
+    {
+      "label": "stale-unselected",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\stale-unselected",
+        "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 135,
+      "stderr_sha256": "5b6086140daab8cb664281591aee46fefb79d64d41f8b6e3c96ffd88967020ac",
+      "stderr": "Стенд переключения: Черновик или история прежней версии не подтверждены.\n"
+    },
+    {
+      "label": "occupied-output",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Occupied",
+        "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 162,
+      "stderr_sha256": "395e46d9db6e8d34fc1faeb01d888917a312fc1fa2ab06100cf03a30dbd9026e",
+      "stderr": "Стенд переключения: Для пакета нужна новая отдельная папка; существующая не заменяется.\n"
+    },
+    {
+      "label": "nested-archive",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first\\Nested",
+        "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 162,
+      "stderr_sha256": "749278194d7aba8f54fb38d0c59732327ed7693f9d4072602bb9fdc55ca70cd6",
+      "stderr": "Стенд переключения: Каталоги снимка, стенда и рабочего профиля должны быть раздельными.\n"
+    },
+    {
+      "label": "nested-base",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\\Nested",
+        "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 162,
+      "stderr_sha256": "749278194d7aba8f54fb38d0c59732327ed7693f9d4072602bb9fdc55ca70cd6",
+      "stderr": "Стенд переключения: Каталоги снимка, стенда и рабочего профиля должны быть раздельными.\n"
+    },
+    {
+      "label": "create",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package",
+        "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1038,
+      "stdout_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+      "stdout": "PIANINO-DRAFT-PROFILE-1\nplan.bytes=666\nplan.sha256=63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d\nnative.sha256=d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924\napplied.sha256=6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997\nprofile=PianinoStudio/NeonPreview\nstartup=empty-studio\nactivation=explicit\nscope=mutable-profile\nPIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "inspect-initial",
+      "args": [
+        "--inspect-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1038,
+      "stdout_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+      "stdout": "PIANINO-DRAFT-PROFILE-1\nplan.bytes=666\nplan.sha256=63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d\nnative.sha256=d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924\napplied.sha256=6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997\nprofile=PianinoStudio/NeonPreview\nstartup=empty-studio\nactivation=explicit\nscope=mutable-profile\nPIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "resume-initial",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1038,
+      "stdout_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+      "stdout": "PIANINO-DRAFT-PROFILE-1\nplan.bytes=666\nplan.sha256=63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d\nnative.sha256=d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924\napplied.sha256=6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997\nprofile=PianinoStudio/NeonPreview\nstartup=empty-studio\nactivation=explicit\nscope=mutable-profile\nPIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "resume-stale",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 146,
+      "stderr_sha256": "83b6eebbe36361cd59709f480fa79d8975c7840ca9aed8f5c0b283ab11452567",
+      "stderr": "Стенд переключения: Профиль изменился после просмотра. Повторите его проверку.\n"
+    },
+    {
+      "label": "second-session-refused",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 129,
+      "stderr_sha256": "2ded784293a469e89791c17b5c71ea2e1dc9f4763e5ae93eb9dcbcb3c02d773c",
+      "stderr": "Стенд переключения: Стенд занят другой операцией; повторите проверку.\n"
+    },
+    {
+      "label": "released-session",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1038,
+      "stdout_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+      "stdout": "PIANINO-DRAFT-PROFILE-1\nplan.bytes=666\nplan.sha256=63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d\nnative.sha256=d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924\napplied.sha256=6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997\nprofile=PianinoStudio/NeonPreview\nstartup=empty-studio\nactivation=explicit\nscope=mutable-profile\nPIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "repeat-create",
+      "args": [
+        "--create-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Published\\pianino-0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Package",
+        "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\first",
+        "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+        "primary.pianino",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Sources\\Archives\\second",
+        "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+        "primary.pianino"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 162,
+      "stderr_sha256": "395e46d9db6e8d34fc1faeb01d888917a312fc1fa2ab06100cf03a30dbd9026e",
+      "stderr": "Стенд переключения: Для пакета нужна новая отдельная папка; существующая не заменяется.\n"
+    },
+    {
+      "label": "resume-relocated",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Перемещённый-профиль-🎹",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1038,
+      "stdout_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+      "stdout": "PIANINO-DRAFT-PROFILE-1\nplan.bytes=666\nplan.sha256=63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d\nnative.sha256=d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924\napplied.sha256=6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997\nprofile=PianinoStudio/NeonPreview\nstartup=empty-studio\nactivation=explicit\nscope=mutable-profile\nPIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "inspect-live",
+      "args": [
+        "--inspect-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Перемещённый-профиль-🎹"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1038,
+      "stdout_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+      "stdout": "PIANINO-DRAFT-PROFILE-1\nplan.bytes=666\nplan.sha256=63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d\nnative.sha256=d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924\napplied.sha256=6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997\nprofile=PianinoStudio/NeonPreview\nstartup=empty-studio\nactivation=explicit\nscope=mutable-profile\nPIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "resume-live",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Перемещённый-профиль-🎹",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 0,
+      "exit": 0,
+      "stdout_bytes": 1038,
+      "stdout_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+      "stdout": "PIANINO-DRAFT-PROFILE-1\nplan.bytes=666\nplan.sha256=63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d\nnative.sha256=d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924\napplied.sha256=6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997\nprofile=PianinoStudio/NeonPreview\nstartup=empty-studio\nactivation=explicit\nscope=mutable-profile\nPIANINO-DRAFT-PROFILE-PLAN-1\nbase.plan=0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14\nbase.revision=f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3\nselection=01;1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a;history:primary:11111111111111111111111111111111;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nselection=02;32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846;history:primary:22222222222222222222222222222222;primary.pianino;689;999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61\nstartup=empty-studio\nactivation=explicit\nscope=new-profile\n",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": ""
+    },
+    {
+      "label": "corrupt-session-marker",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Перемещённый-профиль-🎹",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 142,
+      "stderr_sha256": "fd690c1ebba9c3111f4f1496a393a184e8204a93fdbf0920e8a6ad9eecaf1cf2",
+      "stderr": "Стенд переключения: Пакет проектов не подтверждён. Повторите просмотр плана.\n"
+    },
+    {
+      "label": "corrupt-initial-marker",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Перемещённый-профиль-🎹",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 140,
+      "stderr_sha256": "e68529f4b5f28169ffc0c1e7f99b4505b12a20dbf3d233f238f31bbfa77c1a89",
+      "stderr": "Стенд переключения: Пакет проектов неполон или изменён. Повторите проверку.\n"
+    },
+    {
+      "label": "corrupt-applied-marker",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Перемещённый-профиль-🎹",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 140,
+      "stderr_sha256": "e68529f4b5f28169ffc0c1e7f99b4505b12a20dbf3d233f238f31bbfa77c1a89",
+      "stderr": "Стенд переключения: Пакет проектов неполон или изменён. Повторите проверку.\n"
+    },
+    {
+      "label": "corrupt-reference-data",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Перемещённый-профиль-🎹",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 113,
+      "stderr_sha256": "4babc98a5cf64357698b682032c93f19df17d677c5e5da5a2226aa3606ca2270",
+      "stderr": "Стенд переключения: Нативная ревизия неполна или изменилась.\n"
+    },
+    {
+      "label": "symlink-package",
+      "args": [
+        "--resume-draft-profile",
+        "D:\\a\\_temp\\draft-transfer3187\\proof\\draft-profile-cli\\Linked-package",
+        "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc"
+      ],
+      "expected": 3,
+      "exit": 3,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "",
+      "stderr_bytes": 103,
+      "stderr_sha256": "fb7bf115cfdfeb841cab64d02bad8ddc0ddd59ee70518709e6c900f7bd2f3cda",
+      "stderr": "Стенд переключения: Каталог или файл ревизии изменился.\n"
+    }
+  ],
+  "initial": {
+    "schema": "pianino.draft-profile.bytes.v1",
+    "passed": true,
+    "initial": true,
+    "session_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+    "plan": {
+      "base_plan": "0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+      "revision": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3",
+      "selections": [
+        {
+          "archive": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+          "origin": "history:primary:11111111111111111111111111111111",
+          "member": "primary.pianino",
+          "bytes": 689,
+          "project": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+        },
+        {
+          "archive": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+          "origin": "history:primary:22222222222222222222222222222222",
+          "member": "primary.pianino",
+          "bytes": 689,
+          "project": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+        }
+      ],
+      "archives": 2,
+      "bytes": 666,
+      "sha256": "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d"
+    },
+    "native": {
+      "sha256": "d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924",
+      "files": 9,
+      "fingerprint": "c3b63b5c207fa89d02e63fddb5f314faea7ed486315a6bde80109281f458ca82",
+      "tracks": 1,
+      "source": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3"
+    },
+    "applied_sha256": "6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997",
+    "immutable_sha256": "9402d9e0f2bcee8ad4cba103f69cb7d76ea6630f1959fd6fa2cc535470e134be",
+    "selected_manual_files": [
+      "pn-000001a291edd840.pnversion",
+      "pn-000001a291edd841.pnversion"
+    ],
+    "versions": [
+      {
+        "file": "pn-000001a291edd840.pnversion",
+        "serial": 1797744613440,
+        "timestamp": 1797744613440,
+        "kind": 4,
+        "title": "Архив 01 · Версия 11111111111111111111111111111111 · основной индекс · основной текст и партия",
+        "bytes": 689,
+        "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61",
+        "file_sha256": "1bcf612960361e9984c04e5243cecced0879d11079becd43ff330e2b704e5c84"
+      },
+      {
+        "file": "pn-000001a291edd841.pnversion",
+        "serial": 1797744613441,
+        "timestamp": 1797744613440,
+        "kind": 4,
+        "title": "Архив 02 · Версия 22222222222222222222222222222222 · основной индекс · основной текст и партия",
+        "bytes": 689,
+        "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61",
+        "file_sha256": "bc21c17033e1f6944784dc3fd86afc3deb2a448cd98d933b9a452168d53e84fb"
+      }
+    ],
+    "library": [
+      {
+        "id": 1,
+        "favorite": false,
+        "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+        "title": "Активная A",
+        "path": "pn-import-18f2df33711ba44c-634-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+        "checked": false,
+        "tags": [],
+        "favorite_offset": 40
+      }
+    ],
+    "files": 23,
+    "bytes": 52273,
+    "production_acceptance": false,
+    "physical_audio": false,
+    "physical_game": false
+  },
+  "live": {
+    "schema": "pianino.draft-profile.bytes.v1",
+    "passed": true,
+    "initial": false,
+    "session_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+    "plan": {
+      "base_plan": "0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+      "revision": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3",
+      "selections": [
+        {
+          "archive": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+          "origin": "history:primary:11111111111111111111111111111111",
+          "member": "primary.pianino",
+          "bytes": 689,
+          "project": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+        },
+        {
+          "archive": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+          "origin": "history:primary:22222222222222222222222222222222",
+          "member": "primary.pianino",
+          "bytes": 689,
+          "project": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+        }
+      ],
+      "archives": 2,
+      "bytes": 666,
+      "sha256": "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d"
+    },
+    "native": {
+      "sha256": "d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924",
+      "files": 9,
+      "fingerprint": "c3b63b5c207fa89d02e63fddb5f314faea7ed486315a6bde80109281f458ca82",
+      "tracks": 1,
+      "source": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3"
+    },
+    "applied_sha256": "6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997",
+    "immutable_sha256": "9402d9e0f2bcee8ad4cba103f69cb7d76ea6630f1959fd6fa2cc535470e134be",
+    "selected_manual_files": [
+      "pn-000001a291edd840.pnversion"
+    ],
+    "versions": [
+      {
+        "file": "pn-000001a291edd840.pnversion",
+        "serial": 1797744613440,
+        "timestamp": 1797744613440,
+        "kind": 4,
+        "title": "Архив 01 · Версия 11111111111111111111111111111111 · основной индекс · основной текст и партия",
+        "bytes": 689,
+        "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61",
+        "file_sha256": "1bcf612960361e9984c04e5243cecced0879d11079becd43ff330e2b704e5c84"
+      },
+      {
+        "file": "pn-000001a291eddc28.pnversion",
+        "serial": 1797744614440,
+        "timestamp": 1797744613441,
+        "kind": 4,
+        "title": "Новая ручная правка N",
+        "bytes": 689,
+        "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61",
+        "file_sha256": "4eec38da07788d7e7d1d1a9cc2840d4d269364ba9f6abdfa3496963bea5e6858"
+      }
+    ],
+    "library": [
+      {
+        "id": 1,
+        "favorite": true,
+        "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+        "title": "Активная A",
+        "path": "pn-import-18f2df33711ba44c-634-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+        "checked": false,
+        "tags": [],
+        "favorite_offset": 40
+      }
+    ],
+    "files": 23,
+    "bytes": 52169,
+    "production_acceptance": false,
+    "physical_audio": false,
+    "physical_game": false
+  },
+  "final": {
+    "schema": "pianino.draft-profile.bytes.v1",
+    "passed": true,
+    "initial": false,
+    "session_sha256": "e35ceed300f1790bb6fa611d13b1990f94248c8bb8668cd994cc44a103f691bc",
+    "plan": {
+      "base_plan": "0a4804e14580bca049b5e978a8604232898f2c45aa485bfdd9ff850983a93c14",
+      "revision": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3",
+      "selections": [
+        {
+          "archive": "1876c2c60f433d7027bd2d2c905d84c13fc4cdf4822628c297aa458bc6815c2a",
+          "origin": "history:primary:11111111111111111111111111111111",
+          "member": "primary.pianino",
+          "bytes": 689,
+          "project": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+        },
+        {
+          "archive": "32f1f0e1e0604c49670bcd476aaacba20d903f757a2350a6dea1c560609ff846",
+          "origin": "history:primary:22222222222222222222222222222222",
+          "member": "primary.pianino",
+          "bytes": 689,
+          "project": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61"
+        }
+      ],
+      "archives": 2,
+      "bytes": 666,
+      "sha256": "63052ca83e8dd8b5157498c0a79c0ccab0b71ace21e34e480187ca590037f68d"
+    },
+    "native": {
+      "sha256": "d34f07d8a053a4ceca89cea065a6b2151268854d010b2c4b1cb1c35ecfef1924",
+      "files": 9,
+      "fingerprint": "c3b63b5c207fa89d02e63fddb5f314faea7ed486315a6bde80109281f458ca82",
+      "tracks": 1,
+      "source": "f1ca93aff7314a2978cca5312f992a82003b0389221eb116d9a123eb83f9f0c3"
+    },
+    "applied_sha256": "6570ab9d31602d40dd522a04d4eea88cecd6b2630b26d01551239e9220567997",
+    "immutable_sha256": "9402d9e0f2bcee8ad4cba103f69cb7d76ea6630f1959fd6fa2cc535470e134be",
+    "selected_manual_files": [
+      "pn-000001a291edd840.pnversion"
+    ],
+    "versions": [
+      {
+        "file": "pn-000001a291edd840.pnversion",
+        "serial": 1797744613440,
+        "timestamp": 1797744613440,
+        "kind": 4,
+        "title": "Архив 01 · Версия 11111111111111111111111111111111 · основной индекс · основной текст и партия",
+        "bytes": 689,
+        "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61",
+        "file_sha256": "1bcf612960361e9984c04e5243cecced0879d11079becd43ff330e2b704e5c84"
+      },
+      {
+        "file": "pn-000001a291eddc28.pnversion",
+        "serial": 1797744614440,
+        "timestamp": 1797744613441,
+        "kind": 4,
+        "title": "Новая ручная правка N",
+        "bytes": 689,
+        "sha256": "999957299e3457d6e317aba28a078e1c59b4c736a8db7f43e4215525aeed3b61",
+        "file_sha256": "4eec38da07788d7e7d1d1a9cc2840d4d269364ba9f6abdfa3496963bea5e6858"
+      }
+    ],
+    "library": [
+      {
+        "id": 1,
+        "favorite": true,
+        "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+        "title": "Активная A",
+        "path": "pn-import-18f2df33711ba44c-634-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+        "checked": false,
+        "tags": [],
+        "favorite_offset": 40
+      }
+    ],
+    "files": 23,
+    "bytes": 52169,
+    "production_acceptance": false,
+    "physical_audio": false,
+    "physical_game": false
+  },
+  "corrupted_refused": [
+    "session-marker",
+    "initial-marker",
+    "applied-marker",
+    "reference-data"
+  ],
+  "read_only_plan": true,
+  "distinct_equal_projects": true,
+  "source_removed": true,
+  "relocated": true,
+  "concurrent_session_refused": true,
+  "released_session_reopened": true,
+  "live_settings_preserved": true,
+  "removed_manual_not_reimported": true,
+  "symlink": {
+    "exercised": true,
+    "refused": true
+  },
+  "full_corpus": false,
+  "native_gui": false,
+  "physical_audio": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "scope": "small-owned-cli-fixture"
+}

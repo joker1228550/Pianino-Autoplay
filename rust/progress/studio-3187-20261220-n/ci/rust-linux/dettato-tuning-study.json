@@ -1,0 +1,182 @@
+{
+  "schema": "pianino-dettato-tuning-study-v1",
+  "cases": [
+    {
+      "id": "flat-16k",
+      "rate": 16000,
+      "frames": 32000,
+      "frequency": 433,
+      "active": true,
+      "source_pcm": "a8879b7d218836135a4a661d5eb4f9c4e52d62ce77459f32fa9636153dfff208",
+      "mono_pcm": "a8879b7d218836135a4a661d5eb4f9c4e52d62ce77459f32fa9636153dfff208",
+      "mono_frames": 32000,
+      "native": {
+        "tuning_bits": [
+          "c03bb6120a70c346",
+          "3feff01e5a0a8d64",
+          "403bb6120a70c346",
+          "3ff0421735dec770"
+        ],
+        "retuned_frames": 31492,
+        "retuned_pcm": "60f5d3a42c479a56f4f699e7a3678a11ebe9014a91df2189acdb002a64d52bf1"
+      },
+      "portable": {
+        "tuning_bits": [
+          "c03bb61209c61a36",
+          "3feff01e5a0288b3",
+          "403bb61209c61a36",
+          "3ff0421735dd2d27"
+        ],
+        "retuned_frames": 31492,
+        "retuned_pcm": "de22a069370f7db86b8e7de73a098a7915e8667056aa7425b40a843de19a2660"
+      },
+      "cents_delta": 3.973497086917632e-08,
+      "strength_delta": 5.834099869872489e-11,
+      "pcm_max_abs": 1.6391277313232422e-07
+    },
+    {
+      "id": "sharp-44100",
+      "rate": 44100,
+      "frames": 88200,
+      "frequency": 448,
+      "active": true,
+      "source_pcm": "9f56c42b1e96d279e0074867c4939aa69df1fa2e878f5e4a01ce370715a57dcf",
+      "mono_pcm": "1517388ad1db8a0a51251c70d0f52d931178ae50c8a5faad80cff86637ca1745",
+      "mono_frames": 32000,
+      "native": {
+        "tuning_bits": [
+          "403e779a249dccf8",
+          "3feffd7245e62b95",
+          "c03e779a249dccf8",
+          "3fef711809bd1326"
+        ],
+        "retuned_frames": 32568,
+        "retuned_pcm": "2f153af2d6d6fbfcc8a3f6d9b7d1c85b82674aedd21221c1ed39421f2e544396"
+      },
+      "portable": {
+        "tuning_bits": [
+          "403e779a24cb4ad8",
+          "3feffd7245e553cc",
+          "c03e779a24cb4ad8",
+          "3fef711809bc3fa5"
+        ],
+        "retuned_frames": 32568,
+        "retuned_pcm": "0d913dbfa4a8f7ddda79d992c5d85bc746ebfd207478b59ad81e2e26fff5577d"
+      },
+      "cents_delta": 1.05918616100098e-08,
+      "strength_delta": 6.132983010331827e-12,
+      "pcm_max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": "reference-48000",
+      "rate": 48000,
+      "frames": 96000,
+      "frequency": 440,
+      "active": false,
+      "source_pcm": "7672b305a8929e12b328e473ec02c7064d1abfa6e46faad8383d638d6ad5b4e7",
+      "mono_pcm": "7b4a6d3ca028c5b453babce6d538051fcc247b7fe8e937114ac7458703b6073d",
+      "mono_frames": 32000,
+      "native": {
+        "tuning_bits": [
+          "bfe4f6260afbc6c0",
+          "3feff4a8c31a7187",
+          "0000000000000000",
+          "3ff0000000000000"
+        ],
+        "retuned_frames": 32000,
+        "retuned_pcm": "7b4a6d3ca028c5b453babce6d538051fcc247b7fe8e937114ac7458703b6073d"
+      },
+      "portable": {
+        "tuning_bits": [
+          "bfe4f62620606000",
+          "3feff4a8c3294ec3",
+          "0000000000000000",
+          "3ff0000000000000"
+        ],
+        "retuned_frames": 32000,
+        "retuned_pcm": "7b4a6d3ca028c5b453babce6d538051fcc247b7fe8e937114ac7458703b6073d"
+      },
+      "cents_delta": 3.984749952223865e-08,
+      "strength_delta": 1.08151265720835e-10,
+      "pcm_max_abs": 0
+    },
+    {
+      "id": "silence-16k",
+      "rate": 16000,
+      "frames": 32000,
+      "frequency": 0,
+      "active": false,
+      "source_pcm": "23fbe109f836524de9ed3a388f264a0a22419c1fb1024574eb3d9a54f7beaa7a",
+      "mono_pcm": "23fbe109f836524de9ed3a388f264a0a22419c1fb1024574eb3d9a54f7beaa7a",
+      "mono_frames": 32000,
+      "native": {
+        "tuning_bits": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "3ff0000000000000"
+        ],
+        "retuned_frames": 32000,
+        "retuned_pcm": "23fbe109f836524de9ed3a388f264a0a22419c1fb1024574eb3d9a54f7beaa7a"
+      },
+      "portable": {
+        "tuning_bits": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "3ff0000000000000"
+        ],
+        "retuned_frames": 32000,
+        "retuned_pcm": "23fbe109f836524de9ed3a388f264a0a22419c1fb1024574eb3d9a54f7beaa7a"
+      },
+      "cents_delta": 0,
+      "strength_delta": 0,
+      "pcm_max_abs": 0
+    },
+    {
+      "id": "short-16k",
+      "rate": 16000,
+      "frames": 2048,
+      "frequency": 440,
+      "active": false,
+      "source_pcm": "aafc8ea91eb3759480603e1e88786383add616caf63e3994c02db714d5730e2d",
+      "mono_pcm": "aafc8ea91eb3759480603e1e88786383add616caf63e3994c02db714d5730e2d",
+      "mono_frames": 2048,
+      "native": {
+        "tuning_bits": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "3ff0000000000000"
+        ],
+        "retuned_frames": 2048,
+        "retuned_pcm": "aafc8ea91eb3759480603e1e88786383add616caf63e3994c02db714d5730e2d"
+      },
+      "portable": {
+        "tuning_bits": [
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000",
+          "3ff0000000000000"
+        ],
+        "retuned_frames": 2048,
+        "retuned_pcm": "aafc8ea91eb3759480603e1e88786383add616caf63e3994c02db714d5730e2d"
+      },
+      "cents_delta": 0,
+      "strength_delta": 0,
+      "pcm_max_abs": 0
+    }
+  ],
+  "plan": {
+    "trials": 7,
+    "build_median_ns": 317038,
+    "fresh_median_ns": 1674806,
+    "cached_median_ns": 1347963,
+    "exact": true
+  },
+  "repeatable": true,
+  "native_resampler": true,
+  "inference": false,
+  "promoted": false,
+  "release_accepted": false
+}

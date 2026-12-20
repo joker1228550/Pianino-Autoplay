@@ -1,0 +1,47 @@
+{
+  "api_size_digest_matched": true,
+  "archive": {
+    "bytes": 244708,
+    "file": "n-setup-success-50588267335-ordinary-kit.zip",
+    "sha256": "4b03702cc2a308e544bc5a61f851420833f69fcde6c8a0bc97918f01aadd1945"
+  },
+  "artifact_id": 17349854252,
+  "kind": "setup-kit",
+  "members": [
+    {
+      "bytes": 277,
+      "exclusion": null,
+      "file": "build.json",
+      "retained_as": "setup/ordinary-kit-metadata/build.json",
+      "sha256": "a9b009173917bf7f2310f27612318a08f9fdd6ed80fd0bbc4d8d0d800d2b6b28"
+    },
+    {
+      "bytes": 536576,
+      "exclusion": "binary-payload-indexed-not-copied",
+      "file": "Pianino_Studio_Setup.exe",
+      "retained_as": null,
+      "sha256": "fa7649f5e0c1a448c2a95d828890995ecb62bded56623a61a1e638f891031fec"
+    },
+    {
+      "bytes": 19687,
+      "exclusion": null,
+      "file": "README_RU.md",
+      "retained_as": "setup/ordinary-kit-metadata/README_RU.md",
+      "sha256": "e89ee777bcd3e17ffb42c6fa97fd4d076fa0bb56f60195072a419dcecf0b2703"
+    },
+    {
+      "bytes": 247,
+      "exclusion": null,
+      "file": "SHA256SUMS.txt",
+      "retained_as": "setup/ordinary-kit-metadata/SHA256SUMS.txt",
+      "sha256": "3b3eb2eace9efe7af1a71ca2a647a36eb9a263e6a7d5bc3abfbea60dd28c7f9b"
+    }
+  ],
+  "missing_expected_paths": [],
+  "portable_members": [],
+  "run_attempt": 1,
+  "run_id": 50588267335,
+  "schema": "pianino.block-n.artifact-inventory.v1",
+  "semantic_readback_performed": false,
+  "source_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96"
+}

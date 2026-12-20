@@ -1,0 +1,76 @@
+{
+  "source_commit": "13cc74e44c2edd290ee42c49c7ccc27ee3533588",
+  "run_id": 50584927436,
+  "run_attempt": 1,
+  "artifact_id": 17349252566,
+  "artifact_sha256": "4b40d32cb8006df18f6ce777a0c2385648ed7058c90aac32dc682c7707f136c1",
+  "native_success_claimed": false,
+  "acceptance_status_changed": false,
+  "schema": "pianino.block-n.failure-diagnosis.v1",
+  "outcome": "failed-native-proof",
+  "proof_failure": {
+    "type": "ValueError",
+    "message": "profile UI snapshot did not settle: child_versions",
+    "step": "child_versions_snapshot_19",
+    "expected": {
+      "180": 1
+    }
+  },
+  "actual_owner": {
+    "label": "child",
+    "pid": 2468,
+    "hwnd": 328154,
+    "parent_pid": 2484
+  },
+  "duplicate_session_refusal": {
+    "exit": 3,
+    "parent_pid": 2484,
+    "child_pid": 2468,
+    "session_sha256": "ad19ed2b253dde766ef6df8169b3e5659f1ea1037109a5794ce1a956516e2466"
+  },
+  "checked_UIA_reply_bindings": 54,
+  "failed_step_owned_snapshots": 20,
+  "versions_rows_per_failed_snapshot": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "status": "Папка версий недоступна. Проверьте профиль Windows.",
+  "panel_open_inference": "Metric180 wait completed because observe entered its subsequent UIA predicate loop; actual UIA Versions controls also confirm the panel was open. The failed observation was not appended, so no new metric sample is invented.",
+  "diagnosis": "History::new(ci) had no absolute PIANINO_RECOVERY_DIR. The package launcher removed inherited PIANINO_* values but did not supply its own Versions path. This is a CI child launch configuration defect, not a lease failure or wrong UIA owner.",
+  "source_fix": {
+    "commit": "b380b57a4f09b19b4ccc36839f822067d5b0c063",
+    "path": "rust/crates/neon/src/win/import/profile_launch.rs",
+    "scope": "Add only child --ci PIANINO_RECOVERY_DIR derived from Working/PianinoStudio/NeonPreview/Versions and validate that exact guarded directory in the CI environment whitelist. Existing Music mapping and ordinary launch behavior stay unchanged.",
+    "correction_runtime_success_claimed": false
+  },
+  "additional_visual_defect": "The wide frame is the old plan padded with black pixels; see review/first-four-frames.json.",
+  "local_reader_controls": {
+    "old_wide_frame_rejected": "draft profile wide frame has an unpainted right band",
+    "old_880_UIA_rejected_as_wide": "draft profile resized UIA client differs"
+  },
+  "local_harness_source_hashes": {
+    "draft_profile_window.py": "7fe77efeea26b69a50443962435fee3172e543fa25b0f047e07ea73570b48744",
+    "draft_profile_native_receipt.py": "d1549f84190b0967d581164a95c1b25b31300a51c426f9f06179c85a0d360f91"
+  },
+  "metadata_note": "ci/jobs-focused-connector.json is the original connector wrapper; it omits head_sha/run_attempt/total_count and is retained as raw supporting metadata rather than asserted as a complete REST jobs object.",
+  "full_native_readback_passed": false,
+  "physical_acceptance_claimed": false
+}

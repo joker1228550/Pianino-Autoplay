@@ -1,0 +1,21 @@
+{
+  "binaries_executed": false,
+  "files": [
+    {
+      "artifact_id": 17348679658,
+      "bytes": 9606656,
+      "file": "bin/pianino-neon.exe",
+      "kind": "focused",
+      "sha256": "c21d109d6d1a19733e7ca347aa00336d79699aceda7e67573021148ab3a58785"
+    },
+    {
+      "artifact_id": 17348679658,
+      "bytes": 5001728,
+      "file": "bin/pianino-profile.exe",
+      "kind": "focused",
+      "sha256": "a7f4b3597a05d1888c1e4780b2102de594b2b60174f1d5860a78ad5fdb29e054"
+    }
+  ],
+  "original_artifacts_required_for_full_readback": true,
+  "schema": "pianino.block-n.binary-exclusions.v1"
+}

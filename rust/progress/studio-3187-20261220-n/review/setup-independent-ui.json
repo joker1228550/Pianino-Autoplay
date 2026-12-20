@@ -1,0 +1,1092 @@
+{
+  "schema": "pianino-setup-independent-visual-review-v1",
+  "scope": {
+    "reviewer": "draft_profile_ui",
+    "source_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+    "run_id": 50588267335,
+    "artifact_id": 17349938970,
+    "artifact_zip_reported_bytes": 119247712,
+    "artifact_zip_reported_sha256": "452a6668a86fef8846756de11b349a2e215349e433be86a9481eb4ba96d9aa45",
+    "artifact_zip_metadata_source": "Parent/recover agent API-bound extraction; this review used the already extracted proof files and performed no download.",
+    "evidence_directory": "proof",
+    "receipt_file": "rust-setup-native.json",
+    "receipt_bytes": 194938,
+    "receipt_sha256": "90f90eda96eb655d3dfc93144913dcac0226c577e7e0bf3abd45c148c043f52c",
+    "application_commits": {
+      "A": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+      "B": "b256717b56b2148da06ae710f828b6b07e898fd0"
+    },
+    "reviewed_frame_count": 8,
+    "all_root_pngs_reviewed": true,
+    "synthetic_ci_only": true,
+    "source_edits": false,
+    "new_test_runs": false,
+    "new_downloads": false
+  },
+  "method": [
+    "Independently opened and visually inspected all eight actual PNGs in pairs, including the corrected install-busy frame; no frame was accepted solely from metadata or the parent review.",
+    "Read each existing PNG without modification and bound its exact SHA-256, byte length and dimensions to rust-setup-native.json.",
+    "For the seven setup/dialog frames, matched receipt PID/HWND/client dimensions and inspected recorded control rectangles for bounds and positive-area overlaps. For the library frame, preserved only the PID/client geometry actually recorded and assessed visibility from the actual raster."
+  ],
+  "result": {
+    "visual_review_passed": true,
+    "controls_passed": true,
+    "image_bindings_passed": true,
+    "setup_geometry_passed": true,
+    "unintended_overlap_observed": false,
+    "control_clipping_observed": false,
+    "corrected_busy_lower_buttons_visible": true,
+    "summary": "All eight observed frames have visible, contained controls. The corrected 924 x 665 busy capture shows labels and borders for all four lower buttons, with Stop focused. Compact layout wraps the CI notice and preserves scrollable plan content without overlapping controls."
+  },
+  "prior_failure_comparison": {
+    "previous_run_id": 50587849550,
+    "previous_artifact_id": 17350173079,
+    "previous_source_commit": "475d07769a7878b34f3ef683c01168d92dcbc80e",
+    "previous_busy_sha256": "255e25d48a8fb56f42cab16f58bb0de26769f157b4193436a4dd0f85beb0f6fa",
+    "previous_busy_dimensions": [
+      924,
+      741
+    ],
+    "current_busy_dimensions": [
+      924,
+      665
+    ],
+    "previous_bottom_buttons_client_y": 681,
+    "current_bottom_buttons_client_y": 605,
+    "current_bottom_buttons_screen_y_inclusive": [
+      700,
+      737
+    ],
+    "observed_correction": "The previous independent review recorded four blank white bottom-button rectangles. All four are now visibly painted and labeled in the actual successful frame.",
+    "causal_limit": "The earlier explanation of desktop-edge clipping remains an inference because desktop dimensions were not recorded. This successful capture verifies the final raster and restored client height, not a physical-monitor cause."
+  },
+  "limitations": [
+    "This is a review of captured synthetic Windows CI states and their recorded geometry. It is not physical Windows, monitor, keyboard, MIDI, audio or production-installer acceptance.",
+    "Setup/dialog geometry reports 96 DPI, monitor_dpi_changed=false and os_high_contrast_changed=false. No physical DPI transition or high-contrast transition is established.",
+    "Desktop dimensions are not recorded. No claim about unobserved desktop bounds or other display environments is made.",
+    "The updated-library receipt lacks HWND, screen origin and per-control rectangles; only its recorded PID/client dimensions and actual visual containment are claimed.",
+    "Scrollable plan/status bodies show their current viewport; their entire text is not expected to be visible simultaneously. Existing caption/identifier ellipses are distinguished from clipped controls.",
+    "The confirmation uses visible native English Yes/No captions and the rollback body includes Accepted. Full Russian localization is not claimed.",
+    "No publisher trust, release-signature validity, production update-channel configuration, physical input/audio or release acceptance is inferred from appearance."
+  ],
+  "acceptance": {
+    "physical_input": false,
+    "physical_audio": false,
+    "physical_dpi": false,
+    "physical_high_contrast": false,
+    "publisher_signature_verified": false,
+    "production_installer": false,
+    "release_accepted": false
+  },
+  "frames": [
+    {
+      "file": "setup-unconfigured.png",
+      "label": "ordinary-refused",
+      "bytes": 23419,
+      "sha256": "6a5016cb4fb74dcf9c10e4cdad2b9f07ab6c16102391df614ca689324edd4644",
+      "dimensions": [
+        924,
+        665
+      ],
+      "receipt_pointer": "/appearance/0/image",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/appearance/0/image/geometry",
+        "hwnd": 328070,
+        "pid": 6904,
+        "window_class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "client_origin_screen": [
+          86,
+          95
+        ],
+        "dpi_reported": 96,
+        "default_id": 202,
+        "focused_id": "202",
+        "control_count": 19,
+        "control_extent_client": [
+          22,
+          18,
+          902,
+          643
+        ],
+        "controls_outside_client": [],
+        "positive_area_control_overlaps": [],
+        "buttons": [
+          {
+            "id": "201",
+            "bounds_client": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "202",
+            "bounds_client": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": true,
+            "focused": true
+          },
+          {
+            "id": "203",
+            "bounds_client": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "204",
+            "bounds_client": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "205",
+            "bounds_client": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "206",
+            "bounds_client": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "207",
+            "bounds_client": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "208",
+            "bounds_client": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "209",
+            "bounds_client": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          }
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "findings": [
+        "Reviewed the actual 924 x 665 PNG: title, explanatory channel status, three path fields, primary actions, scrollable refusal message and all four lower buttons are visible.",
+        "The refusal explanation is readable, enabled and disabled actions remain distinguishable, and no blank lower-button rectangles, unintended overlap or clipped controls were observed."
+      ]
+    },
+    {
+      "file": "setup-unconfigured-compact.png",
+      "label": "ordinary-compact",
+      "bytes": 22853,
+      "sha256": "fc9c91c10e4866229d18381bc4f29908adc45c0db224ef31acfb9c31a90063c3",
+      "dimensions": [
+        840,
+        600
+      ],
+      "receipt_pointer": "/appearance/1/image",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/appearance/1/image/geometry",
+        "hwnd": 328070,
+        "pid": 6904,
+        "window_class": "PianinoNativeSetup1",
+        "client": [
+          840,
+          600
+        ],
+        "client_origin_screen": [
+          86,
+          95
+        ],
+        "dpi_reported": 96,
+        "default_id": 202,
+        "focused_id": "101",
+        "control_count": 19,
+        "control_extent_client": [
+          22,
+          18,
+          818,
+          578
+        ],
+        "controls_outside_client": [],
+        "positive_area_control_overlaps": [],
+        "buttons": [
+          {
+            "id": "201",
+            "bounds_client": [
+              728,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "202",
+            "bounds_client": [
+              22,
+              294,
+              181,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "203",
+            "bounds_client": [
+              211,
+              294,
+              205,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "204",
+            "bounds_client": [
+              22,
+              540,
+              202,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "205",
+            "bounds_client": [
+              232,
+              540,
+              249,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "206",
+            "bounds_client": [
+              424,
+              294,
+              211,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "207",
+            "bounds_client": [
+              643,
+              294,
+              175,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "208",
+            "bounds_client": [
+              665,
+              540,
+              153,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "209",
+            "bounds_client": [
+              489,
+              540,
+              168,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          }
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "findings": [
+        "Reviewed the actual 840 x 600 PNG: fields and both action rows fit the compact client area, with the source field visibly focused.",
+        "The refusal explanation wraps inside its scrollable area. Existing ellipses in action captions are intentional labels, not evidence of clipped control bounds. No unintended overlap or clipped controls were observed."
+      ]
+    },
+    {
+      "file": "setup-initial-plan.png",
+      "label": "initial-plan",
+      "bytes": 31037,
+      "sha256": "88601a5fab082e477214a0c4d6454366e11a647687fcde7edf4f856e090bdade",
+      "dimensions": [
+        924,
+        665
+      ],
+      "receipt_pointer": "/appearance/2/image",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/appearance/2/image/geometry",
+        "hwnd": 393606,
+        "pid": 2904,
+        "window_class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "client_origin_screen": [
+          92,
+          95
+        ],
+        "dpi_reported": 96,
+        "default_id": 203,
+        "focused_id": "203",
+        "control_count": 19,
+        "control_extent_client": [
+          22,
+          18,
+          902,
+          643
+        ],
+        "controls_outside_client": [],
+        "positive_area_control_overlaps": [],
+        "buttons": [
+          {
+            "id": "201",
+            "bounds_client": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "202",
+            "bounds_client": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "203",
+            "bounds_client": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": true,
+            "focused": true
+          },
+          {
+            "id": "204",
+            "bounds_client": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "205",
+            "bounds_client": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "206",
+            "bounds_client": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "207",
+            "bounds_client": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "208",
+            "bounds_client": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "209",
+            "bounds_client": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          }
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "findings": [
+        "Reviewed the actual 924 x 665 PNG: the CI-only channel notice, selected paths and verified-plan summary are readable. Confirm plan is highlighted.",
+        "The plan body occupies a bounded scrollable area, and all four lower buttons have visible labels and borders. No unintended overlap or clipped controls were observed."
+      ]
+    },
+    {
+      "file": "setup-plan-compact.png",
+      "label": "plan-compact",
+      "bytes": 27045,
+      "sha256": "21f3ad9088d08870f716acbb6e90d9f480800edd53a7d6142bb97e7e672e3c8d",
+      "dimensions": [
+        840,
+        600
+      ],
+      "receipt_pointer": "/appearance/3/image",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/appearance/3/image/geometry",
+        "hwnd": 393606,
+        "pid": 2904,
+        "window_class": "PianinoNativeSetup1",
+        "client": [
+          840,
+          600
+        ],
+        "client_origin_screen": [
+          92,
+          95
+        ],
+        "dpi_reported": 96,
+        "default_id": 203,
+        "focused_id": "203",
+        "control_count": 19,
+        "control_extent_client": [
+          22,
+          18,
+          818,
+          578
+        ],
+        "controls_outside_client": [],
+        "positive_area_control_overlaps": [],
+        "buttons": [
+          {
+            "id": "201",
+            "bounds_client": [
+              728,
+              135,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "202",
+            "bounds_client": [
+              22,
+              314,
+              181,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "203",
+            "bounds_client": [
+              211,
+              314,
+              205,
+              38
+            ],
+            "enabled": true,
+            "focused": true
+          },
+          {
+            "id": "204",
+            "bounds_client": [
+              22,
+              540,
+              202,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "205",
+            "bounds_client": [
+              232,
+              540,
+              249,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "206",
+            "bounds_client": [
+              424,
+              314,
+              211,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "207",
+            "bounds_client": [
+              643,
+              314,
+              175,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "208",
+            "bounds_client": [
+              665,
+              540,
+              153,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "209",
+            "bounds_client": [
+              489,
+              540,
+              168,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          }
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "findings": [
+        "Reviewed the actual 840 x 600 PNG: the longer CI notice wraps to two lines, and the path fields and action rows move down without overlapping it.",
+        "The plan area is shorter and scrollable; content outside the current scroll viewport is not a clipped control. Both action rows remain fully visible, with Confirm plan highlighted."
+      ]
+    },
+    {
+      "file": "setup-confirmation.png",
+      "label": "confirmation",
+      "bytes": 7764,
+      "sha256": "8a3e6e1a4a9da5861d1171b30768aea979c1a125f40282fec4c8cafdca031dfe",
+      "dimensions": [
+        410,
+        179
+      ],
+      "receipt_pointer": "/appearance/4/image",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/appearance/4/image/geometry",
+        "hwnd": 131470,
+        "pid": 2904,
+        "window_class": "#32770",
+        "client": [
+          410,
+          179
+        ],
+        "client_origin_screen": [
+          316,
+          317
+        ],
+        "dpi_reported": 96,
+        "default_id": 7,
+        "focused_id": "7",
+        "control_count": 2,
+        "control_extent_client": [
+          236,
+          146,
+          395,
+          169
+        ],
+        "controls_outside_client": [],
+        "positive_area_control_overlaps": [],
+        "buttons": [
+          {
+            "id": "6",
+            "bounds_client": [
+              236,
+              146,
+              75,
+              23
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "7",
+            "bounds_client": [
+              320,
+              146,
+              75,
+              23
+            ],
+            "enabled": true,
+            "focused": true
+          }
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "findings": [
+        "Reviewed the actual 410 x 179 PNG: the question icon, explanatory body and both confirmation buttons fit within the dialog.",
+        "The native buttons visibly read Yes and No. No is focused and is the recorded default (control 7). No unintended overlap or clipped controls were observed; this review does not claim complete Russian localization."
+      ]
+    },
+    {
+      "file": "setup-install-busy.png",
+      "label": "install-busy",
+      "bytes": 24088,
+      "sha256": "45db56577a7303fcecc6db81456cc89763447411692fd2bb4ae65615c636ef60",
+      "dimensions": [
+        924,
+        665
+      ],
+      "receipt_pointer": "/appearance/5/image",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/appearance/5/image/geometry",
+        "hwnd": 393606,
+        "pid": 2904,
+        "window_class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "client_origin_screen": [
+          92,
+          95
+        ],
+        "dpi_reported": 96,
+        "default_id": 209,
+        "focused_id": "209",
+        "control_count": 19,
+        "control_extent_client": [
+          22,
+          18,
+          902,
+          643
+        ],
+        "controls_outside_client": [],
+        "positive_area_control_overlaps": [],
+        "buttons": [
+          {
+            "id": "201",
+            "bounds_client": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "202",
+            "bounds_client": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "203",
+            "bounds_client": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "204",
+            "bounds_client": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "205",
+            "bounds_client": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "206",
+            "bounds_client": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "207",
+            "bounds_client": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "208",
+            "bounds_client": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "209",
+            "bounds_client": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": true,
+            "focused": true
+          }
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "findings": [
+        "Reviewed the actual corrected 924 x 665 PNG: the step-3 status is readable, the working input fields and other actions are visibly disabled, and the window remains fully painted.",
+        "All four lower captions are present: Запустить Studio, Вернуть предыдущую..., Остановить, Закрыть. Their borders are visible. Остановить (209) has the cyan focus/default outline and is the only enabled action in that row, agreeing with the recorded geometry.",
+        "The former solid white lower-button rectangles are absent. The four buttons occupy client y=605 through 642 inclusive, within the 665-pixel client height; no unintended overlap or clipped controls were observed."
+      ]
+    },
+    {
+      "file": "setup-updated-library.png",
+      "label": "update-B-library",
+      "bytes": 39874,
+      "sha256": "71c3f635a9410a4f929e205211b6be8ad8fa6c8039ed4b14a38bbcc026bc129f",
+      "dimensions": [
+        960,
+        600
+      ],
+      "receipt_pointer": "/captures/0",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/captures/0",
+        "observation_step": "update-B-library",
+        "pid": 2316,
+        "client": [
+          960,
+          600
+        ],
+        "hwnd": null,
+        "client_origin_screen": null,
+        "missing_geometry_note": "This application capture and its matching observation record PID and client dimensions, but do not record HWND, screen origin or per-control rectangles. They are intentionally not inferred from other windows.",
+        "capture_method": "PrintWindow-owned-client",
+        "capture_flags": 3,
+        "selected_row_region_client": [
+          36,
+          150,
+          924,
+          187
+        ],
+        "geometry_check_scope": "Visual containment in the actual image; no numeric per-control nonoverlap claim for this frame."
+      },
+      "findings": [
+        "Reviewed the actual 960 x 600 PNG: the Music library shows one selected synthetic item, the top toolbar, filter/actions row, item row, bottom selection status, keyboard hints and all lower actions.",
+        "The title and controls are legible and fully contained. Long identifiers and paths use visible ellipses. No unintended overlap, empty button rectangles or clipped controls were observed."
+      ]
+    },
+    {
+      "file": "setup-after-rollback.png",
+      "label": "after-rollback",
+      "bytes": 28177,
+      "sha256": "9ad1a87b157d5403f8586fd63a7b95dbb93423680a68cd28e7842e3e24ce0f72",
+      "dimensions": [
+        924,
+        665
+      ],
+      "receipt_pointer": "/appearance/6/image",
+      "receipt_bytes_sha_dimensions_match": true,
+      "actual_image_viewed": true,
+      "controls_visually_passed": true,
+      "clipped_controls_observed": false,
+      "unintended_control_overlaps_observed": false,
+      "geometry": {
+        "receipt_pointer": "/appearance/6/image/geometry",
+        "hwnd": 590216,
+        "pid": 2028,
+        "window_class": "PianinoNativeSetup1",
+        "client": [
+          924,
+          665
+        ],
+        "client_origin_screen": [
+          60,
+          83
+        ],
+        "dpi_reported": 96,
+        "default_id": 204,
+        "focused_id": "204",
+        "control_count": 19,
+        "control_extent_client": [
+          22,
+          18,
+          902,
+          643
+        ],
+        "controls_outside_client": [],
+        "positive_area_control_overlaps": [],
+        "buttons": [
+          {
+            "id": "201",
+            "bounds_client": [
+              812,
+              115,
+              90,
+              32
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "202",
+            "bounds_client": [
+              22,
+              294,
+              202,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "203",
+            "bounds_client": [
+              232,
+              294,
+              226,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "204",
+            "bounds_client": [
+              22,
+              605,
+              223,
+              38
+            ],
+            "enabled": true,
+            "focused": true
+          },
+          {
+            "id": "205",
+            "bounds_client": [
+              253,
+              605,
+              270,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          },
+          {
+            "id": "206",
+            "bounds_client": [
+              466,
+              294,
+              232,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "207",
+            "bounds_client": [
+              706,
+              294,
+              196,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "208",
+            "bounds_client": [
+              728,
+              605,
+              174,
+              38
+            ],
+            "enabled": true,
+            "focused": false
+          },
+          {
+            "id": "209",
+            "bounds_client": [
+              531,
+              605,
+              189,
+              38
+            ],
+            "enabled": false,
+            "focused": false
+          }
+        ],
+        "monitor_dpi_changed": false,
+        "os_high_contrast_changed": false
+      },
+      "findings": [
+        "Reviewed the actual 924 x 665 PNG: the completed status, current version 15, highest-used number 16, absence of a previous/prepared update, and profile path are readable within the scrollable body.",
+        "Запустить Studio is visibly focused and enabled, agreeing with recorded control 204. All lower controls remain labeled and bounded. The diagnostic status Accepted is visibly English; no complete-localization claim is made.",
+        "No unintended overlap or clipped controls were observed."
+      ]
+    }
+  ]
+}

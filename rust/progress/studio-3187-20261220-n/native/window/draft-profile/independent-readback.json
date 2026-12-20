@@ -1,0 +1,14 @@
+{
+  "schema": "pianino.draft-profile.native.readback.v1",
+  "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "exe_sha256": "3a2d9d87bfcaddf554cb2a09983e13b81fa5e8ab7973728cb8356e071de0081b",
+  "worker_sha256": "8b52a76597860790ca3be82a9f66b064b9a459542fb73729654517cd2411b3cc",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "observations": 18,
+  "commands": 62,
+  "clean_exits": 4,
+  "frames": 7,
+  "native_route": true,
+  "physical_acceptance": false,
+  "receipt_sha256": "773e7c9f80d556196cdba6ec3705e17bca31c03fb240e85a062a4945407be9ea"
+}

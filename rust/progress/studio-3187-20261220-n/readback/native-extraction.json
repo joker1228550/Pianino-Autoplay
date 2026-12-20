@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.block-n.artifact-extraction.v1",
+  "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "artifact_id": 17350014020,
+  "artifact_name": "windows-piano-proof-50586012727-1",
+  "run_id": 50586012727,
+  "archive": {
+    "bytes": 66171375,
+    "sha256": "f5fb8d6e4006f91e2303c375b2d8b1f962a4f8b15c9e355a287287e8ddd1ee09"
+  },
+  "metadata_sha256": "f937540bc8e3763682df9c3e970a8f86c26932624a323930a76c5a9cb53fd4b9",
+  "tool_sha256": "a8faff78f3143b5c37e18304103a4dcce7a1f43f71b5eafec9b372ab4d3ca887",
+  "file_count": 1673,
+  "file_bytes": 126813351,
+  "files_sha256": "95adcb3ed4fbd01a8b605b7b9be4888619eb44573ac310372bfcc39b0f8979cd",
+  "original_zip_modified": false,
+  "binary_executed": false,
+  "semantic_readback_performed": false,
+  "native_acceptance_claimed": false
+}

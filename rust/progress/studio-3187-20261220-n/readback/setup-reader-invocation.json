@@ -1,0 +1,19 @@
+{
+  "schema": "pianino.block-n.setup-reader-invocation.v1",
+  "setup_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "/workspace/scratch/4af734114881/Pianino-Autoplay/.github/scripts/rust_setup_receipt.py",
+    "--proof",
+    "/workspace/scratch/4af734114881/n-setup-success-50588267335/proof/rust-setup-native.json",
+    "--commit",
+    "5f2b553552d820bc7a306f59bc88514ab62ddb96"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 2.238,
+  "stdout_sha256": "d3968ca93ceb62feef66dfc78b17f3e3871f7e3b13941678cc63f2c0758c82bb",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "source_binding_sha256": "eedc88c608563e363a16971dea84ce5f70e62e1ee009d27c34c5cac67beff987",
+  "windows_binary_executed": false
+}

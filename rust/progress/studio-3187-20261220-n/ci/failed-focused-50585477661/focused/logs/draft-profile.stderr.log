@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_profile_window.py", line 453, in <module>
+    main()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_profile_window.py", line 427, in main
+    proof.run(Path(temporary.name).resolve())
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_profile_window.py", line 389, in run
+    self.close()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_transfer_window.py", line 225, in close
+    super().close()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\desktop_settings_window.py", line 169, in close
+    require(self.process.wait(timeout=10) == 0, "settings child exit failed")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1593, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe', '--ci', '--extended-keys', 'D:\\a\\_temp\\draft-transfer3187\\piano.bin']' timed out after 10 seconds

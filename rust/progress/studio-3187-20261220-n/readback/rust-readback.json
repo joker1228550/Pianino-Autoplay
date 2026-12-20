@@ -1,0 +1,108 @@
+{
+  "run_id": 50586012725,
+  "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "source_snapshots": [
+    {
+      "artifact": "pianino-rust-ubuntu-24.04-50586012725-1.zip",
+      "files": 596,
+      "exact_git_blob_matches": 596
+    },
+    {
+      "artifact": "pianino-format-50586012725-1.zip",
+      "files": 596,
+      "exact_git_blob_matches": 596
+    },
+    {
+      "artifact": "pianino-rust-windows-2022-50586012725-1.zip",
+      "files": 596,
+      "exact_git_blob_matches": 596
+    }
+  ],
+  "workspace": {
+    "linux": {
+      "job_id": 156089550546,
+      "job_status": "success",
+      "sections": {
+        "debug": {
+          "step_status": "success",
+          "complete": true,
+          "observed": {
+            "passed": 1880,
+            "failed": 0,
+            "ignored": 29,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 49
+          }
+        },
+        "release": {
+          "step_status": "success",
+          "complete": true,
+          "observed": {
+            "passed": 1880,
+            "failed": 0,
+            "ignored": 29,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 49
+          }
+        }
+      },
+      "draft_profile_subset": {
+        "debug": {
+          "pure_passed": 4,
+          "backend_passed": 6,
+          "ignored_workers": 1
+        },
+        "release": {
+          "pure_passed": 4,
+          "backend_passed": 6,
+          "ignored_workers": 1
+        }
+      }
+    },
+    "windows": {
+      "job_id": 156089550463,
+      "job_status": "success",
+      "sections": {
+        "debug": {
+          "step_status": "success",
+          "complete": true,
+          "observed": {
+            "passed": 2103,
+            "failed": 0,
+            "ignored": 33,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 49
+          }
+        },
+        "release": {
+          "step_status": "success",
+          "complete": true,
+          "observed": {
+            "passed": 2103,
+            "failed": 0,
+            "ignored": 33,
+            "measured": 0,
+            "filtered": 0,
+            "suites": 49
+          }
+        }
+      },
+      "draft_profile_subset": {
+        "debug": {
+          "pure_passed": 4,
+          "backend_passed": 5,
+          "ignored_workers": 1
+        },
+        "release": {
+          "pure_passed": 4,
+          "backend_passed": 5,
+          "ignored_workers": 1
+        }
+      }
+    }
+  },
+  "counting_note": "Workspace totals include the N subset; focused tests are reported separately and must not be added again."
+}

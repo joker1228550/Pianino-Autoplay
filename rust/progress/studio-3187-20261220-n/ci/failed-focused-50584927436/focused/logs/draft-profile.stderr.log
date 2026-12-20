@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_profile_window.py", line 453, in <module>
+    main()
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_profile_window.py", line 427, in main
+    proof.run(Path(temporary.name).resolve())
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_profile_window.py", line 335, in run
+    nodes = self.observe("child_versions", {180: 1},
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\draft_profile_window.py", line 175, in observe
+    raise ValueError("profile UI snapshot did not settle: " + step)
+ValueError: profile UI snapshot did not settle: child_versions

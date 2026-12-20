@@ -1,0 +1,30 @@
+{
+  "schema": "pianino.block-n.setup-ci-reader-comparison.v1",
+  "setup_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+  "run_id": 50588267335,
+  "all_results_equal": true,
+  "local_readback_sha256": "d3968ca93ceb62feef66dfc78b17f3e3871f7e3b13941678cc63f2c0758c82bb",
+  "windows_result_count_reason": "Native driver final verification and the separate independent reader each print the same result.",
+  "jobs": [
+    {
+      "file": "windows-job-decoded.log",
+      "job_id": 156096275385,
+      "bytes": 52311,
+      "sha256": "aa53b3ee2190da363ef3cbc4042aa3994947bb0c82fffe746b40987ea50f43cb",
+      "crlf_count": 589,
+      "reader_results": 2,
+      "all_results_equal_local_readback": true,
+      "provenance": "UTF-8 re-encoding of connector-decoded workflow job log; original line endings retained"
+    },
+    {
+      "file": "linux-readback-job-decoded.log",
+      "job_id": 156096652570,
+      "bytes": 14345,
+      "sha256": "011f92768e5a28bf5e775701228c10d23fcff1441870682ee26d0267e4fa2960",
+      "crlf_count": 0,
+      "reader_results": 1,
+      "all_results_equal_local_readback": true,
+      "provenance": "UTF-8 re-encoding of connector-decoded workflow job log; original line endings retained"
+    }
+  ]
+}

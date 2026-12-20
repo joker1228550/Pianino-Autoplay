@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "setup_commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+  "application_commits": {
+    "A": "b064b10de240f94a02f046616e20f8f5d6cb39c4",
+    "B": "b256717b56b2148da06ae710f828b6b07e898fd0"
+  },
+  "native_launches": 6,
+  "native_helper_commands": 11,
+  "actual_ready_frames": 3,
+  "durable_snapshots": 20,
+  "profile_snapshots": 8,
+  "profile_files": 7,
+  "playback_setting_preserved": true,
+  "legacy_timing_setting_preserved": true,
+  "native_pngs": 8,
+  "tests": 32,
+  "neon": {
+    "states": 7,
+    "captures": 7,
+    "uia_commands": 49,
+    "keyboard_routes": 6,
+    "native_button_provider": true,
+    "disabled_invoke_refusals": 1,
+    "actual_dpi": 96,
+    "font_fixture_scales": [
+      100,
+      125,
+      150,
+      200
+    ],
+    "monitor_dpi_changed": false,
+    "os_high_contrast_changed": false
+  },
+  "local_wizard": true,
+  "retained_launcher": true,
+  "explicit_confirmation": true,
+  "owned_wizard_crash_recovered": true,
+  "rollback_preserves_high_water": true,
+  "ordinary_channel_configured": false,
+  "publisher_trust": false,
+  "release_accepted": false
+}

@@ -1,0 +1,264 @@
+{
+  "schema": "pianino.draft-profile.independent-visual-review.v1",
+  "scope": "Seven actual final N PNGs from the main native Windows run only. All seven images were viewed, including every image with different bytes from the focused run.",
+  "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "run_id": 50586012727,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/50586012727",
+  "run_conclusion": "success",
+  "artifact": {
+    "id": 17350014020,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17350014020"
+  },
+  "check_json_sha256": "773e7c9f80d556196cdba6ec3705e17bca31c03fb240e85a062a4945407be9ea",
+  "reviewer": "draft_profile_ui",
+  "review_method": "Actual visual inspection of all seven retained PNG images, with exact file digests and dimensions checked against the capture receipt and bound UI Automation owner geometry.",
+  "comparison": {
+    "focused_run_id": 50586012765,
+    "focused_artifact_id": 17350100612,
+    "identical_pngs": 2,
+    "different_pngs": 5,
+    "conclusion": "Two PNGs have identical bytes; five differ in displayed paths, plan identity or version times. All seven actual main native images were inspected. Layout and control visibility agree with the focused review."
+  },
+  "controls_passed": true,
+  "no_unintended_control_clipping_observed": true,
+  "no_unintended_control_overlap_observed": true,
+  "frames": [
+    {
+      "file": "draft-profile-archive.png",
+      "sha256": "fc9b4599d6f1ae95a39925542cd140d217c54aca38dfead4e4fef5f3dd4cca22",
+      "bytes": 38694,
+      "width": 880,
+      "height": 520,
+      "painted_nonzero_bbox": [
+        0,
+        0,
+        880,
+        520
+      ],
+      "snapshot_command": 11,
+      "pid": 2984,
+      "hwnd": 8781852,
+      "uia_root_bounds": [
+        28,
+        51,
+        880,
+        520
+      ],
+      "max_visible_control_right_client_x": 844,
+      "actual_image_viewed": true,
+      "same_png_bytes_as_focused": true,
+      "focused_png_sha256": "fc9b4599d6f1ae95a39925542cd140d217c54aca38dfead4e4fef5f3dd4cca22",
+      "controls_passed": true,
+      "no_unintended_control_clipping_observed": true,
+      "no_unintended_control_overlap_observed": true,
+      "finding": "Archive selection pane is legible. Primary and backup project choices, verification, explicit Add action and return controls are fully visible. No unintended control clipping or overlap observed."
+    },
+    {
+      "file": "draft-profile-plan.png",
+      "sha256": "f985c2bba71585e0711b92db9b267fb1b61f16fd6e537e77d302f41f04a4f2ec",
+      "bytes": 38772,
+      "width": 880,
+      "height": 520,
+      "painted_nonzero_bbox": [
+        0,
+        0,
+        880,
+        520
+      ],
+      "snapshot_command": 23,
+      "pid": 2984,
+      "hwnd": 8781852,
+      "uia_root_bounds": [
+        28,
+        51,
+        880,
+        520
+      ],
+      "max_visible_control_right_client_x": 844,
+      "actual_image_viewed": true,
+      "same_png_bytes_as_focused": false,
+      "focused_png_sha256": "dd9e36fbbff38c27f41c35fa956943ffd9b78b5462754fcfa9b333f43d857fd3",
+      "controls_passed": true,
+      "no_unintended_control_clipping_observed": true,
+      "no_unintended_control_overlap_observed": true,
+      "finding": "Compact plan pane shows both archive provenance rows, folder controls and explicit Create action. No unintended control clipping or overlap observed."
+    },
+    {
+      "file": "draft-profile-wide.png",
+      "sha256": "ecd086c8beac88c96c8d9eabc53512d19ed189e2c18400c76a8c530ee688e3f6",
+      "bytes": 58920,
+      "width": 1024,
+      "height": 640,
+      "painted_nonzero_bbox": [
+        0,
+        0,
+        996,
+        640
+      ],
+      "snapshot_command": 24,
+      "pid": 2984,
+      "hwnd": 8781852,
+      "uia_root_bounds": [
+        28,
+        51,
+        1024,
+        640
+      ],
+      "max_visible_control_right_client_x": 972,
+      "actual_image_viewed": true,
+      "same_png_bytes_as_focused": false,
+      "focused_png_sha256": "28564253c0904f797c873bec731e98e592ae24f50a40161df16851f8733b1be9",
+      "controls_passed": true,
+      "no_unintended_control_clipping_observed": true,
+      "no_unintended_control_overlap_observed": true,
+      "finding": "Fresh wider layout reflows the folder controls, provenance rows and action bar. All controls are fully visible; only the exterior background capture has the separate limitation below. No unintended control clipping or overlap observed."
+    },
+    {
+      "file": "draft-profile-ready.png",
+      "sha256": "084ada09281dda9eec8fd16b135447df6f15fdcb6cc181f9171d0c96d77eb617",
+      "bytes": 40572,
+      "width": 880,
+      "height": 520,
+      "painted_nonzero_bbox": [
+        0,
+        0,
+        880,
+        520
+      ],
+      "snapshot_command": 32,
+      "pid": 2984,
+      "hwnd": 8781852,
+      "uia_root_bounds": [
+        28,
+        51,
+        880,
+        520
+      ],
+      "max_visible_control_right_client_x": 844,
+      "actual_image_viewed": true,
+      "same_png_bytes_as_focused": false,
+      "focused_png_sha256": "9cef3716720af00b84cd6242f2f749cc587d5567ded8cfb1ac8be4a21a27e0c9",
+      "controls_passed": true,
+      "no_unintended_control_clipping_observed": true,
+      "no_unintended_control_overlap_observed": true,
+      "finding": "Compact created-profile pane clearly exposes the separate Open profile action. Both provenance rows and navigation controls are fully visible. No unintended control clipping or overlap observed."
+    },
+    {
+      "file": "draft-profile-versions.png",
+      "sha256": "b28073577218101d70ee897c9b0e3a9be699c54273928ada61760f8a10c038ca",
+      "bytes": 38065,
+      "width": 880,
+      "height": 520,
+      "painted_nonzero_bbox": [
+        0,
+        0,
+        880,
+        520
+      ],
+      "snapshot_command": 37,
+      "pid": 6692,
+      "hwnd": 2425516,
+      "uia_root_bounds": [
+        28,
+        51,
+        880,
+        520
+      ],
+      "max_visible_control_right_client_x": 844,
+      "actual_image_viewed": true,
+      "same_png_bytes_as_focused": false,
+      "focused_png_sha256": "7a547946dd2e7b67c01c3b6fec760065d37fb4a1b2ee95f8d713d6fde506a8c7",
+      "controls_passed": true,
+      "no_unintended_control_clipping_observed": true,
+      "no_unintended_control_overlap_observed": true,
+      "finding": "The independent child lists the two imported versions and exposes the explicit Open copy action. Long titles use visible ellipses. No unintended control clipping or overlap observed."
+    },
+    {
+      "file": "draft-profile-restored.png",
+      "sha256": "a6e2f5f803ea1b1a49a4983059f66d7d9616333fc8054b84f96f3e7c8c7b314d",
+      "bytes": 38884,
+      "width": 880,
+      "height": 520,
+      "painted_nonzero_bbox": [
+        0,
+        0,
+        880,
+        520
+      ],
+      "snapshot_command": 40,
+      "pid": 6692,
+      "hwnd": 2425516,
+      "uia_root_bounds": [
+        28,
+        51,
+        880,
+        520
+      ],
+      "max_visible_control_right_client_x": 844,
+      "actual_image_viewed": true,
+      "same_png_bytes_as_focused": true,
+      "focused_png_sha256": "a6e2f5f803ea1b1a49a4983059f66d7d9616333fc8054b84f96f3e7c8c7b314d",
+      "controls_passed": true,
+      "no_unintended_control_clipping_observed": true,
+      "no_unintended_control_overlap_observed": true,
+      "finding": "The explicitly restored editor displays the preserved fixture text and its validation diagnostic; editor and save controls remain fully visible and legible. No unintended control clipping or overlap observed."
+    },
+    {
+      "file": "draft-profile-reopened.png",
+      "sha256": "cab79c20c51a62b0b9b99846976bfcc81360b2b13dd1b3db0a428ac595490cf2",
+      "bytes": 42865,
+      "width": 880,
+      "height": 520,
+      "painted_nonzero_bbox": [
+        0,
+        0,
+        880,
+        520
+      ],
+      "snapshot_command": 59,
+      "pid": 3040,
+      "hwnd": 3932764,
+      "uia_root_bounds": [
+        28,
+        51,
+        880,
+        520
+      ],
+      "max_visible_control_right_client_x": 844,
+      "actual_image_viewed": true,
+      "same_png_bytes_as_focused": false,
+      "focused_png_sha256": "dc216c07a7037be499bb57fc2bc2308de9ac73bc21daea098f21b983182e7d23",
+      "controls_passed": true,
+      "no_unintended_control_clipping_observed": true,
+      "no_unintended_control_overlap_observed": true,
+      "finding": "The reopened profile shows the named saved version, closing checkpoint and both imported versions. List and restore/navigation controls remain fully visible. No unintended control clipping or overlap observed."
+    }
+  ],
+  "capture_limitations": [
+    {
+      "file": "draft-profile-wide.png",
+      "blocking": false,
+      "observed": "The 1024 by 640 PNG is painted through client x995; the last 28 columns, x996 through x1023, contain zero RGB values. All visible controls end at or before client x972, leaving 24 painted background pixels beyond the controls. This same exterior-background limitation occurs in the focused capture.",
+      "missing_background_pixels": 28,
+      "painted_width": 996,
+      "max_visible_control_right_client_x": 972,
+      "painted_margin_after_controls_pixels": 24,
+      "uia_root_bounds": [
+        28,
+        51,
+        1024,
+        640
+      ],
+      "inferred_cause": "The painted screen boundary is x28 plus 996, or x1024. This is consistent with PrintWindow clipping background outside the runner desktop, but desktop dimensions were not recorded and the cause remains an inference.",
+      "desktop_dimensions_recorded": false,
+      "product_layout_defect_observed": false,
+      "obscured_controls_observed": false,
+      "complete_full_width_background_capture_claimed": false
+    }
+  ],
+  "physical_dpi_acceptance": false,
+  "physical_input_acceptance": false,
+  "physical_sound_acceptance": false,
+  "production_acceptance": false,
+  "limitations": "Visual evidence covers these CI captures only. It does not establish physical DPI, device, sound, game, Narrator or production acceptance."
+}

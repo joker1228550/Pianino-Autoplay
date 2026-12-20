@@ -1,0 +1,53 @@
+{
+  "schema": "pianino.block-n.publication-history.v1",
+  "branch": "implementation/neon-studio-20261207",
+  "commits": [
+    {
+      "purpose": "M final evidence",
+      "commit": "edb9574f41e215f87245fc30cce56667a884616d",
+      "tree": "a497f9662e5f5ba3c03e2f2fa9598e9ef373752a",
+      "parent": "5e191189281872472871176053d82bad4645d1d9"
+    },
+    {
+      "purpose": "N implementation",
+      "commit": "04ad853286376f7eb284ab835f9a82aff40e388d",
+      "tree": "7fa689ae09bb0c43c5eb2ea941e52ae5a84a580a",
+      "parent": "edb9574f41e215f87245fc30cce56667a884616d"
+    },
+    {
+      "purpose": "N proof retention",
+      "commit": "13cc74e44c2edd290ee42c49c7ccc27ee3533588",
+      "tree": "f20c15a3f46c50dc9dd6bec602c19a77ea7a5bc8",
+      "parent": "04ad853286376f7eb284ab835f9a82aff40e388d"
+    },
+    {
+      "purpose": "N child Versions root",
+      "commit": "b380b57a4f09b19b4ccc36839f822067d5b0c063",
+      "tree": "e7fdf58a4ff5293f775fffca3e026bb794d168e5",
+      "parent": "13cc74e44c2edd290ee42c49c7ccc27ee3533588"
+    },
+    {
+      "purpose": "N observed resize and parent drain",
+      "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+      "tree": "12463cca6e19353bdcc426115ab6b08dd3d8cd10",
+      "parent": "b380b57a4f09b19b4ccc36839f822067d5b0c063"
+    },
+    {
+      "purpose": "M to N to M setup pins",
+      "commit": "475d07769a7878b34f3ef683c01168d92dcbc80e",
+      "tree": "d2b6931b05d8a06861390ebe0280bc45d9578854",
+      "parent": "b256717b56b2148da06ae710f828b6b07e898fd0"
+    },
+    {
+      "purpose": "N setup observed client restoration",
+      "commit": "5f2b553552d820bc7a306f59bc88514ab62ddb96",
+      "tree": "faa3c3a324a41910abee3eb48dc57eeea10bd45a",
+      "parent": "475d07769a7878b34f3ef683c01168d92dcbc80e"
+    }
+  ],
+  "force_updates": false,
+  "staged_and_remote_tree_compared": true,
+  "latest_source": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "runtime_acceptance_claimed": false,
+  "setup_source": "5f2b553552d820bc7a306f59bc88514ab62ddb96"
+}

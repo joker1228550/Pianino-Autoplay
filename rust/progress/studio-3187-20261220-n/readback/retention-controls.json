@@ -1,0 +1,28 @@
+{
+  "schema": "pianino.block-n.retention-tool-controls.v1",
+  "controls": [
+    "complete-N-selection-original-CRLF-hidden-path-and-inner-Portable-inventory",
+    "newline-drift-refused",
+    "traversal-refused-no-output",
+    "alias-refused-no-output",
+    "symlink-refused-no-output",
+    "API-digest-mismatch-refused",
+    "missing-N-paths-refused",
+    "explicit-incomplete-recorded-without-semantic-success",
+    "optional-hidden-setup-source-and-public-key-retained",
+    "previous-M-setup-exact-API-bound-ZIP-selected-without-source-tree"
+  ],
+  "count": 10,
+  "previous_setup_retention": {
+    "byte_checksums_verified": true,
+    "files": 282,
+    "checksum_manifest_excludes_itself": true,
+    "semantic_readback_performed": false,
+    "output": "/workspace/scratch/4af734114881/n-retention-controls-ubt0e7hf/previous-setup-output",
+    "artifacts": 1,
+    "retained_artifact_files": 275,
+    "retained_artifact_bytes": 704479
+  },
+  "semantic_readback_performed": false,
+  "native_acceptance_claimed": false
+}

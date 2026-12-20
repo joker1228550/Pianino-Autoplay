@@ -1,0 +1,4198 @@
+{
+  "api_size_digest_matched": true,
+  "archive": {
+    "bytes": 2501782,
+    "file": "pianino-format-50586012725-1.zip",
+    "sha256": "96cb7a5b08c07ed11bab28bd36d958dff303f71482b1e1a94b64d54b0be79d3b"
+  },
+  "artifact_id": 17349552258,
+  "kind": "format",
+  "members": [
+    {
+      "bytes": 0,
+      "exclusion": null,
+      "file": "_temp/rustfmt.patch",
+      "retained_as": "ci/rustfmt.patch",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 8520,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/feedback.rs",
+      "retained_as": null,
+      "sha256": "7185c429ea87cb524ed7432d9758fbe9adca7283bf24fe2c470f49cae5458f55"
+    },
+    {
+      "bytes": 7751,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/adaptive.rs",
+      "retained_as": null,
+      "sha256": "bf2e3acb9a0cbcede9181273192009914fa52be4c0ee9db49ab8e07f0f9f9ffb"
+    },
+    {
+      "bytes": 8623,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/fixed/skill.rs",
+      "retained_as": null,
+      "sha256": "ba78377e2c23b28f226d4dbcd15e97085133538c7d3f69b9e3484649cb37b92b"
+    },
+    {
+      "bytes": 7473,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/fixed/virtual_piano.rs",
+      "retained_as": null,
+      "sha256": "3d0a5f852141c7ece98eb018cd20c7c74ed6d228874f1d472e1944554300bf8b"
+    },
+    {
+      "bytes": 10900,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/fixed.rs",
+      "retained_as": null,
+      "sha256": "678f7a6d84fae25f6c1aedf3c255ed8b9c6aa0cba7335b473057ef8e813cfcc8"
+    },
+    {
+      "bytes": 532,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/lib.rs",
+      "retained_as": null,
+      "sha256": "d746da827e0cf9ce37443aa40e4f5c6f38737a4e0448b9c1315e50172b400457"
+    },
+    {
+      "bytes": 11479,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic/file.rs",
+      "retained_as": null,
+      "sha256": "ba50e106be94382f12265584cec2e653ba2cbb651d5fa2d1438275dd80b89260"
+    },
+    {
+      "bytes": 9492,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic/projection/tests.rs",
+      "retained_as": null,
+      "sha256": "08240ac295f7e6af7d1c03b0607d869e8db642e2be945783b4332d91802a7376"
+    },
+    {
+      "bytes": 10523,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic/projection.rs",
+      "retained_as": null,
+      "sha256": "011a4871f8fca55452eabb1ef57147682b8f5f3232257b9f421997e904b0aa8e"
+    },
+    {
+      "bytes": 12295,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic/sustain/tests.rs",
+      "retained_as": null,
+      "sha256": "2c37d60e101087b9e578b0b4ddbab603f7db8ba7fb69624520ded31377c16dac"
+    },
+    {
+      "bytes": 16592,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic/sustain.rs",
+      "retained_as": null,
+      "sha256": "0114730069ed13631910ed0c65e07a13666e549b5593e5dbbc0151ae69a2915b"
+    },
+    {
+      "bytes": 6431,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic/timing/dispatch.rs",
+      "retained_as": null,
+      "sha256": "139e8fb0cf04b4cdb69cab07307a25ba50a620c05986cd34402b0429bb59900c"
+    },
+    {
+      "bytes": 19386,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic/timing.rs",
+      "retained_as": null,
+      "sha256": "f98cded4596215407a3c4ee735cca0931945f3d210f7fa52d512eaf791901e71"
+    },
+    {
+      "bytes": 12322,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/majestic.rs",
+      "retained_as": null,
+      "sha256": "080a19ddbf3a2657d66a4552e04f0075b5c0ebc8dff2ac809d0dfeee7b51b308"
+    },
+    {
+      "bytes": 15546,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/plan.rs",
+      "retained_as": null,
+      "sha256": "55fc412d23da8e8f523ac484f8b794909b911613dabf60317ea65654a02fe2b0"
+    },
+    {
+      "bytes": 10609,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/src/score.rs",
+      "retained_as": null,
+      "sha256": "796dfbd12c37d0d58748fd263f35067a5231ed06b6fb66648e6c8940ad122975"
+    },
+    {
+      "bytes": 10175,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/arrangements.rs",
+      "retained_as": null,
+      "sha256": "5209ef5f2e364bef2476d4159ecb17fa9a24ff18f169abc46471e0c700e8a560"
+    },
+    {
+      "bytes": 9457,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/contracts.rs",
+      "retained_as": null,
+      "sha256": "6edc97385ec1023d1e51e41dbf68abcda4741ce0b08701ec1374d251898723ad"
+    },
+    {
+      "bytes": 13370,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/execution.rs",
+      "retained_as": null,
+      "sha256": "2b812dc5698d022dbbfa9e1ad37cb2dae772dba5ba6c9ea8dcbe8c152bb672de"
+    },
+    {
+      "bytes": 10251,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/legacy_sustain.rs",
+      "retained_as": null,
+      "sha256": "d80f6f7bcf70fffb246d694c8d23949ad72a7ec765a1987275d929761a168e89"
+    },
+    {
+      "bytes": 8823,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/manual_timing.rs",
+      "retained_as": null,
+      "sha256": "42c089e5920a4dd2af7684ac1e0d41a73ed27039cbf528538e214ee889006333"
+    },
+    {
+      "bytes": 12125,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/matrix.rs",
+      "retained_as": null,
+      "sha256": "06bcb5b59104a36c62d4841cae5be433c6b970b0e40add0d735ec8874e9cbfb7"
+    },
+    {
+      "bytes": 12966,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/repeats.rs",
+      "retained_as": null,
+      "sha256": "9c3284e535ffaf094d452c79dd9bb957714480fcee059a35b5dd17c31f03f419"
+    },
+    {
+      "bytes": 1736,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/assist/tests/sheets.rs",
+      "retained_as": null,
+      "sha256": "58518f7e7990ba75534659edad8664837faa1ffcef8aaa61bbfda0af0e2e006b"
+    },
+    {
+      "bytes": 4258,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/bookmarks.rs",
+      "retained_as": null,
+      "sha256": "3c805279b1753a2d9c14f6d68f4a0b11b71bdbb9cb46c83927782cf6c4487600"
+    },
+    {
+      "bytes": 4146,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/examples/legacy_timing_oracle.rs",
+      "retained_as": null,
+      "sha256": "3ea5ced8d3f64c09f1b8f905fa4b7b5307b1e17ee4c4ee0cb20f4854999b1196"
+    },
+    {
+      "bytes": 7243,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/deflate.rs",
+      "retained_as": null,
+      "sha256": "4093775a2c2f511575427db405a0b0007f43c7e9051e975824af4335668af83b"
+    },
+    {
+      "bytes": 24262,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/editor.rs",
+      "retained_as": null,
+      "sha256": "8376376b8367ccfd340ab04e4626a4f9f60d4149af613fb58f982a3d49482e6c"
+    },
+    {
+      "bytes": 5283,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/fingerprint/tests.rs",
+      "retained_as": null,
+      "sha256": "6ef3e95dc6b43c59eb11856cf2bbf59ca650e19374e8f53e1fc8b719eb5f031c"
+    },
+    {
+      "bytes": 4149,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/fingerprint.rs",
+      "retained_as": null,
+      "sha256": "0bbb19e3f11bfaa2d6ce8082c417e1d306deba4310f01a4fccdedd120880d0f8"
+    },
+    {
+      "bytes": 9348,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/reader.rs",
+      "retained_as": null,
+      "sha256": "a3d1e4256a99e9734d9ebbcfabc5a3c6e427ff8bb5af4454afbbb1cf7584f2f4"
+    },
+    {
+      "bytes": 10065,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/settings.rs",
+      "retained_as": null,
+      "sha256": "5dcd78970e5f5017d8c8394a34ad3b398ec23c074b981fcee14dff59019e6853"
+    },
+    {
+      "bytes": 3284,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/source.rs",
+      "retained_as": null,
+      "sha256": "fc701908b4448302443c00b58460e9254ea5b936e532a9e8ef3441d9d96af572"
+    },
+    {
+      "bytes": 7132,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/sustain/build.rs",
+      "retained_as": null,
+      "sha256": "2c82c9dbd781e63da136f8fe1dbe702655a10d68b1db7b53bb90a9c7f65292b5"
+    },
+    {
+      "bytes": 6133,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/sustain/legacy.rs",
+      "retained_as": null,
+      "sha256": "d21161b8e600bad9a730ae0642268ab1707e98d8b15825a3f7a376cda1f36af6"
+    },
+    {
+      "bytes": 7997,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/sustain/tests.rs",
+      "retained_as": null,
+      "sha256": "9d1e557b4c313fe4583a4a1e054aa82c32a2e6dd77a74daac63e3f4f9c6b356d"
+    },
+    {
+      "bytes": 7849,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/sustain.rs",
+      "retained_as": null,
+      "sha256": "e0d3f998b2ad0e31e0b7a3ca6d7354c547a622a0712b9685d96ecec5d02e1bb3"
+    },
+    {
+      "bytes": 17491,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json/tests.rs",
+      "retained_as": null,
+      "sha256": "faafa3addfca2efea69cffc423b23ed0a9c68ab706a315f00a116d2495e3d80a"
+    },
+    {
+      "bytes": 15906,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/json.rs",
+      "retained_as": null,
+      "sha256": "a2c6f84d2c111773e0c70dc3b7530fbfaf406847f4a294e4fdc50261b2d9eb0e"
+    },
+    {
+      "bytes": 18199,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/text.rs",
+      "retained_as": null,
+      "sha256": "61e24bb7859b29cabe37dbc944b2a7dfd8129e9a6064c95a81f510cf43c50994"
+    },
+    {
+      "bytes": 2974,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/timing/codec.rs",
+      "retained_as": null,
+      "sha256": "630443cda9909d16b07669078dc0cf807a904bf42bdb0725bc4963718691b350"
+    },
+    {
+      "bytes": 10505,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/timing/tests.rs",
+      "retained_as": null,
+      "sha256": "2afe5d3ea0e50ef9091cadb120df4af28ffd3c62f6b6fb8ba9fa6284a54c1860"
+    },
+    {
+      "bytes": 9626,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy/timing.rs",
+      "retained_as": null,
+      "sha256": "161a39b668a276e7b18725486e5c4d8a74d3b7cd8b2f0b9a0ad4147283c0c2e1"
+    },
+    {
+      "bytes": 12765,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy.rs",
+      "retained_as": null,
+      "sha256": "2b88a18644e18d5334b653c873187a82edad3335357096857206167f01c1c500"
+    },
+    {
+      "bytes": 7739,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy_export/sustain.rs",
+      "retained_as": null,
+      "sha256": "857ff005225e51cb98a11a72f4ad1803bc78545e361aaf6e84927987e99c412c"
+    },
+    {
+      "bytes": 15460,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy_export.rs",
+      "retained_as": null,
+      "sha256": "18f2cced9c91b2dfca74fcc47ed9fe233134049af3f3bd28a5bd833069f241aa"
+    },
+    {
+      "bytes": 7822,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/legacy_stream.rs",
+      "retained_as": null,
+      "sha256": "ca4d84ff6eefee7f8c8e9ae7112589da712027c934c1d29f8f18e65107b00906"
+    },
+    {
+      "bytes": 13386,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/lib.rs",
+      "retained_as": null,
+      "sha256": "0c46f15050dfa5f40325f7126562270ae9c2b5a5586e8e737f35b93f2fdf4e32"
+    },
+    {
+      "bytes": 6956,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/meter.rs",
+      "retained_as": null,
+      "sha256": "24f439c406844104b1feafe0f536de7eb0ef344a07e2208b4ce81652ed860f56"
+    },
+    {
+      "bytes": 4131,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/mix.rs",
+      "retained_as": null,
+      "sha256": "54d3c7f1d288d2e36264119de25f70a6a7d47b50a406818be189cdb6f5ccb090"
+    },
+    {
+      "bytes": 6027,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/notation/render.rs",
+      "retained_as": null,
+      "sha256": "d03583b7a32d0d502d82ce753d10eb1cd115baa3c7eddcade1348d0cfdae2f29"
+    },
+    {
+      "bytes": 12658,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/notation/parse.rs",
+      "retained_as": null,
+      "sha256": "c26ddc3878375b34fa05e9cf61295304eea5397305e337c9fe027ec64bd13b3a"
+    },
+    {
+      "bytes": 8020,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/notation.rs",
+      "retained_as": null,
+      "sha256": "647d375b51a5db5470cf2a94dc36ed405a708b42c02adfaba5ff597b26e2e56f"
+    },
+    {
+      "bytes": 4886,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/project_file/layers.rs",
+      "retained_as": null,
+      "sha256": "00eaa6556b0b871be6211918ddebbcfbd8db20f3d77fbd0a1ee08f60ffe64faf"
+    },
+    {
+      "bytes": 3320,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/project_file/mixer.rs",
+      "retained_as": null,
+      "sha256": "16fd9ee2f37501e6501f7f5e323b28c53d1de1232460e2fe86cb95b1c4c4c221"
+    },
+    {
+      "bytes": 11223,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/project_file/writing.rs",
+      "retained_as": null,
+      "sha256": "293416eb9004686c6187c0f9359f5c58b4a1c40a82e595cf17488e40dd3eed3e"
+    },
+    {
+      "bytes": 20659,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/project_file.rs",
+      "retained_as": null,
+      "sha256": "67cf55f89d5dc2cba262f87d8f901ebbbe12b006d126ce241615b4df21b192b3"
+    },
+    {
+      "bytes": 10892,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/reader.rs",
+      "retained_as": null,
+      "sha256": "46ca9606797495dd3ff393ccd196809bc1d9a7bc73d7e883fd68718c587a45b3"
+    },
+    {
+      "bytes": 5453,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/take/smf.rs",
+      "retained_as": null,
+      "sha256": "65c89acc6374a4f1fe3b773d028eeef4b3fc5e306e9e71bded6d89d5fd7e950a"
+    },
+    {
+      "bytes": 8522,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/take/tests.rs",
+      "retained_as": null,
+      "sha256": "bf69675c4b4409d94913692c6267e0a5992d34ed962c47f89e80118557e23827"
+    },
+    {
+      "bytes": 6991,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/tracks.rs",
+      "retained_as": null,
+      "sha256": "138479ba690963e07caed295de17a6ac18b01ab9180afbd78dcfe9767d442d16"
+    },
+    {
+      "bytes": 8068,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/src/take.rs",
+      "retained_as": null,
+      "sha256": "e2b7c3fda9ac076ad917e20c6752d9cd430a7970bab4ad26d72221f1abb22f24"
+    },
+    {
+      "bytes": 8993,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/bookmarks.rs",
+      "retained_as": null,
+      "sha256": "a5ccdff3c624b8b43d89a49d94e7e051cdce3ad55414fc7311ca9b7c5c8167dc"
+    },
+    {
+      "bytes": 9329,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/edited_sustain.rs",
+      "retained_as": null,
+      "sha256": "692fb92c0c23ea0e55b4ef50e7c59b73cbe8744ad266bd36b3c6f300cf500e40"
+    },
+    {
+      "bytes": 14145,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/editor.rs",
+      "retained_as": null,
+      "sha256": "0c548b3fa1cac452123f5f4a9212a85eebc839dc32e7ed1ea98164d23d9ba1a9"
+    },
+    {
+      "bytes": 12704,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/import.rs",
+      "retained_as": null,
+      "sha256": "36a70f56ad2149c646cb108debed814e2df588e5641ff5479f9b3d3634838f6a"
+    },
+    {
+      "bytes": 11471,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/legacy_export.rs",
+      "retained_as": null,
+      "sha256": "9b04120c837f647b5734203dbd8c9090d3022d1573c96df03426768f92e748fa"
+    },
+    {
+      "bytes": 7850,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/legacy_stream.rs",
+      "retained_as": null,
+      "sha256": "be6efbcb986c752d4d1a1ed03a6b977189d947906a4b93ce026e0afaca485caf"
+    },
+    {
+      "bytes": 6123,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/legacy_timing_writing.rs",
+      "retained_as": null,
+      "sha256": "9e199f0d4baa49373d74ad590d5f68b38feb73ee568fcef3505e788f46e128ca"
+    },
+    {
+      "bytes": 8770,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/mix_projection.rs",
+      "retained_as": null,
+      "sha256": "d0172d80938f603227490739f584a8aa54229e6ae9aa7c24cfee1f013a2347a0"
+    },
+    {
+      "bytes": 10799,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/mix_storage.rs",
+      "retained_as": null,
+      "sha256": "46d21b099b8bf29da8a870592732cab09e3c2e50a52debd76f8ff25f22692803"
+    },
+    {
+      "bytes": 6092,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/notation.rs",
+      "retained_as": null,
+      "sha256": "270277d8d28982f1f8eb342801c384d885d93eb6ac19bd060f51951b24cdb84e"
+    },
+    {
+      "bytes": 3283,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/plain_notation.rs",
+      "retained_as": null,
+      "sha256": "197c0859a6af383b8741384fb85aa12976782f87cd31273ea6caf896dd06cb4c"
+    },
+    {
+      "bytes": 11615,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/project_file.rs",
+      "retained_as": null,
+      "sha256": "328bc64a530a3e438f9dac0e589fe667f57ee7f102ff2dc22a3d7a7f18556ae4"
+    },
+    {
+      "bytes": 1554,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/reference.rs",
+      "retained_as": null,
+      "sha256": "86e837bf668b17bc8aa869e1b957713a9d36559bc0501bbee043cd74d284ca38"
+    },
+    {
+      "bytes": 4782,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/sheets.rs",
+      "retained_as": null,
+      "sha256": "d66c54901851398adf32104e47d823d9520e521b77e0b49fc3d9e30ef06cd34a"
+    },
+    {
+      "bytes": 6071,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/tracks.rs",
+      "retained_as": null,
+      "sha256": "498d41570ceccdd73e21589d072bca46b15c8b3c7f307a52aef1077f02fe0bf0"
+    },
+    {
+      "bytes": 13602,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/midi/tests/writing.rs",
+      "retained_as": null,
+      "sha256": "2f884f78382e3cf44690e430c6a40d2d9060116dd22bdc2d4b796b9f37f92139"
+    },
+    {
+      "bytes": 40687,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/analysis.rs",
+      "retained_as": null,
+      "sha256": "031de2ab563d899d253c932e0d725f2273eb85a1e5c96174f3566ef59be37d1b"
+    },
+    {
+      "bytes": 14095,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/audition.rs",
+      "retained_as": null,
+      "sha256": "e54992af75d63759a2fdd5beefb72a6ad70a8bba701ed585d3d5ba4af5ce35d1"
+    },
+    {
+      "bytes": 6940,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/fault.rs",
+      "retained_as": null,
+      "sha256": "ac6ec4c29707b90b2dfee62ae4a58e5dd5dd2aa8063d2be7b9befd51315dade3"
+    },
+    {
+      "bytes": 35078,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/ogg.rs",
+      "retained_as": null,
+      "sha256": "bd786b059ed3aaebbaed76bdd2bda414e784b12e750950a0f7eda0dda5fa78bb"
+    },
+    {
+      "bytes": 65496,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/output.rs",
+      "retained_as": null,
+      "sha256": "78c08d233d5c2461c07f343eaa79dea307422963527452d0b13669e73e32e44a"
+    },
+    {
+      "bytes": 28951,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/prefetch.rs",
+      "retained_as": null,
+      "sha256": "82204fead2c0342c59e167bbc4e006262503a589d569130568aa9d982503bc91"
+    },
+    {
+      "bytes": 15092,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/stream.rs",
+      "retained_as": null,
+      "sha256": "ccca3fb0ba0c185f6bebed71ad17e64eca5d3fb2d87c90f75f791e3587926a3e"
+    },
+    {
+      "bytes": 3312,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio/test_signal.rs",
+      "retained_as": null,
+      "sha256": "3ab37adb9f9f4e7f284aaa58add36d83ac0320fbf0ca6970c4304b4123e36b66"
+    },
+    {
+      "bytes": 22372,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/audio.rs",
+      "retained_as": null,
+      "sha256": "09a9bcfca743394f67957179704a3d35d779a341d0c4585d2a4c3cd9ce84b3e6"
+    },
+    {
+      "bytes": 1950,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/binding/portable.rs",
+      "retained_as": null,
+      "sha256": "7520be0413e2573e2df81dc1288667df1c4ae94d99690f5e6fc19badb15788d8"
+    },
+    {
+      "bytes": 12321,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/binding/portable_tests.rs",
+      "retained_as": null,
+      "sha256": "96759690a782407aaf7dadd08f817eda068c84e9d679478eb484cd152a1ace30"
+    },
+    {
+      "bytes": 37103,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/binding.rs",
+      "retained_as": null,
+      "sha256": "a0f0bdda2cf4faefd506c7a148a1d1363938db2d4ccb214e0a690f64b07cf179"
+    },
+    {
+      "bytes": 17750,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/chord_hint.rs",
+      "retained_as": null,
+      "sha256": "b5ce8e649806e79ced4398c30a34b71054122d685f6470707cbcc60f3f18b2f0"
+    },
+    {
+      "bytes": 13063,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/commands.rs",
+      "retained_as": null,
+      "sha256": "0db22d270b1cb918fc03c223fe052f2733582d7d5726e098aefe889a1f94f9c0"
+    },
+    {
+      "bytes": 10780,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/continuous_cue.rs",
+      "retained_as": null,
+      "sha256": "f6aab1ca6a4376cca16c61529df94e682a68d6fc9c6126aff0b5b573e3d4422c"
+    },
+    {
+      "bytes": 6692,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/supervisor/hello.rs",
+      "retained_as": null,
+      "sha256": "17a76de0990bbb36d9eec57c19bc8df4fd5b128378cc2a83c9540de8c65dcd11"
+    },
+    {
+      "bytes": 4507,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/supervisor/os.rs",
+      "retained_as": null,
+      "sha256": "840d720731ba679b594366d8f06297cd8403de2d1e10672983568fef0a9b4295"
+    },
+    {
+      "bytes": 5030,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/supervisor/progress.rs",
+      "retained_as": null,
+      "sha256": "056323d4feb8abddfecf0ea00bcf894460d1eb9458a91c147f21d3b4684bf655"
+    },
+    {
+      "bytes": 11124,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/supervisor/protocol.rs",
+      "retained_as": null,
+      "sha256": "da633fb220381cdac3b008e95f2f490814169605d6b4b33f88ac7fd5321cc0d5"
+    },
+    {
+      "bytes": 12726,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/supervisor/worker.rs",
+      "retained_as": null,
+      "sha256": "bf7441886fd14c8673639736896f36ded746d6dddd5fb156ce86b6f2ece45ce3"
+    },
+    {
+      "bytes": 22144,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/supervisor/worker_tests.rs",
+      "retained_as": null,
+      "sha256": "a3832b91292a6f374bf2c2a44b54de4ff645ef8b9ae2b872fd988c42f9c1f059"
+    },
+    {
+      "bytes": 22933,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/supervisor.rs",
+      "retained_as": null,
+      "sha256": "0f730524fea3307a60925dde7ab211d5b142f2bd67f46fe7daa5cd23feb1ac4c"
+    },
+    {
+      "bytes": 13503,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input/windows.rs",
+      "retained_as": null,
+      "sha256": "e5c15a6e027e100dd3b305a11911d715b098e8e42a146be9c84b41528efc61cb"
+    },
+    {
+      "bytes": 20108,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/input.rs",
+      "retained_as": null,
+      "sha256": "6bfb9a7394752b5cae1075f0bc66854c583f3c532ac7fcdff5c269c3567f6975"
+    },
+    {
+      "bytes": 18124,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/launch.rs",
+      "retained_as": null,
+      "sha256": "80308cacf780f9bdca3efde7056893220c3d7879e4667ef5a1d5b24b42674bb2"
+    },
+    {
+      "bytes": 47547,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/live.rs",
+      "retained_as": null,
+      "sha256": "6c80daeccd6713623ae9ad170017dbf99c428d9411a0e8666a081c062e48551a"
+    },
+    {
+      "bytes": 14569,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/live_input.rs",
+      "retained_as": null,
+      "sha256": "a4346af14e8a65d7652549a4241335d74110130ca3af830f8e6e187835789cec"
+    },
+    {
+      "bytes": 9803,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/manual_sync.rs",
+      "retained_as": null,
+      "sha256": "0360b95a7e411490e44e4e0dfff6c29a078dd676e3de3c45942424d805940d40"
+    },
+    {
+      "bytes": 65093,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/performance.rs",
+      "retained_as": null,
+      "sha256": "e67edd31e8b96cfb3d34e9e2c8de0fcf68827cdcc57b622e5ec14feda673b536"
+    },
+    {
+      "bytes": 30996,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/profile.rs",
+      "retained_as": null,
+      "sha256": "f66c97c5e571845d7039df87012eab306787d95fdb524c6bd9b62cb4ad667347"
+    },
+    {
+      "bytes": 29076,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/receipt.rs",
+      "retained_as": null,
+      "sha256": "08c1ada1342133cb1d5a91dbe7b073c609465eeb35567b7afdb3027b1ba1376e"
+    },
+    {
+      "bytes": 3906,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/recovery/session_owner.rs",
+      "retained_as": null,
+      "sha256": "d8f7a5b4f9af7488c24e7aa6f50da1e10046755d7f4613756624fdc009f8a856"
+    },
+    {
+      "bytes": 15708,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/recovery.rs",
+      "retained_as": null,
+      "sha256": "4b2af04b4f8b42243976552290954d6226288f54280f0ccd75231365742434fa"
+    },
+    {
+      "bytes": 29559,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/scheduler.rs",
+      "retained_as": null,
+      "sha256": "31518715e1556a8303fd01f98481a17ed4085375408518b7d685b7196e2fd3f6"
+    },
+    {
+      "bytes": 35294,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/session_plan.rs",
+      "retained_as": null,
+      "sha256": "8677edd46e5d41299cfa6a1db2f148a81d3abf80a104bf3d633981bd84e96157"
+    },
+    {
+      "bytes": 2154,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/test_fs.rs",
+      "retained_as": null,
+      "sha256": "2c4d8ee2c9dfbb3a51b77678d6d3d6f38c1488b9268411447ff495b1e8135337"
+    },
+    {
+      "bytes": 5799,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella/voice_key.rs",
+      "retained_as": null,
+      "sha256": "625f8b6570276a16bd62dd6ae24990dfbe74855cab966ff7499439ff0655fac2"
+    },
+    {
+      "bytes": 571,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/acapella.rs",
+      "retained_as": null,
+      "sha256": "03283436477c00f4fb607c47144989a21ed6bdf8a12830b9af384d9dedfb2887"
+    },
+    {
+      "bytes": 14421,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/accessibility/text.rs",
+      "retained_as": null,
+      "sha256": "c183856037e7f2bf6838e1b3defc1eea64926a7618f170fdf6be0b5585498e40"
+    },
+    {
+      "bytes": 22998,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/accessibility.rs",
+      "retained_as": null,
+      "sha256": "81c5c6d37dd4a03da9588c74634639360ce27893a86081801fd75f8cc1e07eac"
+    },
+    {
+      "bytes": 11961,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/audit.rs",
+      "retained_as": null,
+      "sha256": "c3d1dfa28a9b206d07941fddc62705acd07a242c24a4a30f9ffe0b92fd1301c1"
+    },
+    {
+      "bytes": 31361,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/pianino-profile.rs",
+      "retained_as": null,
+      "sha256": "ad6c7312866fe3113a3c3c395a3ad0a67ceee1d053b21bca321c62d4f3399828"
+    },
+    {
+      "bytes": 24048,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/audio_evidence.rs",
+      "retained_as": null,
+      "sha256": "269b64086d50457173ce0de1807c94edd9aa50804fe0769ba30a556093d59b37"
+    },
+    {
+      "bytes": 30911,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/cache_cleanup.rs",
+      "retained_as": null,
+      "sha256": "23d596db227cab2ec5c830dfd99026a139f95e615a95c60d743c2fee6ec2faa4"
+    },
+    {
+      "bytes": 10509,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/conflicts.rs",
+      "retained_as": null,
+      "sha256": "43882a27c1380707384b9e5e02c255fb5a38623dd4d23ca874b882e586afbd70"
+    },
+    {
+      "bytes": 9327,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/destination.rs",
+      "retained_as": null,
+      "sha256": "2f1fc48bf1b5f9addccd879a70d8ad983e06ac5d2e4272140e32b27072b07c07"
+    },
+    {
+      "bytes": 25961,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/diagnostic_export.rs",
+      "retained_as": null,
+      "sha256": "f99c9031e9393e2ab6b9fa4374814348fd7c6531c4a2ca5e477fad34adb1e3f3"
+    },
+    {
+      "bytes": 26746,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/draft_archive.rs",
+      "retained_as": null,
+      "sha256": "9c76fc40a471048caa4ed14a07a704b2ab47d85e81ddcd209901d2ab615e4dc0"
+    },
+    {
+      "bytes": 8628,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/draft_archive_v2.rs",
+      "retained_as": null,
+      "sha256": "2edfc467915af25322c62ff7540b5ac04efd395ecdc452a18ae0dac1d3596104"
+    },
+    {
+      "bytes": 16937,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/draft_archive_v2_tests.rs",
+      "retained_as": null,
+      "sha256": "0840ab4822e5c2a7a3f1d4e98b55882324fb833a7551d54ebea3a8355b97c431"
+    },
+    {
+      "bytes": 11648,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/draft_history.rs",
+      "retained_as": null,
+      "sha256": "570ccad606492fc46b603778328b2d1ac9175f5b2c3e8a63e60a3623d7323410"
+    },
+    {
+      "bytes": 7300,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/draft_index_tests.rs",
+      "retained_as": null,
+      "sha256": "deace024f866026a3a3cd9a8958261ae92ff3a85397decf348eed4fe0864bdb4"
+    },
+    {
+      "bytes": 20347,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/draft_profile.rs",
+      "retained_as": null,
+      "sha256": "b3f5b05fbdb8d2bf31f640108e5364a438a65a904d0f689f10da0e122a686a76"
+    },
+    {
+      "bytes": 11812,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/first_start.rs",
+      "retained_as": null,
+      "sha256": "03c5d12316fba2ab1c4239f782d3b0697f79e37cb661774fded904c7454dfc14"
+    },
+    {
+      "bytes": 13932,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/draft_profile_tests.rs",
+      "retained_as": null,
+      "sha256": "765c39bdacdd3b100466b08b2813e356fd4f53dc533d92fe33cd425df96a8f84"
+    },
+    {
+      "bytes": 18275,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/legacy_library.rs",
+      "retained_as": null,
+      "sha256": "835b61d812332938ada70c1f79d5fafb4cd72aa41a0e64c40857567b672d10fa"
+    },
+    {
+      "bytes": 4036,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/legacy_preservation.rs",
+      "retained_as": null,
+      "sha256": "4454591b2e12a7030eeb7b9b142380e01bbb46308cf32895ab5f6efca967eb6e"
+    },
+    {
+      "bytes": 17364,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/legacy_preservation_tests.rs",
+      "retained_as": null,
+      "sha256": "1b72d8f8e51de7099cb746376dcdd84740a00104d93a0e1262324679b9ed3d2c"
+    },
+    {
+      "bytes": 3356,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/loopback.rs",
+      "retained_as": null,
+      "sha256": "89efe85e9e8fa4aabd0b63228c373cee1aba415885e40da6a6c8647cad44f079"
+    },
+    {
+      "bytes": 14070,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/metadata.rs",
+      "retained_as": null,
+      "sha256": "78c65d157741dd33bc19e5c39f2cd89c93e645e2a467ff9aa963c6d942565a31"
+    },
+    {
+      "bytes": 36178,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/native.rs",
+      "retained_as": null,
+      "sha256": "53cc8b61075d5a692a3a86ff8758b0391879fbfb72a40241cf1c372fff1092bd"
+    },
+    {
+      "bytes": 10547,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/performance.rs",
+      "retained_as": null,
+      "sha256": "0d8de42d82978bb0e3cbcc924d8a9e3631b148c2d45fa8f61cad0767ccab3d96"
+    },
+    {
+      "bytes": 39082,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/plan.rs",
+      "retained_as": null,
+      "sha256": "7abbed9784c317bd37f506732ddceb583a34f6c453f8626099a8950727898328"
+    },
+    {
+      "bytes": 7381,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/preparation_status.rs",
+      "retained_as": null,
+      "sha256": "743df01196566c2041dd84a6219a6b510707c1faf54b3074006ed3d358195f79"
+    },
+    {
+      "bytes": 5812,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/provenance.rs",
+      "retained_as": null,
+      "sha256": "0c3824a5fecb93ee2a5998aab2cfcaddf2910f5aaf876e7c25850910eede4e17"
+    },
+    {
+      "bytes": 6531,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/publication.rs",
+      "retained_as": null,
+      "sha256": "800c1cef4d8dfa26c6b84ddef05b3969f858a9ba1630edccb12aa7a5737cce71"
+    },
+    {
+      "bytes": 40069,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/publication_tests.rs",
+      "retained_as": null,
+      "sha256": "358f2610c7e51f21ddd228ff651b76a6b6afade7fe25f9cdf5d456ab09555fba"
+    },
+    {
+      "bytes": 8485,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recognition_checkpoint.rs",
+      "retained_as": null,
+      "sha256": "d2ddc11f6fd57488ef32240cf0c5f2242e4c011c1d13974c108cf1618745ed55"
+    },
+    {
+      "bytes": 14008,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recognition_cpu_plan.rs",
+      "retained_as": null,
+      "sha256": "8d8dcaa67afb211cade722ecf2879ac1d47d076904356736b50a761ef8366b1d"
+    },
+    {
+      "bytes": 14430,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recognition_dettato.rs",
+      "retained_as": null,
+      "sha256": "b8a8293f1fd0c356b812b7be57bdd6fe057a101e2a476d39c8d98646a98c0e6d"
+    },
+    {
+      "bytes": 38895,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recognition_queue.rs",
+      "retained_as": null,
+      "sha256": "2b8766e09b9a32ded93c37f48684c89336a663c56d5da166bac4f4dc6a50aea2"
+    },
+    {
+      "bytes": 25784,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "retained_as": null,
+      "sha256": "df6ed27b1a5a7d3caf1c7ba99b158f6569275e419de686c488052aaff90e9245"
+    },
+    {
+      "bytes": 8179,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recognition_result.rs",
+      "retained_as": null,
+      "sha256": "218daa2e27a4946f363d4fcfd56de846398f1a6c7ac5cef7f63fe1543ed36c0f"
+    },
+    {
+      "bytes": 8265,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recognition_status.rs",
+      "retained_as": null,
+      "sha256": "c8915c486858eb9b59cef42dac7e25faada7cf0dca6d39bce9498ba710d8cd4b"
+    },
+    {
+      "bytes": 13111,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recovery_apply.rs",
+      "retained_as": null,
+      "sha256": "7417a1222b74c6a89af5e99fffabc06e4726d36ae406ba3116be7c7f0d19a2cb"
+    },
+    {
+      "bytes": 19443,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/recovery_offer.rs",
+      "retained_as": null,
+      "sha256": "ab86d124b70ecf2c16cfa1be1ab3326d588d3c794b4f11a21c333085f6325bba"
+    },
+    {
+      "bytes": 22849,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/revision.rs",
+      "retained_as": null,
+      "sha256": "21651fdaa1498cc2ee2ff3abac1cc496d5f30c1ffb0741983730f91f477906f6"
+    },
+    {
+      "bytes": 10366,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/revision_check.rs",
+      "retained_as": null,
+      "sha256": "5b0ac20df378e290eeb4574ea62da8162594fbec9a118d4a2feb403f8b34d059"
+    },
+    {
+      "bytes": 8342,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/saved_archive_tests.rs",
+      "retained_as": null,
+      "sha256": "5d4927a86fd925ba592991c4e11b9946963adcb4f13261e596c257877e16b700"
+    },
+    {
+      "bytes": 5060,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/settings_review.rs",
+      "retained_as": null,
+      "sha256": "e0d4a1cc3c4f6b9a027fa05997dbbe4b9e3e51e59b8783ef32839a8273e0f293"
+    },
+    {
+      "bytes": 8287,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/songs.rs",
+      "retained_as": null,
+      "sha256": "0d0a1ba948a4580c678c0753d0bc323440ae3044d802d87aad444e68c29480cf"
+    },
+    {
+      "bytes": 3664,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/stage_once.rs",
+      "retained_as": null,
+      "sha256": "e577ad7d495e5e48c487e750eed488661b358656f3eb9590d6d707725ac2ebc2"
+    },
+    {
+      "bytes": 4369,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/stock.rs",
+      "retained_as": null,
+      "sha256": "e9e4948cf6f3e436408d5e5a05eef84bc38b5c6637c63959d33a28b44188504b"
+    },
+    {
+      "bytes": 12096,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/storage.rs",
+      "retained_as": null,
+      "sha256": "f9bd2043f8e3395a191630886a7604d0fe1bdfa581a9f79dfcdf1df4a26f6815"
+    },
+    {
+      "bytes": 29140,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/switch_lab.rs",
+      "retained_as": null,
+      "sha256": "ba8802978377a32eb39fd7b00c0d61c94d9d10dfb6c5e94676156940dd0e7e18"
+    },
+    {
+      "bytes": 14925,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/ui_preferences_tests.rs",
+      "retained_as": null,
+      "sha256": "81167680500f89a84d51751a734d90228a3ff7bd2dc18f25892dc03c8d26ec68"
+    },
+    {
+      "bytes": 19027,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bin/profile/verify.rs",
+      "retained_as": null,
+      "sha256": "828829322d46432127c3ecf1700b0006ca62dd0db6ab63b7476507ff6a27eba7"
+    },
+    {
+      "bytes": 7619,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/attachments/interop.rs",
+      "retained_as": null,
+      "sha256": "d24723048a5422fdeee8d785a4bd3e6ae8cace45d925b88eda15a477e464a25b"
+    },
+    {
+      "bytes": 13879,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/attachments.rs",
+      "retained_as": null,
+      "sha256": "9ff8d32472fc107a91c9916c8179a243cf410ca89cfc9c28e406bfa80d340e77"
+    },
+    {
+      "bytes": 16915,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/covers/tests.rs",
+      "retained_as": null,
+      "sha256": "ac4e0aaf889abf8af055fbc87b0ed4f535e5b7ec0efd08f468e5658ec33e51c6"
+    },
+    {
+      "bytes": 11341,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/covers.rs",
+      "retained_as": null,
+      "sha256": "4affbbf737d9358c90bc509363ca051150df2fed0130aaa5bdb7470fd41f151c"
+    },
+    {
+      "bytes": 2911,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/image.rs",
+      "retained_as": null,
+      "sha256": "c573bff50e1ca231268739c86e25717ede40c5b95d91cb251032be42ba6b0d1b"
+    },
+    {
+      "bytes": 13010,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/manifest/disk.rs",
+      "retained_as": null,
+      "sha256": "ee19a391cc2b7b0f8ee88e6db7fa3b6b43ff33c184adc56d17ce68689f7b7dfa"
+    },
+    {
+      "bytes": 9400,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/manifest/tests.rs",
+      "retained_as": null,
+      "sha256": "edc67f956eb5650c2ecdbc59ddd259c3a032fd1130b1ca677daafd90d68428aa"
+    },
+    {
+      "bytes": 1744,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/manifest/vocal.rs",
+      "retained_as": null,
+      "sha256": "1cfb0e49d0a0e833d5734385501e1315fbc12efd0eb2405f3308fb9fb6a3a6aa"
+    },
+    {
+      "bytes": 5606,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/manifest/vocal_tests.rs",
+      "retained_as": null,
+      "sha256": "073d80cd6e13429daf5317b78faace05eafdc31356a39cab44af0951a3ded54c"
+    },
+    {
+      "bytes": 18034,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/manifest.rs",
+      "retained_as": null,
+      "sha256": "5247c303df9ee94140a78e080e4b1d18e1ffb086764cd912dd02e141935603f9"
+    },
+    {
+      "bytes": 14737,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/retry.rs",
+      "retained_as": null,
+      "sha256": "5cf77312b046a8ba1ffa010a2374b24e81b67f70c61a6256b1dbd6ce8791dd3d"
+    },
+    {
+      "bytes": 18399,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/retry_tests.rs",
+      "retained_as": null,
+      "sha256": "c06be4fe987b76e98150702b9551fe3506a8eeb5b7df3a0022b7d82297e07cee"
+    },
+    {
+      "bytes": 19903,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/tests.rs",
+      "retained_as": null,
+      "sha256": "2432ffa293b9976c9761efde43d2521a2018caed476fec0b56e6afa6d071e085"
+    },
+    {
+      "bytes": 13483,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/zip/tests.rs",
+      "retained_as": null,
+      "sha256": "80dacd5be33cf1ad6652f23688a9b92c8978d78d2f05dbf9e122c99aa13c901a"
+    },
+    {
+      "bytes": 15077,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle/zip.rs",
+      "retained_as": null,
+      "sha256": "b75d1d00765feeee45f61651b2f4f1ddfe266804c9bbf0b3f17c2d1ff8fb24dc"
+    },
+    {
+      "bytes": 25214,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/bundle.rs",
+      "retained_as": null,
+      "sha256": "a9f80656aa50f9c06b81d7bbdc5c5e5aa36ba5bc38b8aaaa7b67ed426c2abd16"
+    },
+    {
+      "bytes": 3146,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/calibration/signal.rs",
+      "retained_as": null,
+      "sha256": "04925d94e552c6ffe7db9daa3d42caf095b358a9df24d153283cbbd23c40f72a"
+    },
+    {
+      "bytes": 5739,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/calibration/tests.rs",
+      "retained_as": null,
+      "sha256": "496fa79a3815aec1b28c3c078303f11437a61f28523ada4a933c585553d90b67"
+    },
+    {
+      "bytes": 10861,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/calibration.rs",
+      "retained_as": null,
+      "sha256": "852d9cd9f473d5b8e8025fffeeb0e95c2b831a1d630ceeaf187adfd420a5a224"
+    },
+    {
+      "bytes": 17968,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/accessibility.rs",
+      "retained_as": null,
+      "sha256": "e6439af27d5094b2c7140cc89c5c72a07cd4c084db6324d3b409422ef9344154"
+    },
+    {
+      "bytes": 7038,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/archive.rs",
+      "retained_as": null,
+      "sha256": "41b187c4f9dc4256a251969507e9fa0ce0a5898e90e04259bf9c9c1f8c0cd416"
+    },
+    {
+      "bytes": 4236,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/audit.rs",
+      "retained_as": null,
+      "sha256": "c0db9ad4072f0bb2f77efeddeceff079265785bfbb7fbfd67bc132a7cb2555fc"
+    },
+    {
+      "bytes": 10602,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/calibrate/skills.rs",
+      "retained_as": null,
+      "sha256": "074b09e77931bfea46f98c0bd564a97bc28b76a20a7d63963c90f9866ace89d3"
+    },
+    {
+      "bytes": 4687,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/catalog/downloads.rs",
+      "retained_as": null,
+      "sha256": "5f85f44d8d098271fd40b26587039ec695eb06e792551947d65622a74bf9110f"
+    },
+    {
+      "bytes": 13420,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/calibrate.rs",
+      "retained_as": null,
+      "sha256": "6424fe8e9e3b63a73fa0c03fbf69544f42aff300ee98b393cea3034323422f53"
+    },
+    {
+      "bytes": 12691,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/catalog/material.rs",
+      "retained_as": null,
+      "sha256": "4a6b1e4d65236723d87e2a6858cd92c4a81e3b84a18e8850c268302e99d7c68e"
+    },
+    {
+      "bytes": 25112,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/catalog.rs",
+      "retained_as": null,
+      "sha256": "cc37de47ce69a7c995b3f35192031ce3b1c0daaafb710df7fd532d6ff2fafb5c"
+    },
+    {
+      "bytes": 19327,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/covers/online.rs",
+      "retained_as": null,
+      "sha256": "8baade26ebb039948cbd160dee4fc459e6772ce9729f016aaeeebc0cf5bf74f6"
+    },
+    {
+      "bytes": 9939,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/covers.rs",
+      "retained_as": null,
+      "sha256": "5d4117b41954cab788778b6871facb10acdb97499e3a61f9a70395d47bec0e41"
+    },
+    {
+      "bytes": 4687,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/data/tests.rs",
+      "retained_as": null,
+      "sha256": "8dec0fbeaaa7cc3ecb697a4aa571a0c463061d282092f38ac8a39a704177bf60"
+    },
+    {
+      "bytes": 13337,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/data.rs",
+      "retained_as": null,
+      "sha256": "fed42d7380a9834db0da355039e1e4088f784cb878ec07292a5bf918ced1399e"
+    },
+    {
+      "bytes": 44865,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/game/acapella.rs",
+      "retained_as": null,
+      "sha256": "1f12ed1730d8bb4af33fbb6890905a860e35409c1584b11c5eea4b37eab68afd"
+    },
+    {
+      "bytes": 13192,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/game/changes.rs",
+      "retained_as": null,
+      "sha256": "42ff0cd1ea22a647c0a981eb61014c08d9677a6f7131827f960aab8786746295"
+    },
+    {
+      "bytes": 27025,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/game.rs",
+      "retained_as": null,
+      "sha256": "c2dcd6d465c6058e8ffdb7e3fba3c8d731229e85c65e5bd7fdf3bfc50e68d870"
+    },
+    {
+      "bytes": 3101,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/home.rs",
+      "retained_as": null,
+      "sha256": "2d2cbbedf8231ee04feb84b12203c641077b94d9605037d0a0c87e8bde9cedef"
+    },
+    {
+      "bytes": 25947,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/import.rs",
+      "retained_as": null,
+      "sha256": "b1684f936b4fd4a5f044a9cc38c8ca882d9317dd3e7672b1d9b6c3a148a0eb25"
+    },
+    {
+      "bytes": 4081,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/hud_controls.rs",
+      "retained_as": null,
+      "sha256": "4f30036a8710dde5c67598123939277d220846959dbffb3be4a03e0f4d6bd584"
+    },
+    {
+      "bytes": 22721,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/legacy.rs",
+      "retained_as": null,
+      "sha256": "4ee4679d396c647e69cd8d0c28145b7c302c60c3139ae912f98cd35c7db347f8"
+    },
+    {
+      "bytes": 23875,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/lesson.rs",
+      "retained_as": null,
+      "sha256": "34e88870355251f155606c3d738d8168d82a85669151820451ed8407bcd643c2"
+    },
+    {
+      "bytes": 7767,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/manual.rs",
+      "retained_as": null,
+      "sha256": "decfa3e40415b79cbdc978d42b5f6329069cdf601879848529fa79fe2b103f8f"
+    },
+    {
+      "bytes": 31354,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/music.rs",
+      "retained_as": null,
+      "sha256": "9ff75f05aaa0282d81132ac9680e89b4020cfa5df52f0e9db687b57e25000802"
+    },
+    {
+      "bytes": 6853,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/neon.rs",
+      "retained_as": null,
+      "sha256": "db6082f4e8b140ccd2392320b6e36239fe0f9c0d2830ee7388856292be1347eb"
+    },
+    {
+      "bytes": 8303,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/notifications/tests.rs",
+      "retained_as": null,
+      "sha256": "c19fd8bc4c6871e8a7acab2c0743fd50553bf20a797ad4819189258e8af7e71d"
+    },
+    {
+      "bytes": 30191,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/notifications.rs",
+      "retained_as": null,
+      "sha256": "cd182e21c083ceb5d2880cb85f3126bccaabdc84677f4a586f2b6c6e0bcd82ef"
+    },
+    {
+      "bytes": 17535,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/overlay/ink.rs",
+      "retained_as": null,
+      "sha256": "999dc19839d2c260ee61ba55ea165383021a9a52fe412b5b4a8f677714df2d3e"
+    },
+    {
+      "bytes": 26296,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/overlay.rs",
+      "retained_as": null,
+      "sha256": "260b4c0dc1935c09b4059d146a808da366ef7bdd0c6937d5d5694b34162157ae"
+    },
+    {
+      "bytes": 11350,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/p09_controls.rs",
+      "retained_as": null,
+      "sha256": "126399a05fcab4d4bcfa080a69207919453d5a2e1f0ea5db31bc0949ecbf96aa"
+    },
+    {
+      "bytes": 10091,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/playlist.rs",
+      "retained_as": null,
+      "sha256": "21028887f23ac3d8e3ce1c18e3bcc617e09c7148cea0e07fb6856a8368c75aa2"
+    },
+    {
+      "bytes": 18533,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/rehearsal.rs",
+      "retained_as": null,
+      "sha256": "bbe75e900b6e263e4afe97b53a29b8d6bb07eb5653d843b23f7f18b85af42ad9"
+    },
+    {
+      "bytes": 12347,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/sets.rs",
+      "retained_as": null,
+      "sha256": "db0a79dc00c9a330c6957c92c3db774a3f74b82eb2692051b405f78b19d1b1c6"
+    },
+    {
+      "bytes": 5827,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/resume.rs",
+      "retained_as": null,
+      "sha256": "db6eb7b7ed09a926f17f661f68c1993efea48ac56008fca9953c754eab65b8b6"
+    },
+    {
+      "bytes": 21619,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/shortcuts.rs",
+      "retained_as": null,
+      "sha256": "6c711c3df93de9f6df373c4ee28ae5acf5e503de2925038245505547f29faa66"
+    },
+    {
+      "bytes": 16905,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/sound.rs",
+      "retained_as": null,
+      "sha256": "0dfeb655a79555c6e8008579efad3817cca565c3759fe6912f31e53a8052d577"
+    },
+    {
+      "bytes": 17009,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/source/selection.rs",
+      "retained_as": null,
+      "sha256": "7b108b3e2960793b5aba0cf92a4eded727183b19b761513862b6912da01298f9"
+    },
+    {
+      "bytes": 24966,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/source/notation.rs",
+      "retained_as": null,
+      "sha256": "696c40cdfd0c95de82ca21e63c149f5167c11057259be48461a41ca93fb9dba3"
+    },
+    {
+      "bytes": 28887,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/source/tracks.rs",
+      "retained_as": null,
+      "sha256": "5acd54340635565f6d748e3fd08ad475e507b3cb15e28336aa26d6f0157abe41"
+    },
+    {
+      "bytes": 36136,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/source.rs",
+      "retained_as": null,
+      "sha256": "703fc994c0559d1be319a3c9158972f420f917effe32b887c97f022397ba6aec"
+    },
+    {
+      "bytes": 10337,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/transfer.rs",
+      "retained_as": null,
+      "sha256": "bad58d6c63b8b85176fbcfb3f7a15b10607622e8301383ab862f0263e048ee52"
+    },
+    {
+      "bytes": 11747,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas/versions.rs",
+      "retained_as": null,
+      "sha256": "21fafb70d50124aa3f686fa2aa7803ba3d1bcb9ea2a534a2cc421f8fe14e61b7"
+    },
+    {
+      "bytes": 43730,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/canvas.rs",
+      "retained_as": null,
+      "sha256": "6a929be330d224d1e223c677ea69c26af0f46142202c0066f97281087f7c8ef3"
+    },
+    {
+      "bytes": 16606,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog/browse.rs",
+      "retained_as": null,
+      "sha256": "1eaa28f49f94d4d2f3eaefbfe4bfd1a1495fd98dbe81c38a3002cd23ba018d50"
+    },
+    {
+      "bytes": 9982,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog/history.rs",
+      "retained_as": null,
+      "sha256": "93a243c18c21f6d84cfe05171ffe3d0b1fced35f6f92b1388b24f6a4e8037391"
+    },
+    {
+      "bytes": 8919,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog/query.rs",
+      "retained_as": null,
+      "sha256": "8d24a0bdecdf3f154222d4157a2aa85f4aacb63db286f5972b84df8ec956fe5d"
+    },
+    {
+      "bytes": 12199,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog/sources.rs",
+      "retained_as": null,
+      "sha256": "084b6a261ebd5158192346ac329e490231f8f624141d11cff247ac4f813ff6ed"
+    },
+    {
+      "bytes": 23074,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog/tests.rs",
+      "retained_as": null,
+      "sha256": "96b3f2d0fc7367d2819215475c6863cd0847894884d43cfdf7f1bdf888c7714e"
+    },
+    {
+      "bytes": 493,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog.rs",
+      "retained_as": null,
+      "sha256": "3e1e9e36c66dc5485df092ad4e96656374de1dbb651009c90055f22386808a21"
+    },
+    {
+      "bytes": 7778,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_browser.rs",
+      "retained_as": null,
+      "sha256": "59b47fc5781c4e74e2d4557346e9e4325b7b9239e0aaf5e57ad0fb2ee4351923"
+    },
+    {
+      "bytes": 5255,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_destination/files.rs",
+      "retained_as": null,
+      "sha256": "276e86767dac5ec76b8d9c62fa0a98448a47a83697bd0b1ade2bfa02e2660ee9"
+    },
+    {
+      "bytes": 6551,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_destination/manifest.rs",
+      "retained_as": null,
+      "sha256": "6cc6a4fc29067ab617519f8ae9c0536167a2f12d7604cd5e96b12c77902edf4c"
+    },
+    {
+      "bytes": 7502,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_destination/mapping.rs",
+      "retained_as": null,
+      "sha256": "ad56f8b0437b804b139fead312d409aa703cecb5f7722a67ab6db9fe3549da11"
+    },
+    {
+      "bytes": 11867,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_destination.rs",
+      "retained_as": null,
+      "sha256": "eae7108b7a49aabc6050f4e4d7af4179c00030f5cb093534f43faf3ff45ba96b"
+    },
+    {
+      "bytes": 42712,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/actor.rs",
+      "retained_as": null,
+      "sha256": "7f5a28efad0d61cebed0e86c7316b23b4393d11215ff13ca21395df8e86237ea"
+    },
+    {
+      "bytes": 10860,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_destination/tests.rs",
+      "retained_as": null,
+      "sha256": "966c7679c8fc368675b423f1e315ca462640964f15eee076a1b8f000bc402aeb"
+    },
+    {
+      "bytes": 11317,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/actor_tests.rs",
+      "retained_as": null,
+      "sha256": "c940dbe92f4b6ef0a67d6fca4331a9867282138f731cf4392ebe27dcd178be4f"
+    },
+    {
+      "bytes": 3513,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/execution.rs",
+      "retained_as": null,
+      "sha256": "89c10718ee093bbbbe161f4b6c2ad87ab1a557df2fd6ec14d5ca89807b62757a"
+    },
+    {
+      "bytes": 7057,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/execution_tests.rs",
+      "retained_as": null,
+      "sha256": "aa4c2a3a89899dec6faf6a2b2fa81a2c85b0792651e34349cc57905979e6d671"
+    },
+    {
+      "bytes": 16464,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/intent.rs",
+      "retained_as": null,
+      "sha256": "3b7afccaf6b6ba06116acfb1b0e5aa9c91e9e0c5f0b6b435b977d60bb2fb6c7f"
+    },
+    {
+      "bytes": 10491,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/intent_tests.rs",
+      "retained_as": null,
+      "sha256": "9b61dc5a0b04b18ffe149ac0393452ecf6d8ad566a7b8deca596c33dade034cd"
+    },
+    {
+      "bytes": 3315,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/owner.rs",
+      "retained_as": null,
+      "sha256": "99065cec887cfd067a57347cbb8028b74ee89d6e756a73a612faa5d8d82e6e1d"
+    },
+    {
+      "bytes": 2238,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/prepared_test_support.rs",
+      "retained_as": null,
+      "sha256": "2e4e76c79ce9d5ac528a1177ba7a4861a05cc86b75b6566c062916918c251239"
+    },
+    {
+      "bytes": 3371,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/snapshot.rs",
+      "retained_as": null,
+      "sha256": "7211d2a2eab6cee3997555efbad06a808c85112ff3946a4b8a2dda0c67a7f2e9"
+    },
+    {
+      "bytes": 29373,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/tests.rs",
+      "retained_as": null,
+      "sha256": "83c734365632549d4eb65e4707ee13c5e4a51a2952b437edc95cd09ae1848ee1"
+    },
+    {
+      "bytes": 8637,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/virtual_queue_tests.rs",
+      "retained_as": null,
+      "sha256": "8ee02c4e8f0738d016608bccfa4c4a9c95129c1123546dac7a603a79d1ca0511"
+    },
+    {
+      "bytes": 10638,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download/test_gate.rs",
+      "retained_as": null,
+      "sha256": "3ba5b90afafb8d8afd082431222f8f41aec6e5687293eb0fb7720d37535e76cb"
+    },
+    {
+      "bytes": 11631,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_download.rs",
+      "retained_as": null,
+      "sha256": "d1a9206f19aa210b7be384a6e9ac9f0ff4a9ceb477e90801b23486dd9b59cca3"
+    },
+    {
+      "bytes": 12040,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_fetch/html.rs",
+      "retained_as": null,
+      "sha256": "e96c3282bcbc4988fadbd45d5d040a7a9dd3a913aede2230e7813399c9719844"
+    },
+    {
+      "bytes": 12753,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_fetch/online.rs",
+      "retained_as": null,
+      "sha256": "81e7f5e6c094026a2cfee00cae8bc1d4b0ee04f1496544768f4497a700acfd56"
+    },
+    {
+      "bytes": 10557,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_fetch/tests.rs",
+      "retained_as": null,
+      "sha256": "4a659cb9eb6f0474595f051b9e21b6843f26835f51030b5a6c19b7a2b8b602a4"
+    },
+    {
+      "bytes": 2825,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_fetch/virtual_piano.rs",
+      "retained_as": null,
+      "sha256": "9eb9ac1fb355dbfe308d380de885f3b6efa16025581967e39ec8cea0e538c750"
+    },
+    {
+      "bytes": 5622,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_material/page.rs",
+      "retained_as": null,
+      "sha256": "cf03a088addfcbf51d5e20ff65d24da19858dc769d99ce65bdaee4572e0a5d09"
+    },
+    {
+      "bytes": 8125,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_fetch.rs",
+      "retained_as": null,
+      "sha256": "0abbebc72ce6b5b5d532136f350f2992ce3af6e30b19db2733ccc3ffa32e85e4"
+    },
+    {
+      "bytes": 11698,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_material/tests.rs",
+      "retained_as": null,
+      "sha256": "aa386bf3a935c843e92a6077192b9e086ddd8161bcc7a316089c2c32261d1c58"
+    },
+    {
+      "bytes": 6052,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_material/transfer.rs",
+      "retained_as": null,
+      "sha256": "007ba7757fcc2a42bf46efa3677761bfa2d3f69f235e1d607e036ffe6cf27c40"
+    },
+    {
+      "bytes": 7529,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_material.rs",
+      "retained_as": null,
+      "sha256": "3270c0442dc01e0551e71e89d4f554c9d2d8ffed53be6e45000149bc5a93568f"
+    },
+    {
+      "bytes": 4962,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_project/archive.rs",
+      "retained_as": null,
+      "sha256": "d2c04ab608cdc6bd1e01de3ba921ae7d7ec55bf7eb2255b007663fb25458c774"
+    },
+    {
+      "bytes": 7206,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_project/codec.rs",
+      "retained_as": null,
+      "sha256": "13fc117c7d9404fdad5a176cf08005f6b7a43f60bd6943cb5da9621d2e30ed21"
+    },
+    {
+      "bytes": 7219,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_project/projection.rs",
+      "retained_as": null,
+      "sha256": "030bbf744a868c23f2026a923ea40342e838d7de3cf5a604b60b65e58e652b1b"
+    },
+    {
+      "bytes": 7797,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_project/tests.rs",
+      "retained_as": null,
+      "sha256": "502d6f5b3f5b6e631fafab0ac0b963083e0eb2ee5a00d03768cbe46de11a7fa8"
+    },
+    {
+      "bytes": 6288,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_project/virtual_piano.rs",
+      "retained_as": null,
+      "sha256": "e25396114f9cf4f4a09f10d8247df3f4961154ac79e796afd94269fb1152d96b"
+    },
+    {
+      "bytes": 6690,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_project/virtual_piano_tests.rs",
+      "retained_as": null,
+      "sha256": "76dd9eb384f0b1b95d8d64adc2d2d27d11874884f17da76730acf9d97a3bb6cf"
+    },
+    {
+      "bytes": 6321,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_project.rs",
+      "retained_as": null,
+      "sha256": "55af4433c3bc8017380fff9f1b6ede42ff7b5545a31d30e47c4ef32b3a2bea21"
+    },
+    {
+      "bytes": 8030,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_queue/codec.rs",
+      "retained_as": null,
+      "sha256": "6a9ca7535f9a1cfb931bd9c166a66b98d144c81db3d253924e7fd52a4f4f5bd6"
+    },
+    {
+      "bytes": 13770,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_queue/combined.rs",
+      "retained_as": null,
+      "sha256": "28591dfdd5e631cf1b9990421f29c86c9f5314c8e90278066cd13c303047d948"
+    },
+    {
+      "bytes": 20902,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_queue/combined_tests.rs",
+      "retained_as": null,
+      "sha256": "2dbe7577bb94fcc798e5768a214726930fd23b07a0288a0a9463b2c1a3e75f9d"
+    },
+    {
+      "bytes": 4187,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_queue/combined_transaction_tests.rs",
+      "retained_as": null,
+      "sha256": "1e4e0b0fa215d37fa6792e315a3313fa4f73666d5b61b8e6e99a167b7a77b29c"
+    },
+    {
+      "bytes": 5102,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_queue/storage.rs",
+      "retained_as": null,
+      "sha256": "58bbd7be3524953c10677cd26b515b850ff8b779678b170f6995c6008ae2ceee"
+    },
+    {
+      "bytes": 17367,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_queue/tests.rs",
+      "retained_as": null,
+      "sha256": "7134026d389fe95b83abe4e0b0ab0f78a87c6894465eb1508b04758ee768b54f"
+    },
+    {
+      "bytes": 26840,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_queue.rs",
+      "retained_as": null,
+      "sha256": "bf170d48b6e72d609d4d423a08301a5c8cc5d2e8ec334eb9d1e4cef4abb62c89"
+    },
+    {
+      "bytes": 10369,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_sequence/proto.rs",
+      "retained_as": null,
+      "sha256": "4a3ef62db64f8e802d6fe4565798767898bc9520bec505d4165fe121f403cea3"
+    },
+    {
+      "bytes": 12799,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_sequence/tests.rs",
+      "retained_as": null,
+      "sha256": "c8937d1e8247b1d0226914c8a55657eeca27b9de4461273bb2b39b1f8df518ff"
+    },
+    {
+      "bytes": 7199,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_sequence/timeline.rs",
+      "retained_as": null,
+      "sha256": "0f2a0912eb01fa77dd696de569d84b536987d9b43a4f2f39f21bb51134bf30cc"
+    },
+    {
+      "bytes": 8998,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_sequence.rs",
+      "retained_as": null,
+      "sha256": "c48696fa56e9f1135d5e1f718060782e3987bf762ec15cf76c2ab92a95e2cd0f"
+    },
+    {
+      "bytes": 7536,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_transfer.rs",
+      "retained_as": null,
+      "sha256": "30c12c6647e851d93c5c0933940680cdbc55505f8ae1b46f40f550e99322a88c"
+    },
+    {
+      "bytes": 6688,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual/notation.rs",
+      "retained_as": null,
+      "sha256": "c234012ef54a6059f925b5214f8e5775eccadbf157576eaae46fa29eb2bf8e72"
+    },
+    {
+      "bytes": 4815,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual/oracle.rs",
+      "retained_as": null,
+      "sha256": "b1f2427212abfc6b1fff4ababd98c44cbc4f7e95f414402819d4f847e7451330"
+    },
+    {
+      "bytes": 8570,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual/tests.rs",
+      "retained_as": null,
+      "sha256": "5c7f0547b0c61d74ed720b283e16f51195c1b8a203c38c040dbc80bcd7e75332"
+    },
+    {
+      "bytes": 5518,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual.rs",
+      "retained_as": null,
+      "sha256": "9493e34ffefe1f81f4ef771d3eb3ac684f645291831e2c20051de04ecc02e9c1"
+    },
+    {
+      "bytes": 2499,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual/timing.rs",
+      "retained_as": null,
+      "sha256": "7a913877f249067f64d3004d8d36a80f5ea97db0e6efce33d8bd2c5eed599e09"
+    },
+    {
+      "bytes": 7026,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual_fetch/entities.rs",
+      "retained_as": null,
+      "sha256": "aa3446b96ac7d73709f624a306df2cf8b4337872d02011892309dc54237000d2"
+    },
+    {
+      "bytes": 13501,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual_fetch/html.rs",
+      "retained_as": null,
+      "sha256": "71e9936ce08e47adc0d771c040b83a4a2dfe029fec41062d6d0daed631dba624"
+    },
+    {
+      "bytes": 11599,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual_fetch/page.rs",
+      "retained_as": null,
+      "sha256": "d6619ae616b86a3763da032b1ce4d89824062d29bf255e3513e52a700414088a"
+    },
+    {
+      "bytes": 15525,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual_fetch/tests.rs",
+      "retained_as": null,
+      "sha256": "6d065869c793dc84935b12c80138055b24f2dfd95f2febdc4a43c2fefa532e7e"
+    },
+    {
+      "bytes": 16234,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/changes.rs",
+      "retained_as": null,
+      "sha256": "b921e9bf0db0caf46ba976051966c6960811a4db15cbafeb0365dfdc8dc09ca5"
+    },
+    {
+      "bytes": 10201,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/catalog_virtual_fetch.rs",
+      "retained_as": null,
+      "sha256": "78594e80a4888000bcb3cdb59bbdef04b9479764fee318168e3b33afd84acce1"
+    },
+    {
+      "bytes": 7878,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/collection.rs",
+      "retained_as": null,
+      "sha256": "a1570ec017ea6a54286ed06f6fc612ab5e5830565878049405dfe7a4f522ea92"
+    },
+    {
+      "bytes": 13669,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/collection/tests.rs",
+      "retained_as": null,
+      "sha256": "a0d5b36b818048e6c14cc71b2aa1222c3c8a7c5b170073b19d4edb79313b9b1d"
+    },
+    {
+      "bytes": 14286,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/desk.rs",
+      "retained_as": null,
+      "sha256": "cf2edb1c7e416db52a48ac01f12cd68f92f77d3d66467572caa2c711c990bf3a"
+    },
+    {
+      "bytes": 2874,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/desktop_settings/disk.rs",
+      "retained_as": null,
+      "sha256": "5df52577ebead9504d73e2d6899e16b8b4ff02d40a984fd69a4f190f047dc894"
+    },
+    {
+      "bytes": 6557,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/desktop_settings/tests.rs",
+      "retained_as": null,
+      "sha256": "de58e4b6902e0274b9a4471afb9b6b604635ff22070366afd54060e4e8e5846c"
+    },
+    {
+      "bytes": 6465,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/desktop_settings.rs",
+      "retained_as": null,
+      "sha256": "6a2a85342f06adbf50c69e692447e30e007e22598da161e34cb170b8b85faaad"
+    },
+    {
+      "bytes": 19496,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/diagnostics.rs",
+      "retained_as": null,
+      "sha256": "be1c825fd2b40934f3d2bfc9414e1f8eda95d7435b3141206a0e1c70edb56299"
+    },
+    {
+      "bytes": 11274,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/draft_profile.rs",
+      "retained_as": null,
+      "sha256": "f85a7d22df3748973825315042280fc6e417476f3d7586d8f1689215353c5611"
+    },
+    {
+      "bytes": 15342,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/draft_transfer.rs",
+      "retained_as": null,
+      "sha256": "dc30ae9e965cb8b4770dfe2d47106b42c360b4483b6ac53430bc308638f4e42b"
+    },
+    {
+      "bytes": 3420,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/draft_profile_tests.rs",
+      "retained_as": null,
+      "sha256": "d36f5d35436a0dee15fed5963721ca0430f85dc693927a78ffda21e6e49549cd"
+    },
+    {
+      "bytes": 10735,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/draft_transfer_tests.rs",
+      "retained_as": null,
+      "sha256": "f1fc093dcb002397aa9093c2fb2fec58b11ae955efb1fbe7b542a8c5f8a91277"
+    },
+    {
+      "bytes": 4991,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/history_plan_tests.rs",
+      "retained_as": null,
+      "sha256": "1d8c2829f88ae4bd9640064de1ee94c16d61fe20fa4f6c566a02ec5219392573"
+    },
+    {
+      "bytes": 7831,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/history_transfer.rs",
+      "retained_as": null,
+      "sha256": "95ab6ffa397594ff07f4ef2bb6d09f32b2e29ab5328fdf0f44e5e210ac19655f"
+    },
+    {
+      "bytes": 5697,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/history_transfer_tests.rs",
+      "retained_as": null,
+      "sha256": "a7883857e96ac969e48105a9482a237b441339653b770433147d7a8579da56b4"
+    },
+    {
+      "bytes": 13963,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/hud.rs",
+      "retained_as": null,
+      "sha256": "0dd1ed6dc1791f71533ab300af94f26ad7a781b1bca77c18136ad7170bb49b1f"
+    },
+    {
+      "bytes": 9705,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/keyboard_timing_settings/tests.rs",
+      "retained_as": null,
+      "sha256": "dcddd3ae7ee483bc0bcc4bdc7a87dc5d37d20a402d94b82c90ad089efb79ee33"
+    },
+    {
+      "bytes": 12872,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/keyboard_timing_settings.rs",
+      "retained_as": null,
+      "sha256": "9426fcf45cabc90d40d6159b422afa6e9ff417825dda5d946abe980d51b62110"
+    },
+    {
+      "bytes": 5622,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/keys/score.rs",
+      "retained_as": null,
+      "sha256": "220c7f6a1b8e23fc38d5b749845d7e156f07568a9900a376214e24e59a94f5be"
+    },
+    {
+      "bytes": 14427,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/keys.rs",
+      "retained_as": null,
+      "sha256": "cb7840933c584a7793c264a6ffe0f12e0992fc9e61019667474c708a53179425"
+    },
+    {
+      "bytes": 15476,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/layer.rs",
+      "retained_as": null,
+      "sha256": "fa478bffea9c68f13ce472fb10972ae13d31ae7599651b057ce9e091ee320be2"
+    },
+    {
+      "bytes": 8838,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_restore/archive.rs",
+      "retained_as": null,
+      "sha256": "030c82b9807fa5992bba373406802f536877b3657dfecd33730ef60e028484dc"
+    },
+    {
+      "bytes": 2810,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_restore/owner.rs",
+      "retained_as": null,
+      "sha256": "887605330b790226a57b44d597dce13438170473f9f03cd6b1608cc798e30abb"
+    },
+    {
+      "bytes": 7917,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_restore/receipt.rs",
+      "retained_as": null,
+      "sha256": "d7a2457e620af691b8e6aa5d01bcadfeac9a36a4c5cae721071aa20ff7aff958"
+    },
+    {
+      "bytes": 22830,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_restore/tests.rs",
+      "retained_as": null,
+      "sha256": "a813983f7e45dfcb550b871ba77e1aad9c647012957ab17c49bab4483fa024b4"
+    },
+    {
+      "bytes": 20120,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_restore.rs",
+      "retained_as": null,
+      "sha256": "0dcce51ee8c343b1c82cf1c26c67ca07c8b6d9941d79d9fe85c69af98efb6bad"
+    },
+    {
+      "bytes": 10529,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_settings.rs",
+      "retained_as": null,
+      "sha256": "f665207c50afb25098290b5142ad7b45b1a00bfa89704ef5c6033c42fbce4fed"
+    },
+    {
+      "bytes": 10574,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_timing_settings.rs",
+      "retained_as": null,
+      "sha256": "35e641dcc4f502afd02638239351a42283dc55eb1c44b520021ecb9b8955f67d"
+    },
+    {
+      "bytes": 13908,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/legacy_timing_settings/tests.rs",
+      "retained_as": null,
+      "sha256": "c1a980e48d6e99ba4af34cbc576b84992da418189ec5b7ff4ed614dcd90bf848"
+    },
+    {
+      "bytes": 365,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/lib.rs",
+      "retained_as": null,
+      "sha256": "78940dc990281c0f146483c1160fe6a607de8555a703e3238913876dd149a4cb"
+    },
+    {
+      "bytes": 1761,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/library/migration.rs",
+      "retained_as": null,
+      "sha256": "3658ce204fea2097cb07a8c14022df08bed99e2822819c96d29e43a82e6ab0fd"
+    },
+    {
+      "bytes": 7361,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/library/restore.rs",
+      "retained_as": null,
+      "sha256": "668071cd7cf567bf63330e38a3baf97798f7ad04d568bb1070628a4c1a706f8b"
+    },
+    {
+      "bytes": 68980,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/library/tests.rs",
+      "retained_as": null,
+      "sha256": "9074e37763cd76d28675107890de7a2f5ad8f8b740c830b91e5138f4cffd9bc0"
+    },
+    {
+      "bytes": 65140,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/library.rs",
+      "retained_as": null,
+      "sha256": "011a58fb8d24b62cdad656be4396adbb630a5272f85716fb7fface5b2c776ccc"
+    },
+    {
+      "bytes": 10514,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/maintenance/parse.rs",
+      "retained_as": null,
+      "sha256": "a019656b6af4bdc8e0667a1ec213a11993bfd1276092456cd56d9aa877f5f839"
+    },
+    {
+      "bytes": 4370,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/main.rs",
+      "retained_as": null,
+      "sha256": "830fcf3e3e4b24b22c1509fe597a46f48aea2ab7bf54d5bc9b409c7108abd639"
+    },
+    {
+      "bytes": 11204,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/maintenance.rs",
+      "retained_as": null,
+      "sha256": "a07fe4bdf2496b8e34a038883ff1aaf1923f3ea40567c47536f61be4976a66fd"
+    },
+    {
+      "bytes": 9254,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/manual.rs",
+      "retained_as": null,
+      "sha256": "fc4a7830c23fc12ce786140c62761fb36d39a4a865261005fc14339ce5fbbf10"
+    },
+    {
+      "bytes": 18517,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/maintenance/tests.rs",
+      "retained_as": null,
+      "sha256": "cbdeae51b918c0c3412d68a15dd4ac29cf703ec7740c8768701a2dd4ecfe1f8d"
+    },
+    {
+      "bytes": 16023,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/midi_import_settings/tests.rs",
+      "retained_as": null,
+      "sha256": "eae20e7432493ea6a1dde24bfb0dcd029f4488881a29ca406cfadc500333fa75"
+    },
+    {
+      "bytes": 14656,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/midi_import_settings.rs",
+      "retained_as": null,
+      "sha256": "a3d2e45006f2ee70bafc6a11551fc1c4084cbf99174ac1d081199081173821f7"
+    },
+    {
+      "bytes": 13626,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/midi_in.rs",
+      "retained_as": null,
+      "sha256": "ef4706859010e897cd8153d321545e46077740512dace9949f13d9b39512f2a9"
+    },
+    {
+      "bytes": 9214,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/model.rs",
+      "retained_as": null,
+      "sha256": "3e0fd2b4ccc54c6324c61ddd85ea12bf48b5c20c701867ca54e3bd60a8592daa"
+    },
+    {
+      "bytes": 6533,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/address.rs",
+      "retained_as": null,
+      "sha256": "53dcb14b45c079d45a903751174697b961b1982b0cd4388fab2658e5763a1b66"
+    },
+    {
+      "bytes": 18011,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/catalog.rs",
+      "retained_as": null,
+      "sha256": "b06dacd076fc95d2994bf0cea86a1820f62252fdf5f570a2928e5af96e55e628"
+    },
+    {
+      "bytes": 8760,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/http.rs",
+      "retained_as": null,
+      "sha256": "ea24379324dae434f5035dae54e45918c14a4840612c6372f69ec2f5c6ca62db"
+    },
+    {
+      "bytes": 14472,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/page.rs",
+      "retained_as": null,
+      "sha256": "d16c7bfb14488813ee0f01456560342f106434b3ea654d9f3a950ab62e261232"
+    },
+    {
+      "bytes": 6021,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/tests.rs",
+      "retained_as": null,
+      "sha256": "f7b01f5e01e73c78226f7d95ef83add8f33807e9807077577e25fcb916ebe032"
+    },
+    {
+      "bytes": 12227,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/tls/sspi.rs",
+      "retained_as": null,
+      "sha256": "3d1857cfa6c4ea93c49bc75f4c48cc61cb21d4a1a6ce4e529703b8044b4ec8af"
+    },
+    {
+      "bytes": 8372,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/tls.rs",
+      "retained_as": null,
+      "sha256": "3d97ee16e6d35165495b63f7903bfca7ab2c64a843a3801dd6772f10128ae2ea"
+    },
+    {
+      "bytes": 3824,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network/transport.rs",
+      "retained_as": null,
+      "sha256": "95845271a0b4b325041a7b5406bd934cedaaa91911c7379f865b0501bbddcfcb"
+    },
+    {
+      "bytes": 10405,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/network.rs",
+      "retained_as": null,
+      "sha256": "6908a8ff168e1c34e250cdb72d9d6b963affc89bc7b0c006a1acef2b6ce2c720"
+    },
+    {
+      "bytes": 13437,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/batch.rs",
+      "retained_as": null,
+      "sha256": "a311984209ebb6b9ad5d940b6d409fecc6d53d18b70d0263734ccd8295cf3929"
+    },
+    {
+      "bytes": 9703,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/loading.rs",
+      "retained_as": null,
+      "sha256": "6f9047da008897a85d384f1d06eb1359ed75e25375953c42fb9574a5781a883c"
+    },
+    {
+      "bytes": 42262,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/loading/selection.rs",
+      "retained_as": null,
+      "sha256": "77d4519712c5e0525c70de17604a3ffc718f8d913cdf651f759bbb594fb77dbe"
+    },
+    {
+      "bytes": 3017,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad/accessibility.rs",
+      "retained_as": null,
+      "sha256": "347e5bfee2ebe1a40fb89b34d533a2566d2f5dfb295388c67b838667849f39b1"
+    },
+    {
+      "bytes": 4254,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad/grapheme.rs",
+      "retained_as": null,
+      "sha256": "4507fd84ad06dbc763d4ba884e63c83b69870b9bc118f035eb59dff9e064687a"
+    },
+    {
+      "bytes": 9864,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad/history.rs",
+      "retained_as": null,
+      "sha256": "80415bd27d487f09724019d2c868af553edb6d3aa447194c12a6588110c86c44"
+    },
+    {
+      "bytes": 7379,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad/navigation.rs",
+      "retained_as": null,
+      "sha256": "56aa946637b19e57d571daa854e893187f6eb2b00dbc112b1e025efbdaaef6fc"
+    },
+    {
+      "bytes": 8606,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad/syntax.rs",
+      "retained_as": null,
+      "sha256": "fe552f5b638da3db497e629cdd29b3c7e758d79fc0250f0ea9cf9eaffd740ae2"
+    },
+    {
+      "bytes": 15482,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad/tests.rs",
+      "retained_as": null,
+      "sha256": "1e3f6a7676430a36757ce2301500702689a7ab87c767dbe10eec57f412471170"
+    },
+    {
+      "bytes": 19422,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad/unicode.rs",
+      "retained_as": null,
+      "sha256": "c132add8e0b769b57b47d17fc231ece496c17ab210912fcdd49a13e17e171d18"
+    },
+    {
+      "bytes": 21686,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/pad.rs",
+      "retained_as": null,
+      "sha256": "e508b984e458d12153a16f712f4ee774df16c24e2480338364ce4ce23f9911d6"
+    },
+    {
+      "bytes": 12313,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/selection.rs",
+      "retained_as": null,
+      "sha256": "f11b69e032074438143b224a8d0e6e8b65759266ab241d612a05ed4712890384"
+    },
+    {
+      "bytes": 29949,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/tracks.rs",
+      "retained_as": null,
+      "sha256": "5449a72961f18aceb53fcc90bd9dc36c2636913ce60ac945e21ec946a416c930"
+    },
+    {
+      "bytes": 14357,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/writing/catalog_transfer/tests.rs",
+      "retained_as": null,
+      "sha256": "74c1e046e8271dcdc11995cc48e18b519568df397aab1e5ee48babb16ae18ceb"
+    },
+    {
+      "bytes": 8456,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/writing/catalog_transfer.rs",
+      "retained_as": null,
+      "sha256": "4475599b02209045035f738e646914b31ed76b56597b0a5f5a0e938b5a9fd830"
+    },
+    {
+      "bytes": 13485,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/writing/composition.rs",
+      "retained_as": null,
+      "sha256": "936340ff1d4967dee9c444c4be1d36c1dea523f9123c6d1f3157499aecfe2593"
+    },
+    {
+      "bytes": 11215,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/writing/recovery.rs",
+      "retained_as": null,
+      "sha256": "a78e1b38ef19c3e0920593ab43a2e7cb0d531b3117b7d5a3c82220f8dd645428"
+    },
+    {
+      "bytes": 10588,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/writing/timing/tests.rs",
+      "retained_as": null,
+      "sha256": "caf3f5fc2e225ec475f5ffd0898de48018a5d5ed7dae57bffb3aefd7f7bb040d"
+    },
+    {
+      "bytes": 5231,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/writing/timing.rs",
+      "retained_as": null,
+      "sha256": "0057b3bd6f15897b07b37f257da6089c40cde2e988eac0168ebb142f0de93180"
+    },
+    {
+      "bytes": 22300,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes/writing.rs",
+      "retained_as": null,
+      "sha256": "015d69d592cf181815f45caa11408b115af1422df90efc234a8eb77a44e67bcf"
+    },
+    {
+      "bytes": 28072,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notes.rs",
+      "retained_as": null,
+      "sha256": "78cbedc6a90465d4d2653b84003a814e8ef4594e97818d8a6d583ea70e209f5d"
+    },
+    {
+      "bytes": 13231,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notifications/policy.rs",
+      "retained_as": null,
+      "sha256": "4535d93be41c2b2c7285ec137b01cb6eb89c58e787292aa2f25349b98b63f8a7"
+    },
+    {
+      "bytes": 10547,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notifications/preferences.rs",
+      "retained_as": null,
+      "sha256": "6f617ba848c8663fb754afb267378b4f2aedcb7d2247652bc97dd4f6addc427b"
+    },
+    {
+      "bytes": 16049,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notifications/tests.rs",
+      "retained_as": null,
+      "sha256": "a728b2d71ada9eb4bc363de092bb3f534dc3cee19776414a285808934cb0993d"
+    },
+    {
+      "bytes": 5380,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/notifications.rs",
+      "retained_as": null,
+      "sha256": "b3d60b4c4200d526d18eda954a7bfba912accf52a42cebbc8035e1b373b2d916"
+    },
+    {
+      "bytes": 13060,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/playback_settings/tests.rs",
+      "retained_as": null,
+      "sha256": "ac22445180b3f3d07cbd0474129dc2f0fee8aed359f674cf12097fdb2118b0ed"
+    },
+    {
+      "bytes": 10145,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/playback_settings.rs",
+      "retained_as": null,
+      "sha256": "e4d5a078d9a5fa62d1944625110da93b557a5c18808b24207f4cd0d93fa67c64"
+    },
+    {
+      "bytes": 9173,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/preparation_settings/tests.rs",
+      "retained_as": null,
+      "sha256": "6bcaa4a978ed45d0a23d4b4196041a42f3cfcdabbd0783e746cb108010c57b93"
+    },
+    {
+      "bytes": 10571,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/preparation_settings.rs",
+      "retained_as": null,
+      "sha256": "bf0f645d82b20edb922c223f361febd62cf8fe457c72d037a7c0b9cd04a4b0c2"
+    },
+    {
+      "bytes": 10479,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/queue/tests.rs",
+      "retained_as": null,
+      "sha256": "7a7d3daefa1f93cc42d5ca07a974930228c508c6cff8a81ba385f81393fd76df"
+    },
+    {
+      "bytes": 15128,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/queue.rs",
+      "retained_as": null,
+      "sha256": "0116e47f9bef237bb0eacdc276b247d4e05924e22cb3f2c212902b882621ab6a"
+    },
+    {
+      "bytes": 32546,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/recognition_ui.rs",
+      "retained_as": null,
+      "sha256": "999e34a4b23fdf91c136fcbe6542e21859ad6d57af817c8f2cba20c6ddc09cb3"
+    },
+    {
+      "bytes": 6741,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/recovery/preview.rs",
+      "retained_as": null,
+      "sha256": "06e2cd5a24b085088af6da6a872c53e42366526856b7152fefc3132985e8c8c5"
+    },
+    {
+      "bytes": 16316,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/recovery/view.rs",
+      "retained_as": null,
+      "sha256": "0a01368a7ab5512c30ebb47e08b7dff737d82cc86f8aac004feb92fe35dcfbf5"
+    },
+    {
+      "bytes": 15780,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/recovery.rs",
+      "retained_as": null,
+      "sha256": "9a5c5d185ce8e21c45f9a608578435ce99e4a7e02b6cedb8db90f9fcc517056b"
+    },
+    {
+      "bytes": 15981,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/releases/parse.rs",
+      "retained_as": null,
+      "sha256": "b63680d8da84fe781d80332afee144d17f92a90e516c6d65b314686f5dd8812d"
+    },
+    {
+      "bytes": 9656,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/releases/requests.rs",
+      "retained_as": null,
+      "sha256": "b27a2075006df1743a4780ded9c6ea4822b2988fd5d644d4cbff3bf52f869fb7"
+    },
+    {
+      "bytes": 7855,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/releases/tests.rs",
+      "retained_as": null,
+      "sha256": "efd615225016bc94001dcd126ffbe853083912a74e5e47360c39e02dadc5a9ac"
+    },
+    {
+      "bytes": 8830,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/releases.rs",
+      "retained_as": null,
+      "sha256": "63347ec0805eb1058482754d4113df100463831a5270c6dae91db197be92705c"
+    },
+    {
+      "bytes": 19101,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/runtime/repeat_tests.rs",
+      "retained_as": null,
+      "sha256": "ea479193b273084685bfe943d1477f51846e2de6039b8f4021ec37e75a985925"
+    },
+    {
+      "bytes": 50400,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/runtime.rs",
+      "retained_as": null,
+      "sha256": "e338c500fb9ecd907383d14e20127518b955c2ff463e522fdceeea370cfedefb"
+    },
+    {
+      "bytes": 5823,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/saved_draft.rs",
+      "retained_as": null,
+      "sha256": "20a6bf96af5e6054435562c151bf08a5439ab35228c4b6d488b661ce85ac8219"
+    },
+    {
+      "bytes": 6114,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/saved_draft_tests.rs",
+      "retained_as": null,
+      "sha256": "242596491cfc1a995bd0961a8549b7c141e5d64963a4bcdc72735024cf37cf75"
+    },
+    {
+      "bytes": 24021,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/session/attempts.rs",
+      "retained_as": null,
+      "sha256": "b1c36bf6a04c1db444725c78d90b53147c180fc1cbaf301d1af0527cc0dfb099"
+    },
+    {
+      "bytes": 5619,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/session/record_format.rs",
+      "retained_as": null,
+      "sha256": "094e2691c00685404135caf1c64b3b8a2e3773c0f0f57cabfc124960bd5e58a5"
+    },
+    {
+      "bytes": 14269,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/session/records.rs",
+      "retained_as": null,
+      "sha256": "f6a5e2603dadf4d3aa744054994626b2b09f78060be413b9d00d25bdb436dd83"
+    },
+    {
+      "bytes": 9628,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/session.rs",
+      "retained_as": null,
+      "sha256": "f10b0f581412ed1258836c4676b605add6c8f6f08e31787d8a742098e563e38e"
+    },
+    {
+      "bytes": 12569,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/session/tests.rs",
+      "retained_as": null,
+      "sha256": "b4516501db6508f04327bdc4d96773a14cc7c98f7f6898a4aad4009c5bfd0b7d"
+    },
+    {
+      "bytes": 16500,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/shortcut_bindings.rs",
+      "retained_as": null,
+      "sha256": "632d13f0ea60d846f8b18f34694490e3520bc9b62666f8b53deb7bd57d589373"
+    },
+    {
+      "bytes": 52545,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/shortcuts.rs",
+      "retained_as": null,
+      "sha256": "eeca8b1c73abd8f6d5f0e92818e669c913a1f02d64043f7bc028a6a555b51cc7"
+    },
+    {
+      "bytes": 14268,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/skill_test.rs",
+      "retained_as": null,
+      "sha256": "2f1f58b29cbcf952a2dfb5a1b28e989195ee600de75027fdd9c4349a77424d94"
+    },
+    {
+      "bytes": 892,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/text_commands.rs",
+      "retained_as": null,
+      "sha256": "2a90878238926ec84b232169ba789bb4a6069e90a4d6d0160010dbd629265eb3"
+    },
+    {
+      "bytes": 11560,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/thumbnails.rs",
+      "retained_as": null,
+      "sha256": "760601efbc8f1cf48dd49c72f3af23d0bceebfece0e9ec2be08631cbe30d3384"
+    },
+    {
+      "bytes": 24342,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/training.rs",
+      "retained_as": null,
+      "sha256": "14295f55910e751a01a73473ae89bb86a92b2d0832ccd65bcdfbe616f597a178"
+    },
+    {
+      "bytes": 1664,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/trial_receipt.rs",
+      "retained_as": null,
+      "sha256": "1c2f4571b25e533c834dc1eff2ca417e8f6ba60a8f82ace5e3b20b3de899f57a"
+    },
+    {
+      "bytes": 23602,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility/actions.rs",
+      "retained_as": null,
+      "sha256": "af2e32be22f4a58ac02c1573240c673866a53cdd65484eea2caa3dd7987d3fb4"
+    },
+    {
+      "bytes": 10327,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility/catalog.rs",
+      "retained_as": null,
+      "sha256": "53014ed81e2b98539797e1bedf42c933762dc65f6aa7a044b4b7b79c5a43a900"
+    },
+    {
+      "bytes": 10666,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility/ffi.rs",
+      "retained_as": null,
+      "sha256": "497892a39503a7881b4e3c535eb46727bb166bd07adc8cf251292a47fecf8a95"
+    },
+    {
+      "bytes": 13542,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility/import.rs",
+      "retained_as": null,
+      "sha256": "bf2bf403af2ad97a5cb9e17119de35fee07a8f4b7a7dce17b7b47f2c512e7a1a"
+    },
+    {
+      "bytes": 28828,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility/provider/text.rs",
+      "retained_as": null,
+      "sha256": "ff4bdb4a29ef60ef9776e45157bd9105fecbad7ea68939636f808a93fbb19475"
+    },
+    {
+      "bytes": 39644,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility/scene.rs",
+      "retained_as": null,
+      "sha256": "33007f4c35c9da5e912542444bdc57b0aadae6b3861876119d74ffc0b28afea1"
+    },
+    {
+      "bytes": 25748,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility.rs",
+      "retained_as": null,
+      "sha256": "4cc7f38d53acdedc16b81916dab66da8b3e89a196199a6fe0c72d7accc67a41b"
+    },
+    {
+      "bytes": 36306,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/accessibility/provider.rs",
+      "retained_as": null,
+      "sha256": "9500d3b1b79188bdb644beecca4113c41bc29d87b3b77be45fb099330bbebd1f"
+    },
+    {
+      "bytes": 13341,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/capture.rs",
+      "retained_as": null,
+      "sha256": "b4af75d372612d9c0c72940e7b3d84c5f6cb9168b98dfa38ac0ebc87159c43bb"
+    },
+    {
+      "bytes": 3921,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/com.rs",
+      "retained_as": null,
+      "sha256": "c5b823ec6a8dcc24af774cbde97144bf5b24234a2eecfc074fa66108bd7c38da"
+    },
+    {
+      "bytes": 12494,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/ffi.rs",
+      "retained_as": null,
+      "sha256": "3c6a7355ca5b5beac4fa76cbb614b9eb88c87f246837483450f2d6003020690d"
+    },
+    {
+      "bytes": 32047,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/handlers.rs",
+      "retained_as": null,
+      "sha256": "f4a4394496bba62c9b796c9e4def8b2e595ea913a727ed3013a3a1b3be38251b"
+    },
+    {
+      "bytes": 11477,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/policy.rs",
+      "retained_as": null,
+      "sha256": "eec6541daf3fd74927b7f2709c58831d50f15b98104fe7698194dae7cb1b8495"
+    },
+    {
+      "bytes": 285,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/portable_tests.rs",
+      "retained_as": null,
+      "sha256": "3aae06cca0cb5948decded3e5cf821cd0d95c8433814c6402da8235a3590a673"
+    },
+    {
+      "bytes": 3372,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/process.rs",
+      "retained_as": null,
+      "sha256": "0d322f16f827af9ddb47bf3f7f5ad8892b6867b4d663565ce647b02a5abd0b96"
+    },
+    {
+      "bytes": 20490,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser/runtime.rs",
+      "retained_as": null,
+      "sha256": "a54ff21f4a73b370b4d0834df9448fd644caebcb8804f20b05ab936e6b0701f7"
+    },
+    {
+      "bytes": 22092,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser.rs",
+      "retained_as": null,
+      "sha256": "a9a548b68f199d5874b51ad1b9d16f18bcf988bacd738a7b5ae12571e84d21af"
+    },
+    {
+      "bytes": 48621,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/browser_window.rs",
+      "retained_as": null,
+      "sha256": "3775e3ab0c6c1b0219ef03381b64bf018b32758a427f13b930951f3efc97f4aa"
+    },
+    {
+      "bytes": 7481,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/calibrate/exercise.rs",
+      "retained_as": null,
+      "sha256": "60e13a5f5fcd10cc30d142970b1a2367d5712197aa0b1e40dd9bb21de2333db2"
+    },
+    {
+      "bytes": 21841,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/calibrate.rs",
+      "retained_as": null,
+      "sha256": "7aeee68066cac3dc9e7eb888a2ada5ed31c70b56b4ee4d0168919c0243996e1f"
+    },
+    {
+      "bytes": 15991,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/catalog/downloads.rs",
+      "retained_as": null,
+      "sha256": "62e08af2615a57df57d182c7e9a8e2a4ff5f1e7dab668dd3f25b8b52f17652eb"
+    },
+    {
+      "bytes": 31067,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/catalog/material.rs",
+      "retained_as": null,
+      "sha256": "9186a8de8d9062346b330494a7b2f04345a7213f214433397c8e1ac23feab1fa"
+    },
+    {
+      "bytes": 13619,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/catalog/tests.rs",
+      "retained_as": null,
+      "sha256": "75d48201a06ea5b3532253ed1f455523ca87529b7227016b5f541631ed462dc1"
+    },
+    {
+      "bytes": 30068,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/catalog/transfer.rs",
+      "retained_as": null,
+      "sha256": "6ebe313c3b7bc0d500efba5ef0c128f677b9a1ce3dd8f6b172bc61b08f32edda"
+    },
+    {
+      "bytes": 2912,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/catalog/worker.rs",
+      "retained_as": null,
+      "sha256": "472409b3573805e88ebefa15af52df733e830803ab638215a3c0107ca645f162"
+    },
+    {
+      "bytes": 47138,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/catalog.rs",
+      "retained_as": null,
+      "sha256": "6c6575709cd6ad7144dc52c300595a2576cb9c3d495315441648b99dafb1cd19"
+    },
+    {
+      "bytes": 14273,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/clipboard.rs",
+      "retained_as": null,
+      "sha256": "a4430a799161959363e7d0dc9b94357074376e40f391e818863fa59c69b1d4ef"
+    },
+    {
+      "bytes": 16104,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/data/interaction.rs",
+      "retained_as": null,
+      "sha256": "d43b74b4e5091a96bcc2c8862b12c678f67768c9831b5bb116b65783956d649d"
+    },
+    {
+      "bytes": 25942,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/data/process.rs",
+      "retained_as": null,
+      "sha256": "4b057d30cc54a3f2fa689d812213105ef95dfefae66401baf9157a560b20585f"
+    },
+    {
+      "bytes": 16805,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/data/worker.rs",
+      "retained_as": null,
+      "sha256": "4f7684d7cf7588a194cb7566ef4b80678553e060c31304985275b9165d375841"
+    },
+    {
+      "bytes": 26515,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/data.rs",
+      "retained_as": null,
+      "sha256": "05fa456f4a058c946161310129bd631d0e62acbc8ebc4b57cbb72becc9df097c"
+    },
+    {
+      "bytes": 9328,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/data/tests.rs",
+      "retained_as": null,
+      "sha256": "482ce026871c2db9ad50188600530d2fd15c618f423329fdb3367e9f71216b48"
+    },
+    {
+      "bytes": 6066,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/desktop_settings.rs",
+      "retained_as": null,
+      "sha256": "c9c5063713e3cc10ee79200632103a2d6df6aaceeff697300a204b816bc6d9b1"
+    },
+    {
+      "bytes": 8369,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/document/folder.rs",
+      "retained_as": null,
+      "sha256": "f635f4327e954e9144aceebdb71c61ecf40e1e3df09338a1f8e0d784df86f8f1"
+    },
+    {
+      "bytes": 19821,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/document/loading.rs",
+      "retained_as": null,
+      "sha256": "90ff0db246db6ea97580421a22d7f01062cf3d68e8a7b8d00468f69cf9920003"
+    },
+    {
+      "bytes": 35327,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/document.rs",
+      "retained_as": null,
+      "sha256": "070cc7dc3dc86924abcf59653f4fa14016756db9969b486b87504449e845682d"
+    },
+    {
+      "bytes": 17152,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/game/acapella/controls/chord_tests.rs",
+      "retained_as": null,
+      "sha256": "267ae1f9302c45aa58036cb3d9af02630f1edbe9fb4bc357dba89a972988ec89"
+    },
+    {
+      "bytes": 28441,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/game/acapella/controls.rs",
+      "retained_as": null,
+      "sha256": "839eb99aa9d669c47571697da6072bce004d9aceca11f2f676f0866c76151e91"
+    },
+    {
+      "bytes": 22669,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/game/acapella/preview.rs",
+      "retained_as": null,
+      "sha256": "c79fa7d6f8c4d5d857fa36425b7b45bcc8178e2aa121e3dd83d3ee6eba00aa53"
+    },
+    {
+      "bytes": 68209,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/game/acapella.rs",
+      "retained_as": null,
+      "sha256": "8ee00c08a5ae917b10f4ce40cfcc6ae080d650af74423790f079aa2cc0335213"
+    },
+    {
+      "bytes": 21777,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/game.rs",
+      "retained_as": null,
+      "sha256": "3567a6725e863c11b565c48843790342930cf1736040798f2dae72d71c4e34ed"
+    },
+    {
+      "bytes": 3938,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/home.rs",
+      "retained_as": null,
+      "sha256": "8479b4dd60e6946023626390273fb1813ecc9a0ceb2d49e6e0174875bf3bf265"
+    },
+    {
+      "bytes": 7583,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/ime.rs",
+      "retained_as": null,
+      "sha256": "c2ea76f8343c2fd08f4ac42b52f700b82f1ebde6a2462b6992f3b50e7b07bcb2"
+    },
+    {
+      "bytes": 4444,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/archives.rs",
+      "retained_as": null,
+      "sha256": "cedb9aa5ebf1f091947b29b86714d3ccd50e04700909a170da9daa7ad2aff7c1"
+    },
+    {
+      "bytes": 4783,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/archives_tests.rs",
+      "retained_as": null,
+      "sha256": "2a63d4f87ec8a4f6874f351b6119628e42229bc5aa663779888a0107a3837139"
+    },
+    {
+      "bytes": 32340,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/batch.rs",
+      "retained_as": null,
+      "sha256": "68c8bf422f2f7d2bcacd19731e19f0e2ff749decc5d6daada4a99542e4a511e4"
+    },
+    {
+      "bytes": 7742,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/batch_tests.rs",
+      "retained_as": null,
+      "sha256": "9ebf5e0b0b4255d8468de27fc6531a027d8d320d90817003ad7a60ee0095650d"
+    },
+    {
+      "bytes": 23454,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/drafts.rs",
+      "retained_as": null,
+      "sha256": "6d4bf1c7d73cd5364c232c21d6341f4cd68a543897545af8a9aa4ce22e535a77"
+    },
+    {
+      "bytes": 7609,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/drafts_tests.rs",
+      "retained_as": null,
+      "sha256": "55953e3874b8c89c6457e1e36129df697947737b4846e94fbf82d687ac1d4a9b"
+    },
+    {
+      "bytes": 13752,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/history.rs",
+      "retained_as": null,
+      "sha256": "836fda28955ee565181feaf9b7af3e0e42d7a9e777e6b76ff6d8ee1c8e7af668"
+    },
+    {
+      "bytes": 7864,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/history_tests.rs",
+      "retained_as": null,
+      "sha256": "8c92d2a0106ad3dedc7eead4f2ab6048ecaae1165969284a4c4d48fca54d8efa"
+    },
+    {
+      "bytes": 8147,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import/profile_launch.rs",
+      "retained_as": null,
+      "sha256": "065133643a57f2102bd09cb000d1d03c3db530c6ddffe8909c32f1e110856464"
+    },
+    {
+      "bytes": 24980,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/import.rs",
+      "retained_as": null,
+      "sha256": "079ab888a7a9eb0b5896b3df4339b830e2d7a0a3453b92bcea8df9fe50b39658"
+    },
+    {
+      "bytes": 7757,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/keyboard_timing_settings/theme.rs",
+      "retained_as": null,
+      "sha256": "249e1efd8e80c7e24f89437d1ff55a1105b412dea328be151ff1e600e4ec963a"
+    },
+    {
+      "bytes": 21617,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/keyboard_timing_settings.rs",
+      "retained_as": null,
+      "sha256": "2aef22a9a73658d9d2bcfa8dbc496800e4157b1eade725b84650951e6c497e95"
+    },
+    {
+      "bytes": 36520,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/legacy_timing.rs",
+      "retained_as": null,
+      "sha256": "8401ce77b0fd28bbeb42d6c8edd3fc2d2269d6478cfebd567782c0973f3aa308"
+    },
+    {
+      "bytes": 5838,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/lesson.rs",
+      "retained_as": null,
+      "sha256": "d9f9692d5486f123937cc2cf48f114f1cdc1babf28d8fab72d91d67bdd3d5ec4"
+    },
+    {
+      "bytes": 3743,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/manual.rs",
+      "retained_as": null,
+      "sha256": "b71e8f254727cd5640cfd4e70a2ad0fd582e9747336ca5291253e488dd7ad53d"
+    },
+    {
+      "bytes": 7844,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/midi_import_settings/theme.rs",
+      "retained_as": null,
+      "sha256": "9b05fad05a5272a6729d0cc4bde0bb3ca8080181da8c81d3c71033b70994c829"
+    },
+    {
+      "bytes": 20809,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/midi_import_settings.rs",
+      "retained_as": null,
+      "sha256": "26e2039c391ee83ca2fc95b96e744d1cd182c53c30f84bc75d3af4af79c2a6eb"
+    },
+    {
+      "bytes": 4036,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/audit.rs",
+      "retained_as": null,
+      "sha256": "6974c11bb71ca95065824a548b6ab7dc79c8477dfd7b3e85851753cf9fe5917c"
+    },
+    {
+      "bytes": 5080,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/codec/tests.rs",
+      "retained_as": null,
+      "sha256": "c64198415405912d806e6ea1f8a206b3427386fc696bd896fc753364e7000909"
+    },
+    {
+      "bytes": 10259,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/codec/wic.rs",
+      "retained_as": null,
+      "sha256": "9f527cd39aaefe0c8dafb42d300c6094849e9a2c314b90f12239fae079bc7f0f"
+    },
+    {
+      "bytes": 4212,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/codec.rs",
+      "retained_as": null,
+      "sha256": "10b7c052fb3922352810e033946720b6c1ed666f9b7f7febe3387e12d89cd8c4"
+    },
+    {
+      "bytes": 12971,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/covers/online.rs",
+      "retained_as": null,
+      "sha256": "d9129a3892a01bb2b676e1f8bc9663bc79c3842226578deb145257c6e9ddfe31"
+    },
+    {
+      "bytes": 22535,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/covers.rs",
+      "retained_as": null,
+      "sha256": "68d2553d084e18d67af4faa877e1e2b68225e106f18a99d93f1103649d568e75"
+    },
+    {
+      "bytes": 28503,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/legacy.rs",
+      "retained_as": null,
+      "sha256": "67a3a692396c95a9551d6c930cebe727b4968cb57cf9aabeebdff6dcd0a1d34a"
+    },
+    {
+      "bytes": 6723,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/resume.rs",
+      "retained_as": null,
+      "sha256": "1b1f9aa8d69d944348bc43d60ab1301e42d039b0a002f84e5ee1ea53399f1db2"
+    },
+    {
+      "bytes": 10306,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/sets.rs",
+      "retained_as": null,
+      "sha256": "5052a7c8b42bfb4bb2ac52c073ec4e34469208eda4ed5df007d9706c397e9f93"
+    },
+    {
+      "bytes": 4003,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/storage.rs",
+      "retained_as": null,
+      "sha256": "e49a01731077a6f4d7693616151be1de30edaa28ddc84a2e6343483a95e43a1f"
+    },
+    {
+      "bytes": 10757,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music/transfer.rs",
+      "retained_as": null,
+      "sha256": "86bec18a4a8b7b5ea05dd31863590d949c85807a4c1aa5d31c9b665d5d31ccd3"
+    },
+    {
+      "bytes": 44691,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/music.rs",
+      "retained_as": null,
+      "sha256": "627522195fe461177351612181f198f8d4338be2d417e4d5dd911b94414cd991"
+    },
+    {
+      "bytes": 10547,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/native_checkboxes.rs",
+      "retained_as": null,
+      "sha256": "b8ffef8b46458be8d1358868c1fc8a0afa4fd0f4fad7ef4c7217986f5825709b"
+    },
+    {
+      "bytes": 9231,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/native_checkboxes/tests.rs",
+      "retained_as": null,
+      "sha256": "7cad53cbc27394fdaeaaf48aaf236cca6dd0c6987b7c5dffa9886c7156304b13"
+    },
+    {
+      "bytes": 12497,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/notice_bridge.rs",
+      "retained_as": null,
+      "sha256": "c64be3fb209af3b6f4de5ae78dce7568a7ab3537188bcb6eae6f7a8252d0219d"
+    },
+    {
+      "bytes": 13049,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/notifications/interaction.rs",
+      "retained_as": null,
+      "sha256": "3d2bd13f69a1c0b93a3d919c0694748063a3fa005f1126620d27c99b7a29befe"
+    },
+    {
+      "bytes": 17290,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/notifications/native.rs",
+      "retained_as": null,
+      "sha256": "1f8a6d1b49bc0a8af202bd378f26ae28f0a805fc6df15432f55c8efea90af9f6"
+    },
+    {
+      "bytes": 9372,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/notifications/tests.rs",
+      "retained_as": null,
+      "sha256": "b7f746c20af12b6b04c611d724f732fb093b1c9c769fe5a3c3449f0c77fcba30"
+    },
+    {
+      "bytes": 30668,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/notifications.rs",
+      "retained_as": null,
+      "sha256": "66ee5056335f72ff167d432384c6d53aa0d0150a28fe59fe464521df0f71e7f3"
+    },
+    {
+      "bytes": 1440,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/playback.rs",
+      "retained_as": null,
+      "sha256": "02bf74f721fb34303247e4579743bcf15ed447ff2cb50a51816a88cb881e0cae"
+    },
+    {
+      "bytes": 8183,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/playback_settings/theme.rs",
+      "retained_as": null,
+      "sha256": "591113ee66beac6f567088c94fadde3e233e6513d003b4117940a32be032529b"
+    },
+    {
+      "bytes": 19912,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/playback_settings.rs",
+      "retained_as": null,
+      "sha256": "a5bc615f7745e7ce4593f3e4f7d4f209f832c170745b3d7dd2d4e24422a3f50f"
+    },
+    {
+      "bytes": 4238,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/playlist/reader.rs",
+      "retained_as": null,
+      "sha256": "127ef0460711967811d6f91a3373e82475c1f9dac1858e79ab9340861f706f1c"
+    },
+    {
+      "bytes": 21425,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/playlist.rs",
+      "retained_as": null,
+      "sha256": "be731438f8964042ef0fa99184545c3cf02d0968bf3d54930820e353ac4a2b61"
+    },
+    {
+      "bytes": 7826,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/preparation_settings/theme.rs",
+      "retained_as": null,
+      "sha256": "7608c66e29bf7ab67fc4033e2e236799e82efc6963c449c103d35920db92948a"
+    },
+    {
+      "bytes": 18965,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/preparation_settings.rs",
+      "retained_as": null,
+      "sha256": "5e2a0ffac6e8452a302f397d47b66e0959e295aa187889bdf3cd283711e6350e"
+    },
+    {
+      "bytes": 7822,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/recognition/theme.rs",
+      "retained_as": null,
+      "sha256": "148f3432bb81c85c4629d466f4796fa19072678de300caa29ae0ab8ca4ab166b"
+    },
+    {
+      "bytes": 57179,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/recognition.rs",
+      "retained_as": null,
+      "sha256": "30839237fd6a15ec6a03ecab3877eaf903cecd2e63c5bcae9a523326c1d10014"
+    },
+    {
+      "bytes": 19929,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/rehearsal.rs",
+      "retained_as": null,
+      "sha256": "f71321aaca18fdec50e009f8c6a4a25a5353c4a3ea866de83191c9649d5bd9ba"
+    },
+    {
+      "bytes": 25715,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/shortcuts.rs",
+      "retained_as": null,
+      "sha256": "09435e901d5058a397a4cc4869aa65d649eba20022a8b12502bece2ffded3b07"
+    },
+    {
+      "bytes": 23527,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/sound.rs",
+      "retained_as": null,
+      "sha256": "ea4cfa12b9b006b9a138dc078e27aeaa141545f976e9e22e671ec93ff6eacb29"
+    },
+    {
+      "bytes": 25289,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/source.rs",
+      "retained_as": null,
+      "sha256": "53e777bdd99c19e70e5924df0da92661c5469e34c68fa59baa2eaeb41e00ba6f"
+    },
+    {
+      "bytes": 20531,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/versions.rs",
+      "retained_as": null,
+      "sha256": "ec950a3162a28489ab03f0d3f4d028a71ec0f204223691477986d0e5b485bb15"
+    },
+    {
+      "bytes": 19399,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/writing.rs",
+      "retained_as": null,
+      "sha256": "0f1b0e4fdfc64023887b02fc83d5d07392e0edff606be846fec80913c2f50f35"
+    },
+    {
+      "bytes": 69972,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win.rs",
+      "retained_as": null,
+      "sha256": "076204504866d2d3bcb8090b5e585d686788912fa6f70b760d6c0f4972329229"
+    },
+    {
+      "bytes": 3789,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/tests/catalog_sequence_legacy.rs",
+      "retained_as": null,
+      "sha256": "01b71887a83ae899c9db483c970b57bd37614248393dcdcc1eb42af27c9641ff"
+    },
+    {
+      "bytes": 10618,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/tests/p09_fixture.rs",
+      "retained_as": null,
+      "sha256": "422c212e64b88adcff1c50f68aa79eabf2cc5d70c82eda17f6d0eaf09a61b405"
+    },
+    {
+      "bytes": 5812,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/tests/p09_helper_dispatch.rs",
+      "retained_as": null,
+      "sha256": "b4cd7497cc3ff9d94b063c2e5b709b87e31056ba37aadce0fa15868c03946e43"
+    },
+    {
+      "bytes": 29167,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/output/src/lib.rs",
+      "retained_as": null,
+      "sha256": "53865b5550cb82b3d58b942e560c05008422ed20ec2dcd89556580eee9280513"
+    },
+    {
+      "bytes": 9558,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/output/src/loopback.rs",
+      "retained_as": null,
+      "sha256": "6eed17b141d4c9bada80e972fda01ec2d4e315157739bd27532869b15edd8cc7"
+    },
+    {
+      "bytes": 10270,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/output/src/wasapi/capture.rs",
+      "retained_as": null,
+      "sha256": "ec5c726cbdbc5a0518e8f9f11219f48c7b868ed31b202ee33859ed006a84684e"
+    },
+    {
+      "bytes": 20694,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/output/src/wasapi/media.rs",
+      "retained_as": null,
+      "sha256": "2c0d0fd5f655965a051f8512710022c970a294362f0edc43d252e64d4692c651"
+    },
+    {
+      "bytes": 27924,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/output/src/wasapi.rs",
+      "retained_as": null,
+      "sha256": "eef0183ca6b8ca209ed4cb6329950546f8f11fae56abeec015bb3e1088d84b04"
+    },
+    {
+      "bytes": 22202,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/output/tests/transport.rs",
+      "retained_as": null,
+      "sha256": "ef0666e36514de859fbad4eefeb602cab5c139104fd3a62c6aec9911a18ba602"
+    },
+    {
+      "bytes": 11165,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/bank.rs",
+      "retained_as": null,
+      "sha256": "2d6a3cea258ee17d119d512959b9223c3be6da28436cdfac1149c8dc0031285a"
+    },
+    {
+      "bytes": 10069,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/budget.rs",
+      "retained_as": null,
+      "sha256": "424cb5614a07ee838d673a2ce7bc44cfaf00a4e85b67b34f363c803a1727b2c0"
+    },
+    {
+      "bytes": 4835,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/compare.rs",
+      "retained_as": null,
+      "sha256": "80aab246089cdbe6e70b6a6d4656c9ce2f8272c2e65428d905746e505f6cd6a1"
+    },
+    {
+      "bytes": 6304,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/expression.rs",
+      "retained_as": null,
+      "sha256": "43cf0f93a44d85cab355932cc7f8ce277062d59ffe2d876137ce69ecb3ea0b35"
+    },
+    {
+      "bytes": 11000,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/expression/tests.rs",
+      "retained_as": null,
+      "sha256": "7db4f242a71fa338e7283b0c6223580e88f4a80b89d6ced833566c27ef86bfd3"
+    },
+    {
+      "bytes": 19428,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/lib.rs",
+      "retained_as": null,
+      "sha256": "5d7489adecf6f9f4042041e89e1357ddf34f5aeb95bc1deea8cd60dd3667ce83"
+    },
+    {
+      "bytes": 18167,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/live.rs",
+      "retained_as": null,
+      "sha256": "9f48a1125430d5622f7a1b22642ebcfc63b1429423881d34dde47d23de10ac30"
+    },
+    {
+      "bytes": 5897,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/main.rs",
+      "retained_as": null,
+      "sha256": "e8dffc7f2fe1705f3657a751ea879f2e2b94d245d23963b13aadb81a341872be"
+    },
+    {
+      "bytes": 5524,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/practice/session/exercise.rs",
+      "retained_as": null,
+      "sha256": "a3350f8772f67d96e9b13e70ada5bad2d5554b7070d77a788df2f439e9b73767"
+    },
+    {
+      "bytes": 6703,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/practice/session/review.rs",
+      "retained_as": null,
+      "sha256": "6cd5dd3abc131de2f270a5519ce8b5087dbb8690f29f41f9cf5b69fd33f6edc4"
+    },
+    {
+      "bytes": 17967,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/practice/session/tests.rs",
+      "retained_as": null,
+      "sha256": "32a936c2960bc8f62604b88fd154935da5ceb0f4b0cf2c4f3663e175ad2e6f30"
+    },
+    {
+      "bytes": 12117,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/practice/session/review_tests.rs",
+      "retained_as": null,
+      "sha256": "a4fd4c67421bc0a405a02c0888f7a8a502aa53da6b2ffb32b977aafc2f474c78"
+    },
+    {
+      "bytes": 21131,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/practice/session.rs",
+      "retained_as": null,
+      "sha256": "150dd17800a59e0a63f4b69b53eac602c1cd2af925c386e4c8ee03e9ec7181fb"
+    },
+    {
+      "bytes": 8260,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/practice.rs",
+      "retained_as": null,
+      "sha256": "64e8c8e83dad1734c7ccfc6b165fb95c3ce387b8135f149fa8e4d22a5ca6450f"
+    },
+    {
+      "bytes": 12918,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/wav.rs",
+      "retained_as": null,
+      "sha256": "c341624031976acbe8438774397689368248637dac6d6da1aad42befe79dc091"
+    },
+    {
+      "bytes": 12936,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/src/window.rs",
+      "retained_as": null,
+      "sha256": "8cd28ae20710bd7cedc79e5a3409fd40230ea332ba1cb2ac5d3b64d3d9d031c4"
+    },
+    {
+      "bytes": 1932,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/tests/legacy_sound.rs",
+      "retained_as": null,
+      "sha256": "603799af26b01e246a83c0bafabf98e3161bd7231da344ce6bfd9ae334f80cad"
+    },
+    {
+      "bytes": 1909,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/preview/tests/manual_sound.rs",
+      "retained_as": null,
+      "sha256": "e0f75ee1d36b859a8a6e3ae43f8942bc19440ea09b08347a6a1ece20258fea4a"
+    },
+    {
+      "bytes": 31698,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/audio.rs",
+      "retained_as": null,
+      "sha256": "518003321502462e4ce6b5e2b507fd555675eede453c767fb125e64ebdf7632c"
+    },
+    {
+      "bytes": 11868,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/checkpoint.rs",
+      "retained_as": null,
+      "sha256": "6ec78be6ee2a12dd52937f71d43bd1aba47c7e8779206474f67795734aff4ae4"
+    },
+    {
+      "bytes": 4936,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/decode/tests.rs",
+      "retained_as": null,
+      "sha256": "32c6968f94521638fe85862a05e187c9f6653166911c6283852d37b9e48506f8"
+    },
+    {
+      "bytes": 12748,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/decode.rs",
+      "retained_as": null,
+      "sha256": "53a581ed4ea5ba11469fbc232eca401fe09f4976b5baea912eea70e3643fd85d"
+    },
+    {
+      "bytes": 49311,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/acoustic.rs",
+      "retained_as": null,
+      "sha256": "df4c084fe725994b50614ffce53486a5fe47ef21b03ba362f63e04f955790b90"
+    },
+    {
+      "bytes": 8304,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/assets.rs",
+      "retained_as": null,
+      "sha256": "73fc0f00b9a9b4c65057a7bda76ebd97d63502ff685c6a8181688db51170e9da"
+    },
+    {
+      "bytes": 15223,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/checkpoint.rs",
+      "retained_as": null,
+      "sha256": "be41b852589d3d4c89edf4dbe75d5d9bf95b46a387748357866609ad2b3d168a"
+    },
+    {
+      "bytes": 6284,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/diagnostics.rs",
+      "retained_as": null,
+      "sha256": "1b36e2e5d33db49be656ba1b22e0cd231b7387fe8e5567811787c62c964be18c"
+    },
+    {
+      "bytes": 12500,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/drum_features.rs",
+      "retained_as": null,
+      "sha256": "6b4d9d6a31c8c2567cbf7f5c18e03a167586f5694a7ec0cbae3e9ec3f466f54e"
+    },
+    {
+      "bytes": 8878,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/drum_model/expert.rs",
+      "retained_as": null,
+      "sha256": "eacb7a367cbfd60c606a149e707cd895909784e2b51d6074ab66e4b5b75745fa"
+    },
+    {
+      "bytes": 7718,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/drum_model/tests.rs",
+      "retained_as": null,
+      "sha256": "777b5381505b8e95d0864b5054362ee53fe1e51b026cf8202e1304d0234b9e05"
+    },
+    {
+      "bytes": 21338,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/drums.rs",
+      "retained_as": null,
+      "sha256": "97be8ab75a1544cb08e09d18c3502a88c71f915a0ad01a7196afc04d98999584"
+    },
+    {
+      "bytes": 24319,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/drum_model.rs",
+      "retained_as": null,
+      "sha256": "b62c45ae91cbfb0a8b6dd8a97479a3e11e0067c3e8511efce67dbe99a63a620b"
+    },
+    {
+      "bytes": 29805,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/engine.rs",
+      "retained_as": null,
+      "sha256": "35427bc561d4e99805657b4b3dba498c6085ba5b6f2b3b04a65822f6d1438952"
+    },
+    {
+      "bytes": 8939,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/evidence.rs",
+      "retained_as": null,
+      "sha256": "d7081c89ffa149ec4dcf889f6873183b6eca07ee905b57a7f411368ec3f1292f"
+    },
+    {
+      "bytes": 3869,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/frontend/log_compat.rs",
+      "retained_as": null,
+      "sha256": "9c150ca262c82ae7cbcf4c77befcd5d9ba9bc4ae14643470caf34d5f186e334d"
+    },
+    {
+      "bytes": 6806,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/frontend/log_compat_tests.rs",
+      "retained_as": null,
+      "sha256": "9405dec07b7ebeb4da108bd5ee703557fb5f7cf367f1e33e685e9ee89bf9f913"
+    },
+    {
+      "bytes": 6721,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/frontend/math_study.rs",
+      "retained_as": null,
+      "sha256": "8b8b0d457b5d8e58650cbbf079f3db9f8b975bee5be342365f293758a25693b5"
+    },
+    {
+      "bytes": 2239,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/frontend/portable.rs",
+      "retained_as": null,
+      "sha256": "c6ed36b71b71ff3ef392bf48df8cbdc64b758ad62f4adc06b3cef3fe158abae5"
+    },
+    {
+      "bytes": 4585,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/frontend/tests.rs",
+      "retained_as": null,
+      "sha256": "d04406857e22df8b4fa137fd09ce9091a558122ca09a67aa7f887caf56af1395"
+    },
+    {
+      "bytes": 4686,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper/tests.rs",
+      "retained_as": null,
+      "sha256": "f0097ed9f9e1400c922bdb13d47274309ec85e767147f05ff624a4d1c5ff4f1c"
+    },
+    {
+      "bytes": 18360,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/frontend.rs",
+      "retained_as": null,
+      "sha256": "6da3c7c1cd0bbdbc7d30e90df29523e189ba02a478d62feacab4798508ab4c1b"
+    },
+    {
+      "bytes": 4411,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper/ulp_time_tests.rs",
+      "retained_as": null,
+      "sha256": "4c05a20f9778893cc0608aa546d01885d6f8db6b92e5066ecd2777bcd4774d76"
+    },
+    {
+      "bytes": 13582,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper.rs",
+      "retained_as": null,
+      "sha256": "4201944945bd30da007619e91b5c5df406932502e1755b907928aeeb1720b95a"
+    },
+    {
+      "bytes": 6198,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_audio/tests.rs",
+      "retained_as": null,
+      "sha256": "1f576a3262caed7e038723843ad1777a62daedf01fe731f276d47d6261700a5b"
+    },
+    {
+      "bytes": 13526,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_audio.rs",
+      "retained_as": null,
+      "sha256": "5c4c32da7d92092465210a117a4879987df2a2a1e7297c03ccb698120084fbc1"
+    },
+    {
+      "bytes": 19928,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_cluster.rs",
+      "retained_as": null,
+      "sha256": "9538aa59dde61812d64c7d77d298204fc87eb053b77da34404f57f52996a1908"
+    },
+    {
+      "bytes": 5464,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_decode/route_study.rs",
+      "retained_as": null,
+      "sha256": "582b82a9dde38b71e351888ee532ebdffec7b17c2ad69f6b1032683a4662126e"
+    },
+    {
+      "bytes": 10333,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_decode/tests.rs",
+      "retained_as": null,
+      "sha256": "8913b10aff07edf85ac81499b5dac1b75987625002daaaf636d5087a3967d586"
+    },
+    {
+      "bytes": 6507,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_lane.rs",
+      "retained_as": null,
+      "sha256": "53f3c1ff33252998a0eb64f8323ec4c8fc365466dea5a409fb92516162ae8db0"
+    },
+    {
+      "bytes": 29394,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_decode.rs",
+      "retained_as": null,
+      "sha256": "60d2a7be37cb5cb213088a9c46a0cca0b428b7476993fa866ad21cc4dd5c9646"
+    },
+    {
+      "bytes": 5984,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_model/tests.rs",
+      "retained_as": null,
+      "sha256": "7e93ed37bd267b6cd1d13fd708e6d932644d42f78cd1c19c1e6bf9079f0dbf7f"
+    },
+    {
+      "bytes": 16646,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_model.rs",
+      "retained_as": null,
+      "sha256": "277649bde47fc5b563de333db983de625ec6237e333d423f5ff280b9edc8fc6c"
+    },
+    {
+      "bytes": 6100,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_predictions/tests.rs",
+      "retained_as": null,
+      "sha256": "e11bd8f3706410e61d2ad08567c525b8ab8367683102313735dde6ab8810a102"
+    },
+    {
+      "bytes": 14582,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/grouper_predictions.rs",
+      "retained_as": null,
+      "sha256": "e7f391182cbd8088efd07fb749665da049b8fc278e1633a52dd934a51ee0e626"
+    },
+    {
+      "bytes": 2334,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/half.rs",
+      "retained_as": null,
+      "sha256": "1065e330a55e94b5a1a10671a04c932da09e83b0bab7622442e2ded8acc03168"
+    },
+    {
+      "bytes": 27756,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/instrument_study.rs",
+      "retained_as": null,
+      "sha256": "903fac060cd756286759da74f2221cd351043f3dd66809f90864119d27817579"
+    },
+    {
+      "bytes": 3488,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/instruments.rs",
+      "retained_as": null,
+      "sha256": "90f85d244acda34a91ecb7c5cffc9dda770c0f26aff23d7185931a1b28f9a540"
+    },
+    {
+      "bytes": 15713,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/lane/tests.rs",
+      "retained_as": null,
+      "sha256": "ed3d62542c538aca83b55a9b7b621bd676fecb1005b2317872f42f69a7c36940"
+    },
+    {
+      "bytes": 23163,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/lane.rs",
+      "retained_as": null,
+      "sha256": "262bd23a0781e2b3799a5c8d4543655d4e993cf3bd1506b60357d8e62c3578a3"
+    },
+    {
+      "bytes": 8640,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/network/integrated.rs",
+      "retained_as": null,
+      "sha256": "d15a3ea453e51f8788bd6bc925c6f1ea39b1202d2bc4b88c865c8a4fc559594f"
+    },
+    {
+      "bytes": 19220,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/network.rs",
+      "retained_as": null,
+      "sha256": "2514a3f8180702495b63b1604df7b72121de77ff3dea76aaea41ba299b3958fe"
+    },
+    {
+      "bytes": 28910,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/nn.rs",
+      "retained_as": null,
+      "sha256": "bc1701e633678f3f103f674b3bfc7907fffa9435ca63553535722cb5716c8b53"
+    },
+    {
+      "bytes": 9360,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/numeric_proof.rs",
+      "retained_as": null,
+      "sha256": "7dd58330982f5690c1277cbac719dbd3ad5cb75713ec62fa0fc8d70d00d3798f"
+    },
+    {
+      "bytes": 34418,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/packed.rs",
+      "retained_as": null,
+      "sha256": "54139442c368a2ea4d9be084f389016d2c43d429fa7579561a845d0567f0d94e"
+    },
+    {
+      "bytes": 3816,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/parallel.rs",
+      "retained_as": null,
+      "sha256": "ea95a11fd228545948060a283fa6e4d04e0adc6fba78e5f154cc8eb951b842cd"
+    },
+    {
+      "bytes": 14385,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/pitched.rs",
+      "retained_as": null,
+      "sha256": "4192559c742dda60da9343e8ee5f4af4fe68215fb3d3fcd68f9192151e5abb91"
+    },
+    {
+      "bytes": 3659,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/repair/ulp_time_tests.rs",
+      "retained_as": null,
+      "sha256": "e0f966976099fda55ce52021fa3e1589321ca7e39b5c04caa6d81301b1316ce3"
+    },
+    {
+      "bytes": 13892,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/repair.rs",
+      "retained_as": null,
+      "sha256": "392a3d99b8162a1ed6de08fe258ea74a0896df01beaf46378b5b13ef892a42ff"
+    },
+    {
+      "bytes": 5797,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/repair_decode.rs",
+      "retained_as": null,
+      "sha256": "35eadae7517e6d0b7742fb7eac1139d1c4b32d5fbcd6a9dbb58aa73718f0f91a"
+    },
+    {
+      "bytes": 15640,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/repair_features.rs",
+      "retained_as": null,
+      "sha256": "982e6d9ca30e1dfcd92687c1a8916725c2cdeec1139abe992904033ac8a7ce4d"
+    },
+    {
+      "bytes": 15151,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/repair_model/tests.rs",
+      "retained_as": null,
+      "sha256": "46001526715c23e7c8f0aa0b671fa90a49d5c2de6c8859ac85fe34afbb759815"
+    },
+    {
+      "bytes": 18515,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/repair_model.rs",
+      "retained_as": null,
+      "sha256": "71c9665fa1af52d622016439545a49507460534f708ad12481ba53e3adfcd443"
+    },
+    {
+      "bytes": 23382,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/resample.rs",
+      "retained_as": null,
+      "sha256": "4a53fd221a1fcc5289773a01aa788229e517667ca9490a7a517a10c1eaab93fd"
+    },
+    {
+      "bytes": 16017,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/sequence/tests.rs",
+      "retained_as": null,
+      "sha256": "e7cc1e9124d95f554171bc9c8e4317d15e49ec62008f7de56c2d5e7739907f4f"
+    },
+    {
+      "bytes": 44651,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/sequence.rs",
+      "retained_as": null,
+      "sha256": "597acb99e61f86cc6b793ec616baf4973d152fe00816b12e5756b84bfa326dfe"
+    },
+    {
+      "bytes": 12208,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/spectral.rs",
+      "retained_as": null,
+      "sha256": "d80958377da45d393523d4b426467ae627598e0534b69568af4943232a582cd6"
+    },
+    {
+      "bytes": 21876,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/taps.rs",
+      "retained_as": null,
+      "sha256": "27794eb297638e5e1603ff966fe81d24f0170344406716b11e57e97c456d74ba"
+    },
+    {
+      "bytes": 6913,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/tests.rs",
+      "retained_as": null,
+      "sha256": "229e968e147f802c93af393b623ebd0555b3fa56217ac6e892a818de15351710"
+    },
+    {
+      "bytes": 11209,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/tensors.rs",
+      "retained_as": null,
+      "sha256": "67d6a62bdebffd52f13e3bfcbe88823666ca8eb069ba908ee694055849e6cb80"
+    },
+    {
+      "bytes": 11781,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/transcriber/threshold_study.rs",
+      "retained_as": null,
+      "sha256": "3213c4f7b1b91b7a02ac14fa66a78123926c6f387c5786ac5a8c80a3119cbc96"
+    },
+    {
+      "bytes": 2826,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/transcriber/ulp_time_tests.rs",
+      "retained_as": null,
+      "sha256": "e01dec65735d5c1f4482ae2cfd1c5b5aad09912b3e7dd7109f8f228096418744"
+    },
+    {
+      "bytes": 12487,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/transcriber.rs",
+      "retained_as": null,
+      "sha256": "3807e8610a51a60eea6b44be3aced8d40528865e1ea3cc031e0f60692551f50d"
+    },
+    {
+      "bytes": 6262,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/tuning/portable_stages.rs",
+      "retained_as": null,
+      "sha256": "59fb43f6be25940ad1352c904cae0b321e367a01732f72d80a30be9d1d3f78c6"
+    },
+    {
+      "bytes": 4509,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/tuning/real_recordings.rs",
+      "retained_as": null,
+      "sha256": "6768adbb4ab1fb29764d37919b511a89b825263218b6a47a187775251a6884d7"
+    },
+    {
+      "bytes": 6454,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/tuning/portable_study.rs",
+      "retained_as": null,
+      "sha256": "08731d93c177170082d8a9205d87ffc4bd975ecc5c54520f985c995496a00290"
+    },
+    {
+      "bytes": 7382,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/tuning.rs",
+      "retained_as": null,
+      "sha256": "f008cf5e2843e085c8ddc1714a4e535fedcd8d3927c58cc38b800b912978b410"
+    },
+    {
+      "bytes": 6751,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato/tuning_math.rs",
+      "retained_as": null,
+      "sha256": "953e22a42c779d396a6f136e8a5923573a624e749bb85045f6a5ed48db33a277"
+    },
+    {
+      "bytes": 11967,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/dettato.rs",
+      "retained_as": null,
+      "sha256": "fdd1234aaade23e779438d471966835deab2eb136b2528db8e7d8dd83a2c5090"
+    },
+    {
+      "bytes": 4569,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/frontend_proof.rs",
+      "retained_as": null,
+      "sha256": "141ab8133088c6e8e2c4b16cbe940c792797ac8250c04e45bdc642b070e84ba1"
+    },
+    {
+      "bytes": 8645,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/frontend_research_main.rs",
+      "retained_as": null,
+      "sha256": "15f2f37d31e25026830461ecf875b83a13cbb5ba68d4d482a6767943124d42fe"
+    },
+    {
+      "bytes": 10238,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/graph.rs",
+      "retained_as": null,
+      "sha256": "1e8e39957569a34b85e44a01a4368fa73ad77567f620c769dc54f4a25a7117a5"
+    },
+    {
+      "bytes": 5895,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/lib.rs",
+      "retained_as": null,
+      "sha256": "08609732efd1d71dbe00555e04f9bd6da66f96194291cd2c9b373f35458cda2a"
+    },
+    {
+      "bytes": 23723,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/main.rs",
+      "retained_as": null,
+      "sha256": "5ba2b6eee9e22875662f20015224052ec24dfb85de39bdb822cd5f21d392626a"
+    },
+    {
+      "bytes": 7439,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/tick_risk_study.rs",
+      "retained_as": null,
+      "sha256": "0196753872fcdfedc36eea54c3e302206a1e8a6d464c941ca7a7a630c90427f5"
+    },
+    {
+      "bytes": 7082,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/tests/command.rs",
+      "retained_as": null,
+      "sha256": "56de43d0f13463d3c9b3ad3c0f88dbb7743e90f9a9c6b38740a85f3a90fc6020"
+    },
+    {
+      "bytes": 8903,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/src/writer.rs",
+      "retained_as": null,
+      "sha256": "0e4d24e95df96d28951e29a7d6f7b951f039bf2eb5408626e5cdaad41796174c"
+    },
+    {
+      "bytes": 10080,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/tests/writer.rs",
+      "retained_as": null,
+      "sha256": "c54ef0b911c8147c8a089b63514d101d9eb1e41360ec66fda33fcc60577b47cf"
+    },
+    {
+      "bytes": 2796,
+      "exclusion": "source-snapshot-indexed-not-copied",
+      "file": "Pianino-Autoplay/Pianino-Autoplay/rust/crates/recognition/tests/writer_ulp.rs",
+      "retained_as": null,
+      "sha256": "4ab5b97f5c9d4fa9c4de32133f456ccc1fc60f3fb15114eb885a3e0990a7b06a"
+    }
+  ],
+  "missing_expected_paths": [],
+  "portable_members": [],
+  "run_attempt": 1,
+  "run_id": 50586012725,
+  "schema": "pianino.block-n.artifact-inventory.v1",
+  "semantic_readback_performed": false,
+  "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0"
+}

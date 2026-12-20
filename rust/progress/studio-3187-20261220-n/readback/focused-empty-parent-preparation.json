@@ -1,0 +1,35 @@
+{
+  "schema": "pianino.block-n.empty-parent-preparation.v1",
+  "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "artifact_id": 17350100612,
+  "artifact_name": "pianino-draft-transfer-focused-50586012765-1",
+  "run_id": 50586012765,
+  "archive": {
+    "bytes": 7758542,
+    "sha256": "9f6f288509bf9fe1529ad165a54d2759e067aae987a692e7f1019d48f8a608d6"
+  },
+  "metadata_sha256": "092b3cffaf587af2605dfa6c49067a7bd0a8f3643114122600e70f9bd7b232ba",
+  "check_json_sha256": "7f53c4b0b7cd4989c5304ba01016bf23f3c3ed673c6da4cf63e8c7ec454e9b0e",
+  "tool_sha256": "43cdaefe2a078705b41a65e18e3f3487108a414895aca7b015e062379bf25442",
+  "restored_empty_snapshots": [
+    "window/draft-profile/parents/before",
+    "window/draft-profile/parents/after"
+  ],
+  "created_directories": [
+    "window/draft-profile/parents",
+    "window/draft-profile/parents/before",
+    "window/draft-profile/parents/after"
+  ],
+  "structural_parent_container": "window/draft-profile/parents",
+  "original_parent_zip_members": 0,
+  "file_count": 625,
+  "file_bytes": 18525878,
+  "before_files_sha256": "e495cef201f37b90ff7886412c3b63872cb0c7abbb0f363d9e85a7c2165fec6c",
+  "after_files_sha256": "e495cef201f37b90ff7886412c3b63872cb0c7abbb0f363d9e85a7c2165fec6c",
+  "file_bytes_unchanged": true,
+  "missing_nonempty_data_created": false,
+  "reopened_data_created": false,
+  "proof_flags_changed": false,
+  "semantic_readback_performed": false,
+  "native_acceptance_claimed": false
+}

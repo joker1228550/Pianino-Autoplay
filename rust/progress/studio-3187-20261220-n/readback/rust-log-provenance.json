@@ -1,0 +1,11 @@
+{
+  "job_logs": {
+    "provider": "GitHub connector fetch_workflow_job_logs",
+    "received_representation": "Connector-decoded Unicode text",
+    "saved_representation": "Exact returned text encoded as UTF-8, preserving returned CR and LF characters",
+    "hash_scope": "Saved UTF-8 bytes only; not an assertion about the original GitHub job-log download byte stream",
+    "original_byte_stream_claimed": false
+  },
+  "artifact_zip_files": "Downloaded ZIP bytes checked against GitHub size and SHA-256 metadata.",
+  "artifact_members": "Original ZIP member payload bytes are read without newline or text normalization; they are distinct from the connector-decoded job logs."
+}

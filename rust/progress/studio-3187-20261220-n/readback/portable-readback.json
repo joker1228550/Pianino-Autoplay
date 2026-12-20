@@ -1,0 +1,78 @@
+{
+  "schema": "pianino.block-n.portable-readback.v1",
+  "passed": true,
+  "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+  "portable": {
+    "file": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 27891458,
+    "sha256": "9b2afe5edcd9646883badfbb3876ed52fe16cdc0f8943824b96fe46123d0fe8f"
+  },
+  "members": [
+    {
+      "file": "Pianino_Studio.exe",
+      "bytes": 9606656,
+      "sha256": "3a2d9d87bfcaddf554cb2a09983e13b81fa5e8ab7973728cb8356e071de0081b"
+    },
+    {
+      "file": "README_RU.txt",
+      "bytes": 20106,
+      "sha256": "0d09d82dd9d4476cdc5213fc8c4bc3e2cf5d6f01de03b08347d6d6ae6d4c2146"
+    },
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 578,
+      "sha256": "a90b04726545d7b940df9b82092fecf37f39958a9534634c47006febb0af2554"
+    },
+    {
+      "file": "THIRD_PARTY_NOTICES.txt",
+      "bytes": 49140,
+      "sha256": "4e79723417817eee76d4f2be6949f7b6c280b5105698731792b840c7ee722315"
+    },
+    {
+      "file": "WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "bank.bin",
+      "bytes": 28681288,
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    {
+      "file": "build.json",
+      "bytes": 23256,
+      "sha256": "ce550f9263ab64399cb4afd2c929e6c6342d9f606d6f5e727cff212339438a7e"
+    },
+    {
+      "file": "pianino-profile.exe",
+      "bytes": 5001728,
+      "sha256": "8b52a76597860790ca3be82a9f66b064b9a459542fb73729654517cd2411b3cc"
+    }
+  ],
+  "checked_internal_sha256": 7,
+  "rebuilt_identical_members": 8,
+  "outer_repacked_zip_identity_claimed": false,
+  "draft_profile": {
+    "schema": "pianino.draft-profile.native.readback.v1",
+    "commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+    "exe_sha256": "3a2d9d87bfcaddf554cb2a09983e13b81fa5e8ab7973728cb8356e071de0081b",
+    "worker_sha256": "8b52a76597860790ca3be82a9f66b064b9a459542fb73729654517cd2411b3cc",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "observations": 18,
+    "commands": 62,
+    "clean_exits": 4,
+    "frames": 7,
+    "native_route": true,
+    "physical_acceptance": false,
+    "receipt_sha256": "773e7c9f80d556196cdba6ec3705e17bca31c03fb240e85a062a4945407be9ea"
+  },
+  "source_closure": {
+    "source_commit": "b256717b56b2148da06ae710f828b6b07e898fd0",
+    "files": 618,
+    "all_git_blob_bytes_match": true
+  },
+  "packer_reexecuted": true,
+  "artifact_programs_executed_locally": false,
+  "physical_acceptance": false,
+  "full_user_corpus": false
+}

@@ -1,0 +1,9 @@
+
+running 4 tests
+test setup::tests::setup_plans_preserve_manual_retry_monotonic_update_and_explicit_rollback_boundary ... ok
+test setup::tests::setup_identity_is_versioned_exact_and_binds_profile_initial_release_and_launcher ... ok
+test setup::tests::setup_confirmation_cannot_apply_to_a_changed_identity_or_selection ... ok
+test setup::tests::setup_recovery_verifies_the_release_selected_by_actual_settle ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.15s
+
